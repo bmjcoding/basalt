@@ -331,7 +331,19 @@ export function NumberField({ controlSize = "md", className, inputProps, "aria-l
 
   // Text typed before the page hydrated (m3 F11): React would write Base UI's value over it on the next render, so it is taken as typed, by the same
   // path a keystroke takes (an input event: a number, a draft or a number with white space round it).
-  useEarlyInput(visible, () => { visible.current?.dispatchEvent(new Event("input", { bubbles: true })); });
+  useEarlyInput(visible, (early) => {
+    // Once the hydrating commit is over (an event dispatched inside it is not handled as a keystroke): React's change tracker saw the typed text at
+    // hydration, so it is shown the server's value first (the element's own setter), then the typed text is put back past it (the prototype's setter),
+    // as a keystroke would leave it, and the input event reaches onChange.
+    queueMicrotask(() => {
+      const input = visible.current;
+      if (!input) return;
+      input.value = input.defaultValue;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, early.text);
+      input.setSelectionRange(early.start, early.end, early.direction);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  });
 
   const own = inputProps ?? {};
   const keyDown = (event: BaseUIEvent<React.KeyboardEvent<HTMLInputElement>>) => {
