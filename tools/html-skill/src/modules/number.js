@@ -105,7 +105,8 @@
         input.setCustomValidity(w);
         if (n != null && !w) last = n;
         if (n != null) input.setAttribute('aria-valuenow', String(n)); else input.removeAttribute('aria-valuenow');
-        if (!w) say(false); else if (shown) say(true);
+        // Only what the script showed is taken away: an author's own aria-invalid (a server's verdict) is left.
+        if (shown) say(Boolean(w));
         sync();
         return w;
       }
