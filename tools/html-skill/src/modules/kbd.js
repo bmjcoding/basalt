@@ -6,7 +6,7 @@
   var icon = _.icon;
 
   var MOD_ICON = { '⌘': 'Command', '⌥': 'Option', '⌃': 'Control' };
-  var KEY_NAME = { '⌘': 'Meta', '⌥': 'Alt', '⌃': 'Control', '⇧': 'Shift', '↵': 'Enter', '↑': 'ArrowUp', '↓': 'ArrowDown', '←': 'ArrowLeft', '→': 'ArrowRight', 'Esc': 'Escape', 'Ctrl': 'Control', '⌫': 'Backspace', '⇥': 'Tab' };
+  var KEY_NAME = { Return: 'Enter', '⌘': 'Meta', '⌥': 'Alt', '⌃': 'Control', '⇧': 'Shift', '↵': 'Enter', '↑': 'ArrowUp', '↓': 'ArrowDown', '←': 'ArrowLeft', '→': 'ArrowRight', 'Esc': 'Escape', 'Ctrl': 'Control', '⌫': 'Backspace', '⇥': 'Tab' };
 
   // "Mod" is the platform's modifier (DECISIONS 244): ⌘ on Apple's systems, Ctrl elsewhere; "Mod Enter" draws ↵ on Apple's. A page's hydration runs after load, so there is no server form to mismatch.
   var apple = _.apple;
@@ -15,16 +15,16 @@
   /** Prose (data-doc): drawn as written, only Mod adapts, and Enter beside it. */
   function mod(keys) { return keys.indexOf('Mod') < 0 ? keys : keys.map(function (k) { return has(MOD, k) ? MOD[k] : k; }); }
 
-  // Bound (m3 X2): a key the page binds names this machine's keys. Each key keeps its identity (MODS and EDIT: m the platform's modifier, c Command, t Control,
+  // Bound (m3 X2): a key the page binds names this machine's keys. Each key keeps its identity (MODS and EDIT: c Command, t Control, Mod being this machine's one,
   // a Option or Alt, s Shift; e Return, b Delete, k Tab) and takes this machine's form and words (NAMES: Apple's chip, the others' chip, Apple's word, the others'
   // word). ↵ ⌫ ⇥ take theirs only in a chord; a key on its own is drawn as written. The leading modifiers are drawn in the platform's order (⌃ ⌥ ⇧ ⌘; a written
   // ⌘, then Ctrl Alt Shift). A written ⌘ stays ⌘.
-  var MODS = { Mod: 'm', '⌘': 'c', Cmd: 'c', Command: 'c', '⌃': 't', Ctrl: 't', Control: 't', '⌥': 'a', Alt: 'a', Option: 'a', Opt: 'a', '⇧': 's', Shift: 's' };
+  var MODS = { Mod: apple ? 'c' : 't', '⌘': 'c', Cmd: 'c', Command: 'c', '⌃': 't', Ctrl: 't', Control: 't', '⌥': 'a', Alt: 'a', Option: 'a', Opt: 'a', '⇧': 's', Shift: 's' };
   var EDIT = { '↵': 'e', Enter: 'e', Return: 'e', '⌫': 'b', Backspace: 'b', '⇥': 'k', Tab: 'k' };
-  var NAMES = { m: ['⌘', 'Ctrl', 'Command', 'Control'], c: ['⌘', '⌘', 'Command', 'Command'], t: ['⌃', 'Ctrl', 'Control', 'Control'], a: ['⌥', 'Alt', 'Option', 'Alt'], s: ['⇧', 'Shift', 'Shift', 'Shift'],
+  var NAMES = { c: ['⌘', '⌘', 'Command', 'Command'], t: ['⌃', 'Ctrl', 'Control', 'Control'], a: ['⌥', 'Alt', 'Option', 'Alt'], s: ['⇧', 'Shift', 'Shift', 'Shift'],
     e: ['↵', 'Enter', 'Return', 'Enter'], b: ['⌫', 'Backspace', 'Delete', 'Backspace'], k: ['⇥', 'Tab', 'Tab', 'Tab'] };
   var FORM = apple ? 0 : 1;
-  var ORDER = apple ? 'tasmc' : 'cmtas';
+  var ORDER = apple ? 'tasc' : 'ctas';
   function bound(keys) {
     var chord = keys.some(function (k) { return has(MODS, k); });
     var n = 0;

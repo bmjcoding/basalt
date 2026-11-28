@@ -7,7 +7,7 @@ import { CommandHints, CommandRowContent, commandRowShape, commandValue } from "
 import { Icon } from "./icon";
 import { BAND_LEVEL, inLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer, usePanelLevel } from "./layers";
 import { useModalOutside } from "./modal-outside";
-import { isComposingKey } from "./keyboard";
+import { heldForComposition, isComposingKey } from "./keyboard";
 import type { MatchRange } from "./search-match";
 import { pressedShortcut } from "./shortcut";
 import { Spinner } from "./spinner";
@@ -257,7 +257,7 @@ export function CommandMenuShell({ open, onOpenChange, groups, placeholder = "Se
   return (
     <ModalDepth.Provider value={layer.depth}>
     <ModalHost.Provider value={popup}>
-      <BaseDialog.Root open={open} onOpenChange={onOpenChange} onOpenChangeComplete={closed}>
+      <BaseDialog.Root open={open} onOpenChange={(next, details) => { if (!heldForComposition(next, details)) onOpenChange(next); }} onOpenChangeComplete={closed}>
         <BaseDialog.Portal>
           <BaseDialog.Backdrop className="basalt-dialog-backdrop basalt-command-backdrop" style={{ zIndex: layer.backdrop }} />
           <BaseDialog.Popup ref={popupRef} className="basalt-dialog basalt-command" data-level={MODAL_LEVEL} style={{ zIndex: layer.popup }} aria-label={label ?? "Command menu"}>

@@ -261,7 +261,13 @@ describe("X2 in the skill: bound chips name this machine's keys, prose is as wri
       // Prose: drawn as written, in the order written; only Mod adapts, and Enter beside it.
       assert.deepEqual(await faces(pg, "#prose > .kbd-group"), [[p.apple ? "icon" : "Ctrl", "Shift", "P"], ["icon", "J"], ["⇧", "icon", "P"], ["Ctrl", "↵"], p.apple ? ["icon", "↵"] : ["Ctrl", "Enter"]]);
       assert.equal(await pg.locator("#prose > .kbd-group[data-doc]").count(), 5);
+      // The tooltip writes its keys as it shows: open it from the keyboard first, then read the trigger, the chips and the words while it is visible.
+      await pg.keyboard.press("Shift");
+      await pg.focus("#tip");
+      await pg.locator("#bh-tooltip").waitFor({ state: "visible" });
       assert.equal(await pg.locator("#tip").getAttribute("aria-keyshortcuts"), "Alt+J");
+      assert.deepEqual(await faces(pg, "#bh-tooltip .kbd-group"), [p.apple ? ["icon", "J"] : ["Alt", "J"]]);
+      assert.match(await pg.locator("#bh-tooltip").textContent(), p.apple ? /\(Option J\)/ : /\(Alt J\)/);
       assert.equal(await pg.locator(".kbd[translate=no]").count(), await pg.locator(".kbd").count(), "every chip keeps translate=no");
       assert.deepEqual(errors, []);
       await context.close();

@@ -2,9 +2,8 @@ import * as React from "react";
 
 import { Switch } from "./choice";
 import { BoundKbd } from "./kbd";
-import { useApplePlatform } from "./keyboard";
 import { inOverlay } from "./overlay-open";
-import { ariaShortcut, shortcutKeys, unmatchableKey } from "./shortcut";
+import { ariaShortcut, unmatchableKey } from "./shortcut";
 import { join } from "./utils";
 
 // ---- Single-key shortcuts (DECISIONS 162, X11 and V12) ----
@@ -91,7 +90,6 @@ const EDITABLE = 'input, textarea, select, [role="textbox"], [role="combobox"], 
  */
 export function useShortcuts(bindings: readonly ShortcutBinding[], { enabled = true }: UseShortcutsOptions = {}): ShortcutsState {
   const { on } = useSingleKeys();
-  const apple = useApplePlatform();
   const latest = React.useRef(bindings);
   latest.current = bindings;
   React.useEffect(() => {
@@ -115,7 +113,8 @@ export function useShortcuts(bindings: readonly ShortcutBinding[], { enabled = t
     return () => document.removeEventListener("keydown", handle);
   }, [enabled, on]);
   const shortcuts = React.useMemo(() => bindings.map((b) => ({ keys: b.key, description: b.description })), [bindings]);
-  return { shortcuts, on, keyshortcuts: (key) => ({ "aria-keyshortcuts": ariaShortcut(shortcutKeys(key, apple, true)) }) };
+  // A single key is its own name ("J", "?"): it holds no Mod, so it reads the same on every machine.
+  return { shortcuts, on, keyshortcuts: (key) => ({ "aria-keyshortcuts": ariaShortcut([key]) }) };
 }
 
 export interface SingleKeysSwitchProps {

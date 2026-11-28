@@ -398,7 +398,7 @@
     ensure(); // observe focus before any modal opens, even if the first toast is raised after focus is lost
     // Only this module handles keys in the toast stack; the palette checks its own event target.
     document.addEventListener('keydown', function (e) {
-      if (e.key !== 'F6' || !items.length || e.target === viewport) return;
+      if (e.key !== 'F6' || !items.length || e.target === viewport || _.composing(e)) return; // an input method's key is its own (m3 X1)
       e.preventDefault();
       place();
       if (!viewport.contains(document.activeElement)) from = document.activeElement === document.body && prior && prior.isConnected ? prior : document.activeElement;

@@ -29,7 +29,7 @@
     var b = { meta: false, ctrl: false, alt: false, shift: false }, rest = [];
     keys.forEach(function (k) {
       var m = Object.prototype.hasOwnProperty.call(MODS, k) ? MODS[k] : '';
-      if (m === 'm') b[_.apple ? 'meta' : 'ctrl'] = true; else if (m) b[{ c: 'meta', t: 'ctrl', a: 'alt', s: 'shift' }[m]] = true; else rest.push(k);
+      if (m) b[{ c: 'meta', t: 'ctrl', a: 'alt', s: 'shift' }[m]] = true; else rest.push(k);
     });
     if (rest.length !== 1) return null;
     b.key = Object.prototype.hasOwnProperty.call(NAMED, rest[0]) ? NAMED[rest[0]] : rest[0];

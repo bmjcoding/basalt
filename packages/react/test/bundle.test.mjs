@@ -217,9 +217,9 @@ test("Button alone stays small and pulls in neither Shiki nor other Base UI part
 test("Nav, NavGroup and NavItem carry the shared pill and the rail's tooltip, and no popup they do not draw", async () => {
   const { bytes, inputs } = await bundle("Nav, NavGroup, NavItem");
   assert.ok(inputs.some((f) => /@base-ui\/react\/tooltip\//.test(f)), "the rail's tooltip is in");
-  // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head: the rail's tooltip draws its shortcut as a bound chip (shortcut.ts's table). Nav was 125,241 on main, already over its 125,000;
-  // 126,420 on the head (+1,179), so the limit is the head's figure rounded up to the next 50, 126,450.
-  assert.ok(bytes < 126_450, `Nav bundle is ${bytes} bytes`);
+  // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head; each limit is the head's figure plus one byte (the test's comparison is strict), with no rounding: the rail's tooltip draws its shortcut as a bound chip (shortcut.ts's table). Before this branch Nav was already over its 125,000 on main
+  // (125,241, main's own overrun of 241); this branch adds 1,196, to 126,437: 126,438.
+  assert.ok(bytes < 126_438, `Nav bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(menu|dialog|select|popover|combobox)\//.test(f)), "an unrelated Base UI part is in a Nav-only bundle");
 });
@@ -265,8 +265,8 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
 // the head 17,568.
 // micro-details m2 (DECISIONS 419), measured with this file's own graph() and bundle() on origin/main 79453efb and on the m2 head; each limit rises by the increase alone: NumberTicker's default format goes through formatNumber (number-format.ts: the locale, the kept formatters and the unit glue). Sparkline's bundle
 // 8,926 to 9,562 (+636; 8,950 to 9,586).
-// micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head: Text's cut-text plate leaves a composing Esc to the input method (peek-plate.ts, X1): 23,692 on main, 23,772 on the head (+80), so 23,724 to 23,804.
-for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 23_804], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
+// micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head; each limit is the head's figure plus one byte (the test's comparison is strict), with no rounding: Text's cut-text plate leaves a composing Esc to the input method (peek-plate.ts, X1): 23,692 on main, 23,772 on the head (+80): 23,773.
+for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 23_773], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
   test(`${name} alone is small and loads no Base UI`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -321,11 +321,11 @@ test("one glyph's bundle holds that glyph's drawing and not another's", async ()
 
 // Kbd draws ⌘ ⌥ ⌃ as Phosphor's Command, Option and Control, so those three icons come with it. Nothing else:
 // not the rest of Phosphor, and no Base UI.
-// micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head: a bound chip names this machine's keys (shortcut.ts's table of each key's identity, chip and words, and the platform's order of a chord's
-// modifiers), so Kbd's bundle is 9,682 on main and 10,843 on the head (+1,161): 10,000 to 10,850. Its static graph (10,977) stays under its 11,000.
+// micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head; each limit is the head's figure plus one byte (the test's comparison is strict), with no rounding: a bound chip names this machine's keys (shortcut.ts's table of each key's identity, chip and words, and the platform's order of a chord's
+// modifiers), so Kbd's bundle is 9,682 on main and 10,862 on the head (+1,180): 10,863. Its static graph (10,996) stays under its 11,000.
 test("Kbd alone is small and carries only the three modifier icons", async () => {
   const { bytes, inputs } = await bundle("Kbd");
-  assert.ok(bytes < 10_850, `Kbd bundle is ${bytes} bytes`);
+  assert.ok(bytes < 10_863, `Kbd bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /@base-ui|cmdk|@radix-ui|shiki/.test(f)), []);
   const icons = inputs.filter((f) => /@phosphor-icons\/react\/dist\/csr\//.test(f)).map((f) => path.basename(f)).sort();
   assert.deepEqual(icons, ["Command.es.js", "Control.es.js", "Option.es.js"]);
@@ -460,9 +460,9 @@ test("command-panel.js keeps Phosphor's full MIT notice as a preserved legal com
 // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // NotificationCentre 164,955 on main, 165,086 with E6 (+131), so 164,995 to 165,126.
-// micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head: useToast reads a toast's keys with the shared shortcut functions in place of its own regex (X2): 4,220 on main, already over its 4,000,
-// and 5,038 on the head (+818), so 4,000 to 5,050. ToastProvider (94,466) and NotificationCentre (165,086) stay under theirs.
-for (const [name, limit] of [["ToastProvider", 94_500], ["useToast", 5_050], ["NotificationCentre", 165_126]]) {
+// micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head; each limit is the head's figure plus one byte (the test's comparison is strict), with no rounding: useToast reads a toast's keys with the shared shortcut functions in place of its own regex (X2), each ARIA alternative on its own.
+// Before this branch it was already over its 4,000 on main (4,220, main's own overrun of 220); this branch adds 914, to 5,134: 5,135. ToastProvider (94,466) and NotificationCentre stay under theirs.
+for (const [name, limit] of [["ToastProvider", 94_500], ["useToast", 5_135], ["NotificationCentre", 165_126]]) {
   test(`${name} alone stays lean and loads no Shiki, cmdk or grammar`, async () => {
     // The static graph under splitting: what loads first. A control's glyph engine loads on demand and is not in it (and has a limit of its own, below).
     const { bytes, inputs } = await graph(name);
@@ -556,9 +556,9 @@ test("the short bar plot's `compact` prop, the wording audit's word boundaries, 
   const { bytes } = await bundle("TimeChart");
   // 1,050 to 1,100 in DECISIONS 336: the legend reserves every form a value can show and no reason (legendForms).
   // 1,100 to 1,200 in the pixel review's fix round of 336 (finding 1): on a gap day the date line says the gap's reason, and reserves both forms; 48,163 measured.
-  // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head: the chart's key hints are Kbd chips, which carry the bound table. TimeChart is 48,637 on main, already over the 1,200 allowance (48,173), and
-  // 49,812 on the head (+1,175), so the allowance is the head's excess rounded up to the next 50: 1,200 to 2,850.
-  assert.ok(bytes < 46_973 + 2_850, `TimeChart bundle is ${bytes} bytes; the prop, the boundaries, the platform rule, the legend's forms, the date line's reason and the bound keys may add 2,850`);
+  // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head; each limit is the head's figure plus one byte (the test's comparison is strict), with no rounding: the chart's key hints are Kbd chips, which carry the bound table. Before this branch TimeChart was already over the 1,200 allowance on
+  // main (48,637, main's own overrun of 464); this branch adds 1,192, to 49,829, so the allowance is 2,857.
+  assert.ok(bytes < 46_973 + 2_857, `TimeChart bundle is ${bytes} bytes; the prop, the boundaries, the platform rule, the legend's forms, the date line's reason and the bound keys may add 2,857`);
 });
 
 test("RangeMeter carries Base UI's Meter and no other part, no Phosphor and no Shiki; TimeChart and PhaseChart load no Shiki or cmdk", async () => {
@@ -566,8 +566,8 @@ test("RangeMeter carries Base UI's Meter and no other part, no Phosphor and no S
   assert.ok(meter.bytes < 12_000, `RangeMeter bundle is ${meter.bytes} bytes`);
   assert.ok(meter.inputs.some((f) => /@base-ui\/react\/(esm\/)?meter\//.test(f)), "Base UI's Meter is in");
   assert.ok(!meter.inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|progress)\//.test(f)));
-  // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head: PhaseChart 51,885 on main, 53,060 on the head (+1,175, the bound table in its chart's Kbd chips), so 52,000 to 53,100; TimeChart's 49,812 stays under 50,000.
-  for (const [name, limit] of [["TimeChart", 50_000], ["PhaseChart", 53_100]]) {
+  // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the m3 head; each limit is the head's figure plus one byte (the test's comparison is strict), with no rounding: PhaseChart 51,885 on main, 53,077 on the head (+1,192, the bound table in its chart's Kbd chips): 53,078; TimeChart's 49,829 stays under 50,000.
+  for (const [name, limit] of [["TimeChart", 50_000], ["PhaseChart", 53_078]]) {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
     assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), [], name); // the chart's key hint draws Kbd, which carries the shortcut icons: that was so before this port

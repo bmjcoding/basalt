@@ -10,7 +10,7 @@ import { Button, type ButtonEdge, type ControlSize } from "./button";
 import { CheckGlyph } from "./glyphs/check";
 import { PlusGlyph } from "./glyphs/plus";
 import { Icon } from "./icon";
-import { isComposingKey } from "./keyboard";
+import { heldForComposition, isComposingKey } from "./keyboard";
 import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { GlidePlate } from "./plate";
 import type { ChangeDetails, CollisionAvoidance } from "./types";
@@ -249,7 +249,7 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
   };
   return (
     <div className={join("basalt-filter", className)} data-popup="">
-      <BasePopover.Root onOpenChange={(open) => { if (!open) setQuery(""); }}>
+      <BasePopover.Root onOpenChange={(open, details) => { if (!heldForComposition(open, details) && !open) setQuery(""); }}>
         {/* A secondary Button's look on Base UI's popover trigger (a Button element would take the trigger's children away). */}
         <BasePopover.Trigger
           disabled={disabled}

@@ -90,8 +90,8 @@ describe("X1: a composing key is the input method's", () => {
     }
     assert.deepEqual(await page.evaluate(() => window.__ran), [], "nothing ran");
     // The text still filters as it changes: typing narrows the list while composing is not a key the list acts on.
-    await page.keyboard.type("p");
-    assert.equal(await page.locator("[cmdk-item]").count(), 1, "the list narrows as the text changes");
+    await page.keyboard.type("pi");
+    assert.equal(await page.locator("[cmdk-item]").count(), 1, "the list narrows as the text changes (alpi: only Alpine notes)");
     // Sent plain, the same keys act as on main: Enter runs the lit row, Esc clears the query.
     await send(page, ".basalt-command-input", { key: "Enter" }, "plain");
     assert.deepEqual(await page.evaluate(() => window.__ran), ["b"]);
@@ -284,7 +284,7 @@ describe("X2: a bound shortcut names this machine's keys", () => {
     });
 
     test(`${p.name}: a menu row, a command row, a tooltip and a toast action are bound; a bare Kbd is prose, drawn as written`, async () => {
-      const fixture = `function Toaster() { const toast = B.useToast(); return <button id="toast" onClick={() => toast.show({ title: "Moved", action: { label: "Undo", keys: "Mod+Shift+Z", onClick() {} }, home: "key" })}>toast</button>; }
+      const fixture = `function Toaster() { const toast = B.useToast(); return <><button id="toast" onClick={() => toast.show({ title: "Moved", action: { label: "Undo", keys: "Mod+Shift+Z", onClick() {} }, home: "key" })}>toast</button><button id="toast-alternatives" onClick={() => toast.show({ title: "Copied", action: { label: "Redo", keys: "Meta+Z Control+Z", onClick() {} }, home: "key" })}>alternatives</button></>; }
         ${render(`<B.ToastProvider><main>
           <p><B.Kbd id="prose-opt">⌥J</B.Kbd> <B.Kbd id="prose-shift">⇧⌘P</B.Kbd> <B.Kbd id="prose-mod">Mod+Shift+P</B.Kbd> <B.Kbd id="prose-ctrl">Ctrl+K</B.Kbd></p>
           <B.Menu defaultOpen><B.MenuTrigger>Actions</B.MenuTrigger><B.MenuContent><B.MenuItem shortcut="Mod+Shift+P">Palette</B.MenuItem></B.MenuContent></B.Menu>
@@ -314,6 +314,10 @@ describe("X2: a bound shortcut names this machine's keys", () => {
       await page.click("#toast");
       await page.locator(".basalt-toast-action").waitFor();
       assert.equal(await page.locator(".basalt-toast-action").getAttribute("aria-keyshortcuts"), p.apple ? "Shift+Meta+Z" : "Control+Shift+Z");
+      // ARIA's own list of alternatives is read one at a time, each kept apart.
+      await page.click("#toast-alternatives");
+      await page.locator(".basalt-toast-action", { hasText: "Redo" }).waitFor();
+      assert.equal(await page.locator(".basalt-toast-action", { hasText: "Redo" }).getAttribute("aria-keyshortcuts"), "Meta+Z Control+Z");
       assert.deepEqual(errors, []);
       await context.close();
     });
@@ -324,7 +328,8 @@ describe("X2: a bound shortcut names this machine's keys", () => {
       const { page, context } = await open(render(`<B.CommandList label="Console" groups={${GROUPS}} />`), p);
       await page.waitForSelector("[cmdk-item]");
       await settle(page);
-      const out = await page.evaluate(() => [...document.querySelectorAll(".basalt-command-hints .basalt-kbd, .basalt-command-hints .basalt-kbd-key")].map((el) => { const r = el.getBoundingClientRect(); return [el.textContent, r.x, r.y, r.width, r.height]; }));
+      // The rects and the visible faces (the key chips' own text); the hidden words are read on their own below, since they differ by design.
+      const out = await page.evaluate(() => [...document.querySelectorAll(".basalt-command-hints .basalt-kbd, .basalt-command-hints .basalt-kbd-key")].map((el) => { const r = el.getBoundingClientRect(); return [el.classList.contains("basalt-kbd-key") ? el.textContent : null, r.x, r.y, r.width, r.height]; }));
       const words = await page.evaluate(() => [...document.querySelectorAll(".basalt-command-hints .basalt-kbd > .basalt-visually-hidden")].map((el) => el.textContent));
       await context.close();
       return { out, words };
@@ -332,7 +337,7 @@ describe("X2: a bound shortcut names this machine's keys", () => {
     const mac = await rects(MACOS);
     const win = await rects(WINDOWS);
     assert.ok(mac.out.length > 0);
-    assert.deepEqual(win.out, mac.out, "the legend's chips are main's pixels on every machine");
+    assert.deepEqual(win.out, mac.out, "the legend's chips are main's pixels and faces on every machine");
     assert.ok(mac.words.includes("Return") && win.words.includes("Enter"), `the lone ↵ is said as the chord row: ${mac.words} | ${win.words}`);
   });
 

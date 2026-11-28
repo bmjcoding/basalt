@@ -116,12 +116,12 @@
         "Option",
         "Control"
       ],
-      "budget": 3830,
+      "budget": 3812,
       "usage": 654,
       "textWords": [
         "a call to Basalt.kbdGroup or Basalt.hardwareKeyboard"
       ],
-      "budgetReason": "micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft): 2949 to 3830 bytes, measured, for the bound table (each key's identity, this machine's chip and word, the platform's order of a chord's modifiers, ↵ ⌫ ⇥ in a chord), kept apart from the prose path that data-doc takes; the platform and composition tests moved to the core.",
+      "budgetReason": "micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft): 2949 to 3830 bytes, measured, for the bound table (each key's identity, this machine's chip and word, the platform's order of a chord's modifiers, ↵ ⌫ ⇥ in a chord), kept apart from the prose path that data-doc takes; the platform and composition tests moved to the core. micro-details m3 PR 1 fix pass 1 (Astra's review; the skill's budgets are soft): 3830 to 3812 bytes, measured, Mod resolved to this machine's modifier before drawing (one naming table, no row for Mod) and Return named Enter for aria-keyshortcuts.",
       "usageReason": "micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft): 530 to 654 bytes, measured, for `Mod K` as the example and the line that a bound chip names this machine's keys while an explicit ⌘ and data-doc are drawn as written."
     },
     "segment": {
@@ -1312,8 +1312,8 @@
         "glide",
         "fade"
       ],
-      "budget": 15381,
-      "budgetReason": "audit-fix-c2 Sol build: 9897 to 10801 bytes (+904); hosted top-layer scrim, logical-host cleanup, scoped keys and the modal depth reset preserve the original page painting and explicit inertness, escape sheet clipping and allow dialogs above the palette. Cap 9900 to 10801. Return 1: 10801 to 10843 bytes (+42) for pointer focus on the panel without a ring and modal-only hosting; cap 10801 to 11000, leaving 157 bytes. cimip-gaps-3 t6 (DECISIONS 385; the skill's budgets are soft): the foot and its count (data-noun, data-count, spoken once and never on opening), the empty block outside the listbox with its template and Clear search, the row that cannot run (its reason said on every press), Tab among the field and the block, and the foot's and the block's CSS moved here from command-list (which shrank 14674 to 14295): 11335 to 14513 bytes (+3178); cap 11500 to 14513. Fix pass 1: N of N while a search matches every row, 14513 to 14518 (+5); cap 14518. Usage 1388 to 2248. cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 14518 to 14660 bytes, measured, for the list's fade, its clearance and the kept row. micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft): 14660 to 15381 bytes, measured, for the shared matcher (character first across every item and Mod K, then position on a non-Latin layout; dead, unidentified and AltGraph keys refused), ⌘ read as Mod, the reserved Mod K and the platform's aria-keyshortcuts on the opener; the old pressed() went.",
+      "budget": 15345,
+      "budgetReason": "audit-fix-c2 Sol build: 9897 to 10801 bytes (+904); hosted top-layer scrim, logical-host cleanup, scoped keys and the modal depth reset preserve the original page painting and explicit inertness, escape sheet clipping and allow dialogs above the palette. Cap 9900 to 10801. Return 1: 10801 to 10843 bytes (+42) for pointer focus on the panel without a ring and modal-only hosting; cap 10801 to 11000, leaving 157 bytes. cimip-gaps-3 t6 (DECISIONS 385; the skill's budgets are soft): the foot and its count (data-noun, data-count, spoken once and never on opening), the empty block outside the listbox with its template and Clear search, the row that cannot run (its reason said on every press), Tab among the field and the block, and the foot's and the block's CSS moved here from command-list (which shrank 14674 to 14295): 11335 to 14513 bytes (+3178); cap 11500 to 14513. Fix pass 1: N of N while a search matches every row, 14513 to 14518 (+5); cap 14518. Usage 1388 to 2248. cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 14518 to 14660 bytes, measured, for the list's fade, its clearance and the kept row. micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft): 14660 to 15381 bytes, measured, for the shared matcher (character first across every item and Mod K, then position on a non-Latin layout; dead, unidentified and AltGraph keys refused), ⌘ read as Mod, the reserved Mod K and the platform's aria-keyshortcuts on the opener; the old pressed() went. micro-details m3 PR 1 fix pass 1 (Astra's review; the skill's budgets are soft): 15381 to 15345 bytes, measured, the matcher reading Mod as already resolved.",
       "usage": 2372,
       "textWords": [
         "a call to Basalt.openPalette or Basalt.closePalette",
@@ -1453,12 +1453,12 @@
       "attrs": [
         "popovertarget"
       ],
-      "budget": 6842,
+      "budget": 6858,
       "usage": 1100,
       "requires": [
         "fade"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 5900 to 6683 bytes, measured, for the popover's port, its stop and its -2 ring. T7 fix pass 1 (Astra): 6683 to 6807 bytes, measured, for the port named by its opener when it has no title. micro-details m2 (DECISIONS 419; the skill's budgets are soft): 6807 to 6842 bytes, measured on origin/main 79453efb and the m2 head, for the balanced title and the pretty description. Cap 6807 to 6842."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 5900 to 6683 bytes, measured, for the popover's port, its stop and its -2 ring. T7 fix pass 1 (Astra): 6683 to 6807 bytes, measured, for the port named by its opener when it has no title. micro-details m2 (DECISIONS 419; the skill's budgets are soft): 6807 to 6842 bytes, measured on origin/main 79453efb and the m2 head, for the balanced title and the pretty description. Cap 6807 to 6842. micro-details m3 PR 1 fix pass 1 (Astra's review; the skill's budgets are soft): 6842 to 6858 bytes, measured, the Tab hold leaves a composing key to the input method (m3 X1)."
     },
     "menu": {
       "classes": [
@@ -1538,12 +1538,12 @@
       "textWords": [
         "a call to Basalt.openDialog or Basalt.closeDialog"
       ],
-      "budget": 6651,
+      "budget": 6667,
       "usage": 1200,
       "requires": [
         "fade"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 5150 to 6633 bytes, measured, for the dialog's and the sheet's ports, the sheet body's host, the held actions' strip and the stops. micro-details m2 (DECISIONS 419; the skill's budgets are soft): 6633 to 6651 bytes, measured on origin/main 79453efb and the m2 head, for the balanced title. Cap 6633 to 6651."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 5150 to 6633 bytes, measured, for the dialog's and the sheet's ports, the sheet body's host, the held actions' strip and the stops. micro-details m2 (DECISIONS 419; the skill's budgets are soft): 6633 to 6651 bytes, measured on origin/main 79453efb and the m2 head, for the balanced title. Cap 6633 to 6651. micro-details m3 PR 1 fix pass 1 (Astra's review; the skill's budgets are soft): 6651 to 6667 bytes, measured, the Tab hold leaves a composing key to the input method (m3 X1)."
     },
     "sheet": {
       "classes": [
@@ -1636,8 +1636,8 @@
         "Warning",
         "XCircle"
       ],
-      "budget": 17843,
-      "budgetReason": "audit-fix-c2 Sol build: 14288 to 14780 bytes (+492); observe focus before the first toast, retain the last live modal on blur, release the viewport before modal closure, preserve real keyboard composition state and keep a toast action's Escape from cancelling its native host. Cap 14350 to 14780. Return 1: 14780 to 14866 bytes (+86) for ordinary reverse Tab, clearing stale F6 returns and observing mutations only while hosted; cap 14780 to 15100, leaving 234 bytes. Return 3 and DECISIONS 156: 15031 to 15367 bytes (+336) for distinct pointer/keyboard focus restoration and the front-toast control ring while the region holds focus. Cap 15100 to 15400 (+300), leaving 33 bytes. Micro-details E7 (DECISIONS 405, C2): 16742 to 17843 bytes (+1101), measured after trimming, for React's swipe (40px by distance, up or right under 720 and down or right from 720, the axis lock, the damped pull, the change of mind, pointer capture and cancel) and its exits held to no-preference, so under reduced motion a swiped toast only fades (fix pass 1). Cap 16750 to 17843.",
+      "budget": 17859,
+      "budgetReason": "audit-fix-c2 Sol build: 14288 to 14780 bytes (+492); observe focus before the first toast, retain the last live modal on blur, release the viewport before modal closure, preserve real keyboard composition state and keep a toast action's Escape from cancelling its native host. Cap 14350 to 14780. Return 1: 14780 to 14866 bytes (+86) for ordinary reverse Tab, clearing stale F6 returns and observing mutations only while hosted; cap 14780 to 15100, leaving 234 bytes. Return 3 and DECISIONS 156: 15031 to 15367 bytes (+336) for distinct pointer/keyboard focus restoration and the front-toast control ring while the region holds focus. Cap 15100 to 15400 (+300), leaving 33 bytes. Micro-details E7 (DECISIONS 405, C2): 16742 to 17843 bytes (+1101), measured after trimming, for React's swipe (40px by distance, up or right under 720 and down or right from 720, the axis lock, the damped pull, the change of mind, pointer capture and cancel) and its exits held to no-preference, so under reduced motion a swiped toast only fades (fix pass 1). Cap 16750 to 17843. micro-details m3 PR 1 fix pass 1 (Astra's review; the skill's budgets are soft): 17843 to 17859 bytes, measured, F6 leaves a composing key to the input method (m3 X1).",
       "usage": 1100,
       "builds": [
         "braille"

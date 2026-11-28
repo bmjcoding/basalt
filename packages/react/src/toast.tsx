@@ -158,8 +158,12 @@ function createController(): Controller {
 }
 
 // The app's key as `aria-keyshortcuts` says it, a bound shortcut read by the shared functions (m3 X2): "Mod+Z" is "Meta+Z" on Apple's systems and
-// "Control+Z" elsewhere (DECISIONS 244); a written modifier keeps its identity ("Meta+Z" is as written).
-const ariaKeys = (keys: string) => ariaShortcut(shortcutKeys(keys, isApplePlatform(), true));
+// "Control+Z" elsewhere (DECISIONS 244); a written modifier keeps its identity ("Meta+Z" is as written). Written in ARIA's own syntax, a list of
+// alternatives ("Meta+Z Control+Z") is read one alternative at a time; a shortcut written with spaces and no "+" ("Mod Z") is one shortcut.
+const ariaKeys = (keys: string) => {
+  const apple = isApplePlatform();
+  return (keys.includes("+") ? keys.trim().split(/\s+/) : [keys]).map((one) => ariaShortcut(shortcutKeys(one, apple, true))).join(" ");
+};
 
 const statusOf = (options: Pick<ToastOptions, "status">): ToastStatus => options.status ?? "neutral";
 

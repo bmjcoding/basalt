@@ -27,6 +27,18 @@ export function isHardwareKey(event: Pick<KeyboardEvent, "key" | "metaKey" | "ct
 // The composition test (m3 X1) is plain, so the shortcut matcher can read it without React: it lives beside the platform test.
 export { isComposingKey };
 
+/**
+ * Not exported from the package. A popup's dismissal by an Escape an input method is composing with (m3 X1): Base UI's dismiss reads only `isComposing`
+ * and its own composition events, so a legacy composing key (keyCode 229, or "Process") would close the popup. Given `onOpenChange`'s arguments, this
+ * cancels that closing, lets the key go on to the field, and says so; the caller then does nothing.
+ */
+export function heldForComposition(open: boolean, details?: { reason?: string; event?: Event; cancel?: () => void; allowPropagation?: () => void }): boolean {
+  if (open || details?.reason !== "escape-key" || !details.event || !isComposingKey(details.event as KeyboardEvent)) return false;
+  details.cancel?.();
+  details.allowPropagation?.();
+  return true;
+}
+
 function reveal() {
   hardware = true;
   document.documentElement.dataset.keyboard = "hardware";

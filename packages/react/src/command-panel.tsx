@@ -367,6 +367,8 @@ export function CommandPanel({ groups, placeholder, label, listLabel, filter, hi
     <Command
       label={label}
       loop
+      // Basalt owns the four row keys (ROW_KEYS, m3 K5): cmdk's own Control+N, J, P and K would take a key Basalt declined (Control+Alt+N).
+      vimBindings={false}
       // Basalt filters and orders the rows it draws (`shownGroups`); cmdk neither hides nor moves one.
       shouldFilter={false}
       value={lit.value}
@@ -655,6 +657,8 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
       ref={root}
       label={placeholder}
       loop
+      // Basalt owns the four row keys (ROW_KEYS, m3 K5): cmdk's own Control+N, J, P and K would take a key Basalt declined (Control+Alt+N).
+      vimBindings={false}
       // Basalt filters and orders the rows it draws (`orderGroups`); cmdk neither hides nor moves one.
       shouldFilter={false}
       // In a split a pointer passing over a row changes nothing: the plate marks what the pane shows.
