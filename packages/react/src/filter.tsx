@@ -12,6 +12,7 @@ import { PlusGlyph } from "./glyphs/plus";
 import { Icon } from "./icon";
 import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { GlidePlate } from "./plate";
+import { PeekRows, usePeekPlate } from "./use-peek";
 import type { ChangeDetails, OpenChangeDetails } from "./types";
 import { EDGE_PADDING, KEEP_AXIS, usePopupInput } from "./popup-input";
 import { markMirror } from "./mirror";
@@ -205,6 +206,9 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
   // The checklist fades at each edge that hides rows (cimip-gaps-3 t7); the lit row is a plate inside its row.
   const rowsRef = useFadeRef<HTMLDivElement>({ axis: "block" }, rows);
   const band = React.useRef<HTMLInputElement>(null);
+  // The toolbar trigger's cut value is read whole on the text plate from the trigger (micro-details m4, G4).
+  const face = React.useRef<HTMLSpanElement>(null);
+  usePeekPlate(face, "text");
   const searchable = options.length >= SEARCH_FROM;
   const needle = query.trim().toLowerCase();
   const shown = searchable && needle ? options.filter((o) => o.label.toLowerCase().includes(needle)) : options;
@@ -261,7 +265,7 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
               // In a toolbar the trigger holds the width of its widest value ("Any", or the longest label with the largest "+N"), unseen in the cell the value is in, so
               // choosing values moves nothing after it. A trigger in a narrow column still cuts the value with an ellipsis.
               <span className="basalt-filter-trigger-value" data-seat="">
-                <span className="basalt-filter-trigger-now">{summary}</span>
+                <span ref={face} data-lines="1" className="basalt-filter-trigger-now">{summary}</span>
                 {["Any", ...options.map((o) => (options.length > 1 ? `${o.label} +${options.length - 1}` : o.label))].map((text) => <span key={text} className="basalt-filter-trigger-sizer" aria-hidden="true">{text}</span>)}
               </span>
             ) : (
@@ -281,6 +285,7 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
               initialFocus={searchable ? (type) => (type === "touch" ? false : band.current ?? true) : undefined}
             >
               <GlidePlate />
+              <PeekRows rows={rows} />
               <span id={ids.label} className="basalt-visually-hidden">{label}</span>
               {inLevel(
                 level,

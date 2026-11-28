@@ -19,6 +19,7 @@ import { MenuPort } from "./fade-port";
 import { join, withClass } from "./utils";
 import { useFloatingLayer, usePopupLevel } from "./layers";
 import { EDGE_PADDING, usePopupInput } from "./popup-input";
+import { usePeekPlate } from "./use-peek";
 
 // ---- Checkbox ----
 
@@ -235,6 +236,9 @@ export interface SelectProps {
 export function Select({ options, placeholder = "Select…", controlSize = "md", className, "aria-label": ariaLabel, valuePrefix, numeric, toolbar, inputRef, onOpenChange, onOpenChangeComplete, ...props }: SelectProps) {
   // A key that opens or closes the list runs no transition; a pointer runs the shipped one (micro-details m4, K8).
   const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
+  // A cut value is read whole on the text plate from the trigger: after the hover wait, at once on keyboard focus, closed when the list opens (micro-details m4, G4).
+  const face = React.useRef<HTMLSpanElement>(null);
+  usePeekPlate(face, "text");
   const mirror = useMirrorRef(inputRef);
   const ids = { prefix: React.useId(), value: React.useId() };
   const layer = useFloatingLayer();
@@ -242,7 +246,7 @@ export function Select({ options, placeholder = "Select…", controlSize = "md",
   const items = options.map((o) => ({ value: o.value, label: o.label }));
   const inRequiredField = useInRequiredField();
   // A toolbar select holds the width of its widest label: each option (and the placeholder) stands unseen in the value's one cell, so choosing moves nothing after it.
-  const value = <BaseSelect.Value id={valuePrefix ? ids.value : undefined} className="basalt-select-value" placeholder={placeholder} />;
+  const value = <BaseSelect.Value ref={face} data-lines="1" id={valuePrefix ? ids.value : undefined} className="basalt-select-value" placeholder={placeholder} />;
   const seat = toolbar ? (
     <span className="basalt-select-seat">
       {value}
@@ -261,7 +265,7 @@ export function Select({ options, placeholder = "Select…", controlSize = "md",
           seat
         ) : (
           // A numeric select holds the width of its widest option: the value's cell carries it as eights in an attribute that a pseudo-element paints, so choosing moves nothing and the DOM holds the words once.
-          <BaseSelect.Value data-widest={numeric && options.length ? "8".repeat(Math.max(...options.map((o) => String(o.label).length))) : undefined} className="basalt-select-value" placeholder={placeholder} />
+          <BaseSelect.Value ref={face} data-lines="1" data-widest={numeric && options.length ? "8".repeat(Math.max(...options.map((o) => String(o.label).length))) : undefined} className="basalt-select-value" placeholder={placeholder} />
         )}
         <BaseSelect.Icon className="basalt-select-icon">
           <Icon icon={CaretUpDownIcon} size={16} />

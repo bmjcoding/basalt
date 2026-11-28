@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { isComposingKey } from "./keyboard";
 import { useFloatingLayer, usePopupLevel } from "./layers";
 import { GlidePlate } from "./plate";
+import { PeekRows } from "./use-peek";
 import { useScrollFade } from "./fade-port";
 import { join } from "./utils";
 
@@ -353,6 +354,8 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
     const below = top + height - caret.bottom - OFFSET - MARGIN;
     const above = caret.top - pinnedCeiling(top, caret.top) - OFFSET - MARGIN;
     list.style.removeProperty("--available-height");
+    // The room across, as a positioner gives a popup: the picker is at most size-popover-max and never wider than this (micro-details m4, X5).
+    list.style.setProperty("--available-width", `${Math.max(0, viewWidth - 2 * MARGIN)}px`);
     const natural = list.scrollHeight + (list.offsetHeight - list.clientHeight);
     const down = below >= natural || below >= above;
     list.style.setProperty("--available-height", `${Math.max(0, down ? below : above)}px`);
@@ -430,6 +433,7 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
       >
         <div ref={scroll} className="basalt-menu-scroll">
         <GlidePlate />
+        <PeekRows rows={scroll} />
         <div id={listId} role="listbox" aria-label={label}>
           {groups.map((group, g) =>
             group.name ? (

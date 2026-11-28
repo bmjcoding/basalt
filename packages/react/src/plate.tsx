@@ -71,6 +71,8 @@ function attachPlate(plate: HTMLElement, kind: Kind): (() => void) | undefined {
   // hidden by the first key, so it starts on the pointer's.
   let modality: Modality = kind.hideOnKey ? "pointer" : "keyboard";
   let last: HTMLElement | null = null;
+  // Watches the lit row's own size (set once the observer below exists).
+  let rowSizes: ResizeObserver | null = null;
   let target = "";
   let snapNext = false;
   let leaving: number | undefined;
@@ -160,6 +162,11 @@ function attachPlate(plate: HTMLElement, kind: Kind): (() => void) | undefined {
         plate.dataset.state = "on";
       });
     }
+    // The lit row's own size is watched too, not only a change of row: a row shown whole in place grows, and the plate grows with it (micro-details m4, G4).
+    if (row !== last) {
+      if (last) rowSizes?.unobserve(last);
+      rowSizes?.observe(row);
+    }
     last = row;
   };
 
@@ -218,6 +225,8 @@ function attachPlate(plate: HTMLElement, kind: Kind): (() => void) | undefined {
     settle();
   });
   resizes.observe(host);
+  rowSizes = resizes;
+  if (last) resizes.observe(last);
   off.addEventListener("change", settle);
   const doc = host.ownerDocument;
   for (const type of ["pointermove", "pointerdown", "keydown"]) doc.addEventListener(type, input, { capture: true, passive: true });
