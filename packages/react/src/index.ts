@@ -188,6 +188,8 @@ export { isComposingKey, isHardwareKey, useApplePlatform, useShortcutsVisible } 
 export { pressedShortcut } from "./shortcut";
 export type { ShortcutKeyEvent } from "./shortcut";
 export { isOverlayOpen } from "./overlay-open";
+export { useUnsavedChanges } from "./unsaved";
+export { usePageAutoFocus } from "./page-autofocus";
 export { useFocusNet } from "./focus-net";
 export type { UseFocusNetOptions } from "./focus-net";
 export { ShortcutList, SingleKeysSwitch, useShortcuts, useSingleKeys } from "./shortcuts";

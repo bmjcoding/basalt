@@ -149,7 +149,10 @@ for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleto
 // cimip-gaps-3 t8 (DECISIONS 407), measured with this file's graph() on origin/main 1b4749df and again on d8c9ac79 (the same figure), and on the t8 head: SearchDialog 98,748 to 99,313 (+565: the query's
 // fade at rest, the watcher started only while there are words and its refreshes on value, focus, blur and the fonts), so its limit rises by that alone, 98,771 to 99,336.
 // Combined on the merge of main (E6) into t8: 98,902 (E6) + 565 (t8) = 99,467.
-for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 99_467]]) {
+// micro-details m3 PR 3, forms (F5; DECISIONS 405, 409), measured with this file's own graph() on origin/main e77b083e and on the m3 head merged with it: SearchDialog
+// takes inputProps (a search over code or ids turns the browser's correction off), 99,456 on main and 99,491 on the head (+35), so 99,467 to 99,492 (the head's figure
+// plus one byte, the test being strict).
+for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 99_492]]) {
   test(`${name} alone, with splitting, loads Base UI's dialog and the close button and no command panel (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes (limit ${limit})`);

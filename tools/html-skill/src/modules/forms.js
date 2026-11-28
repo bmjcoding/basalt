@@ -1,4 +1,4 @@
-/* Basalt HTML script, forms module: the file field (React's FileInput). Source: tools/html-skill/src/modules/forms.js (do not edit the copy in the skill folder). */
+/* Basalt HTML script, forms module: the file field (React's FileInput), Mod+Enter in a textarea (data-submit-key) and data-autofocus (Basalt.waitForm is the wait module's). Source: tools/html-skill/src/modules/forms.js (do not edit the copy in the skill folder). */
 (function (B) {
   'use strict';
   var _ = B._;
@@ -84,5 +84,46 @@
       box.__bh = true;
       wire(box);
     });
+  });
+
+  /* ---- Mod+Enter in a textarea presses its form's action (m3 F1): <textarea class="input" data-submit-key="mod-enter"> ---- */
+
+  var warnedTwo = false;
+  /** Every submitter the form owns: its submit buttons (one outside the form that names it included) and each image button whose form is this one. */
+  function submitters(form) {
+    var all = Array.prototype.filter.call(form.elements, function (el) { return (el.tagName === 'BUTTON' || el.tagName === 'INPUT') && el.type === 'submit'; });
+    return all.concat(Array.prototype.filter.call(document.querySelectorAll('input[type="image"]'), function (el) { return el.form === form; }));
+  }
+  function modEnter(e) {
+    var field = e.currentTarget, form = field.form;
+    if (e.defaultPrevented || e.key !== 'Enter' || e.shiftKey || e.altKey || _.composing(e) || !_.isModKey(e)) return;
+    if (field.disabled || field.readOnly || !form) return;
+    e.preventDefault();
+    if (form.hasAttribute('data-waiting')) return;
+    var all = submitters(form);
+    if (!all.length) { form.requestSubmit(); return; }
+    // With several, the one the author marked with the same attribute.
+    var named = all.length === 1 ? all : all.filter(function (b) { return b.getAttribute('data-submit-key') === 'mod-enter'; });
+    if (named.length !== 1) {
+      if (!warnedTwo) { warnedTwo = true; console.warn('Basalt: data-submit-key found more than one submit action in this form; put data-submit-key="mod-enter" on the one it presses'); }
+      return;
+    }
+    var action = named[0];
+    if (action.matches(':disabled') || action.getAttribute('aria-disabled') === 'true' || action.getAttribute('aria-busy') === 'true') return;
+    action.click();
+  }
+
+  _.step(92, 'formKeys', function () {
+    document.querySelectorAll('textarea[data-submit-key="mod-enter"]').forEach(function (field) {
+      if (field.__bhModEnter) return;
+      field.__bhModEnter = true;
+      field.addEventListener('keydown', modEnter);
+      // The pressed button says its shortcut, where the author has not.
+      var form = field.form, all = form ? submitters(form) : [], named = all.length === 1 ? all : all.filter(function (b) { return b.getAttribute('data-submit-key') === 'mod-enter'; });
+      if (named.length === 1 && !named[0].hasAttribute('aria-keyshortcuts')) named[0].setAttribute('aria-keyshortcuts', _.apple ? 'Meta+Enter' : 'Control+Enter');
+    });
+    // Focus on load (m3 L6): one field, on a fine pointer that can hover, with no fragment in the address and nothing focused yet. Never autofocus.
+    var auto = document.querySelector('[data-autofocus]');
+    if (auto && matchMedia('(hover: hover) and (pointer: fine)').matches && !location.hash && (!document.activeElement || document.activeElement === document.body) && !auto.matches(':disabled')) auto.focus({ preventScroll: true });
   });
 })(window.Basalt);

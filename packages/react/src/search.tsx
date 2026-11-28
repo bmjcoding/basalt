@@ -10,6 +10,7 @@ import { isComposingKey } from "./keyboard";
 import type { FocusTarget } from "./types";
 import { Portless, useFadeRef } from "./fade-port";
 import { type ScrollFade, watchScrollFade } from "./scroll-fade";
+import { useEarlyInput } from "./early-text";
 import { join } from "./utils";
 
 /**
@@ -91,6 +92,11 @@ export interface SearchDialogProps {
   finalFocus?: FocusTarget;
   /** A `SearchResults`. */
   children?: React.ReactNode;
+  /**
+   * Props for the field, as `SearchField` takes them. A search over words people wrote keeps the browser's spelling help (the default); one over code
+   * or ids turns it off here: `{ spellCheck: false, autoCorrect: "off", autoCapitalize: "off" }`.
+   */
+  inputProps?: Omit<React.ComponentProps<"input">, "value" | "onChange" | "type" | "placeholder" | "aria-label">;
 }
 
 /**
@@ -98,7 +104,7 @@ export interface SearchDialogProps {
  * that scrolls inside, so the field and the count never move however many results there are. The results are links (`SearchResult`),
  * each a tab stop; there is no active row and no arrow-key movement, and Enter in the field sends the query to the app.
  */
-export function SearchDialog({ open, onOpenChange, title, label, placeholder, query, onQueryChange, onSubmit, count, closeLabel = "Close search", finalFocus, children }: SearchDialogProps) {
+export function SearchDialog({ open, onOpenChange, title, label, placeholder, query, onQueryChange, onSubmit, count, closeLabel = "Close search", finalFocus, inputProps, children }: SearchDialogProps) {
   // The query fades at each side that hides more while the field is not focused, and is plain while it is (cimip-gaps-3 t8).
   const [field, setField] = React.useState<HTMLInputElement | null>(null);
   useWordsFade(open ? field : null, query);
@@ -121,13 +127,14 @@ export function SearchDialog({ open, onOpenChange, title, label, placeholder, qu
             <Icon icon={SearchGlyph} size={16} />
             <span className="basalt-visually-hidden">{label}</span>
             <input
-              ref={setField}
-              type="search"
-              className="basalt-search-input"
-              value={query}
-              placeholder={placeholder}
               autoComplete="off"
               enterKeyHint="search"
+              {...inputProps}
+              ref={setField}
+              type="search"
+              className={join("basalt-search-input", inputProps?.className)}
+              value={query}
+              placeholder={placeholder}
               onChange={(event) => onQueryChange(event.target.value)}
             />
           </label>
@@ -248,6 +255,8 @@ export function SearchField({ label, value, onValueChange, placeholder, onSubmit
     else if (inputRef) (inputRef as React.RefObject<HTMLInputElement | null>).current = node;
   };
   useWordsFade(port, value);
+  // Words typed before the page hydrated are the app's to hear (m3 F11): the field holds them, and the app is told once.
+  useEarlyInput(own, (early) => { if (early.text !== value) onValueChange(early.text); });
   return (
     <form
       role="search"

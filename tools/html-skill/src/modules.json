@@ -160,9 +160,14 @@
         "select",
         "textarea"
       ],
-      "budget": 11039,
-      "usage": 800,
-      "budgetReason": "cimip-gaps-3 t8 (DECISIONS 407; the skill's budgets are soft): 10300 to 10349 bytes, measured, for the search field's placeholder ellipsis."
+      "budget": 12685,
+      "usage": 1623,
+      "budgetReason": "cimip-gaps-3 t8 (DECISIONS 407; the skill's budgets are soft): 10300 to 10349 bytes, measured, for the search field's placeholder ellipsis. micro-details m3 PR 3, forms (F1, F5, F6, F11, L6; DECISIONS 405, 409; the skill's budgets are soft), measured: 11039 to 14315 bytes, for data-submit-key (Mod+Enter presses the form's one action, by the core's isModKey and composing test, a page with no key chip included), Basalt.waitForm (the submit as the one guard, the buttons that can be pressed marked busy not disabled, each mark owned by one wait and given back value for value, a bare label wrapped so the ring stands in its place) and data-autofocus (a fine pointer, no fragment, nothing focused). micro-details m3 PR 3 fix pass 1 (Astra's review; the skill's budgets are soft), measured: Basalt.waitForm moved to the wait module (one ring owner for both helpers), so 14315 to 12685 bytes; its usage line moved too, 1847 to 1623.",
+      "attrs": [
+        "data-submit-key",
+        "data-autofocus"
+      ],
+      "usageReason": "micro-details m3 PR 3, forms (F1, F5, F6, F11, L6; DECISIONS 405, 409; the skill's budgets are soft), measured: 800 to 1847 bytes, for the three lines on matched fields, data-submit-key, Basalt.waitForm, data-autofocus and the unsaved pattern."
     },
     "number": {
       "classes": [
@@ -455,7 +460,7 @@
         "plus",
         "check"
       ],
-      "budget": 20871,
+      "budget": 20892,
       "usage": 2100,
       "builds": [
         "popover",
@@ -463,7 +468,7 @@
         "glyph",
         "choice"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 18150 to 18751 bytes, measured, for the checklist's fade and clearance, and a port for a popup with no checklist. T7 fix pass 1 (Astra): 18751 to 18811 bytes, measured, for the glide host chosen where the plate lives and the port's plate rule. m7 (DECISIONS 405, 409; the skill's budgets are soft): 18811 to 19223 bytes, measured, for Basalt.setFilter. micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft), measured on the tree merged with origin/main 091bbd19, cap set to the measure: 19978 to 20018 bytes, for the composition guard on the checklist group and its search band (m3 X1). micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 20018 on origin/main 8213e73b to 20871 bytes, measured on the merged tree, for the checklist's width cap, growing rows, the cut gated where a plate can answer, and the row plate wired. Cap 20018 to 20871.",
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 18150 to 18751 bytes, measured, for the checklist's fade and clearance, and a port for a popup with no checklist. T7 fix pass 1 (Astra): 18751 to 18811 bytes, measured, for the glide host chosen where the plate lives and the port's plate rule. m7 (DECISIONS 405, 409; the skill's budgets are soft): 18811 to 19223 bytes, measured, for Basalt.setFilter. micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft), measured on the tree merged with origin/main 091bbd19, cap set to the measure: 19978 to 20018 bytes, for the composition guard on the checklist group and its search band (m3 X1). micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 20018 on origin/main 8213e73b to 20871 bytes, measured on the merged tree, for the checklist's width cap, growing rows, the cut gated where a plate can answer, and the row plate wired. Cap 20018 to 20871. micro-details m3 PR 3, forms (F5, F11; DECISIONS 405, 409; the skill's budgets are soft), measured on the tree merged with origin/main e77b083e: 20871 to 20892 bytes, for autocapitalize off on the search band.",
       "usageReason": "m7 (DECISIONS 405, 409; the skill's budgets are soft): 1790 to 2100 for Basalt.setFilter."
     },
     "option-chips": {
@@ -1412,14 +1417,15 @@
     },
     "wait": {
       "text": [
-        "Basalt\\s*\\.\\s*wait\\b"
+        "Basalt\\s*\\.\\s*wait(?:Form)?\\b"
       ],
       "textWords": [
-        "a call to Basalt.wait"
+        "a call to Basalt.wait or Basalt.waitForm"
       ],
-      "budget": 1178,
-      "budgetReason": "Micro-details m5 (DECISIONS 405, 409): new, React's usePressWait for a .btn (the press guard, the ring after 300ms held 400ms, a bare label wrapped); script only, so a page that waits on nothing pays nothing. 1133 bytes measured after trimming (fix 1's own cleanup branch included), against the decision's estimate of 1100; cap 1133. Lead's fix (28 Nov): the cleanup chained on the returned promise so a rejection nobody handles is still reported, as React's Button re-raises: 1133 to 1178 (+45); cap 1178.",
-      "usage": 1000
+      "budget": 2775,
+      "budgetReason": "Micro-details m5 (DECISIONS 405, 409): new, React's usePressWait for a .btn (the press guard, the ring after 300ms held 400ms, a bare label wrapped); script only, so a page that waits on nothing pays nothing. 1133 bytes measured after trimming (fix 1's own cleanup branch included), against the decision's estimate of 1100; cap 1133. Lead's fix (28 Nov): the cleanup chained on the returned promise so a rejection nobody handles is still reported, as React's Button re-raises: 1133 to 1178 (+45); cap 1178. micro-details m3 PR 3 fix pass 1 (Astra's review; the skill's budgets are soft), measured: 1178 to 2775 bytes for Basalt.waitForm (micro-details m3, F6), sharing Basalt.wait's label wrapping and its ring, with one owner of a button's ring across both helpers, and each form's marks owned and given back value for value.",
+      "usage": 1290,
+      "usageReason": "micro-details m3 PR 3 fix pass 1 (Astra's review; the skill's budgets are soft), measured: 1000 to 1290 bytes for the Basalt.waitForm paragraph."
     },
     "ambient": {
       "classes": [
@@ -1535,13 +1541,13 @@
       "icons": [
         "CaretUpDown"
       ],
-      "budget": 13829,
+      "budget": 14007,
       "usage": 2150,
       "builds": [
         "popover",
         "glide"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 11350 to 11762 bytes, measured, for the popup's port and the kept lit row. T7 fix pass 1 (Astra): 11762 to 11799 bytes, measured, for the plate rule keyed on the port and a pointer that never reveals. Micro-details m5 fix 1 (DECISIONS 405, 409): a pressed trigger in the ring's tail keeps its ring and label (its press rules exclude data-loading): 11799 to 11829 bytes (+30); cap 11799 to 11829. micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft), measured on the tree merged with origin/main 091bbd19, cap set to the measure: 12770 to 12771 bytes, for the core's composition test in place of isComposing alone. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 12771 on origin/main 8213e73b to 13829 bytes, measured on the merged tree, for the list's width (the wider of its field and 320 inside the room), growing rows, the cut gated where a plate can answer, the row plate wired, and its placement registered for the visual viewport and a row that grows. Cap 12771 to 13829."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 11350 to 11762 bytes, measured, for the popup's port and the kept lit row. T7 fix pass 1 (Astra): 11762 to 11799 bytes, measured, for the plate rule keyed on the port and a pointer that never reveals. Micro-details m5 fix 1 (DECISIONS 405, 409): a pressed trigger in the ring's tail keeps its ring and label (its press rules exclude data-loading): 11799 to 11829 bytes (+30); cap 11799 to 11829. micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft), measured on the tree merged with origin/main 091bbd19, cap set to the measure: 12770 to 12771 bytes, for the core's composition test in place of isComposing alone. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 12771 on origin/main 8213e73b to 13829 bytes, measured on the merged tree, for the list's width (the wider of its field and 320 inside the room), growing rows, the cut gated where a plate can answer, the row plate wired, and its placement registered for the visual viewport and a row that grows. Cap 12771 to 13829. micro-details m3 PR 3, forms (F5, F11; DECISIONS 405, 409; the skill's budgets are soft), measured on the tree merged with origin/main e77b083e: 13829 to 14007 bytes, for the correction attributes, an authored autocomplete kept, and text typed before init kept as the query."
     },
     "dialog": {
       "classes": [

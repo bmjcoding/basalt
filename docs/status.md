@@ -48,7 +48,8 @@ design decisions have already been approved.
 
 ## Known defects for the next round
 
-None.
+- **A `Textarea` or `InlineTextarea` server-rendered with text loses an edit made before hydration.** React writes the server's text back to
+  `.value` at hydration (micro-details m3, F11). `Composer` reads its field ahead of that; the general fix comes with a tested hook.
 
 ## Deliberately outside this pass
 

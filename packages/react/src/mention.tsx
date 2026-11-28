@@ -227,7 +227,8 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
     // and keeps its text.
     if (!same(liveQuery(element, trigger), query)) { setQuery(null); return; }
     const end = element.selectionStart ?? element.value.length;
-    const name = `${trigger}${option.label}`;
+    // The inserted text has no trailing space of its own, then takes its one separator (m3 F10): a label that ends in a space writes one space.
+    const name = `${trigger}${option.label.trimEnd()}`;
     const spaced = /^\s/u.test(element.value.slice(end)) ? name : `${name} `;
     element.focus();
     element.setSelectionRange(query.at, end);

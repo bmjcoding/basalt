@@ -37,7 +37,8 @@ export function commandFilter(value: string, search: string, keywords?: string[]
  * best row, ties in the order given, and the rows that score 0 (and the groups left empty) are not drawn.
  */
 export function orderGroups(groups: CommandGroup[], search: string): CommandGroup[] {
-  if (!search) return groups;
+  // A query of only spaces is no query (m3 F10, as the skill's palette reads it); the field keeps what was typed.
+  if (!search.trim()) return groups;
   return rank(groups, (command) => commandFilter(commandValue(command), search, keywordsOf(command)), true);
 }
 
@@ -57,7 +58,7 @@ function rank(groups: CommandGroup[], scoreOf: (command: CommandItem) => number,
  * the same scores, whatever the scorer was a render ago.
  */
 function shownGroups(groups: CommandGroup[], search: string, filter: CommandFilter | undefined): CommandGroup[] {
-  if (!search || filter === false) return groups;
+  if (!search.trim() || filter === false) return groups;
   if (!filter) return orderGroups(groups, search);
   return rank(groups, (command) => filter(command, search), true);
 }
@@ -378,7 +379,8 @@ export function CommandPanel({ groups, placeholder, label, listLabel, filter, hi
     >
       <div className="basalt-command-search" data-level={BAND_LEVEL}>
         <Icon icon={SearchGlyph} size={16} />
-        <Command.Input ref={input} className="basalt-command-input" placeholder={placeholder} aria-label={label} aria-describedby={hints && chipsShow ? hintId : undefined} value={search} onValueChange={setSearch} autoFocus />
+        {/* A command field is matched, not read: the browser's correction is off (m3 F5). */}
+        <Command.Input ref={input} className="basalt-command-input" placeholder={placeholder} aria-label={label} aria-describedby={hints && chipsShow ? hintId : undefined} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} value={search} onValueChange={setSearch} autoFocus />
         <span className="basalt-command-slot" aria-hidden="true" />
       </div>
       <Command.List ref={list} className="basalt-command-list" label={listLabel} data-none={shown === 0 ? "" : undefined} {...lit.listProps}>
@@ -394,7 +396,7 @@ export function CommandPanel({ groups, placeholder, label, listLabel, filter, hi
       </Command.List>
       {shown === 0 ? <NoneBlock search={search} clear={clear} empty={empty} /> : null}
       <div className="basalt-command-foot">
-        <FilterResult className="basalt-command-count">{countLine(shown, total, noun, search !== "" && filter !== false, count)}</FilterResult>
+        <FilterResult className="basalt-command-count">{countLine(shown, total, noun, search.trim() !== "" && filter !== false, count)}</FilterResult>
         {/* The legend keeps its id while hidden from assistive technology, so the field's description still resolves. */}
         {hints ? <CommandHints id={hintId} preview={false} modal /> : null}
       </div>
@@ -422,10 +424,10 @@ export interface CommandListPanelProps {
   /** What was typed into the placeholder search row while this panel loaded. */
   initialSearch?: string;
   /**
-   * Set (to true) by the placeholder search row as it is replaced if it held keyboard focus. The field takes the focus over, and
-   * clears it, so typing and the arrows go on where they were. Left alone when focus was somewhere else.
+   * Set by the placeholder search row as it is replaced if it held keyboard focus, with its selection. The field takes the focus and the selection
+   * over, and clears it, so typing and the arrows go on where they were. Left alone (null) when focus was somewhere else.
    */
-  focusHandoff?: React.MutableRefObject<boolean>;
+  focusHandoff?: React.MutableRefObject<{ text: string; start: number; end: number; direction: "forward" | "backward" | "none" } | null>;
 }
 
 type InputKind = "key" | "touch" | "pointer";
@@ -549,10 +551,22 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
 
   // The placeholder row that was typed into is gone, and with it the focus: the field takes it over, but only if the placeholder had it.
   React.useLayoutEffect(() => {
-    if (!focusHandoff?.current) return;
-    focusHandoff.current = false;
+    const held = focusHandoff?.current;
+    if (!held) return;
+    focusHandoff.current = null;
     input.current?.focus({ preventScroll: true });
+    // The selection is put back once the field holds the text it was made in (the typed text arrives with the next render).
+    heldSelection.current = held;
   }, [focusHandoff]);
+  const heldSelection = React.useRef<{ text: string; start: number; end: number; direction: "forward" | "backward" | "none" } | null>(null);
+  React.useLayoutEffect(() => {
+    const held = heldSelection.current;
+    const field = input.current;
+    // Only once the field holds the text the selection was made in: a caret at 0 in "alp" is not restored into an empty field and then lost.
+    if (!held || !field || field.value !== held.text) return;
+    heldSelection.current = null;
+    field.setSelectionRange(held.start, held.end, held.direction);
+  }, [search]);
 
   // A list with a preview answers its own width: side by side from the list, the gap and one container breakpoint.
   React.useLayoutEffect(() => {
@@ -684,6 +698,11 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
           className="basalt-command-input"
           placeholder={placeholder}
           aria-label={placeholder}
+          // A command field is matched, not read: the browser's correction is off (m3 F5).
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
           value={search}
           onValueChange={setSearch}
           onFocus={() => setFocused(true)}
@@ -716,7 +735,7 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
         {empty === undefined ? <NoneBlock className="basalt-command-none-sizer" aria-hidden="true" inert search="?" clear={() => {}} /> : null}
       </div>
       <div className="basalt-command-foot">
-        <FilterResult className="basalt-command-count">{countLine(shown, total, noun, search !== "", count)}</FilterResult>
+        <FilterResult className="basalt-command-count">{countLine(shown, total, noun, search.trim() !== "", count)}</FilterResult>
         <CommandHints id={ids.hint} preview={Boolean(detail)} />
       </div>
       {lit.status}
