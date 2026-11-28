@@ -67,10 +67,10 @@ function Drafts({ state }: { state: string }) {
   );
 }
 
-function Spaces({ state }: { state: string }) {
+function Spaces() {
   return (
     <div style={grid}>
-      <Entry title="Tyre pressure" description="In PSI, 20 to 120" text=" 85 " leave={state !== "focused"} min={20} max={120} step={5} defaultValue={65} />
+      <Entry title="Tyre pressure" description="In PSI, 20 to 120" text=" 85 " min={20} max={120} step={5} defaultValue={65} />
       <Entry title="Flour" description="In kilograms" text="1,250" defaultValue={2} />
       <Entry title="Mehl" description="In Kilogramm" text="1,5" step={0.5} defaultValue={2} locale="de-DE" />
     </div>
@@ -117,8 +117,8 @@ export const ROUND_92: Round = {
       tryIt: ["Paste “85 PSI”, press Enter: nothing is submitted. Delete “ PSI”: the error goes at once.", "Type oops, then ArrowDown: it steps from the last number."],
       states: ["before", "reserved"],
       widths: [1440, 390],
-      height: 420,
-      heights: { "default@390": 900, "before@390": 820, "reserved@390": 880 },
+      height: 340,
+      heights: { "default@390": 960, "before@390": 800, "reserved@390": 960 },
       demo: ({ state }) => <Drafts state={state} />,
     },
     {
@@ -126,12 +126,11 @@ export const ROUND_92: Round = {
       name: "White space, a grouped number and a German decimal",
       intro: "A pasted “ 85 ” is 85 with no error, and blur writes 85; “1,250” in English is 1250; “1,5” on a German field is 1.5. None is a draft.",
       decisions: ["White space round the text is ignored, as the skill ignores it.", NOT_REVIEWED],
-      tryIt: ["Paste “ 85 ” and leave the field: it reads 85."],
-      states: ["focused"],
+      tryIt: ["Paste “ 85 ” and leave the field: it reads 85, and while the field has focus it shows what was pasted."],
       widths: [1440, 390],
       height: 300,
-      heights: { "default@390": 780, "focused@390": 780 },
-      demo: ({ state }) => <Spaces state={state} />,
+      heights: { "default@390": 760 },
+      demo: () => <Spaces />,
     },
     {
       id: "skill",
@@ -146,8 +145,8 @@ export const ROUND_92: Round = {
       tryIt: ["Type 5 into the seats field and leave it: “Enter 1 or 6.”."],
       states: ["after-apple", "after-other", "before-other"],
       widths: [1440, 390],
-      height: 820,
-      heights: { "default@390": 1300, "after-apple@390": 1300, "after-other@390": 1300, "before-other@390": 1000 },
+      height: 620,
+      heights: { "default@390": 1180, "after-apple@390": 1180, "after-other@390": 1180, "before-other@390": 1000 },
       demo: ({ state }) => <Skill state={state} />,
     },
   ],

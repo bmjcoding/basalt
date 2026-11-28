@@ -275,12 +275,15 @@ export function NumberField({ controlSize = "md", className, inputProps, "aria-l
     visible.current?.setCustomValidity(words);
     hidden.current?.setCustomValidity(words);
   }, []);
+  // The ref follows at once, not at the next render: a blur or a commit in the same task as the change (a script, a fast hand) reads it.
   const toDraft = React.useCallback((text: string) => {
+    draftNow.current = true;
     setValidity(invalidNumberMessage);
     setBox((was) => ({ shown: text, draft: true, said: was.draft && was.said }));
   }, [invalidNumberMessage, setValidity]);
   const endDraft = React.useCallback((shown: string | null = null) => {
     const was = draftNow.current;
+    draftNow.current = false;
     setValidity("");
     setBox({ shown, draft: false, said: false });
     // A draft that ends on the number the field already held changes no value, so Base UI would not validate again: the field is asked to.

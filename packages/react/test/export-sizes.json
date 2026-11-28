@@ -199,7 +199,7 @@
   "NotificationCentre": 165636,
   "NotificationList": 36528,
   "NotificationsGlyph": 3066,
-  "NumberField": 48206,
+  "NumberField": 48232,
   "NumberTicker": 2956,
   "OpenList": 2020,
   "OpenListGroup": 448,
@@ -482,8 +482,8 @@
   }
  },
  "package": {
-  "bytes": 1172007,
-  "gzip": 389559
+  "bytes": 1172033,
+  "gzip": 389566
  },
  "styles": {
   "bytes": 645947,
