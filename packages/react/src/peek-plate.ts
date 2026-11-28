@@ -1,5 +1,5 @@
 import { GRACE, LEAVE, WAIT } from "./cell-peek";
-import { revealIn, watchScrollFade, type ScrollFade } from "./scroll-fade";
+import { watchScrollFade, type ScrollFade } from "./scroll-fade";
 
 // The plate that shows cut text whole on four parts (DECISIONS 168 and 170; cimip-gaps-3 T3, 3): a `Listbox` option, an `OpenList` row, the `StatusBar`'s
 // message and a `Text` with `lines` (the text's own box opened over it, its first line on the pixel the text starts on; inside a control, from the control's
@@ -15,8 +15,8 @@ import { revealIn, watchScrollFade, type ScrollFade } from "./scroll-fade";
 // A press on a list's plate is a press on its row. On touch the listbox wraps at rest (the style sheet), so it has no plate to open, and the open
 // list opens its plate on a long press, whose release opens nothing.
 //
-// A popup's rows are the fifth (micro-details m4, G4): a Menu's rows, Select's and Combobox's options, the filter checklist, the command rows and the mention
-// picker. A cut row opens whole on the same row plate, mounted in the popup's own shell (so a press on it is not an outside press and it takes the pointer
+// A popup's rows are the fifth (micro-details m4, G4; their own lazy entry, peek-popup.ts, so a part with only cut text never loads them): a Menu's rows,
+// Select's and Combobox's options, the filter checklist, the command rows and the mention picker. A cut row opens whole on the same row plate, mounted in the popup's own shell (so a press on it is not an outside press and it takes the pointer
 // inside a modal), never in the port, whose fade would mask it. Pointer: after the shared 600ms rest, at once within the 400ms grace. Keys: the row the keys
 // are on opens after the same 600ms with no further key, at once within the grace; any key restarts the wait, and a plate closed by typing or a filtered list
 // ends the grace. The first Esc closes only the plate. A row whose whole text would not fit a plate in the room opens none: it is shown whole in place
@@ -43,7 +43,7 @@ const SLOP = 8;
 const px = (n: number) => `${n}px`;
 
 /** The measuring of cut text. One `Range` serves every element this part measures: a Range is live, and the browser updates each one on every change to the page. */
-function measurer(doc: Document) {
+export function measurer(doc: Document) {
   let range: Range | null = null;
   return (el: Element | null): boolean => {
     if (!(el instanceof HTMLElement)) return false;
@@ -105,7 +105,7 @@ function pinnedCopy(cell: HTMLElement, origin: { x: number; y: number }): HTMLEl
   return copy;
 }
 
-interface RowParts {
+export interface RowParts {
   gutter: HTMLElement | null;
   /** The element whose words and ink the name has. */
   name: HTMLElement;
@@ -117,7 +117,7 @@ interface RowParts {
   chosen: boolean;
 }
 
-interface Adapter {
+export interface Adapter {
   /** The row (or the message) an event's target belongs to. */
   targetOf(node: EventTarget | null): HTMLElement | null;
   /** Whether any of its text is cut now. */
@@ -184,7 +184,7 @@ function frameOf(plate: HTMLElement, win: Window) {
   return { x: at.left, y: at.top, room };
 }
 
-function placeRow(row: HTMLElement, parts: RowParts, plate: HTMLDivElement, popup = false): boolean {
+export function placeRow(row: HTMLElement, parts: RowParts, plate: HTMLDivElement, popup = false): boolean {
   const doc = row.ownerDocument;
   const win = doc.defaultView!;
   plate.replaceChildren();
@@ -342,46 +342,6 @@ function openListAdapter(root: HTMLElement, cut: (el: Element | null) => boolean
   };
 }
 
-// ---- a popup's rows (micro-details m4, G4) ----
-
-/** A popup row the plate may answer: not a row the keys pass over (a natively disabled row, a disabled mention option or checklist row), not one already whole. */
-const POPUP_ROW = '.basalt-menu-item:not(:disabled):not([data-whole]):not(.basalt-mention-option[aria-disabled="true"]):not(.basalt-filter-row[data-disabled])';
-/** The row the keys or the pointer are on: Base UI's highlight, cmdk's selection. */
-const LIT = '.basalt-menu-item[data-highlighted], .basalt-menu-item[data-selected="true"]';
-/** A row's own scrolling port. */
-const PORT = ".basalt-menu-scroll, .basalt-filter-rows, .basalt-command-list";
-
-function popupAdapter(root: HTMLElement, cut: (el: Element | null) => boolean): Adapter {
-  const win = root.ownerDocument.defaultView!;
-  const touch = win.matchMedia("(hover: none)");
-  const idle = () => root.closest("[data-idle]") !== null || root.hasAttribute("data-idle");
-  const partsOf = (row: HTMLElement): RowParts => {
-    const first = row.firstElementChild as HTMLElement | null;
-    const gutter = first && first.matches(".basalt-menu-check, .basalt-icon:not(.basalt-menu-item-chevron), .basalt-command-slot") && !first.matches(":last-child") ? first : null;
-    const name = row.querySelector<HTMLElement>(":scope > .basalt-menu-item-label")!;
-    const detail = row.querySelector<HTMLElement>(":scope > .basalt-menu-item-description");
-    const cells = [...row.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== gutter && el !== name && el !== detail && !el.hidden && el.getClientRects().length > 0);
-    return { gutter, name, nameBox: name, detail, cells, chosen: row.matches(LIT) && !idle() };
-  };
-  return {
-    targetOf: (node) => {
-      const row = node instanceof Element ? node.closest<HTMLElement>(POPUP_ROW) : null;
-      return row && root.contains(row) && row.querySelector(":scope > .basalt-menu-item-label") ? row : null;
-    },
-    isCut: (row) => {
-      if (touch.matches || !row.matches(POPUP_ROW)) return false;
-      const label = row.querySelector(":scope > .basalt-menu-item-label");
-      // An authored `Text lines` inside a row only cuts, and the row's plate reads it.
-      const inner = [...row.querySelectorAll<HTMLElement>(".basalt-text[data-lines]")].some((text) => textCut(text, cut));
-      return cut(label) || cut(row.querySelector(":scope > .basalt-menu-item-description")) || inner;
-    },
-    fill: (row, plate) => placeRow(row, partsOf(row), plate, true),
-    focusTarget: () => null,
-    // A press on the plate is a press on its row, by the pointer (a click with a press count, so the popup closes with its motion).
-    press: (row) => { row.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, view: win })); },
-  };
-}
-
 // ---- the status bar's message ----
 
 function statusAdapter(message: HTMLElement, cut: (el: Element | null) => boolean): Adapter {
@@ -450,13 +410,17 @@ function statusAdapter(message: HTMLElement, cut: (el: Element | null) => boolea
 // ---- a cut `Text`: one line or a clamp of n ----
 
 /** Whether a `Text` with `lines` is cut now: one line by its width (and the fractional overflow a Range shows), a clamp by its height. */
-function textCut(text: HTMLElement, cut: (el: Element | null) => boolean): boolean {
+export function textCut(text: HTMLElement, cut: (el: Element | null) => boolean): boolean {
   if (text.querySelector(HOLDS_A_STOP)) return false;
   const lines = Number(text.getAttribute("data-lines"));
   if (!(lines >= 1)) return false;
   if (lines === 1) return cut(text);
   return text.scrollHeight > text.clientHeight + 1;
 }
+
+/** A closed face: a control whose open list shows the value it holds (a Select's trigger, the toolbar checklist's trigger). Its plate opens nothing while the
+ *  list is open; any other expanded control (a notification group) keeps its plate. */
+const CLOSED_FACE = '[role="combobox"], .basalt-filter-trigger';
 
 /** A notification's line yields to its title's plate when the title is cut too: that plate holds both. */
 function yields(text: HTMLElement, cut: (el: Element | null) => boolean): boolean {
@@ -473,7 +437,7 @@ function textAdapter(text: HTMLElement, host: HTMLElement | null, cut: (el: Elem
     targetOf: (node) => (node instanceof Node && (host ?? text).contains(node) ? text : null),
     // A closed face (a Select's value, a toolbar trigger's) opens nothing while its list is open: the list reads it (micro-details m4, G4). A notification's
     // line yields to its title's plate when the title is cut too: that plate holds both.
-    isCut: () => host?.getAttribute("aria-expanded") !== "true" && textCut(text, cut) && !yields(text, cut),
+    isCut: () => !(host?.matches(CLOSED_FACE) && host.getAttribute("aria-expanded") === "true") && textCut(text, cut) && !yields(text, cut),
     fill: (_target, plate) => {
       plate.replaceChildren();
       plate.dataset.kind = "text";
@@ -541,9 +505,49 @@ function textAdapter(text: HTMLElement, host: HTMLElement | null, cut: (el: Elem
 /** A running plate controller: `stop` removes it, and `sync` lets it see a pointer or focus that arrived before it loaded. */
 export interface PeekController { stop: () => void; sync: () => void }
 
+/** What an extension of the controller (a popup's rows, peek-popup.ts) reads and drives. */
+export interface PeekHost {
+  readonly win: Window & typeof globalThis;
+  readonly doc: Document;
+  current(): HTMLElement | null;
+  plate(): HTMLDivElement | null;
+  plateHovered(): boolean;
+  open(target: HTMLElement): void;
+  /** `ends`: typing, a filter or Esc closed it, which ends the grace. */
+  close(ends?: boolean): void;
+  settle(): void;
+  refresh(): void;
+  /** Starts the keys' wait on the target they rest on (at once within the grace). */
+  armKeys(): void;
+  byKeys(): boolean;
+  /** Ends the grace with no plate open (typing, a filter). */
+  endGrace(): void;
+  /** Forgets a plate Esc closed once the keys or the pointer have left its row. */
+  release(now: HTMLElement | null): void;
+}
+
+/** A part that extends the controller: its adapter, where its plate is mounted, and what it adds to the keys and the fallback. */
+export interface PeekExtension {
+  adapter: Adapter;
+  mount: HTMLElement;
+  /** The target the keys rest on. */
+  keyTarget(): HTMLElement | null;
+  /** The port a target scrolls in: a plate whose row leaves it closes. */
+  portOf(target: HTMLElement): HTMLElement | null;
+  /** A target whose whole text does not fit the room. */
+  whole(target: HTMLElement): void;
+  /** A key the extension takes (it prevents the default itself); true when taken. */
+  key(event: KeyboardEvent): boolean;
+  /** Runs once the controller is set up; returns its own stop. */
+  start(host: PeekHost): () => void;
+}
+
 export interface PeekOptions {
   /** Keyboard focus opens the plate after the tooltip's wait and not at once, as a popup's row does (a notification entry in the bell). */
   keysWait?: boolean;
+  /** The last input before the controller attached was a key (a popup a key opened): the row the keys are on starts its wait at once. */
+  byKeys?: boolean;
+  extension?: PeekExtension;
 }
 
 export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | undefined, onCut: (cut: boolean) => void, options: PeekOptions = {}): PeekController {
@@ -555,13 +559,13 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
   // A `Text` inside a listbox option, an open-list row or a popup's row only cuts: those parts open their own plate over a cut row (or wrap on touch).
   if (kind === "text" && root.closest('[role="option"], [data-open-row], .basalt-menu-item')) return { stop: () => {}, sync: () => {} };
   const host = kind === "text" ? root.parentElement?.closest<HTMLElement>(TEXT_CONTROL) ?? null : null;
-  const adapter = kind === "listbox" ? listboxAdapter(root, cut) : kind === "open" ? openListAdapter(root, cut) : kind === "text" ? textAdapter(root, host, cut) : kind === "popup" ? popupAdapter(root, cut) : statusAdapter(root, cut);
-  const popup = kind === "popup";
+  const ext = options.extension;
+  const adapter = ext?.adapter ?? (kind === "listbox" ? listboxAdapter(root, cut) : kind === "open" ? openListAdapter(root, cut) : kind === "text" ? textAdapter(root, host, cut) : statusAdapter(root, cut));
   // The keys wait in a popup (its rows, and a notification entry in the bell): Esc already means "close this" there (micro-details m4, G4).
-  const keysWait = popup || Boolean(options.keysWait);
-  // Where the plate is mounted: a popup's row plate in the popup's own shell, never its port (whose fade would mask it), so a press on it is inside the
-  // popup and it takes the pointer inside a modal; a cut text inside a popup there too (a notification entry in the bell); everything else on the body.
-  const mount = (popup ? root.closest<HTMLElement>(".basalt-menu, .basalt-popover, .basalt-dialog, .basalt-command-page") : kind === "text" ? root.closest<HTMLElement>(".basalt-menu, .basalt-popover") : null) ?? doc.body;
+  const keysWait = Boolean(ext) || Boolean(options.keysWait);
+  // Where the plate is mounted: a popup's row plate in the popup's own shell (the extension's), never its port; a cut text inside a popup there too (a
+  // notification entry in the bell); everything else on the body.
+  const mount = ext?.mount ?? (kind === "text" ? root.closest<HTMLElement>(".basalt-menu, .basalt-popover") : null) ?? doc.body;
   // Where hover and focus are heard: the control round a text (and a label's control, which can sit outside it), else the part itself.
   const hosts = kind === "text" && host ? [host, ...(host instanceof HTMLLabelElement && host.control && !host.contains(host.control) ? [host.control] : [])] : [root];
   let plate: HTMLDivElement | null = null;
@@ -578,7 +582,7 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
   // The row (or message) under an open plate: its own focus ring gives way to the plate's, which goes round the whole plate.
   let peeking: HTMLElement | null = null;
   // The keys' path: whether a key was the last input, and the wait for the row (or entry) they rest on.
-  let byKeys = false;
+  let byKeys = Boolean(options.byKeys);
   let keyWait = 0;
   // Whether the plate now open was opened by the keys: it then stays while its row stays lit, whatever the pointer does.
   let openedByKeys = false;
@@ -619,16 +623,12 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     const p = make();
     // The control ring at +2 goes round the plate when the keyboard opened it, except in the listbox, whose ring is the list's own, and on a popup's row,
     // which has no ring (the lit row is where the keys are).
-    p.toggleAttribute("data-focus", kind !== "listbox" && !popup && (adapter.focusTarget() === target || (keysWait && byKeys && host !== null && host.matches(":focus-visible"))));
+    p.toggleAttribute("data-focus", kind !== "listbox" && !ext && (adapter.focusTarget() === target || (keysWait && byKeys && host !== null && host.matches(":focus-visible"))));
     if (adapter.fill(target, p) === false) {
       p.removeAttribute("data-focus");
       if (current && current !== target) close();
-      // No plate fits the room: a popup's row is shown whole in place and stays whole while the popup is open, its start brought into view once.
-      if (popup) {
-        target.setAttribute("data-whole", "");
-        const port = target.closest<HTMLElement>(PORT);
-        if (port) revealIn(port, target);
-      }
+      // No plate fits the room: a popup's row is shown whole in place (the extension's).
+      ext?.whole(target);
       return;
     }
     current = target;
@@ -663,7 +663,7 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     leave = win.setTimeout(() => {
       if (byTouch) return;
       // A popup's plate the keys opened stays while its row stays lit.
-      if (popup && openedByKeys && current && current === litRow()) return;
+      if (ext && openedByKeys && current && current === ext.keyTarget()) return;
       const focused = adapter.focusTarget();
       if (focused && focused !== suppressed && adapter.isCut(focused)) { if (current !== focused) open(focused); return; }
       if (hovered && current === hovered) return;
@@ -676,15 +676,14 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
   const refresh = () => {
     if (!current || !plate) return;
     if (!current.isConnected || !adapter.isCut(current)) { close(); return; }
-    const box = current.closest<HTMLElement>(popup ? PORT : ".basalt-listbox-scroll")?.getBoundingClientRect();
+    const box = (ext ? ext.portOf(current) : current.closest<HTMLElement>(".basalt-listbox-scroll"))?.getBoundingClientRect();
     const at = current.getBoundingClientRect();
     if (box && (at.bottom <= box.top || at.top >= box.bottom)) { close(); return; }
     if (adapter.fill(current, plate) === false) close();
   };
 
-  // ---- the keys, in a popup: the row they rest on opens after the wait, at once within the grace ----
-  const litRow = () => (popup ? adapter.targetOf(root.querySelector(LIT)) : null);
-  const keyTarget = () => (popup ? litRow() : adapter.focusTarget());
+  // ---- the keys: the target they rest on opens after the wait, at once within the grace (a popup's rows, a notification entry in the bell) ----
+  const keyTarget = () => (ext ? ext.keyTarget() : adapter.focusTarget());
   const armKeys = () => {
     win.clearTimeout(keyWait);
     const target = keyTarget();
@@ -692,28 +691,6 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     if (win.performance.now() - closedAt < GRACE) open(target);
     else keyWait = win.setTimeout(() => { const now = keyTarget(); if (now && byKeys) open(now); }, WAIT);
   };
-  // The highlight moved (a key, the pointer) or the list changed under it.
-  let lit: HTMLElement | null = null;
-  const onRows = (records: MutationRecord[]) => {
-    const filtered = records.some((record) => record.type === "childList" && [...record.addedNodes, ...record.removedNodes].some((node) => node instanceof HTMLElement && node !== plate && (node.matches(".basalt-menu-item") || node.querySelector(".basalt-menu-item") !== null)));
-    if (filtered && current) { close(true); suppressed = null; }
-    const now = litRow();
-    if (now === lit && !filtered) {
-      // The same row, its state changed (lit or not): the plate takes its row's pairing.
-      if (current && current === now) refresh();
-      return;
-    }
-    lit = now;
-    if (suppressed && suppressed !== now) suppressed = null;
-    // The highlight moving on closes a plate and starts the grace; the pointer resting on the plate keeps it (WCAG 1.4.13): Base UI clears a row's
-    // highlight when the pointer leaves it for the plate.
-    if (current && !now) settle();
-    else if (current && current !== now) close();
-    else if (current) refresh();
-    if (byKeys) armKeys();
-  };
-  const rows = popup ? new win.MutationObserver(onRows) : null;
-  rows?.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-highlighted", "data-selected", "data-idle"] });
 
   // ---- hover ----
   const onOver = (event: PointerEvent) => {
@@ -774,38 +751,14 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
       event.preventDefault();
       return;
     }
-    if (popup && (event.key === "PageDown" || event.key === "PageUp") && page(event)) return;
+    if (ext && (event.key === "PageDown" || event.key === "PageUp") && ext.key(event)) return;
     if (!keysWait) return;
-    // Any key restarts the wait; typing closes an open plate and ends the grace, so a list being filtered never flashes plates.
+    // Any key restarts the wait; typing closes an open plate and ends the grace (with no plate open too), so a list being filtered never flashes plates.
     const typing = event.key.length === 1 || event.key === "Backspace" || event.key === "Delete";
-    if (typing && current) close(true);
+    if (typing) { if (current) close(true); else closedAt = -Infinity; }
     if (keyWait || typing) { win.clearTimeout(keyWait); keyWait = 0; win.setTimeout(armKeys, 0); }
   };
 
-  // ---- paging through a row shown whole that is taller than its port ----
-  // PageDown and PageUp scroll the port by 90% of its client height (the listbox's step) and move no highlight, so the reader pages to the row's last line and
-  // back; wired here, where focus is in the popup or in the field that drives it, and the default prevented, so the step is one number in every browser.
-  const page = (event: KeyboardEvent): boolean => {
-    const row = root.querySelector<HTMLElement>(`${LIT.split(",").map((s) => `${s.trim()}[data-whole]`).join(", ")}`);
-    const port = row?.closest<HTMLElement>(PORT);
-    if (!row || !port || row.offsetHeight <= port.clientHeight) return false;
-    const active = doc.activeElement;
-    const drives = (el: Element | null): boolean => {
-      if (!el) return false;
-      if (mount.contains(el)) return true;
-      for (const name of ["aria-activedescendant", "aria-controls"]) {
-        const id = el.getAttribute(name);
-        const to = id ? doc.getElementById(id) : null;
-        if (to && (root.contains(to) || to.contains(root))) return true;
-      }
-      return false;
-    };
-    if (!drives(active)) return false;
-    event.preventDefault();
-    event.stopPropagation();
-    port.scrollTop += (event.key === "PageDown" ? 1 : -1) * Math.round(port.clientHeight * 0.9);
-    return true;
-  };
   const onPointerInput = (event: PointerEvent) => {
     byKeys = false;
     if (event.type === "pointermove") win.clearTimeout(keyWait);
@@ -889,12 +842,15 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
   win.addEventListener("keydown", onKey, true);
   win.addEventListener("scroll", onScroll, { capture: true, passive: true });
   win.addEventListener("resize", onResize);
+  // The room is the visual viewport's: an on-screen keyboard or a pinch moves the plate with what is seen.
+  win.visualViewport?.addEventListener("resize", onResize);
+  win.visualViewport?.addEventListener("scroll", onResize);
 
   let resize: ResizeObserver | undefined;
   let mutation: MutationObserver | undefined;
   let spacing: MutationObserver | undefined;
   // A closed face's plate closes when its list opens (the host's aria-expanded).
-  const expanded = kind === "text" && host ? new win.MutationObserver(() => { if (host.getAttribute("aria-expanded") === "true") close(); }) : null;
+  const expanded = kind === "text" && host?.matches(CLOSED_FACE) ? new win.MutationObserver(() => { if (host.getAttribute("aria-expanded") === "true") close(); }) : null;
   expanded?.observe(host!, { attributes: true, attributeFilter: ["aria-expanded"] });
   if (measured) {
     // The message (or the text) is a stop only while it is cut: measured when it is drawn, when its box or its words change, and when the fonts arrive.
@@ -911,6 +867,23 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     }
     measure();
   }
+
+  // An extension (a popup's rows) runs on what the controller holds.
+  const stopExtension = ext?.start({
+    win,
+    doc,
+    current: () => current,
+    plate: () => plate,
+    plateHovered: () => plateHovered,
+    open: (target) => open(target),
+    close: (ends) => close(ends),
+    settle: () => settle(),
+    refresh,
+    armKeys,
+    byKeys: () => byKeys,
+    endGrace: () => { closedAt = -Infinity; },
+    release: (now) => { if (suppressed && suppressed !== now) suppressed = null; },
+  });
 
   // Hover and focus that began while this module was loading: the pointer is already on a row (the deepest hovered element is its target), or focus is in.
   const sync = () => {
@@ -953,12 +926,13 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     doc.removeEventListener("pointerdown", onPointerInput, true);
     win.removeEventListener("keydown", onKey, true);
     win.clearTimeout(keyWait);
-    rows?.disconnect();
+    stopExtension?.();
     win.removeEventListener("scroll", onScroll, true);
     win.removeEventListener("resize", onResize);
+    win.visualViewport?.removeEventListener("resize", onResize);
+    win.visualViewport?.removeEventListener("scroll", onResize);
     peeking?.removeAttribute("data-peeking");
     root.removeAttribute("data-pointer-focus");
-    if (popup) for (const row of root.querySelectorAll("[data-whole]")) row.removeAttribute("data-whole");
     adapter.dispose?.();
     plate?.remove();
   };

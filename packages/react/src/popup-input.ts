@@ -21,21 +21,40 @@ export const KEEP_AXIS = { fallbackAxisSide: "none" } as const;
 
 export type PopupInput = "key" | undefined;
 
-const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn"]);
-let lastWasKey = false;
-const heard = new WeakSet<Document>();
+/** A modifier alone is not an input: Shift on its way to a click is the pointer's. */
+const isModifier = (key: string) => key === "Shift" || key === "Control" || key === "Alt" || key === "Meta" || key === "CapsLock" || key === "Fn";
+
+/** The last input in each document (a key, or a pointer), made on first use: nothing is allocated when the module loads. */
+let documents: WeakMap<Document, { key: boolean }> | undefined;
 
 /** Hears the last input in a document (capture, passive), so a focus leaving the popup is judged by what moved it. Attached once per document. */
-function listen(doc: Document) {
-  if (heard.has(doc)) return;
-  heard.add(doc);
-  doc.addEventListener("keydown", (event) => { if (!MODIFIERS.has(event.key)) lastWasKey = true; }, { capture: true, passive: true });
-  doc.addEventListener("pointerdown", () => { lastWasKey = false; }, { capture: true, passive: true });
+export function listenForInput(doc: Document): { key: boolean } {
+  documents ??= new WeakMap();
+  let state = documents.get(doc);
+  if (state) return state;
+  const own = { key: false };
+  state = own;
+  documents.set(doc, own);
+  doc.addEventListener("keydown", (event) => { if (!isModifier(event.key)) own.key = true; }, { capture: true, passive: true });
+  doc.addEventListener("pointerdown", () => { own.key = false; }, { capture: true, passive: true });
+  return own;
 }
+
+/** Whether the last input in a document was a key (false before anything is heard). */
+export function lastInputWasKey(doc: Document): boolean {
+  return documents?.get(doc)?.key ?? false;
+}
+
+const docOf = (event: Event): Document | null => {
+  const target = event.target;
+  if (target && typeof (target as Node).nodeType === "number") return (target as Node).nodeType === 9 ? (target as Document) : (target as Node).ownerDocument;
+  return (event as UIEvent).view?.document ?? null;
+};
 
 /**
  * Whether the event that caused a popup's change was a key. A key event, a click with no press count (Enter or Space on a button), typing in a field,
- * or a focus that left while the keys were in use. Base UI's own event-less change (`base-ui`) and every pointer event are the pointer's.
+ * or a focus that left while the keys were in use (in the event's own document). Base UI's own event-less change (`base-ui`) and every pointer event are
+ * the pointer's.
  */
 export function byKey(event: Event | undefined, reason?: string): boolean {
   if (!event) return false;
@@ -43,9 +62,20 @@ export function byKey(event: Event | undefined, reason?: string): boolean {
   if (type === "keydown" || type === "keyup" || type === "keypress") return true;
   if (type === "click") return (event as MouseEvent).detail === 0;
   if (type === "input" || type === "beforeinput" || type === "change" || type === "compositionend") return true;
-  if (type === "focusout" || type === "blur" || type === "focusin" || type === "focus" || reason === "focus-out") return lastWasKey;
+  if (type === "focusout" || type === "blur" || type === "focusin" || type === "focus" || reason === "focus-out") {
+    const doc = docOf(event);
+    return doc ? lastInputWasKey(doc) : false;
+  }
   return false;
 }
+
+/** The cause of a change an app makes to a controlled popup's `open` from its own trigger: a fresh object for each change, so a popup judges it once. */
+export interface PopupCause {
+  readonly key: boolean;
+}
+
+/** The cause of a press on an app's own trigger, to carry with the controlled `open` it sets (`AnchoredPopover`'s `cause`). */
+export const causeOf = (event: Event | undefined): PopupCause => ({ key: byKey(event) });
 
 interface ChangeLike {
   readonly event?: Event;
@@ -75,12 +105,15 @@ export function usePopupInput<D extends ChangeLike>(
   const [input, setInput] = React.useState<PopupInput>(undefined);
   const ref = React.useRef<PopupInput>(undefined);
   const parent = React.useContext(PopupInputContext);
-  React.useEffect(() => { listen(document); }, []);
+  React.useEffect(() => { listenForInput(document); }, []);
   const own = React.useRef({ onOpenChange, onOpenChangeComplete });
   own.current = { onOpenChange, onOpenChangeComplete };
   const change = React.useCallback((open: boolean, details: D) => {
     own.current.onOpenChange?.(open, details);
     if (details.isCanceled) return;
+    // The popup's own document is heard too (a popup in a frame), so a later focus-out there is judged by its own last input.
+    const doc = details.event ? docOf(details.event) : null;
+    if (doc) listenForInput(doc);
     // A submenu that closes with its parent goes as the parent does.
     const next: PopupInput = byKey(details.event, details.reason) || (!open && parent?.ref.current === "key") ? "key" : undefined;
     ref.current = next;

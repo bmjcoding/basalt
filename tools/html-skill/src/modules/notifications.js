@@ -73,6 +73,8 @@
     // The list fades at each edge that hides entries (cimip-gaps-3 t7); an entry's ring sits at 0 outside its plate.
     _.scrollFade(scroll, { axis: 'block', ring: 2 });
     var list = pop.querySelector('.notifications-list');
+    // One controller on the stable list reads every entry's cut title and line on the text plate, the keys waiting 600ms in the bell (micro-details m4, G4).
+    list.__bhPeek = _.peekList(list, { entry: '.notification', text: '.notification-title, .notification-line', waits: true });
     var foot = pop.querySelector('.notifications-foot');
     foot.innerHTML = (o.onClearAll ? '<button type="button" class="btn notifications-clear" data-variant="ghost" data-size="sm" data-edge="start">Clear all</button>' : '') + (viewAllHref
       ? '<a class="btn" data-variant="ghost" data-size="sm" data-edge="end" href="' + _.esc(viewAllHref) + '"><span>View all</span></a>'
@@ -138,6 +140,8 @@
       empty.hidden = entries.length > 0 || waiting;
       scroll.hidden = entries.length === 0;
       // A group's row opens its entries in place, indented under its words (at once: the reveal's track is React's); focus stays on the row.
+      // The entries are drawn again: a plate open over an old one goes with it (the list's one controller reads the new ones).
+      if (list.__bhPeek) list.__bhPeek.close();
       list.innerHTML = entries.map(function (e, i) {
         if (!isGroup(e)) return '<li>' + row(e, i) + '</li>';
         var gid = id + '-g' + i;
@@ -145,7 +149,7 @@
           e.entries.map(function (c, j) { return '<li>' + row(c, i + '.' + j) + '</li>'; }).join('') + '</ul></li>';
       }).join('');
       if (held) [].some.call(list.querySelectorAll('.notification'), function (el) { return el.dataset.id === held && (el.focus(), true); });
-      [].forEach.call(list.querySelectorAll('[data-lines]'), _.peekText);
+
     }
 
     list.addEventListener('click', function (ev) {

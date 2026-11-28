@@ -12,7 +12,7 @@ import { ChevronLeftGlyph } from "./glyphs/chevron-left";
 import { Icon } from "./icon";
 import { BAND_LEVEL } from "./layers";
 import { GlidePlate } from "./plate";
-import { PeekRows } from "./use-peek";
+import { PeekRows } from "./use-peek-rows";
 import { useRowsFade, useScrollFade } from "./fade-port";
 import { useScrollStop } from "./scroll-stop";
 import { isComposingKey, useApplePlatform, useShortcutsVisible } from "./keyboard";

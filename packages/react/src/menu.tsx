@@ -120,6 +120,7 @@ export function MenuTrigger({ className, children, ...props }: MenuTriggerProps)
 }
 
 export interface MenuContentProps extends PartProps<"div">, PlacementProps {
+  /** Below its trigger by default; a submenu opens to the inline end of its row (Base UI's own default when no side is given). */
   side?: Side;
   align?: Align;
   /** Distance from the anchor, in pixels, or a function of the placement. 6 by default. */
@@ -129,7 +130,7 @@ export interface MenuContentProps extends PartProps<"div">, PlacementProps {
 }
 
 /** The floating panel: portalled, positioned against the trigger, and dismissed on Esc or outside click. */
-export function MenuContent({ side = "bottom", align = "start", sideOffset = 6, anchor, alignOffset, collisionAvoidance, collisionBoundary, collisionPadding, sticky, className, children, "aria-describedby": describedBy, ...props }: MenuContentProps) {
+export function MenuContent({ side, align = "start", sideOffset = 6, anchor, alignOffset, collisionAvoidance, collisionBoundary, collisionPadding, sticky, className, children, "aria-describedby": describedBy, ...props }: MenuContentProps) {
   const layer = useFloatingLayer();
   // One level above whatever opened it (floor 1, cap 3); its own submenus go one deeper.
   const level = usePopupLevel();

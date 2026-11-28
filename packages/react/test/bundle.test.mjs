@@ -252,6 +252,12 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
   const lazy = Object.values(result.metafile.outputs).filter((output) => Object.keys(output.inputs).some((input) => /dist\/peek-plate\.js$/.test(input)));
   assert.equal(lazy.length, 1, "the plate is one lazy file");
   assert.notEqual(lazy[0].entryPoint, "<stdin>");
+  // micro-details m4 fix pass 1 (Astra): a popup's rows are a lazy file of their own, fetched only for a popup's rows, so a cut Text never downloads the keys'
+  // wait on the lit row, the whole-row fallback or its paging.
+  assert.equal(Object.keys(lazy[0].inputs).some((input) => /dist\/peek-popup\.js$/.test(input)), false, "the text plate's file holds no popup rows");
+  const popup = Object.values(result.metafile.outputs).filter((output) => Object.keys(output.inputs).some((input) => /dist\/peek-popup\.js$/.test(input)));
+  assert.equal(popup.length, 1, "the popup rows are one lazy file of their own");
+  assert.notEqual(popup[0], lazy[0]);
 });
 
 // MorphIcon is 6,713 bytes: the morph engine (the allow-list and flight identity) and the drawing, and no glyph. It takes every glyph

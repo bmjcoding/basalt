@@ -1,7 +1,7 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import * as React from "react";
 
-import { EDGE_PADDING, KEEP_AXIS, usePopupInput } from "./popup-input";
+import { EDGE_PADDING, KEEP_AXIS, usePopupInput, type PopupCause } from "./popup-input";
 
 // A popover opened by a button the part draws itself (cimip-gaps-3 T2): `Stat`'s hint and a rail stage's detail. Loaded the first time one opens (lazy-popover.ts),
 // so a `Stat` or a `StageRail` that never opens one does not load Base UI's popover. It is built on its own (build.mjs) and imports nothing of Basalt's but popup-input.ts (its placement constants and the key mark, a few lines): the popup's
@@ -25,13 +25,21 @@ export interface AnchoredPopoverProps {
   id?: string;
   className?: string;
   state?: string;
+  /**
+   * What caused the part's own last change to `open` (a press on its trigger, by `causeOf` in popup-input.ts): a fresh object for each change. A key's change
+   * runs no transition, the first open through the lazy mount included, as a Base UI-caused one does.
+   */
+  cause?: PopupCause;
   children?: React.ReactNode;
 }
 
 // 8px from every edge of what is seen, on its own axis; a key that opens or closes it runs no transition (micro-details m4, M3 and K8).
 
-export default function AnchoredPopover({ open, onOpenChange, anchor, title, align = "start", level, layer, wrap, id, className, state, children }: AnchoredPopoverProps) {
+export default function AnchoredPopover({ open, onOpenChange, anchor, title, align = "start", level, layer, wrap, id, className, state, cause, children }: AnchoredPopoverProps) {
   const mark = usePopupInput<{ event?: Event; reason?: string }>();
+  // A change the part made to `open` from its own trigger is marked by its cause until that transition has finished (then it is settled).
+  const [settled, setSettled] = React.useState<PopupCause | undefined>(undefined);
+  const input = mark.input ?? (cause && cause !== settled && cause.key ? "key" : undefined);
   return (
     <BasePopover.Root
       open={open}
@@ -43,11 +51,11 @@ export default function AnchoredPopover({ open, onOpenChange, anchor, title, ali
           onOpenChange(next);
         }
       }}
-      onOpenChangeComplete={mark.complete}
+      onOpenChangeComplete={(next) => { mark.complete(next); setSettled(cause); }}
     >
       <BasePopover.Portal>
         <BasePopover.Positioner anchor={anchor} side="bottom" align={align} sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">
-          <BasePopover.Popup id={id} finalFocus={anchor} data-level={level} data-state={state} data-input={mark.input} className={className ? `basalt-popover ${className}` : "basalt-popover"}>
+          <BasePopover.Popup id={id} finalFocus={anchor} data-level={level} data-state={state} data-input={input} className={className ? `basalt-popover ${className}` : "basalt-popover"}>
             <BasePopover.Title className="basalt-popover-title">{title}</BasePopover.Title>
             {wrap ? wrap(children) : children}
           </BasePopover.Popup>

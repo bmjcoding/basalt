@@ -67,6 +67,8 @@
     function listen(on) {
       var m = on ? 'addEventListener' : 'removeEventListener';
       window[m]('scroll', again, true); window[m]('resize', again); window[m]('keydown', esc, true);
+      // It reads what is seen (the visual viewport): an on-screen keyboard or a pinch places it again.
+      if (window.visualViewport) { visualViewport[m]('resize', again); visualViewport[m]('scroll', again); }
       document[m]('pointerdown', outside, true); document[m]('pointermove', track, true);
     }
     // Its header scrolled out of view, or no room is left: it closes, focus or not (focus in it goes back to the header).

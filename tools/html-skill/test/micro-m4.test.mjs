@@ -14,13 +14,22 @@ after(async () => { await browser?.close(); });
 
 const page = (body) => compose(`<title>m4</title>${body}`, { fonts: false }).html;
 const LONG = "Heirloom Brandywine tomato, pink beefsteak, saved from the 1987 allotment harvest and grown out every second year since";
-/** The transition durations the element runs through while a change plays: read every frame for `ms`. */
-const durations = (p, selector, ms = 300) => p.evaluate(([s, wait]) => new Promise((done) => {
-  const seen = new Set();
-  const t0 = performance.now();
-  const step = () => { const el = document.querySelector(s); if (el) seen.add(getComputedStyle(el).transitionDuration.split(",")[0]); if (performance.now() - t0 < wait) requestAnimationFrame(step); else done([...seen]); };
-  step();
-}), [selector, ms]);
+/**
+ * The transition duration a popup runs for one open or close: read at its `toggle` event, after the state has changed and while its key mark (if any) is still on
+ * it, so the sample is the transition in flight. Starts listening before `act` and resolves with every toggle's [newState, duration] the act caused.
+ */
+async function durations(p, selector, act, ms = 300) {
+  await p.evaluate((s) => {
+    window.__toggles = [];
+    window.__onToggle = (e) => { if (e.target.matches && e.target.matches(s)) window.__toggles.push([e.newState, getComputedStyle(e.target).transitionDuration.split(",")[0]]); };
+    document.addEventListener("toggle", window.__onToggle, true);
+  }, selector);
+  await act();
+  await p.waitForTimeout(ms);
+  const seen = await p.evaluate(() => { document.removeEventListener("toggle", window.__onToggle, true); return window.__toggles; });
+  assert.ok(seen.length > 0, `${selector} never toggled`);
+  return seen.map((t) => t[1]);
+}
 
 const MENU = `<button class="btn" popovertarget="m" id="opener">Seeds</button>
 <div class="panel float menu" popover id="m">
@@ -52,22 +61,18 @@ for (const scheme of ["dark", "light"]) {
     test("Enter opens a menu with no transition; a press outside closes it over 112.5ms; a press opens over 150ms and Esc closes with zero", async () => {
       const { page: p, context } = await openHtml(browser, page(MENU), { scheme });
       await p.focus("#opener");
-      const keyOpen = durations(p, "#m", 150);
-      await p.keyboard.press("Enter");
-      assert.deepEqual(await keyOpen, ["0s"]);
+      const keyOpen = await durations(p, "#m", () => p.keyboard.press("Enter"), 50);
+      assert.deepEqual(keyOpen, ["0s"]);
       await p.waitForTimeout(100);
       assert.equal(await p.$eval("#m", (el) => el.hasAttribute("data-input")), false, "cleared once the open has painted");
-      const outside = durations(p, "#m", 250);
-      await p.mouse.click(1300, 800);
-      assert.ok((await outside).includes("0.1125s"));
+      const outside = await durations(p, "#m", () => p.mouse.click(1300, 800));
+      assert.ok((outside).includes("0.1125s"));
       await p.waitForTimeout(200);
-      const press = durations(p, "#m", 250);
-      await p.click("#opener");
-      assert.ok((await press).includes("0.15s"));
+      const press = await durations(p, "#m", () => p.click("#opener"));
+      assert.ok((press).includes("0.15s"));
       await p.waitForTimeout(200);
-      const esc = durations(p, "#m", 150);
-      await p.keyboard.press("Escape");
-      assert.deepEqual(await esc, ["0s"]);
+      const esc = await durations(p, "#m", () => p.keyboard.press("Escape"));
+      assert.deepEqual(esc, ["0s"]);
       await context.close();
     });
     test("a key pressed before an unrelated pointer open leaves that open eased", async () => {
@@ -75,9 +80,8 @@ for (const scheme of ["dark", "light"]) {
       await p.keyboard.press("Shift");
       await p.keyboard.press("a");
       await p.waitForTimeout(50);
-      const press = durations(p, "#m", 250);
-      await p.click("#opener");
-      assert.ok((await press).includes("0.15s"));
+      const press = await durations(p, "#m", () => p.click("#opener"));
+      assert.ok((press).includes("0.15s"));
       await context.close();
     });
     test("a native select opened with a key and closed by a press outside eases out", async () => {
@@ -96,17 +100,14 @@ for (const scheme of ["dark", "light"]) {
       <dialog class="panel float modal dialog" id="d"><h2 class="dialog-title">Times</h2><button class="btn" data-tooltip="Every hour" id="in">Hourly</button></dialog>`;
     test("focus opens it with no entrance outside the grace; Esc and a blur close it with none; a pointer leaving keeps the exit", async () => {
       const { page: p, context } = await openHtml(browser, page(TIP), { scheme });
-      const open = durations(p, "#bh-tooltip", 150);
-      await p.keyboard.press("Tab");
-      assert.deepEqual(await open, ["0s"]);
-      const esc = durations(p, "#bh-tooltip", 150);
-      await p.keyboard.press("Escape");
-      assert.deepEqual(await esc, ["0s"]);
+      const open = await durations(p, "#bh-tooltip", () => p.keyboard.press("Tab"));
+      assert.deepEqual(open, ["0s"]);
+      const esc = await durations(p, "#bh-tooltip", () => p.keyboard.press("Escape"));
+      assert.deepEqual(esc, ["0s"]);
       await p.hover("#tip");
       await p.waitForTimeout(800);
-      const leave = durations(p, "#bh-tooltip", 250);
-      await p.mouse.move(1300, 800);
-      assert.ok((await leave).includes("0.1125s"));
+      const leave = await durations(p, "#bh-tooltip", () => p.mouse.move(1300, 800));
+      assert.ok((leave).includes("0.1125s"));
       await context.close();
     });
     test("inside a modal dialog the pointer can move onto it; shown in the page, then in a dialog, then in the page, it is in the right parent each time", async () => {
@@ -245,6 +246,73 @@ for (const scheme of ["dark", "light"]) {
       assert.ok(c.image.includes(c.hl), "Highlight, laid over an opaque Canvas");
       assert.equal(c.base, c.cv);
       assert.equal(c.rim, c.ct);
+      await context.close();
+    });
+  });
+
+  describe(`fix pass 1: first key, leaks, mounts, the combobox's room, the grace (${scheme})`, () => {
+    test("a menu a key opened arms its first row: a cut first row opens its plate after 600ms with no further key", async () => {
+      const body = `<button class="btn" popovertarget="f" id="o">Seeds</button><div class="panel float menu" popover id="f"><button class="menu-item" role="menuitem"><span class="menu-item-label">${LONG}</span></button><button class="menu-item" role="menuitem"><span class="menu-item-label">Sow</span></button></div>`;
+      const { page: p, context } = await openHtml(browser, page(body), { scheme });
+      await p.focus("#o");
+      await p.keyboard.press("ArrowDown");
+      await p.waitForTimeout(400);
+      assert.equal(await p.$(".cell-peek[data-open]"), null, "not before 600ms");
+      await p.waitForTimeout(400);
+      assert.ok(await p.$(".cell-peek[data-open]"), "the first row's plate opens with no further key");
+      await context.close();
+    });
+    test("the notification centre has one controller and one plate however often its entries are drawn", async () => {
+      const body = `<div id="bell" class="notifications"></div>`;
+      const { page: p, context } = await openHtml(browser, page(body), { scheme });
+      const ok = await p.evaluate((long) => {
+        window.__c = Basalt.notifications(document.getElementById("bell"), { entries: [] });
+        for (let i = 0; i < 6; i++) window.__c.setEntries([{ id: "a" + i, title: long, description: long, time: "2m" }]);
+        const list = document.querySelector(".notifications-list");
+        return Boolean(list.__bhPeek) && document.querySelectorAll(".cell-peek").length <= 1;
+      }, LONG);
+      assert.equal(ok, true);
+      await context.close();
+    });
+    test("the palette's row plate lives in the palette's own panel and goes when it closes", async () => {
+      const body = `<button class="btn" data-open-palette id="o">Commands</button><script type="application/json" data-palette>${JSON.stringify({ groups: [{ label: "Seeds", items: [{ label: LONG }, { label: "Sow" }] }] })}</script>`;
+      const { page: p, context } = await openHtml(browser, page(body), { scheme });
+      await p.click("#o");
+      await p.waitForSelector(".palette-list .row");
+      await p.waitForTimeout(800);
+      const where = await p.evaluate(() => { const plate = document.querySelector(".cell-peek"); return plate ? Boolean(plate.closest(".palette")) : "none"; });
+      assert.ok(where === true || where === "none", "never on the body");
+      await p.keyboard.press("Escape");
+      await p.waitForTimeout(100);
+      assert.equal(await p.$$eval(".cell-peek", (all) => all.length), 0, "no plate outlives the palette");
+      await context.close();
+    });
+    test("the combobox follows what is seen: its placement is registered for the visual viewport and a row that grows", async () => {
+      const body = `<div class="combobox" style="position:fixed;bottom:16px;left:16px"><input class="input" aria-label="Seed" id="c"><ul><li>${LONG}</li><li>Kale</li></ul></div>`;
+      const { page: p, context } = await openHtml(browser, page(body), { scheme });
+      await p.focus("#c");
+      await p.keyboard.press("ArrowDown");
+      await p.waitForTimeout(100);
+      assert.equal(await p.$eval(".combobox-popup", (el) => typeof el.__again), "function", "a grown row places it again");
+      const before = await p.$eval(".combobox-popup", (el) => el.style.getPropertyValue("--available-height"));
+      await p.setViewportSize({ width: 1440, height: 500 });
+      await p.waitForTimeout(150);
+      assert.notEqual(await p.$eval(".combobox-popup", (el) => el.style.getPropertyValue("--available-height")), before);
+      await context.close();
+    });
+    test("typing in the grace waits again: a cut row lit by a filter does not open at once", async () => {
+      const body = `<div class="combobox"><input class="input" aria-label="Seed" id="c"><ul><li>Kale</li><li>${LONG}</li><li>${LONG} again</li></ul></div>`;
+      const { page: p, context } = await openHtml(browser, page(body), { scheme });
+      await p.focus("#c");
+      await p.keyboard.press("ArrowDown");
+      await p.keyboard.press("ArrowDown");
+      await p.waitForTimeout(800);
+      assert.ok(await p.$(".cell-peek[data-open]"));
+      await p.keyboard.press("ArrowUp");
+      await p.waitForTimeout(100);
+      await p.keyboard.type("Heir");
+      await p.waitForTimeout(150);
+      assert.equal(await p.$(".cell-peek[data-open]"), null, "the filter's lit row waits");
       await context.close();
     });
   });

@@ -138,9 +138,12 @@
       place();
       unglide = _.glide(portOf(), plate, { active: '[data-highlighted]', attr: 'data-highlighted' });
       // A cut option opens whole on the row plate (the peek module; micro-details m4, G4). A disabled option the keys pass over is whole at rest (combobox.css).
-      _.peekRows({ host: portOf(), row: '.combobox-option', lit: '.combobox-option[data-highlighted]', label: '.combobox-option-label', desc: '.combobox-option-description', skip: '[aria-disabled="true"]', port: '.combobox-scroll' });
+      _.peekRows({ host: portOf(), row: '.combobox-option', lit: '.combobox-option[data-highlighted]', label: '.combobox-option-label', desc: '.combobox-option-description', skip: '[aria-disabled="true"]', port: '.combobox-scroll', again: place });
+      // Placed again as what is seen changes (an on-screen keyboard, a pinch) and when a row grows whole, as popover.js's own popups are.
+      pop.__again = place;
       window.addEventListener('resize', place);
       document.addEventListener('scroll', scrolled, true);
+      if (window.visualViewport) { visualViewport.addEventListener('resize', place); visualViewport.addEventListener('scroll', place); }
       var rows = visible();
       var enabled = rows.filter(function (o) { return !o.disabled; });
       if (where === 'last') light(selected && !selected.node.hidden ? selected : enabled[enabled.length - 1]);
@@ -157,6 +160,8 @@
       if (unglide) { unglide(); unglide = null; }
       window.removeEventListener('resize', place);
       document.removeEventListener('scroll', scrolled, true);
+      if (window.visualViewport) { visualViewport.removeEventListener('resize', place); visualViewport.removeEventListener('scroll', place); }
+      pop.__again = null;
       if (pop.matches(':popover-open')) pop.hidePopover();
       input.setAttribute('aria-expanded', 'false');
       input.removeAttribute('aria-controls');

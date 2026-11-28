@@ -84,21 +84,25 @@ const open = async (body, options = DESKTOP, theme = "dark") => {
   await settle(page);
   return { page, errors };
 };
-const duration = (page, selector) => page.evaluate((s) => {
-  const el = document.querySelector(s);
-  return el ? getComputedStyle(el).transitionDuration.split(",").map((d) => parseFloat(d) * (d.includes("ms") ? 1 : 1000)) : null;
-}, selector);
-/** The transition the shell runs as it opens or closes: read every frame until it is gone or settled. */
-const durationsDuring = (page, selector, ms = 400) => page.evaluate(([s, wait]) => new Promise((done) => {
-  const seen = new Set();
-  const t0 = performance.now();
-  const step = () => {
-    const el = document.querySelector(s);
-    if (el) seen.add(getComputedStyle(el).transitionDuration);
-    if (performance.now() - t0 < wait) requestAnimationFrame(step); else done([...seen]);
-  };
-  step();
-}), [selector, ms]);
+
+/**
+ * The shell's transition-duration while it carries the starting (or ending) style, sampled by an observer set up before the action, so the mark (cleared once the
+ * transition is done) is read in the frame that matters. Never empty: a shell that never carried the phase fails.
+ */
+async function durationIn(page, selector, phase, act, settleMs = 300) {
+  await page.evaluate(([s, ph]) => {
+    window.__seen = [];
+    const look = () => { for (const el of document.querySelectorAll(s)) if (el.hasAttribute(ph)) window.__seen.push(getComputedStyle(el).transitionDuration.split(",")[0]); };
+    window.__watch?.disconnect();
+    window.__watch = new MutationObserver(look);
+    window.__watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: [ph, "data-input"] });
+  }, [selector, phase]);
+  await act();
+  await page.waitForTimeout(settleMs);
+  const seen = await page.evaluate(() => { window.__watch.disconnect(); return window.__seen; });
+  assert.ok(seen.length > 0, `${selector} never carried ${phase}`);
+  return seen;
+}
 
 const MENU = (extra = "") => `<B.Menu><B.MenuTrigger id="trigger" render={<B.Button>Seeds</B.Button>} /><B.MenuContent ${extra}>
   <B.MenuItem>Sow</B.MenuItem>
@@ -113,74 +117,77 @@ for (const theme of ["dark", "light"]) {
     test("Enter opens a menu with no transition; a press outside closes it over 112.5ms", async () => {
       const { page } = await open(render(MENU()), DESKTOP, theme);
       await page.focus("#trigger");
-      const opening = durationsDuring(page, ".basalt-menu", 200);
-      await page.keyboard.press("Enter");
-      assert.deepEqual((await opening).map((d) => parseFloat(d)), [0]);
-      const closing = durationsDuring(page, ".basalt-menu", 300);
-      await page.mouse.click(1200, 800);
-      assert.ok((await closing).includes("0.1125s"), "the pointer's close eases out");
+      assert.deepEqual(new Set(await durationIn(page, ".basalt-menu", "data-starting-style", () => page.keyboard.press("Enter"))), new Set(["0s"]));
+      await settle(page);
+      assert.ok((await durationIn(page, ".basalt-menu", "data-ending-style", () => page.mouse.click(1200, 800))).includes("0.1125s"), "the pointer's close eases out");
       await page.close();
     });
     test("a press opens over 150ms and Esc closes with zero", async () => {
       const { page } = await open(render(MENU()), DESKTOP, theme);
-      const opening = durationsDuring(page, ".basalt-menu", 300);
-      await page.click("#trigger");
-      assert.ok((await opening).includes("0.15s"));
+      assert.ok((await durationIn(page, ".basalt-menu", "data-starting-style", () => page.click("#trigger"))).includes("0.15s"));
       await settle(page);
-      const closing = durationsDuring(page, ".basalt-menu", 200);
-      await page.keyboard.press("Escape");
-      assert.deepEqual((await closing).map((d) => parseFloat(d)), [0]);
+      assert.deepEqual(new Set(await durationIn(page, ".basalt-menu", "data-ending-style", () => page.keyboard.press("Escape"))), new Set(["0s"]));
       await page.close();
     });
-    test("a submenu by ArrowRight is zero, by hover 150ms", async () => {
+    test("a submenu by ArrowRight is zero, by hover 150ms; it opens to the inline end of its row", async () => {
       const { page } = await open(render(MENU()), DESKTOP, theme);
+      const SUB = ".basalt-menu:not(:has(#sub))";
       await page.focus("#trigger");
       await page.keyboard.press("Enter");
-      await page.focus("#sub");
-      const byKey = durationsDuring(page, ".basalt-menu .basalt-menu ~ *, [data-level] .basalt-menu:not(:has(#sub))", 200);
-      await page.keyboard.press("ArrowRight");
-      assert.ok((await byKey).every((d) => parseFloat(d) === 0));
-      await page.keyboard.press("ArrowLeft");
       await settle(page);
-      const byHover = durationsDuring(page, ".basalt-menu:not(:has(#sub))", 500);
-      await page.hover("#sub");
-      assert.ok((await byHover).includes("0.15s"));
+      await page.focus("#sub");
+      assert.deepEqual(new Set(await durationIn(page, SUB, "data-starting-style", () => page.keyboard.press("ArrowRight"))), new Set(["0s"]));
+      const beside = await page.evaluate((s) => { const sub = document.querySelector(s).getBoundingClientRect(); const row = document.getElementById("sub").getBoundingClientRect(); return sub.left >= row.right - 1; }, SUB);
+      assert.ok(beside, "a submenu opens beside its row, not below it");
+      assert.deepEqual(new Set(await durationIn(page, SUB, "data-ending-style", () => page.keyboard.press("ArrowLeft"))), new Set(["0s"]));
+      await settle(page);
+      assert.ok((await durationIn(page, SUB, "data-starting-style", () => page.hover("#sub"), 600)).includes("0.15s"));
       await page.close();
     });
     test("Select, Combobox (typing opens), Popover and the bell: a key is zero, a press is 150ms; an event-less open eases", async () => {
       const { page } = await open(render(`<div>
         <B.Select aria-label="Crop" options={[{ value: "a", label: "Bean" }, { value: "b", label: "Kale" }]} />
         <B.Combobox aria-label="Port" options={[{ value: "a", label: "Ardrossan" }, { value: "b", label: "Brodick" }]} />
-        <B.Popover><B.PopoverTrigger id="pop">Times</B.PopoverTrigger><B.PopoverContent><B.PopoverTitle>Times</B.PopoverTitle>Every hour.</B.PopoverContent></B.Popover>
-        <B.Popover open><B.PopoverTrigger>Held</B.PopoverTrigger><B.PopoverContent id="held"><B.PopoverTitle>Held</B.PopoverTitle>Open from the app.</B.PopoverContent></B.Popover>
+        <B.Popover><B.PopoverTrigger id="pop">Times</B.PopoverTrigger><B.PopoverContent id="timed"><B.PopoverTitle>Times</B.PopoverTitle>Every hour.</B.PopoverContent></B.Popover>
+        <B.NotificationCenter entries={[{ id: "1", title: "The 07:00 left on time", time: "2m" }]} />
       </div>`), DESKTOP, theme);
-      assert.notEqual(await page.$eval("#held", (el) => el.getAttribute("data-input")), "key", "an event-less open is the pointer's");
       await page.focus(".basalt-select-trigger");
-      const select = durationsDuring(page, ".basalt-select-popup", 200);
-      await page.keyboard.press("ArrowDown");
-      assert.deepEqual((await select).map((d) => parseFloat(d)), [0]);
+      assert.deepEqual(new Set(await durationIn(page, ".basalt-select-popup", "data-starting-style", () => page.keyboard.press("ArrowDown"))), new Set(["0s"]));
       await page.keyboard.press("Escape");
+      await settle(page);
       await page.focus(".basalt-combobox-input");
-      const combo = durationsDuring(page, ".basalt-combobox-popup", 200);
-      await page.keyboard.type("B");
-      assert.deepEqual((await combo).map((d) => parseFloat(d)), [0]);
+      assert.deepEqual(new Set(await durationIn(page, ".basalt-combobox-popup", "data-starting-style", () => page.keyboard.type("B"))), new Set(["0s"]));
       await page.keyboard.press("Escape");
-      const pop = durationsDuring(page, ".basalt-popover:not(#held)", 300);
-      await page.click("#pop");
-      assert.ok((await pop).includes("0.15s"));
+      await settle(page);
+      assert.ok((await durationIn(page, "#timed", "data-starting-style", () => page.click("#pop"))).includes("0.15s"));
+      await page.keyboard.press("Escape");
+      await settle(page);
+      await page.focus(".basalt-notifications-trigger");
+      assert.deepEqual(new Set(await durationIn(page, ".basalt-notifications", "data-starting-style", () => page.keyboard.press("Enter"))), new Set(["0s"]));
+      await page.close();
+      // An app's own `open`, with no event: the pointer's path.
+      const held = await open(`function App() { const [o, set] = React.useState(false); React.useEffect(() => { const t = setTimeout(() => set(true), 300); return () => clearTimeout(t); }, []);
+        return <B.Popover open={o} onOpenChange={set}><B.PopoverTrigger>Held</B.PopoverTrigger><B.PopoverContent id="held"><B.PopoverTitle>Held</B.PopoverTitle>From the app.</B.PopoverContent></B.Popover>; }
+        createRoot(document.getElementById("root")).render(<App />);`, DESKTOP, theme);
+      assert.ok((await durationIn(held.page, "#held", "data-starting-style", () => held.page.waitForTimeout(350))).includes("0.15s"));
+      await held.page.close();
+    });
+    test("a Stat's hint opened by a key runs no transition, the first open through the lazy mount included; a press eases", async () => {
+      const { page } = await open(render(`<B.Stats><B.Stat label="Sailings" value="12" hint="Counted at the pier." /></B.Stats>`), DESKTOP, theme);
+      await page.focus(".basalt-stat-hint");
+      assert.deepEqual(new Set(await durationIn(page, ".basalt-popover", "data-starting-style", () => page.keyboard.press("Enter"), 800)), new Set(["0s"]));
+      assert.deepEqual(new Set(await durationIn(page, ".basalt-popover", "data-ending-style", () => page.keyboard.press("Enter"))), new Set(["0s"]), "a second key press on the trigger closes it at once");
+      await settle(page);
+      assert.ok((await durationIn(page, ".basalt-popover", "data-starting-style", () => page.click(".basalt-stat-hint"))).includes("0.15s"));
       await page.close();
     });
     test("under reduced motion the key path has no fade; the pointer path keeps its fade", async () => {
       const { page } = await open(render(MENU()), { ...DESKTOP, reducedMotion: "reduce" }, theme);
       await page.focus("#trigger");
-      const keyed = durationsDuring(page, ".basalt-menu", 200);
-      await page.keyboard.press("Enter");
-      assert.deepEqual((await keyed).map((d) => parseFloat(d)), [0]);
+      assert.deepEqual(new Set(await durationIn(page, ".basalt-menu", "data-starting-style", () => page.keyboard.press("Enter"))), new Set(["0s"]));
       await page.keyboard.press("Escape");
       await settle(page);
-      const pressed = durationsDuring(page, ".basalt-menu", 300);
-      await page.click("#trigger");
-      assert.ok((await pressed).some((d) => parseFloat(d) > 0));
+      assert.ok((await durationIn(page, ".basalt-menu", "data-starting-style", () => page.click("#trigger"))).some((d) => parseFloat(d) > 0));
       await page.close();
     });
     test("M5: the mention picker has no starting frame and is out of the DOM in the commit that closes it", async () => {
@@ -211,14 +218,20 @@ for (const theme of ["dark", "light"]) {
       assert.ok(last);
       await page.close();
     });
-    test("at 2× pinch a corner menu is inside the visual viewport, and a placement repeats when it resizes", async () => {
+    test("pinched to 2× after it opens, a corner menu moves inside the visual viewport; it follows the visual viewport as it resizes", async () => {
       const { page } = await open(render(`<div style={{ position: "absolute", right: 16, top: 16 }}>${MENU()}</div>`), { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, theme);
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
       await page.focus("#trigger");
       await page.keyboard.press("Enter");
-      const inside = await page.$eval(".basalt-menu", (el) => { const r = el.getBoundingClientRect(); const v = visualViewport; return r.left >= v.offsetLeft && r.right <= v.offsetLeft + v.width && r.top >= v.offsetTop && r.bottom <= v.offsetTop + v.height; });
-      assert.ok(inside);
+      await settle(page);
+      const inside = () => page.$eval(".basalt-menu", (el) => { const r = el.getBoundingClientRect(); const v = visualViewport; return r.left >= v.offsetLeft + 7.5 && r.right <= v.offsetLeft + v.width - 7.5 && r.top >= v.offsetTop + 7.5 && r.bottom <= v.offsetTop + v.height - 7.5; });
+      const cdp = await page.context().newCDPSession(page);
+      // The pinch, after the menu is open: the visual viewport shrinks and moves, and the menu follows it.
+      await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+      await page.waitForTimeout(200);
+      assert.ok(await inside(), "inside what is seen after the pinch");
+      await page.setViewportSize({ width: 1440, height: 500 });
+      await page.waitForTimeout(200);
+      assert.ok(await inside(), "inside what is seen after it resizes");
       await page.close();
     });
     test("a submenu with no room on its side goes to the other side and never below; a tooltip with no room above goes below and never beside", async () => {
@@ -239,13 +252,32 @@ for (const theme of ["dark", "light"]) {
   });
 
   describe(`S2 and S6 (${theme})`, () => {
-    test("wheeling past the end of the bell's list and the command list leaves the page where it was; an in-flow code block still scrolls the page", async () => {
+    test("wheeling past the end of every floating scroller leaves the page where it was; an in-flow code block still scrolls the page", async () => {
       const entries = Array.from({ length: 30 }, (_, i) => `{ id: "${i}", title: "Ferry ${i} left on time", time: "${i}m" }`).join(",");
-      const { page } = await open(render(`<div style={{ height: 3000 }}><B.NotificationCenter defaultOpen entries={[${entries}]} /><B.CodeBlock code={"line\\n".repeat(40)} language="text" /></div>`), DESKTOP, theme);
-      const scroll = await page.$eval(".basalt-notifications-scroll", (el) => { const r = el.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 20 }; });
-      await page.mouse.move(scroll.x, scroll.y);
+      const rows = Array.from({ length: 30 }, (_, i) => `<B.MenuItem>Sailing ${i}</B.MenuItem>`).join("");
+      const words = Array.from({ length: 30 }, (_, i) => `<p>Sailing ${i} leaves on the hour.</p>`).join("");
+      const shells = [
+        ["the bell's list", `<B.NotificationCenter defaultOpen entries={[${entries}]} />`, ".basalt-notifications-scroll"],
+        ["a menu's port", `<B.Menu defaultOpen modal={false}><B.MenuTrigger>Times</B.MenuTrigger><B.MenuContent>${rows}</B.MenuContent></B.Menu>`, ".basalt-menu-scroll"],
+        ["a popover's port", `<B.Popover defaultOpen><B.PopoverTrigger>Times</B.PopoverTrigger><B.PopoverContent><B.PopoverTitle>Times</B.PopoverTitle>${words}</B.PopoverContent></B.Popover>`, ".basalt-popover-scroll"],
+        ["the command list", `<B.CommandMenu defaultOpen commands={[${Array.from({ length: 30 }, (_, i) => `{ id: "${i}", label: "Sailing ${i}", onSelect: () => {} }`).join(",")}]} />`, ".basalt-command-list"],
+      ];
+      for (const [name, body, scroller] of shells) {
+        const { page } = await open(render(`<div style={{ height: 3000 }}>${body}</div>`), DESKTOP, theme);
+        await page.waitForSelector(scroller);
+        const at = await page.$eval(scroller, (el) => { const r = el.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 20 }; });
+        await page.mouse.move(at.x, at.y);
+        for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 400);
+        await page.waitForTimeout(100);
+        assert.equal(await page.evaluate(() => scrollY), 0, name);
+        await page.close();
+      }
+      const { page } = await open(render(`<div style={{ height: 3000 }}><B.CodeBlock code={"line\\n".repeat(40)} language="text" /></div>`), DESKTOP, theme);
+      const code = await page.$eval(".basalt-code", (el) => { const r = el.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 20 }; });
+      await page.mouse.move(code.x, code.y);
       for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 400);
-      assert.equal(await page.evaluate(() => scrollY), 0);
+      await page.waitForTimeout(100);
+      assert.ok(await page.evaluate(() => scrollY) > 0, "an in-flow code block passes the wheel on");
       await page.close();
     });
     test("tabs with fades off: End brings the last tab whole into view with its ring, and no mask is computed", async () => {
@@ -372,22 +404,67 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
     test("no plate fits: the 756-character identifier at doubled text in 390×300 is whole, its start in view, and PageDown steps 90% until its last line shows", async () => {
-      const { page } = await open(render(`<B.Menu><B.MenuTrigger id="trigger" render={<B.Button>Keys</B.Button>} /><B.MenuContent><B.MenuItem id="id">${ID}</B.MenuItem><B.MenuItem>Short</B.MenuItem></B.MenuContent></B.Menu>`), { viewport: { width: 390, height: 300 } }, theme);
-      await page.addStyleTag({ content: "html { font-size: 200%; } .basalt-menu-item { font-size: 28px !important; line-height: 40px !important; }" });
-      await page.focus("#trigger");
-      await page.keyboard.press("Enter");
-      await page.waitForTimeout(700);
-      assert.equal(await page.$(".basalt-peek[data-open]"), null);
-      assert.equal(await page.$eval("#id", (el) => el.hasAttribute("data-whole")), true);
-      const step = await page.$eval("#id", (el) => { const port = el.closest(".basalt-menu-scroll"); return { client: port.clientHeight, top: port.scrollTop, tall: el.offsetHeight > port.clientHeight }; });
-      assert.ok(step.tall);
-      await page.keyboard.press("PageDown");
-      const after = await page.$eval("#id", (el) => el.closest(".basalt-menu-scroll").scrollTop);
-      assert.equal(after - step.top, Math.round(step.client * 0.9));
-      assert.ok(await page.$eval("#id", (el) => el.hasAttribute("data-highlighted")), "the highlight never moves");
-      await page.keyboard.press("PageUp");
-      assert.equal(await page.$eval("#id", (el) => el.closest(".basalt-menu-scroll").scrollTop), step.top);
-      await page.close();
+      const ROOM = { viewport: { width: 390, height: 300 } };
+      const BIG = "html { font-size: 200%; } .basalt-menu-item { font-size: 28px !important; line-height: 40px !important; }";
+      /** Pages the lit, whole row in its port down to its last line and back, checking every step is 90% of the port and the highlight never moves. */
+      const page90 = async (page, port, row) => {
+        const start = await page.$eval(port, (el) => ({ top: el.scrollTop, client: el.clientHeight }));
+        const tall = await page.$eval(row, (el, p) => el.offsetHeight > document.querySelector(p).clientHeight, port);
+        assert.ok(tall, "the row is taller than its port");
+        let at = start.top;
+        for (let i = 0; i < 40; i++) {
+          const end = await page.$eval(row, (el, p) => { const port = document.querySelector(p); return el.getBoundingClientRect().bottom <= port.getBoundingClientRect().bottom + 1; }, port);
+          if (end) break;
+          await page.keyboard.press("PageDown");
+          const now = await page.$eval(port, (el) => el.scrollTop);
+          const max = await page.$eval(port, (el) => el.scrollHeight - el.clientHeight);
+          assert.equal(now - at, Math.min(Math.round(start.client * 0.9), max - at), "each step is 90% of the port (or what is left)");
+          at = now;
+        }
+        assert.ok(await page.$eval(row, (el, p) => el.getBoundingClientRect().bottom <= document.querySelector(p).getBoundingClientRect().bottom + 1, port), "the row's last line shows");
+        assert.ok(await page.$eval(row, (el) => el.matches("[data-highlighted], [data-selected='true']")), "the highlight never moves");
+        while (at > start.top) { await page.keyboard.press("PageUp"); at = await page.$eval(port, (el) => el.scrollTop); }
+        assert.equal(at, start.top, "PageUp returns to its start");
+      };
+      // A menu, opened by a key: the first row is lit and, its text too long for any plate, shown whole.
+      {
+        const { page } = await open(render(`<B.Menu><B.MenuTrigger id="trigger" render={<B.Button>Keys</B.Button>} /><B.MenuContent><B.MenuItem id="id">${ID}</B.MenuItem><B.MenuItem>Short</B.MenuItem></B.MenuContent></B.Menu>`), ROOM, theme);
+        await page.addStyleTag({ content: BIG });
+        await page.focus("#trigger");
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(800);
+        assert.equal(await page.$(".basalt-peek[data-open]"), null);
+        assert.equal(await page.$eval("#id", (el) => el.hasAttribute("data-whole")), true);
+        assert.ok(await page.$eval("#id", (el) => { const p = el.closest(".basalt-menu-scroll").getBoundingClientRect(); return el.getBoundingClientRect().top >= p.top - 1; }), "its start is in view");
+        await page90(page, ".basalt-menu-scroll", "#id");
+        await page.close();
+      }
+      // A combobox: focus stays in the field.
+      {
+        const { page } = await open(render(`<B.Combobox aria-label="Key" options={[{ value: "a", label: "${ID}" }, { value: "b", label: "Short" }]} />`), ROOM, theme);
+        await page.addStyleTag({ content: BIG });
+        await page.focus(".basalt-combobox-input");
+        await page.keyboard.press("ArrowDown");
+        await page.waitForTimeout(800);
+        const row = ".basalt-combobox-popup .basalt-menu-item[data-whole]";
+        await page.waitForSelector(row);
+        await page90(page, ".basalt-combobox-popup .basalt-menu-scroll", row);
+        assert.equal(await page.evaluate(() => document.activeElement.classList.contains("basalt-combobox-input")), true, "focus stays in the field");
+        await page.close();
+      }
+      // The mention picker in a textarea: the caret stays where it is.
+      {
+        const { page } = await open(`function App() { const ref = React.useRef(null); return <div><textarea ref={ref} id="field" aria-label="Note" /><B.MentionPicker field={ref} options={[{ label: "${ID}" }, { label: "Short" }]} /></div>; }
+          createRoot(document.getElementById("root")).render(<App />);`, ROOM, theme);
+        await page.addStyleTag({ content: BIG });
+        await page.focus("#field");
+        await page.keyboard.type("@x");
+        await page.waitForTimeout(800);
+        const caret = await page.$eval("#field", (el) => el.selectionStart);
+        await page90(page, ".basalt-mention-picker .basalt-menu-scroll", ".basalt-mention-option[data-whole]");
+        assert.equal(await page.$eval("#field", (el) => el.selectionStart), caret, "the caret did not move");
+        await page.close();
+      }
     });
     test("a closed face: a cut Select value opens on hover and at once on focus, and closes when the list opens", async () => {
       const { page } = await open(render(`<div style={{ width: 160 }}><B.Select aria-label="Crop" defaultValue="a" options={[{ value: "a", label: "${LONG}" }]} /></div>`), DESKTOP, theme);
@@ -437,6 +514,61 @@ for (const theme of ["dark", "light"]) {
     });
   });
 
+  describe(`fix pass 1 (${theme})`, () => {
+    test("a menu a key opened arms its first row: a cut first row opens its plate after 600ms with no further key", async () => {
+      const { page } = await open(render(`<B.Menu><B.MenuTrigger id="trigger" render={<B.Button>Seeds</B.Button>} /><B.MenuContent><B.MenuItem id="first">${LONG}</B.MenuItem><B.MenuItem>Sow</B.MenuItem></B.MenuContent></B.Menu>`), DESKTOP, theme);
+      await page.focus("#trigger");
+      await page.keyboard.press("ArrowDown");
+      await page.waitForTimeout(400);
+      assert.equal(await page.$(".basalt-peek[data-open]"), null, "not before 600ms");
+      await page.waitForTimeout(500);
+      assert.ok(await page.$(".basalt-peek[data-open]"), "the first row's plate opens with no further key");
+      await page.close();
+    });
+    test("typing in the grace waits again: a cut option lit by a filter does not open at once", async () => {
+      const { page } = await open(render(`<B.Combobox aria-label="Seed" autoHighlight options={[{ value: "k", label: "Kale" }, { value: "a", label: "${LONG}" }, { value: "b", label: "${LONG} again" }]} />`), DESKTOP, theme);
+      await page.focus(".basalt-combobox-input");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.waitForTimeout(800);
+      assert.ok(await page.$(".basalt-peek[data-open]"));
+      await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("ArrowUp");
+      await page.waitForTimeout(100);
+      assert.equal(await page.$(".basalt-peek[data-open]"), null, "Kale is whole");
+      await page.keyboard.type("Heir");
+      await page.waitForTimeout(150);
+      assert.equal(await page.$(".basalt-peek[data-open]"), null, "the filter's lit option waits");
+      await page.close();
+    });
+    test("an expanded notification group keeps its title's plate; a Select's open list closes its face's", async () => {
+      const entries = `[{ id: "g", title: "${LONG}", time: "2m", entries: [{ id: "c1", title: "One", time: "2m" }, { id: "c2", title: "Two", time: "3m" }] }]`;
+      const { page } = await open(render(`<B.NotificationCenter defaultOpen entries={${entries}} />`), DESKTOP, theme);
+      await page.click(".basalt-notification[data-group]");
+      assert.equal(await page.$eval(".basalt-notification[data-group]", (el) => el.getAttribute("aria-expanded")), "true");
+      await page.hover(".basalt-notification[data-group]");
+      await page.waitForTimeout(800);
+      assert.ok(await page.$(".basalt-peek[data-open][data-kind='text']"), "the expanded group's cut title still opens");
+      await page.close();
+      // An open accordion trigger holding a cut Text keeps its plate too: only a closed face (a combobox role, the toolbar checklist's trigger) gives way.
+      const acc = await open(render(`<div style={{ width: 240 }}><B.Accordion defaultValue={["a"]}><B.AccordionItem value="a" title={<B.Text lines={1}>${LONG}</B.Text>}>Sailings.</B.AccordionItem></B.Accordion></div>`), DESKTOP, theme);
+      await acc.page.hover(".basalt-accordion-trigger");
+      await acc.page.waitForTimeout(800);
+      assert.ok(await acc.page.$(".basalt-peek[data-open][data-kind='text']"), "the open accordion trigger's cut title opens");
+      await acc.page.close();
+    });
+    test("a popup's rows load their own lazy file: a Text alone never fetches it", async () => {
+      const files = [];
+      const { page } = await open(render(`<div style={{ width: 160 }}><B.Text lines={1}>${LONG}</B.Text></div>`), DESKTOP, theme);
+      page.on("request", (r) => files.push(r.url()));
+      await page.hover(".basalt-text");
+      await page.waitForTimeout(800);
+      assert.equal(files.some((f) => /peek-popup/.test(f)), false);
+      await page.close();
+    });
+  });
+
   describe(`axe on an open plate (${theme})`, () => {
     for (const [name, body] of [
       ["Menu", MENU()],
@@ -457,12 +589,16 @@ for (const theme of ["dark", "light"]) {
 
   describe(`X4: the sheet and its scrim (${theme})`, () => {
     for (const side of ["right", "left", "bottom"]) {
-      test(`${side}: panel and scrim compute 300ms in and 225ms out; 100ms and 75ms under reduced motion`, async () => {
+      test(`${side}: panel and scrim run 300ms in and 225ms out together; 100ms and 75ms under reduced motion`, async () => {
         for (const reduced of [false, true]) {
-          const { page } = await open(render(`<B.Sheet defaultOpen><B.SheetContent side="${side}" title="Timetable">Every hour.</B.SheetContent></B.Sheet>`), { ...DESKTOP, reducedMotion: reduced ? "reduce" : "no-preference" }, theme);
-          const ms = await duration(page, ".basalt-sheet-backdrop");
-          assert.equal(ms[0], reduced ? 100 : 300);
-          assert.deepEqual(await duration(page, ".basalt-sheet").then((d) => d[0]), reduced ? 100 : 300);
+          const { page } = await open(render(`<B.Sheet><B.SheetTrigger id="open">Timetable</B.SheetTrigger><B.SheetContent side="${side}"><B.SheetHeader closeLabel="Close"><B.DialogTitle>Timetable</B.DialogTitle></B.SheetHeader>Every hour.</B.SheetContent></B.Sheet>`), { ...DESKTOP, reducedMotion: reduced ? "reduce" : "no-preference" }, theme);
+          const inMs = reduced ? "0.1s" : "0.3s";
+          const outMs = reduced ? "0.075s" : "0.225s";
+          // The panel and its scrim, sampled together while each carries its starting style: one clock.
+          assert.deepEqual(new Set(await durationIn(page, ".basalt-sheet-backdrop, .basalt-sheet", "data-starting-style", () => page.click("#open"), 500)), new Set([inMs]), "the scrim enters on the panel's clock");
+          await settle(page);
+          // Closed: both leave together, at 0.75 on ease-in.
+          assert.deepEqual(new Set(await durationIn(page, ".basalt-sheet-backdrop, .basalt-sheet", "data-ending-style", () => page.keyboard.press("Escape"), 400)), new Set([outMs]));
           await page.close();
         }
       });

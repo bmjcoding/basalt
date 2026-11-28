@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { isComposingKey } from "./keyboard";
 import { useFloatingLayer, usePopupLevel } from "./layers";
 import { GlidePlate } from "./plate";
-import { PeekRows } from "./use-peek";
+import { PeekRows } from "./use-peek-rows";
 import { useScrollFade } from "./fade-port";
 import { join } from "./utils";
 

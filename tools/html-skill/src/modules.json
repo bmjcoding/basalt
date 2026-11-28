@@ -427,8 +427,9 @@
       "requires": [
         "still-table"
       ],
-      "budget": 6900,
-      "usage": 900
+      "budget": 6942,
+      "usage": 900,
+      "budgetReason": "micro-details m4 fix pass 1 (the skill's budgets are soft): 6900 to 6942 bytes, measured, for the visual viewport's resize and scroll while it is open (Astra's fix pass 1, item 3)."
     },
     "filter": {
       "classes": [
@@ -441,7 +442,7 @@
         "glyph",
         "choice",
         "fade",
-        "peek"
+        "peek-rows"
       ],
       "glyphs": [
         "plus",
@@ -1312,10 +1313,10 @@
         "kbd",
         "glide",
         "fade",
-        "peek"
+        "peek-rows"
       ],
-      "budget": 14851,
-      "budgetReason": "audit-fix-c2 Sol build: 9897 to 10801 bytes (+904); hosted top-layer scrim, logical-host cleanup, scoped keys and the modal depth reset preserve the original page painting and explicit inertness, escape sheet clipping and allow dialogs above the palette. Cap 9900 to 10801. Return 1: 10801 to 10843 bytes (+42) for pointer focus on the panel without a ring and modal-only hosting; cap 10801 to 11000, leaving 157 bytes. cimip-gaps-3 t6 (DECISIONS 385; the skill's budgets are soft): the foot and its count (data-noun, data-count, spoken once and never on opening), the empty block outside the listbox with its template and Clear search, the row that cannot run (its reason said on every press), Tab among the field and the block, and the foot's and the block's CSS moved here from command-list (which shrank 14674 to 14295): 11335 to 14513 bytes (+3178); cap 11500 to 14513. Fix pass 1: N of N while a search matches every row, 14513 to 14518 (+5); cap 14518. Usage 1388 to 2248. cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 14518 to 14660 bytes, measured, for the list's fade, its clearance and the kept row. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 14660 to 14851 bytes, measured on origin/main d67696d1 and the m4 head, for the row plate wired to the palette's rows. Cap 14660 to 14851.",
+      "budget": 14890,
+      "budgetReason": "audit-fix-c2 Sol build: 9897 to 10801 bytes (+904); hosted top-layer scrim, logical-host cleanup, scoped keys and the modal depth reset preserve the original page painting and explicit inertness, escape sheet clipping and allow dialogs above the palette. Cap 9900 to 10801. Return 1: 10801 to 10843 bytes (+42) for pointer focus on the panel without a ring and modal-only hosting; cap 10801 to 11000, leaving 157 bytes. cimip-gaps-3 t6 (DECISIONS 385; the skill's budgets are soft): the foot and its count (data-noun, data-count, spoken once and never on opening), the empty block outside the listbox with its template and Clear search, the row that cannot run (its reason said on every press), Tab among the field and the block, and the foot's and the block's CSS moved here from command-list (which shrank 14674 to 14295): 11335 to 14513 bytes (+3178); cap 11500 to 14513. Fix pass 1: N of N while a search matches every row, 14513 to 14518 (+5); cap 14518. Usage 1388 to 2248. cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 14518 to 14660 bytes, measured, for the list's fade, its clearance and the kept row. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 14660 to 14851 bytes, measured on origin/main d67696d1 and the m4 head, for the row plate wired to the palette's rows. Cap 14660 to 14851. micro-details m4 fix pass 1 (the skill's budgets are soft): 14851 to 14890 bytes, measured, for the row plate mounted in the palette's own panel, driven by the keys from the first frame, and disposed with the palette (fix pass 1, items 2 and 6).",
       "usage": 2248,
       "textWords": [
         "a call to Basalt.openPalette or Basalt.closePalette",
@@ -1353,7 +1354,7 @@
         "kbd",
         "glide",
         "fade",
-        "peek"
+        "peek-rows"
       ],
       "budget": 14965,
       "usage": 2809,
@@ -1478,7 +1479,7 @@
         "popover",
         "glide",
         "fade",
-        "peek"
+        "peek-rows"
       ],
       "budget": 11192,
       "budgetReason": "cimip-gaps-3 t6 (DECISIONS 385; the skill's budgets are soft): MenuText (.menu-text: its CSS, its top room when it is first in a menu, and the script that ties it to its group or the menu): 9150 to 9785 bytes (+635); cap 9150 to 9785. Usage 1998 to 2233. cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 9785 to 10215 bytes, measured, for the menu's port and the glide following it there. T7 fix pass 1 (Astra): 10215 to 10335 bytes, measured, for the plate rule keyed on the port and a pointer that never reveals. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 10335 to 11192 bytes, measured on origin/main d67696d1 and the m4 head, for the width cap, growing rows with the seats on the first line, the cut gated where a plate can answer, and the row plate wired. Cap 10335 to 11192.",
@@ -1509,18 +1510,18 @@
         "popover",
         "glide",
         "fade",
-        "peek"
+        "peek-rows"
       ],
       "icons": [
         "CaretUpDown"
       ],
-      "budget": 12590,
+      "budget": 12857,
       "usage": 2150,
       "builds": [
         "popover",
         "glide"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 11350 to 11762 bytes, measured, for the popup's port and the kept lit row. T7 fix pass 1 (Astra): 11762 to 11799 bytes, measured, for the plate rule keyed on the port and a pointer that never reveals. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 11799 to 12590 bytes, measured on origin/main d67696d1 and the m4 head, for the list's width (the wider of its field and 320 inside the room), growing rows, the cut gated where a plate can answer, and the row plate wired. Cap 11799 to 12590."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 11350 to 11762 bytes, measured, for the popup's port and the kept lit row. T7 fix pass 1 (Astra): 11762 to 11799 bytes, measured, for the plate rule keyed on the port and a pointer that never reveals. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 11799 to 12590 bytes, measured on origin/main d67696d1 and the m4 head, for the list's width (the wider of its field and 320 inside the room), growing rows, the cut gated where a plate can answer, and the row plate wired. Cap 11799 to 12590. micro-details m4 fix pass 1 (the skill's budgets are soft): 12590 to 12857 bytes, measured, for its placement registered for the visual viewport and for a row that grows (fix pass 1, item 3)."
     },
     "dialog": {
       "classes": [
@@ -1692,14 +1693,14 @@
         "XCircle",
         "Circle"
       ],
-      "budget": 16766,
+      "budget": 16843,
       "usage": 1662,
       "usageReason": "micro-details m2 (DECISIONS 419; the owner's soft budgets: raised with the measured number, no rule dropped to fit): 1585 to 1662 bytes, measured after trimming, for the absolute time in a row (the clock today, else the date; an age only beside a view of the date; no title). Cap 1650 to 1662.",
       "builds": [
         "popover",
         "glide"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 16550 to 16645 bytes, measured, for the list's fade and clearance. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 16645 to 16766 bytes, measured on origin/main d67696d1 and the m4 head, for contained scroll on the list, and the entries' title and line as cut text on the text plate. Cap 16645 to 16766."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 16550 to 16645 bytes, measured, for the list's fade and clearance. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 16645 to 16766 bytes, measured on origin/main d67696d1 and the m4 head, for contained scroll on the list, and the entries' title and line as cut text on the text plate. Cap 16645 to 16766. micro-details m4 fix pass 1 (the skill's budgets are soft): 16766 to 16843 bytes, measured, for one text-plate controller on the stable list in place of one per title and line (fix pass 1, item 2)."
     },
     "nav": {
       "classes": [
@@ -1880,9 +1881,18 @@
       "attrs": [
         "data-lines"
       ],
-      "budget": 15369,
+      "budget": 10690,
       "usage": 1250,
-      "budgetReason": "micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 7421 to 15369 bytes, measured on origin/main d67696d1 and the m4 head, for the popup rows' plate (_.peekRows: the pointer's and the keys' wait, the grace, the plate's own Esc, typing and filtering ending the grace, the whole-row fallback with its one reveal and its page keys, the lit row's pairing in forced colours), the visual viewport as the text plate's room, the bell's keys waiting, and the mark that gates the rows' cut. Cap 7450 to 15369 (with the row plate's foot rule, which never ends the plate inside a line below it, and its top on the row's own plate, both added after the round's first shots)."
+      "budgetReason": "micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 7421 on origin/main d67696d1 to 10690 bytes, measured, for the visual viewport as the text plate's room and its subscription, a disposer for every controller (no listener outlives what it reads), the one controller a stable list of entries uses (peekList, the notification centre), the bell's keys waiting, and the plate's explicit mount. The popup rows' plate is its own module, peek-rows (fix pass 1, item 10), so ordinary cut text, the notification centre and the still table do not carry it. Cap 7450 to 10690."
+    },
+    "peek-rows": {
+      "classes": [],
+      "requires": [
+        "peek"
+      ],
+      "budget": 7320,
+      "usage": 300,
+      "budgetReason": "micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): a new module, 7320 bytes, measured: the popup rows' plate (the pointer's and the keys' wait, a popup a key opened arming its lit row, the grace and its end on typing and filtering, the plate's own Esc, the whole-row fallback with its one reveal, its re-placing and its page keys, the lit row's pairing in forced colours, the mark that gates the rows' cut, and a disposer), split from peek (Astra's fix pass 1, item 10)."
     }
   }
 }
