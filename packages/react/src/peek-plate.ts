@@ -200,8 +200,13 @@ function placeRow(row: HTMLElement, parts: RowParts, plate: HTMLDivElement, popu
   const plateStyle = getComputedStyle(plate);
   const rim = parseFloat(plateStyle.borderLeftWidth);
   const padInline = parseFloat(plateStyle.paddingLeft);
-  const padTop = parseFloat(plateStyle.paddingTop);
   const nameRect = parts.nameBox.getBoundingClientRect();
+  plate.style.paddingTop = "";
+  const padBase = parseFloat(plateStyle.paddingTop);
+  // In a popup the plate starts where the row's own plate does, so the lit row's fill never shows as a strip above it; its first line stays on its pixel.
+  const rowPlateTop = popup ? r.top + (parseFloat(getComputedStyle(row, "::before").top) || 0) : Infinity;
+  const padTop = nameRect.top - padBase - rim > rowPlateTop ? nameRect.top - rowPlateTop - rim : padBase;
+  if (padTop !== padBase) plate.style.paddingTop = px(padTop);
   const lineHeight = parseFloat(rowStyle.lineHeight);
 
   // The plate's box: the row's own inline edges, and a top that puts the first line on the pixel it is on.

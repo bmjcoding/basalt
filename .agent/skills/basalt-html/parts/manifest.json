@@ -1880,9 +1880,9 @@
       "attrs": [
         "data-lines"
       ],
-      "budget": 15233,
+      "budget": 15369,
       "usage": 1250,
-      "budgetReason": "micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 7421 to 15233 bytes, measured on origin/main d67696d1 and the m4 head, for the popup rows' plate (_.peekRows: the pointer's and the keys' wait, the grace, the plate's own Esc, typing and filtering ending the grace, the whole-row fallback with its one reveal and its page keys, the lit row's pairing in forced colours), the visual viewport as the text plate's room, the bell's keys waiting, and the mark that gates the rows' cut. Cap 7450 to 15233 (15233 with the row plate's foot rule, which never ends the plate inside a line below it, added after the round's shots)."
+      "budgetReason": "micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 7421 to 15369 bytes, measured on origin/main d67696d1 and the m4 head, for the popup rows' plate (_.peekRows: the pointer's and the keys' wait, the grace, the plate's own Esc, typing and filtering ending the grace, the whole-row fallback with its one reveal and its page keys, the lit row's pairing in forced colours), the visual viewport as the text plate's room, the bell's keys waiting, and the mark that gates the rows' cut. Cap 7450 to 15369 (with the row plate's foot rule, which never ends the plate inside a line below it, and its top on the row's own plate, both added after the round's first shots)."
     }
   },
   "mono": {

@@ -155,8 +155,12 @@
     p.toggleAttribute('data-lit', row.matches(o.lit));
     ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'direction'].forEach(function (k) { p.style[k] = cs[k]; });
     p.style.left = r.left + 'px'; p.style.width = r.width + 'px'; p.style.top = '0px';
+    p.style.paddingTop = '';
     var ps = getComputedStyle(p), rim = parseFloat(ps.borderLeftWidth), pad = parseFloat(ps.paddingLeft), lr = label.getBoundingClientRect();
-    var top = lr.top - parseFloat(ps.paddingTop) - rim, ox = r.left + rim, oy = top + rim, start = r.left + rim + pad, end = r.right - rim - pad, rtl = cs.direction === 'rtl';
+    // The plate starts where the row's own plate does, so the lit fill never shows as a strip above it; the first line stays on its pixel.
+    var plateTop = r.top + (parseFloat(getComputedStyle(row, '::before').top) || 0), padTop = Math.max(parseFloat(ps.paddingTop), lr.top - plateTop - rim);
+    p.style.paddingTop = padTop + 'px';
+    var top = lr.top - padTop - rim, ox = r.left + rim, oy = top + rim, start = r.left + rim + pad, end = r.right - rim - pad, rtl = cs.direction === 'rtl';
     Array.prototype.forEach.call(row.children, function (c) {
       if (c === label || c === desc || !c.getClientRects().length) return;
       var b = c.getBoundingClientRect(), k = c.cloneNode(true);

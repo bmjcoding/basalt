@@ -270,8 +270,8 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
 // 8,926 to 9,562 (+636; 8,950 to 9,586).
 // micro-details m4 (DECISIONS 405 and 409), measured with this file's own bundle() on origin/main d67696d1 and on the m4 head: a Text's bundle inlines the lazy plate
 // (peek-plate.ts), which now holds the popup rows' plate (the keys' wait, the grace, Esc, the whole-row fallback and its page keys, the shell's frame) and the closed
-// face's and notification entry's text plate. Text 23,692 to 29,877 (+6,185; 23,724 to 29,909). The plate stays a lazy chunk: no part loads it up front.
-for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 29_909], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
+// face's and notification entry's text plate. Text 23,692 to 30,038 (+6,346; 23,724 to 30,070). The plate stays a lazy chunk: no part loads it up front.
+for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 30_070], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
   test(`${name} alone is small and loads no Base UI`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
