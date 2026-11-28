@@ -12,7 +12,8 @@ import { PlusGlyph } from "./glyphs/plus";
 import { Icon } from "./icon";
 import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { GlidePlate } from "./plate";
-import type { ChangeDetails, CollisionAvoidance } from "./types";
+import type { ChangeDetails, OpenChangeDetails } from "./types";
+import { EDGE_PADDING, KEEP_AXIS, usePopupInput } from "./popup-input";
 import { markMirror } from "./mirror";
 import { join } from "./utils";
 
@@ -62,8 +63,7 @@ export interface MultiSelectProps {
  * place, and never moves focus: at zero it is `aria-disabled`, not `disabled`, so keyboard focus can stay on it.
  */
 
-// The checklist stays under its trigger (or above it), never beside it: as PopoverContent does.
-const KEEP_AXIS: CollisionAvoidance = { fallbackAxisSide: "none" };
+// The checklist stays under its trigger (or above it), never beside it, 8px from every edge of what is seen: as PopoverContent does (KEEP_AXIS, EDGE_PADDING).
 export function MultiSelect({ label, options, value, defaultValue, onValueChange, toolbar = false, controlSize = "md", disabled = false, className }: MultiSelectProps) {
   const [inner, setInner] = React.useState<string[]>(defaultValue ?? []);
   const chosen = value ?? inner;
@@ -196,6 +196,8 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
   const ids = { label: React.useId(), count: React.useId(), rows: React.useId() };
   const [lit, setLit] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
+  // A key that opens or closes the checklist runs no transition; a pointer runs the shipped one (micro-details m4, K8). Closing empties the search.
+  const mark = usePopupInput<OpenChangeDetails>((open) => { if (!open) setQuery(""); });
   const chosen = React.useMemo(() => new Set(ordered), [ordered]);
   const names = options.filter((o) => chosen.has(o.value)).map((o) => o.label);
   const summary = names.length === 0 ? "Any" : names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
@@ -244,7 +246,7 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
   };
   return (
     <div className={join("basalt-filter", className)} data-popup="">
-      <BasePopover.Root onOpenChange={(open) => { if (!open) setQuery(""); }}>
+      <BasePopover.Root onOpenChange={(open, details) => mark.change(open, details as OpenChangeDetails)} onOpenChangeComplete={mark.complete}>
         {/* A secondary Button's look on Base UI's popover trigger (a Button element would take the trigger's children away). */}
         <BasePopover.Trigger
           disabled={disabled}
@@ -269,9 +271,10 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
           <Icon icon={ChevronDownGlyph} />
         </BasePopover.Trigger>
         <BasePopover.Portal>
-          <BasePopover.Positioner side="bottom" align="start" sideOffset={6} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">
+          <BasePopover.Positioner side="bottom" align="start" sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">
             <BasePopover.Popup
               data-level={level}
+              data-input={mark.input}
               aria-labelledby={ids.label}
               className="basalt-menu basalt-filter-popup"
               // The search band takes focus on opening, except on touch, where it would raise the keyboard over the list.

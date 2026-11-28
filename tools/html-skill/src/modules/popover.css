@@ -26,7 +26,7 @@
   @starting-style { .float[popover]:popover-open { opacity: 0; transform: scale(0.98); } }
 
   /* stylelint-disable-next-line unit-disallowed-list -- the fallback when the popup's available room is not known: the window itself (a viewport unit) */
-  .popover { width: max-content; max-width: min(var(--basalt-size-popover-max), var(--available-width, 100vw)); padding: var(--basalt-space-4); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+  .popover { overscroll-behavior: contain; width: max-content; max-width: min(var(--basalt-size-popover-max), var(--available-width, 100vw)); padding: var(--basalt-space-4); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
   /* The script moves a popover's content into a port (cimip-gaps-3 t7), as React's: the popover keeps its rim, radius, fill and shadow and clips; the port holds
      the padding, scrolls when the popover is taller than its room and fades at each edge that hides more. A popup that is its own list (a menu, a combobox, a
      filter, the notification centre) has its own. While the port is a keyboard stop its ring is the popover's, at -2. */

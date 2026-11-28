@@ -3,13 +3,14 @@
   /* ---- Sheet (React's Sheet): a modal side panel, a <dialog class="panel float modal sheet" data-side="right|left|bottom|top"> ----
      The dialog's shell (dialog.css) with the sheet's own box. Level 1 above the scrim, the modal shadow, no radius against the viewport's
      edges (the bottom sheet keeps its 16px top corners), and a rim on its inner edge only, the one that meets the page. It slides in over
-     duration-slower on ease-out and leaves at 0.75 on ease-in; its scrim fades in over duration-slow and out with it. Under reduced motion it
+     duration-slower on ease-out and leaves at 0.75 on ease-in; its scrim fades in and out with it, on the panel's clock. Under reduced motion it
      only fades. The top sheet is the site header's narrow menu: it covers the bar, which it redraws in its first row (.sheet-band), and the
      list unrolls beneath from the bar's edge (a clip, not a slide). It is as tall as its content and scrolls inside at the viewport's height. */
 
   dialog.sheet {
     --_dur: var(--basalt-duration-slower);
-    --_bin: var(--basalt-duration-slow);
+    /* The scrim enters on the panel's own clock on every side (micro-details m4, X4). */
+    --_bin: var(--basalt-duration-slower);
     --_bout: calc(var(--basalt-duration-slower) * 0.75);
     --_safe-top: env(safe-area-inset-top, var(--basalt-space-0));
     --_pad: var(--basalt-space-6);
@@ -46,7 +47,6 @@
   /* Top: a clip from the bar's edge, with the clip reaching past the sides and bottom so the shadow shows once it is open. */
   dialog.sheet[data-side="top"] {
     --_reach: calc(-1 * var(--basalt-space-16));
-    --_bin: var(--basalt-duration-slower);
     inset: 0 0 auto 0;
     width: auto;
     /* stylelint-disable-next-line unit-disallowed-list -- a height that follows the window (a viewport unit); a fixed-length token cannot say it */

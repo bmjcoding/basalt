@@ -18,6 +18,7 @@ import { GlidePlate } from "./plate";
 import { MenuPort } from "./fade-port";
 import { join, withClass } from "./utils";
 import { useFloatingLayer, usePopupLevel } from "./layers";
+import { EDGE_PADDING, usePopupInput } from "./popup-input";
 
 // ---- Checkbox ----
 
@@ -231,7 +232,9 @@ export interface SelectProps {
  * One choice from a list too long for radios. Inside a `Field` it takes the field's label, and, in a required field, `required`.
  * The list opens below the trigger, like a menu.
  */
-export function Select({ options, placeholder = "Select…", controlSize = "md", className, "aria-label": ariaLabel, valuePrefix, numeric, toolbar, inputRef, ...props }: SelectProps) {
+export function Select({ options, placeholder = "Select…", controlSize = "md", className, "aria-label": ariaLabel, valuePrefix, numeric, toolbar, inputRef, onOpenChange, onOpenChangeComplete, ...props }: SelectProps) {
+  // A key that opens or closes the list runs no transition; a pointer runs the shipped one (micro-details m4, K8).
+  const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
   const mirror = useMirrorRef(inputRef);
   const ids = { prefix: React.useId(), value: React.useId() };
   const layer = useFloatingLayer();
@@ -247,7 +250,7 @@ export function Select({ options, placeholder = "Select…", controlSize = "md",
     </span>
   ) : null;
   return (
-    <BaseSelect.Root {...props} required={props.required ?? (inRequiredField || undefined)} inputRef={mirror} items={items}>
+    <BaseSelect.Root {...props} onOpenChange={(open, details) => mark.change(open, details as OpenChangeDetails)} onOpenChangeComplete={mark.complete} required={props.required ?? (inRequiredField || undefined)} inputRef={mirror} items={items}>
       <BaseSelect.Trigger aria-label={valuePrefix ? undefined : ariaLabel} aria-labelledby={valuePrefix ? `${ids.prefix} ${ids.value}` : undefined} data-size={controlSize} className={join("basalt-select-trigger", className)}>
         {valuePrefix ? (
           <span className="basalt-select-lead">
@@ -265,8 +268,8 @@ export function Select({ options, placeholder = "Select…", controlSize = "md",
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
-        <BaseSelect.Positioner className="basalt-positioner" style={layer} sideOffset={6} alignItemWithTrigger={false}>
-          <BaseSelect.Popup data-level={level} className="basalt-menu basalt-select-popup">
+        <BaseSelect.Positioner className="basalt-positioner" style={layer} sideOffset={6} collisionPadding={EDGE_PADDING} alignItemWithTrigger={false}>
+          <BaseSelect.Popup data-level={level} data-input={mark.input} className="basalt-menu basalt-select-popup">
             <MenuPort>
             <GlidePlate />
             <BaseSelect.List>

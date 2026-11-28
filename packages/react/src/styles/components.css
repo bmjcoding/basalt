@@ -674,6 +674,7 @@
     min-width: var(--basalt-size-menu-min);
     max-height: var(--available-height);
     overflow-y: auto;
+    overscroll-behavior: contain;
     /* 4 inline and 2 block. Each row carries 2px above and below its plate, so a plate sits 4px from the rim
        on every side and 4px from the next plate, and the corners stay concentric (12 minus 4 is 8). */
     padding: var(--basalt-space-0-5) var(--basalt-space-1);
@@ -940,6 +941,7 @@
     /* stylelint-disable-next-line unit-disallowed-list -- a height that follows the window (a viewport unit); a fixed-length token cannot say it */
     max-height: calc(100dvh - 2 * var(--basalt-space-4));
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--basalt-space-6);
     border-radius: var(--basalt-radius-lg);
     background: var(--_surface, var(--basalt-surface-overlay));
@@ -1933,7 +1935,8 @@
   }
   .basalt-sheet[data-side="top"][data-starting-style],
   .basalt-sheet[data-side="top"][data-ending-style] { clip-path: inset(0 var(--_reach) calc(100% - var(--basalt-sticky-offset)) var(--_reach)); }
-  .basalt-sheet-backdrop[data-side="top"] { transition-duration: var(--basalt-duration-slower); }
+  /* A sheet and its scrim run one clock (micro-details m4, X4): the scrim enters over the panel's duration-slower on every side, and leaves with it. */
+  .basalt-sheet-backdrop { transition-duration: var(--basalt-duration-slower); }
   .basalt-site-menu-band {
     box-sizing: border-box;
     display: flex;
@@ -3828,7 +3831,7 @@
   .basalt-notifications-empty { margin: 0; padding: var(--basalt-space-6) var(--basalt-space-4); text-align: center; color: var(--basalt-text-secondary); }
   /* The list keeps space-1-5 (6px) from its clipping edges, so a focusable row's ring (2px offset, 2px wide) is never cut. */
   /* The list fades at each edge that hides entries (cimip-gaps-3 t7); an entry brought into view keeps the fade and its ring's room clear. */
-  .basalt-notifications-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-1-5)); }
+  .basalt-notifications-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-1-5)); }
   .basalt-notifications-list {
     margin: 0;
     padding: var(--basalt-space-1-5);
@@ -4020,7 +4023,7 @@
   .basalt-command-input::placeholder { color: var(--basalt-text-tertiary); opacity: 1; }
   /* A row brought into view keeps the fade and space-0-5 clear (cimip-gaps-3 t7: the list fades at each edge that hides rows). */
   /* stylelint-disable-next-line unit-disallowed-list -- a height that follows the window (a viewport unit); a fixed-length token cannot say it */
-  .basalt-command-list { position: relative; max-height: min(var(--basalt-size-popup-max-height), 50vh); overflow-y: auto; padding: var(--basalt-space-0-5) var(--basalt-space-1); scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-0-5)); }
+  .basalt-command-list { position: relative; max-height: min(var(--basalt-size-popup-max-height), 50vh); overflow-y: auto; overscroll-behavior: contain; padding: var(--basalt-space-0-5) var(--basalt-space-1); scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-0-5)); }
   .basalt-command-list:empty { display: none; }
   .basalt-command-empty { padding: var(--basalt-space-6) var(--basalt-space-4); text-align: center; font-size: var(--basalt-text-sm-size); color: var(--basalt-text-secondary); }
   .basalt-command-empty:empty { display: none; }
@@ -4293,6 +4296,8 @@
     /* It stays below its opener (or above), never beside it, so a tall one fits the room it has and scrolls inside. */
     max-height: var(--available-height);
     overflow-y: auto;
+    /* A floating scroller contains its scroll (micro-details m4, S2): scrolling past its end does not scroll the page. */
+    overscroll-behavior: contain;
     padding: var(--basalt-space-4);
     border-radius: var(--basalt-radius-lg);
     background: var(--_surface, var(--basalt-surface-overlay));
@@ -4311,6 +4316,14 @@
   .basalt-popover[data-starting-style],
   .basalt-popover[data-ending-style] { opacity: 0; transform: scale(0.98); }
   .basalt-popover[data-ending-style] { transition-duration: calc(var(--basalt-duration-base) * 0.75); transition-timing-function: var(--basalt-ease-in); }
+  /* The input that causes an anchored popup's change decides that one transition (micro-details m4, K8). A key (Enter or Space on the trigger, the arrows,
+     typing that opens a combobox, Esc, a row chosen by a key, Tab leaving) opens and closes Menu and its submenus, Select, Combobox, the filter checklist and
+     every Popover with no motion: final from the first frame, under reduced motion too. A pointer, a touch or an app's own `open` keeps the shipped motion.
+     popup-input.ts writes `data-input="key"` on the shell for the transition in flight and clears it once that transition is done, so a press outside a
+     menu the keys opened still eases out. The mention picker and the command menu never move; modals keep their clocks. */
+  :is(.basalt-menu, .basalt-popover)[data-input="key"],
+  :is(.basalt-menu, .basalt-popover)[data-input="key"]:is([data-starting-style], [data-ending-style]) { transition-duration: var(--basalt-duration-instant); }
+  :is(.basalt-menu, .basalt-popover)[data-input="key"][data-starting-style] { opacity: 1; transform: none; }
   .basalt-popover-title { margin: 0; font-size: var(--basalt-text-base-size); font-weight: var(--basalt-font-weight-semibold); }
   .basalt-popover-description { margin: var(--basalt-space-1) 0 0; color: var(--basalt-text-secondary); text-wrap: pretty; }
   .basalt-popover-trigger:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
