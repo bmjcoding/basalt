@@ -5,7 +5,7 @@ A palette is a named set of colours for links, the chosen mark, checked controls
 export is a palette definition). Compose proves every pair and fails with the ones under their floor; `--palette-url off` stops `?palette=` opening one. Status
 colours, danger, the focus ring and type are never a palette's.
 
-The choice, for a footer or a settings row: the theme choice's markup with your own words (two to four palettes; more is a native select).
+The choice, for a footer or a settings row, for two to four palettes: the theme choice's markup with your own words. For any count, use the menu group.
 
 ```html
 <div class="palette-choice"><span class="palette-choice-label" id="pal-l">Palette</span>

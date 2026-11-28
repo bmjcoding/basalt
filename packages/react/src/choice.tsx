@@ -208,6 +208,8 @@ export interface SelectProps {
   controlSize?: ControlSize;
   /** The trigger's accessible name when the select isn't inside a `Field`. */
   "aria-label"?: string;
+  /** Words that describe the trigger (a line under it), by id. */
+  "aria-describedby"?: string;
   /**
    * A short label drawn before the value inside the trigger, in secondary ink, on the trigger's one line ("Go to": a Select whose choice goes somewhere). The
    * form is the multi-select trigger's, a label then its value. The visible words are part of the trigger's name: it reads the prefix, then the value, and
@@ -232,7 +234,7 @@ export interface SelectProps {
  * One choice from a list too long for radios. Inside a `Field` it takes the field's label, and, in a required field, `required`.
  * The list opens below the trigger, like a menu.
  */
-export function Select({ options, placeholder = "Select…", controlSize = "md", className, "aria-label": ariaLabel, valuePrefix, numeric, toolbar, inputRef, ...props }: SelectProps) {
+export function Select({ options, placeholder = "Select…", controlSize = "md", className, "aria-label": ariaLabel, "aria-describedby": describedBy, valuePrefix, numeric, toolbar, inputRef, ...props }: SelectProps) {
   const portalScope = usePortalScope();
   const mirror = useMirrorRef(inputRef);
   const ids = { prefix: React.useId(), value: React.useId() };
@@ -250,7 +252,7 @@ export function Select({ options, placeholder = "Select…", controlSize = "md",
   ) : null;
   return (
     <BaseSelect.Root {...props} required={props.required ?? (inRequiredField || undefined)} inputRef={mirror} items={items}>
-      <BaseSelect.Trigger aria-label={valuePrefix ? undefined : ariaLabel} aria-labelledby={valuePrefix ? `${ids.prefix} ${ids.value}` : undefined} data-size={controlSize} className={join("basalt-select-trigger", className)}>
+      <BaseSelect.Trigger aria-label={valuePrefix ? undefined : ariaLabel} aria-describedby={describedBy} aria-labelledby={valuePrefix ? `${ids.prefix} ${ids.value}` : undefined} data-size={controlSize} className={join("basalt-select-trigger", className)}>
         {valuePrefix ? (
           <span className="basalt-select-lead">
             <span id={ids.prefix} className="basalt-select-prefix">{valuePrefix}</span>

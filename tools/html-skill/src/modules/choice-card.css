@@ -41,7 +41,7 @@
   /* A press (m1, P8). Not selected: the wash steps to the selected one and the box does not. Selected, as a checkbox: the box steps as a primary
      button does and the plate stays. Selected, as a radio: nothing. */
   .choice-card:active:not(:has(> .choice-card-input:checked, > .choice-card-input:disabled))::before { background: var(--basalt-state-selected); opacity: 1; transition-duration: var(--basalt-duration-instant); }
-  .choice-card:active:has(> input[type="checkbox"].choice-card-input:checked:not(:disabled)) .choice-card-box { background: var(--basalt-action-primary-press); transition-duration: var(--basalt-duration-instant); }
+  .choice-card:active:has(> input[type="checkbox"].choice-card-input:checked:not(:disabled)) .choice-card-box { background: var(--basalt-checked-fill, var(--basalt-action-primary-press)); transition-duration: var(--basalt-duration-instant); }
   /* Two classes of weight, so the bare input rules (checked, disabled) never draw the hidden input. */
   .choice-card > input.choice-card-input { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
   .choice-card-head { display: flex; align-items: flex-start; gap: var(--basalt-space-3); padding: var(--basalt-space-4) var(--basalt-space-4) 0; }

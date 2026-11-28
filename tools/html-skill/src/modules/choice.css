@@ -102,7 +102,8 @@
     transition-duration: var(--basalt-duration-instant);
   }
   input[type="checkbox"]:not(:disabled):is(:checked, :indeterminate):is(:active, .choice:active > *) {
-    background: var(--basalt-action-primary-press);
+    /* A palette that sets a checked fill keeps it through the press (cimip-gaps-3 T9, the decider's answer 1): its ink is proved on that fill only. */
+    background: var(--basalt-checked-fill, var(--basalt-action-primary-press));
     transition-duration: var(--basalt-duration-instant);
   }
   input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }

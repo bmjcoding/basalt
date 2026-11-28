@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Select } from "./choice";
+import type { PaletteSelectProps } from "./palette-select";
 import { usePalette } from "./palette";
 import { Pill } from "./pill";
 import { join } from "./utils";
@@ -38,10 +38,15 @@ export function PaletteChoiceControl({ words, className, ...props }: PaletteChoi
   const line = fromLink ? <p id={note} className="basalt-palette-choice-note">{text.fromLink}</p> : null;
 
   if (palettes.length >= 5) {
+    // Five or more: a Select named "Palette", by count and never by viewport, loaded on demand. While it loads the trigger's room is held with nothing drawn
+    // in it, so nothing under it moves; a streamed server render resolves it and sends the trigger. Until hydration it shows the server's palette.
+    const PaletteSelect = loadSelect();
     return (
       <div {...props} className={join("basalt-palette-choice", className)}>
         <span className="basalt-palette-choice-label" aria-hidden="true">{text.label}</span>
-        <PaletteSelect name={text.label} />
+        <React.Suspense fallback={<span className="basalt-palette-choice-pending" />}>
+          <PaletteSelect name={text.label} describedBy={fromLink ? note : undefined} palette={palette} palettes={palettes} source={source} setPalette={setPalette} />
+        </React.Suspense>
         {line}
       </div>
     );
@@ -94,15 +99,6 @@ export function PaletteChoiceControl({ words, className, ...props }: PaletteChoi
   );
 }
 
-/** Five or more palettes: a Select named "Palette". It shows the config's default (or the server's palette) until hydration, the same stated limit as the icon set's. */
-function PaletteSelect({ name }: { name: string }) {
-  const { palette, palettes, setPalette } = usePalette();
-  return (
-    <Select
-      aria-label={name}
-      options={palettes.map((option) => ({ value: option.id, label: option.label }))}
-      value={palette}
-      onValueChange={(value) => { if (value) setPalette(value); }}
-    />
-  );
-}
+// The five-or-more form, made lazily on first use (never when a module loads).
+let lazySelect: React.LazyExoticComponent<React.ComponentType<PaletteSelectProps>> | undefined;
+const loadSelect = () => (lazySelect ??= React.lazy(() => import("./palette-select")));

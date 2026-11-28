@@ -988,3 +988,11 @@ for (const [name, limit] of [["IconProvider", 300], ["defineGlyph", 2_850], ["Ic
     assert.deepEqual(inputs.filter((f) => /@base-ui|@phosphor-icons|cmdk|glyph-flight|glyph-motion/.test(f)), []);
   });
 }
+
+// cimip-gaps-3 T9, the decider's note on PaletteChoiceControl's size: the five-or-more form (palette-select.js, the Select inlined) loads on demand, so a
+// two-to-four-palette app's static graph is the control alone, measured with graph() at 4,331 bytes (153,375 before); the limit is that rounded up to the next 50.
+test("PaletteChoiceControl alone, with splitting, carries no Base UI select up front (4,350 bytes at most)", async () => {
+  const { bytes, inputs } = await graph("PaletteChoiceControl");
+  assert.ok(bytes < 4_350, `PaletteChoiceControl: ${bytes} bytes`);
+  assert.deepEqual(inputs.filter((f) => /@base-ui/.test(f)), []);
+});

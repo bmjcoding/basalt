@@ -1031,6 +1031,8 @@ resolve as they do for the theme. (cimip-gaps-3 T9, DECISIONS 403; decided by th
 - **Corners:** a palette sets both steps or neither, each one of 0, 2, 4, 6, 8 or 12, the first not above the second; Buttons may be `full` (a
   capsule), fields never. A two-line Button caps at `radius-lg`. A large Button or field takes the first step under compact density. A Button that
   is part of a field follows its field. **Press:** .98 or off, never below .98.
+- **Under a palette that sets a checked fill, a checked control keeps its fill while it is pressed** (a checked checkbox, a switch that is on, a
+  selected checkbox choice card): its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`.
 - **Under a palette a primary Button's note and count are its ink**: a positive count's number and pill edge in the ink, the note and a zero count
   at `opacity-amount`.
 - **What a palette may never change:** status colours and danger's form, the focus ring (style and colour), the 600 and the shape of every chosen

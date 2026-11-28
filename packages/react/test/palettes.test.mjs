@@ -59,6 +59,36 @@ describe("painted against predicted (test 4)", () => {
     await page.close();
   });
 
+  // The decider's answer 1: a pressed checked control keeps the palette's checked fill (its ink is proved on that fill only); with no palette, and inside
+  // a basalt scope, the press is m1's action-primary-press.
+  for (const def of [beryl, ochre]) for (const theme of ["light", "dark"]) {
+    test(`${def.id}, ${theme}: a pressed checked checkbox, a pressed switch that is on and a pressed selected checkbox card keep the checked fill and ink`, async () => {
+      const jsx = `<B.Checkbox defaultChecked id="c">On</B.Checkbox><B.Switch defaultChecked id="s">On</B.Switch><B.ChoiceCardGroup multiple><B.ChoiceCard multiple name="x" value="a" title="A" defaultChecked id="card" /></B.ChoiceCardGroup>`;
+      const { page } = await palettePage(jsx, { palette: def.id, theme });
+      const { page: plain } = await palettePage(jsx, { theme });
+      for (const [press, box] of [[".basalt-checkbox[data-checked]", ".basalt-checkbox[data-checked]"], [".basalt-switch[data-checked]", ".basalt-switch[data-checked]"], [".basalt-choice-card", ".basalt-choice-card-box"]]) {
+        for (const [p, fill] of [[page, rgb(def.checked.fill[theme])], [plain, null]]) {
+          await p.hover(press);
+          await p.mouse.down();
+          const painted = await style(p, box, "background-color");
+          if (fill) assert.equal(painted, fill, `${def.id} ${theme}: ${box} pressed`);
+          else assert.equal(painted, await p.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--basalt-action-primary-press)"; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; }), `no palette: ${box} pressed is action-primary-press`);
+          await p.mouse.up();
+        }
+      }
+      assert.equal(await style(page, ".basalt-checkbox[data-checked]", "color"), rgb(def.checked.ink[theme]), "the mark is the checked ink");
+      await page.close(); await plain.close();
+    });
+  }
+
+  test("inside a basalt scope a pressed checked checkbox is action-primary-press", async () => {
+    const { page } = await palettePage(`<B.PaletteScope palette="basalt"><B.Checkbox defaultChecked id="c">On</B.Checkbox></B.PaletteScope>`, { palette: "ochre" });
+    await page.hover(".basalt-checkbox"); await page.mouse.down();
+    const press = await page.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--basalt-action-primary-press)"; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; });
+    assert.equal(await style(page, ".basalt-checkbox", "background-color"), press);
+    await page.mouse.up(); await page.close();
+  });
+
   test("a disabled primary draws no palette edge; a loading one keeps it", async () => {
     const { page } = await palettePage(`<B.Button variant="primary" disabled id="d">Closed</B.Button><B.Button variant="primary" loading id="b">Saving</B.Button>`, { palette: "ochre" });
     assert.equal(await style(page, "#d", "box-shadow"), "none");
@@ -139,6 +169,10 @@ describe("more contrast and forced colours (tests 6 and 7)", () => {
     for (const sel of ["#p", ".basalt-checkbox", ".basalt-choice-card-box", ".basalt-option-chip-seat", "#i", "#s"]) {
       for (const prop of ["background-color", "color", "box-shadow", "border-color"]) assert.equal(await style(palette, sel, prop), await style(plain, sel, prop), `${sel} ${prop}`);
     }
+    // The two pressed-checked selectors (the decider's answer 1): in forced colours they are m1's Highlight under a palette too.
+    for (const [p] of [[palette], [plain]]) { await p.hover(".basalt-checkbox"); await p.mouse.down(); }
+    assert.equal(await style(palette, ".basalt-checkbox", "background-color"), await style(plain, ".basalt-checkbox", "background-color"), "pressed checked checkbox");
+    for (const [p] of [[palette], [plain]]) await p.mouse.up();
     assert.equal(await style(palette, ".basalt-choice-card-box", "box-shadow"), "none");
     assert.equal(await style(palette, ".basalt-option-chip-seat", "box-shadow"), "none");
     await palette.close(); await plain.close();
@@ -238,6 +272,26 @@ describe("the controls (test 9)", () => {
     assert.equal(await page.evaluate(() => sessionStorage.getItem("basalt-palette-url")), null);
     assert.ok(await page.locator(".basalt-menu").isVisible(), "the menu stays open");
     await page.close();
+  });
+
+  test("the Select form saves the palette already shown, by pointer and by Enter, while a link opened it; the line describes the trigger", async () => {
+    const many = `B.definePalettes({ palettes: ["basalt", "beryl", "ochre", "dune", "slate"].map((id) => ({ id, label: id })) })`;
+    for (const how of ["pointer", "enter"]) {
+      const { page } = await fixturePage(browser, `sessionStorage.setItem("basalt-palette-url", "beryl"); createRoot(document.getElementById("root")).render(<B.PaletteProvider config={${many}}><B.PaletteChoiceControl /></B.PaletteProvider>);`);
+      await page.addStyleTag({ content: PALETTES });
+      const trigger = page.getByRole("combobox", { name: "Palette" });
+      await trigger.waitFor();
+      const describedBy = await trigger.getAttribute("aria-describedby");
+      assert.match(await page.locator(`#${describedBy}`).textContent(), /From the link you opened/);
+      await trigger.click();
+      if (how === "pointer") await page.getByRole("option", { name: "beryl" }).click();
+      else { await page.keyboard.press("Enter"); }
+      await settle(page);
+      assert.equal(await page.evaluate(() => localStorage.getItem("basalt-palette")), "beryl", `${how}: saved`);
+      assert.equal(await page.evaluate(() => sessionStorage.getItem("basalt-palette-url")), null);
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-palette-source")), "stored");
+      await page.close();
+    }
   });
 
   test("five or more is a Select named Palette, by count", async () => {

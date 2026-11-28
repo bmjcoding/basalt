@@ -1536,7 +1536,10 @@
     .basalt-palette-choice .basalt-segment[data-pressed] { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
   }
   .basalt-palette-choice-note { flex-basis: 100%; margin: 0; color: var(--basalt-text-tertiary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); letter-spacing: var(--basalt-text-sm-tracking); }
-  .basalt-palette-choice > .basalt-select-root, .basalt-palette-choice > .basalt-field { min-width: 0; }
+  /* The five-or-more form loads on demand: until it arrives, the trigger's room is held with nothing drawn in it (its height and least width). */
+  .basalt-palette-choice-pending { display: inline-block; height: var(--basalt-size-control-md); min-width: var(--basalt-size-select-min); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) { .basalt-palette-choice-pending { height: var(--basalt-size-tap-min); } }
 
   /* ---- Navigation: a sidebar and its collapsed rail ---- */
 
@@ -2900,7 +2903,7 @@
      checkbox: the box steps as a primary Button does and the plate stays. Selected, as a radio: nothing. */
   .basalt-choice-card:active:not(:has(> .basalt-choice-card-input:checked, > .basalt-choice-card-input:disabled))::before { background: var(--basalt-state-selected); opacity: 1; transition-duration: var(--basalt-duration-instant); }
   .basalt-choice-card:active:not(:has(> .basalt-choice-card-input:checked, > .basalt-choice-card-input:disabled)) .basalt-text[data-tone="tertiary"] { color: var(--basalt-text-secondary); }
-  .basalt-choice-card[data-type="checkbox"]:active:has(> .basalt-choice-card-input:checked:not(:disabled)) .basalt-choice-card-box { background: var(--basalt-action-primary-press); transition-duration: var(--basalt-duration-instant); }
+  .basalt-choice-card[data-type="checkbox"]:active:has(> .basalt-choice-card-input:checked:not(:disabled)) .basalt-choice-card-box { background: var(--basalt-checked-fill, var(--basalt-action-primary-press)); transition-duration: var(--basalt-duration-instant); }
   .basalt-choice-card-input { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
   .basalt-choice-card-head { display: flex; align-items: flex-start; gap: var(--basalt-space-3); padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
   .basalt-choice-card-title { flex: 1 1 auto; min-width: 0; }
@@ -3776,7 +3779,8 @@
     transition-duration: var(--basalt-duration-instant);
   }
   :is(.basalt-checkbox, .basalt-switch):not([data-disabled], [data-readonly]):is([data-checked], [data-indeterminate]):is(:active, .basalt-choice:active > *) {
-    background: var(--basalt-action-primary-press);
+    /* A palette that sets a checked fill keeps it through the press (cimip-gaps-3 T9, the decider's answer 1): its ink is proved on that fill only. */
+    background: var(--basalt-checked-fill, var(--basalt-action-primary-press));
     transition-duration: var(--basalt-duration-instant);
   }
 
