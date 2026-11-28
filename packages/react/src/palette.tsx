@@ -61,8 +61,9 @@ function checkHead(config: PaletteConfig) {
 
 function createStore(config: PaletteConfig, onChange?: (id: string) => void): Store {
   const listeners = new Set<() => void>();
-  // The choice made on this page, for when localStorage is blocked and cannot hold it.
+  // The choice made on this page, for when localStorage cannot hold it (blocked, or a write that throws): it stands until another tab's choice arrives.
   let session: string | undefined;
+  let unsaved = false;
   const valid = (id: string | null | undefined): id is string => Boolean(id && config.ids.includes(id));
 
   const resolve = (): [string, PaletteSource] => {
@@ -82,10 +83,13 @@ function createStore(config: PaletteConfig, onChange?: (id: string) => void): St
       try { sessionStorage.removeItem(URL_KEY); } catch { /* blocked */ }
     }
     let saved: string | null;
-    try {
-      saved = localStorage.getItem(KEY);
-    } catch {
-      saved = session ?? null;
+    if (unsaved) saved = session ?? null;
+    else {
+      try {
+        saved = localStorage.getItem(KEY);
+      } catch {
+        saved = session ?? null;
+      }
     }
     if (valid(saved)) return [saved, "stored"];
     return [config.default, "default"];
@@ -102,7 +106,9 @@ function createStore(config: PaletteConfig, onChange?: (id: string) => void): St
     for (const listener of listeners) listener();
   };
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === KEY) notify();
+    if (event.key !== null && event.key !== KEY) return;
+    unsaved = false;
+    notify();
   };
 
   return {
@@ -128,7 +134,11 @@ function createStore(config: PaletteConfig, onChange?: (id: string) => void): St
       try {
         if (id === config.default) localStorage.removeItem(KEY);
         else localStorage.setItem(KEY, id);
-      } catch { /* storage can be blocked; the choice then lasts for this page */ }
+        unsaved = false;
+      } catch {
+        // Storage can be blocked, or refuse the write: the choice then lasts for this page, and reads do not undo it.
+        unsaved = true;
+      }
       // A choice saves: the link's palette is cleared for the tab, and the parameter leaves the address (every other parameter and the hash stay).
       try { sessionStorage.removeItem(URL_KEY); } catch { /* blocked */ }
       try {
@@ -161,8 +171,9 @@ export interface PaletteProviderProps {
   children?: React.ReactNode;
 }
 
-const hasIcons = (config: PaletteConfig) => config.palettes.some((option) => option.icons);
-const iconsOf = (config: PaletteConfig, id: string): IconSet => config.palettes.find((option) => option.id === id)?.icons ?? {};
+// `basalt` is Basalt's own look: it always draws Basalt's icons, whatever a config lists for the reserved id.
+const iconsOf = (config: PaletteConfig, id: string): IconSet => (id === "basalt" ? {} : config.palettes.find((option) => option.id === id)?.icons ?? {});
+const hasIcons = (config: PaletteConfig) => config.palettes.some((option) => option.id !== "basalt" && option.icons);
 
 /**
  * The app's palettes, for `usePalette`, the controls and the icons. It gives the active palette's `icons` to an `IconProvider` when any palette in the
@@ -175,6 +186,9 @@ export function PaletteProvider({ config, serverPalette, onChange, children }: P
   const store = React.useMemo(() => createStore(config, (id) => change.current?.(id)), [config]);
   const server = serverPalette && config.ids.includes(serverPalette) ? serverPalette : config.default;
   const value = React.useMemo(() => ({ config, store, server }), [config, store, server]);
+  // The store runs from the provider, not from whichever control subscribes: a link's palette left by an earlier load is cleared under url: false, and
+  // another tab's choice is followed, with no chooser on the page.
+  React.useEffect(() => store.subscribe(() => {}), [store]);
   return (
     <PaletteContext.Provider value={value}>
       {hasIcons(config) ? <ActiveIcons>{children}</ActiveIcons> : children}
@@ -183,9 +197,9 @@ export function PaletteProvider({ config, serverPalette, onChange, children }: P
 }
 
 function ActiveIcons({ children }: { children?: React.ReactNode }) {
-  const { palette, palettes } = usePalette();
-  const icons = palettes.find((option) => option.id === palette)?.icons ?? {};
-  return <IconProvider icons={icons}>{children}</IconProvider>;
+  const { palette } = usePalette();
+  const config = React.useContext(PaletteContext)?.config;
+  return <IconProvider icons={config ? iconsOf(config, palette) : {}}>{children}</IconProvider>;
 }
 
 export interface PaletteState {
@@ -233,7 +247,10 @@ export interface PaletteScopeProps extends React.ComponentProps<"div"> {
  */
 export function PaletteScope({ palette, theme, children, ...props }: PaletteScopeProps): React.JSX.Element {
   const context = React.useContext(PaletteContext);
-  const scope = React.useMemo(() => ({ palette, theme }), [palette, theme]);
+  // A palette-only scope inside a scope with a theme keeps that theme for its popups: the DOM inherits it, and the portal must say it.
+  const outer = React.useContext(paletteScopeContext());
+  const shown = theme ?? outer?.theme;
+  const scope = React.useMemo(() => ({ palette, theme: shown }), [palette, shown]);
   const icons = context ? iconsOf(context.config, palette) : {};
   const Scope = paletteScopeContext();
   return (

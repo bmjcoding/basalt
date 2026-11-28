@@ -97,3 +97,11 @@ test("paletteSwift writes a Basalt.Palette with the same values", () => {
   assert.match(swift, /buttonRadius: 4,\n {2}buttonRadiusLarge: 6/);
   assert.match(swift, /linkInk: ThemedColor\(light: RGBA\(red: 0\.035294/);
 });
+
+test("fix pass 1: a palette that sets only the disabled primary pair, equal to Basalt's enabled pair, fails", async () => {
+  const { base } = await import("../dist/js/palette-base.js");
+  const hex = (c) => `#${c.slice(0, 3).map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("")}`;
+  const pair = (name) => ({ light: hex(base.light[name]), dark: hex(base.dark[name]) });
+  const def = definePalette({ id: "same", button: { primary: { fillDisabled: pair("action-primary"), inkDisabled: pair("action-primary-text") } } });
+  assert.ok(failsOn(def).some((p) => p.kind === "identical"));
+});

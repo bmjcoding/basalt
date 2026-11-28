@@ -1,9 +1,11 @@
 // The palette pixel proof (cimip-gaps-3 T9, DECISIONS 403, test 1): the default must not move a pixel.
 //
 //   node tools/review/palette-proof/run.mjs shoot <repo> <outDir>    bundle fixture.tsx against <repo>/packages/react/dist (npm run build there first)
-//                                                                   and shoot it: no palette attribute and data-palette="basalt", dark and light, 1440
-//                                                                   and 390 wide, at 2x; at rest, hovered, pressed and focused (every control at once,
-//                                                                   by the DevTools protocol's forced pseudo-classes), under more contrast and in forced colours
+//                                                                   and shoot it with no palette attribute, with data-palette="basalt", and "nested" (an
+//                                                                   explicit basalt scope inside Ochre), dark and light, 1440 and 390 wide, at 2x, with
+//                                                                   reduced motion and with motion on; at rest, hovered, pressed and focused (every control
+//                                                                   at once, by the DevTools protocol's forced pseudo-classes) on screen, under more
+//                                                                   contrast and in forced colours
 //   node tools/review/pixel-proof.mjs compare <dirA> <dirB>         then compare main's shots with the branch's, pixel for pixel
 //
 // React and React DOM come from this checkout for both bundles, so only the package under test differs.
@@ -50,12 +52,20 @@ await esbuild.build({
   logLevel: "warning",
 });
 fs.copyFileSync(path.join(demo, "styles.css"), path.join(site, "styles.css"));
+// "nested": the fixture inside an explicit basalt scope inside Ochre (the checkout's own verifier writes Ochre's CSS; a checkout with none draws it plain).
+// Every pixel must be Basalt's: a palette's paints and its rule-4 rules never reach through a basalt scope.
+{
+  const kit = path.join(repo, "packages", "tokens", "dist", "js", "palettes.js");
+  const ochre = path.join(root, "packages", "tokens", "test", "palettes", "ochre.mjs");
+  const css = fs.existsSync(kit) ? (await import(kit)).paletteCss([(await import(ochre)).default]) : "";
+  fs.writeFileSync(path.join(site, "palettes.css"), css);
+}
 fs.cpSync(path.join(demo, "fonts"), path.join(site, "fonts"), { recursive: true });
 fs.writeFileSync(
   path.join(site, "index.html"),
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Palette proof</title>
-<script>(function(){var q=new URLSearchParams(location.search);var r=document.documentElement;r.setAttribute("data-theme",q.get("theme"));if(q.get("palette")==="basalt")r.setAttribute("data-palette","basalt");r.setAttribute("data-loops","held");})();</script>
-<link rel="stylesheet" href="styles.css"><style>body{margin:0;background:var(--basalt-surface-page);color:var(--basalt-text-primary);font-family:var(--basalt-font-family-sans)}#root{padding:24px}</style>
+<script>(function(){var q=new URLSearchParams(location.search);var r=document.documentElement;r.setAttribute("data-theme",q.get("theme"));var p=q.get("palette");if(p==="basalt")r.setAttribute("data-palette","basalt");if(p==="nested"){r.setAttribute("data-palette","ochre");addEventListener("DOMContentLoaded",function(){document.getElementById("root").setAttribute("data-palette","basalt");});}r.setAttribute("data-loops","held");})();</script>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="palettes.css"><style>body{margin:0;background:var(--basalt-surface-page);color:var(--basalt-text-primary);font-family:var(--basalt-font-family-sans)}#root{padding:24px}</style>
 </head><body><div id="root"></div><script type="module" src="fixture.js"></script></body></html>`,
 );
 
@@ -83,14 +93,15 @@ if (process.env.STYLES_OF) {
   fs.writeFileSync(path.join(out, "styles.json"), JSON.stringify(styles, null, 1));
   await browser.close(); server.close(); process.exit(0);
 }
-for (const palette of ["none", "basalt"]) {
+for (const palette of ["none", "basalt", "nested"]) {
   for (const theme of ["dark", "light"]) {
     for (const width of [1440, 390]) {
+     for (const motion of ["reduce", "no-preference"]) {
       for (const mode of ["screen", "contrast", "forced"]) {
         const context = await browser.newContext({
           viewport: { width, height: 900 },
           deviceScaleFactor: 2,
-          reducedMotion: "reduce",
+          reducedMotion: motion,
           colorScheme: theme,
           ...(mode === "forced" ? { forcedColors: "active" } : {}),
           ...(mode === "contrast" ? { contrast: "more" } : {}),
@@ -100,7 +111,8 @@ for (const palette of ["none", "basalt"]) {
         await page.locator(".basalt-search-box").waitFor();
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(400);
-        const states = mode === "screen" ? Object.keys(STATES) : ["rest"];
+        // Every state in every mode: hover, press and focus under more contrast and in forced colours too.
+        const states = Object.keys(STATES);
         const cdp = await context.newCDPSession(page);
         await cdp.send("DOM.enable");
         await cdp.send("CSS.enable");
@@ -109,11 +121,12 @@ for (const palette of ["none", "basalt"]) {
           const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: doc.nodeId, selector: TARGETS });
           for (const nodeId of nodeIds) await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: STATES[state] });
           await page.waitForTimeout(350);
-          await page.screenshot({ path: path.join(out, `${palette}-${theme}-${width}-${mode === "screen" ? state : mode}.png`), fullPage: true, animations: "disabled" });
+          await page.screenshot({ path: path.join(out, `${palette}-${theme}-${width}-${motion === "reduce" ? "still" : "motion"}-${mode}-${state}.png`), fullPage: true, animations: "disabled" });
           shots += 1;
         }
         await context.close();
       }
+     }
     }
   }
 }

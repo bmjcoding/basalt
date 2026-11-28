@@ -2,6 +2,8 @@
 // writes the metas, the CSS and the rule-4 sheet only for a palette page, a failing palette fails composition with its pairs, the command palette's
 // detection narrowed to <script data-palette>, and a popup built outside its opener keeps the opener's palette. Written by the builder; not run (DECISIONS 359).
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -36,12 +38,36 @@ test("compose --palettes writes the metas React's paletteMetas returns, the head
 });
 
 test("a failing palette fails composition with its pairs", async () => {
-  const bad = `data:text/javascript,${encodeURIComponent('export default { id: "pale", link: { ink: { light: "#eeeeee", dark: "#111111" } } };')}`;
-  await assert.rejects(loadPalettes(["basalt", bad]), /link\.ink on/);
+  // A file, as an author passes one (a data: URL is not a path compose resolves).
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "basalt-palette-"));
+  const bad = path.join(dir, "pale.mjs");
+  fs.writeFileSync(bad, 'export default { id: "pale", link: { ink: { light: "#eeeeee", dark: "#111111" } } };\n');
+  try {
+    await assert.rejects(loadPalettes(["basalt", bad]), /link\.ink on/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a page composed with --palettes is its default with no script, and carries the palettes' runtime and the hooked stylesheets; a plain page is main's to the byte", async () => {
+  const palettes = await loadPalettes(["beryl", "basalt"]);
+  const { html, modules } = compose("<p>Tides.</p>", { fonts: false, palettes });
+  assert.match(html, /<html lang="en" data-palette="beryl">/);
+  assert.ok(modules.includes("palettes"), "the runtime (another tab's choice, the link's palette)");
+  assert.match(html, /var\(--basalt-link-ink, currentColor\)/, "the hooked core");
+  const plain = compose("<p>Tides.</p>", { fonts: false }).html;
+  assert.ok(!/--basalt-link-ink|--_field-edge|button-press-scale/.test(plain), "a plain page carries no hook");
 });
 
 test("the command palette comes with <script data-palette>, not with a palette scope's data-palette", () => {
   assert.ok(compose('<script type="application/json" data-palette>{"groups":[]}</script>', { fonts: false }).modules.includes("palette"));
   assert.ok(!compose('<div data-palette="beryl"><p>Scoped</p></div>', { fonts: false }).modules.includes("palette"));
   assert.ok(compose('<div class="palette-choice"><span class="palette-choice-label">Palette</span></div>', { fonts: false }).modules.includes("palettes"));
+});
+
+test("fix pass 1: the skill's primary edge skips a button disabled by its fieldset and keeps a busy one; a popup copies its opener's palette; another tab's clear is followed", () => {
+  const rules = fs.readFileSync(path.join(root, "tools", "html-skill", "src", "palette-rules.css"), "utf8");
+  assert.match(rules, /\.btn\.btn\[data-variant="primary"\]:not\(:disabled, \[aria-disabled="true"\]:not\(:where\(\[aria-busy="true"\]\)\)\)/);
+  for (const file of ["tooltip.js", "diagram-zoom.js", "palette.js"]) assert.match(fs.readFileSync(path.join(root, "tools", "html-skill", "src", "modules", file), "utf8"), /closest\('\[data-palette\]'\)/, file);
+  assert.match(fs.readFileSync(path.join(root, "tools", "html-skill", "src", "modules", "palettes.js"), "utf8"), /__paletteUnsaved \? B\.__palette : get\(/);
 });

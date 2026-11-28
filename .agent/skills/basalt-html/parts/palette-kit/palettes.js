@@ -267,10 +267,12 @@ export function verifyPalette(def, options = {}) {
       measure(`button.primary.ink at ${amount}`, withAlpha(ink, amount), primary, 4.5);
       if (value("button.primary.edge")) one("button.primary.edge", "button.primary.edge", S.all, 3);
       else for (const [name, c] of primary) measure(name, c, S.all, 3);
-      const off = [value("button.primary.fillDisabled"), value("button.primary.inkDisabled")];
-      if (off[0] && off[1] && sameColor(off[0], value("button.primary.fill")) && sameColor(off[1], ink)) {
-        failures.push({ kind: "identical", theme, subject: "button.primary.fillDisabled and inkDisabled", on: "the enabled fill and ink", ratio: 1, floor: Infinity });
-      }
+    }
+    // A disabled pair identical to the enabled one (the palette's, or Basalt's where the palette sets none) says nothing: it fails.
+    const off = [value("button.primary.fillDisabled"), value("button.primary.inkDisabled")];
+    const on = [value("button.primary.fill") ?? S.pick("action-primary"), value("button.primary.ink") ?? S.pick("action-primary-text")];
+    if (off[0] && off[1] && sameColor(off[0], on[0]) && sameColor(off[1], on[1])) {
+      failures.push({ kind: "identical", theme, subject: "button.primary.fillDisabled and inkDisabled", on: "the enabled fill and ink", ratio: 1, floor: Infinity });
     }
 
     const secondaryFill = value("button.secondary.fill");
@@ -308,7 +310,8 @@ export function verifyPalette(def, options = {}) {
   return { ok: failures.length === 0, failures, advisories };
 }
 
-const sameColor = (a, b) => Boolean(a && b) && a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+// Equal as painted: the same 8-bit sRGB colour (Basalt's own are floats from OKLCH).
+const sameColor = (a, b) => Boolean(a && b) && [0, 1, 2].every((i) => Math.round(a[i] * 255) === Math.round(b[i] * 255));
 
 const describe = (p) =>
   p.kind === "status"
@@ -407,7 +410,7 @@ const swiftNum = (n) => {
 };
 const swiftRGBA = (hex) => {
   const [r, g, b] = fromHex(hex);
-  return `RGBA(red: ${swiftNum(r)}, green: ${swiftNum(g)}, blue: ${swiftNum(b)}, alpha: 1)`;
+  return `Basalt.RGBA(red: ${swiftNum(r)}, green: ${swiftNum(g)}, blue: ${swiftNum(b)}, alpha: 1)`;
 };
 const swiftCorner = (c) => (c === "full" ? "Basalt.Radius.full" : `${c}`);
 
@@ -420,7 +423,8 @@ export function paletteSwift(def) {
   const args = [`id: ${JSON.stringify(def.id)}`];
   for (const [path, name] of COLOR_HOOKS) {
     const pair = get(def, path);
-    if (pair) args.push(`${swiftCamel(name)}: ThemedColor(light: ${swiftRGBA(pair.light)}, dark: ${swiftRGBA(pair.dark)})`);
+    // Qualified names, so the expression compiles in an app after `import BasaltTokens` as well as inside the package.
+    if (pair) args.push(`${swiftCamel(name)}: Basalt.ThemedColor(light: ${swiftRGBA(pair.light)}, dark: ${swiftRGBA(pair.dark)})`);
   }
   const b = def.button?.radius;
   if (b) args.push(`buttonRadius: ${b === "full" ? "Basalt.Radius.full" : swiftCorner(b[0])}`, `buttonRadiusLarge: ${b === "full" ? "Basalt.Radius.full" : swiftCorner(b[1])}`);

@@ -599,9 +599,7 @@ describe("budgets", () => {
     // micro-details m1 (DECISIONS 405, 409) adds the pressable set's touch-action and tap highlight on elements, summary's user-select, the bare link's hover
     // gate and press, and the passive touchstart listener, which the decision puts in core: 44388 to 44775 bytes on the merged tree (with m5), under the same
     // soft-budget rule (budgets.coreReason); the 44 KiB line holds.
-    // cimip-gaps-3 T9 (DECISIONS 403): the palette hooks on the core's readers, 44,775 to 45,808 on the tree merged with origin/main 091bbd19; the line moves to
-    // 45 KiB with the cap (budgets.coreReason).
-    assert.ok(bytes < 45 * 1024, "well under 80 KiB");
+    assert.ok(bytes < 44 * 1024, "well under 80 KiB");
   });
 
   for (const name of modules) {

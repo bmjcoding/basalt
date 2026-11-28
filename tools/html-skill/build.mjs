@@ -449,6 +449,27 @@ const DIAGRAM_SCRIPTS = new Set(["diagram", "diagram-motion", "diagram-zoom", "d
 /** The type modules' stylesheets: their own sections of components.css, renamed as the diagram module's is. */
 const DIAGRAM_SECTIONS = { "diagram-gantt": "  /* ---- Diagram gantt (DECISIONS 359", "diagram-matrix": "  /* ---- Diagram matrix (DECISIONS 359", "diagram-timeline": "  /* ---- Diagram timeline (DECISIONS 359", "diagram-schedule": "  /* ---- Diagram schedule (DECISIONS 359", "diagram-state": "  /* ---- Diagram state (DECISIONS 359", "diagram-deployment": "  /* ---- Diagram deployment (DECISIONS 359" };
 
+// The palettes' hooks (cimip-gaps-3 T9) cost a page only when it is composed with --palettes: each stylesheet is built twice, as written into
+// parts/palettes/<name>.css (the readers wrapped in their hooks) and with every hook taken back out into parts/<name>.css, which is the stylesheet as it
+// was before palettes (a reader's own fallback, no transparent edge layer, no palette-only rule), so a plain page's core and modules do not grow.
+const PALETTE_HOOK = /var\(--(?:basalt-(?:link-|chosen-|checked-|brand-mark|button-|field-)[a-z-]*|_field-edge|_ink-disabled), /;
+export function withoutPaletteHooks(css) {
+  let out = css.replace(/var\(--basalt-link-ink, currentColor\)/g, "inherit");
+  for (let at = out.search(PALETTE_HOOK); at >= 0; at = out.search(PALETTE_HOOK)) {
+    const open = out.indexOf(", ", at) + 2;
+    let depth = 1;
+    let i = open;
+    for (; i < out.length && depth > 0; i++) depth += out[i] === "(" ? 1 : out[i] === ")" ? -1 : 0;
+    out = out.slice(0, at) + out.slice(open, i - 1) + out.slice(i);
+  }
+  return out
+    .replace(/0 0 0 var\(--basalt-size-hairline\) transparent, /g, "")
+    .replace(/scale\(clamp\(0\.98, 0\.98, 1\)\)/g, "scale(0.98)")
+    .replace(/\s*--_ink-disabled: var\(--basalt-text-disabled\);/g, "")
+    .replace(/\n {2}\.btn:is\(:not\(\[data-variant\]\), \[data-variant="secondary"\]\):active[^\n]*\n/g, "\n")
+    .replace(/\n {2}\.input:not\(:disabled\), \.file-field[^\n]*--_field-edge[^\n]*\n/g, "\n");
+}
+
 /** The module names in src/modules.json, in the order they are added to a page. */
 export function moduleNames() {
   return Object.keys(JSON.parse(src("modules.json")).modules);
@@ -461,7 +482,8 @@ export function build() {
   files["compose.mjs"] = src("compose.mjs");
   // The placer compose.mjs runs for an automatic diagram (DECISIONS 306, 1.8): React's placeDiagram, with elkjs left to resolve from the repository.
   files["parts/diagram-place.mjs"] = esbuild.buildSync({ entryPoints: [path.join(srcDir, "diagram-place.mjs")], bundle: true, format: "esm", platform: "node", target: "node20", write: false, logLevel: "silent", external: ["elkjs", "elkjs/*"] }).outputFiles[0].text;
-  files["parts/core.css"] = minifyCss(`${dedupeSystemDark(filterTokens(tokensCss(), inCore))}\n${src("core.css")}`);
+  files["parts/palettes/core.css"] = minifyCss(`${dedupeSystemDark(filterTokens(tokensCss(), inCore))}\n${src("core.css")}`);
+  files["parts/core.css"] = minifyCss(`${dedupeSystemDark(filterTokens(tokensCss(), inCore))}\n${withoutPaletteHooks(src("core.css"))}`);
   files["parts/core.js"] = minifyJs(src("core.js"));
   for (const name of Object.keys(manifest.modules)) {
     // The accent module has no source file of its own: it is the tokens package's generated accents.css.
@@ -481,7 +503,11 @@ export function build() {
       if (!fs.existsSync(file)) continue;
       // The fade module bundles React's scroll-fade.ts (cimip-gaps-3 t7), as the diagram modules bundle React's engine.
       if (ext === "js" && (DIAGRAM_SCRIPTS.has(name) || name === "fade")) files[`parts/${name}.js`] = minifyJs(bundleModule(file, name === "diagram-gantt" || name === "diagram-timeline"));
-      else files[`parts/${name}.${ext}`] = ext === "css" ? minifyCss(tokens + fs.readFileSync(file, "utf8")) : minifyJs(fs.readFileSync(file, "utf8"));
+      else if (ext === "css") {
+        const text = fs.readFileSync(file, "utf8");
+        files[`parts/${name}.css`] = minifyCss(tokens + withoutPaletteHooks(text));
+        if (withoutPaletteHooks(text) !== text) files[`parts/palettes/${name}.css`] = minifyCss(tokens + text);
+      } else files[`parts/${name}.${ext}`] = minifyJs(fs.readFileSync(file, "utf8"));
     }
   }
   // The palette kit (cimip-gaps-3 T9): the tokens package's verifier and emitter with Basalt's resolved colours, and the shipped palettes, so `compose.mjs

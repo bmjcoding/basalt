@@ -9,7 +9,7 @@ import { after, before, describe, test } from "node:test";
 import ochre from "../../tokens/test/palettes/ochre.mjs";
 import beryl from "../../tokens/palettes/beryl.mjs";
 import { paletteCss } from "../../tokens/dist/js/palettes.js";
-import { fixturePage, launch, pkg, settle } from "./support.mjs";
+import { bundleFixture, fixturePage, launch, pkg, settle } from "./support.mjs";
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -19,9 +19,26 @@ const PALETTES = paletteCss([beryl, ochre]);
 const index = await import(path.join(pkg, "dist", "index.js"));
 
 /** A page with the palettes' CSS and the fixture, the root's palette and theme set. */
+/**
+ * A fixture on a real origin (http://basalt.test/, routed), so localStorage and sessionStorage work and a reload keeps the app: `before` runs ahead of the
+ * render (storage seeded for a linked palette, say), and `body` replaces the plain render (a hydration).
+ */
+async function originPage(jsx, { theme = "light", before = "", body, url = "http://basalt.test/", ...options } = {}) {
+  const page = await browser.newPage(options);
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  const css = fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8");
+  const script = await bundleFixture(`${before}\n${body ?? `createRoot(document.getElementById("root")).render(<>${jsx}</>);`}`);
+  await page.route("http://basalt.test/**", (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><html data-theme="${theme}"><head><style>${css}</style><style>${PALETTES}</style></head><body><div id="root"></div><script>${script.replace(/<\/script/gi, "<\\/script")}</script></body></html>` }));
+  await page.goto(url);
+  await settle(page);
+  return { page, errors };
+}
+
 async function palettePage(jsx, { palette = null, theme = "light", ...options } = {}) {
-  const { page, errors } = await fixturePage(browser, `createRoot(document.getElementById("root")).render(<>${jsx}</>);`, { theme, ...options });
-  await page.addStyleTag({ content: PALETTES });
+  const { page, errors } = await originPage(jsx, { theme, ...options });
   await page.evaluate((p) => { if (p) document.documentElement.setAttribute("data-palette", p); else document.documentElement.removeAttribute("data-palette"); }, palette);
   await settle(page);
   return { page, errors };
@@ -229,14 +246,22 @@ describe("the mechanism (test 8)", () => {
     await page.close();
   });
 
-  test("hydration with and without serverPalette: the first render is the server's, then the stored one", async () => {
-    const markup = (await import("react-dom/server")).renderToString;
-    const React = await import("react");
-    const html = markup(React.createElement(index.PaletteProvider, { config, serverPalette: "beryl" }, React.createElement(index.PaletteChoiceControl)));
-    assert.match(html, /data-value="beryl"[^>]*aria-checked="true"|aria-checked="true"[^>]*data-value="beryl"/);
-    const plain = markup(React.createElement(index.PaletteProvider, { config }, React.createElement(index.PaletteChoiceControl)));
-    assert.match(plain, /aria-checked="true"[^>]*data-value="basalt"|data-value="basalt"[^>]*aria-checked="true"/);
-  });
+  for (const serverPalette of ["beryl", undefined]) {
+    test(`hydration ${serverPalette ? "with" : "without"} serverPalette: the server's markup hydrates with no mismatch, then shows the saved palette`, async () => {
+      const React = await import("react");
+      const { renderToString } = await import("react-dom/server");
+      const html = renderToString(React.createElement(index.PaletteProvider, { config, serverPalette }, React.createElement(index.PaletteChoiceControl)));
+      assert.match(html, new RegExp(`aria-checked="true"[^>]*data-value="${serverPalette ?? "basalt"}"|data-value="${serverPalette ?? "basalt"}"[^>]*aria-checked="true"`), "the first render is the server's palette");
+      const { page, errors } = await originPage("", {
+        before: `import { hydrateRoot } from "react-dom/client"; localStorage.setItem("basalt-palette", "beryl"); document.getElementById("root").innerHTML = ${JSON.stringify(html)};`,
+        body: `hydrateRoot(document.getElementById("root"), <B.PaletteProvider config={B.definePalettes({ palettes: [{ id: "basalt", label: "Basalt" }, { id: "beryl", label: "Beryl" }], default: "basalt" })} serverPalette={${JSON.stringify(serverPalette ?? null)} ?? undefined}><B.PaletteChoiceControl /></B.PaletteProvider>);`,
+      });
+      assert.deepEqual(errors.filter((e) => /hydrat|did not match/i.test(e)), [], "no hydration mismatch");
+      assert.equal(await page.locator('[role="radio"][aria-checked="true"]').getAttribute("data-value"), "beryl", "after hydration, the saved palette");
+      assert.equal(await page.locator('[role="radio"][data-pressed]').getAttribute("data-value"), "beryl");
+      await page.close();
+    });
+  }
 });
 
 describe("the controls (test 9)", () => {
@@ -260,9 +285,8 @@ describe("the controls (test 9)", () => {
   });
 
   test("the menu stays open; while a link opened the palette, the line describes the group, and pressing the shown palette saves it", async () => {
-    const { page } = await palettePage(`<B.PaletteProvider config={${config}}><B.Menu defaultOpen><B.MenuTrigger render={<B.Button>Appearance</B.Button>} /><B.MenuContent><B.PaletteMenuGroup /></B.MenuContent></B.Menu></B.PaletteProvider>`);
-    await page.evaluate(() => sessionStorage.setItem("basalt-palette-url", "beryl"));
-    await page.reload();
+    // A link's palette (?palette=beryl) on a real origin; the provider counts its saves (onChange), one a press.
+    const { page } = await originPage(`<B.PaletteProvider config={${config}} onChange={() => { window.__saves = (window.__saves ?? 0) + 1; }}><B.Menu defaultOpen><B.MenuTrigger render={<B.Button>Appearance</B.Button>} /><B.MenuContent><B.PaletteMenuGroup /></B.MenuContent></B.Menu></B.PaletteProvider>`, { url: "http://basalt.test/?palette=beryl" });
     const group = page.locator('[role="group"]').first();
     const describedBy = await group.getAttribute("aria-describedby");
     assert.ok(describedBy);
@@ -271,14 +295,15 @@ describe("the controls (test 9)", () => {
     assert.equal(await page.evaluate(() => localStorage.getItem("basalt-palette")), "beryl", "the shown palette, pressed, is saved");
     assert.equal(await page.evaluate(() => sessionStorage.getItem("basalt-palette-url")), null);
     assert.ok(await page.locator(".basalt-menu").isVisible(), "the menu stays open");
+    assert.equal(await page.evaluate(() => window.__saves), 1, "one save for one press");
+    assert.equal(new URL(page.url()).searchParams.get("palette"), null, "the parameter leaves the address");
     await page.close();
   });
 
   test("the Select form saves the palette already shown, by pointer and by Enter, while a link opened it; the line describes the trigger", async () => {
     const many = `B.definePalettes({ palettes: ["basalt", "beryl", "ochre", "dune", "slate"].map((id) => ({ id, label: id })) })`;
     for (const how of ["pointer", "enter"]) {
-      const { page } = await fixturePage(browser, `sessionStorage.setItem("basalt-palette-url", "beryl"); createRoot(document.getElementById("root")).render(<B.PaletteProvider config={${many}}><B.PaletteChoiceControl /></B.PaletteProvider>);`);
-      await page.addStyleTag({ content: PALETTES });
+      const { page } = await originPage(`<B.PaletteProvider config={${many}}><B.PaletteChoiceControl /></B.PaletteProvider>`, { url: "http://basalt.test/?palette=beryl" });
       const trigger = page.getByRole("combobox", { name: "Palette" });
       await trigger.waitFor();
       const describedBy = await trigger.getAttribute("aria-describedby");
@@ -321,5 +346,61 @@ describe("corners (test 11)", () => {
     const { page: capsule } = await palettePage(`<B.Button note="n" id="two">Two</B.Button>`, { palette: "ochre" });
     assert.equal(await radius(capsule, "#two"), "12px", "a two-line Button caps at radius-lg");
     await page.close(); await capsule.close();
+  });
+});
+
+describe("fix pass 1 (Astra's review of 7a396e1d)", () => {
+  test("a pressed Select inside an explicit basalt scope inside a palette is Basalt's pressed Select", async () => {
+    const jsx = `<B.Select aria-label="Region" options={[{ value: "n", label: "North" }]} defaultValue="n" />`;
+    const { page: nested } = await palettePage(`<B.PaletteScope palette="basalt">${jsx}</B.PaletteScope>`, { palette: "beryl" });
+    const { page: plain } = await palettePage(jsx);
+    for (const p of [nested, plain]) { await p.hover(".basalt-select-trigger"); await p.mouse.down(); }
+    assert.equal(await style(nested, ".basalt-select-trigger", "box-shadow"), await style(plain, ".basalt-select-trigger", "box-shadow"));
+    for (const p of [nested, plain]) { await p.mouse.up(); await p.close(); }
+  });
+
+  test("the desktop SearchTrigger reads the hover and active edges; a disabled Input keeps Basalt's boundary", async () => {
+    const { page } = await palettePage(`<B.SearchTrigger id="t" /><B.Input id="d" aria-label="D" disabled />`, { palette: "ochre", viewport: { width: 1280, height: 800 } });
+    await page.hover("#t");
+    assert.equal(await style(page, "#t", "border-top-color"), rgb(ochre.field.edgeHover.light));
+    await page.focus("#t");
+    await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Tab");
+    assert.equal(await style(page, "#t", "border-top-color"), rgb(ochre.field.edgeActive.light));
+    assert.doesNotMatch(await style(page, "#d", "box-shadow"), new RegExp(rgb(ochre.field.edge.light).replace(/[()]/g, "\\$&")));
+    await page.close();
+  });
+
+  test("a palette-only scope inside a light scope keeps light for its popups; a cut cell's plate keeps the cell's scope; basalt's reserved id draws Basalt's icons", async () => {
+    const { page } = await palettePage(`<B.PaletteScope palette="ochre" theme="light"><B.PaletteScope palette="beryl"><B.Menu defaultOpen><B.MenuTrigger render={<B.Button>Open</B.Button>} /><B.MenuContent><B.MenuItem>Row</B.MenuItem></B.MenuContent></B.Menu></B.PaletteScope></B.PaletteScope>`, { theme: "dark" });
+    const root = page.locator(".basalt-positioner").locator("xpath=..");
+    assert.equal(await root.getAttribute("data-palette"), "beryl");
+    assert.equal(await root.getAttribute("data-theme"), "light");
+    await page.close();
+    const icons = `B.definePalettes({ palettes: [{ id: "basalt", label: "Basalt", icons: { close: B.PlusGlyph } }, { id: "beryl", label: "Beryl" }] })`;
+    const { page: own } = await palettePage(`<B.PaletteProvider config={${icons}}><B.PaletteScope palette="basalt"><B.IconButton icon={B.CloseGlyph} label="Close" id="c" /></B.PaletteScope></B.PaletteProvider>`);
+    assert.equal(await own.locator('#c [data-glyph="close"]').count(), 1, "an explicit basalt scope draws Basalt's own glyphs");
+    await own.close();
+  });
+
+  test("storage: the provider alone clears a left-over link under url: false and follows another tab; a refused write does not undo the choice", async () => {
+    const off = `B.definePalettes({ palettes: [{ id: "basalt", label: "Basalt" }, { id: "beryl", label: "Beryl" }], url: false })`;
+    const { page } = await originPage(`<B.PaletteProvider config={${off}}><p>No chooser</p></B.PaletteProvider>`, { before: `sessionStorage.setItem("basalt-palette-url", "beryl");` });
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("basalt-palette-url")), null);
+    await page.close();
+    const on = `B.definePalettes({ palettes: [{ id: "basalt", label: "Basalt" }, { id: "beryl", label: "Beryl" }] })`;
+    const { page: refused } = await originPage(`<B.PaletteProvider config={${on}}><B.PaletteChoiceControl /></B.PaletteProvider>`, { before: `Storage.prototype.setItem = function () { throw new Error("quota"); };` });
+    await refused.click('[data-value="beryl"]');
+    await settle(refused);
+    assert.equal(await refused.evaluate(() => document.documentElement.getAttribute("data-palette")), "beryl");
+    await refused.close();
+  });
+
+  test("icons resolve once: a Combobox's caret slot and a check replacement do not chain; a toggle whose glyph is replaced by a plain icon still shows the check when pressed", async () => {
+    const { page } = await palettePage(`<B.IconProvider icons={{ "select-caret": B.CheckGlyph, check: B.PlusGlyph }}><B.Combobox aria-label="C" options={[{ value: "a", label: "A" }]} /><B.Button variant="secondary" pressed icon={B.HomeGlyph} id="t">Home</B.Button></B.IconProvider>`);
+    assert.equal(await page.locator('.basalt-combobox-trigger [data-glyph="check"]').count(), 1, "the slot's entry, drawn as given");
+    await page.close();
+    const { page: plainIcon } = await palettePage(`<B.IconProvider icons={{ home: (p) => <svg data-plain="" width={p.size} height={p.size} viewBox="0 0 24 24" /> }}><B.Button variant="secondary" pressed icon={B.HomeGlyph} id="t">Home</B.Button></B.IconProvider>`);
+    assert.equal(await plainIcon.locator("#t .basalt-button-check").count(), 1, "the pressed seat shows the check");
+    await plainIcon.close();
   });
 });

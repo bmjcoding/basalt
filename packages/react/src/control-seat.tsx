@@ -20,6 +20,8 @@ export interface ControlIconProps {
   eager?: boolean;
   /** The system mark's role, for a long-tail mark an icon set may replace (cimip-gaps-3 T9). */
   slot?: SystemIconSlot;
+  /** The icon is already the icon set's entry (the control looked it up once): it is drawn as given. */
+  resolved?: boolean;
   /** A pressed toggle's seat: a change that ends without a flight (reduced motion, a pair the engine refuses, an interruption) crossfades over `duration-fast` (DECISIONS 361). */
   crossfade?: boolean;
 }

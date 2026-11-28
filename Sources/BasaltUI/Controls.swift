@@ -129,9 +129,12 @@ struct BasaltButtonPaint: Equatable {
 /// What a Basalt text field's boundary draws (cimip-gaps-3 T9): an error outranks the active edge, which outranks the resting one.
 struct BasaltFieldPaint: Equatable {
   var edge: BasaltPaint
-  static func of(error: Bool, focused: Bool, palette: Basalt.Palette, contrast: ColorSchemeContrast) -> BasaltFieldPaint {
+  static func of(error: Bool, focused: Bool, enabled: Bool = true, palette: Basalt.Palette, contrast: ColorSchemeContrast) -> BasaltFieldPaint {
     if error { return BasaltFieldPaint(edge: BasaltPaint(Basalt.Colors.statusDanger)) }
-    let resting = palette.value(\.fieldEdge, contrast: contrast) ?? (contrast == .increased ? Basalt.Colors.fieldContrast : Basalt.Colors.borderField)
+    let basalt = contrast == .increased ? Basalt.Colors.fieldContrast : Basalt.Colors.borderField
+    // A disabled field takes no palette edge: Basalt's boundary.
+    if !enabled { return BasaltFieldPaint(edge: BasaltPaint(basalt)) }
+    let resting = palette.value(\.fieldEdge, contrast: contrast) ?? basalt
     return BasaltFieldPaint(edge: BasaltPaint(focused ? palette.value(\.fieldEdgeActive, contrast: contrast) ?? resting : resting))
   }
 }
@@ -141,10 +144,11 @@ struct BasaltTogglePaint: Equatable {
   var track: BasaltPaint
   var thumb: BasaltPaint
   var edge: BasaltPaint
-  static func of(on: Bool, palette: Basalt.Palette, contrast: ColorSchemeContrast) -> BasaltTogglePaint {
+  static func of(on: Bool, enabled: Bool = true, palette: Basalt.Palette, contrast: ColorSchemeContrast) -> BasaltTogglePaint {
     let C = Basalt.Colors.self
     if on {
-      return BasaltTogglePaint(track: BasaltPaint(palette.resolve(\.checkedFill, or: C.actionPrimary)), thumb: BasaltPaint(palette.resolve(\.checkedInk, or: C.actionPrimaryText)), edge: BasaltPaint(palette.value(\.checkedEdge, contrast: contrast)))
+      // The palette's checked edge is never drawn on a disabled toggle.
+      return BasaltTogglePaint(track: BasaltPaint(palette.resolve(\.checkedFill, or: C.actionPrimary)), thumb: BasaltPaint(palette.resolve(\.checkedInk, or: C.actionPrimaryText)), edge: enabled ? BasaltPaint(palette.value(\.checkedEdge, contrast: contrast)) : .clear)
     }
     return BasaltTogglePaint(track: BasaltPaint(C.surfaceRaised), thumb: BasaltPaint(contrast == .increased ? C.inkContrast : C.textTertiary), edge: BasaltPaint(contrast == .increased ? C.fieldContrast : C.borderField))
   }
@@ -265,7 +269,7 @@ public struct BasaltTextField: View {
         .padding(.vertical, Basalt.Space.s1_5)
         .frame(minHeight: BasaltControlSize.md.minimumHeight)
         .background(Basalt.Colors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: BasaltControlSize.md.fieldRadius(palette)))
-        .overlay(RoundedRectangle(cornerRadius: BasaltControlSize.md.fieldRadius(palette)).strokeBorder(BasaltFieldPaint.of(error: error != nil, focused: focused, palette: palette, contrast: contrast).edge.swiftUI))
+        .overlay(RoundedRectangle(cornerRadius: BasaltControlSize.md.fieldRadius(palette)).strokeBorder(BasaltFieldPaint.of(error: error != nil, focused: focused, enabled: enabled, palette: palette, contrast: contrast).edge.swiftUI))
         .basaltFocusRing(focused, radius: BasaltControlSize.md.fieldRadius(palette))
         .accessibilityLabel(Text(title))
         .accessibilityHint(Text(Self.hint(help: help, error: error) ?? ""))
@@ -308,7 +312,7 @@ public struct BasaltTextEditor: View {
         .padding(Basalt.Space.s2)
         .frame(minHeight: 100)
         .background(Basalt.Colors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: palette.fieldCorner(Self.radius)))
-        .overlay(RoundedRectangle(cornerRadius: palette.fieldCorner(Self.radius)).strokeBorder(BasaltFieldPaint.of(error: false, focused: focused, palette: palette, contrast: contrast).edge.swiftUI))
+        .overlay(RoundedRectangle(cornerRadius: palette.fieldCorner(Self.radius)).strokeBorder(BasaltFieldPaint.of(error: false, focused: focused, enabled: enabled, palette: palette, contrast: contrast).edge.swiftUI))
         .basaltFocusRing(focused, radius: palette.fieldCorner(Self.radius))
         .accessibilityLabel(Text(title))
     }
@@ -329,7 +333,7 @@ public struct BasaltToggleStyle: ToggleStyle {
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.basaltPalette) private var palette
     private var contrast: ColorSchemeContrast { contrastOverride ?? systemContrast }
-    private var paint: BasaltTogglePaint { BasaltTogglePaint.of(on: configuration.isOn, palette: palette, contrast: contrast) }
+    private var paint: BasaltTogglePaint { BasaltTogglePaint.of(on: configuration.isOn, enabled: enabled, palette: palette, contrast: contrast) }
     @FocusState private var focused: Bool
 
     var body: some View {

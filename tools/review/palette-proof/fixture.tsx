@@ -27,7 +27,8 @@ function Readers() {
         <IconButton icon={PlusGlyph} label="Add" variant="secondary" />
       </div>
       <div style={row}>
-        {(["sm", "md", "lg", "xl"] as const).map((size) => <Button key={size} size={size} variant="primary">Size {size}</Button>)}
+        {(["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl"] as const).map((size) => <Button key={size} size={size} variant="primary">Size {size}</Button>)}
+        {(["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl"] as const).map((size) => <Button key={`s${size}`} size={size} variant="secondary">{size}</Button>)}
         <Button variant="secondary" size="lg">Large</Button>
       </div>
       <div style={row}>
@@ -102,6 +103,7 @@ function Readers() {
         <Field label="Disabled"><Input defaultValue="Locked" disabled /></Field>
         <Field label="Notes"><Textarea defaultValue="Two lines of notes" /></Field>
         <Field label="Region"><Select options={[{ value: "n", label: "North" }, { value: "s", label: "South" }]} defaultValue="n" /></Field>
+        <Field label="Large region"><Select controlSize="lg" options={[{ value: "n", label: "North" }, { value: "s", label: "South" }]} defaultValue="s" /></Field>
         <Field label="Colour"><Combobox options={[{ value: "slate", label: "Slate" }, { value: "sand", label: "Sand" }]} /></Field>
         <Field label="Quantity"><NumberField defaultValue={2} /></Field>
         <Field label="Attachment"><FileInput /></Field>

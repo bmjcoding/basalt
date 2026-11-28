@@ -45,11 +45,16 @@ const isCore = (icon: IconComponent) => (icon as { glyph?: unknown }).glyph !== 
  * text colour.
  */
 export function Icon({ icon, slot, ...props }: IconProps) {
-  return <IconDrawing {...props} icon={useIcon(icon, slot)} />;
+  return drawIcon(useIcon(icon, slot), props);
 }
 
 /** `Icon` without the icon set's lookup: the icon as given (a control that has already looked it up). */
-export function IconDrawing({ icon: Glyph, size = 16, selected = false, fillSafe = false, label, className }: Omit<IconProps, "slot">) {
+export function IconDrawing({ icon, ...props }: Omit<IconProps, "slot">) {
+  return drawIcon(icon, props);
+}
+
+/** The drawing itself: one element, no wrapper component. */
+function drawIcon(Glyph: IconComponent, { size = 16, selected = false, fillSafe = false, label, className }: Omit<IconProps, "slot" | "icon">) {
   const weight: NonNullable<IconGlyphProps["weight"]> = selected && (fillSafe || isCore(Glyph)) ? "fill" : "bold";
   return (
     <Glyph

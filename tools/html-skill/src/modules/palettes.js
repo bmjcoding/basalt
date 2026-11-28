@@ -29,8 +29,8 @@
     } else if (get(function () { return sessionStorage; }, URL_KEY) !== null) {
       try { sessionStorage.removeItem(URL_KEY); } catch (e) { /* blocked */ }
     }
-    var s = get(function () { return localStorage; }, KEY);
-    if (s === null && B.__palette) s = B.__palette;
+    // The page's own choice stands only where storage could not hold it (blocked, or a refused write); otherwise what storage says, another tab's clear included.
+    var s = B.__paletteUnsaved ? B.__palette : get(function () { return localStorage; }, KEY);
     return ok(s) ? [s, 'stored'] : [c.def, 'default'];
   }
   function apply() {
@@ -50,7 +50,8 @@
     var c = config();
     if (c.ids.indexOf(id) < 0) return;
     B.__palette = id === c.def ? null : id;
-    try { if (id === c.def) localStorage.removeItem(KEY); else localStorage.setItem(KEY, id); } catch (e) { /* storage blocked: the choice lasts for the page */ }
+    B.__paletteUnsaved = false;
+    try { if (id === c.def) localStorage.removeItem(KEY); else localStorage.setItem(KEY, id); } catch (e) { B.__paletteUnsaved = true; /* storage blocked: the choice lasts for the page */ }
     try { sessionStorage.removeItem(URL_KEY); } catch (e) { /* blocked */ }
     try {
       var u = new URL(location.href);
@@ -84,7 +85,7 @@
     });
     if (!document.documentElement.__bhPalette) {
       document.documentElement.__bhPalette = true;
-      addEventListener('storage', function (e) { if (e.key === null || e.key === KEY) apply(); });
+      addEventListener('storage', function (e) { if (e.key === null || e.key === KEY) { B.__paletteUnsaved = false; apply(); } });
     }
     apply();
   }

@@ -24,14 +24,13 @@ export function PaletteMenuGroup({ words, closeOnClick = false }: PaletteMenuGro
     <MenuGroup>
       <MenuGroupLabel>{text.label}</MenuGroupLabel>
       {source === "url" ? <MenuText>{text.fromLink}</MenuText> : null}
+      {/* The menu's radio group reports a press on the checked row too, so one handler saves a palette a link opened, once per press. */}
       <MenuRadioGroup value={palette} onValueChange={(value) => setPalette(String(value))}>
         {palettes.map((option) => (
           <MenuRadioItem
             key={option.id}
             value={option.id}
             closeOnClick={closeOnClick}
-            // The checked row reports no change; a press on it saves a palette a link opened.
-            onClick={option.id === palette && source === "url" ? () => setPalette(option.id) : undefined}
           >
             {option.label}
           </MenuRadioItem>

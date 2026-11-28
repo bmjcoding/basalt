@@ -175,6 +175,13 @@ export function useCellPeek(table: React.RefObject<HTMLTableElement | null>, ena
     // it is never past the viewport (a cell scrolled half out of view moves the plate in, rather than leaving it off screen).
     const place = () => {
       if (!plate || !current) return;
+      // The plate is on the body: it keeps its cell's palette scope and that scope's theme (cimip-gaps-3 T9), and nothing outside one.
+      for (const name of ["data-palette", "data-theme"]) {
+        const from = current.closest(`[${name}]`);
+        const scoped = from && from !== doc.documentElement && current.closest("[data-palette]") && current.closest("[data-palette]") !== doc.documentElement;
+        if (scoped && from) plate.setAttribute(name, from.getAttribute(name) ?? "");
+        else plate.removeAttribute(name);
+      }
       const rect = current.getBoundingClientRect();
       const frameBox = (current.closest(".basalt-table-container") ?? root).getBoundingClientRect();
       const rtl = getComputedStyle(current).direction === "rtl";

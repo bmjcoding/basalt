@@ -96,6 +96,15 @@ final class PaletteTests: XCTestCase {
     XCTAssertEqual(beryl.buttonPrimaryFill?.dark, Basalt.RGBA(red: 0.278431, green: 0.772549, blue: 0.827451, alpha: 1))
   }
 
+  func testADisabledFieldAndToggleTakeNoPaletteEdge() {
+    let edge = Basalt.ThemedColor(light: Basalt.RGBA(red: 0, green: 0, blue: 0, alpha: 1), dark: Basalt.RGBA(red: 1, green: 1, blue: 1, alpha: 1))
+    let p = Basalt.Palette(id: "x", checkedFill: edge, checkedInk: edge, checkedEdge: edge, fieldEdge: edge)
+    XCTAssertEqual(BasaltFieldPaint.of(error: false, focused: false, enabled: false, palette: p, contrast: .standard).edge, BasaltPaint(C.borderField))
+    XCTAssertEqual(BasaltFieldPaint.of(error: false, focused: false, enabled: true, palette: p, contrast: .standard).edge, BasaltPaint(edge))
+    XCTAssertEqual(BasaltTogglePaint.of(on: true, enabled: false, palette: p, contrast: .standard).edge, .clear)
+    XCTAssertEqual(BasaltTogglePaint.of(on: true, enabled: true, palette: p, contrast: .standard).edge, BasaltPaint(edge))
+  }
+
   func testADisabledPrimaryDrawsNoPaletteEdge() {
     let edge = Basalt.ThemedColor(light: Basalt.RGBA(red: 0, green: 0, blue: 0, alpha: 1), dark: Basalt.RGBA(red: 1, green: 1, blue: 1, alpha: 1))
     let p = Basalt.Palette(id: "x", buttonPrimaryFill: edge, buttonPrimaryEdge: edge)

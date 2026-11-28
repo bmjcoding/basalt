@@ -7,25 +7,25 @@
   /* A palette's primary edge (cimip-gaps-3 T9, rule 4): only under a palette, never in forced colours, only while the button is enabled; after the hover
      rule it outranks (the doubled class). With the hook unset it is a transparent hairline: no pixel. */
   @media (forced-colors: none) {
-    :where([data-palette]:not([data-palette="basalt"])) .btn.btn[data-variant="primary"]:not([disabled], [aria-disabled="true"]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-primary-edge, transparent); }
+    :where([data-palette]:not([data-palette="basalt"])) .btn.btn[data-variant="primary"]:not(:disabled, [aria-disabled="true"]:not(:where([aria-busy="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-primary-edge, transparent); }
   }
-  /* From forms.css. */
-  /* A palette's field edge on hover and while active (cimip-gaps-3 T9, rule 4): only under a palette, never in forced colours, never on a disabled or
-     invalid field; active (focus, or a popup open) outranks hover. Each falls back to the resting edge, so a scope that sets neither paints today's. */
+  /* From forms.css: a field's edge is --_field-edge, the palette's resting edge on an enabled field; hover and active change the property, never the paint,
+     so every state Basalt paints on the edge (invalid, a press, a drag) still outranks them, and a disabled field keeps Basalt's boundary. */
+  .input:not(:disabled), .file-field[data-ready]:not(:has(> input:disabled)), .number-field:not(:has(> .input:disabled)) { --_field-edge: var(--basalt-field-edge); }
   @media (forced-colors: none) {
     @media (hover: hover) {
       :where([data-palette]:not([data-palette="basalt"])) .input:not(.number-field > .input):hover:not(:disabled, [aria-invalid="true"]),
-      :where([data-palette]:not([data-palette="basalt"])) .file-field[data-ready]:hover:not([data-drag], :has(> input:is(:disabled, [aria-invalid="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge-hover, var(--basalt-field-edge, var(--basalt-border-field))); }
+      :where([data-palette]:not([data-palette="basalt"])) .file-field[data-ready]:hover:not([data-drag], :has(> input:is(:disabled, [aria-invalid="true"]))) { --_field-edge: var(--basalt-field-edge-hover, var(--basalt-field-edge)); }
     }
     :where([data-palette]:not([data-palette="basalt"])) .input:not(.number-field > .input):is(:focus, :open):not(:disabled, [aria-invalid="true"]),
-    :where([data-palette]:not([data-palette="basalt"])) .file-field[data-ready]:focus-within:not([data-drag], :has(> input:is(:disabled, [aria-invalid="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge-active, var(--basalt-field-edge, var(--basalt-border-field))); }
+    :where([data-palette]:not([data-palette="basalt"])) .file-field[data-ready]:focus-within:not([data-drag], :has(> input:is(:disabled, [aria-invalid="true"]))) { --_field-edge: var(--basalt-field-edge-active, var(--basalt-field-edge)); }
   }
   /* From number.css. */
   /* A palette's field edge on the group (cimip-gaps-3 T9, rule 4), with Input's box-shadow transition at the palette's own duration. */
   @media (forced-colors: none) {
     :where([data-palette]:not([data-palette="basalt"])) .number-field { transition: box-shadow var(--_basalt-palette-edge-duration, var(--basalt-duration-instant)) var(--basalt-ease-out); }
-    @media (hover: hover) { :where([data-palette]:not([data-palette="basalt"])) .number-field:hover:not(:has(> .input:is(:disabled, [aria-invalid="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge-hover, var(--basalt-field-edge, var(--basalt-border-field))); } }
-    :where([data-palette]:not([data-palette="basalt"])) .number-field:focus-within:not(:has(> .input:is(:disabled, [aria-invalid="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge-active, var(--basalt-field-edge, var(--basalt-border-field))); }
+    @media (hover: hover) { :where([data-palette]:not([data-palette="basalt"])) .number-field:hover:not(:has(> .input:is(:disabled, [aria-invalid="true"]))) { --_field-edge: var(--basalt-field-edge-hover, var(--basalt-field-edge)); } }
+    :where([data-palette]:not([data-palette="basalt"])) .number-field:focus-within:not(:has(> .input:is(:disabled, [aria-invalid="true"]))) { --_field-edge: var(--basalt-field-edge-active, var(--basalt-field-edge)); }
   }
   /* From choice.css. */
   /* A palette's checked edge (cimip-gaps-3 T9, rule 4): an inset hairline on the checked fill, never disabled, never in forced colours. */

@@ -696,6 +696,8 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
     return ws;
   });
   for (const name of use) if (!(name in manifest.modules)) throw new Error(`basalt:use names "${name}", which is not a module (modules: ${Object.keys(manifest.modules).join(", ")})`);
+  // A page composed with --palettes carries the palettes' runtime (another tab's choice, the link's palette cleared by a choice), with or without a chooser.
+  if (palettes && "palettes" in manifest.modules) use.push("palettes");
 
   const diagramNotes = [];
   const content = held.restore(writeDiagrams(markup, held, parts, diagramNotes, marks)).replace(/^\s+/, "");
@@ -717,7 +719,9 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
   for (const id of marks.named) useMark(marks, id, null);
   const markCss = chosen.modules.includes("diagram") ? markRules(marks) : "";
   // A page composed with --palettes (loadPalettes) carries their CSS after the modules', and its head line and metas after the theme's.
-  const css = [read(parts, "core.css"), ...chosen.modules.filter((n) => exists(parts, `${n}.css`)).map((n) => read(parts, `${n}.css`)), markCss, palettes ? palettes.css : ""].join("");
+  // With palettes, each stylesheet that reads a palette hook comes from parts/palettes/ (the plain one has the hooks taken out: a plain page pays nothing).
+  const sheet = (n) => (palettes && exists(parts, `palettes/${n}.css`) ? read(parts, `palettes/${n}.css`) : read(parts, `${n}.css`));
+  const css = [sheet("core"), ...chosen.modules.filter((n) => exists(parts, `${n}.css`)).map(sheet), markCss, palettes ? palettes.css : ""].join("");
   const icons = Object.fromEntries(chosen.icons.map((n) => [n, iconFile.icons[n]]));
   const script = [
     read(parts, "core.js"),
@@ -734,7 +738,8 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
 
   const html = [
     "<!doctype html>",
-    `<html lang="${lang}">`,
+    // A page composed with --palettes is its default palette with no script: the head line corrects it when a saved or linked choice differs.
+    `<html lang="${lang}"${palettes ? ` data-palette="${palettes.default}"` : ""}>`,
     "<head>",
     '<meta charset="utf-8">',
     // A page with a phone tab bar or an app shell reads the safe-area insets, which a phone gives only to a page that covers its whole screen.

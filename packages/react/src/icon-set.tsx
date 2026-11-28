@@ -75,13 +75,15 @@ export function useIconSet(): IconSet | null {
 }
 
 /** What to draw for `icon`: the set's entry for `slot`, else for the core glyph's name, else `icon` itself. */
-export function pickIcon(set: IconSet | null, icon: IconComponent, slot?: SystemIconSlot): IconComponent {
-  if (!set) return icon;
+export function pickIcon<T extends IconComponent | undefined>(set: IconSet | null, icon: T, slot?: SystemIconSlot): T | IconComponent {
+  if (!set || !icon) return icon;
   const name = (icon as { glyph?: { name: string } }).glyph?.name as GlyphName | undefined;
   return (slot && set[slot]) || (name && set[name]) || icon;
 }
 
 /** The icon a part should draw for `icon` (and its `slot`) under the nearest set. */
-export function useIcon(icon: IconComponent, slot?: SystemIconSlot): IconComponent {
+export function useIcon(icon: IconComponent, slot?: SystemIconSlot): IconComponent;
+export function useIcon(icon: IconComponent | undefined, slot?: SystemIconSlot): IconComponent | undefined;
+export function useIcon(icon: IconComponent | undefined, slot?: SystemIconSlot): IconComponent | undefined {
   return pickIcon(useIconSet(), icon, slot);
 }
