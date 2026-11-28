@@ -44,6 +44,12 @@
       var p = make();
       current = el;
       byTouch = !!touch;
+      // The plate is built outside its opener: it takes the opener's palette scope and theme (cimip-gaps-3 T9), so its fill is the ground the words' ink
+      // (copied below, as before, so the default draws what it drew) was chosen for: a light-scoped label on a dark page is no longer drawn on the dark fill.
+      ['data-palette', 'data-theme'].forEach(function (name) {
+        var from = el.closest('[' + name + ']');
+        if (from && from !== document.documentElement) p.setAttribute(name, from.getAttribute(name)); else p.removeAttribute(name);
+      });
       cfg.fill(el, p);
       p.toggleAttribute('data-focus', cfg.ring ? cfg.ring(el) : cfg.focused() === el);
       p.setAttribute('data-open', '');

@@ -225,7 +225,7 @@
    *   openPalette({ groups: [{ label, items: [{ label, icon?, keys?: ['⌘','K'], description?, hint?, keywords?, danger?, href?, onSelect? }] }],
    *                 placeholder?, label?, onSelect?(item), onClose?() })
    */
-  function openPalette(options) {
+  function openPalette(options, from) {
     var o = options || {};
     var groups = o.groups || [];
     if (activePalette) activePalette.close();
@@ -245,8 +245,10 @@
 
     var scrim = document.createElement('div');
     // The palette is built outside its opener: it keeps the opener's palette scope and theme (cimip-gaps-3 T9).
+    // Its source is the element the opening came from (the trigger pressed, or the element the shortcut fired in), not whatever holds focus.
+    var source = from && from.closest ? from : opener;
     ['data-palette', 'data-theme'].forEach(function (name) {
-      var scope = opener && opener.closest && opener.closest('[' + name + ']');
+      var scope = source && source.closest && source.closest('[' + name + ']');
       if (scope && scope !== document.documentElement) scrim.setAttribute(name, scope.getAttribute(name));
     });
     scrim.className = 'scrim palette-scrim';
@@ -458,7 +460,7 @@
       e.preventDefault();
       if (at === 0) {
         if (activePalette) activePalette.close();
-        else openPalette(o);
+        else openPalette(o, e.target instanceof Element ? e.target : null);
         return;
       }
       if (activePalette) activePalette.close();
@@ -476,7 +478,7 @@
     if (!options || document.documentElement.__bhPalette) return;
     document.documentElement.__bhPalette = true;
     document.querySelectorAll('[data-open-palette]').forEach(function (button) {
-      button.addEventListener('click', function () { openPalette(typeof options === 'function' ? options() : options); });
+      button.addEventListener('click', function () { openPalette(typeof options === 'function' ? options() : options, button); });
       if (!button.hasAttribute('aria-keyshortcuts')) button.setAttribute('aria-keyshortcuts', _.apple ? 'Meta+K' : 'Control+K');
       button.setAttribute('aria-haspopup', 'dialog');
     });

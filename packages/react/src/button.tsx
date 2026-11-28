@@ -170,12 +170,13 @@ export function Button({ variant = "secondary", size = "md", fullWidth, edge, ic
       className={withClass("basalt-button", className)}
       onClick={wait.press}
     >
-      {icon && done !== undefined && !toggles ? <DoneSeat icon={icon} doneIcon={doneIcon} done={done} size={iconSize(size)} selected={false} fillSafe={fillSafe} /> : null}
+      {icon && done !== undefined && !toggles ? <DoneSeat icon={shownIcon!} resolved doneIcon={doneIcon} done={done} size={iconSize(size)} selected={false} fillSafe={fillSafe} /> : null}
       {icon && !(toggles && !own) && !(done !== undefined && !toggles) ? <ControlIcon icon={shownIcon!} resolved size={iconSize(size)} selected={isPressed} fillSafe={fillSafe} eager={toggles} crossfade={toggles} /> : null}
       {/* A text toggle's seat holds its glyph at rest and, pressed, the check where the glyph has no selected form; the two crossfade, so both states are one width. */}
       {toggles && icon && !own ? (
         <span className="basalt-button-check" data-glyph="" aria-hidden="true">
-          <Icon icon={icon} size={iconSize(size)} />
+          {/* The glyph as looked up above: no second lookup (cimip-gaps-3 T9). */}
+          <IconDrawing icon={shownIcon!} size={iconSize(size)} />
           <Icon icon={CheckGlyph} size={iconSize(size)} />
         </span>
       ) : null}
@@ -244,6 +245,8 @@ interface DoneSeatProps {
   fillSafe?: boolean;
   /** The resting glyph's system slot (IconButton's `iconSlot`), so a set's replacement draws with `done` set too. */
   slot?: SystemIconSlot;
+  /** `icon` is already the set's entry (the text Button looked it up): it is drawn as given, with no second lookup. */
+  resolved?: boolean;
 }
 
 /**
@@ -251,9 +254,10 @@ interface DoneSeatProps {
  * glyphs stay mounted whatever they are, which is what lets the stylesheet's crossfade run for a pair the morphs do not allow (core and
  * long-tail, or any other). A pair they allow (Copy and Check) runs through the engine, whose frame is drawn over the cell, the glyphs out of sight.
  */
-function DoneSeat({ icon: given, doneIcon: givenDone, done, size, selected, fillSafe, slot }: DoneSeatProps) {
+function DoneSeat({ icon: given, doneIcon: givenDone, done, size, selected, fillSafe, slot, resolved }: DoneSeatProps) {
   // Each glyph is looked up once in the icon set (cimip-gaps-3 T9); the drawings below take them as they are.
-  const icon = useIcon(given, slot);
+  const looked = useIcon(resolved ? undefined : given, slot);
+  const icon = resolved || !looked ? given : looked;
   const doneIcon = useIcon(givenDone);
   const [Morph, from] = useGlyphSlot(done ? { icon: doneIcon, selected: false } : { icon, selected }, Boolean(glyphOf(icon) && glyphOf(doneIcon)));
   return (

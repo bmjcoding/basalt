@@ -161,7 +161,8 @@ function ReservedField({ valid, draft, id, description, error: own, invalid, dis
     required,
     requiredLabel,
     invalid: Boolean(invalid),
-  }), [id, description, erring, invalid, required, requiredLabel]);
+    disabled: Boolean(disabled),
+  }), [id, description, erring, invalid, disabled, required, requiredLabel]);
   const sizers = [...new Set([...(typeof error === "string" && !erring ? [error] : []), ...(Array.isArray(reserve) ? reserve : [])])];
   const foot = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
@@ -252,7 +253,8 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
     required: Boolean(required),
     requiredLabel,
     invalid: Boolean(props.invalid),
-  }), [id, description, error, props.invalid, draft?.shown, required, requiredLabel]);
+    disabled: Boolean(props.disabled),
+  }), [id, description, error, props.invalid, props.disabled, draft?.shown, required, requiredLabel]);
   const labelElement = (
     <BaseField.Label id={group.labelId} className="basalt-field-label">
       {label}

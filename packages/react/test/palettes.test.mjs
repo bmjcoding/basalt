@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { after, before, describe, test } from "node:test";
 
 import ochre from "../../tokens/test/palettes/ochre.mjs";
@@ -437,5 +438,62 @@ describe("fix pass 2 (Astra's re-review of be093dd2)", () => {
     assert.equal(await style(page, "#p", "box-shadow"), "none");
     assert.doesNotMatch(await style(page, ".basalt-select-trigger", "box-shadow"), new RegExp(rgb(ochre.field.edge.light).replace(/[()]/g, "\\$&")));
     await page.close();
+  });
+});
+
+describe("fix pass 3 (Astra's re-review of e5721aac)", () => {
+  const many = `B.definePalettes({ palettes: ["basalt", "beryl", "ochre", "dune", "slate"].map((id) => ({ id, label: id })) })`;
+
+  test("the five-or-more Select inside <Field disabled required> is disabled, out of the tab order, aria-required, named by the field and cannot save", async () => {
+    const { page, errors } = await originPage(`<B.PaletteProvider config={${many}}><B.Field label="Look" disabled required><B.PaletteChoiceControl /></B.Field></B.PaletteProvider>`);
+    const trigger = page.locator(".basalt-select-trigger");
+    await trigger.waitFor();
+    assert.equal(await trigger.getAttribute("tabindex"), "-1");
+    assert.equal(await trigger.getAttribute("aria-required"), "true");
+    assert.ok((await trigger.getAttribute("data-disabled")) !== null, "the trigger is disabled");
+    const labelId = await page.locator(".basalt-field-label").getAttribute("id");
+    assert.equal(await trigger.getAttribute("aria-labelledby"), labelId);
+    await trigger.click({ force: true });
+    assert.equal(await page.locator(".basalt-select-popup").count(), 0, "a press opens nothing");
+    await page.keyboard.press("Tab");
+    assert.ok(await trigger.evaluate((el) => el !== document.activeElement), "Tab passes it by");
+    assert.equal(await page.evaluate(() => localStorage.getItem("basalt-palette")), null, "nothing saved");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  test("inside <Field invalid> with a description, the five-or-more Select is aria-invalid and described by the field", async () => {
+    const { page } = await originPage(`<B.PaletteProvider config={${many}}><B.Field label="Look" description="How the app looks" invalid error="Choose one"><B.PaletteChoiceControl /></B.Field></B.PaletteProvider>`);
+    const trigger = page.locator(".basalt-select-trigger");
+    await trigger.waitFor();
+    assert.equal(await trigger.getAttribute("aria-invalid"), "true");
+    const errorId = await page.locator(".basalt-field-error").getAttribute("id");
+    assert.ok((await trigger.getAttribute("aria-describedby") ?? "").split(" ").includes(errorId), "the field's error describes it");
+    await page.close();
+  });
+
+  test("in a disabled fieldset under Ochre: a NumberField's group takes no palette edge at rest or hovered, and the primary takes Ochre's disabled pair", async () => {
+    const { page } = await palettePage(`<fieldset disabled><B.NumberField aria-label="N" defaultValue={1} /><B.Button variant="primary" id="p">Save</B.Button></fieldset>`, { palette: "ochre" });
+    const edge = new RegExp(rgb(ochre.field.edge.light).replace(/[()]/g, "\\$&"));
+    assert.doesNotMatch(await style(page, ".basalt-number-group", "box-shadow"), edge);
+    await page.hover(".basalt-number-group", { force: true });
+    const hover = new RegExp(rgb((ochre.field.edgeHover ?? ochre.field.edge).light).replace(/[()]/g, "\\$&"));
+    assert.doesNotMatch(await style(page, ".basalt-number-group", "box-shadow"), hover);
+    assert.equal(await style(page, "#p", "background-color"), rgb(ochre.button.primary.fillDisabled.light));
+    assert.equal(await style(page, "#p", "color"), rgb(ochre.button.primary.inkDisabled.light));
+    await page.close();
+  });
+
+  test("one lookup: a text Button with done={false} and a pressed text toggle read their glyph's entry in the set once a render", () => {
+    const React = createRequire(import.meta.url)("react");
+    const { renderToStaticMarkup } = createRequire(import.meta.url)("react-dom/server");
+    const plain = (p) => React.createElement("svg", { "data-plain": "", width: p.size, height: p.size, viewBox: "0 0 24 24" });
+    for (const props of [{ done: false }, { variant: "secondary", pressed: true }]) {
+      let gets = 0;
+      const icons = new Proxy({ home: plain }, { get: (t, k) => { if (k === "home") gets += 1; return t[k]; } });
+      const html = renderToStaticMarkup(React.createElement(index.IconProvider, { icons }, React.createElement(index.Button, { icon: index.HomeGlyph, ...props }, "Home")));
+      assert.match(html, /data-plain/, "the set's entry is drawn");
+      assert.equal(gets, 1, `${JSON.stringify(props)}: home looked up ${gets} times`);
+    }
   });
 });

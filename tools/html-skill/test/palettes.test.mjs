@@ -81,3 +81,8 @@ test("fix pass 2: a command-menu page composed with --palettes keeps its command
   assert.match(html, /__bhPaletteChoice/);
   assert.match(fs.readFileSync(path.join(root, "tools", "html-skill", "src", "modules", "palette.js"), "utf8"), /\['data-palette', 'data-theme'\]/);
 });
+
+test("fix pass 3: under a palette a primary a disabled fieldset turns off reads the disabled pair, falling back to what it draws today", () => {
+  const rules = fs.readFileSync(path.join(root, "tools", "html-skill", "src", "palette-rules.css"), "utf8");
+  assert.match(rules, /\.btn\.btn\[data-variant="primary"\]:disabled:not\(\[disabled\]\) \{\s*background: var\(--basalt-button-primary-fill-disabled, var\(--basalt-button-primary-fill, var\(--basalt-action-primary\)\)\)/);
+});

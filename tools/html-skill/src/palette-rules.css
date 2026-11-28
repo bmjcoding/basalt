@@ -8,6 +8,12 @@
      rule it outranks (the doubled class). With the hook unset it is a transparent hairline: no pixel. */
   @media (forced-colors: none) {
     :where([data-palette]:not([data-palette="basalt"])) .btn.btn[data-variant="primary"]:not(:disabled, [aria-disabled="true"]:not(:where([aria-busy="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-primary-edge); }
+    /* A primary a disabled fieldset turns off (:disabled with no disabled attribute of its own) takes a palette's disabled pair where the palette names one
+       (fix pass 3); each falls back to what such a button draws today. The doubled class outranks the hover rule. */
+    :where([data-palette]:not([data-palette="basalt"])) .btn.btn[data-variant="primary"]:disabled:not([disabled]) {
+      background: var(--basalt-button-primary-fill-disabled, var(--basalt-button-primary-fill, var(--basalt-action-primary)));
+      color: var(--basalt-button-primary-ink-disabled, var(--basalt-button-primary-ink, var(--basalt-action-primary-text)));
+    }
   }
   /* From forms.css: a field's edge is --_field-edge, the palette's resting edge on an enabled field; hover and active change the property, never the paint,
      so every state Basalt paints on the edge (invalid, a press, a drag) still outranks them, and a disabled field keeps Basalt's boundary. */

@@ -19,16 +19,29 @@ export interface PaletteSelectProps {
   /** The opener's modal depth and surface level, handed across the lazy boundary: this module's own copies of those contexts see none. */
   depth: number;
   level: SurfaceLevel;
+  /**
+   * The enclosing `Field`'s and `Fieldset`'s state, handed across the same boundary: this module's copy of Base UI's field sees no field. Disabled, the
+   * trigger is out of the tab order and nothing saves; required and invalid are said on the trigger; inside a field, the field's label names it.
+   */
+  disabled: boolean;
+  required: boolean;
+  invalid: boolean;
+  labelledBy?: string;
 }
 
-export default function PaletteSelect({ name, describedBy, palette, palettes, source, setPalette, depth, level }: PaletteSelectProps): React.JSX.Element {
+export default function PaletteSelect({ name, describedBy, palette, palettes, source, setPalette: save, depth, level, disabled, required, invalid, labelledBy }: PaletteSelectProps): React.JSX.Element {
   const changed = React.useRef(false);
+  const setPalette = (id: string) => { if (!disabled) save(id); };
   // A Select in a dialog sits above it (its depth) at its opener's level plus one, as the eager one does.
   return (
     <ModalDepth.Provider value={depth}>{inLevel(level, (
     <Select
-      aria-label={name}
+      aria-label={labelledBy ? undefined : name}
+      aria-labelledby={labelledBy}
       aria-describedby={describedBy}
+      aria-invalid={invalid || undefined}
+      disabled={disabled}
+      required={required || undefined}
       options={palettes.map((option) => ({ value: option.id, label: option.label }))}
       value={palette}
       onValueChange={(value) => { if (value) { changed.current = true; setPalette(value); } }}

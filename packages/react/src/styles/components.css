@@ -538,6 +538,17 @@
   .basalt-button[data-variant="ghost"][data-loading] { background: transparent; color: var(--basalt-button-ghost-ink, var(--basalt-text-secondary)); }
   .basalt-button[data-variant="danger"][data-loading] { background: transparent; color: var(--basalt-status-danger); box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-status-danger) 45%, transparent); }
   .basalt-button[data-variant="outline"][data-loading] { background: transparent; color: var(--basalt-button-outline-ink, var(--basalt-text-primary)); box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge, var(--basalt-border-input)); }
+  /* A primary a disabled fieldset turns off (:disabled, with no data-disabled of its own) takes a palette's disabled pair where the palette names one
+     (cimip-gaps-3 T9, fix pass 3), what it holds beside its label in the same ink; each falls back to what such a button draws today, so Basalt's own
+     and a palette with no disabled pair are as they were. Never in forced colours. */
+  @media (forced-colors: none) {
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="primary"]:disabled:not([data-disabled]) {
+      background: var(--basalt-button-primary-fill-disabled, var(--basalt-button-primary-fill, var(--basalt-action-primary)));
+      color: var(--basalt-button-primary-ink-disabled, var(--basalt-button-primary-ink, var(--basalt-action-primary-text)));
+      --_on-ink: var(--basalt-button-primary-ink-disabled, var(--basalt-button-primary-ink));
+      --_on-ink-quiet: color-mix(in srgb, var(--basalt-button-primary-ink-disabled, var(--basalt-button-primary-ink)) calc(var(--basalt-opacity-amount) * 100%), transparent);
+    }
+  }
 
   /* ---- TextButton (DECISIONS 154, D5d) ----
      A button that reads as running text: no box and no height, the text's own font, primary ink and a 1px underline in the input boundary that
@@ -688,8 +699,9 @@
 
   /* A field's edge (cimip-gaps-3 T9): its palette's resting edge, carried by --_field-edge on an enabled field only, so a disabled field keeps Basalt's
      boundary. A palette's hover and active edges (below, rule 4) change the same property, never the paint itself, so every state Basalt paints on the
-     edge (invalid, a press, a drag, writing) still outranks them, and inside an explicit basalt scope the property is invalid and the field is Basalt's. */
-  :is(.basalt-input:not(:disabled, [data-disabled]), .basalt-select-trigger:not([data-disabled], :disabled), .basalt-number-group:not([data-disabled]), .basalt-search-box:not(:has(.basalt-search-box-input:is(:disabled, [data-disabled]))), .basalt-search-trigger:not(:disabled), .basalt-file-input:not([data-disabled], :has(> .basalt-file-input-native[data-disabled]))) {
+     edge (invalid, a press, a drag, writing) still outranks them, and inside an explicit basalt scope the property is invalid and the field is Basalt's. A
+     NumberField's group whose input a disabled fieldset turns off (:disabled, with no marker of Base UI's on the group) is disabled too. */
+  :is(.basalt-input:not(:disabled, [data-disabled]), .basalt-select-trigger:not([data-disabled], :disabled), .basalt-number-group:not([data-disabled], :has(.basalt-number-input:disabled)), .basalt-search-box:not(:has(.basalt-search-box-input:is(:disabled, [data-disabled]))), .basalt-search-trigger:not(:disabled), .basalt-file-input:not([data-disabled], :has(> .basalt-file-input-native[data-disabled]))) {
     --_field-edge: var(--basalt-field-edge);
   }
 
@@ -8380,7 +8392,7 @@
     @media (hover: hover) {
       :where([data-palette]:not([data-palette="basalt"])) .basalt-input:not(.basalt-search-box-input, .basalt-number-input, .basalt-file-input):hover:not(:disabled, [data-disabled], [data-invalid], [data-writing]),
       :where([data-palette]:not([data-palette="basalt"])) .basalt-file-input:hover:not([data-disabled], [data-drag], :has(> .basalt-file-input-native:is([data-disabled], [data-invalid]))),
-      :where([data-palette]:not([data-palette="basalt"])) :is(.basalt-select-trigger, .basalt-number-group):hover:not([data-disabled], :disabled, [data-invalid]),
+      :where([data-palette]:not([data-palette="basalt"])) :is(.basalt-select-trigger, .basalt-number-group):hover:not([data-disabled], :disabled, [data-invalid], :has(.basalt-number-input:disabled)),
       :where([data-palette]:not([data-palette="basalt"])) .basalt-search-box:hover:not(:has(.basalt-search-box-input:is(:disabled, [data-disabled], [data-invalid], [data-writing]))),
       :where([data-palette]:not([data-palette="basalt"])) .basalt-search-trigger:hover:not(:disabled) {
         --_field-edge: var(--basalt-field-edge-hover, var(--basalt-field-edge));
@@ -8388,7 +8400,7 @@
     }
     :where([data-palette]:not([data-palette="basalt"])) .basalt-input:not(.basalt-search-box-input, .basalt-number-input, .basalt-file-input):is(:focus, [data-popup-open]):not(:disabled, [data-disabled], [data-invalid], [data-writing]),
     :where([data-palette]:not([data-palette="basalt"])) .basalt-file-input:focus-within:not([data-disabled], [data-drag], :has(> .basalt-file-input-native:is([data-disabled], [data-invalid]))),
-    :where([data-palette]:not([data-palette="basalt"])) :is(.basalt-select-trigger, .basalt-number-group):is(:focus-within, [data-popup-open]):not([data-disabled], :disabled, [data-invalid]),
+    :where([data-palette]:not([data-palette="basalt"])) :is(.basalt-select-trigger, .basalt-number-group):is(:focus-within, [data-popup-open]):not([data-disabled], :disabled, [data-invalid], :has(.basalt-number-input:disabled)),
     :where([data-palette]:not([data-palette="basalt"])) .basalt-search-box:has(.basalt-search-box-input:focus):not(:has(.basalt-search-box-input:is(:disabled, [data-disabled], [data-invalid], [data-writing]))),
     :where([data-palette]:not([data-palette="basalt"])) .basalt-search-trigger:is(:focus-visible, [aria-expanded="true"]):not(:disabled) {
       --_field-edge: var(--basalt-field-edge-active, var(--basalt-field-edge));
