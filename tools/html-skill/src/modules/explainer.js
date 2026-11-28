@@ -16,15 +16,16 @@
   function gap() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--basalt-space-1-5')) || 6; }
 
   function place(card, th) {
-    var g = gap(), root = document.documentElement, vw = root.clientWidth, vh = root.clientHeight;
-    card.style.setProperty('--available-width', (vw - 2 * g) + 'px');
+    // The room is what is seen (the visual viewport), as a popup's: x0 and y0 its start, vw and vh its far edges.
+    var g = gap(), v = _.room(), x0 = v.x, y0 = v.y, vw = v.x + v.w, vh = v.y + v.h;
+    card.style.setProperty('--available-width', (v.w - 2 * g) + 'px');
     var a = th.getBoundingClientRect(), rtl = getComputedStyle(th).direction === 'rtl', right = th.hasAttribute('data-numeric') !== rtl;
     var w = card.offsetWidth, h = card.offsetHeight, x, y, side, origin;
-    if (a.top - g - h >= g) {
-      side = 'top'; y = a.top - g - h; x = Math.max(g, Math.min(right ? a.right - w : a.left, vw - g - w)); origin = (right ? 'right' : 'left') + ' bottom';
+    if (a.top - g - h >= y0 + g) {
+      side = 'top'; y = a.top - g - h; x = Math.max(x0 + g, Math.min(right ? a.right - w : a.left, vw - g - w)); origin = (right ? 'right' : 'left') + ' bottom';
     } else {
-      y = Math.max(g, a.top);
-      var r = a.right + g + w <= vw - g, l = a.left - g - w >= g;
+      y = Math.max(y0 + g, a.top);
+      var r = a.right + g + w <= vw - g, l = a.left - g - w >= x0 + g;
       if (y + h > vh - g || !(r || l)) return false;
       var toR = rtl ? r && !l : r;
       side = toR === !rtl ? 'end' : 'start'; x = toR ? a.right + g : a.left - g - w; origin = toR ? 'left top' : 'right top';
@@ -66,6 +67,8 @@
     function listen(on) {
       var m = on ? 'addEventListener' : 'removeEventListener';
       window[m]('scroll', again, true); window[m]('resize', again); window[m]('keydown', esc, true);
+      // It reads what is seen (the visual viewport): an on-screen keyboard or a pinch places it again.
+      if (window.visualViewport) { visualViewport[m]('resize', again); visualViewport[m]('scroll', again); }
       document[m]('pointerdown', outside, true); document[m]('pointermove', track, true);
     }
     // Its header scrolled out of view, or no room is left: it closes, focus or not (focus in it goes back to the header).

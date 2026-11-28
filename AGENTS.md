@@ -167,6 +167,14 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   keyboard focus or a touch and hold, Esc closing it (WCAG 1.4.13). Outside a control it is its own stop (the +2 ring, radius 6, or 8 for a
   clamp); inside a link, button, `summary`, `label` or widget role the control is the stop, the plate opens from its hover and focus, and
   without hover the text is whole at rest. `peek={false}` only where a press shows the whole text. Never a `title` or a `Tooltip`.
+- **The input decides a popup's motion:** a key that opens or closes an anchored popup (Menu, Select, Combobox, the checklist, Popover, Tooltip; the skill's
+  `.float[popover]`) runs no transition, in or out; a pointer, a touch or an app's own `open` keeps the shipped motion; each transition judged on its own
+  (`data-input="key"`, never a flag left by an earlier key). The mention picker and the command menu never move; modals keep their clocks; a sheet's scrim
+  runs its panel's 300ms. A popup sits 8px inside what is seen (the visual viewport), never flips to the other axis and is never taller than its room.
+- **Popup rows are cut only where a plate can answer:** a menu or list is at most `size-popover-max` (a Select's or Combobox's the wider of its field
+  and that), a one-line label is cut with an ellipsis, heights are minimums, and a cut row opens whole on the row plate after 600ms of pointer or key
+  rest (at once in the grace; the first Esc closes only the plate). Without hover, on a row the keys pass over and in the native picker rows wrap at
+  rest; a row too long for any plate is shown whole in place, and PageDown and PageUp page it. See foundations, "Popup rows".
 - **Keyboard keys are chips:** a fill with no border, 20px tall (`size-kbd`), one per key, 2px apart; ⌘ ⌥ ⌃ are
   Phosphor icons at 12 inside the chip. A bound shortcut names this machine's keys (Ctrl Alt Shift off Apple's systems) and a key in text is drawn as written (foundations, "Keyboard keys"). Only real shortcuts, one per row, never on the primary fill; the chip is
   `aria-hidden` and the item carries `aria-keyshortcuts`. Shortcut chips (`data-shortcut`) and hint legends

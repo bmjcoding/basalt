@@ -14,6 +14,7 @@ import { join, withClass } from "./utils";
 import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { WaitContext, isThenable, takeClick, waitFor } from "./wait";
 import { usePortalScope } from "./palette-scope";
+import { EDGE_PADDING, KEEP_AXIS, PopupInputContext, usePopupInput } from "./popup-input";
 
 export interface MenuProps {
   open?: boolean;
@@ -53,8 +54,10 @@ const MenuWaitContext = /* @__PURE__ */ React.createContext<MenuWait | null>(nul
  * any item does, and the menu waits for the answer (DECISIONS 260): its trigger is busy (the ring after 300ms, on a `Button` or `IconButton`
  * trigger) and the menu does not open again until it settles, so the item is never pressed twice.
  */
-export function Menu({ onOpenChange, ...props }: MenuProps) {
+export function Menu({ onOpenChange, onOpenChangeComplete, ...props }: MenuProps) {
   const [waiting, setWaiting] = React.useState(0);
+  // A key that opens or closes the menu runs no transition; a pointer runs the shipped one (micro-details m4, K8).
+  const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
   const now = React.useRef(0);
   const wait = React.useMemo<MenuWait>(() => ({
     waiting,
@@ -64,17 +67,20 @@ export function Menu({ onOpenChange, ...props }: MenuProps) {
   }), [waiting]);
   return (
     <MenuWaitContext.Provider value={wait}>
-      <BaseMenu.Root
-        {...props}
-        onOpenChange={(open, details) => {
-          // While an item's answer is still to come the menu stays shut, so the item cannot be chosen twice.
-          if (open && now.current > 0) {
-            details.cancel();
-            return;
-          }
-          onOpenChange?.(open, details as OpenChangeDetails);
-        }}
-      />
+      <PopupInputContext.Provider value={mark}>
+        <BaseMenu.Root
+          {...props}
+          onOpenChange={(open, details) => {
+            // While an item's answer is still to come the menu stays shut, so the item cannot be chosen twice.
+            if (open && now.current > 0) {
+              details.cancel();
+              return;
+            }
+            mark.change(open, details as OpenChangeDetails);
+          }}
+          onOpenChangeComplete={mark.complete}
+        />
+      </PopupInputContext.Provider>
     </MenuWaitContext.Provider>
   );
 }
@@ -115,6 +121,7 @@ export function MenuTrigger({ className, children, ...props }: MenuTriggerProps)
 }
 
 export interface MenuContentProps extends PartProps<"div">, PlacementProps {
+  /** Below its trigger by default; a submenu opens to the inline end of its row (Base UI's own default when no side is given). */
   side?: Side;
   align?: Align;
   /** Distance from the anchor, in pixels, or a function of the placement. 6 by default. */
@@ -124,17 +131,19 @@ export interface MenuContentProps extends PartProps<"div">, PlacementProps {
 }
 
 /** The floating panel: portalled, positioned against the trigger, and dismissed on Esc or outside click. */
-export function MenuContent({ side = "bottom", align = "start", sideOffset = 6, anchor, alignOffset, collisionAvoidance, collisionBoundary, collisionPadding, sticky, className, children, "aria-describedby": describedBy, ...props }: MenuContentProps) {
+export function MenuContent({ side, align = "start", sideOffset = 6, anchor, alignOffset, collisionAvoidance, collisionBoundary, collisionPadding, sticky, className, children, "aria-describedby": describedBy, ...props }: MenuContentProps) {
   const portalScope = usePortalScope();
   const layer = useFloatingLayer();
   // One level above whatever opened it (floor 1, cap 3); its own submenus go one deeper.
   const level = usePopupLevel();
   // A `MenuText` outside any group describes the menu.
   const [texts, register] = useDescribedBy();
+  const input = React.useContext(PopupInputContext)?.input;
   return (
     <BaseMenu.Portal {...portalScope}>
-      <BaseMenu.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} alignOffset={alignOffset} collisionAvoidance={collisionAvoidance} collisionBoundary={collisionBoundary} collisionPadding={collisionPadding} sticky={sticky} style={layer} className="basalt-positioner">
-        <BaseMenu.Popup {...props} aria-describedby={join(describedBy, texts) || undefined} data-level={level} data-actions="" className={withClass("basalt-menu", className)}>
+      {/* 8px from every edge of what is seen, and on its own axis: a submenu with no room on its side goes to the other side, never below (M3). */}
+      <BaseMenu.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} alignOffset={alignOffset} collisionAvoidance={collisionAvoidance ?? KEEP_AXIS} collisionBoundary={collisionBoundary} collisionPadding={collisionPadding ?? EDGE_PADDING} sticky={sticky} style={layer} className="basalt-positioner">
+        <BaseMenu.Popup {...props} aria-describedby={join(describedBy, texts) || undefined} data-level={level} data-actions="" data-input={input} className={withClass("basalt-menu", className)}>
           <MenuPort>
             <GlidePlate />
             <MenuTextHost.Provider value={register}>{inLevel(level, children)}</MenuTextHost.Provider>
@@ -322,8 +331,14 @@ export function MenuRadioItem({ className, children, description, ...props }: Me
 
 export interface MenuSubmenuProps extends Omit<MenuProps, "modal"> {}
 
-export function MenuSubmenu(props: MenuSubmenuProps) {
-  return <BaseMenu.SubmenuRoot {...props} />;
+export function MenuSubmenu({ onOpenChange, onOpenChangeComplete, ...props }: MenuSubmenuProps) {
+  // Entered by ArrowRight it opens at once; by hover it eases in; closing with its parent it goes as the parent does (micro-details m4, K8).
+  const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
+  return (
+    <PopupInputContext.Provider value={mark}>
+      <BaseMenu.SubmenuRoot {...props} onOpenChange={(open, details) => mark.change(open, details as OpenChangeDetails)} onOpenChangeComplete={mark.complete} />
+    </PopupInputContext.Provider>
+  );
 }
 
 export interface MenuSubmenuTriggerProps extends MenuRowProps {

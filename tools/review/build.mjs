@@ -109,6 +109,7 @@ const skillPages = {
   ...(!wanted.length || wanted.includes("88") ? (await import("./round88-skill.mjs")).skillPages88() : {}),
   ...(!wanted.length || wanted.includes("90") ? await (await import("./round90-pages.mjs")).skillPages90() : {}),
   ...(!wanted.length || wanted.includes("91") ? (await import("./round91-skill.mjs")).skillPages91() : {}),
+  ...(!wanted.length || wanted.includes("89") ? (await import("./round89-skill.mjs")).skillPages89() : {}),
   ...(!wanted.length || wanted.includes("92") ? (await import("./round92-skill.mjs")).skillPages92() : {}),
 };
 
@@ -448,6 +449,50 @@ for (const id of rounds) {
               await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + 60, y: box.y + 12 }] });
               await page.waitForTimeout(800);
             }
+          }
+          // Round 89 (micro-details m4): "plate" rests a real pointer on the cut row (marked `data-wt-peek`, else a popup's second row) past the 600ms wait;
+          // "keys-esc" and "keys-outside" open the menu with Enter, then stop the page's animation clock and close it with Esc or a press outside, and hold every
+          // running animation 50ms in; "scrim-" stops the clock, opens the sheet with a press and holds it 100ms in. These are the real transitions, paused.
+          if (id === "89" && state.startsWith("plate")) {
+            // (The skill's page drives its own keys in its frame: the shot only waits.)
+            const marked = page.locator("[data-wt-peek]");
+            const rows = page.locator(".basalt-menu-item");
+            if (await marked.count()) await marked.first().hover();
+            else if ((await rows.count()) > 1) await rows.nth(1).hover();
+            else if (await page.locator(".basalt-select-trigger").count()) await page.locator(".basalt-select-trigger").first().hover();
+            await page.waitForTimeout(1200);
+          }
+          // "entry-": the bell's first entry, by the pointer (rested past the wait), by the keys (focused with the pointer elsewhere), or both.
+          // "entry-bottom-group" opens the group on the bottom edge with a press, moves the pointer off past the grace, then rests it on the group's row.
+          if (id === "89" && state === "entry-bottom-group") {
+            const group = page.locator(".basalt-notification[data-group]");
+            await group.click();
+            await page.mouse.move(4, 4);
+            await page.waitForTimeout(700);
+            await group.hover();
+            await page.waitForTimeout(1000);
+          } else if (id === "89" && state.startsWith("entry-")) {
+            const entry = page.locator(".basalt-notification").first();
+            if (state.includes("keys")) { await page.keyboard.press("Shift"); await entry.focus(); await page.waitForTimeout(900); }
+            else { await entry.hover(); await page.waitForTimeout(1000); }
+            if (state.includes("both-forced")) { await page.keyboard.press("Shift"); await entry.focus(); await page.waitForTimeout(250); }
+          }
+          if (id === "89" && (state.startsWith("keys-") || state.startsWith("scrim-"))) {
+            const client = await page.context().newCDPSession(page);
+            await client.send("Animation.enable");
+            if (state.startsWith("keys-")) {
+              await page.locator("[data-wt-trigger]").focus();
+              await page.keyboard.press("Enter");
+              await page.waitForTimeout(600);
+              await client.send("Animation.setPlaybackRate", { playbackRate: 0 });
+              if (state.startsWith("keys-esc")) await page.keyboard.press("Escape"); else await page.mouse.click(width - 4, 396);
+            } else {
+              await client.send("Animation.setPlaybackRate", { playbackRate: 0 });
+              await page.locator("[data-wt-open]").click();
+              await page.waitForFunction(() => document.querySelector(".basalt-sheet"));
+            }
+            await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            await page.evaluate((at) => { for (const a of document.getAnimations()) { if (a.effect?.getComputedTiming().iterations === Infinity) continue; a.pause(); a.currentTime = at; } }, state.startsWith("keys-") ? 50 : 100);
           }
           // Round 55 (the column explainer): "explain-hover" rests a real pointer on the header that marks itself `data-wt-explain` past the 600ms wait,
           // "explain-focus" reaches it from the keyboard (Tab from the header marked `data-wt-before`), and "explain-touch" holds a finger on it for 750ms,

@@ -126,10 +126,10 @@ async function lazyGraph(names, extra = "") {
 // Drawer's finalFocus (the record of where focus came from, read from focusin and focusout, and the close that returns it), 19,259 to 20,148 (+889; 19,275 to 20,164).
 // m7 fix pass 1 (Astra): the section's own onFocus and onBlur in place of a listener effect, and finalFocus read from the closing render: 19,936 (+677 on
 // main's 19,259), so the limit is 19,275 + 677 = 19,952. Re-measured at the merge with origin/main f754e174: main 19,271, the head 19,948 (+677), so it stands.
-// cimip-gaps-3 T9 (palettes, DECISIONS 403), measured with this file's own graph() and bundle() on origin/main 8213e73b and on the T9 head merged with it
-// (after fix pass 2); each limit rises by the increase alone: every Icon looks its glyph or slot up once in the nearest icon set (icon-set.tsx, with its
-// shared context), a toggle decides its seat from the drawn glyph, and a portalled part reads its palette scope (palette-scope.ts). Button 18,709 to 19,248 (+539; 18,703 to 19,242, already over on main), Drawer 19,948 to 20,487 (+539; 19,952 to 20,491), SearchDialog 99,456 to 100,260 (+804; 99,467 to 100,271), TextButton 11,528 to 11,959 (+431; 11,550 to 11,981), LinkTabs 150,397 to 151,096 (+699; 143,232 to 143,931, already over on main), Text 23,841 to 24,028 (+187; 23,842 to 24,029), Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator 59,482 to 60,044 (+562; 59,473 to 60,035, already over on main), PeriodStepper 18,426 to 18,913 (+487; 18,430 to 18,917), ShareBar 8,458 to 8,832 (+374; 8,500 to 8,874), DirectoryList 21,090 to 21,628 (+538; 21,103 to 21,641), Reveal 20,686 to 21,226 (+540; 20,678 to 21,218, already over on main), CopyButton 19,650 to 20,190 (+540; 19,653 to 20,193), ReleaseIndex 31,224 to 31,599 (+375; 31,239 to 31,614), ReleaseNotes 68,887 to 69,444 (+557; 68,999 to 69,556), StageMark 22,797 to 23,323 (+526; 22,846 to 23,372), RunStage 40,130 to 40,773 (+643; 40,149 to 40,792), StageList, RunStage 41,385 to 42,028 (+643; 41,387 to 42,030), StageRail, RunStage 41,730 to 42,373 (+643; 41,780 to 42,423).
-for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 19_242], ["Kbd", 11_000], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_000], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 20_491]]) {
+// cimip-gaps-3 T9 (palettes, DECISIONS 403), measured with this file's own graph() and bundle() on origin/main e77b083e and on the T9 head merged with it
+// (after fix pass 3); each limit rises by the increase alone: every Icon looks its glyph or slot up once in the nearest icon set (icon-set.tsx, with its
+// shared context), a toggle decides its seat from the drawn glyph, and a portalled part reads its palette scope (palette-scope.ts). Button 18,709 to 19,292 (+583; 18,703 to 19,286, already over on main), Drawer 19,948 to 20,531 (+583; 19,952 to 20,535), SearchDialog 99,456 to 100,292 (+836; 99,467 to 100,303), TextButton 11,528 to 11,959 (+431; 11,550 to 11,981), LinkTabs 153,687 to 154,437 (+750; 146,522 to 147,272, already over on main), Text 27,470 to 27,658 (+188; 27,471 to 27,659), Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator 59,482 to 60,088 (+606; 59,473 to 60,079, already over on main), PeriodStepper 18,426 to 18,945 (+519; 18,430 to 18,949), ShareBar 8,458 to 8,832 (+374; 8,500 to 8,874), DirectoryList 21,090 to 21,672 (+582; 21,103 to 21,685), Reveal 20,686 to 21,268 (+582; 20,678 to 21,260, already over on main), CopyButton 19,650 to 20,234 (+584; 19,653 to 20,237), ReleaseIndex 31,224 to 31,599 (+375; 31,239 to 31,614), ReleaseNotes 68,887 to 69,489 (+602; 68,999 to 69,601), StageMark 22,797 to 23,323 (+526; 22,846 to 23,372), RunStage 40,759 to 41,402 (+643; 40,760 to 41,403), StageList, RunStage 42,014 to 42,657 (+643; 42,015 to 42,658), StageRail, RunStage 42,359 to 43,002 (+643; 42,360 to 43,003).
+for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 19_286], ["Kbd", 11_000], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_000], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 20_535]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -152,7 +152,7 @@ for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleto
 // cimip-gaps-3 t8 (DECISIONS 407), measured with this file's graph() on origin/main 1b4749df and again on d8c9ac79 (the same figure), and on the t8 head: SearchDialog 98,748 to 99,313 (+565: the query's
 // fade at rest, the watcher started only while there are words and its refreshes on value, focus, blur and the fonts), so its limit rises by that alone, 98,771 to 99,336.
 // Combined on the merge of main (E6) into t8: 98,902 (E6) + 565 (t8) = 99,467.
-for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 100_271]]) {
+for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 100_303]]) {
   test(`${name} alone, with splitting, loads Base UI's dialog and the close button and no command panel (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes (limit ${limit})`);
@@ -166,7 +166,12 @@ for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 100_271]]
 // after a 67-byte trim (no attribute, no class on the labels): measured 141,669, from main's 141,457, so the limit goes from 141,500 to 141,700.
 // micro-details m1 (DECISIONS 405, 409), measured with this file's own graph() on origin/main d67696d1 and on the m1 head: LinkTabs' Select carries the glide's
 // touch mark (plate.tsx). LinkTabs 149,315 to 150,397 (+1,082; 142,150 to 143,232, by the increase alone: main was already over its limit, by 7,165).
-for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 38_945, true], ["LinkTabs", 143_931, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
+// micro-details m4 (DECISIONS 405 and 409), measured with this file's own graph() on origin/main 8213e73b (m1, m3, m5, m7) and on the m4 head merged with it:
+// LinkTabs' Select marks a key's open (popup-input.ts) and reads a cut value on the text plate. Main measures 150,397, already 7,165 over its limit (main's
+// own overrun, recorded here and not absorbed); m4 adds 3,135 (153,532), so the limit rises by that alone, 143,232 to 146,367. Fix pass 2 (Astra's re-review
+// of 54ecbb5f): the popup's document takes the opening event as its last input (popup-input.ts), the rows' controller is seeded from a key heard while it
+// loaded. 153,687 on the head, +3,290 over main, so 143,232 to 146,522.
+for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 38_945, true], ["LinkTabs", 147_272, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -260,6 +265,12 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
   const lazy = Object.values(result.metafile.outputs).filter((output) => Object.keys(output.inputs).some((input) => /dist\/peek-plate\.js$/.test(input)));
   assert.equal(lazy.length, 1, "the plate is one lazy file");
   assert.notEqual(lazy[0].entryPoint, "<stdin>");
+  // micro-details m4 fix pass 1 (Astra): a popup's rows are a lazy file of their own, fetched only for a popup's rows, so a cut Text never downloads the keys'
+  // wait on the lit row, the whole-row fallback or its paging.
+  assert.equal(Object.keys(lazy[0].inputs).some((input) => /dist\/peek-popup\.js$/.test(input)), false, "the text plate's file holds no popup rows");
+  const popup = Object.values(result.metafile.outputs).filter((output) => Object.keys(output.inputs).some((input) => /dist\/peek-popup\.js$/.test(input)));
+  assert.equal(popup.length, 1, "the popup rows are one lazy file of their own");
+  assert.notEqual(popup[0], lazy[0]);
 });
 
 // MorphIcon is 6,713 bytes: the morph engine (the allow-list and flight identity) and the drawing, and no glyph. It takes every glyph
@@ -279,7 +290,12 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
 // micro-details m1 (DECISIONS 405, 409), measured with this file's own bundle() on origin/main d67696d1 and on the m1 head: the peek plate's option cursor
 // (peek-plate.ts), which Text's lines carry. Text 23,692 to 23,761 (+69; 23,724 to 23,793).
 // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main 091bbd19 (m1, m5, m7) and on the m3 head merged with it. A limit main was under becomes the head's figure plus one byte (the test is strict), with no rounding; a limit main was already over rises by this branch's increase alone, so main's own overrun stays its own: Text's cut-text plate leaves a composing Esc to the input method (peek-plate.ts, X1): 23,761 on main, 23,841 on the head (+80), so 23,793 to 23,842.
-for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 24_029], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
+// micro-details m4 (DECISIONS 405 and 409), measured with this file's own bundle() on origin/main 8213e73b and on the m4 head merged with it: a Text's bundle
+// inlines the lazy text plate (peek-plate.ts): the visual viewport as its room, the controller's extension point and the keys' wait for text in a popup, and
+// the closed face's clamp. The popup rows and the notification entries are their own lazy file (peek-popup.ts, fix pass 1), which a Text never references.
+// 23,841 to 27,448 (+3,607), so 23,842 to 27,449. Fix pass 2: a Text inside a notification entry leaves it to the list's controller (one plate). 27,470 on
+// the head, so 27,449 to 27,471.
+for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 27_659], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
   test(`${name} alone is small and loads no Base UI`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -484,7 +500,11 @@ test("command-panel.js keeps Phosphor's full MIT notice as a preserved legal com
 // glide does, and the peek plate's option cursor (peek-plate.ts) wherever a row peeks. NotificationCentre's graph 165,086 to 166,168 (+1,082; 165,126 to 166,208); on f754e174 165,098 to 166,180, the same +1,082.
 // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main 091bbd19 (m1, m5, m7) and on the m3 head merged with it. A limit main was under becomes the head's figure plus one byte (the test is strict), with no rounding; a limit main was already over rises by this branch's increase alone, so main's own overrun stays its own: useToast reads a toast's keys with the shared shortcut functions in place of its own regex (X2), each ARIA alternative on its own: 4,220 on
 // main, 5,920 on the head (+1,700, shortcut.ts's bound table), so 4,250 to 5,921. ToastProvider and NotificationCentre do not move.
-for (const [name, limit] of [["ToastProvider", 101_750], ["useToast", 5_921], ["NotificationCentre", 166_208]]) {
+// micro-details m4 (DECISIONS 405 and 409), measured with this file's own graph() on origin/main 8213e73b and on the m4 head merged with it: the bell's entries
+// open as the entry itself raised (use-peek-rows.ts loads the lazy plate) and its Popover marks a key's open (popup-input.ts). NotificationCentre 166,180 to
+// 168,506 (+2,326), so 166,208 to 168,534. Fix pass 2: the bell's controller is seeded from a Tab that landed while it loaded, an entry wraps in place on its
+// pixels when its plate has no room below it, and an entry drawn again with other words is measured afresh. 168,661 on the head, so 168,534 to 168,662.
+for (const [name, limit] of [["ToastProvider", 101_750], ["useToast", 5_921], ["NotificationCentre", 168_662]]) {
   test(`${name} alone stays lean and loads no Shiki, cmdk or grammar`, async () => {
     // The static graph under splitting: what loads first. A control's glyph engine loads on demand and is not in it (and has a limit of its own, below).
     const { bytes, inputs } = await graph(name);
@@ -501,7 +521,7 @@ for (const [name, limit] of [["ToastProvider", 101_750], ["useToast", 5_921], ["
 // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // the whole toolbar set 59,340 on main, 59,470 with E6 (+130), so 59,343 to 59,473.
-for (const [name, limit] of [["Toolbar", 25_000], ["Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator", 60_035]]) {
+for (const [name, limit] of [["Toolbar", 25_000], ["Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator", 60_079]]) {
   test(`${name.length > 10 ? "Every toolbar part" : name} stays small and loads no Shiki, cmdk or grammar (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -539,7 +559,7 @@ test("Stats with Stat loads no Base UI and no Shiki up front, and of Phosphor on
 // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // PeriodStepper 18,284 on main, 18,414 with E6 (+130), so 18,300 to 18,430.
-for (const [name, limit, plain] of [["AppTile", 1_500, true], ["CaptionedColumns, CaptionedColumn", 1_000, true], ["TableCall", 800, true], ["PeriodStepper", 18_917, false]]) {
+for (const [name, limit, plain] of [["AppTile", 1_500, true], ["CaptionedColumns, CaptionedColumn", 1_000, true], ["TableCall", 800, true], ["PeriodStepper", 18_949, false]]) {
   test(`${name} alone is small and loads no Shiki or cmdk${plain ? ", no Base UI and no Phosphor" : ""} (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -669,7 +689,7 @@ test("LoopsToggleIcon alone loads the icon button and the hold, and not Switch",
 // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // DirectoryList 21,053 on main, 21,078 with E6 (+25), so 21,078 to 21,103; CopyButton 19,613 to 19,638 (+25), so 19,628 to 19,653. Reveal 20,649 to 20,674 stays under 20,678.
-for (const [name, limit, base] of [["LinkCard", 6_500, false], ["LinkTile", 6_000, false], ["BackLink", 5_500, false], ["BigLinkList", 1_000, false], ["BigLinkRow", 6_000, false], ["DirectoryRow", 6_500, false], ["DirectoryList", 21_641, true], ["Reveal", 21_218, true], ["CopyButton", 20_193, true]]) {
+for (const [name, limit, base] of [["LinkCard", 6_500, false], ["LinkTile", 6_000, false], ["BackLink", 5_500, false], ["BigLinkList", 1_000, false], ["BigLinkRow", 6_000, false], ["DirectoryRow", 6_500, false], ["DirectoryList", 21_685, true], ["Reveal", 21_260, true], ["CopyButton", 20_237, true]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -880,7 +900,7 @@ test("the imports plugin never rewrites a file that resolves another copy of Bas
 // the head row a callout draws only when it is given one), so the limit goes up by that increase, 68,578 to 68,753.
 // micro-details m2 (DECISIONS 419), measured with this file's own graph() and bundle() on origin/main 79453efb and on the m2 head; each limit rises by the increase alone: the release date's month and day glued through formatToParts (release-date.ts). VersionLink 2,111 to 2,300 (+189; 2,150 to 2,339), ReleaseIndex 31,035 to
 // 31,224 (+189; 31,050 to 31,239), ReleaseNotes 68,629 to 68,875 (+246; 68,753 to 68,999).
-for (const [name, limit] of [["VersionLink", 2_339], ["ReleaseIndex", 31_614], ["ReleaseNotes", 69_556]]) {
+for (const [name, limit] of [["VersionLink", 2_339], ["ReleaseIndex", 31_614], ["ReleaseNotes", 69_601]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -937,7 +957,11 @@ test("StreamMessage loads no popup up front: no popover, no positioning, no Floa
 // formatRunTime (818) stay under 22,846 and 919.
 // micro-details m2 (DECISIONS 419), measured with this file's own graph() and bundle() on origin/main 79453efb and on the m2 head; each limit rises by the increase alone: the glued value and unit (run-format.ts, the month and day in time-format.ts). RunTimer 7,016 to 7,286 (+270; 7,025 to 7,295), RunStage 39,851 to 40,130 (+279; 39,870 to 40,149),
 // StageList, RunStage 41,103 to 41,385 (+282; 41,105 to 41,387), StageRail, RunStage 41,448 to 41,730 (+282; 41,498 to 41,780).
-for (const [name, limit, phosphor] of [["StageMark", 23_372, true], ["StageBadge", 5_877, false], ["RunTimer", 7_295, false], ["RunAnnouncer", 600, false], ["formatRunTime", 919, false], ["RunStage", 40_792, true], ["StageList, RunStage", 42_030, true], ["StageRail, RunStage", 42_423, true]]) {
+// micro-details m4 (DECISIONS 405 and 409), measured with this file's own graph() on origin/main 8213e73b and on the m4 head merged with it (fix pass 2, which
+// found these three unmeasured at the first merge): a stage's run button carries its press's cause to the lazy anchored popover (causeOf, popup-input.ts), and
+// the popover marks a key's open and close. RunStage 40,130 to 40,759 (+629; 40,149 to 40,760), StageList, RunStage 41,385 to 42,014 (+629; 41,387 to 42,015),
+// StageRail, RunStage 41,730 to 42,359 (+629; 41,780 to 42,360).
+for (const [name, limit, phosphor] of [["StageMark", 23_372, true], ["StageBadge", 5_877, false], ["RunTimer", 7_295, false], ["RunAnnouncer", 600, false], ["formatRunTime", 919, false], ["RunStage", 41_403, true], ["StageList, RunStage", 42_658, true], ["StageRail, RunStage", 43_003, true]]) {
   test(`${name} alone loads no Base UI${phosphor ? "" : " and no Phosphor"} (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -1001,9 +1025,10 @@ for (const [name, limit] of [["IconProvider", 300], ["defineGlyph", 2_850], ["Ic
 
 // cimip-gaps-3 T9, the decider's note on PaletteChoiceControl's size: the five-or-more form (palette-select.js, the Select inlined) loads on demand, so a
 // two-to-four-palette app's static graph is the control alone, measured with graph() at 4,331 bytes (153,375 before); fix pass 2 hands the form its opener's
-// modal depth and level (layers.ts), 4,457; the limit is that rounded up to the next 50.
-test("PaletteChoiceControl alone, with splitting, carries no Base UI select up front (4,500 bytes at most)", async () => {
+// modal depth and level (layers.ts), 4,457; fix pass 3 hands it the enclosing Field's and Fieldset's state too (field-group.ts, fieldset-context.ts), 4,765 on
+// the head merged with origin/main e77b083e; the limit is that rounded up to the next 50.
+test("PaletteChoiceControl alone, with splitting, carries no Base UI select up front (4,800 bytes at most)", async () => {
   const { bytes, inputs } = await graph("PaletteChoiceControl");
-  assert.ok(bytes < 4_500, `PaletteChoiceControl: ${bytes} bytes`);
+  assert.ok(bytes < 4_800, `PaletteChoiceControl: ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /@base-ui/.test(f)), []);
 });
