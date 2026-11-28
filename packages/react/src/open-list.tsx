@@ -48,6 +48,7 @@ export function OpenList({ label, className, children, onKeyDown, ...props }: Op
         role="group"
         aria-label={label}
         className={join("basalt-open-list", className)}
+        // m3 X1: no composition guard: only a row's button acts, and it holds no text.
         onKeyDown={(event) => {
           onKeyDown?.(event);
           const target = event.target as HTMLElement;

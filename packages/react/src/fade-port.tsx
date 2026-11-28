@@ -74,6 +74,7 @@ export function useKeptRow(port: React.RefObject<HTMLElement | null>, fade: Reac
     const doc = box.ownerDocument;
     let keys = false;
     const update = () => fade.current?.keep(keys ? box.querySelector(active) : null);
+    // m3 X1: no composition guard: it notes that a key was the last input.
     const onKey = () => { keys = true; };
     const onPointer = () => { keys = false; };
     const rows = new MutationObserver(update);

@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import { isComposingKey } from "./platform";
+
 // A cut cell that can be read (decisions 138 and 139). A still table keeps its ellipsis and its row height. A cell whose text is cut
 // becomes a focus stop, and on hover (after the tooltip's wait) or focus its whole value opens in place over it on a level-3 plate that
 // meets WCAG 1.4.13: Esc dismisses it without moving the pointer or focus, the pointer can move onto it, and it stays until hover and
@@ -274,7 +276,8 @@ export function useCellPeek(table: React.RefObject<HTMLTableElement | null>, ena
     // Esc dismisses the plate and nothing else: the pointer and focus stay where they are, so the cell keeps its focus ring. Capture
     // and stop, so a dialog or a menu around the table does not close with it.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !current) return;
+      // A composing Esc is the input method's (m3 X1): it cancels a candidate in a field elsewhere and leaves the plate.
+      if (event.key !== "Escape" || !current || isComposingKey(event)) return;
       suppressed = current;
       close();
       event.stopPropagation();

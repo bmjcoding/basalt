@@ -30,6 +30,7 @@ export function useKeysMark(ref: React.RefObject<HTMLElement | null>) {
       element.setAttribute("data-keys", "");
     };
     const pointer = () => element.removeAttribute("data-keys");
+    // m3 X1: no composition guard: it notes that a key was the last input.
     doc.addEventListener("keydown", key, { capture: true, passive: true });
     doc.addEventListener("pointermove", pointer, { capture: true, passive: true });
     doc.addEventListener("pointerdown", pointer, { capture: true, passive: true });

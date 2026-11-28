@@ -240,6 +240,7 @@ export function Heatmap({ title, heading = 3, source, days, summary, format, for
     setFocusDay(next);
     cellRefs.current[next]?.focus();
   };
+  // m3 X1: no composition guard: a cell holds no text.
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const from = stop;

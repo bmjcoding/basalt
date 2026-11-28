@@ -196,6 +196,7 @@ export function attachZoom(host: ZoomHost): ZoomController {
   }
 
   // ---- Keys, only while focus is in the stage (WCAG 2.1.4): + or = in, - out, 0 Fit. The browser's own Ctrl and Command zoom keys are left alone ----
+  // m3 X1: no composition guard: the stage holds no text.
   function onKey(event: KeyboardEvent) {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || listOpen) return;
     if (event.key === "+" || event.key === "=") { event.preventDefault(); step(true); } else if (event.key === "-" || event.key === "−") { event.preventDefault(); step(false); } else if (event.key === "0") { event.preventDefault(); toFit(); }

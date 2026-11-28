@@ -109,7 +109,8 @@
     function menu(e) { if (from || byTouch) e.preventDefault(); }
     function docDown(e) { if (byTouch && current && !(plate && plate.contains(e.target))) close(); }
     function key(e) {
-      if (e.key !== 'Escape' || !current) return;
+      // A composing Esc is the input method's (m3 X1).
+      if (e.key !== 'Escape' || !current || _.composing(e)) return;
       suppressed = current; close(cfg.escEnds); e.stopPropagation();
       // A popup's first Esc is the plate's alone: the popup and a dialog round it stay.
       if (cfg.escEnds) e.preventDefault();

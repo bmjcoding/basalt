@@ -134,7 +134,7 @@
         pop.__bhTab = true;
         var appleTab = /^Apple/.test(navigator.vendor || '');
         pop.addEventListener('keydown', function (ev) {
-          if (ev.key !== 'Tab' || ev.defaultPrevented) return;
+          if (ev.key !== 'Tab' || ev.defaultPrevented || _.composing(ev)) return;
           var links = !appleTab || ev.altKey;
           var list = _.tabbables(pop).filter(function (el) { return links || !el.matches('a[href], area[href]'); });
           var cur = document.activeElement;

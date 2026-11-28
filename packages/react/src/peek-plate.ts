@@ -1,4 +1,5 @@
 import { GRACE, LEAVE, WAIT } from "./cell-peek";
+import { isComposingKey } from "./platform";
 import { watchScrollFade, type ScrollFade } from "./scroll-fade";
 
 // The plate that shows cut text whole on four parts (DECISIONS 168 and 170; cimip-gaps-3 T3, 3): a `Listbox` option, an `OpenList` row, the `StatusBar`'s
@@ -192,6 +193,8 @@ export function placeRow(row: HTMLElement, parts: RowParts, plate: HTMLDivElemen
   plate.toggleAttribute("data-chosen", parts.chosen);
   // A popup's lit row: in forced colours its plate is the lit row's Highlight pairing, grown (micro-details m4, G4).
   plate.toggleAttribute("data-lit", popup && parts.chosen);
+  // The plate takes its row's cursor (m1, P6): an option row keeps the arrow, an open row shows the hand. CSS cannot tell the two plates apart.
+  plate.toggleAttribute("data-option", row.matches(".basalt-listbox-option"));
   const rowStyle = getComputedStyle(row);
   const rtl = rowStyle.direction === "rtl";
   plate.style.direction = rowStyle.direction;
@@ -742,6 +745,8 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
   // ---- Esc: the plate and nothing else ----
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Shift" || event.key === "Control" || event.key === "Alt" || event.key === "Meta") return;
+    // A composing Esc is the input method's (m3 X1): it cancels a candidate in a field elsewhere and leaves the plate.
+    if (event.key === "Escape" && isComposingKey(event)) return;
     byKeys = true;
     if (event.key === "Escape") {
       if (!current) { win.clearTimeout(keyWait); return; }
@@ -765,6 +770,7 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     if (event.type === "pointermove") win.clearTimeout(keyWait);
   };
   // Any key after a press on the listbox's plate gives the keyboard its ring back.
+  // m3 X1: no composition guard: it only gives the ring back, and a listbox holds no text.
   const onRootKey = () => root.removeAttribute("data-pointer-focus");
   const onRootBlur = () => root.removeAttribute("data-pointer-focus");
 

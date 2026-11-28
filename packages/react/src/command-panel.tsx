@@ -16,7 +16,7 @@ import { PeekRows } from "./use-peek-rows";
 import { useRowsFade, useScrollFade } from "./fade-port";
 import { useScrollStop } from "./scroll-stop";
 import { isComposingKey, useApplePlatform, useShortcutsVisible } from "./keyboard";
-import { ariaShortcut, shortcutKeys } from "./shortcut";
+import { ariaShortcut, pressedShortcut, shortcutKeys } from "./shortcut";
 import { join } from "./utils";
 
 /**
@@ -61,6 +61,9 @@ function shownGroups(groups: CommandGroup[], search: string, filter: CommandFilt
   if (!filter) return orderGroups(groups, search);
   return rank(groups, (command) => filter(command, search), true);
 }
+
+// Control and N or J down, P or K up (Emacs and Vim), on every machine: one table, so a match by character wins over one by position (m3 K5).
+const ROW_KEYS = ["Ctrl+N", "Ctrl+J", "Ctrl+P", "Ctrl+K"] as const;
 
 /** The value cmdk keeps for a row (it trims what it is given), and what the lit row is held as. */
 const valueOf = (command: CommandItem) => commandValue(command).trim();
@@ -219,13 +222,12 @@ function useLitRow({ shown, search, list, commands, pointer, onEnter }: LitOptio
     };
     const down = () => (event.metaKey ? go(rows[rows.length - 1]) : event.altKey ? byGroup(1) : step(1));
     const up = () => (event.metaKey ? go(rows[0]) : event.altKey ? byGroup(-1) : step(-1));
+    // The row keys are one table (m3 K5), literal Control on every machine: by character first, by position on a non-latin layout.
+    const row = pressedShortcut(event, ROW_KEYS);
+    if (row) return row === "Ctrl+N" || row === "Ctrl+J" ? down() : up();
     switch (event.key) {
       case "ArrowDown": return down();
       case "ArrowUp": return up();
-      case "n":
-      case "j": return event.ctrlKey ? down() : undefined;
-      case "p":
-      case "k": return event.ctrlKey ? up() : undefined;
       case "Home": return go(rows[0]);
       case "End": return go(rows[rows.length - 1]);
       case "Enter": {
@@ -258,7 +260,7 @@ function byValue(groups: CommandGroup[]) {
 /** A cmdk row: a row that cannot run is cmdk's `disabled` (cmdk writes `aria-disabled` and never clicks it), and carries no key chip or shortcut. */
 function CommandRow({ command, spoken, apple, chevron, onSelect }: { command: CommandItem; spoken: string; apple: boolean; chevron?: boolean; onSelect: () => void }) {
   const unavailable = command.unavailable !== undefined;
-  const keys = command.shortcut && !unavailable ? shortcutKeys(command.shortcut, apple) : [];
+  const keys = command.shortcut && !unavailable ? shortcutKeys(command.shortcut, apple, true) : [];
   return (
     <Command.Item
       value={commandValue(command)}
@@ -286,6 +288,7 @@ function NoneBlock({ search, clear, empty, className, ...props }: { search: stri
     ? (words ? <><p>Nothing matches “{words}”.</p><Button variant="ghost" size="sm" onClick={clear}>Clear search</Button></> : <p>Nothing to show.</p>)
     : typeof empty === "function" ? empty({ search, clear }) : empty;
   return (
+    // m3 X1: no composition guard: the none block holds a button, no text; it only keeps keys from cmdk.
     <div {...props} className={join("basalt-command-none", className)} onKeyDown={(event) => { if (event.key !== "Escape") event.stopPropagation(); }}>
       {content}
     </div>
@@ -365,6 +368,8 @@ export function CommandPanel({ groups, placeholder, label, listLabel, filter, hi
     <Command
       label={label}
       loop
+      // Basalt owns the four row keys (ROW_KEYS, m3 K5): cmdk's own Control+N, J, P and K would take a key Basalt declined (Control+Alt+N).
+      vimBindings={false}
       // Basalt filters and orders the rows it draws (`shownGroups`); cmdk neither hides nor moves one.
       shouldFilter={false}
       value={lit.value}
@@ -626,6 +631,8 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
   const idle = !split && !focused && !hovered;
 
   const keys = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    // A key an input method is composing with is its own (m3 X1): a composing Esc never clears the query.
+    if (isComposingKey(event.nativeEvent)) return;
     if (event.key === "Escape") {
       // Esc clears the query and does nothing once it is empty: it never blurs or closes anything.
       if (searchRef.current) {
@@ -652,6 +659,8 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
       ref={root}
       label={placeholder}
       loop
+      // Basalt owns the four row keys (ROW_KEYS, m3 K5): cmdk's own Control+N, J, P and K would take a key Basalt declined (Control+Alt+N).
+      vimBindings={false}
       // Basalt filters and orders the rows it draws (`orderGroups`); cmdk neither hides nor moves one.
       shouldFilter={false}
       // In a split a pointer passing over a row changes nothing: the plate marks what the pane shows.
@@ -664,6 +673,7 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
       aria-label={label}
       data-pane={detail ? "" : undefined}
       onKeyDown={keys}
+      // m3 X1: notes the last input only.
       onKeyDownCapture={() => { lastInput.current = "key"; }}
       onPointerDownCapture={(event) => { lastInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }}
     >

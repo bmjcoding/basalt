@@ -1,13 +1,13 @@
 # palette
 
-`<button class="btn" data-open-palette>` opens it; Cmd or Ctrl+K does too. The script builds the palette; don't write or style its markup.
+`<button class="btn" data-open-palette>` opens it; ⌘K on Apple's systems, Ctrl K elsewhere, does too. The script builds the palette; don't write or style its markup.
 
 Items come from `Basalt.init({ palette: { groups: [{ label, items: [...] }] } })` (or a function returning that), or, when no item runs code, from `<script type="application/json" data-palette>{ "groups": [...] }</script>`. `Basalt.openPalette(options)` opens it from script.
 
 One item:
 
 ```
-{ label: 'Save', icon: 'Download', keys: ['⌘', 'S'], hint: 'Writes the draft', keywords: ['store', 'write'], onSelect: function () { save(); } }
+{ label: 'Save', icon: 'Download', keys: ['Mod', 'S'], hint: 'Writes the draft', keywords: ['store', 'write'], onSelect: function () { save(); } }
 ```
 
 Also `description` (a second line under the label, never wrapped), `danger: true` and `href`. `keywords` is an array of strings, `['store', 'write']`; a string stops the palette's search from filtering.
@@ -16,7 +16,7 @@ Also `description` (a second line under the label, never wrapped), `danger: true
 
 The foot counts the rows ("7 commands", "2 of 7"), spoken once after 400ms and never on opening. `noun` (singular) and `count` (the page's own line) are options, or `data-noun` and `data-count` on the trigger or the `script[data-palette]`. With no row shown the palette says `Nothing matches “…”.` with a Clear search button (or "Nothing to show."); a `<template data-empty>` in the body, outside any command list, replaces both, and an element in it with `data-clear` clears the search. Match marks are not drawn here.
 
-- `keys` is an array of single keys, as the chips draw them: `['⌘', 'S']`, `['⌘', '⇧', 'C']`, or `['Mod', 'S']` for the platform's modifier (⌘ on Apple's systems, Ctrl elsewhere), drawn and bound alike. Never a string such as `'⌘ S'` (that warns and draws no chip).
-- It needs ⌘, ⌃ or ⌥ and one other key; ⇧ may join them. ⌘ answers to Meta or Ctrl, and an ⌥-only combination is ignored while typing in a field.
-- ⌘K and ⌃K open the palette, so no item can take them.
+- `keys` is an array of single keys: `['Mod', 'S']`, `['Mod', 'Shift', 'C']`. `Mod` is ⌘ on Apple's systems and Ctrl elsewhere, drawn and bound alike. Write `Mod`, never `⌘` (in `data-kbd` a `⌘` is Command as written). Never a string such as `'Mod S'` (it warns and draws no chip).
+- It needs `Mod`, `⌃` or `⌥` and one other key; Shift may join them. A key matches by its character, or by its place on a non-Latin layout. ⌥ alone is ignored while typing in a field. Don't bind ⌥ with E, U, I, N or ` (dead keys on a Mac).
+- `Mod K` opens the palette, so no item can take it.
 - Anything else warns and draws no chip. Each item's `keys` runs it from anywhere on the page.

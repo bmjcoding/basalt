@@ -41,7 +41,7 @@ export function CommandRowContent({ command, spokenId, chevron = false }: { comm
   const unavailable = command.unavailable !== undefined;
   // A row that cannot run has no key chip: its shortcut would run nothing.
   const shortcut = unavailable ? undefined : command.shortcut;
-  const keys = shortcut ? shortcutKeys(shortcut, apple) : [];
+  const keys = shortcut ? shortcutKeys(shortcut, apple, true) : [];
   const matches = command.matches;
   return (
     <>
@@ -56,7 +56,7 @@ export function CommandRowContent({ command, spokenId, chevron = false }: { comm
       {shortcut ? (
         <>
           <Kbd shortcut aria-hidden="true" className="basalt-menu-item-shortcut">{shortcut}</Kbd>
-          <span id={spokenId} hidden>{spokenShortcut(keys)}</span>
+          <span id={spokenId} hidden>{spokenShortcut(keys, apple)}</span>
         </>
       ) : null}
       {chevron ? <Icon icon={ChevronRightGlyph} className="basalt-menu-item-chevron" /> : null}

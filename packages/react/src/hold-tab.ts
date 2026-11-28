@@ -1,5 +1,7 @@
 import type * as React from "react";
 
+import { isComposingKey } from "./platform";
+
 // Base UI holds a modal's focus with a guard after the popup: Tab from the last control lands on the guard, and the guard sends focus back to the first
 // control one frame later (`enqueueFocus`, a requestAnimationFrame). For that frame focus sits on a clipped span outside the dialog, and a Tab pressed in it
 // goes to the page behind. A modal that must hold focus on the key itself (the narrow menu, which covers the bar its Menu button is in) does not wait for the guard:
@@ -16,7 +18,8 @@ function stops(root: HTMLElement): HTMLElement[] {
  * the modal opened in a portal (a menu from one of its tools), is left to the browser.
  */
 export function holdTab(event: React.KeyboardEvent<HTMLElement>): void {
-  if (event.key !== "Tab" || event.defaultPrevented) return;
+  // A composing Tab in a field in the popup is the input method's (m3 X1).
+  if (event.key !== "Tab" || event.defaultPrevented || isComposingKey(event.nativeEvent)) return;
   const popup = event.currentTarget;
   const active = popup.ownerDocument.activeElement;
   if (!active || !popup.contains(active)) return;

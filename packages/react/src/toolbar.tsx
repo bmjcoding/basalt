@@ -57,6 +57,7 @@ export function Toolbar({ orientation = "horizontal", loopFocus = true, onKeyDow
         {...props}
         orientation={orientation}
         loopFocus={loopFocus}
+        // m3 X1: no composition guard: it acts only on a menu button's arrows, and Home and End skip a text field.
         onKeyDownCapture={(event) => {
           onKeyDownCapture?.(event);
           const root = event.currentTarget;

@@ -127,7 +127,7 @@ for (const file of TEMPLATES) {
         assert.deepEqual(await axe(page), []);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "the page scrolls sideways");
         if (file === "template-interactive.html") {
-          await page.keyboard.press("Control+k");
+          await page.keyboard.press("ControlOrMeta+k");
           await page.locator(".palette input").waitFor();
           await settle(page);
           assert.deepEqual(await axe(page), [], "the open palette");
@@ -143,7 +143,7 @@ describe("the interactive template, from the keyboard", () => {
   test("Cmd or Ctrl+K opens the palette with focus in the input; arrows and Enter run a command; Escape returns focus", async () => {
     const { page, context } = await open("template-interactive.html");
     await page.locator("[data-open-palette]").focus();
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     const input = page.locator(".palette input");
     await input.waitFor();
     assert.equal(await page.evaluate(() => document.activeElement.matches(".palette input")), true);
@@ -163,7 +163,7 @@ describe("the interactive template, from the keyboard", () => {
     await page.locator(".palette").waitFor({ state: "detached" });
     assert.equal(await page.locator("#tab-json").getAttribute("aria-selected"), "true");
     assert.equal(await page.locator("#view-json").isVisible(), true);
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
     await page.keyboard.press("Escape");
     await page.locator(".palette").waitFor({ state: "detached" });
@@ -351,7 +351,7 @@ describe("the icon helper", () => {
     assert.ok(await page.locator("[data-theme-toggle]").getAttribute("aria-label"), "the theme toggle is wired and named");
     assert.equal(await page.locator("#tab-summary").getAttribute("tabindex"), "0", "tabs are wired");
     assert.ok(await page.locator(".topbar .kbd").count() > 0, "kbd chips are drawn");
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
     await context.close();
   });
@@ -406,7 +406,7 @@ describe("the palette", () => {
     assert.ok(failed, "the bad data is reported to the caller");
     const state = await page.evaluate(() => ({ inert: !!document.querySelector("[inert]"), overflow: document.documentElement.style.overflow, palette: !!document.querySelector(".palette"), added: window.__keydownAdds() }));
     assert.deepEqual(state, { inert: false, overflow: "", palette: false, added: before });
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
     await page.keyboard.press("Escape");
     await page.locator(".palette").waitFor({ state: "detached" });
@@ -426,7 +426,7 @@ describe("the palette", () => {
     });
     assert.deepEqual(out, { error: "focus failed", inert: false, overflow: "", palette: false });
     await page.keyboard.press("Escape");
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
     await context.close();
   });
@@ -457,7 +457,7 @@ describe("the palette", () => {
     assert.equal(await page.locator(".palette").count(), 0);
     await page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, keyCode: 229, bubbles: true, cancelable: true })));
     assert.equal(await page.locator(".palette").count(), 0);
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette").waitFor();
     await context.close();
   });
@@ -467,7 +467,7 @@ describe("the palette", () => {
     await page.evaluate(() => { window.__spoken = []; new MutationObserver(() => window.__spoken.push(document.querySelector(".palette .command-count [role=status]")?.textContent)).observe(document.body, { subtree: true, childList: true, characterData: true }); });
     // The count is spoken once the typing pauses: the page's timers are on the shared clock from before the palette opens, so the pause is the test's to give, not the machine's.
     const clock = await freezeAnimations(page);
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     for (let tries = 0; tries < 100 && !(await page.evaluate(() => !!document.querySelector(".palette input"))); tries++) await clock.advance(16);
     assert.equal(await page.evaluate(() => !!document.querySelector(".palette [role=status]")), true, "the live region is inside the dialog");
     await page.keyboard.type("show json", { delay: 50 });
@@ -492,7 +492,7 @@ describe("the palette", () => {
       return el ? { footer: el.classList.contains("command-hints") && !!el.closest(".command-foot"), words: ["Navigate", "Run", "Close"].filter((w) => el.textContent.includes(w)) } : null;
     });
     const desktop = await open("template-interactive.html");
-    await desktop.page.keyboard.press("Control+k");
+    await desktop.page.keyboard.press("ControlOrMeta+k");
     await desktop.page.locator(".palette input").waitFor();
     assert.deepEqual(await described(desktop.page), { footer: true, words: ["Navigate", "Run", "Close"] });
     await desktop.context.close();
@@ -873,28 +873,31 @@ describe("print", () => {
 
 describe("palette keys", () => {
   const palette = `window.__ran = []; window.Basalt.init({ palette: { groups: [{ label: "Page", items: [
-    { label: "Save", keys: ["⌘", "S"], onSelect: () => __ran.push("save") },
+    { label: "Save", keys: ["Mod", "S"], onSelect: () => __ran.push("save") },
     { label: "Jump", keys: ["⌥", "J"], onSelect: () => __ran.push("jump") },
     { label: "Bare", keys: ["G"], onSelect: () => __ran.push("bare") },
     { label: "Shift only", keys: ["⇧", "P"], onSelect: () => __ran.push("shift") },
     { label: "Plain" }
   ] }] } });`;
   const ran = (page) => page.evaluate(() => window.__ran.splice(0));
+  // Mod is the platform's modifier (m3 K5): Command on Apple's systems, Control elsewhere. The page says which it is on.
+  const appleOf = (page) => page.evaluate(() => window.Basalt._.apple);
 
-  test("an item's keys run it from anywhere; a key with no ⌘, ⌃ or ⌥ warns once and gets no chip and no binding", async () => {
+  test("an item's keys run it from anywhere, by the platform's modifier only; a key with no Mod, ⌃ or ⌥ warns once and gets no chip and no binding", async () => {
     const { page, context, errors } = await open("template-static.html", { all: true });
     await page.evaluate(palette);
-    await page.keyboard.press("Control+s");
-    await page.keyboard.press("Meta+s");
+    const apple = await appleOf(page);
+    await page.keyboard.press("ControlOrMeta+s");
+    await page.keyboard.press(apple ? "Control+s" : "Meta+s");
     await page.keyboard.press("Alt+j");
     await page.keyboard.press("g");
     await page.keyboard.press("Shift+p");
-    await page.keyboard.press("Control+Shift+s");
-    assert.deepEqual(await ran(page), ["save", "save", "jump"], "only the real bindings, and not with extra modifiers");
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+Shift+s");
+    assert.deepEqual(await ran(page), ["save", "jump"], "only the real bindings: not the other platform's modifier, and not with extra modifiers");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
     const rows = await page.evaluate(() => [...document.querySelectorAll(".palette [role=option]")].map((row) => [row.querySelector(".row-label").textContent, row.querySelectorAll(".kbd").length, row.getAttribute("aria-keyshortcuts")]));
-    assert.deepEqual(rows, [["Save", 2, "Meta+S"], ["Jump", 2, "Alt+J"], ["Bare", 0, null], ["Shift only", 0, null], ["Plain", 0, null]]);
+    assert.deepEqual(rows, [["Save", 2, apple ? "Meta+S" : "Control+S"], ["Jump", 2, "Alt+J"], ["Bare", 0, null], ["Shift only", 0, null], ["Plain", 0, null]]);
     await page.keyboard.type("sav");
     await page.keyboard.press("Backspace");
     await page.keyboard.press("Escape");
@@ -906,16 +909,16 @@ describe("palette keys", () => {
   test("a bound item runs with the palette open and closes it; ⌥ alone does not fire while typing in a field", async () => {
     const { page, context } = await open("template-static.html", { all: true });
     await page.evaluate(palette);
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
-    await page.keyboard.press("Control+s");
+    await page.keyboard.press("ControlOrMeta+s");
     assert.deepEqual(await ran(page), ["save"]);
     assert.equal(await page.locator(".palette").count(), 0, "the palette closed");
     await page.evaluate(() => { document.querySelector("main").insertAdjacentHTML("beforeend", '<input id="field" type="text">'); document.querySelector("#field").focus(); });
     await page.keyboard.press("Alt+j");
     assert.deepEqual(await ran(page), [], "⌥ J types a character in a field");
-    await page.keyboard.press("Control+s");
-    assert.deepEqual(await ran(page), ["save"], "⌘ and ⌃ combinations still run");
+    await page.keyboard.press("ControlOrMeta+s");
+    assert.deepEqual(await ran(page), ["save"], "Mod combinations still run");
     await context.close();
   });
 
@@ -933,12 +936,12 @@ describe("palette keys", () => {
     });
     await page.keyboard.press("Control+Enter");
     assert.deepEqual(await ran(page), ["bound"], "palette closed");
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
     await page.keyboard.press("Control+Enter");
     assert.deepEqual(await ran(page), ["bound"], "palette open: the bound row, not the highlighted one, and once");
     assert.equal(await page.locator(".palette").count(), 0);
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
     await page.keyboard.press("Shift+Enter");
     assert.deepEqual(await ran(page), [], "Shift+Enter runs nothing");
@@ -970,7 +973,7 @@ describe("palette keys", () => {
     await context.close();
   });
 
-  test("⌘K and ⌃K belong to the palette: an item with those keys warns, gets no chip and no binding", async () => {
+  test("Mod K belongs to the palette: an item with those keys warns, gets no chip and no binding; ⌃K is Mod K only off Apple's systems", async () => {
     const { page, context, errors } = await open("template-static.html", { all: true });
     await page.evaluate(() => {
       window.__ran = [];
@@ -980,13 +983,15 @@ describe("palette keys", () => {
         { label: "Kept", keys: ["⌘", "⇧", "K"], onSelect: () => __ran.push("kept") },
       ] }] } });
     });
-    await page.keyboard.press("Control+k");
+    const apple = await appleOf(page);
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
-    assert.deepEqual(await ran(page), [], "Control+K only opens the palette");
+    assert.deepEqual(await ran(page), [], "Mod K only opens the palette");
     const rows = await page.evaluate(() => [...document.querySelectorAll(".palette [role=option]")].map((row) => [row.querySelector(".row-label").textContent, row.querySelectorAll(".kbd").length, row.getAttribute("aria-keyshortcuts")]));
-    assert.deepEqual(rows, [["Reserved", 0, null], ["Reserved ctrl", 0, null], ["Kept", 3, "Meta+Shift+K"]]);
-    assert.equal(errors.filter((e) => /open the palette/.test(e)).length, 2, `warned once each: ${errors.join(" | ")}`);
-    await page.keyboard.press("Control+Shift+k");
+    // ⌘ is Mod; on Apple's systems ⌃ is Control, a key of its own, so ⌃K binds; elsewhere ⌃ is Mod and ⌃K is the palette's. ⇧ and Mod are drawn ⇧⌘ on a Mac.
+    assert.deepEqual(rows, [["Reserved", 0, null], apple ? ["Reserved ctrl", 2, "Control+K"] : ["Reserved ctrl", 0, null], ["Kept", 3, apple ? "Shift+Meta+K" : "Control+Shift+K"]]);
+    assert.equal(errors.filter((e) => /open the palette/.test(e)).length, apple ? 1 : 2, `warned once each: ${errors.join(" | ")}`);
+    await page.keyboard.press("ControlOrMeta+Shift+k");
     assert.equal(await page.locator(".palette").count(), 0, "a shifted K is still the item's");
     assert.deepEqual(await ran(page), ["kept"]);
     await context.close();
@@ -1002,13 +1007,14 @@ describe("palette keys", () => {
         { label: "Array keys", keys: ["⌘", "J"], onSelect: () => __ran.push("array") },
       ] }] } });
     });
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
     const rows = await page.evaluate(() => [...document.querySelectorAll(".palette [role=option]")].map((row) => [row.querySelector(".row-label").textContent, row.querySelectorAll(".kbd").length, row.getAttribute("aria-keyshortcuts")]));
-    assert.deepEqual(rows, [["String keys", 0, null], ["Number keys", 0, null], ["Array keys", 2, "Meta+J"]]);
+    const apple = await appleOf(page);
+    assert.deepEqual(rows, [["String keys", 0, null], ["Number keys", 0, null], ["Array keys", 2, apple ? "Meta+J" : "Control+J"]]);
     await page.keyboard.press("Escape");
-    await page.keyboard.press("Control+s");
-    await page.keyboard.press("Control+j");
+    await page.keyboard.press("ControlOrMeta+s");
+    await page.keyboard.press("ControlOrMeta+j");
     assert.deepEqual(await ran(page), ["array"], "a string binds nothing");
     assert.equal(errors.filter((e) => /not an array/.test(e)).length, 2, `warned once each: ${errors.join(" | ")}`);
     assert.equal(errors.filter((e) => /filter is not a function/.test(e)).length, 0, errors.join(" | "));
@@ -1018,7 +1024,7 @@ describe("palette keys", () => {
 
   test("the foot's legend says Run, and with nothing shown the empty block says what was typed and offers Clear search (cimip-gaps-3 t6)", async () => {
     const { page, context } = await open("template-interactive.html");
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.keyboard.type("qqqq");
     assert.equal(await page.locator(".palette .command-none p").textContent(), "Nothing matches “qqqq”.");
     assert.equal(await page.locator(".palette .command-none").isVisible(), true);
@@ -1445,13 +1451,17 @@ describe("palette rows say their shortcut in words", () => {
     await page.evaluate(`window.Basalt.init({ palette: { groups: [{ label: "Page", items: [
       { label: "Save", keys: ["⌘", "S"] }, { label: "Jump", keys: ["⌥", "J"] }, { label: "Open", keys: ["⌃", "⇧", "O"] }, { label: "Plain" }
     ] }] } });`);
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     await page.locator(".palette input").waitFor();
     const rows = await page.evaluate(() => [...document.querySelectorAll(".palette [role=option]")].map((row) => {
       const id = row.getAttribute("aria-describedby");
       return [row.querySelector(".row-label").textContent, row.getAttribute("aria-keyshortcuts"), id && document.getElementById(id)?.textContent, id && !!row.querySelector(`#${id}`)];
     }));
-    assert.deepEqual(rows, [["Save", "Meta+S", "Command S", false], ["Jump", "Alt+J", "Option J", false], ["Open", "Control+Shift+O", "Control Shift O", false], ["Plain", null, null, null]]);
+    // A bound shortcut names this machine's keys (m3 X2): ⌘ is Mod, ⌥ is Alt off Apple's systems, and the leading modifiers take the platform's order.
+    const apple = await page.evaluate(() => window.Basalt._.apple);
+    assert.deepEqual(rows, apple
+      ? [["Save", "Meta+S", "Command S", false], ["Jump", "Alt+J", "Option J", false], ["Open", "Control+Shift+O", "Control Shift O", false], ["Plain", null, null, null]]
+      : [["Save", "Control+S", "Control S", false], ["Jump", "Alt+J", "Alt J", false], ["Open", "Control+Shift+O", "Control Shift O", false], ["Plain", null, null, null]]);
     assert.equal(await page.getByRole("option", { name: "Save", exact: true }).count(), 1, "the name stays Save, not Save Command S");
     await page.keyboard.type("jump");
     assert.equal(await page.locator(".palette [role=option]").count(), 1);

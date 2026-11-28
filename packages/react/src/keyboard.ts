@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { isApplePlatform } from "./platform";
+import { isApplePlatform, isComposingKey } from "./platform";
 
 // On a touch device with no keyboard, a shortcut chip is noise: nothing there can press it. The CSS hides
 // the chips (`data-shortcut`) and their hint legends (`data-kbd-hint`) on `(hover: none) and (pointer:
@@ -19,17 +19,24 @@ let hardware = false;
  * Tab and Escape, or any key with Command, Control or Alt held. Never Shift alone, an arrow, or a key a soft keyboard
  * or an input method sends: "Unidentified", "Process" and "Dead", or anything while composing, even with a modifier held.
  */
-export function isHardwareKey(event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey"> & { isComposing?: boolean }): boolean {
-  if (event.isComposing || event.key === "Unidentified" || event.key === "Process" || event.key === "Dead") return false;
+export function isHardwareKey(event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey"> & { isComposing?: boolean; keyCode?: number }): boolean {
+  if (isComposingKey(event) || event.key === "Unidentified" || event.key === "Dead") return false;
   return event.key === "Tab" || event.key === "Escape" || event.metaKey || event.ctrlKey || event.altKey;
 }
 
+// The composition test (m3 X1) is plain, so the shortcut matcher can read it without React: it lives beside the platform test.
+export { isComposingKey };
+
 /**
- * A key an input method is still composing with (a candidate's confirmation, for one): `isComposing`, or the 229 some engines send instead
- * (Safari's IME Enter, Android's soft keyboards). A field's own key handling (the composer's send, the mention picker's pick) ignores it.
+ * Not exported from the package. A popup's dismissal by an Escape an input method is composing with (m3 X1): Base UI's dismiss reads only `isComposing`
+ * and its own composition events, so a legacy composing key (keyCode 229, or "Process") would close the popup. Given `onOpenChange`'s arguments, this
+ * cancels that closing, lets the key go on to the field, and says so; the caller then does nothing.
  */
-export function isComposingKey(event: { isComposing?: boolean; keyCode?: number }): boolean {
-  return Boolean(event.isComposing) || event.keyCode === 229;
+export function heldForComposition(open: boolean, details?: { reason?: string; event?: Event; cancel?: () => void; allowPropagation?: () => void }): boolean {
+  if (open || details?.reason !== "escape-key" || !details.event || !isComposingKey(details.event as KeyboardEvent)) return false;
+  details.cancel?.();
+  details.allowPropagation?.();
+  return true;
 }
 
 function reveal() {

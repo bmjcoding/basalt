@@ -171,11 +171,11 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   rest (at once in the grace; the first Esc closes only the plate). Without hover, on a row the keys pass over and in the native picker rows wrap at
   rest; a row too long for any plate is shown whole in place, and PageDown and PageUp page it. See foundations, "Popup rows".
 - **Keyboard keys are chips:** a fill with no border, 20px tall (`size-kbd`), one per key, 2px apart; ⌘ ⌥ ⌃ are
-  Phosphor icons at 12 inside the chip. Only real shortcuts, one per row, never on the primary fill; the chip is
+  Phosphor icons at 12 inside the chip. A bound shortcut names this machine's keys (Ctrl Alt Shift off Apple's systems) and a key in text is drawn as written (foundations, "Keyboard keys"). Only real shortcuts, one per row, never on the primary fill; the chip is
   `aria-hidden` and the item carries `aria-keyshortcuts`. Shortcut chips (`data-shortcut`) and hint legends
   (`data-kbd-hint`) hide on touch until a hardware key is pressed; a bare `Kbd` in text stays. **One modifier across platforms** (DECISIONS 244): write
   a shortcut with `Mod` ("Mod+Enter"), Command on Apple's systems (⌘, `Meta` in `aria-keyshortcuts`) and Control on Windows, Linux and ChromeOS ("Ctrl", `Control`); bind it with
-  `isModKey(event)`, from the same `isApplePlatform()`, so the hint and the binding agree. A client render is right on its first frame; a server-rendered page's `Mod` chips settle at hydration (the server's answer is Control).
+  `pressedShortcut(event, shortcuts)` or `isModKey(event)`, from the same `isApplePlatform()`, so the hint and the binding agree. A client render is right on its first frame; a server-rendered page's `Mod` chips settle at hydration (the server's answer is Control).
 - **Radius by role,** by the size a box is drawn at (a 32px control drawn at 44 on touch is 8; a `NumberField` group drawn at
   40 is 8): 2 (a coverage strip's cells), 4 (badges, checkboxes), 6 (controls up to 32px), 8 (36px and up, code blocks and callouts), 12 (cards, menus,
   dialogs), 16 (bottom sheets), full (avatars, dots, the navigation hover pill, the switch, the radio, the slider's track and
@@ -185,6 +185,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   hovered edge (`border-hover`) to `text-secondary`, and a field's boundary (`border-field`, equal to `border-input` outside the
   mode) to `text-secondary`, and a diagram card's arrival rim (`diagram-hit`) to `text-primary`; the input boundary itself, and so a progress or slider track and a link's underline, does not step. It works in both themes and under a theme chosen with the toggle, and the contrast
   tests prove every text pair at 4.5:1 and every boundary at 3:1 in the mode.
+- **Pointer and touch:** hover paint sits under `@media (hover: hover)` (the lint `basalt/hover-gate`; `:active` and `:focus-visible` never
+  gated); a pressable shows the hand and `not-allowed` when it can't run, an option row keeps the arrow, and the cursor never replaces the words
+  that say why. See foundations, "Pointer and touch".
 - **Motion** comes from the duration and easing tokens. Entries ease out; exits run at
   0.75× with ease-in. A press is a colour step, and Button and IconButton also scale to .98
   (100ms, ease-out; none under reduced motion, never on rows, cards, menu items, command rows,
@@ -292,6 +295,11 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   never met by shrinking type, clipping or fixing a height. `Columns` are twelve tracks (`2`, `3`, `4`, `7-5`, `5-7`, `8-4`, `4-8`, or an item's own span):
   from 720 to 1023 `4` is two rows of two and everything else stacks, an item's own span included (it holds from 1024 only); under 720 one column. Layout changes at 720 and 1024 only (a component answers its own container at 340, 480 and 640:
   `size-breakpoint-container-sm`, `size-breakpoint-container` and `size-breakpoint-container-lg`); 900 and 1280 are not adopted.
+- **The address and history:** a destination, a record, a list's page, filters and sort live in
+  the address; panels and steps of one task are mirrored by replace at most; popups, toasts and anything private never. Destinations,
+  records, a list's pages and the next step of a routed flow push; filters, search, sort, page size, mirrors, corrections and a flow's Done
+  replace. No component writes history: Back belongs to the browser and the app's router, closes a routed record, and is never trapped for a
+  toast or a task dialog. Basalt never sets `history.scrollRestoration`.
 
 ## Engineering rules
 

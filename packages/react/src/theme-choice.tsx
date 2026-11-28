@@ -63,6 +63,7 @@ export function ThemeChoiceControl({ words, className, ...props }: ThemeChoiceCo
   return (
     <div {...props} className={join("basalt-theme-choice", className)}>
       <span id={label} className="basalt-theme-choice-label">{text.label}</span>
+      {/* m3 X1: no composition guard: a radio holds no text. */}
       <div ref={group} role="radiogroup" aria-labelledby={label} onKeyDown={move} className="basalt-segmented">
         <Pill />
         {ORDER.map((value) => {

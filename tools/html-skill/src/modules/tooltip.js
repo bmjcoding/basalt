@@ -106,7 +106,7 @@
     document.addEventListener('focusin', function (e) { var el = within(e); if (el && e.target.matches(':focus-visible')) show(el, true); });
     document.addEventListener('focusout', function (e) { if (within(e) && !hovered) hide(true); });
     document.addEventListener('pointerdown', function (e) { if (within(e)) hide(); }, true);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tip && tip.matches(':popover-open')) { e.preventDefault(); e.stopPropagation(); hide(true); } }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !_.composing(e) && tip && tip.matches(':popover-open')) { e.preventDefault(); e.stopPropagation(); hide(true); } }, true);
     window.addEventListener('scroll', hide, true);
   }
   _.step(135, 'wireTooltip', wire);

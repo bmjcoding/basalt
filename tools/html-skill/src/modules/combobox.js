@@ -136,7 +136,7 @@
       trigger.setAttribute('aria-expanded', 'true');
       nameList();
       place();
-      unglide = _.glide(portOf(), plate, { active: '[data-highlighted]', attr: 'data-highlighted' });
+      unglide = _.glide(portOf(), plate, { active: '[data-highlighted]', attr: 'data-highlighted', press: '.combobox-option' });
       // A cut option opens whole on the row plate (the peek module; micro-details m4, G4). A disabled option the keys pass over is whole at rest (combobox.css).
       _.peekRows({ host: portOf(), row: '.combobox-option', lit: '.combobox-option[data-highlighted]', label: '.combobox-option-label', desc: '.combobox-option-description', skip: '[aria-disabled="true"]', port: '.combobox-scroll', again: place });
       // Placed again as what is seen changes (an on-screen keyboard, a pinch) and when a row grows whole, as popover.js's own popups are.
@@ -189,7 +189,7 @@
     }
 
     input.addEventListener('keydown', function (e) {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || _.composing(e)) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         if (!isOpen) open(e.key === 'ArrowDown' ? 'first' : 'last'); else move(e.key === 'ArrowDown' ? 1 : -1);

@@ -77,7 +77,9 @@
       e.preventDefault();
       if (next) light(menu, next);
     });
+    // A finger moving over the list scrolls it: it lights and focuses nothing (the touch mark is glide.js's), as the combobox's rows do.
     menu.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'touch') return;
       var it = e.target.closest(ITEM);
       if (it && it !== current(menu)) light(menu, it, true);
     });
@@ -103,7 +105,7 @@
     var list = _.port(menu, 'menu-scroll', { axis: 'block' });
     // A cut row opens whole on the row plate (the peek module; micro-details m4, G4). A row the keys pass over is whole at rest (menu.css).
     _.peekRows({ host: list, row: '.menu-item', lit: '.menu-item[data-highlighted]', label: '.menu-item-label', desc: '.menu-item-description', skip: '[disabled], [aria-disabled="true"]', port: '.menu-scroll' });
-    menu.__glide = function () { return _.glide(list, plate, { active: '[data-highlighted]', attr: 'data-highlighted' }); };
+    menu.__glide = function () { return _.glide(list, plate, { active: '[data-highlighted]', attr: 'data-highlighted', press: '.menu-item' }); };
   }
 
   function wire() {
