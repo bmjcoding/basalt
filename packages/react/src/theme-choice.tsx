@@ -104,7 +104,7 @@ export function ThemeMenu({ words, className }: ThemeMenuProps) {
   const { theme, choice, setChoice } = useTheme();
   return (
     <Menu>
-      <MenuTrigger render={<IconButton variant="ghost" icon={theme === "dark" ? MoonIcon : SunIcon} label={`${text.label}: ${text[choice]}`} className={className} />} />
+      <MenuTrigger render={<IconButton variant="ghost" icon={theme === "dark" ? MoonIcon : SunIcon} iconSlot={theme === "dark" ? "theme-dark" : "theme-light"} label={`${text.label}: ${text[choice]}`} className={className} />} />
       <MenuContent align="end">
         <MenuRadioGroup aria-label={text.label} value={choice} onValueChange={(value) => setChoice(value as ThemeChoiceName)}>
           {ORDER.map((value) => <MenuRadioItem key={value} value={value} closeOnClick>{text[value]}</MenuRadioItem>)}

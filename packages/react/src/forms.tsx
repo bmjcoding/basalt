@@ -26,6 +26,7 @@ import { join, withClass } from "./utils";
 import { useFloatingLayer, usePopupLevel } from "./layers";
 import { EDGE_PADDING, usePopupInput } from "./popup-input";
 import { formWaitChanged, isThenable, useJoinedRef, waitFor } from "./wait";
+import { usePortalScope } from "./palette-scope";
 
 export type FormProps<Values extends Record<string, unknown> = Record<string, unknown>> = PartProps<"form"> & {
   /** When fields first show their errors. */
@@ -166,6 +167,7 @@ export interface ComboboxProps {
 
 /** A searchable Select. The chosen value must come from the supplied options. Label it with Field; in a required field it carries `required`. */
 export function Combobox({ options, placeholder = "Search…", emptyMessage = "No options match.", controlSize = "md", className, inputProps, modal = false, inputRef, autoComplete = "off", "aria-label": label, onOpenChange, onOpenChangeComplete, ...props }: ComboboxProps) {
+  const portalScope = usePortalScope();
   // Typing or a key that opens or closes the list runs no transition; a pointer runs the shipped one (micro-details m4, K8).
   const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
   const mirror = useMirrorRef(inputRef);
@@ -186,9 +188,9 @@ export function Combobox({ options, placeholder = "Search…", emptyMessage = "N
       <BaseCombobox.InputGroup className={join("basalt-combobox", className)}>
         {/* Its text is matched, not read: the browser's correction is off unless the caller's inputProps say otherwise (m3 F5). */}
         <BaseCombobox.Input autoComplete={autoComplete} autoCorrect="off" autoCapitalize="off" spellCheck={false} {...inputProps} aria-label={label ?? inputProps?.["aria-label"]} placeholder={placeholder} data-size={controlSize} className="basalt-input basalt-combobox-input" />
-        <BaseCombobox.Trigger render={<IconButton icon={CaretUpDownIcon} label="Show options" size={controlSize} />} className="basalt-combobox-trigger" />
+        <BaseCombobox.Trigger render={<IconButton icon={CaretUpDownIcon} iconSlot="select-caret" label="Show options" size={controlSize} />} className="basalt-combobox-trigger" />
       </BaseCombobox.InputGroup>
-      <BaseCombobox.Portal>
+      <BaseCombobox.Portal {...portalScope}>
         <BaseCombobox.Positioner sideOffset={6} collisionPadding={EDGE_PADDING} style={layer} className="basalt-positioner">
           <BaseCombobox.Popup data-level={level} data-input={mark.input} className="basalt-menu basalt-combobox-popup">
             <MenuPort field>

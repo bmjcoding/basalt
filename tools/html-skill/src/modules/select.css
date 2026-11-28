@@ -26,8 +26,8 @@
   :is(%panel%, .float) select.input { --_pop-bg: var(--panel-next); --_pop-next: var(--basalt-surface-3); }
   select.input[data-size="xs"] { height: var(--basalt-size-control-xs); --_font: var(--basalt-text-sm-size); }
   select.input[data-size="sm"] { height: var(--basalt-size-control-sm); --_font: var(--basalt-text-sm-size); }
-  select.input[data-size="lg"] { height: var(--basalt-size-control-lg); border-radius: var(--basalt-radius-md); }
-  select.input[data-size="xl"] { height: var(--basalt-size-control-xl); border-radius: var(--basalt-radius-md); --_font: var(--basalt-text-md-size); }
+  select.input[data-size="lg"] { height: var(--basalt-size-control-lg); border-radius: var(--basalt-field-radius-lg, var(--basalt-radius-md)); }
+  select.input[data-size="xl"] { height: var(--basalt-size-control-xl); border-radius: var(--basalt-field-radius-lg, var(--basalt-radius-md)); --_font: var(--basalt-text-md-size); }
   select.input:disabled { cursor: not-allowed; }
   /* The trigger is a control (m1, P1). A press (P8): the selected wash over the fill as one colour, the edge at secondary ink (an invalid one keeps
      its danger edge), and the empty choice's words at secondary on it. Where it opens on pointer-down, the opening is the response. */
@@ -146,7 +146,7 @@
   }
 
   /* On touch the trigger is at least 44 and its text 16px (React's Select trigger), whatever its size. */
-  @media (pointer: coarse), (width < %bp-md%) { select.input { min-height: var(--basalt-size-tap-min); border-radius: var(--basalt-radius-md); } }
+  @media (pointer: coarse), (width < %bp-md%) { select.input { min-height: var(--basalt-size-tap-min); border-radius: var(--basalt-field-radius-lg, var(--basalt-radius-md)); } }
   @media (pointer: coarse) { select.input { font-size: var(--basalt-text-md-size); } }
 
   @media (forced-colors: active) {

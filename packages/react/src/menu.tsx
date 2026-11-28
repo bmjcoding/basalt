@@ -13,6 +13,7 @@ import type { Align, ChangeDetails, ChoiceValue, FocusTarget, HighlightDetails, 
 import { join, withClass } from "./utils";
 import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { WaitContext, isThenable, takeClick, waitFor } from "./wait";
+import { usePortalScope } from "./palette-scope";
 import { EDGE_PADDING, KEEP_AXIS, PopupInputContext, usePopupInput } from "./popup-input";
 
 export interface MenuProps {
@@ -131,6 +132,7 @@ export interface MenuContentProps extends PartProps<"div">, PlacementProps {
 
 /** The floating panel: portalled, positioned against the trigger, and dismissed on Esc or outside click. */
 export function MenuContent({ side, align = "start", sideOffset = 6, anchor, alignOffset, collisionAvoidance, collisionBoundary, collisionPadding, sticky, className, children, "aria-describedby": describedBy, ...props }: MenuContentProps) {
+  const portalScope = usePortalScope();
   const layer = useFloatingLayer();
   // One level above whatever opened it (floor 1, cap 3); its own submenus go one deeper.
   const level = usePopupLevel();
@@ -138,7 +140,7 @@ export function MenuContent({ side, align = "start", sideOffset = 6, anchor, ali
   const [texts, register] = useDescribedBy();
   const input = React.useContext(PopupInputContext)?.input;
   return (
-    <BaseMenu.Portal>
+    <BaseMenu.Portal {...portalScope}>
       {/* 8px from every edge of what is seen, and on its own axis: a submenu with no room on its side goes to the other side, never below (M3). */}
       <BaseMenu.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} alignOffset={alignOffset} collisionAvoidance={collisionAvoidance ?? KEEP_AXIS} collisionBoundary={collisionBoundary} collisionPadding={collisionPadding ?? EDGE_PADDING} sticky={sticky} style={layer} className="basalt-positioner">
         <BaseMenu.Popup {...props} aria-describedby={join(describedBy, texts) || undefined} data-level={level} data-actions="" data-input={input} className={withClass("basalt-menu", className)}>

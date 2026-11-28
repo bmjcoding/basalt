@@ -11,6 +11,8 @@ export interface FieldGroup {
   required: boolean;
   requiredLabel: string;
   invalid: boolean;
+  /** The field is disabled (its own `disabled`): read by a control that cannot reach Base UI's field, such as the palette choice's form loaded on demand. */
+  disabled: boolean;
 }
 
 export const FieldGroupContext = /* @__PURE__ */ React.createContext<FieldGroup | null>(null);

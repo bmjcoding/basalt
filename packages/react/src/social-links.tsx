@@ -79,11 +79,13 @@ export interface SocialLinkProps extends Omit<React.ComponentProps<"a">, "childr
 export function SocialLink({ service, children, target, rel, newTabLabel, className, ...props }: SocialLinkProps) {
   const row = React.useContext(RowContext);
   const mark = service ? MARKS[service] : undefined;
+  // Email's envelope is a system slot an icon set may replace; a service's own logo never is (cimip-gaps-3 T9).
+  const slot = service === "email" ? "email" : undefined;
   const newTab = opensNewTab(target);
   if (row.iconOnly && mark) {
     return (
       <li className="basalt-social-item">
-        <IconButton variant="ghost" size="md" edge="start" icon={mark} label={children} newTabLabel={newTabLabel} nativeButton={false} render={<a {...props} target={target} rel={rel} />} />
+        <IconButton variant="ghost" size="md" edge="start" icon={mark} iconSlot={slot} label={children} newTabLabel={newTabLabel} nativeButton={false} render={<a {...props} target={target} rel={rel} />} />
       </li>
     );
   }
@@ -91,7 +93,7 @@ export function SocialLink({ service, children, target, rel, newTabLabel, classN
   return (
     <li className="basalt-social-item">
       <a {...props} target={target} rel={relationship} data-service={service} data-new-tab={newTab ? "" : undefined} className={join("basalt-social-link", className)}>
-        {mark ? <Icon icon={mark} size={row.size} /> : null}
+        {mark ? <Icon icon={mark} slot={slot} size={row.size} /> : null}
         <span className="basalt-social-name">
           {children}
           {newTab && !props.href?.startsWith("mailto:") ? <NewTabGlyph /> : null}
@@ -125,12 +127,13 @@ export interface ProfileLinkProps extends Omit<React.ComponentProps<"a">, "child
 
 export function ProfileLink({ service, children, handle, target, rel, newTabLabel, className, ...props }: ProfileLinkProps) {
   const mark = service ? MARKS[service] : undefined;
+  const slot = service === "email" ? "email" : undefined;
   const newTab = opensNewTab(target);
   const relationship = newTab ? [...new Set([...(rel?.split(/\s+/).filter(Boolean) ?? []), "noopener", "noreferrer"])].join(" ") : rel;
   return (
     <li className="basalt-profile-item">
       <a {...props} target={target} rel={relationship} data-service={service} data-new-tab={newTab ? "" : undefined} className={join("basalt-profile-link", className)}>
-        {mark ? <Icon icon={mark} size={16} /> : null}
+        {mark ? <Icon icon={mark} slot={slot} size={16} /> : null}
         <span className="basalt-profile-name">
           {children}
           {newTab && !props.href?.startsWith("mailto:") ? <NewTabGlyph /> : null}

@@ -13,12 +13,24 @@ extension Basalt {
     public let green: Double
     public let blue: Double
     public let alpha: Double
+
+    public init(red: Double, green: Double, blue: Double, alpha: Double) {
+      self.red = red
+      self.green = green
+      self.blue = blue
+      self.alpha = alpha
+    }
   }
 
   /// A colour with a value per theme.
   public struct ThemedColor: Sendable, Equatable {
     public let light: RGBA
     public let dark: RGBA
+
+    public init(light: RGBA, dark: RGBA) {
+      self.light = light
+      self.dark = dark
+    }
   }
 
   /// Semantic colours. Use these, never raw values.
@@ -544,6 +556,138 @@ extension Basalt {
         )
       }
     }
+  }
+
+  /// A palette (cimip-gaps-3 T9, DECISIONS 403): values for the closed list of hooks, chosen beside the theme. Each colour is optional; an unset one
+  /// is Basalt's own token, which `Palette.resolve` returns. The corners are where Basalt draws `Radius.sm` (the first) and `Radius.md` (the second);
+  /// `pressScale` is 0.98, or 1 for no press. A value type, so an app can make its own. Status colours, the focus ring and type are never a palette's.
+  public struct Palette: Sendable, Equatable, Identifiable {
+    public let id: String
+    public let linkInk: ThemedColor?
+    public let linkUnderline: ThemedColor?
+    public let chosenLine: ThemedColor?
+    public let chosenFill: ThemedColor?
+    public let chosenInk: ThemedColor?
+    public let chosenEdge: ThemedColor?
+    public let checkedFill: ThemedColor?
+    public let checkedInk: ThemedColor?
+    public let checkedEdge: ThemedColor?
+    public let brandMark: ThemedColor?
+    public let buttonPrimaryFill: ThemedColor?
+    public let buttonPrimaryFillHover: ThemedColor?
+    public let buttonPrimaryFillPress: ThemedColor?
+    public let buttonPrimaryInk: ThemedColor?
+    public let buttonPrimaryEdge: ThemedColor?
+    public let buttonPrimaryFillDisabled: ThemedColor?
+    public let buttonPrimaryInkDisabled: ThemedColor?
+    public let buttonSecondaryFill: ThemedColor?
+    public let buttonSecondaryFillPress: ThemedColor?
+    public let buttonSecondaryInk: ThemedColor?
+    public let buttonSecondaryEdge: ThemedColor?
+    public let buttonSecondaryEdgeHover: ThemedColor?
+    public let buttonOutlineInk: ThemedColor?
+    public let buttonOutlineEdge: ThemedColor?
+    public let buttonOutlineEdgeHover: ThemedColor?
+    public let buttonGhostInk: ThemedColor?
+    public let buttonGhostInkHover: ThemedColor?
+    public let fieldEdge: ThemedColor?
+    public let fieldEdgeHover: ThemedColor?
+    public let fieldEdgeActive: ThemedColor?
+    public let buttonRadius: Double?
+    public let buttonRadiusLarge: Double?
+    public let fieldRadius: Double?
+    public let fieldRadiusLarge: Double?
+    public let pressScale: Double
+
+    public init(
+      id: String,
+      linkInk: ThemedColor? = nil,
+      linkUnderline: ThemedColor? = nil,
+      chosenLine: ThemedColor? = nil,
+      chosenFill: ThemedColor? = nil,
+      chosenInk: ThemedColor? = nil,
+      chosenEdge: ThemedColor? = nil,
+      checkedFill: ThemedColor? = nil,
+      checkedInk: ThemedColor? = nil,
+      checkedEdge: ThemedColor? = nil,
+      brandMark: ThemedColor? = nil,
+      buttonPrimaryFill: ThemedColor? = nil,
+      buttonPrimaryFillHover: ThemedColor? = nil,
+      buttonPrimaryFillPress: ThemedColor? = nil,
+      buttonPrimaryInk: ThemedColor? = nil,
+      buttonPrimaryEdge: ThemedColor? = nil,
+      buttonPrimaryFillDisabled: ThemedColor? = nil,
+      buttonPrimaryInkDisabled: ThemedColor? = nil,
+      buttonSecondaryFill: ThemedColor? = nil,
+      buttonSecondaryFillPress: ThemedColor? = nil,
+      buttonSecondaryInk: ThemedColor? = nil,
+      buttonSecondaryEdge: ThemedColor? = nil,
+      buttonSecondaryEdgeHover: ThemedColor? = nil,
+      buttonOutlineInk: ThemedColor? = nil,
+      buttonOutlineEdge: ThemedColor? = nil,
+      buttonOutlineEdgeHover: ThemedColor? = nil,
+      buttonGhostInk: ThemedColor? = nil,
+      buttonGhostInkHover: ThemedColor? = nil,
+      fieldEdge: ThemedColor? = nil,
+      fieldEdgeHover: ThemedColor? = nil,
+      fieldEdgeActive: ThemedColor? = nil,
+      buttonRadius: Double? = nil,
+      buttonRadiusLarge: Double? = nil,
+      fieldRadius: Double? = nil,
+      fieldRadiusLarge: Double? = nil,
+      pressScale: Double = 0.98
+    ) {
+      self.id = id
+      self.linkInk = linkInk
+      self.linkUnderline = linkUnderline
+      self.chosenLine = chosenLine
+      self.chosenFill = chosenFill
+      self.chosenInk = chosenInk
+      self.chosenEdge = chosenEdge
+      self.checkedFill = checkedFill
+      self.checkedInk = checkedInk
+      self.checkedEdge = checkedEdge
+      self.brandMark = brandMark
+      self.buttonPrimaryFill = buttonPrimaryFill
+      self.buttonPrimaryFillHover = buttonPrimaryFillHover
+      self.buttonPrimaryFillPress = buttonPrimaryFillPress
+      self.buttonPrimaryInk = buttonPrimaryInk
+      self.buttonPrimaryEdge = buttonPrimaryEdge
+      self.buttonPrimaryFillDisabled = buttonPrimaryFillDisabled
+      self.buttonPrimaryInkDisabled = buttonPrimaryInkDisabled
+      self.buttonSecondaryFill = buttonSecondaryFill
+      self.buttonSecondaryFillPress = buttonSecondaryFillPress
+      self.buttonSecondaryInk = buttonSecondaryInk
+      self.buttonSecondaryEdge = buttonSecondaryEdge
+      self.buttonSecondaryEdgeHover = buttonSecondaryEdgeHover
+      self.buttonOutlineInk = buttonOutlineInk
+      self.buttonOutlineEdge = buttonOutlineEdge
+      self.buttonOutlineEdgeHover = buttonOutlineEdgeHover
+      self.buttonGhostInk = buttonGhostInk
+      self.buttonGhostInkHover = buttonGhostInkHover
+      self.fieldEdge = fieldEdge
+      self.fieldEdgeHover = fieldEdgeHover
+      self.fieldEdgeActive = fieldEdgeActive
+      self.buttonRadius = buttonRadius
+      self.buttonRadiusLarge = buttonRadiusLarge
+      self.fieldRadius = fieldRadius
+      self.fieldRadiusLarge = fieldRadiusLarge
+      // Nothing below .98 and nothing above 1, as on the web.
+      self.pressScale = min(max(pressScale, 0.98), 1)
+    }
+
+    /// Basalt's own look as a member of the type, so a modifier reads `.basaltPalette(.basalt)`; an app's own palettes are its own members.
+    public static var basalt: Palette { Palettes.basalt }
+  }
+
+  /// Basalt ships no palette: `basalt` is Basalt's own look (every hook unset). An app defines its own (`paletteSwift` writes one from a definition
+  /// `definePalette` made and `paletteCss` verified).
+  public enum Palettes {
+    public static let basalt = Palette(id: "basalt")
+    /// The stored key, as on the web.
+    public static let storageKey = "basalt-palette"
+    /// The palette with this id among an app's own, or `basalt` for an id none of them has (or none).
+    public static func named(_ id: String?, in palettes: [Palette]) -> Palette { palettes.first { $0.id == id } ?? basalt }
   }
 
   /// Spacing on a 4pt base: `s4` is 16.

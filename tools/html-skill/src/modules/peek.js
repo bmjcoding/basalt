@@ -46,6 +46,12 @@
       clearTimeout(wait); clearTimeout(leave);
       if (suppressed === el) return;
       var p = make();
+      // The plate is built outside its opener: it takes the opener's palette scope and theme (cimip-gaps-3 T9), so its fill and its own ink are that scope's:
+      // a light-scoped label on a dark page is no longer drawn on the dark fill (the words' ink: fillText).
+      ['data-palette', 'data-theme'].forEach(function (name) {
+        var from = el.closest('[' + name + ']');
+        if (from && from !== document.documentElement) p.setAttribute(name, from.getAttribute(name)); else p.removeAttribute(name);
+      });
       if (cfg.fill(el, p) === false) { if (current && current !== el) close(); if (cfg.whole) cfg.whole(el); return; }
       if (current && current !== el) current.removeAttribute('data-peeking');
       current = el;
@@ -191,6 +197,10 @@
     p.removeAttribute('data-lit');
     p.textContent = words(el);
     ['fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric', 'letterSpacing', 'wordSpacing', 'lineHeight', 'color', 'textAlign', 'direction'].forEach(function (k) { p.style[k] = cs[k]; });
+    // The text's own ink, so the default draws what it drew; under a palette (any scope but Basalt's) the plate's own primary ink, read on the plate in the
+    // scope it copied (fix pass 4): a cut label in a palette's primary .btn is in that button's ink, which is never the plate's (white on a light plate).
+    var scope = el.closest('[data-palette]'), palette = scope && scope.getAttribute('data-palette');
+    if (palette && palette !== 'basalt') p.style.color = 'var(--basalt-text-primary)';
     // The plate's first line starts on the pixel the text starts on; it is at least the text's width and at most the wider of that and size-popover-max, inside the viewport.
     var r = el.getBoundingClientRect(), ps = getComputedStyle(p), inset = parseFloat(ps.borderLeftWidth) + parseFloat(ps.paddingLeft), own = r.width + 2 * inset;
     var room = 'calc(' + v.w + 'px - 2 * ' + g + ')';

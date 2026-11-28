@@ -444,7 +444,10 @@ function textAdapter(text: HTMLElement, host: HTMLElement | null, cut: (el: Elem
       for (const property of FONT) plate.style[property] = style[property];
       plate.style.wordSpacing = style.wordSpacing;
       plate.style.textAlign = style.textAlign;
-      plate.style.color = style.color;
+      // The text's own ink, so the default draws what it drew; under a palette (any scope but Basalt's) the plate's own primary ink in its copied scope
+      // instead (fix pass 4): a cut label in a palette's primary Button is in that button's ink, which is never the plate's (white on a light plate).
+      const palette = text.closest("[data-palette]")?.getAttribute("data-palette");
+      plate.style.color = palette && palette !== "basalt" ? "" : style.color;
       const words = doc.createElement("span");
       words.className = "basalt-peek-name";
       words.textContent = wordsOf(text);
@@ -608,12 +611,23 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     return plate;
   };
 
+  // The plate is on the body: it takes its opener's palette scope and theme (cimip-gaps-3 T9), so the ink it copies sits on the ground it was chosen for
+  // (a light-scoped label on a dark page would otherwise be drawn on the dark plate). Outside a scope it carries neither, as before.
+  const scopeFrom = (target: HTMLElement, p: HTMLElement) => {
+    for (const name of ["data-palette", "data-theme"]) {
+      const from = target.closest(`[${name}]`);
+      if (from && from !== doc.documentElement) p.setAttribute(name, from.getAttribute(name) ?? "");
+      else p.removeAttribute(name);
+    }
+  };
+
   const open = (target: HTMLElement, how: { touch?: boolean } = {}) => {
     win.clearTimeout(wait);
     win.clearTimeout(leave);
     win.clearTimeout(keyWait);
     if (suppressed === target || !target.isConnected || !adapter.isCut(target)) return;
     const p = make();
+    scopeFrom(target, p);
     // The control ring at +2 goes round the plate when the keyboard opened it, except in the listbox, whose ring is the list's own, and on a popup's row,
     // which has no ring (the lit row is where the keys are).
     p.toggleAttribute("data-focus", ext ? Boolean(ext.ring?.(target)) : kind !== "listbox" && (adapter.focusTarget() === target || (keysWait && byKeys && host !== null && host.matches(":focus-visible"))));
@@ -672,6 +686,7 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     const box = (ext ? ext.portOf(current) : current.closest<HTMLElement>(".basalt-listbox-scroll"))?.getBoundingClientRect();
     const at = current.getBoundingClientRect();
     if (box && (at.bottom <= box.top || at.top >= box.bottom)) { close(); return; }
+    scopeFrom(current, plate);
     if (adapter.fill(current, plate) === false) close();
   };
 

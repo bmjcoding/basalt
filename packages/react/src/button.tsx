@@ -3,8 +3,10 @@ import * as React from "react";
 
 import { CheckGlyph } from "./glyphs/check";
 import { ControlIcon, useGlyphSlot } from "./control-icon";
+import { useIcon } from "./icon-set";
+import type { SystemIconSlot } from "./icon-set";
 import { changes, glyphOf } from "./control-seat";
-import { Icon } from "./icon";
+import { Icon, IconDrawing } from "./icon";
 import { NewTabGlyph, NewTabWords, newTabRender, newTabWords } from "./new-tab";
 import { Reserve } from "./reserve";
 import { Spinner } from "./spinner";
@@ -142,7 +144,9 @@ export function Button({ variant = "secondary", size = "md", fullWidth, edge, ic
     console.warn("Basalt Button: `pressed` needs `icon`, so the seat is never empty (DECISIONS 326)");
   }
   // A glyph with a selected form of its own (a core glyph that closes or fills, a long-tail one marked fillSafe) shows it; any other hands its seat to the check.
-  const data = icon ? glyphOf(icon) : undefined;
+  // Decided from what is drawn: an icon set's entry, looked up once here (cimip-gaps-3 T9), so a replacement without a selected form still shows the check.
+  const shownIcon = useIcon(icon);
+  const data = shownIcon ? glyphOf(shownIcon) : undefined;
   const own = data ? changes(data) : Boolean(fillSafe);
   const wait = usePressWait(handler, { loading: loadingProp, waitForAnswer, submits: props.type === "submit", form: props.form });
   const loading = wait.shown;
@@ -166,12 +170,13 @@ export function Button({ variant = "secondary", size = "md", fullWidth, edge, ic
       className={withClass("basalt-button", className)}
       onClick={wait.press}
     >
-      {icon && done !== undefined && !toggles ? <DoneSeat icon={icon} doneIcon={doneIcon} done={done} size={iconSize(size)} selected={false} fillSafe={fillSafe} /> : null}
-      {icon && !(toggles && !own) && !(done !== undefined && !toggles) ? <ControlIcon icon={icon} size={iconSize(size)} selected={isPressed} fillSafe={fillSafe} eager={toggles} crossfade={toggles} /> : null}
+      {icon && done !== undefined && !toggles ? <DoneSeat icon={shownIcon!} resolved doneIcon={doneIcon} done={done} size={iconSize(size)} selected={false} fillSafe={fillSafe} /> : null}
+      {icon && !(toggles && !own) && !(done !== undefined && !toggles) ? <ControlIcon icon={shownIcon!} resolved size={iconSize(size)} selected={isPressed} fillSafe={fillSafe} eager={toggles} crossfade={toggles} /> : null}
       {/* A text toggle's seat holds its glyph at rest and, pressed, the check where the glyph has no selected form; the two crossfade, so both states are one width. */}
       {toggles && icon && !own ? (
         <span className="basalt-button-check" data-glyph="" aria-hidden="true">
-          <Icon icon={icon} size={iconSize(size)} />
+          {/* The glyph as looked up above: no second lookup (cimip-gaps-3 T9). */}
+          <IconDrawing icon={shownIcon!} size={iconSize(size)} />
           <Icon icon={CheckGlyph} size={iconSize(size)} />
         </span>
       ) : null}
@@ -225,6 +230,8 @@ export type IconButtonProps = BaseProps &
     doneIcon?: IconComponent;
     /** `icon` is a long-tail glyph that keeps its silhouette when filled, so a pressed toggle may fill it. A core glyph needs no mark. */
     fillSafe?: boolean;
+    /** The system mark's role when `icon` is a long-tail mark an icon set may replace by slot (the select caret, a theme mark): looked up once. */
+    iconSlot?: SystemIconSlot;
     /** Required: an icon-only button has no visible text, so this is its name. Also shown as its tooltip by convention. For a button that opens a new tab, the words are added to it. */
     label: string;
   };
@@ -236,6 +243,10 @@ interface DoneSeatProps {
   size: 16 | 20;
   selected: boolean;
   fillSafe?: boolean;
+  /** The resting glyph's system slot (IconButton's `iconSlot`), so a set's replacement draws with `done` set too. */
+  slot?: SystemIconSlot;
+  /** `icon` is already the set's entry (the text Button looked it up): it is drawn as given, with no second lookup. */
+  resolved?: boolean;
 }
 
 /**
@@ -243,19 +254,23 @@ interface DoneSeatProps {
  * glyphs stay mounted whatever they are, which is what lets the stylesheet's crossfade run for a pair the morphs do not allow (core and
  * long-tail, or any other). A pair they allow (Copy and Check) runs through the engine, whose frame is drawn over the cell, the glyphs out of sight.
  */
-function DoneSeat({ icon, doneIcon, done, size, selected, fillSafe }: DoneSeatProps) {
+function DoneSeat({ icon: given, doneIcon: givenDone, done, size, selected, fillSafe, slot, resolved }: DoneSeatProps) {
+  // Each glyph is looked up once in the icon set (cimip-gaps-3 T9); the drawings below take them as they are.
+  const looked = useIcon(resolved ? undefined : given, slot);
+  const icon = resolved || !looked ? given : looked;
+  const doneIcon = useIcon(givenDone);
   const [Morph, from] = useGlyphSlot(done ? { icon: doneIcon, selected: false } : { icon, selected }, Boolean(glyphOf(icon) && glyphOf(doneIcon)));
   return (
     <span className="basalt-button-swap" aria-hidden="true">
-      <Icon icon={icon} size={size} selected={selected} fillSafe={fillSafe} />
-      <Icon icon={doneIcon} size={size} />
+      <IconDrawing icon={icon} size={size} selected={selected} fillSafe={fillSafe} />
+      <IconDrawing icon={doneIcon} size={size} />
       {Morph ? <Morph overlay icon={done ? doneIcon : icon} selected={done ? false : selected} size={size} from={from} /> : null}
     </span>
   );
 }
 
 /** A square button with only an icon. As a toggle it has no check: the plate, the ink step and the glyph's selected form say pressed. */
-export function IconButton({ variant = "ghost", size = "md", fullWidth, edge, icon, done, doneIcon = CheckGlyph, fillSafe, pressed, label, loading: loadingProp = false, waitForAnswer = true, disabled, onClick, className, newTabLabel, render, ref, ...props }: IconButtonProps) {
+export function IconButton({ variant = "ghost", size = "md", fullWidth, edge, icon, iconSlot, done, doneIcon = CheckGlyph, fillSafe, pressed, label, loading: loadingProp = false, waitForAnswer = true, disabled, onClick, className, newTabLabel, render, ref, ...props }: IconButtonProps) {
   // A handler on the rendered element is taken into the press, so the wait guards it too.
   const [rendered, handler] = takeClick(render, onClick);
   const link = newTabRender(rendered);
@@ -289,9 +304,9 @@ export function IconButton({ variant = "ghost", size = "md", fullWidth, edge, ic
         // assistive technology and inert, so nothing focusable in it is a second tab stop (and a press on it lands on the button).
         <span className="basalt-button-node" aria-hidden="true" inert>{icon}</span>
       ) : done !== undefined ? (
-        <DoneSeat icon={icon} doneIcon={doneIcon} done={done} size={iconSize(size)} selected={isPressed} fillSafe={fillSafe} />
+        <DoneSeat icon={icon} doneIcon={doneIcon} done={done} size={iconSize(size)} selected={isPressed} fillSafe={fillSafe} slot={iconSlot} />
       ) : (
-        <ControlIcon icon={icon} size={iconSize(size)} selected={isPressed} fillSafe={fillSafe} eager={toggles} crossfade={toggles} />
+        <ControlIcon icon={icon} slot={iconSlot} size={iconSize(size)} selected={isPressed} fillSafe={fillSafe} eager={toggles} crossfade={toggles} />
       )}
       {loading ? <span className="basalt-button-spinner" aria-hidden="true"><Spinner size={size === "xl" ? 20 : 16} /></span> : null}
     </BaseButton>

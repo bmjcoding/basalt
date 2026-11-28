@@ -1,5 +1,6 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import * as React from "react";
+import { usePortalScope } from "./palette-scope";
 
 import { KEEP_AXIS, usePopupInput } from "./popup-input";
 
@@ -26,11 +27,12 @@ export interface QuietPopupProps {
 // A key that opens or closes it runs no transition (micro-details m4, K8); it keeps its own 16px from the window's edges (M3).
 
 export function QuietPopup({ open, onOpenChange, trigger, level, layer, label, children }: QuietPopupProps) {
+  const portalScope = usePortalScope();
   const mark = usePopupInput<{ event?: Event; reason?: string }>();
   return (
     <BasePopover.Root open={open} onOpenChange={(next, details) => { mark.change(next, details); onOpenChange(next); }} onOpenChangeComplete={mark.complete}>
       <BasePopover.Trigger render={trigger} />
-      <BasePopover.Portal>
+      <BasePopover.Portal {...portalScope}>
         <BasePopover.Positioner side="bottom" align="end" sideOffset={6} collisionPadding={16} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">
           <BasePopover.Popup aria-label={label} data-level={level} data-input={mark.input} className="basalt-popover basalt-stream-more-popup">{children}</BasePopover.Popup>
         </BasePopover.Positioner>

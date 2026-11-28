@@ -45,6 +45,7 @@
     },
     "./head/theme.js": "./dist/head/theme.js",
     "./head/loops.js": "./dist/head/loops.js",
+    "./head/palette.js": "./dist/head/palette.js",
     "./styles.css": "./dist/styles.css",
     "./components.css": "./dist/components.css",
     "./fonts.css": "./dist/fonts.css",

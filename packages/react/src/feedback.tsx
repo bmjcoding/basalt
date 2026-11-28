@@ -27,6 +27,7 @@ import { useInRequiredField } from "./field-group";
 import { submitOnModEnter } from "./mod-enter";
 import { useJoinedRef, useWriting } from "./wait";
 import type { WritingEmpty } from "./wait";
+import { usePortalScope } from "./palette-scope";
 
 // ---- Textarea ----
 
@@ -193,6 +194,7 @@ export interface PopoverContentProps extends PartProps<"div">, PlacementProps {
 // edge of what is seen (micro-details m4, M3; `KEEP_AXIS` and `EDGE_PADDING` from popup-input.ts).
 
 export function PopoverContent({ side = "bottom", align = "start", sideOffset = 6, anchor, alignOffset, collisionAvoidance, collisionBoundary, collisionPadding, sticky, className, children, ...props }: PopoverContentProps) {
+  const portalScope = usePortalScope();
   const layer = useFloatingLayer();
   // CountNames and the notification centre hold their own port, so they draw no second one (cimip-gaps-3 t7).
   const portless = React.useContext(Portless);
@@ -200,7 +202,7 @@ export function PopoverContent({ side = "bottom", align = "start", sideOffset = 
   const level = usePopupLevel();
   const input = React.useContext(PopupInputContext)?.input;
   return (
-    <BasePopover.Portal>
+    <BasePopover.Portal {...portalScope}>
       <BasePopover.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} alignOffset={alignOffset} collisionAvoidance={collisionAvoidance ?? KEEP_AXIS} collisionBoundary={collisionBoundary} collisionPadding={collisionPadding ?? EDGE_PADDING} sticky={sticky} style={layer} className="basalt-positioner">
         <BasePopover.Popup {...props} data-level={level} data-input={input} className={withClass("basalt-popover", className)}>{portless ? inLevel(level, children) : <FadePort className="basalt-popover-scroll" labelledBy={popupName}>{inLevel(level, children)}</FadePort>}</BasePopover.Popup>
       </BasePopover.Positioner>
@@ -272,7 +274,7 @@ export function Callout({ status = "info", title, heading, meta, children, actio
       data-level={level}
       className={join("basalt-callout", className)}
     >
-      <Icon icon={CALLOUT_ICON[status]} size={16} className="basalt-callout-icon" />
+      <Icon icon={CALLOUT_ICON[status]} slot={`status-${status}`} size={16} className="basalt-callout-icon" />
       <div className="basalt-callout-body">
         {meta != null ? (
           <div className="basalt-callout-head">
