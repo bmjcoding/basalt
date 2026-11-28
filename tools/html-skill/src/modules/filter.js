@@ -283,6 +283,8 @@
         if (rows) { if (!rows.__bhFade) rows.__bhFade = _.scrollFade(rows, { axis: 'block' }); } else host = _.port(pop, 'filter-popup-scroll', { axis: 'block' });
         // The glide's host is what holds the plate: the popup, or its port when the plate moved into one.
         pop.__unglide = _.glide(f.plate.parentElement === host ? host : pop, f.plate, { active: '[data-highlighted]', attr: 'data-highlighted', press: '.filter-row' });
+        // A cut row opens whole on the row plate (the peek module; micro-details m4, G4). A disabled row the keys pass over is whole at rest (filter.css).
+        _.peekRows({ host: rows || host, row: '.filter-row', lit: '.filter-row[data-highlighted]', label: '.filter-row-label', skip: ':has(> input:disabled)', port: '.filter-rows, .filter-popup-scroll' });
         // The search band takes focus on opening, except on touch, where it would raise the keyboard over the list.
         if (f.band && modality === 'touch') pop.focus({ preventScroll: true });
       } else {

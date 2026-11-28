@@ -13,7 +13,10 @@ import { Icon } from "./icon";
 import { heldForComposition, isComposingKey } from "./keyboard";
 import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { GlidePlate } from "./plate";
-import type { ChangeDetails, CollisionAvoidance } from "./types";
+import { usePeekPlate } from "./use-peek";
+import { PeekRows } from "./use-peek-rows";
+import type { ChangeDetails, OpenChangeDetails } from "./types";
+import { EDGE_PADDING, KEEP_AXIS, usePopupInput } from "./popup-input";
 import { markMirror } from "./mirror";
 import { join } from "./utils";
 
@@ -63,8 +66,7 @@ export interface MultiSelectProps {
  * place, and never moves focus: at zero it is `aria-disabled`, not `disabled`, so keyboard focus can stay on it.
  */
 
-// The checklist stays under its trigger (or above it), never beside it: as PopoverContent does.
-const KEEP_AXIS: CollisionAvoidance = { fallbackAxisSide: "none" };
+// The checklist stays under its trigger (or above it), never beside it, 8px from every edge of what is seen: as PopoverContent does (KEEP_AXIS, EDGE_PADDING).
 export function MultiSelect({ label, options, value, defaultValue, onValueChange, toolbar = false, controlSize = "md", disabled = false, className }: MultiSelectProps) {
   const [inner, setInner] = React.useState<string[]>(defaultValue ?? []);
   const chosen = value ?? inner;
@@ -197,6 +199,8 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
   const ids = { label: React.useId(), count: React.useId(), rows: React.useId() };
   const [lit, setLit] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
+  // A key that opens or closes the checklist runs no transition; a pointer runs the shipped one (micro-details m4, K8). Closing empties the search.
+  const mark = usePopupInput<OpenChangeDetails>((open) => { if (!open) setQuery(""); });
   const chosen = React.useMemo(() => new Set(ordered), [ordered]);
   const names = options.filter((o) => chosen.has(o.value)).map((o) => o.label);
   const summary = names.length === 0 ? "Any" : names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
@@ -204,6 +208,9 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
   // The checklist fades at each edge that hides rows (cimip-gaps-3 t7); the lit row is a plate inside its row.
   const rowsRef = useFadeRef<HTMLDivElement>({ axis: "block" }, rows);
   const band = React.useRef<HTMLInputElement>(null);
+  // The toolbar trigger's cut value is read whole on the text plate from the trigger (micro-details m4, G4).
+  const face = React.useRef<HTMLSpanElement>(null);
+  usePeekPlate(face, "text");
   const searchable = options.length >= SEARCH_FROM;
   const needle = query.trim().toLowerCase();
   const shown = searchable && needle ? options.filter((o) => o.label.toLowerCase().includes(needle)) : options;
@@ -249,7 +256,7 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
   };
   return (
     <div className={join("basalt-filter", className)} data-popup="">
-      <BasePopover.Root onOpenChange={(open, details) => { if (!heldForComposition(open, details) && !open) setQuery(""); }}>
+      <BasePopover.Root onOpenChange={(open, details) => { if (!heldForComposition(open, details)) mark.change(open, details as OpenChangeDetails); }} onOpenChangeComplete={mark.complete}>
         {/* A secondary Button's look on Base UI's popover trigger (a Button element would take the trigger's children away). */}
         <BasePopover.Trigger
           disabled={disabled}
@@ -264,7 +271,7 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
               // In a toolbar the trigger holds the width of its widest value ("Any", or the longest label with the largest "+N"), unseen in the cell the value is in, so
               // choosing values moves nothing after it. A trigger in a narrow column still cuts the value with an ellipsis.
               <span className="basalt-filter-trigger-value" data-seat="">
-                <span className="basalt-filter-trigger-now">{summary}</span>
+                <span ref={face} data-lines="1" className="basalt-filter-trigger-now">{summary}</span>
                 {["Any", ...options.map((o) => (options.length > 1 ? `${o.label} +${options.length - 1}` : o.label))].map((text) => <span key={text} className="basalt-filter-trigger-sizer" aria-hidden="true">{text}</span>)}
               </span>
             ) : (
@@ -274,15 +281,17 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
           <Icon icon={ChevronDownGlyph} />
         </BasePopover.Trigger>
         <BasePopover.Portal>
-          <BasePopover.Positioner side="bottom" align="start" sideOffset={6} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">
+          <BasePopover.Positioner side="bottom" align="start" sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">
             <BasePopover.Popup
               data-level={level}
+              data-input={mark.input}
               aria-labelledby={ids.label}
               className="basalt-menu basalt-filter-popup"
               // The search band takes focus on opening, except on touch, where it would raise the keyboard over the list.
               initialFocus={searchable ? (type) => (type === "touch" ? false : band.current ?? true) : undefined}
             >
               <GlidePlate />
+              <PeekRows rows={rows} />
               <span id={ids.label} className="basalt-visually-hidden">{label}</span>
               {inLevel(
                 level,

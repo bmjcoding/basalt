@@ -699,12 +699,16 @@
 
   /* ---- Menu ---- */
 
+  /* Content-sized, at least its minimum and at most size-popover-max, never wider than the room its positioner gives it (micro-details m4, X5 and M3): a long
+     label is cut with an ellipsis where a plate can answer, and read whole on the row plate. */
   .basalt-menu {
     position: relative;
     box-sizing: border-box;
-    min-width: var(--basalt-size-menu-min);
+    min-width: min(var(--basalt-size-menu-min), var(--available-width, var(--basalt-size-menu-min)));
+    max-width: min(var(--basalt-size-popover-max), var(--available-width, var(--basalt-size-popover-max)));
     max-height: var(--available-height);
     overflow-y: auto;
+    overscroll-behavior: contain;
     /* 4 inline and 2 block. Each row carries 2px above and below its plate, so a plate sits 4px from the rim
        on every side and 4px from the next plate, and the corners stay concentric (12 minus 4 is 8). */
     padding: var(--basalt-space-0-5) var(--basalt-space-1);
@@ -744,7 +748,11 @@
     display: flex;
     align-items: center;
     gap: var(--_gap);
-    height: calc(var(--_plate-height) + 2 * var(--_plate-inset));
+    /* A minimum, not a height (micro-details m4, G5): at rest a row is exactly this tall; under a reader's own text spacing or enlarged text it grows with
+       its words, and the plate (inset inside it) grows with it. --_row is the resting height, the touch floor included; --_line the title's line. */
+    --_row: calc(var(--_plate-height) + 2 * var(--_plate-inset));
+    --_line: var(--_basalt-control-line, var(--basalt-text-base-line-height));
+    min-height: var(--_row);
     /* 12 here and 4 in the panel: the glyph and the text start 16px from the rim */
     padding: 0 var(--basalt-space-3);
     font: var(--basalt-font-weight-regular) var(--_basalt-control-font, var(--basalt-text-base-size)) / var(--_basalt-control-line, var(--basalt-text-base-line-height)) var(--basalt-font-family-sans);
@@ -811,7 +819,10 @@
   .basalt-menu:has(.basalt-menu-item > :is(.basalt-menu-check, .basalt-icon:not(.basalt-menu-item-chevron)):first-child) .basalt-menu-item:not(:has(> :is(.basalt-menu-check, .basalt-icon:not(.basalt-menu-item-chevron)):first-child)) { padding-inline-start: calc(var(--basalt-space-3) + var(--basalt-size-icon-sm) + var(--_gap)); }
   .basalt-menu-radio-dot { display: block; width: var(--basalt-space-1-5); height: var(--basalt-space-1-5); border-radius: var(--basalt-radius-full); background: currentColor; }
   .basalt-menu-submenu-trigger:dir(rtl) > .basalt-icon { transform: rotate(180deg); }
-  .basalt-menu-item-label { flex: 1; min-width: 0; }
+  /* A one-line label is one line with an ellipsis where a plate can answer (micro-details m4, X5); the seats (the check, a glyph, key chips, a badge, the
+     chevrons) never shrink. Where no plate can answer the row is whole at rest (below). */
+  .basalt-menu-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .basalt-menu-item > :is(.basalt-menu-check, .basalt-icon, .basalt-kbd, .basalt-badge, .basalt-menu-item-chevron) { flex: none; }
   .basalt-menu-item-shortcut { margin-inline-start: var(--basalt-space-4); }
 
   /* The active row (the one a keyboard or pointer is on, in Menu, Select, Combobox and CommandMenu) is the plate
@@ -846,7 +857,8 @@
     --_desc-line: var(--_basalt-desc-line, var(--basalt-text-sm-line-height));
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-rows: var(--_line) var(--_desc-line);
+    /* Growing tracks (G5): exactly the lines at rest, so nothing moves; under a reader's spacing the title and its description never overlap. */
+    grid-template-rows: minmax(var(--_line), auto) minmax(var(--_desc-line), auto);
     align-items: center;
     align-content: center;
     gap: 0;
@@ -857,7 +869,8 @@
   .basalt-menu-item[data-described] > :is(.basalt-icon, .basalt-menu-check):not(.basalt-menu-item-chevron) { grid-column: 1; grid-row: 1; margin-inline-end: var(--_gap); }
   .basalt-menu-item[data-described] > .basalt-menu-item-label { grid-column: 2; grid-row: 1; }
   .basalt-menu-item[data-described] > .basalt-menu-item-description { grid-column: 2 / -1; grid-row: 2; }
-  .basalt-menu-item[data-described] > .basalt-kbd { grid-column: 3; grid-row: 1; }
+  /* A 20px chip on an 18px compact line keeps the line's height, so it never grows the title's track (it never did when the track was fixed). */
+  .basalt-menu-item[data-described] > .basalt-kbd { grid-column: 3; grid-row: 1; margin-block: calc((var(--_line) - var(--basalt-size-kbd)) / 2); }
   .basalt-menu-item[data-described] > .basalt-menu-item-chevron { grid-column: 4; grid-row: 1; }
   .basalt-menu-item[data-described] > .basalt-menu-item-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .basalt-menu-item-description {
@@ -893,13 +906,26 @@
      that wraps, so the row grows by a line for each line it takes; the title stays one line. The row's own plate (its ::before, inset as on every row)
      covers the whole taller row, and the shared plate takes each row's own height as it glides, as between a one-line and a two-line row. Menus only
      (data-actions is MenuContent's popup): Select, Combobox and the command menu keep the cut. */
-  .basalt-menu[data-actions] .basalt-menu-item[data-described] { grid-template-rows: var(--_line) auto; }
+  .basalt-menu[data-actions] .basalt-menu-item[data-described] { grid-template-rows: minmax(var(--_line), auto) auto; }
   .basalt-menu[data-actions] .basalt-menu-item[data-described] > .basalt-menu-item-description { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; text-wrap: pretty; }
   /* A menu with a described row is as wide as its content, up to the popover maximum; beyond it a Menu's descriptions wrap and other popups' are cut. */
-  .basalt-menu:has(.basalt-menu-item[data-described], .basalt-menu-text) {
-    width: max-content;
-    /* stylelint-disable-next-line unit-disallowed-list -- a width that follows the window (a viewport unit), less the margins; a fixed-length token cannot say it */
-    max-width: min(var(--basalt-size-popover-max), calc(100vw - 2 * var(--basalt-space-4)));
+  .basalt-menu:has(.basalt-menu-item[data-described], .basalt-menu-text) { width: max-content; }
+
+  /* Text is cut only where a plate can answer (micro-details m4, G4). Where none can, a row is whole at rest: its title and description wrap
+     (overflow-wrap anywhere), the seats sit on the first line, the row grows and the touch floor holds. That is every row without hover (the listbox's own
+     gate), a row the keys pass over (a natively disabled row, which Base UI always skips; a disabled mention option; a disabled checklist row), so a
+     keyboard reader never meets a cut label, and a row whose whole text would not fit a plate in the room (data-whole, written by the row plate). A
+     disabled row the keys do reach (Menu, Select, Combobox, the command rows) keeps its ellipsis and its plate. */
+  .basalt-menu-item:is([data-whole], :disabled, .basalt-mention-option[aria-disabled="true"], .basalt-filter-row[data-disabled]):not([data-described]) { align-items: flex-start; padding-block: calc((var(--_row) - var(--_line)) / 2); }
+  .basalt-menu-item:is([data-whole], :disabled, .basalt-mention-option[aria-disabled="true"], .basalt-filter-row[data-disabled]) > :is(.basalt-menu-item-label, .basalt-menu-item-description) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+  .basalt-menu-item:is([data-whole], :disabled, .basalt-mention-option[aria-disabled="true"], .basalt-filter-row[data-disabled]) > :is(.basalt-menu-check, .basalt-icon, .basalt-menu-item-chevron) { align-self: start; margin-block: calc((var(--_line) - var(--basalt-size-icon-sm)) / 2); }
+  .basalt-menu-item:is([data-whole], :disabled, .basalt-mention-option[aria-disabled="true"], .basalt-filter-row[data-disabled]) > .basalt-kbd { align-self: start; margin-block: calc((var(--_line) - var(--basalt-size-kbd)) / 2); }
+  @media (hover: none) {
+    .basalt-menu-item:not([data-described]) { align-items: flex-start; padding-block: calc((var(--_row) - var(--_line)) / 2); }
+    /* (Three classes, to outrank the described title's own cut.) */
+    :is(.basalt-menu, .basalt-command, .basalt-command-list) .basalt-menu-item > :is(.basalt-menu-item-label, .basalt-menu-item-description) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+    .basalt-menu-item > :is(.basalt-menu-check, .basalt-icon, .basalt-menu-item-chevron) { align-self: start; margin-block: calc((var(--_line) - var(--basalt-size-icon-sm)) / 2); }
+    .basalt-menu-item > .basalt-kbd { align-self: start; margin-block: calc((var(--_line) - var(--basalt-size-kbd)) / 2); }
   }
 
   /* A separator runs rim to rim and sits 2px from the rows, so it is 4px from a plate. */
@@ -911,6 +937,8 @@
 
   /* A group label is tertiary 12/16 at 500, aligned with the rows' text, and 4px above its first plate (2 here, 2 of the row's inset). */
   .basalt-menu-group-label {
+    /* A heading is not a control and gets no plate: it wraps in place and is never cut (micro-details m4, X5). */
+    overflow-wrap: break-word;
     padding: var(--basalt-space-2) var(--basalt-space-3) var(--basalt-space-0-5);
     font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
     color: var(--basalt-text-tertiary);
@@ -978,6 +1006,7 @@
     /* stylelint-disable-next-line unit-disallowed-list -- a height that follows the window (a viewport unit); a fixed-length token cannot say it */
     max-height: calc(100dvh - 2 * var(--basalt-space-4));
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--basalt-space-6);
     border-radius: var(--basalt-radius-lg);
     background: var(--_surface, var(--basalt-surface-overlay));
@@ -1003,6 +1032,7 @@
     font: var(--basalt-font-weight-semibold) var(--basalt-text-lg-size) / var(--basalt-text-lg-line-height) var(--basalt-font-family-sans);
     letter-spacing: var(--basalt-text-lg-tracking);
     text-wrap: balance;
+    overflow-wrap: break-word;
   }
 
   /* A wide dialog (D10a; 992px decided in DECISIONS 158, Q1): a reference dialog of columns and tables, capped by the viewport. Basalt's padding and scroll. */
@@ -1017,6 +1047,7 @@
     line-height: var(--basalt-text-base-line-height);
     color: var(--basalt-text-secondary);
     text-wrap: pretty;
+    overflow-wrap: break-word;
   }
 
   .basalt-dialog-actions {
@@ -1997,7 +2028,8 @@
   }
   .basalt-sheet[data-side="top"][data-starting-style],
   .basalt-sheet[data-side="top"][data-ending-style] { clip-path: inset(0 var(--_reach) calc(100% - var(--basalt-sticky-offset)) var(--_reach)); }
-  .basalt-sheet-backdrop[data-side="top"] { transition-duration: var(--basalt-duration-slower); }
+  /* A sheet and its scrim run one clock (micro-details m4, X4): the scrim enters over the panel's duration-slower on every side, and leaves with it. */
+  .basalt-sheet-backdrop { transition-duration: var(--basalt-duration-slower); }
   .basalt-site-menu-band {
     box-sizing: border-box;
     display: flex;
@@ -3128,6 +3160,14 @@
   @media (forced-colors: active) {
     .basalt-peek, .basalt-peek[data-chosen] { background: Canvas; border-color: CanvasText; }
     .basalt-peek[data-focus] { outline-color: Highlight; }
+    /* A popup's lit row is the only mark of where the keys are (a row has no ring), so its plate takes the lit row's pairing, grown (micro-details m4, G4):
+       Highlight with HighlightText for every word, glyph, check, chevron and chip, a danger row the same. The rim is CanvasText on every plate. */
+    /* Highlight over an opaque Canvas: a system Highlight may be translucent (Chromium's is at 80%), and the plate covers the rows under it. */
+    .basalt-peek[data-lit] { forced-color-adjust: none; background: linear-gradient(Highlight, Highlight), Canvas; border-color: CanvasText; color: HighlightText; }
+    .basalt-peek[data-lit] :is(.basalt-peek-name, .basalt-peek-detail, .basalt-icon, .basalt-menu-check, .basalt-select-check, .basalt-menu-item-chevron, .basalt-kbd, .basalt-badge, .basalt-text) { color: HighlightText !important; }
+    .basalt-peek[data-lit] .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
+    /* An entry's copy takes the pressed entry's inks, and the plate alone is its Highlight (a second translucent Highlight would draw a second shade). */
+    .basalt-peek[data-kind="entry"] .basalt-notification { background: transparent; }
   }
 
   /* The sort control: the whole header cell is the button (decision 84). The button fills the cell, so the label sits
@@ -3523,7 +3563,7 @@
   .basalt-filter-trigger[data-active] .basalt-filter-trigger-value { color: var(--basalt-text-primary); }
   .basalt-filter-trigger[data-active]:not(:active) { background: var(--basalt-state-selected); }
   .basalt-filter-trigger:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
-  .basalt-filter-popup { min-width: var(--basalt-size-select-min); }
+  .basalt-filter-popup { min-width: min(var(--basalt-size-select-min), var(--available-width, var(--basalt-size-select-min))); }
   .basalt-filter-row .basalt-menu-check { color: inherit; }
   .basalt-filter-row[data-highlighted] { color: var(--basalt-text-primary); }
   .basalt-filter-row[data-highlighted]::before { background-color: var(--_plate); }
@@ -3747,7 +3787,22 @@
      not change). The label is secondary ink and the value keeps the trigger's own; both stay on one line and the value is cut by an ellipsis before the caret. */
   .basalt-select-lead { display: inline-flex; align-items: baseline; gap: var(--basalt-space-1-5); min-width: 0; }
   .basalt-select-prefix { flex: none; color: var(--basalt-text-secondary); white-space: nowrap; }
-  .basalt-select-lead > .basalt-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A value longer than its field (plain or after a prefix; not a numeric select, whose cell is its widest option) is one line with an ellipsis, read whole on
+     the text plate from the trigger (micro-details m4, G4; the decider's answer 1). A one-line clamp that still wraps for sizing: a fitting value moves 0px at
+     every size, compact and on touch; the box is the font size plus space-1-5, so no tail or ring is clipped; and the value never raises the field's minimum
+     width, so two fields in a 1fr row at 342 hold 165 and 165. The line fills before the cut (break-all). */
+  .basalt-select-trigger > .basalt-select-value:not([data-widest]),
+  .basalt-select-lead > .basalt-select-value {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    min-width: 0;
+    overflow: hidden;
+    word-break: break-all;
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- the trigger's own line (its line height is 1, so 1lh is its font size at every size and density); the box is that plus space-1-5, which holds every tail */
+    line-height: calc(1lh + var(--basalt-space-1-5));
+  }
   .basalt-select-value[data-placeholder] { color: var(--basalt-text-tertiary); }
   /* A numeric select (a page size) is as wide as its widest option and below size-select-min: the value's cell holds the widest option (an attribute a pseudo-element paints, unseen), so the value never moves it. */
   .basalt-select-trigger:has(> .basalt-select-value[data-widest]) { width: auto; min-width: 0; font-variant-numeric: tabular-nums; }
@@ -3774,7 +3829,13 @@
     .basalt-select-trigger:active:not([data-disabled]) { background: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-raised)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--basalt-surface-raised))); }
   }
 
-  .basalt-select-popup { min-width: var(--anchor-width); }
+  /* A Select's and a Combobox's list (micro-details m4, X5): at least its field's width, and as wide as its content up to the wider of the field and
+     size-popover-max, inside the room: a 200px field's list grows to 320, a 480px field's list matches it. */
+  .basalt-select-popup,
+  .basalt-menu.basalt-combobox-popup {
+    min-width: min(var(--anchor-width), var(--available-width, var(--anchor-width)));
+    max-width: min(max(var(--anchor-width), var(--basalt-size-popover-max)), var(--available-width, var(--basalt-size-popover-max)));
+  }
   .basalt-select-check { display: flex; }
 
   /* ---- Toast ---- */
@@ -3920,7 +3981,8 @@
     flex-direction: column;
     /* stylelint-disable-next-line unit-disallowed-list -- a width that follows the window (a viewport unit), less the margins; a fixed-length token cannot say it */
     width: min(var(--basalt-size-toast-width), calc(100vw - 2 * var(--basalt-space-4)));
-    max-width: none;
+    /* Its shipped width, and never wider than the room (micro-details m4, X5). */
+    max-width: var(--available-width);
     max-height: var(--available-height);
     padding: 0;
     overflow: hidden;
@@ -3951,7 +4013,7 @@
   .basalt-notifications-empty { margin: 0; padding: var(--basalt-space-6) var(--basalt-space-4); text-align: center; color: var(--basalt-text-secondary); }
   /* The list keeps space-1-5 (6px) from its clipping edges, so a focusable row's ring (2px offset, 2px wide) is never cut. */
   /* The list fades at each edge that hides entries (cimip-gaps-3 t7); an entry brought into view keeps the fade and its ring's room clear. */
-  .basalt-notifications-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-1-5)); }
+  .basalt-notifications-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-1-5)); }
   .basalt-notifications-list {
     margin: 0;
     padding: var(--basalt-space-1-5);
@@ -4095,6 +4157,23 @@
   .basalt-notifications-list[data-wrap] :is(.basalt-notification-title, .basalt-notification-line) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
   .basalt-notifications-list[data-wrap] .basalt-notification-head { align-items: flex-start; }
   .basalt-notifications-list[data-wrap] .basalt-notification-caret { margin-block-start: calc((var(--basalt-text-base-line-height) - var(--basalt-size-icon-sm)) / 2); }
+  /* An entry whose title or line is cut opens as the entry itself, raised (micro-details m4, G4; the decider's answer 2): the plate is the entry's own hover plate
+     at level 3, and inside it the entry as `wrap` draws it (a copy, kept on the first line's pixels by the script). The copy draws no plate of its own (the
+     plate is it), and the entry's ring gives way to the plate's while it is open. An entry no plate can hold (taller than what is seen) wraps in place
+     (data-whole); without hover it wraps at rest, `wrap` or not, as cut text inside a control does, and the 44px floor holds. */
+  .basalt-peek[data-kind="entry"] { padding: 0; cursor: pointer; }
+  .basalt-peek[data-kind="entry"] .basalt-notification::before { content: none; }
+  .basalt-notification[data-peeking]:focus-visible { outline-color: transparent; }
+  .basalt-notification[data-whole] :is(.basalt-notification-title, .basalt-notification-line) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+  .basalt-notification[data-whole] .basalt-notification-head { align-items: flex-start; }
+  .basalt-notification[data-whole] .basalt-notification-caret { margin-block-start: calc((var(--basalt-text-base-line-height) - var(--basalt-size-icon-sm)) / 2); }
+  /* An app's own cut Text in an entry is the list's to open (one plate): whole in an entry that wraps in place, as the raised entry draws it. */
+  .basalt-notification[data-whole] .basalt-text[data-lines] { display: block; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; -webkit-line-clamp: none; line-clamp: none; max-block-size: none; }
+  @media (hover: none) {
+    .basalt-notifications-list :is(.basalt-notification-title, .basalt-notification-line) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+    .basalt-notifications-list .basalt-notification-head { align-items: flex-start; }
+    .basalt-notifications-list .basalt-notification-caret { margin-block-start: calc((var(--basalt-text-base-line-height) - var(--basalt-size-icon-sm)) / 2); }
+  }
   /* An action off with its reason (8d): one line (it may wrap) under the head's row (or the foot's), inside the band, from the band's start edge across its width. */
   .basalt-notifications-head:has(> .basalt-notifications-reason), .basalt-notifications-foot:has(> .basalt-notifications-reason) { flex-wrap: wrap; row-gap: 0; }
   .basalt-notifications-head:has(> .basalt-notifications-reason) > .basalt-notifications-count { flex-basis: 0; }
@@ -4159,7 +4238,7 @@
   .basalt-command-input::placeholder { color: var(--basalt-text-tertiary); opacity: 1; }
   /* A row brought into view keeps the fade and space-0-5 clear (cimip-gaps-3 t7: the list fades at each edge that hides rows). */
   /* stylelint-disable-next-line unit-disallowed-list -- a height that follows the window (a viewport unit); a fixed-length token cannot say it */
-  .basalt-command-list { position: relative; max-height: min(var(--basalt-size-popup-max-height), 50vh); overflow-y: auto; padding: var(--basalt-space-0-5) var(--basalt-space-1); scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-0-5)); }
+  .basalt-command-list { position: relative; max-height: min(var(--basalt-size-popup-max-height), 50vh); overflow-y: auto; overscroll-behavior: contain; padding: var(--basalt-space-0-5) var(--basalt-space-1); scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-0-5)); }
   .basalt-command-list:empty { display: none; }
   .basalt-command-empty { padding: var(--basalt-space-6) var(--basalt-space-4); text-align: center; font-size: var(--basalt-text-sm-size); color: var(--basalt-text-secondary); }
   .basalt-command-empty:empty { display: none; }
@@ -4182,6 +4261,7 @@
     outline-offset: calc(-1 * var(--basalt-size-focus-width));
   }
   .basalt-command [cmdk-group-heading] {
+    overflow-wrap: break-word;
     padding: var(--basalt-space-2) var(--basalt-space-3) var(--basalt-space-0-5);
     font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
     color: var(--basalt-text-tertiary);
@@ -4198,7 +4278,7 @@
   .basalt-command .basalt-menu-item[data-unavailable],
   .basalt-command .basalt-menu-item[data-unavailable][data-selected="true"],
   .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-unavailable][data-selected="true"] { color: var(--basalt-text-disabled); cursor: default; }
-  .basalt-command .basalt-menu-item[data-unavailable] { grid-template-rows: var(--_line) auto; }
+  .basalt-command .basalt-menu-item[data-unavailable] { grid-template-rows: minmax(var(--_line), auto) auto; }
   .basalt-command .basalt-menu-item[data-unavailable] > .basalt-menu-item-description.basalt-command-reason { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; text-wrap: pretty; color: var(--basalt-text-tertiary); }
   .basalt-command .basalt-command-list:not([data-idle]) .basalt-menu-item[data-unavailable][data-selected="true"] > .basalt-menu-item-description.basalt-command-reason { color: var(--basalt-text-secondary); }
   /* Matched words (the app's `matches`) are SearchMatch: primary at 600. On a danger or an unavailable title the mark keeps the title's ink and is 600 only. */
@@ -4418,11 +4498,7 @@
   /* The picker is a popup of Combobox's rows, placed by the component (fixed, beside the trigger's line) and as wide as its content up to
      the popover maximum. Focus stays in the field, so the rows' plate follows aria-activedescendant through data-highlighted. */
   .basalt-mention-positioner { position: fixed; }
-  .basalt-mention-picker {
-    width: max-content;
-    /* stylelint-disable-next-line unit-disallowed-list -- a width that follows the window (a viewport unit), less the margins; a fixed-length token cannot say it */
-    max-width: min(var(--basalt-size-popover-max), calc(100vw - 2 * var(--basalt-space-2)));
-  }
+  .basalt-mention-picker { width: max-content; }
   /* A mention option is a menu row and keeps its arrow (m1, P6). */
 
   /* ---- Popover ---- */
@@ -4434,6 +4510,8 @@
     /* It stays below its opener (or above), never beside it, so a tall one fits the room it has and scrolls inside. */
     max-height: var(--available-height);
     overflow-y: auto;
+    /* A floating scroller contains its scroll (micro-details m4, S2): scrolling past its end does not scroll the page. */
+    overscroll-behavior: contain;
     padding: var(--basalt-space-4);
     border-radius: var(--basalt-radius-lg);
     background: var(--_surface, var(--basalt-surface-overlay));
@@ -4452,8 +4530,16 @@
   .basalt-popover[data-starting-style],
   .basalt-popover[data-ending-style] { opacity: 0; transform: scale(0.98); }
   .basalt-popover[data-ending-style] { transition-duration: calc(var(--basalt-duration-base) * 0.75); transition-timing-function: var(--basalt-ease-in); }
-  .basalt-popover-title { margin: 0; font-size: var(--basalt-text-base-size); font-weight: var(--basalt-font-weight-semibold); }
-  .basalt-popover-description { margin: var(--basalt-space-1) 0 0; color: var(--basalt-text-secondary); text-wrap: pretty; }
+  /* The input that causes an anchored popup's change decides that one transition (micro-details m4, K8). A key (Enter or Space on the trigger, the arrows,
+     typing that opens a combobox, Esc, a row chosen by a key, Tab leaving) opens and closes Menu and its submenus, Select, Combobox, the filter checklist and
+     every Popover with no motion: final from the first frame, under reduced motion too. A pointer, a touch or an app's own `open` keeps the shipped motion.
+     popup-input.ts writes `data-input="key"` on the shell for the transition in flight and clears it once that transition is done, so a press outside a
+     menu the keys opened still eases out. The mention picker and the command menu never move; modals keep their clocks. */
+  :is(.basalt-menu, .basalt-popover)[data-input="key"],
+  :is(.basalt-menu, .basalt-popover)[data-input="key"]:is([data-starting-style], [data-ending-style]) { transition-duration: var(--basalt-duration-instant); }
+  :is(.basalt-menu, .basalt-popover)[data-input="key"][data-starting-style] { opacity: 1; transform: none; }
+  .basalt-popover-title { margin: 0; font-size: var(--basalt-text-base-size); font-weight: var(--basalt-font-weight-semibold); overflow-wrap: break-word; }
+  .basalt-popover-description { margin: var(--basalt-space-1) 0 0; color: var(--basalt-text-secondary); text-wrap: pretty; overflow-wrap: break-word; }
   .basalt-popover-trigger:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   /* A count and the names it counts (cimip-gaps-3 T2, item 10). The trigger is TextButton in the surrounding text's size and ink, the count tabular, the
      chevron at 16 turning when open. The panel: size-menu-min to size-popover-max, no padding of its own: a title (text-base, 600) over a divider, the
@@ -7684,7 +7770,8 @@
       min-height: var(--basalt-size-tap-min);
       min-width: var(--basalt-size-tap-min);
     }
-    .basalt-menu-item { height: max(calc(var(--_plate-height) + 2 * var(--_plate-inset)), var(--basalt-size-menu-row-touch)); }
+    /* The touch floor is a minimum too (micro-details m4, G5). */
+    .basalt-menu-item { --_row: max(calc(var(--_plate-height) + 2 * var(--_plate-inset)), var(--basalt-size-menu-row-touch)); }
     /* Radius follows the box as it is drawn (decision 138, E1): these are 44 here whatever size they were set at, so they are 8, as the narrow
        bar's 44px buttons are. A segment keeps its 6: it is nested in a track that is 8 with 2 of padding. */
     .basalt-button,
@@ -7808,7 +7895,6 @@
   .basalt-combobox { position: relative; min-width: 0; }
   .basalt-input.basalt-combobox-input { padding-inline-end: var(--basalt-space-10); }
   .basalt-combobox-trigger { position: absolute; inset-inline-end: 0; top: 0; }
-  .basalt-combobox-popup { min-width: var(--anchor-width); max-width: var(--available-width); }
   .basalt-combobox-empty { padding: var(--basalt-space-3); color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); }
   .basalt-combobox-empty:empty { display: none; }
 

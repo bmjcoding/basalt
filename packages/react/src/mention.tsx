@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { isComposingKey } from "./keyboard";
 import { useFloatingLayer, usePopupLevel } from "./layers";
 import { GlidePlate } from "./plate";
+import { PeekRows } from "./use-peek-rows";
 import { useScrollFade } from "./fade-port";
 import { join } from "./utils";
 
@@ -330,23 +331,9 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
     if (query && !same(liveQuery(element, trigger), query)) read();
   });
 
-  // The popup stays mounted through its exit (0.75 of its entry, easing in), as Base UI's popups do.
-  const [mounted, setMounted] = React.useState(false);
-  const [phase, setPhase] = React.useState<"starting" | "open" | "ending">("starting");
-  React.useEffect(() => {
-    if (open) {
-      setMounted(true);
-      setPhase((was) => (was === "open" ? was : "starting"));
-      // Two frames, so the starting style is drawn once before it goes; both are cancelled if it closes first, or the inner one would undo the exit.
-      let inner = 0;
-      const outer = requestAnimationFrame(() => { inner = requestAnimationFrame(() => setPhase("open")); });
-      return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
-    }
-    if (!mounted) return undefined;
-    setPhase("ending");
-    const done = window.setTimeout(() => setMounted(false), 250);
-    return () => window.clearTimeout(done);
-  }, [open, mounted]);
+  // Typing opens the picker and the field keeps focus, so it never animates, whatever closes it (micro-details m4, M5): it mounts in its open state, with no
+  // starting frame, and is gone in the commit that closes it.
+  const mounted = open;
 
   // Where it sits: under the trigger's line, or above it when there is more room there; never past what can be seen.
   const positioner = React.useRef<HTMLDivElement>(null);
@@ -368,6 +355,8 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
     const below = top + height - caret.bottom - OFFSET - MARGIN;
     const above = caret.top - pinnedCeiling(top, caret.top) - OFFSET - MARGIN;
     list.style.removeProperty("--available-height");
+    // The room across, as a positioner gives a popup: the picker is at most size-popover-max and never wider than this (micro-details m4, X5).
+    list.style.setProperty("--available-width", `${Math.max(0, viewWidth - 2 * MARGIN)}px`);
     const natural = list.scrollHeight + (list.offsetHeight - list.clientHeight);
     const down = below >= natural || below >= above;
     list.style.setProperty("--available-height", `${Math.max(0, down ? below : above)}px`);
@@ -407,11 +396,8 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
     fade.current?.keep(row && scroll.current?.contains(row) ? row : null);
   }, [current, open, mounted]);
 
-  // The last rows drawn stay during the exit, so the popup fades with what it held.
-  const drawn = React.useRef<readonly MentionOption[]>([]);
-  if (open) drawn.current = shown;
   if (!mounted || typeof document === "undefined") return null;
-  const rows = open ? shown : drawn.current;
+  const rows = shown;
   const groups: { name: string; rows: { option: MentionOption; index: number }[] }[] = [];
   rows.forEach((option, index) => {
     const name = option.group ?? "";
@@ -442,14 +428,13 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
         ref={popup}
         data-level={level}
         className="basalt-menu basalt-mention-picker"
-        data-starting-style={phase === "starting" ? "" : undefined}
-        data-ending-style={phase === "ending" ? "" : undefined}
         // A press inside never takes focus from the field.
         onPointerDown={(event) => event.preventDefault()}
         onMouseDown={(event) => event.preventDefault()}
       >
         <div ref={scroll} className="basalt-menu-scroll">
         <GlidePlate />
+        <PeekRows rows={scroll} />
         <div id={listId} role="listbox" aria-label={label}>
           {groups.map((group, g) =>
             group.name ? (

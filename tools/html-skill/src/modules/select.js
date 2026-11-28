@@ -1,6 +1,7 @@
 /* Basalt HTML script, select module: which input lit the row. In the styled list of a native select (select.css) one row is lit at a time, by
    whichever of the pointer and the keys moved last, as React's Select does. Chromium keeps focus where the keys left it while the pointer hovers
-   another row, so CSS alone would light both; this writes data-input="pointer" or "key" on the select for CSS to read.
+   another row, so CSS alone would light both; this writes data-input="pointer" or "key" on the select for CSS to read. The same mark decides whether the
+   picker's opening or closing runs its transition (none for a key).
    Source: tools/html-skill/src/modules/select.js (do not edit the copy in the skill folder). */
 (function (B) {
   'use strict';
@@ -28,7 +29,11 @@
     if (wired) return;
     wired = true;
     document.addEventListener('pointermove', function (e) { mark(e, 'pointer'); });
-    document.addEventListener('pointerdown', function (e) { mark(e, 'pointer'); });
+    // A press anywhere is the pointer's, inside the select or not: a press outside a picker a key opened closes it with the motion (micro-details m4, K8).
+    document.addEventListener('pointerdown', function (e) {
+      mark(e, 'pointer');
+      Array.prototype.forEach.call(document.querySelectorAll('select.input[data-input="key"]'), function (s) { s.setAttribute('data-input', 'pointer'); });
+    }, true);
     document.addEventListener('keydown', function (e) { mark(e, 'key'); });
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(seat);
   });
