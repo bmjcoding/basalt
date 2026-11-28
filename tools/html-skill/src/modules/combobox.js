@@ -65,8 +65,9 @@
     if (hidden) root.appendChild(hidden);
     root.appendChild(trigger);
     root.appendChild(pop);
-    var attrs = { role: 'combobox', autocomplete: 'off', spellcheck: 'false', 'aria-autocomplete': 'list', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' };
-    for (var a in attrs) input.setAttribute(a, attrs[a]);
+    // Matched, not read: the browser's correction is off (m3 F5). An authored autocomplete (an address token) is the author's.
+    var attrs = { role: 'combobox', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-autocomplete': 'list', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' };
+    for (var a in attrs) if (a !== 'autocomplete' || !input.hasAttribute(a)) input.setAttribute(a, attrs[a]);
     // The field's disabled state is the submitted value's too: a disabled field sends nothing, now and when it is disabled or enabled later.
     function syncDisabled() { trigger.disabled = input.disabled; if (hidden) hidden.disabled = input.disabled; }
     syncDisabled();
@@ -78,14 +79,14 @@
     var unglide = null;
     var emptyText = root.getAttribute('data-empty') || 'No options match.';
 
-    function choose(opt) {
+    function choose(opt, keepText) {
       selected = opt;
       opts.forEach(function (o) {
         o.node.setAttribute('aria-selected', o === opt ? 'true' : 'false');
         o.node.firstChild.innerHTML = o === opt ? '%glyph-svg:check%' : '';
       });
       if (hidden) hidden.value = opt ? opt.value : '';
-      input.value = opt ? opt.label : '';
+      if (!keepText) input.value = opt ? opt.label : '';
     }
     function announceChange() {
       root.dispatchEvent(new CustomEvent('comboboxchange', { bubbles: true, detail: { value: selected ? selected.value : '', label: selected ? selected.label : '' } }));
@@ -224,7 +225,11 @@
     });
 
     opts.forEach(function (o) { if (o.chosen && !selected) selected = o; });
-    if (selected) choose(selected);
+    // Text typed before the script ran (m3 F11) stays as the query: the choice, the hidden value and the selected option are set as authored, the visible
+    // text only where nothing was typed, and the list opens filtered on the typing when the field has focus.
+    var typed = input.value !== input.defaultValue;
+    if (selected) choose(selected, typed);
+    if (typed && document.activeElement === input && input.value !== '') open('typing');
     nameList();
     var api = {
       value: function () { return selected ? selected.value : ''; },

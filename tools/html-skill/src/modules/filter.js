@@ -133,7 +133,7 @@
       var band = null;
       if (searchable) {
         var strip = el('div', 'filter-band', null, '%glyph-svg:search%');
-        band = strip.appendChild(el('input', 'filter-band-input', { type: 'text', role: 'searchbox', 'aria-label': 'Search ' + noun, 'aria-controls': id.rows, placeholder: 'Search ' + noun, autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' }));
+        band = strip.appendChild(el('input', 'filter-band-input', { type: 'text', role: 'searchbox', 'aria-label': 'Search ' + noun, 'aria-controls': id.rows, placeholder: 'Search ' + noun, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false' }));
         pop.appendChild(strip);
       }
       var group = el('div', 'filter-rows', { id: id.rows, role: 'group', 'aria-labelledby': id.label, 'aria-describedby': id.count });
