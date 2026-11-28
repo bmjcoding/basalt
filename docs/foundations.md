@@ -3552,7 +3552,7 @@ entered. `Input`, `Textarea`, `SearchField`, `Combobox` and `Composer` keep it; 
   reads it as one (every character in its alphabet for the field's locale and format, and its parser returns a number), (2) it holds at most one decimal separator, and
   (3) every group separator sits before the decimal separator where the field's own formatter puts one for those digits, all of them or none. In `en-US` `1,250` is 1250 and
   `1,5`, `12,50`, `0,123`, `1,` and `1.234,5` are not numbers; in `de-DE` `1,5` is 1.5 and `1.250` is 1250; in `en-IN` `1,00,000` is a number. Rules 2 and 3 are Basalt's, from
-  `Intl.NumberFormat` alone, so a typed quantity is never read as a different one (Base UI alone reads an English `1,5` as 15 and `12..3` as 12.3).
+  `Intl.NumberFormat` alone, so a typed quantity is never read as a different one (Base UI alone reads an English `1,5` as 15 and `12..3` as 12.3). They count every separator Base UI's parser accepts, not only the language's: a fullwidth `，` or `．`, the Arabic separators, any space where the language groups with one, so `1，5`, `12．.3` and `1,250,` are drafts too.
 - **Text that isn't a number stays, exactly as entered, and can be edited.** Nothing typed, pasted or dropped is blocked. While a draft shows, the field's value is the last
   number it accepted: a draft never calls `onValueChange`, no commit is reported, and nothing is clamped, formatted or coerced from it. A grouped number passes through drafts on
   its way, so a caller hears 1 and then 1250 for `1,250`.
@@ -3575,7 +3575,7 @@ The HTML skill's `number` module does the same for `<span class="number-field"><
 "Enter {max} or less.", "Enter a whole number." (a step of 1 on a whole base), "Enter a multiple of {step}." (a base on the step), else the nearest valid values ("Enter 1 or 6."
 for `min="1" step="5"` and 5), written as the page's language writes numbers. The keypad, where the author set none, is `numeric` for a whole step from 0 up, `decimal` for a
 fractional one, and with `min` unset or below 0 `text` on Apple's systems (their numeric keypads have no minus key) and `decimal` elsewhere. `valueAsNumber` answers the number,
-and the form sends it as a plain decimal.
+and the form sends it as a plain decimal: the field's `name` moves to a hidden input beside it that carries the number, so each field sends its own entry in tree order. The language's own digits are read back, and a space of any width groups where the language groups with a space.
 
 ## Lists and facts
 

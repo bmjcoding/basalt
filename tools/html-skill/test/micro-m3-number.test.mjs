@@ -166,6 +166,67 @@ describe("the skill's number field keeps what was typed", () => {
     await context.close();
   });
 
+  test("fix 4: a German page's value=\"1.5\" step=\"2\" starts valid, shown as 1,5, and the step base is 1.5", async () => {
+    const { page, context } = await open(FIELD('value="1.5" step="2"', { lang: "de" }));
+    let s = await read(page);
+    assert.deepEqual([s.box, s.valid, s.number], ["1,5", true, 1.5]);
+    await page.locator("#n").focus();
+    await page.keyboard.press("ArrowUp");
+    s = await read(page);
+    assert.deepEqual([s.box, s.valid], ["3,5", true]);
+    await context.close();
+  });
+
+  test("fix 5: two fields named quantity send both, in tree order; one in a disabled fieldset is left out", async () => {
+    const two = (v) => `<span class="number-field"><input class="input num" type="number" name="quantity" value="${v}" aria-label="Quantity ${v}"></span>`;
+    const { page, context } = await open(`${two(2)}${two(3)}<fieldset disabled>${two(4)}</fieldset>`);
+    assert.deepEqual(await page.evaluate(() => new FormData(document.querySelector("#f")).getAll("quantity")), ["2", "3"]);
+    await context.close();
+  });
+
+  test("fix 6: a reset after a draft puts the authored value back and judges it again: valid, no words, aria-valuenow restored", async () => {
+    const { page, context } = await open(FIELD('value="3"'));
+    await typeIn(page, "oops");
+    await page.click("#other");
+    assert.equal((await read(page)).error, "Enter a number.");
+    await page.evaluate(() => document.querySelector("#f").reset());
+    await page.waitForFunction(() => document.querySelector("#n").getAttribute("aria-valuenow") === "3");
+    const s = await read(page);
+    assert.deepEqual([s.box, s.valid, s.ariaInvalid, s.error, s.now], ["3", true, null, "", "3"]);
+    await context.close();
+  });
+
+  test("fix 7: an author's aria-invalid survives a local invalid, blur and valid; words an app writes into the slot later are kept", async () => {
+    const { page, context } = await open(FIELD('value="3" aria-invalid="true"'));
+    await typeIn(page, "oops");
+    await page.click("#other");
+    await typeIn(page, "4");
+    let s = await read(page);
+    assert.equal(s.ariaInvalid, "true", "the author's mark stays");
+    await page.evaluate(() => { document.querySelector(".error").textContent = "Booked out on that day."; });
+    await typeIn(page, "nope");
+    await page.click("#other");
+    s = await read(page);
+    assert.equal(s.error, "Booked out on that day.", "the app's words are not overwritten");
+    await typeIn(page, "5");
+    assert.equal((await read(page)).error, "Booked out on that day.", "nor cleared");
+    await context.close();
+  });
+
+  test("fix 8: a language's own digits: on ar-EG a step writes ٢ and stays valid; French grouping typed with a plain space is a number", async () => {
+    let { page, context } = await open(FIELD('value="1" step="1"', { lang: "ar-EG" }));
+    await page.locator("#n").focus();
+    await page.keyboard.press("ArrowUp");
+    let s = await read(page);
+    assert.deepEqual([s.box, s.valid, s.number], ["٢", true, 2]);
+    await context.close();
+    ({ page, context } = await open(FIELD('step="any"', { lang: "fr" })));
+    await typeIn(page, "1 250,5");
+    s = await read(page);
+    assert.deepEqual([s.valid, s.number], [true, 1250.5]);
+    await context.close();
+  });
+
   test("the node is kept with its focus when the script runs on a focused field", async () => {
     const { page, context } = await open("");
     await page.evaluate(() => {

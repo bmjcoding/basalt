@@ -114,7 +114,7 @@
   "EventText": 385,
   "EventTime": 830,
   "ExternalGlyph": 2830,
-  "Field": 29410,
+  "Field": 29757,
   "Fieldset": 6390,
   "FileInput": 43801,
   "FilterResult": 1039,
@@ -157,7 +157,7 @@
   "Listbox": 10030,
   "ListboxGroup": 377,
   "ListboxOption": 4052,
-  "LivePreview": 49325,
+  "LivePreview": 49684,
   "LoadingShape": 11753,
   "LogFields": 414,
   "LogLine": 602,
@@ -199,7 +199,7 @@
   "NotificationCentre": 165636,
   "NotificationList": 36528,
   "NotificationsGlyph": 3066,
-  "NumberField": 48232,
+  "NumberField": 48881,
   "NumberTicker": 2956,
   "OpenList": 2020,
   "OpenListGroup": 448,
@@ -482,8 +482,8 @@
   }
  },
  "package": {
-  "bytes": 1172033,
-  "gzip": 389566
+  "bytes": 1173046,
+  "gzip": 389922
  },
  "styles": {
   "bytes": 645947,

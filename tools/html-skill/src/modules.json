@@ -171,9 +171,9 @@
       "requires": [
         "forms"
       ],
-      "budget": 8193,
+      "budget": 8870,
       "usage": 417,
-      "budgetReason": "micro-details m3 PR 2, the number field (F3; DECISIONS 405, 409; the skill's budgets are soft), measured: 3500 to 8193 bytes for the text field that keeps a draft: the page language's number grammar (one decimal separator, group separators where the formatter puts them), min, max and step read live with HTML's step base, the stepping from the last accepted number, the validity kept on every input and shown at blur, the step words (\"Enter 1 or 6.\"), the keypad by platform, valueAsNumber and the plain decimal in the form data.",
+      "budgetReason": "micro-details m3 PR 2, the number field (F3; DECISIONS 405, 409; the skill's budgets are soft), measured: 3500 to 8193 bytes for the text field that keeps a draft: the page language's number grammar (one decimal separator, group separators where the formatter puts them), min, max and step read live with HTML's step base, the stepping from the last accepted number, the validity kept on every input and shown at blur, the step words (\"Enter 1 or 6.\"), the keypad by platform, valueAsNumber and the plain decimal in the form data. Fix pass 1 (Astra's review): 8193 to 8870 bytes, measured, for the language's own digits read back, the spaces of every width, the authored value and step base in HTML's number syntax, a hidden input per field carrying its name (each field's own entry, in tree order), the reset judged again, and the error slot and aria-invalid owned at each write.",
       "usageReason": "micro-details m3 PR 2, the number field (F3; DECISIONS 405, 409; the skill's budgets are soft), measured: 250 to 417 bytes for the two lines on the draft and the error's words."
     },
     "range": {

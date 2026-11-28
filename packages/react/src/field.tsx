@@ -144,8 +144,9 @@ interface FieldFootProps {
  * shows, else the description; the rest are unseen and keep their room. The unseen description is a plain span, so it leaves `aria-describedby`.
  */
 function ReservedField({ valid, draft, id, description, error: own, invalid, disabled, reserve, required, requiredLabel, children }: FieldFootProps) {
-  // A draft's words stand in place of the app's own error while it shows: after blur, or once a submit was refused (the field is then invalid).
-  const drafting = Boolean(draft) && (draft!.shown || (valid === false && !disabled));
+  // A draft's words stand in place of the app's own error only while they show: after blur, or once a submit was refused for that draft (the control
+  // says which). A fresh draft waits for blur even where an earlier submit failed.
+  const drafting = Boolean(draft?.shown);
   const error = drafting ? draft!.words : own;
   // What Base UI's error shows for: the app's `invalid`, or a failed validation while the field is enabled. With no `error` there is nothing to show, and the hint stays.
   const erring = drafting || (Boolean(error) && (invalid === true || (valid === false && !disabled)));
@@ -188,13 +189,28 @@ function ReservedField({ valid, draft, id, description, error: own, invalid, dis
   );
 }
 
+/** Whether a submit was refused for the draft now in the control: the field's validity failed with the draft's own words as its custom error. */
+function DraftRefusal({ words, onRefused }: { words: string; onRefused: (refused: boolean) => void }) {
+  return <BaseField.Validity>{(state) => <Refused refused={state.validity.valid === false && state.validity.customError && state.errors.includes(words)} onRefused={onRefused} />}</BaseField.Validity>;
+}
+function Refused({ refused, onRefused }: { refused: boolean; onRefused: (refused: boolean) => void }) {
+  React.useEffect(() => {
+    onRefused(refused);
+    return () => onRefused(false);
+  }, [refused, onRefused]);
+  return null;
+}
+
 /**
  * A labelled form field: label, control, description and error, wired together. A control that is a group (a `SegmentedControl`) is named by the label, with "Required" said after
  * it in a required field, and described by the description and, while the field is `invalid`, the error. In a `FormGrid` it takes `column`, `row` and `rows`.
  */
 export function Field({ label, required, optional, requiredLabel = "Required", optionalLabel = "Optional", labelAction, description, error: ownError, reserveError: reserveOwn, actionsRef, children, className, style, column, row, rows, ...props }: FieldProps) {
-  // A control's draft (a NumberField's text that is not a number): its words, and whether they show.
-  const [draft, setDraft] = React.useState<{ words: string; shown: boolean } | null>(null);
+  // A control's draft (a NumberField's text that is not a number): its words, and whether they show (after blur), or a submit was refused for it:
+  // Base UI's form reads validity without firing `invalid`, so the field sees the refusal in its own validity, which then fails on the draft's words.
+  const [reported, setDraft] = React.useState<{ words: string; shown: boolean } | null>(null);
+  const [refused, setRefused] = React.useState(false);
+  const draft = reported && (reported.shown || refused) ? { words: reported.words, shown: true } : reported;
   const actions = React.useRef<ValidateActions | null>(null);
   const root = React.useRef<HTMLDivElement | null>(null);
   React.useImperativeHandle(actionsRef, () => ({ validate: (fieldName?: string) => actions.current?.validate(fieldName) }), []);
@@ -203,8 +219,9 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
     // Only a field that shows itself invalid is validated again: a draft that ends while nobody was told of it changes nothing.
     revalidate: () => { if (root.current?.hasAttribute("data-invalid")) actions.current?.validate(); },
   }), []);
-  // Outside the reserved form the draft's words replace the app's own error while they show (after blur, or a refused submit, when Base UI shows the error).
-  const error = draft ? draft.words : ownError;
+  // Outside the reserved form the draft's words replace the app's own error while they show (after blur, or a refused submit); while a person is still
+  // typing, the app's own error stays as it was.
+  const error = draft?.shown ? draft.words : ownError;
   const reserveDefault = React.useContext(ReserveErrorsContext);
   const reserve = reserveOwn ?? reserveDefault ?? false;
   const necessity = required ? requiredLabel : optional ? optionalLabel : null;
@@ -228,6 +245,7 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
     <FieldDraftContext.Provider value={drafts}>
     <BaseField.Root {...props} ref={useJoinedRef(props.ref, root)} actionsRef={actions} {...place} style={typeof style === "function" ? (state) => ({ ...place.style, ...style(state) }) : { ...place.style, ...style }} className={withClass("basalt-field", className)}>
       {labelAction ? <div className="basalt-field-label-row">{labelElement}{labelAction}</div> : labelElement}
+      {reported ? <DraftRefusal words={reported.words} onRefused={setRefused} /> : null}
       {reserve !== false ? (
         <BaseField.Validity>
           {(state) => (

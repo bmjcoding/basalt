@@ -148,6 +148,38 @@ describe("F3: a draft in a Basalt Form, a native form, and controlled", () => {
     await context.close();
   });
 
+  test("fix 2: only a real scrub ends a draft (a horizontal scroll, a pinch and a wheel over an unfocused field do not), and a scrub's commit goes through", async () => {
+    const { page, context } = await open(render(IN_FORM(PRESSURE("allowWheelScrub"))));
+    const wheel = (init) => page.evaluate((i) => { const input = document.querySelector(".basalt-number-input"); input.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, ...i })); }, init);
+    await selectAll(page);
+    await page.keyboard.type("oops");
+    await read(page);
+    await wheel({ deltaX: 120, deltaY: 2 });
+    await wheel({ deltaY: 100, ctrlKey: true });
+    let s = await read(page);
+    assert.deepEqual([s.box, s.valid], ["oops", false], "a horizontal scroll and a pinch leave the draft");
+    await page.evaluate(() => document.querySelector("#other").focus());
+    await wheel({ deltaY: 100 });
+    s = await read(page);
+    assert.deepEqual([s.box, s.valid], ["oops", false], "a wheel over an unfocused field leaves it");
+    await page.locator(".basalt-number-input").focus();
+    await wheel({ deltaY: 100 });
+    await settled(page);
+    s = await read(page);
+    assert.deepEqual([s.box, s.valid], ["60", true], "a real scrub ends it and steps from the last number");
+    assert.ok(s.log.includes("commit:60"), `the scrub's commit is reported: ${s.log}`);
+    await context.close();
+  });
+
+  test("fix 3: the verdict is reached on the input: an app's stopPropagation in inputProps.onChange leaves 85 PSI a draft", async () => {
+    const { page, context } = await open(render(IN_FORM(PRESSURE("inputProps={{ onChange: (e) => e.stopPropagation() }}"))));
+    await selectAll(page);
+    await paste(page, "85 PSI");
+    const s = await read(page);
+    assert.deepEqual([s.box, s.hidden, s.valid, s.hiddenValid], ["85 PSI", "65", false, false]);
+    await context.close();
+  });
+
   test("a stepper press and a wheel scrub end a draft and step from the last number", async () => {
     const { page, context } = await open(render(IN_FORM(PRESSURE("allowWheelScrub"))));
     await selectAll(page);
@@ -226,6 +258,23 @@ describe("F3: a draft in a Basalt Form, a native form, and controlled", () => {
     await page.keyboard.type("1,250");
     s = await read(page);
     assert.deepEqual(s.log.filter((entry) => entry.startsWith("change:")), ["change:1", "change:1250"], "a caller hears 1 and then 1250, never 12 or 125");
+    await context.close();
+  });
+
+  test("fix 1: separators Base UI's parser takes in every language are counted: 1，5, 12．.3 and 1,250, are drafts, never 15, 12.3 or 1250", async () => {
+    const { page, context } = await open(render(IN_FORM(`<B.NumberField id="nf" defaultValue={65} locale="en-US" ${LOG} />`)));
+    for (const text of ["1，5", "12．.3", "1,250,"]) {
+      await selectAll(page);
+      await page.keyboard.press("Backspace");
+      await read(page);
+      await page.keyboard.insertText(text);
+      const s = await read(page);
+      assert.deepEqual([s.box, s.valid], [text, false], `${text} is a draft`);
+      assert.ok(!s.log.some((entry) => /change:(15|12\.3|1250)$/.test(entry)), `${text} is never read as another quantity: ${s.log}`);
+      await blur(page);
+      await settled(page);
+      assert.ok(!(await read(page)).log.some((entry) => entry.startsWith("commit")), `${text}: no commit at blur`);
+    }
     await context.close();
   });
 
@@ -314,6 +363,8 @@ describe("F3: a draft in a Basalt Form, a native form, and controlled", () => {
     assert.equal((await read(page)).error, "Out of range for this valve.");
     await selectAll(page);
     await page.keyboard.type("oops");
+    await settled(page);
+    assert.equal((await read(page)).error, "Out of range for this valve.", "fix 9: while typing, the app's words stay; the draft's wait for blur");
     await blur(page);
     await settled(page);
     let s = await read(page);
@@ -323,6 +374,27 @@ describe("F3: a draft in a Basalt Form, a native form, and controlled", () => {
     await settled(page);
     s = await read(page);
     assert.equal(s.error, "Out of range for this valve.", "the app's words return when the draft ends");
+    await context.close();
+  });
+
+  test("fix 9: in the reserved seat a fresh draft waits for blur, even after a refused submit for an earlier one", async () => {
+    const { page, context } = await open(render(IN_FORM(PRESSURE(), { reserve: true })));
+    await selectAll(page);
+    await page.keyboard.type("oops");
+    await page.click("#go");
+    await settled(page);
+    assert.equal((await read(page)).error, "Enter a number.", "refused: the words show");
+    await selectAll(page);
+    await page.keyboard.type("70");
+    await settled(page);
+    assert.equal((await read(page)).error, null, "a number: gone at once");
+    await selectAll(page);
+    await page.keyboard.type("nope");
+    await settled(page);
+    assert.equal((await read(page)).error, null, "a fresh draft says nothing while typing");
+    await blur(page);
+    await settled(page);
+    assert.equal((await read(page)).error, "Enter a number.", "and says it at blur");
     await context.close();
   });
 
@@ -340,7 +412,9 @@ describe("F3: the number shape (rules 2 and 3), in Node", () => {
     const { numberShaped } = await import(pathToFileURL(path.join(pkg, "dist", "number-shape.js")).href);
     const cases = [["en-US", "1250", true], ["en-US", "1,250", true], ["en-US", "1,5", false], ["en-US", "12,50", false], ["en-US", "0,123", false], ["en-US", "1,", false],
       ["en-US", "1.234,5", false], ["en-US", "12..3", false], ["en-US", "85 PSI", true], ["de-DE", "1,5", true], ["de-DE", "1.250", true], ["de-DE", "1.25", false],
-      ["en-IN", "1,00,000", true], ["en-IN", "100,000", false], ["fr-FR", "1 250", true], ["de-CH", "1'250", true]];
+      ["en-IN", "1,00,000", true], ["en-IN", "100,000", false], ["fr-FR", "1 250", true], ["fr-FR", "1 250", true], ["de-CH", "1'250", true],
+      ["en-US", "1，5", false], ["en-US", "12．.3", false], ["en-US", "1,250,", false], ["en-US", "1，250", true], ["en-US", ",250", false], ["fr-FR", "1,5.3", false],
+      ["de-CH", "1,5", false], ["ar-EG", "١٬٢٥٠", true]];
     for (const [locale, text, shaped] of cases) assert.equal(numberShaped(text, locale), shaped, `${locale} ${JSON.stringify(text)}`);
   });
 });
