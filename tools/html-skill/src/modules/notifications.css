@@ -107,6 +107,7 @@
     /* Lit (the pointer's), the plate is the hovered entry's Highlight, laid over an opaque Canvas (a system Highlight may be translucent); the copy's parts are
        the pressed entry's HighlightText (its data-pressing). At rest it is Canvas with CanvasText, and the ring when the keys are on it. The rim is CanvasText. */
     .cell-peek[data-kind="entry"][data-lit] { forced-color-adjust: none; background: linear-gradient(Highlight, Highlight), Canvas; border-color: CanvasText; }
+    .cell-peek[data-kind="entry"] .notification { background: transparent; }
   }
   /* An action off with its reason: one line under the band's row, from its start edge across its width. */
   :is(.notifications-head, .notifications-foot):has(> .notifications-reason) { flex-wrap: wrap; row-gap: 0; }

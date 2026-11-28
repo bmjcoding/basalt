@@ -3166,6 +3166,8 @@
     .basalt-peek[data-lit] { forced-color-adjust: none; background: linear-gradient(Highlight, Highlight), Canvas; border-color: CanvasText; color: HighlightText; }
     .basalt-peek[data-lit] :is(.basalt-peek-name, .basalt-peek-detail, .basalt-icon, .basalt-menu-check, .basalt-select-check, .basalt-menu-item-chevron, .basalt-kbd, .basalt-badge, .basalt-text) { color: HighlightText !important; }
     .basalt-peek[data-lit] .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
+    /* An entry's copy takes the pressed entry's inks, and the plate alone is its Highlight (a second translucent Highlight would draw a second shade). */
+    .basalt-peek[data-kind="entry"] .basalt-notification { background: transparent; }
   }
 
   /* The sort control: the whole header cell is the button (decision 84). The button fills the cell, so the label sits

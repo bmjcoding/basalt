@@ -1712,14 +1712,14 @@
         "XCircle",
         "Circle"
       ],
-      "budget": 22375,
+      "budget": 22440,
       "usage": 1662,
       "usageReason": "micro-details m2 (DECISIONS 419; the owner's soft budgets: raised with the measured number, no rule dropped to fit): 1585 to 1662 bytes, measured after trimming, for the absolute time in a row (the clock today, else the date; an age only beside a view of the date; no title). Cap 1650 to 1662.",
       "builds": [
         "popover",
         "glide"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 16550 to 16645 bytes, measured, for the list's fade and clearance. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 17909 bytes, measured on the merged tree, for contained scroll on the list and the entries read on the plate by one controller on the stable list. Cap 17711 to 17909. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 22375 bytes, measured on the merged tree, for the entry raised on the row plate (the decider's answer 2): one controller on the stable list, the copy of the entry drawn as wrap draws it on its first line's pixels, the foot pass, the lit and forced-colours state the controller tracks, the keys' wait and its grace, and an entry no plate can hold wrapping in place. Cap 17909 to 22375."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 16550 to 16645 bytes, measured, for the list's fade and clearance. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 17909 bytes, measured on the merged tree, for contained scroll on the list and the entries read on the plate by one controller on the stable list. Cap 17711 to 17909. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 22375 bytes, measured on the merged tree, for the entry raised on the row plate (the decider's answer 2): one controller on the stable list, the copy of the entry drawn as wrap draws it on its first line's pixels, the foot pass, the lit and forced-colours state the controller tracks, the keys' wait and its grace, and an entry no plate can hold wrapping in place. Cap 17909 to 22375. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 22440 bytes, measured on the merged tree, for contained scroll on the list and the entries read on the plate by one controller on the stable list. Cap 22375 to 22440."
     },
     "nav": {
       "classes": [

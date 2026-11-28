@@ -29,8 +29,8 @@ const BEFORE = `@layer review-options {
   html[data-r89-before] :is(.basalt-menu, .basalt-popover)[data-input="key"][data-ending-style] { opacity: 0; transform: scale(0.98); transition-duration: calc(var(--basalt-duration-base) * 0.75); }
   html[data-r89-before] .basalt-sheet-backdrop:not([data-side="top"]):not([data-ending-style]) { transition-duration: var(--basalt-duration-slow); }
   html[data-r89-before] .basalt-peek { display: none; }
-  html[data-r89-before] .basalt-select-trigger > .basalt-select-value { display: inline; line-height: inherit; overflow: visible; word-break: normal; }
-  html[data-r89-before] .basalt-select-lead > .basalt-select-value { display: block; line-height: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; }
+  html[data-r89-before] .basalt-select-trigger > .basalt-select-value { display: inline; line-height: inherit; overflow: visible; word-break: normal; -webkit-line-clamp: none; line-clamp: none; }
+  html[data-r89-before] .basalt-select-lead > .basalt-select-value { display: block; line-height: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; -webkit-line-clamp: none; line-clamp: none; }
 }`;
 
 function useBefore(on: boolean) {
