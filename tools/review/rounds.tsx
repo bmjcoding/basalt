@@ -158,6 +158,7 @@ import { ROUND_90 } from "./round90";
 import { ROUND_91 } from "./round91";
 import { ROUND_89 } from "./round89";
 import { ROUND_92 } from "./round92";
+import { ROUND_93 } from "./round93";
 
 export interface Step {
   id: string;
@@ -757,3 +758,4 @@ ROUNDS.push(ROUND_90);
 ROUNDS.push(ROUND_91);
 ROUNDS.push(ROUND_89);
 ROUNDS.push(ROUND_92);
+ROUNDS.push(ROUND_93);

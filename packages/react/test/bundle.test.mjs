@@ -126,9 +126,10 @@ async function lazyGraph(names, extra = "") {
 // Drawer's finalFocus (the record of where focus came from, read from focusin and focusout, and the close that returns it), 19,259 to 20,148 (+889; 19,275 to 20,164).
 // m7 fix pass 1 (Astra): the section's own onFocus and onBlur in place of a listener effect, and finalFocus read from the closing render: 19,936 (+677 on
 // main's 19,259), so the limit is 19,275 + 677 = 19,952. Re-measured at the merge with origin/main f754e174: main 19,271, the head 19,948 (+677), so it stands.
-// cimip-gaps-3 T9 (palettes, DECISIONS 403), measured with this file's own graph() and bundle() on origin/main e77b083e and on the T9 head merged with it
-// (after fix pass 3); each limit rises by the increase alone: every Icon looks its glyph or slot up once in the nearest icon set (icon-set.tsx, with its
-// shared context), a toggle decides its seat from the drawn glyph, and a portalled part reads its palette scope (palette-scope.ts). Button 18,709 to 19,292 (+583; 18,703 to 19,286, already over on main), Drawer 19,948 to 20,531 (+583; 19,952 to 20,535), SearchDialog 99,456 to 100,292 (+836; 99,467 to 100,303), TextButton 11,528 to 11,959 (+431; 11,550 to 11,981), LinkTabs 153,687 to 154,437 (+750; 146,522 to 147,272, already over on main), Text 27,470 to 27,658 (+188; 27,471 to 27,659), Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator 59,482 to 60,088 (+606; 59,473 to 60,079, already over on main), PeriodStepper 18,426 to 18,945 (+519; 18,430 to 18,949), ShareBar 8,458 to 8,832 (+374; 8,500 to 8,874), DirectoryList 21,090 to 21,672 (+582; 21,103 to 21,685), Reveal 20,686 to 21,268 (+582; 20,678 to 21,260, already over on main), CopyButton 19,650 to 20,234 (+584; 19,653 to 20,237), ReleaseIndex 31,224 to 31,599 (+375; 31,239 to 31,614), ReleaseNotes 68,887 to 69,489 (+602; 68,999 to 69,601), StageMark 22,797 to 23,323 (+526; 22,846 to 23,372), RunStage 40,759 to 41,402 (+643; 40,760 to 41,403), StageList, RunStage 42,014 to 42,657 (+643; 42,015 to 42,658), StageRail, RunStage 42,359 to 43,002 (+643; 42,360 to 43,003).
+// cimip-gaps-3 T9 (palettes, DECISIONS 403), measured with this file's own graph() and bundle() on origin/main ea1e6ce8 and on the T9 head merged with it
+// (after fix pass 4); each limit rises by the increase alone: every Icon looks its glyph or slot up once in the nearest icon set (icon-set.tsx, with its
+// shared context), a toggle decides its seat from the drawn glyph, a portalled part reads its palette scope (palette-scope.ts), and a cut Text's plate takes
+// its opener's scope and, under a palette, its own ink. Button 18,709 to 19,292 (+583; 18,703 to 19,286, already over on main), Drawer 19,948 to 20,531 (+583; 19,952 to 20,535), SearchDialog 99,491 to 100,327 (+836; 99,492 to 100,328), TextButton 11,528 to 11,959 (+431; 11,550 to 11,981), LinkTabs 153,687 to 154,437 (+750; 146,522 to 147,272, already over on main), Text 27,470 to 27,741 (+271; 27,471 to 27,742), Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator 59,482 to 60,088 (+606; 59,473 to 60,079, already over on main), PeriodStepper 18,426 to 18,945 (+519; 18,430 to 18,949), ShareBar 8,458 to 8,832 (+374; 8,500 to 8,874), DirectoryList 21,090 to 21,672 (+582; 21,103 to 21,685), Reveal 20,686 to 21,268 (+582; 20,678 to 21,260, already over on main), CopyButton 19,650 to 20,234 (+584; 19,653 to 20,237), ReleaseIndex 31,224 to 31,599 (+375; 31,239 to 31,614), ReleaseNotes 68,887 to 69,489 (+602; 68,999 to 69,601), StageMark 22,797 to 23,323 (+526; 22,846 to 23,372), RunStage 40,759 to 41,402 (+643; 40,760 to 41,403), StageList, RunStage 42,014 to 42,657 (+643; 42,015 to 42,658), StageRail, RunStage 42,359 to 43,002 (+643; 42,360 to 43,003).
 for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 19_286], ["Kbd", 11_000], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_000], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 20_535]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
@@ -152,7 +153,10 @@ for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleto
 // cimip-gaps-3 t8 (DECISIONS 407), measured with this file's graph() on origin/main 1b4749df and again on d8c9ac79 (the same figure), and on the t8 head: SearchDialog 98,748 to 99,313 (+565: the query's
 // fade at rest, the watcher started only while there are words and its refreshes on value, focus, blur and the fonts), so its limit rises by that alone, 98,771 to 99,336.
 // Combined on the merge of main (E6) into t8: 98,902 (E6) + 565 (t8) = 99,467.
-for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 100_303]]) {
+// micro-details m3 PR 3, forms (F5; DECISIONS 405, 409), measured with this file's own graph() on origin/main e77b083e and on the m3 head merged with it: SearchDialog
+// takes inputProps (a search over code or ids turns the browser's correction off), 99,456 on main and 99,491 on the head (+35), so 99,467 to 99,492 (the head's figure
+// plus one byte, the test being strict).
+for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 100_328]]) {
   test(`${name} alone, with splitting, loads Base UI's dialog and the close button and no command panel (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes (limit ${limit})`);
@@ -295,7 +299,7 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
 // the closed face's clamp. The popup rows and the notification entries are their own lazy file (peek-popup.ts, fix pass 1), which a Text never references.
 // 23,841 to 27,448 (+3,607), so 23,842 to 27,449. Fix pass 2: a Text inside a notification entry leaves it to the list's controller (one plate). 27,470 on
 // the head, so 27,449 to 27,471.
-for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 27_659], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
+for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 27_742], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
   test(`${name} alone is small and loads no Base UI`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -1026,9 +1030,10 @@ for (const [name, limit] of [["IconProvider", 300], ["defineGlyph", 2_850], ["Ic
 // cimip-gaps-3 T9, the decider's note on PaletteChoiceControl's size: the five-or-more form (palette-select.js, the Select inlined) loads on demand, so a
 // two-to-four-palette app's static graph is the control alone, measured with graph() at 4,331 bytes (153,375 before); fix pass 2 hands the form its opener's
 // modal depth and level (layers.ts), 4,457; fix pass 3 hands it the enclosing Field's and Fieldset's state too (field-group.ts, fieldset-context.ts), 4,765 on
-// the head merged with origin/main e77b083e; the limit is that rounded up to the next 50.
-test("PaletteChoiceControl alone, with splitting, carries no Base UI select up front (4,800 bytes at most)", async () => {
+// the head merged with origin/main e77b083e; fix pass 4 applies that disabled state to the two-to-four form's radios too, 4,853 on the head merged with
+// origin/main ea1e6ce8; the limit is that rounded up to the next 50.
+test("PaletteChoiceControl alone, with splitting, carries no Base UI select up front (4,900 bytes at most)", async () => {
   const { bytes, inputs } = await graph("PaletteChoiceControl");
-  assert.ok(bytes < 4_800, `PaletteChoiceControl: ${bytes} bytes`);
+  assert.ok(bytes < 4_900, `PaletteChoiceControl: ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /@base-ui/.test(f)), []);
 });

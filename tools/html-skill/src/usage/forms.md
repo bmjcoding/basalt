@@ -9,3 +9,12 @@ Required: end the label with `<span class="necessity" aria-hidden="true">Require
 Hint and error in one seat: wrap them in `<div class="field-message">`; `aria-invalid="true"` on the control shows the error in the hint's place. Swap `aria-describedby` with it. Neither holds a form field.
 
 A file field: `<span class="file-field"><input type="file"></span>`; the script draws the box, the file line and Clear.
+
+Text that is matched, not read (a code, a username, an email address, a URL) takes `spellcheck="false" autocorrect="off" autocapitalize="off"`; prose keeps the browser's. Keep `current-password` and `new-password` apart. A code or a reference is `type="text" inputmode="numeric"`, never `type="number"`. A search or filter field takes no `name`, or `q`.
+
+`data-submit-key="mod-enter"` on a `<textarea class="input">`: Mod+Enter presses the form's action (with several submit buttons, the one carrying the same attribute). Show the key with `data-kbd="Mod Enter"` beside the button.
+
+
+`data-autofocus` on a page's one field focuses it on load with a mouse, never on touch; never use `autofocus`.
+
+Unsaved work: add a `beforeunload` listener that calls `preventDefault()` while something is unsaved, and remove it once saved.

@@ -311,6 +311,7 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
                         placeholder={`Search ${noun}`}
                         autoComplete="off"
                         autoCorrect="off"
+                        autoCapitalize="off"
                         spellCheck={false}
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}

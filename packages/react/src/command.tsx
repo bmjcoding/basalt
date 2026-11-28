@@ -10,6 +10,7 @@ import { useModalOutside } from "./modal-outside";
 import { heldForComposition, isComposingKey } from "./keyboard";
 import type { MatchRange } from "./search-match";
 import { pressedShortcut } from "./shortcut";
+import { useEarlyInput, type EarlyText } from "./early-text";
 import { Spinner } from "./spinner";
 import type { IconComponent } from "./types";
 import { join } from "./utils";
@@ -295,6 +296,7 @@ export function CommandMenuShell({ open, onOpenChange, groups, placeholder = "Se
                     aria-describedby={loadingId}
                     autoComplete="off"
                     autoCorrect="off"
+                    autoCapitalize="off"
                     spellCheck={false}
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
@@ -366,11 +368,19 @@ export function CommandList({ groups, label, placeholder = "Search commands", no
   const loadingId = React.useId();
   // The placeholder row is replaced when cmdk arrives. If it held focus as it went (React detaches its ref before the node leaves
   // the document, so activeElement still names it), the panel's field takes focus over; if not, focus is left where it is.
-  const handoff = React.useRef(false);
+  // The handoff carries the selection too (its start, end and direction), so typing goes on where it was (m3 F11).
+  const handoff = React.useRef<EarlyText | null>(null);
+  const placeholderField = React.useRef<HTMLInputElement | null>(null);
   const holdFocus = React.useCallback((element: HTMLInputElement | null) => {
+    placeholderField.current = element;
     if (!element) return undefined;
-    return () => { if (element.ownerDocument.activeElement === element) handoff.current = true; };
+    return () => {
+      if (element.ownerDocument.activeElement !== element) return;
+      handoff.current = { text: element.value, start: element.selectionStart ?? element.value.length, end: element.selectionEnd ?? element.value.length, direction: element.selectionDirection ?? "none" };
+    };
   }, []);
+  // Text typed into the placeholder field before the page hydrated is adopted as what was typed while the list loaded.
+  useEarlyInput(placeholderField, (text) => setEarly(text.text));
   React.useEffect(() => {
     if (!bindShortcut) return undefined;
     const onKey = (event: KeyboardEvent) => {
@@ -411,6 +421,7 @@ export function CommandList({ groups, label, placeholder = "Search commands", no
               aria-describedby={state.status === "loading" ? loadingId : undefined}
               autoComplete="off"
               autoCorrect="off"
+              autoCapitalize="off"
               spellCheck={false}
               value={early}
               onChange={(event) => setEarly(event.target.value)}

@@ -18,6 +18,7 @@ import { GlidePlate } from "./plate";
 import { MenuPort } from "./fade-port";
 import type { ChangeDetails, CommitDetails, HighlightDetails, OpenChangeDetails, PartProps, PopupActions, SubmitDetails, ValidateActions } from "./types";
 import { useMirrorRef } from "./mirror";
+import { useEarlyInput } from "./early-text";
 import { numberShaped } from "./number-shape";
 import { isComposingKey } from "./platform";
 import { useFieldDraft } from "./field";
@@ -138,7 +139,7 @@ export interface ComboboxProps {
   name?: string;
   form?: string;
   id?: string;
-  /** The browser's autofill hint for the field, e.g. "email". */
+  /** The browser's autofill hint for the field ("street-address"). Default "off": the field filters a list, and a browser's own list would cover it. */
   autoComplete?: string;
   /** Your own match test, over the option values: return false to hide one. `null` turns filtering off. */
   filter?: null | ((value: string, query: string, itemToString?: (value: string) => string) => boolean);
@@ -165,7 +166,7 @@ export interface ComboboxProps {
 }
 
 /** A searchable Select. The chosen value must come from the supplied options. Label it with Field; in a required field it carries `required`. */
-export function Combobox({ options, placeholder = "Search…", emptyMessage = "No options match.", controlSize = "md", className, inputProps, modal = false, inputRef, "aria-label": label, onOpenChange, onOpenChangeComplete, ...props }: ComboboxProps) {
+export function Combobox({ options, placeholder = "Search…", emptyMessage = "No options match.", controlSize = "md", className, inputProps, modal = false, inputRef, autoComplete = "off", "aria-label": label, onOpenChange, onOpenChangeComplete, ...props }: ComboboxProps) {
   const portalScope = usePortalScope();
   // Typing or a key that opens or closes the list runs no transition; a pointer runs the shipped one (micro-details m4, K8).
   const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
@@ -183,9 +184,10 @@ export function Combobox({ options, placeholder = "Search…", emptyMessage = "N
     return `${option?.label ?? value}`.toLowerCase().includes(needle) || (option?.description?.toLowerCase().includes(needle) ?? false);
   };
   return (
-    <BaseCombobox.Root {...(described && props.filter === undefined ? { filter: describedFilter } : null)} {...props} onOpenChange={(open, details) => mark.change(open, details as OpenChangeDetails)} onOpenChangeComplete={mark.complete} required={props.required ?? (inRequiredField || undefined)} inputRef={mirror} modal={modal} items={options.map((option) => option.value)} itemToStringLabel={(value) => byValue.get(value)?.label ?? value}>
+    <BaseCombobox.Root {...(described && props.filter === undefined ? { filter: describedFilter } : null)} {...props} onOpenChange={(open, details) => mark.change(open, details as OpenChangeDetails)} onOpenChangeComplete={mark.complete} autoComplete={autoComplete} required={props.required ?? (inRequiredField || undefined)} inputRef={mirror} modal={modal} items={options.map((option) => option.value)} itemToStringLabel={(value) => byValue.get(value)?.label ?? value}>
       <BaseCombobox.InputGroup className={join("basalt-combobox", className)}>
-        <BaseCombobox.Input {...inputProps} aria-label={label ?? inputProps?.["aria-label"]} placeholder={placeholder} data-size={controlSize} className="basalt-input basalt-combobox-input" />
+        {/* Its text is matched, not read: the browser's correction is off unless the caller's inputProps say otherwise (m3 F5). */}
+        <BaseCombobox.Input autoComplete={autoComplete} autoCorrect="off" autoCapitalize="off" spellCheck={false} {...inputProps} aria-label={label ?? inputProps?.["aria-label"]} placeholder={placeholder} data-size={controlSize} className="basalt-input basalt-combobox-input" />
         <BaseCombobox.Trigger render={<IconButton icon={CaretUpDownIcon} iconSlot="select-caret" label="Show options" size={controlSize} />} className="basalt-combobox-trigger" />
       </BaseCombobox.InputGroup>
       <BaseCombobox.Portal {...portalScope}>
@@ -331,6 +333,22 @@ export function NumberField({ controlSize = "md", className, inputProps, "aria-l
     for (const input of inputs) input.addEventListener("invalid", say);
     return () => { for (const input of inputs) input.removeEventListener("invalid", say); };
   }, []);
+
+  // Text typed before the page hydrated (m3 F11): React would write Base UI's value over it on the next render, so it is taken as typed, by the same
+  // path a keystroke takes (an input event: a number, a draft or a number with white space round it).
+  useEarlyInput(visible, (early) => {
+    // Once the hydrating commit is over (an event dispatched inside it is not handled as a keystroke): React's change tracker saw the typed text at
+    // hydration, so it is shown the server's value first (the element's own setter), then the typed text is put back past it (the prototype's setter),
+    // as a keystroke would leave it, and the input event reaches onChange.
+    queueMicrotask(() => {
+      const input = visible.current;
+      if (!input) return;
+      input.value = input.defaultValue;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, early.text);
+      input.setSelectionRange(early.start, early.end, early.direction);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  });
 
   const own = inputProps ?? {};
   const keyDown = (event: BaseUIEvent<React.KeyboardEvent<HTMLInputElement>>) => {

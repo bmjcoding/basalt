@@ -2,6 +2,7 @@ import { Field as BaseField } from "@base-ui/react/field";
 import { Input as BaseInput } from "@base-ui/react/input";
 import * as React from "react";
 
+import { submitOnModEnter } from "./mod-enter";
 import type { PartProps } from "./types";
 import { join, withClass } from "./utils";
 
@@ -53,7 +54,10 @@ export function InlineInput({ className, ...props }: PartProps<"input">) {
   return <BaseInput {...props} className={withClass("basalt-inline-control", className)} />;
 }
 
-/** The bare textarea of an inline row, named by the row's label. Seven visible lines unless `rows` says otherwise. */
-export function InlineTextarea({ rows = 7, className, ...props }: Omit<PartProps<"textarea">, "render">) {
-  return <BaseField.Control {...(props as object)} className={withClass("basalt-inline-control basalt-inline-textarea", className)} render={<textarea rows={rows} />} />;
+/**
+ * The bare textarea of an inline row, named by the row's label. Seven visible lines unless `rows` says otherwise. `submitOnModEnter`: Mod+Enter presses
+ * the form's action, as `Textarea`'s does.
+ */
+export function InlineTextarea({ rows = 7, className, submitOnModEnter: modEnter = false, onKeyDown, ...props }: Omit<PartProps<"textarea">, "render"> & { submitOnModEnter?: boolean }) {
+  return <BaseField.Control {...(props as object)} className={withClass("basalt-inline-control basalt-inline-textarea", className)} render={<textarea rows={rows} onKeyDown={modEnter ? (event) => { onKeyDown?.(event); submitOnModEnter(event, false); } : onKeyDown} />} />;
 }
