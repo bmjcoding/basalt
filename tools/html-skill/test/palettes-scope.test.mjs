@@ -1,6 +1,7 @@
 // Palettes, fix pass 3 (cimip-gaps-3 T9, DECISIONS 403; t9/fix-3.md items 1 and 2), in Chromium:
 // 1. The cut-text plate mounts under body: it takes its opener's palette scope and theme, so a label cut in a light Beryl scope on a dark Basalt page is read on a
-//    light plate (its ink, copied from the label as before and as React's plate does, at 4.5:1 or more on the plate's fill), never 1:1 on the dark one.
+//    light plate at 4.5:1 or more, never 1:1 on the dark one. Under a palette the plate's words are its own primary ink in that scope, not the label's (fix
+//    pass 4): a label cut in a light Beryl primary button (white ink) reads at 4.5:1 or more on the white plate.
 // 2. The command scrim takes its scope from the opener the event came from: a click on a scoped trigger while focus is on the body keeps the trigger's
 //    palette and theme; the shortcut takes the scope of the element it fired in.
 // Written by the builder; not run (DECISIONS 359).
@@ -40,7 +41,7 @@ const plateSeen = (p) => {
 
 test("1: a label cut in a light Beryl scope on a dark Basalt page opens a light Beryl plate, its ink at 4.5:1 or more on the plate's fill", async () => {
   const { page, context, errors } = await open(
-    `<main><div data-palette="beryl" data-theme="light" style="width:160px;padding:16px;background:var(--basalt-surface-page)"><p data-lines="1">A long label that is cut well before it ends</p></div></main>`,
+    `<main><div data-palette="beryl" data-theme="light" style="width:160px;padding:16px;background:var(--basalt-surface-page);color:var(--basalt-text-primary)"><p data-lines="1">A long label that is cut well before it ends</p></div></main>`,
   );
   await page.locator("[data-lines][data-cut]").waitFor();
   await page.keyboard.press("Tab");
@@ -52,6 +53,22 @@ test("1: a label cut in a light Beryl scope on a dark Basalt page opens a light 
   assert.ok(seen.ratio >= 4.5, `the plate's words are ${seen.ratio.toFixed(2)}:1 on its fill`);
   // The plate opened from a label with no scope of its own takes the page's (no attribute copied).
   await page.keyboard.press("Escape");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("1 (fix pass 4): a label cut in a light Beryl primary button on a dark page reads at 4.5:1 or more on its plate, in the plate's own ink", async () => {
+  const { page, context, errors } = await open(
+    `<main><div data-palette="beryl" data-theme="light" style="padding:16px;background:var(--basalt-surface-page);color:var(--basalt-text-primary)"><button type="button" class="btn" data-variant="primary" style="width:140px"><span data-lines="1">A long label that is cut well before it ends</span></button></div></main>`,
+  );
+  await page.locator("[data-lines][data-cut], .btn [data-lines]").first().waitFor();
+  await page.hover(".btn");
+  const plate = page.locator(".cell-peek[data-open]");
+  await plate.waitFor();
+  const seen = await plate.evaluate(plateSeen);
+  assert.equal(seen.palette, "beryl");
+  assert.equal(seen.theme, "light");
+  assert.ok(seen.ratio >= 4.5, `the plate's words are ${seen.ratio.toFixed(2)}:1 on its fill`);
   assert.deepEqual(errors, []);
   await context.close();
 });

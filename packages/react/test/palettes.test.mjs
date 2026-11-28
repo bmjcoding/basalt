@@ -497,3 +497,43 @@ describe("fix pass 3 (Astra's re-review of e5721aac)", () => {
     }
   });
 });
+
+describe("fix pass 4 (Astra's re-review of 3edbedbe)", () => {
+  // The contrast of the plate's words on its fill as the page paints them (a canvas resolves any colour syntax to sRGB).
+  const plateRatio = (p) => {
+    const rgbOf = (c) => { const x = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); x.fillStyle = "#000"; x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v / 255); };
+    const lum = (c) => { const [r, g, b] = rgbOf(c).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const words = p.querySelector(".basalt-peek-name") ?? p;
+    const [a, b] = [lum(getComputedStyle(words).color), lum(getComputedStyle(p).backgroundColor)].sort((m, n) => n - m);
+    return (a + 0.05) / (b + 0.05);
+  };
+
+  test("a label cut in a light Beryl primary Button on a dark page reads at 4.5:1 or more on its plate, in the plate's own ink", async () => {
+    const { page, errors } = await palettePage(`<B.PaletteScope palette="beryl" theme="light"><B.Button variant="primary" id="b" style={{ width: 140 }}><B.Text lines={1}>A long label that is cut well before it ends</B.Text></B.Button></B.PaletteScope>`, { theme: "dark" });
+    await page.hover("#b");
+    const plate = page.locator(".basalt-peek[data-open]");
+    await plate.waitFor();
+    assert.equal(await plate.getAttribute("data-palette"), "beryl");
+    const ratio = await plate.evaluate(plateRatio);
+    assert.ok(ratio >= 4.5, `the plate's words are ${ratio.toFixed(2)}:1 on its fill`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  test("two to four palettes inside <Field disabled>: no radio is a stop, neither a key nor a press chooses, nothing is saved", async () => {
+    const three = `B.definePalettes({ palettes: ["basalt", "beryl", "ochre"].map((id) => ({ id, label: id })) })`;
+    const { page, errors } = await originPage(`<B.PaletteProvider config={${three}}><button id="before">Before</button><B.Field label="Look" disabled><B.PaletteChoiceControl /></B.Field><button id="after">After</button></B.PaletteProvider>`);
+    const radios = page.getByRole("radio");
+    assert.equal(await radios.count(), 3);
+    for (let i = 0; i < 3; i++) assert.equal(await radios.nth(i).isDisabled(), true);
+    await page.locator("#before").focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "after", "Tab passes the chooser by");
+    await radios.nth(1).click({ force: true });
+    await page.locator('[role="radiogroup"]').dispatchEvent("keydown", { key: "ArrowRight", bubbles: true });
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-palette")), "basalt");
+    assert.equal(await page.evaluate(() => localStorage.getItem("basalt-palette")), null, "nothing saved");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+});

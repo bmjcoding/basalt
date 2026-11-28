@@ -40,6 +40,8 @@ export function PaletteChoiceControl({ words, className, ...props }: PaletteChoi
   // And the enclosing Field's and Fieldset's state, which reach the eager controls through Base UI's field and not this form's own copy of it.
   const field = React.useContext(FieldGroupContext);
   const fieldsetDisabled = useFieldsetDisabled();
+  // Disabled by its Field or Fieldset: no stop, no choice by key or press, nothing saved (fix pass 4).
+  const off = Boolean(field?.disabled) || fieldsetDisabled;
   const label = React.useId();
   const note = React.useId();
   const group = React.useRef<HTMLDivElement>(null);
@@ -58,7 +60,7 @@ export function PaletteChoiceControl({ words, className, ...props }: PaletteChoi
             name={text.label}
             labelledBy={field?.labelId}
             describedBy={join(field?.descriptionId, field?.errorId, fromLink ? note : undefined) || undefined}
-            disabled={Boolean(field?.disabled) || fieldsetDisabled}
+            disabled={off}
             required={Boolean(field?.required)}
             invalid={Boolean(field?.invalid)}
             palette={palette}
@@ -76,6 +78,7 @@ export function PaletteChoiceControl({ words, className, ...props }: PaletteChoi
 
   const ids = palettes.map((option) => option.id);
   const move = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (off) return;
     const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
     const at = ids.indexOf(palette);
     let next = -1;
@@ -94,7 +97,7 @@ export function PaletteChoiceControl({ words, className, ...props }: PaletteChoi
   return (
     <div {...props} className={join("basalt-palette-choice", className)}>
       <span id={label} className="basalt-palette-choice-label">{text.label}</span>
-      <div ref={group} role="radiogroup" aria-labelledby={label} aria-describedby={fromLink ? note : undefined} onKeyDown={move} className="basalt-segmented">
+      <div ref={group} role="radiogroup" aria-disabled={off || undefined} aria-labelledby={label} aria-describedby={fromLink ? note : undefined} onKeyDown={move} className="basalt-segmented">
         <Pill />
         {palettes.map((option) => {
           const checked = palette === option.id;
@@ -105,11 +108,13 @@ export function PaletteChoiceControl({ words, className, ...props }: PaletteChoi
               role="radio"
               aria-checked={checked}
               tabIndex={checked ? 0 : -1}
+              disabled={off}
+              data-disabled={off ? "" : undefined}
               data-value={option.id}
               data-pressed={ready && checked ? "" : undefined}
               className="basalt-segment"
               // A click, Space or Enter: the checked word saves a palette a link opened.
-              onClick={() => setPalette(option.id)}
+              onClick={() => { if (!off) setPalette(option.id); }}
             >
               <span className="basalt-palette-choice-word" data-label={option.label}>{option.label}</span>
             </button>

@@ -444,7 +444,10 @@ function textAdapter(text: HTMLElement, host: HTMLElement | null, cut: (el: Elem
       for (const property of FONT) plate.style[property] = style[property];
       plate.style.wordSpacing = style.wordSpacing;
       plate.style.textAlign = style.textAlign;
-      plate.style.color = style.color;
+      // The text's own ink, so the default draws what it drew; under a palette (any scope but Basalt's) the plate's own primary ink in its copied scope
+      // instead (fix pass 4): a cut label in a palette's primary Button is in that button's ink, which is never the plate's (white on a light plate).
+      const palette = text.closest("[data-palette]")?.getAttribute("data-palette");
+      plate.style.color = palette && palette !== "basalt" ? "" : style.color;
       const words = doc.createElement("span");
       words.className = "basalt-peek-name";
       words.textContent = wordsOf(text);
