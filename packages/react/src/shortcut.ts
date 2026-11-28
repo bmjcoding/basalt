@@ -20,37 +20,18 @@ const ARIA: Record<string, string> = {
   "Cmd": "Meta", "Command": "Meta", "Ctrl": "Control", "Option": "Alt", "Opt": "Alt", "Return": "Enter", "Del": "Delete",
 };
 
-// What each way of writing a modifier means. `mod` is the platform's: Command on Apple's systems, Control elsewhere.
-type Modifier = "mod" | "meta" | "ctrl" | "alt" | "shift";
-const MODIFIER: Record<string, Modifier> = {
-  Mod: "mod", "⌘": "meta", Cmd: "meta", Command: "meta", "⌃": "ctrl", Ctrl: "ctrl", Control: "ctrl",
-  "⌥": "alt", Alt: "alt", Option: "alt", Opt: "alt", "⇧": "shift", Shift: "shift",
-};
+// Each key's identity, however it is written: m the platform's modifier (Command on Apple's systems, Control elsewhere), c Command, t Control,
+// a Option or Alt, s Shift; e Return, b Delete, k Tab. NAMES gives each its chip on Apple's systems, its chip elsewhere, and its words on each.
 // A written ⌘ stays ⌘ on every machine: it names the Meta key, which is what an app that wrote it tests.
-const FORM: Record<"apple" | "other", Record<Modifier, string>> = {
-  apple: { mod: "⌘", meta: "⌘", ctrl: "⌃", alt: "⌥", shift: "⇧" },
-  other: { mod: "Ctrl", meta: "⌘", ctrl: "Ctrl", alt: "Alt", shift: "Shift" },
+const ID: Record<string, string> = {
+  Mod: "m", "⌘": "c", Cmd: "c", Command: "c", "⌃": "t", Ctrl: "t", Control: "t", "⌥": "a", Alt: "a", Option: "a", Opt: "a", "⇧": "s", Shift: "s",
+  "↵": "e", Enter: "e", Return: "e", "⌫": "b", Backspace: "b", "⇥": "k", Tab: "k",
 };
-// The order the leading modifiers are drawn in: ⌃ ⌥ ⇧ ⌘ on Apple's systems; a written ⌘, then Ctrl, Alt, Shift elsewhere.
-const ORDER: Record<"apple" | "other", Record<Modifier, number>> = {
-  apple: { ctrl: 0, alt: 1, shift: 2, mod: 3, meta: 3 },
-  other: { meta: 0, mod: 1, ctrl: 1, alt: 2, shift: 3 },
+const NAMES: Record<string, readonly [string, string, string, string]> = {
+  m: ["⌘", "Ctrl", "Command", "Control"], c: ["⌘", "⌘", "Command", "Command"], t: ["⌃", "Ctrl", "Control", "Control"], a: ["⌥", "Alt", "Option", "Alt"],
+  s: ["⇧", "Shift", "Shift", "Shift"], e: ["↵", "Enter", "Return", "Enter"], b: ["⌫", "Backspace", "Delete", "Backspace"], k: ["⇥", "Tab", "Tab", "Tab"],
 };
-// Return, Delete and Tab: glyphs in a chord on Apple's systems, words in a chord elsewhere; a key on its own is drawn as written.
-type Editing = "enter" | "backspace" | "tab";
-const EDITING: Record<string, Editing> = { "↵": "enter", Enter: "enter", Return: "enter", "⌫": "backspace", Backspace: "backspace", "⇥": "tab", Tab: "tab" };
-const EDITING_FORM: Record<"apple" | "other", Record<Editing, string>> = {
-  apple: { enter: "↵", backspace: "⌫", tab: "⇥" },
-  other: { enter: "Enter", backspace: "Backspace", tab: "Tab" },
-};
-const SPOKEN_MODIFIER: Record<"apple" | "other", Record<Modifier, string>> = {
-  apple: { mod: "Command", meta: "Command", ctrl: "Control", alt: "Option", shift: "Shift" },
-  other: { mod: "Control", meta: "Command", ctrl: "Control", alt: "Alt", shift: "Shift" },
-};
-const SPOKEN_EDITING: Record<"apple" | "other", Record<Editing, string>> = {
-  apple: { enter: "Return", backspace: "Delete", tab: "Tab" },
-  other: { enter: "Enter", backspace: "Backspace", tab: "Tab" },
-};
+const MODIFIERS = "mctas";
 
 const own = <T>(table: Record<string, T>, key: string): T | undefined => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
 
@@ -69,19 +50,25 @@ export function shortcutKeys(shortcut: string, apple = false, bound = false): st
     const mod: Record<string, string> = apple ? { Mod: "⌘", Enter: "↵" } : { Mod: "Ctrl" };
     return keys.includes("Mod") ? keys.map((key) => own(mod, key) ?? key) : keys;
   }
-  const platform = apple ? "apple" : "other";
-  const chord = keys.some((key) => own(MODIFIER, key) !== undefined);
+  const form = apple ? 0 : 1;
+  // The order the leading modifiers are drawn in: ⌃ ⌥ ⇧ ⌘ on Apple's systems; a written ⌘, then Ctrl, Alt, Shift elsewhere.
+  const order = apple ? "tasmc" : "cmtas";
+  const chord = keys.some((key) => modifier(key) !== undefined);
   let lead = 0;
-  while (lead < keys.length && own(MODIFIER, keys[lead]!) !== undefined) lead++;
-  const order = ORDER[platform];
-  const leading = keys.slice(0, lead).map((key) => MODIFIER[key]!).sort((a, b) => order[a] - order[b]);
-  const form = (key: string) => {
-    const modifier = own(MODIFIER, key);
-    if (modifier) return FORM[platform][modifier];
-    const editing = chord ? own(EDITING, key) : undefined;
-    return editing ? EDITING_FORM[platform][editing] : key;
+  while (lead < keys.length && modifier(keys[lead]!) !== undefined) lead++;
+  const leading = keys.slice(0, lead).map((key) => modifier(key)!).sort((x, y) => order.indexOf(x) - order.indexOf(y));
+  // Return, Delete and Tab take this machine's form in a chord only; a key on its own is drawn as written.
+  const drawn = (key: string) => {
+    const id = own(ID, key);
+    return id && (chord || MODIFIERS.includes(id)) ? NAMES[id]![form] : key;
   };
-  return [...leading.map((modifier) => FORM[platform][modifier]), ...keys.slice(lead).map(form)];
+  return [...leading.map((id) => NAMES[id]![form]), ...keys.slice(lead).map(drawn)];
+}
+
+/** A modifier's identity, or undefined for any other key. */
+function modifier(key: string): string | undefined {
+  const id = own(ID, key);
+  return id && MODIFIERS.includes(id) ? id : undefined;
 }
 
 function split(shortcut: string): string[] {
@@ -98,15 +85,10 @@ function split(shortcut: string): string[] {
  */
 export function spokenShortcut(keys: readonly string[], apple?: boolean): string {
   if (apple === undefined) return keys.map((key) => own(SPOKEN, key) ?? key).join(" ");
-  const platform = apple ? "apple" : "other";
-  return keys
-    .map((key) => {
-      const modifier = own(MODIFIER, key);
-      if (modifier) return SPOKEN_MODIFIER[platform][modifier];
-      const editing = own(EDITING, key);
-      return editing ? SPOKEN_EDITING[platform][editing] : (own(SPOKEN, key) ?? key);
-    })
-    .join(" ");
+  return keys.map((key) => {
+    const id = own(ID, key);
+    return id ? NAMES[id]![apple ? 2 : 3] : (own(SPOKEN, key) ?? key);
+  }).join(" ");
 }
 
 /** The value of `aria-keyshortcuts`: "Meta+K". */
@@ -150,18 +132,18 @@ interface Parsed {
 }
 
 function parse(shortcut: string, apple: boolean): Parsed | undefined {
-  const held = new Set<Modifier>();
+  const held = new Set<string>();
   const rest: string[] = [];
   for (const key of split(shortcut)) {
-    const modifier = own(MODIFIER, key);
-    if (modifier) held.add(modifier === "mod" ? (apple ? "meta" : "ctrl") : modifier);
+    const id = modifier(key);
+    if (id) held.add(id === "m" ? (apple ? "c" : "t") : id);
     else rest.push(key);
   }
   // A sequence ("g i") or modifiers alone never match.
   if (rest.length !== 1) return undefined;
   const key = own(NAMED, rest[0]!) ?? rest[0]!;
   const kind = /^\p{L}$/u.test(key) ? "letter" : /^[0-9]$/.test(key) ? "digit" : key.length > 1 || key === " " ? "named" : "other";
-  return { meta: held.has("meta"), ctrl: held.has("ctrl"), alt: held.has("alt"), shift: held.has("shift"), key, kind };
+  return { meta: held.has("c"), ctrl: held.has("t"), alt: held.has("a"), shift: held.has("s"), key, kind };
 }
 
 /** Rule 1: a key no shortcut answers (already handled, composing, a dead key, an unidentified key, or one typed with AltGraph). */
