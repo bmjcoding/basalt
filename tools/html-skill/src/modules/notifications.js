@@ -109,12 +109,13 @@
       var direct = unread && isDirect(e);
       // The count is the app's only as a whole number above 0 (above 1 on an entry that is not a group), so nothing else reaches the markup.
       var n = group ? (Number.isInteger(e.count) && e.count > 0 ? e.count : e.entries.length) : Number.isInteger(e.count) && e.count > 1 ? e.count : 0;
-      var title = '<span class="notification-title">' + (unread ? '<span class="visually-hidden">' + (direct ? 'Unread, ' + _.esc(directWords) + ': ' : 'Unread: ') + '</span>' : '') + _.esc(e.title) + (n ? '<span class="visually-hidden">, ' + n + ' times</span>' : '') + '</span>';
+      // A cut title or line is read whole on the text plate (the peek module; micro-details m4, G4): in the bell the keys wait for it.
+      var title = '<span class="notification-title" data-lines="1">' + (unread ? '<span class="visually-hidden">' + (direct ? 'Unread, ' + _.esc(directWords) + ': ' : 'Unread: ') + '</span>' : '') + _.esc(e.title) + (n ? '<span class="visually-hidden">, ' + n + ' times</span>' : '') + '</span>';
       return '<' + tag + (tag === 'a' ? ' href="' + _.esc(link) + '"' : ' type="button"') + ' class="notification" data-index="' + index + '" data-id="' + _.esc(e.id) + '"' + (unread ? ' data-unread' : '') + (direct ? ' data-direct' : '') + ' data-status="' + _.esc(st) + '"' +
         (e.current ? ' data-current aria-current="' + (tag === 'a' ? 'page' : 'true') + '"' : '') + (group ? ' data-group aria-expanded="' + !!opened[e.id] + '" aria-controls="' + group + '"' : '') + '>' +
         '<span class="notification-dot" aria-hidden="true"></span><span class="notification-mark" aria-hidden="true">' + (MARK[st] ? _.icon(MARK[st]) : '') + '</span>' +
         '<span class="notification-text">' + (n ? '<span class="notification-head">' + title + '<span class="notification-count" aria-hidden="true">×' + n + '</span>' + (group ? CARET : '') + '</span>' : title) +
-        (e.description ? '<span class="notification-line">' + _.esc(e.description) + '</span>' : '') + '</span>' +
+        (e.description ? '<span class="notification-line" data-lines="1">' + _.esc(e.description) + '</span>' : '') + '</span>' +
         '<time class="notification-time"' + (e.dateTime ? ' datetime="' + _.esc(e.dateTime) + '"' : '') + '>' + _.esc(e.time) + '</time></' + tag + '>';
     }
 
@@ -144,6 +145,7 @@
           e.entries.map(function (c, j) { return '<li>' + row(c, i + '.' + j) + '</li>'; }).join('') + '</ul></li>';
       }).join('');
       if (held) [].some.call(list.querySelectorAll('.notification'), function (el) { return el.dataset.id === held && (el.focus(), true); });
+      [].forEach.call(list.querySelectorAll('[data-lines]'), _.peekText);
     }
 
     list.addEventListener('click', function (ev) {

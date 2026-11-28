@@ -233,7 +233,10 @@ function placeRow(row: HTMLElement, parts: RowParts, plate: HTMLDivElement, popu
     const detail = doc.createElement("span");
     detail.className = "basalt-peek-detail";
     detail.textContent = wordsOf(parts.detail);
-    detail.style.color = getComputedStyle(parts.detail).color;
+    const ds = getComputedStyle(parts.detail);
+    detail.style.color = ds.color;
+    // A popup row's description is its own size (13/18 under a 14/20 title).
+    if (popup) { detail.style.fontSize = ds.fontSize; detail.style.lineHeight = ds.lineHeight; }
     text.append(detail);
   }
   plate.append(text);
@@ -445,14 +448,22 @@ function textCut(text: HTMLElement, cut: (el: Element | null) => boolean): boole
   return text.scrollHeight > text.clientHeight + 1;
 }
 
+/** A notification's line yields to its title's plate when the title is cut too: that plate holds both. */
+function yields(text: HTMLElement, cut: (el: Element | null) => boolean): boolean {
+  if (!text.matches(".basalt-notification-line")) return false;
+  const title = text.closest(".basalt-notification-text")?.querySelector<HTMLElement>(".basalt-notification-title[data-lines]");
+  return title ? textCut(title, cut) : false;
+}
+
 function textAdapter(text: HTMLElement, host: HTMLElement | null, cut: (el: Element | null) => boolean): Adapter {
   const doc = text.ownerDocument;
   // A label's focus is on its control; every other control takes focus itself.
   const focusable = (): HTMLElement | null => (host instanceof HTMLLabelElement ? host.control : host);
   return {
     targetOf: (node) => (node instanceof Node && (host ?? text).contains(node) ? text : null),
-    // A closed face (a Select's value, a toolbar trigger's) opens nothing while its list is open: the list reads it (micro-details m4, G4).
-    isCut: () => host?.getAttribute("aria-expanded") !== "true" && textCut(text, cut),
+    // A closed face (a Select's value, a toolbar trigger's) opens nothing while its list is open: the list reads it (micro-details m4, G4). A notification's
+    // line yields to its title's plate when the title is cut too: that plate holds both.
+    isCut: () => host?.getAttribute("aria-expanded") !== "true" && textCut(text, cut) && !yields(text, cut),
     fill: (_target, plate) => {
       plate.replaceChildren();
       plate.dataset.kind = "text";
@@ -468,6 +479,18 @@ function textAdapter(text: HTMLElement, host: HTMLElement | null, cut: (el: Elem
       words.className = "basalt-peek-name";
       words.textContent = wordsOf(text);
       plate.append(words);
+      // A notification's title carries its line whole after it, when the line is cut too, so one plate reads the entry.
+      const line = text.matches(".basalt-notification-title") ? text.closest(".basalt-notification-text")?.querySelector<HTMLElement>(".basalt-notification-line") : null;
+      if (line && textCut(line, cut)) {
+        const ls = getComputedStyle(line);
+        const after = doc.createElement("span");
+        after.className = "basalt-peek-detail";
+        after.textContent = wordsOf(line);
+        after.style.color = ls.color;
+        after.style.fontSize = ls.fontSize;
+        after.style.lineHeight = ls.lineHeight;
+        plate.append(after);
+      }
       // The plate's first line starts on the pixel the text starts on: its padding and rim sit outside the text's box. It is at least the text's width and
       // at most the wider of that and size-popover-max, never wider than what is seen less a gutter each side (the visual viewport, micro-details m4, M3).
       // Mounted in a popup's shell (a notification entry in the bell), it is placed in that shell's coordinates.

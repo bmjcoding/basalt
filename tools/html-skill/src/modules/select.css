@@ -114,7 +114,9 @@
       min-height: calc(var(--_h) + var(--basalt-text-sm-line-height) + 2 * var(--_inset));
       padding-block: calc(var(--_inset) + (var(--_h) - var(--basalt-text-base-line-height)) / 2);
     }
-    select.input option .option-description { display: block; grid-column: 2; grid-row: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-tertiary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
+    /* No plate can be mounted on a native option: in the styled picker an option's label and description wrap at rest and are never cut (micro-details m4, G4). */
+    select.input option { white-space: normal; overflow-wrap: anywhere; }
+    select.input option .option-description { display: block; grid-column: 2; grid-row: 2; min-width: 0; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-tertiary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
     select.input option:is(:hover, :focus-visible) .option-description { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
     select.input option:disabled .option-description { color: var(--basalt-text-disabled); }
     @media (pointer: coarse), (width < %bp-md%) {

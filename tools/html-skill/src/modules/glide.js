@@ -100,6 +100,8 @@
       var travel = !snapNext && row !== last && modality === 'pointer' && shown > 0.01;
       snapNext = false;
       if (travel) { write(g); plate.dataset.state = 'on'; } else inPlace(function () { write(g); plate.dataset.state = 'on'; });
+      // The lit row's own size is watched too: a row shown whole in place grows, and the plate with it (micro-details m4, G4).
+      if (row !== last) { if (last) resizes.unobserve(last); resizes.observe(row); }
       last = row;
     }
     function input(e) {

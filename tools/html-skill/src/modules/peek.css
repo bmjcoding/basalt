@@ -8,10 +8,23 @@
   .cell-peek[data-open] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--basalt-duration-base) var(--basalt-ease-out); }
   .cell-peek[data-focus] { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .cell-peek[data-kind="text"] { display: block; padding: calc(var(--basalt-space-1-5) - var(--basalt-size-hairline)); }
+  .cell-peek .peek-detail { display: block; clear: both; }
+  /* A popup's row raised (micro-details m4, G4): its seats on their pixels, the title carrying on past the cut, then the description whole, wrapping anywhere. A
+     press on it is a press on its row. The lit row's plate keeps its fill (solid at level 3) and its ink. */
+  .cell-peek[data-kind="row"] { display: block; padding: calc(var(--basalt-space-1-5) - var(--basalt-size-hairline)); overflow-wrap: anywhere; cursor: pointer; }
+  .cell-peek[data-lit] { background: var(--basalt-plate-3); }
+  .cell-peek .peek-text { display: block; }
+  .cell-peek .peek-seat { float: inline-end; }
   /* A cut text that is its own stop: the control ring at +2 (radius 6 for one line, 8 for a clamp) before the plate opens and after Esc; under an open plate it gives way. */
   [data-lines][data-cut] { border-radius: var(--basalt-radius-sm); }
   [data-lines][data-cut]:not([data-lines="1"]) { border-radius: var(--basalt-radius-md); }
   [data-lines][data-cut]:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   [data-lines][data-cut][data-peeking]:focus-visible { outline-color: transparent; }
-  @media (forced-colors: active) { .cell-peek { background: Canvas; border-color: CanvasText; } }
+  @media (forced-colors: active) {
+    .cell-peek { background: Canvas; border-color: CanvasText; }
+    /* Over the lit row (the only mark of where the keys are) the plate is the lit row's pairing, grown: Highlight with HighlightText for every part. */
+    .cell-peek[data-lit] { forced-color-adjust: none; background: Highlight; border-color: CanvasText; color: HighlightText; }
+    .cell-peek[data-lit] * { color: HighlightText !important; }
+    .cell-peek[data-lit] .kbd { background: Highlight; border-color: HighlightText; }
+  }
 }

@@ -92,6 +92,20 @@
      has a glyph, so every name starts at one x. Scoped to .profile-links: a blanket rule would re-indent every menu and palette row that has no icon. */
   .profile-links:has(> .row > svg) > .row:not(:has(> svg)) { padding-inline-start: calc(var(--basalt-space-3) + var(--basalt-size-icon-sm) + var(--basalt-space-3)); }
 
+  /* The palette's and the command list's rows are popup rows (micro-details m4, G4, G5): their height is a minimum, the seats sit on the first line, and the
+     title and description are cut only where the row plate can answer (the peek script's mark, hover). Everywhere else they are whole at rest. */
+  :is(.palette-list, .command-results) .row { --_row: calc(var(--basalt-size-control-xl) + 2 * var(--basalt-space-0-5)); --row-line: var(--basalt-text-base-line-height); height: auto; }
+  :is(.palette-list, .command-results) .row:not([data-described]) { min-height: var(--_row); align-items: flex-start; padding-block: calc((var(--_row) - var(--row-line)) / 2); }
+  :is(.palette-list, .command-results) .row > :is(svg, .command-slot) { align-self: start; margin-block: calc((var(--row-line) - var(--basalt-size-icon-sm)) / 2); }
+  :is(.palette-list, .command-results) .row > .kbd-group { align-self: start; margin-block: calc((var(--row-line) - var(--basalt-size-kbd)) / 2); }
+  :is(.palette-list, .command-results) .row[data-described] { grid-template-rows: minmax(var(--row-line), auto) minmax(var(--row-desc-line), auto); }
+  :is(.palette-list, .command-results) .row[data-unavailable] { grid-template-rows: minmax(var(--row-line), auto) auto; }
+  :is(.palette-list, .command-results) .row > :is(.row-label, .row-description) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+  @media (hover: hover) {
+    :root[data-peek-rows] :is(.palette-list, .command-results) .row:not([data-whole]) > .row-label,
+    :root[data-peek-rows] :is(.palette-list, .command-results) .row:not([data-whole], [data-unavailable]) > .row-description { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+
   /* While the glide's shared plate is live (the glide module sets data-glide on the host), the lit row's own plate steps aside. */
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (hover: hover) and (pointer: fine) {
     [data-glide] .row:is([data-active], [aria-selected="true"])::before { background-color: transparent; }

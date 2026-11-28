@@ -101,6 +101,8 @@
     menu.insertBefore(plate, menu.firstChild);
     // The rows and the plate move into the menu's port, which scrolls and fades (cimip-gaps-3 t7); the glide follows the rows there.
     var list = _.port(menu, 'menu-scroll', { axis: 'block' });
+    // A cut row opens whole on the row plate (the peek module; micro-details m4, G4). A row the keys pass over is whole at rest (menu.css).
+    _.peekRows({ host: list, row: '.menu-item', lit: '.menu-item[data-highlighted]', label: '.menu-item-label', desc: '.menu-item-description', skip: '[disabled], [aria-disabled="true"]', port: '.menu-scroll' });
     menu.__glide = function () { return _.glide(list, plate, { active: '[data-highlighted]', attr: 'data-highlighted' }); };
   }
 

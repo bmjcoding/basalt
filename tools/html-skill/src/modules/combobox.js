@@ -137,6 +137,8 @@
       nameList();
       place();
       unglide = _.glide(portOf(), plate, { active: '[data-highlighted]', attr: 'data-highlighted' });
+      // A cut option opens whole on the row plate (the peek module; micro-details m4, G4). A disabled option the keys pass over is whole at rest (combobox.css).
+      _.peekRows({ host: portOf(), row: '.combobox-option', lit: '.combobox-option[data-highlighted]', label: '.combobox-option-label', desc: '.combobox-option-description', skip: '[aria-disabled="true"]', port: '.combobox-scroll' });
       window.addEventListener('resize', place);
       document.addEventListener('scroll', scrolled, true);
       var rows = visible();
