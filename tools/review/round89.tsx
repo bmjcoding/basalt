@@ -88,7 +88,7 @@ function Face({ state }: { state: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--basalt-space-6)", minHeight: 300 }}>
       <style>{BEFORE}</style>
-      <p style={label}>{before ? "Before (main): a long plain value wrapped inside the field's fixed height and ran out of it; a prefixed one broke a 1fr row" : "This build: one line with an ellipsis, read whole on the text plate from the trigger; a value that fits moves 0px; two fields in a 1fr row at 342 hold 165 and 165"}</p>
+      <p style={label}>{before ? "Before (main): a long plain value wrapped inside the field's fixed height and ran out of it (the prefixed row's own overrun on main is measured in the decider's evidence, not redrawn here)" : "This build: one line with an ellipsis, read whole on the text plate from the trigger; a value that fits moves 0px; two fields in a 1fr row at 342 hold 165 and 165"}</p>
       <div style={{ width: 240 }}>
         <Select aria-label="Region" defaultValue="eu" options={[{ value: "eu", label: REGION }, { value: "us", label: "Staging" }]} />
       </div>
