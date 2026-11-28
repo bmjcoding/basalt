@@ -3598,6 +3598,38 @@ shortcut returns on a composing key first, before any other test, and returns wi
 composes, and it never acts on a key meant for the candidate window (a composing Esc never clears a query, a composing ArrowDown never leaves a search band). A handler that need not guard says why in
 a comment (it holds no text, or it only notes the last input). No pixel, ARIA or motion changes. Not verified with a real input method: the probes were synthetic events.
 
+**Never block a paste, a drop or an autofill; never drop or rewrite an entry without saying so** (micro-details m3, F3, DECISIONS 405 and 409). A field keeps what a person
+entered. `Input`, `Textarea`, `SearchField`, `Combobox` and `Composer` keep it; `NumberField` keeps it as a *draft*:
+
+- **What counts as a number.** The text, with the white space round it ignored (a pasted ` 85 ` is 85, with no error, and blur writes `85`), is a number only when (1) Base UI
+  reads it as one (every character in its alphabet for the field's locale and format, and its parser returns a number), (2) it holds at most one decimal separator, and
+  (3) every group separator sits before the decimal separator where the field's own formatter puts one for those digits, all of them or none. In `en-US` `1,250` is 1250 and
+  `1,5`, `12,50`, `0,123`, `1,` and `1.234,5` are not numbers; in `de-DE` `1,5` is 1.5 and `1.250` is 1250; in `en-IN` `1,00,000` is a number. Rules 2 and 3 are Basalt's, from
+  `Intl.NumberFormat` alone, so a typed quantity is never read as a different one (Base UI alone reads an English `1,5` as 15 and `12..3` as 12.3). They count every separator Base UI's parser accepts, not only the language's: a fullwidth `，` or `．`, the Arabic separators, any space where the language groups with one, so `1，5`, `12．.3` and `1,250,` are drafts too.
+- **Text that isn't a number stays, exactly as entered, and can be edited.** Nothing typed, pasted or dropped is blocked. While a draft shows, the field's value is the last
+  number it accepted: a draft never calls `onValueChange`, no commit is reported, and nothing is clamped, formatted or coerced from it. A grouped number passes through drafts on
+  its way, so a caller hears 1 and then 1250 for `1,250`.
+- **It blocks at once and is said at blur and at a refused submit.** From the change that makes it, the visible input and the hidden one Base UI submits both carry the words as
+  their custom validity, so `checkValidity()` is false and Enter in the field is refused; a Basalt `Form` focuses the field, and a native form shows the browser's message on the
+  box. What is seen waits for blur or the refused submit: `aria-invalid`, the group's danger hairline, and inside a `Field` the words, **"Enter a number."**
+  (`invalidNumberMessage`), where that field shows an error (the hint's seat with `reserveError`, else the error line under the hint), in place of the app's own `error`. Outside a
+  `Field` the words are the input's `validationMessage`. It clears at once when the text is a number again, also the number the field already held.
+- **A step replaces a draft** (a stepper, a step key, a wheel scrub, Home or End onto a bound) and steps from the last number the field read. **The app's value wins once focus
+  is out**: a new controlled `value` while the field is not focused, a form reset, `disabled` or `readOnly` ends a draft.
+- **Limits of the primitive, recorded.** A trailing sign is read as a minus (`12-` is −12). While the field has focus, typed text outranks a value the app sets, and blur
+  commits it (Base UI's rule, unchanged). The draft hands Base UI the trimmed text through its change handler's `currentTarget.value`, which leans on what the handler reads, not on
+  a documented contract: the tests pin it, and a Base UI upgrade is gated on them.
+- **`allowOutOfRange` keeps its default:** a typed 180 with a maximum of 120 becomes 120 at blur. Turn it on where a silent clamp costs (a dose, a price), with the field's
+  own words for the range.
+
+The HTML skill's `number` module does the same for `<span class="number-field"><input class="input num" type="number">`: at init the input becomes `type="text"` with
+`role="spinbutton"` (a native number field cannot keep `85 PSI`), reads `min`, `max` and `step` live from the author's attributes with HTML's step base (`min`, else the authored
+`value`, else 0), keeps its validity on every input and shows it at blur and on `invalid`, filling an empty `.error` in its `.field`: "Enter a number.", "Enter {min} or more.",
+"Enter {max} or less.", "Enter a whole number." (a step of 1 on a whole base), "Enter a multiple of {step}." (a base on the step), else the nearest valid values ("Enter 1 or 6."
+for `min="1" step="5"` and 5), written as the page's language writes numbers. The keypad, where the author set none, is `numeric` for a whole step from 0 up, `decimal` for a
+fractional one, and with `min` unset or below 0 `text` on Apple's systems (their numeric keypads have no minus key) and `decimal` elsewhere. `valueAsNumber` answers the number,
+and the form sends it as a plain decimal: the field's `name` moves to a hidden input beside it that carries the number, so each field sends its own entry in tree order. The language's own digits are read back, and a space of any width groups where the language groups with a space.
+
 ## Lists and facts
 
 **Status.** Gaps found by building CIMIP on Basalt (cimip-gaps-2, batch B6), decided and built by Opus on the no-council path (DECISIONS 226 and 265); Astra reviews the
