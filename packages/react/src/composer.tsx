@@ -3,6 +3,7 @@ import * as React from "react";
 import { ActionShortcut } from "./action-shortcut";
 import { Button } from "./button";
 import { Textarea, useFitToText } from "./feedback";
+import { EARLY_ATTRIBUTE, readEarlyTextarea, restoreSelection } from "./early-text";
 import { isComposingKey } from "./keyboard";
 import { isModKey } from "./platform";
 import { isThenable, useJoinedRef } from "./wait";
@@ -72,8 +73,13 @@ export interface ComposerProps extends Omit<React.ComponentProps<"div">, "onChan
  * trigger opens a picker of names while focus stays in the field.
  */
 export function Composer({ label, value, defaultValue = "", onValueChange, onSend, sendKey = "Enter", sendLabel = "Send", waitForAnswer = true, placeholder, rows = 2, maxRows = 8, actions, status, statusLive = "focus", mentions, disabled = false, inputRef, textareaProps, className, style, ...props }: ComposerProps) {
-  const [inner, setInner] = React.useState(defaultValue);
-  const text = value !== undefined ? value : inner;
+  // Text typed into a server-rendered composer before it hydrated (m3 F11): read during this first render, before hydration writes the server's text
+  // back, so the field is given what the person typed (a replaced draft, or one they cleared) and keeps its selection.
+  const earlyId = React.useId();
+  const [early] = React.useState(() => readEarlyTextarea(earlyId));
+  const [adopting, setAdopting] = React.useState(early !== null);
+  const [inner, setInner] = React.useState(early ? early.text : defaultValue);
+  const text = value !== undefined ? (adopting && early ? early.text : value) : inner;
   const own = React.useRef<HTMLTextAreaElement | null>(null);
   const joined = useJoinedRef(inputRef, own);
   const send = React.useRef<HTMLButtonElement | null>(null);
@@ -116,6 +122,14 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
 
   // The field grows with its text where the browser can size it (field-sizing); elsewhere it is measured, within the same bounds (Textarea's own measure).
   useFitToText(own, true, text);
+  // A controlled composer tells the app of the early text once; from then on the app's value is shown, as its state is its own.
+  React.useLayoutEffect(() => {
+    if (!early) return;
+    if (value !== undefined) onValueChange?.(early.text);
+    setAdopting(false);
+    restoreSelection(own.current, early);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at mount
+  }, []);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     textareaProps?.onKeyDown?.(event);
@@ -151,6 +165,7 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
     >
       <Textarea
         {...textareaProps}
+        {...{ [EARLY_ATTRIBUTE]: earlyId }}
         ref={joined}
         value={text}
         rows={min}

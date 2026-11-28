@@ -23,6 +23,7 @@ import { FadePort, popupName, Portless } from "./fade-port";
 import { watchScrollFade } from "./scroll-fade";
 import { join, withClass } from "./utils";
 import { useInRequiredField } from "./field-group";
+import { submitOnModEnter } from "./mod-enter";
 import { useJoinedRef, useWriting } from "./wait";
 import type { WritingEmpty } from "./wait";
 
@@ -48,6 +49,12 @@ export interface TextareaProps extends Omit<React.ComponentProps<"textarea">, "c
   writing?: boolean;
   /** What an empty `value` shows while `writing`: `"keep"` (the default) keeps the text that was there; `"clear"` shows the field empty, the busy look kept. */
   writingEmpty?: WritingEmpty;
+  /**
+   * Mod+Enter (⌘↵ on Apple's systems, Ctrl Enter elsewhere) presses the form's action, as a press on it does: its own click handlers, validation and
+   * the form's wait apply. Plain Enter stays a new line. With several submit buttons it presses the one an `ActionShortcut shortcut="Mod+Enter"` wraps.
+   * Nothing is drawn: say the shortcut with that `ActionShortcut` beside the button. Off by default.
+   */
+  submitOnModEnter?: boolean;
 }
 
 /** Multi-line text. Inside a `Field` it takes the field's label, description and error, and, in a required field, `required`. */
@@ -86,7 +93,7 @@ export function useFitToText(field: React.RefObject<HTMLTextAreaElement | null>,
   }, [value]);
 }
 
-export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, id, name, value, defaultValue, disabled, autoFocus, required, readOnly, writing = false, writingEmpty, ref, style, ...props }: TextareaProps) {
+export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, id, name, value, defaultValue, disabled, autoFocus, required, readOnly, writing = false, writingEmpty, submitOnModEnter: modEnter = false, onKeyDown, ref, style, ...props }: TextareaProps) {
   const own = React.useRef<HTMLTextAreaElement | null>(null);
   const written = useWriting(writing, value, own, writingEmpty);
   const inRequiredField = useInRequiredField();
@@ -104,7 +111,7 @@ export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, i
       required={required ?? (inRequiredField || undefined)}
       readOnly={written.busy || readOnly}
       className={join("basalt-input basalt-textarea", className)}
-      render={<textarea rows={rows} {...props} style={sized} ref={useJoinedRef(ref, own)} aria-busy={written.busy ? true : props["aria-busy"]} data-writing={written.shown ? "" : undefined} data-autosize={autosize ? "" : undefined} />}
+      render={<textarea rows={rows} {...props} onKeyDown={modEnter ? (event) => { onKeyDown?.(event); submitOnModEnter(event, written.busy); } : onKeyDown} style={sized} ref={useJoinedRef(ref, own)} aria-busy={written.busy ? true : props["aria-busy"]} data-writing={written.shown ? "" : undefined} data-autosize={autosize ? "" : undefined} />}
     />
   );
 }
