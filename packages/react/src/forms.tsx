@@ -18,6 +18,9 @@ import { GlidePlate } from "./plate";
 import { MenuPort } from "./fade-port";
 import type { ChangeDetails, CommitDetails, HighlightDetails, OpenChangeDetails, PartProps, PopupActions, SubmitDetails, ValidateActions } from "./types";
 import { useMirrorRef } from "./mirror";
+import { numberShaped } from "./number-shape";
+import { isComposingKey } from "./platform";
+import { useFieldDraft } from "./field";
 import { join, withClass } from "./utils";
 import { useFloatingLayer, usePopupLevel } from "./layers";
 import { formWaitChanged, isThenable, useJoinedRef, waitFor } from "./wait";
@@ -213,6 +216,11 @@ export interface NumberFieldProps extends PartProps<"div", "onChange" | "default
   smallStep?: number;
   /** Step used with Shift held or Page Up and Down. */
   largeStep?: number;
+  /**
+   * Keep a typed number that is outside `min` and `max` rather than bring it to the nearer bound at blur. Off by default: a typed 180 with a maximum
+   * of 120 becomes 120 at blur, in the box the person is looking at. Turn it on for a number where a silent clamp costs (a dose, a price), with the
+   * field's own error words for the range.
+   */
   allowOutOfRange?: boolean;
   allowWheelScrub?: boolean;
   snapOnStep?: boolean;
@@ -225,25 +233,187 @@ export interface NumberFieldProps extends PartProps<"div", "onChange" | "default
   required?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
+  /** Called with each number the field accepts. Text that is not a number (a draft) never calls it. */
   onValueChange?: (value: number | null, details: ChangeDetails) => void;
+  /** Called when a number is settled (blur, a step). Not called while the box holds text that is not a number. */
   onValueCommitted?: (value: number | null, details: CommitDetails) => void;
   inputRef?: React.Ref<HTMLInputElement>;
   controlSize?: ControlSize;
   "aria-label"?: string;
   decrementLabel?: string;
   incrementLabel?: string;
+  /**
+   * The words said when the box holds text that is not a number ("85 PSI", "--5", an English "1,5"): shown at blur or at a refused submit, in a
+   * `Field`'s error seat, and the input's `validationMessage` outside one. Default "Enter a number."
+   */
+  invalidNumberMessage?: string;
   inputProps?: Omit<React.ComponentProps<"input">, "className" | "value" | "defaultValue">;
 }
 
-/** Numeric entry with locale-aware formatting and bounded keyboard/button stepping. */
-export function NumberField({ controlSize = "md", className, inputProps, "aria-label": label, decrementLabel = "Decrease value", incrementLabel = "Increase value", inputRef, ...props }: NumberFieldProps) {
+type BaseUIEvent<E> = E & { preventBaseUIHandler?: () => void };
+
+/**
+ * Numeric entry with locale-aware formatting and bounded keyboard/button stepping. Nothing typed, pasted or dropped is blocked: text that is not a
+ * number stays in the box as it was entered (a draft), the field keeps the last number it accepted, and the draft is invalid at once (Enter and a
+ * submit are refused) and said at blur ("Enter a number."). A step, a reset, or a new value from the app while the field is not focused ends it.
+ */
+export function NumberField({ controlSize = "md", className, inputProps, "aria-label": label, decrementLabel = "Decrease value", incrementLabel = "Increase value", inputRef, invalidNumberMessage = "Enter a number.", onValueChange, onValueCommitted, ...props }: NumberFieldProps) {
+  const hidden = React.useRef<HTMLInputElement | null>(null);
+  const visible = React.useRef<HTMLInputElement | null>(null);
   const mirror = useMirrorRef(inputRef);
+  const hiddenRef = React.useCallback((input: HTMLInputElement | null) => { hidden.current = input; mirror(input); }, [mirror]);
+  const field = useFieldDraft();
+  // `shown` is the text the box shows in place of Base UI's own: a draft, or a number typed with white space round it. `draft` says which.
+  const [box, setBox] = React.useState<{ shown: string | null; draft: boolean; said: boolean }>({ shown: null, draft: false, said: false });
+  const draftNow = React.useRef(false);
+  draftNow.current = box.draft;
+  // A change Basalt let through to Base UI, waiting to learn whether Base UI took it as a number (rule 1).
+  const pending = React.useRef<{ text: string; trimmed: string } | null>(null);
+  const accepted = React.useRef(false);
+
+  const setValidity = React.useCallback((words: string) => {
+    visible.current?.setCustomValidity(words);
+    hidden.current?.setCustomValidity(words);
+  }, []);
+  const toDraft = React.useCallback((text: string) => {
+    setValidity(invalidNumberMessage);
+    setBox((was) => ({ shown: text, draft: true, said: was.draft && was.said }));
+  }, [invalidNumberMessage, setValidity]);
+  const endDraft = React.useCallback((shown: string | null = null) => {
+    const was = draftNow.current;
+    setValidity("");
+    setBox({ shown, draft: false, said: false });
+    // A draft that ends on the number the field already held changes no value, so Base UI would not validate again: the field is asked to.
+    if (was) field?.revalidate();
+  }, [field, setValidity]);
+
+  // The words reach the Field this control sits in, and whether they show.
+  React.useEffect(() => {
+    field?.report(box.draft ? invalidNumberMessage : null, box.said);
+  }, [field, box.draft, box.said, invalidNumberMessage]);
+  React.useEffect(() => () => field?.report(null, false), [field]);
+
+  // The app's value wins once focus is out: a new controlled value, `disabled` or `readOnly` ends a draft; so does a form's reset.
+  const controlled = props.value;
+  React.useEffect(() => {
+    if (draftNow.current && visible.current && visible.current.ownerDocument.activeElement !== visible.current) endDraft();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new value from the app is the only cause
+  }, [controlled]);
+  React.useEffect(() => {
+    if ((props.disabled || props.readOnly) && draftNow.current) endDraft();
+  }, [props.disabled, props.readOnly, endDraft]);
+  React.useEffect(() => {
+    const form = visible.current?.form;
+    if (!form) return undefined;
+    const reset = () => { if (draftNow.current) endDraft(); };
+    form.addEventListener("reset", reset);
+    return () => form.removeEventListener("reset", reset);
+  }, [endDraft]);
+  // A refused submit fires `invalid` on the box (a native form) or on the hidden input Base UI's form checks: the words show.
+  React.useEffect(() => {
+    const inputs = [visible.current, hidden.current].filter((input): input is HTMLInputElement => input !== null);
+    const say = () => { if (draftNow.current) setBox((was) => ({ ...was, said: true })); };
+    for (const input of inputs) input.addEventListener("invalid", say);
+    return () => { for (const input of inputs) input.removeEventListener("invalid", say); };
+  }, []);
+
+  const own = inputProps ?? {};
+  const keyDown = (event: BaseUIEvent<React.KeyboardEvent<HTMLInputElement>>) => {
+    own.onKeyDown?.(event);
+    // A key an input method is composing with is its own (m3 X1): Base UI's handler, which tests only `which`, does not see it, and nothing is prevented.
+    if (isComposingKey(event.nativeEvent)) {
+      event.preventBaseUIHandler?.();
+      return;
+    }
+    // A printable key always reaches the box: Base UI would refuse one outside its alphabet. What it makes is judged as a change.
+    if (Array.from(event.key).length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventBaseUIHandler?.();
+      return;
+    }
+    // A step, and Home or End onto a bound, replace a draft; Base UI steps from the last number the field read.
+    const steps = event.key === "ArrowUp" || event.key === "ArrowDown" || (event.key === "Home" && props.min != null) || (event.key === "End" && props.max != null);
+    if (steps && draftNow.current && !props.readOnly && !props.disabled) endDraft();
+  };
+  const paste = (event: BaseUIEvent<React.ClipboardEvent<HTMLInputElement>>) => {
+    own.onPaste?.(event);
+    // The browser inserts what was pasted, and it arrives as a change: Base UI's own paste would read "85 PSI" as 85 and say nothing.
+    event.preventBaseUIHandler?.();
+  };
+  const change = (event: BaseUIEvent<React.ChangeEvent<HTMLInputElement>>) => {
+    own.onChange?.(event);
+    const text = event.currentTarget.value;
+    const trimmed = text.trim();
+    accepted.current = false;
+    pending.current = null;
+    if (trimmed === "") {
+      endDraft();
+      return;
+    }
+    if (!numberShaped(trimmed, props.locale)) {
+      // Rules 2 and 3: not a number in this language. Base UI is not given it.
+      event.preventBaseUIHandler?.();
+      toDraft(text);
+      return;
+    }
+    // It may be a number: the validity is cleared before Base UI's handler runs, and Base UI reads the text with its white space taken off.
+    setValidity("");
+    pending.current = { text, trimmed };
+    if (trimmed !== text) Object.defineProperty(event, "currentTarget", { value: { value: trimmed }, configurable: true, writable: true });
+  };
+  // After Base UI's handler, as the change bubbles to the group: Base UI called onValueChange inside it only if the text was a number (rule 1).
+  const changed = () => {
+    const was = pending.current;
+    pending.current = null;
+    if (!was) return;
+    if (accepted.current) endDraft(was.text === was.trimmed ? null : was.text);
+    else toDraft(was.text);
+  };
+  const blur = (event: React.FocusEvent<HTMLInputElement>) => {
+    own.onBlur?.(event);
+    if (draftNow.current) setBox((was) => ({ ...was, said: true }));
+    // A number typed with white space round it: Base UI writes the number at blur, and the box shows it.
+    else if (box.shown !== null) setBox({ shown: null, draft: false, said: false });
+  };
+
+  // A stepper press or a wheel scrub replaces a draft too (Base UI steps from the last number the field read).
+  const stepEnds = () => { if (draftNow.current && !props.readOnly && !props.disabled) endDraft(); };
+  const wheel = (event: React.WheelEvent<HTMLInputElement>) => {
+    own.onWheel?.(event);
+    if (props.allowWheelScrub) stepEnds();
+  };
+  const shows = box.draft && box.said;
   return (
-    <BaseNumberField.Root {...props} inputRef={mirror} className={withClass("basalt-number", className)}>
-      <BaseNumberField.Group className="basalt-number-group" data-size={controlSize}>
-        <BaseNumberField.Decrement aria-label={decrementLabel} render={<IconButton icon={MinusGlyph} label={decrementLabel} size={controlSize} />} />
-        <BaseNumberField.Input {...inputProps} aria-label={label ?? inputProps?.["aria-label"]} className="basalt-input basalt-number-input" data-size={controlSize} />
-        <BaseNumberField.Increment aria-label={incrementLabel} render={<IconButton icon={PlusGlyph} label={incrementLabel} size={controlSize} />} />
+    <BaseNumberField.Root
+      {...props}
+      inputRef={hiddenRef}
+      onValueChange={(value, details) => {
+        accepted.current = true;
+        onValueChange?.(value, details as ChangeDetails);
+      }}
+      onValueCommitted={(value, details) => {
+        // A commit Base UI reports at blur while the box holds a draft is held back: the number it names is not what the box says.
+        if (draftNow.current) return;
+        onValueCommitted?.(value, details as CommitDetails);
+      }}
+      className={withClass("basalt-number", className)}
+    >
+      <BaseNumberField.Group className="basalt-number-group" data-size={controlSize} onChange={changed} {...(shows ? { "data-invalid": "" } : null)}>
+        <BaseNumberField.Decrement aria-label={decrementLabel} render={<IconButton icon={MinusGlyph} label={decrementLabel} size={controlSize} />} onPointerDown={stepEnds} onClick={stepEnds} />
+        <BaseNumberField.Input
+          {...own}
+          ref={visible}
+          {...(box.shown !== null ? { value: box.shown } : null)}
+          {...(shows ? { "aria-invalid": true } : null)}
+          onKeyDown={keyDown}
+          onPaste={paste}
+          onChange={change}
+          onBlur={blur}
+          onWheel={wheel}
+          aria-label={label ?? own["aria-label"]}
+          className="basalt-input basalt-number-input"
+          data-size={controlSize}
+        />
+        <BaseNumberField.Increment aria-label={incrementLabel} render={<IconButton icon={PlusGlyph} label={incrementLabel} size={controlSize} />} onPointerDown={stepEnds} onClick={stepEnds} />
       </BaseNumberField.Group>
     </BaseNumberField.Root>
   );

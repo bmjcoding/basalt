@@ -171,8 +171,10 @@
       "requires": [
         "forms"
       ],
-      "budget": 3500,
-      "usage": 250
+      "budget": 8193,
+      "usage": 417,
+      "budgetReason": "micro-details m3 PR 2, the number field (F3; DECISIONS 405, 409; the skill's budgets are soft), measured: 3500 to 8193 bytes for the text field that keeps a draft: the page language's number grammar (one decimal separator, group separators where the formatter puts them), min, max and step read live with HTML's step base, the stepping from the last accepted number, the validity kept on every input and shown at blur, the step words (\"Enter 1 or 6.\"), the keypad by platform, valueAsNumber and the plain decimal in the form data.",
+      "usageReason": "micro-details m3 PR 2, the number field (F3; DECISIONS 405, 409; the skill's budgets are soft), measured: 250 to 417 bytes for the two lines on the draft and the error's words."
     },
     "range": {
       "text": [
