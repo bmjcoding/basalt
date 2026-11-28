@@ -131,6 +131,10 @@
       form.setAttribute('data-waiting', '');
       var token = {}, buttons = submitters(form).filter(function (b) { return !b.matches(':disabled') && (b.getAttribute('aria-disabled') !== 'true' || (b.__bhWait && b.__bhWait.owner)); });
       buttons.forEach(function (b) {
+        // A bare label is put in a span once, so the ring stands in its place (the core hides a busy button's children under the ring), as Basalt.wait does.
+        for (var n = b.firstChild; n; n = n.nextSibling) {
+          if (n.nodeType === 3 && n.nodeValue.trim()) { var span = document.createElement('span'); b.insertBefore(span, n); span.appendChild(n); n = span; }
+        }
         var held = b.__bhWait;
         // A button another form's wait still marks keeps the values that wait saved.
         b.__bhWait = { owner: token, ariaDisabled: held ? held.ariaDisabled : b.getAttribute('aria-disabled'), ariaBusy: held ? held.ariaBusy : b.getAttribute('aria-busy'), at: held && held.at };

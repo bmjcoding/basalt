@@ -70,7 +70,7 @@ function Spaces({ state }: { state: string }) {
       <div style={grid}>
         <div>
           <p style={label}>Before (main): three spaces were a query, and nothing matched it: the empty block (drawn here as main drew it, with no commands to match)</p>
-          <Typed text="   "><CommandList label="Desk commands" groups={[{ label: "Tickets", commands: [] }]} /></Typed>
+          <Typed text="   "><CommandList label="Desk commands" groups={[]} /></Typed>
         </div>
       </div>
     );
@@ -78,7 +78,7 @@ function Spaces({ state }: { state: string }) {
   return (
     <div style={grid}>
       <div><p style={label}>After: three spaces are no query: every command, and the unfiltered count</p><Typed text="   "><CommandList label="Desk commands" groups={DESK} /></Typed></div>
-      <div><p style={label}>A list with no commands: the same spaces say “Nothing to show.”</p><Typed text="   "><CommandList label="Desk commands" groups={[{ label: "Tickets", commands: [] }]} /></Typed></div>
+      <div><p style={label}>A list with no commands: the same spaces say “Nothing to show.”</p><Typed text="   "><CommandList label="Desk commands" groups={[]} /></Typed></div>
     </div>
   );
 }
