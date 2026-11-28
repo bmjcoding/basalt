@@ -569,6 +569,59 @@ for (const theme of ["dark", "light"]) {
     });
   });
 
+  describe(`a plain Select's value (the decider's answer 1, ${theme})`, () => {
+    const SIZES = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"];
+    const VALUE = "Staging gjpqy Å";
+    /** The value's ink (its text's box) in every size, with the one-line clamp and with main's plain inline value. */
+    const inks = (page) => page.evaluate(() => [...document.querySelectorAll(".basalt-select-value")].map((v) => { const r = document.createRange(); r.selectNodeContents(v); const b = r.getBoundingClientRect(); const box = v.getBoundingClientRect(); return { x: b.left, y: b.top, inside: b.top >= box.top - 0.5 && b.bottom <= box.bottom + 0.5 }; }));
+    for (const [where, options] of [["a pointer", DESKTOP], ["touch", PHONE]]) {
+      for (const density of ["default", "compact"]) {
+        test(`${where}, ${density}: a value that fits moves 0px at every size, and no tail is outside its box`, async () => {
+          const body = (v) => render(`<div data-density="${density}">${SIZES.map((size) => `<div style={{ width: 300, marginBottom: 8 }}><B.Select aria-label="Stage ${size}" controlSize="${size}" defaultValue="a" options={[{ value: "a", label: "${v}" }]} /></div>`).join("")}</div>`);
+          const { page } = await open(body(VALUE), options, theme);
+          const now = await inks(page);
+          // Main's value: a plain inline span (the clamp undone in an unlayered rule, which beats the basalt layer).
+          await page.addStyleTag({ content: ".basalt-select-value { display: inline !important; line-height: inherit !important; overflow: visible !important; word-break: normal !important; }" });
+          const main = await inks(page);
+          now.forEach((ink, i) => {
+            assert.ok(Math.abs(ink.x - main[i].x) < 0.01 && Math.abs(ink.y - main[i].y) < 0.01, `${SIZES[i]}: moved ${ink.x - main[i].x}, ${ink.y - main[i].y}`);
+            assert.ok(ink.inside, `${SIZES[i]}: the tails of gjpqy and the ring of Å are inside the value's box`);
+          });
+          await page.close();
+        });
+      }
+    }
+    test("two fields in a 1fr row at 342 hold 165 and 165, a long value cut and a prefixed one too; nothing runs past the row", async () => {
+      const LONGV = "Production environment for the European Union region";
+      const row = (prefix) => `<div className="row" style={{ width: 342, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}><B.Select aria-label="Region" ${prefix ? 'valuePrefix="Go to"' : ""} defaultValue="a" options={[{ value: "a", label: "${LONGV}" }]} /><B.Select aria-label="Stage" defaultValue="s" options={[{ value: "s", label: "Staging" }]} /></div>`;
+      const { page } = await open(render(`<div>${row(false)}${row(true)}</div>`), PHONE, theme);
+      const rows = await page.$$eval(".row", (all) => all.map((r) => ({ cells: [...r.children].map((c) => Math.round(c.getBoundingClientRect().width)), past: Math.max(...[...r.querySelectorAll("*")].map((e) => e.getBoundingClientRect().right)) - r.getBoundingClientRect().right })));
+      for (const r of rows) {
+        assert.deepEqual(r.cells, [165, 165]);
+        assert.ok(r.past <= 0.5, `runs ${r.past}px past the row`);
+      }
+      assert.equal(await page.$eval(".basalt-select-value", (el) => el.scrollHeight > el.clientHeight + 1), true, "the long value is cut: one line, the rest clamped");
+      await page.close();
+    });
+    test("test 11: a cut plain Select value opens on hover and at once on focus, and closes when the list opens", async () => {
+      const { page } = await open(render(`<div style={{ width: 240 }}><B.Select aria-label="Region" defaultValue="a" options={[{ value: "a", label: "Production environment for the European Union region" }]} /></div>`), DESKTOP, theme);
+      await page.hover(".basalt-select-trigger");
+      await page.waitForTimeout(400);
+      assert.equal(await page.$(".basalt-peek[data-open][data-kind='text']"), null, "not before 600ms");
+      await page.waitForTimeout(400);
+      assert.ok(await page.$(".basalt-peek[data-open][data-kind='text']"), "the plain value's plate opens after the wait");
+      await page.mouse.move(1300, 800);
+      await page.waitForTimeout(300);
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(100);
+      assert.ok(await page.$(".basalt-peek[data-open][data-kind='text']"), "at once on keyboard focus");
+      await page.keyboard.press("ArrowDown");
+      await page.waitForTimeout(150);
+      assert.equal(await page.$(".basalt-peek[data-open][data-kind='text']"), null, "closed when the list opens");
+      await page.close();
+    });
+  });
+
   describe(`axe on an open plate (${theme})`, () => {
     for (const [name, body] of [
       ["Menu", MENU()],

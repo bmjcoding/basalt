@@ -29,6 +29,8 @@ const BEFORE = `@layer review-options {
   html[data-r89-before] :is(.basalt-menu, .basalt-popover)[data-input="key"][data-ending-style] { opacity: 0; transform: scale(0.98); transition-duration: calc(var(--basalt-duration-base) * 0.75); }
   html[data-r89-before] .basalt-sheet-backdrop:not([data-side="top"]):not([data-ending-style]) { transition-duration: var(--basalt-duration-slow); }
   html[data-r89-before] .basalt-peek { display: none; }
+  html[data-r89-before] .basalt-select-trigger > .basalt-select-value { display: inline; line-height: inherit; overflow: visible; word-break: normal; }
+  html[data-r89-before] .basalt-select-lead > .basalt-select-value { display: block; line-height: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; }
 }`;
 
 function useBefore(on: boolean) {
@@ -72,6 +74,34 @@ function Lists({ state }: { state: string }) {
       <div style={{ width: 200 }}>
         <Select aria-label="Sailing" defaultOpen modal={false} options={[{ value: "a", label: "Brodick, 07:00" }, { value: "b", label: FERRY }, { value: "c", label: "Lochranza, 08:15" }]} />
       </div>
+    </div>
+  );
+}
+
+// ---- a plain Select's value (the decider's answer 1) ----
+
+const REGION = "Production environment for the European Union region";
+
+function Face({ state }: { state: string }) {
+  const before = state.startsWith("before");
+  useBefore(before);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--basalt-space-6)", minHeight: 300 }}>
+      <style>{BEFORE}</style>
+      <p style={label}>{before ? "Before (main): a long plain value wrapped inside the field's fixed height and ran out of it; a prefixed one broke a 1fr row" : "This build: one line with an ellipsis, read whole on the text plate from the trigger; a value that fits moves 0px; two fields in a 1fr row at 342 hold 165 and 165"}</p>
+      <div style={{ width: 240 }}>
+        <Select aria-label="Region" defaultValue="eu" options={[{ value: "eu", label: REGION }, { value: "us", label: "Staging" }]} />
+      </div>
+      <div style={{ width: 342, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <Select aria-label="Region" defaultValue="eu" options={[{ value: "eu", label: REGION }]} />
+        <Select aria-label="Stage" defaultValue="s" options={[{ value: "s", label: "Staging" }]} />
+      </div>
+      <div style={{ width: 342, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <Select aria-label="Region" valuePrefix="Go to" defaultValue="eu" options={[{ value: "eu", label: REGION }]} />
+        <Select aria-label="Stage" defaultValue="s" options={[{ value: "s", label: "Staging" }]} />
+      </div>
+      {/* A value that fits: the same pixels before and after. */}
+      <div style={{ width: 240 }}><Select aria-label="Port" defaultValue="g" options={[{ value: "g", label: "Brodick gjpqy" }]} /></div>
     </div>
   );
 }
@@ -228,6 +258,21 @@ export const ROUND_89: Round = {
       widths: [1440, 390],
       height: 560,
       demo: () => <Combos />,
+    },
+    {
+      id: "face",
+      name: "Before and after: a plain Select's value",
+      intro: "A Select's value longer than its field is one line with an ellipsis and opens whole on the text plate from the trigger (after the hover wait, at once on keyboard focus).",
+      decisions: [
+        "The decider's answer 1: a one-line clamp that still wraps for sizing. A value that fits moves 0px at every size, compact and on touch; no tail is clipped; two fields in a 1fr row at 342 hold 165 and 165, a prefixed one too.",
+        "\"Before\" puts main's value back in a review layer: it wrapped inside the 32px field and ran out of it.",
+        NOT_REVIEWED,
+      ],
+      tryIt: ["Rest the pointer on the long field, or Tab to it."],
+      states: ["before", "plate"],
+      widths: [1440, 390],
+      height: 420,
+      demo: ({ state }) => <Face state={state} />,
     },
     {
       id: "edge",

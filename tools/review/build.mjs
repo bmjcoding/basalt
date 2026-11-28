@@ -436,6 +436,7 @@ for (const id of rounds) {
             const rows = page.locator(".basalt-menu-item");
             if (await marked.count()) await marked.first().hover();
             else if ((await rows.count()) > 1) await rows.nth(1).hover();
+            else if (await page.locator(".basalt-select-trigger").count()) await page.locator(".basalt-select-trigger").first().hover();
             await page.waitForTimeout(1200);
           }
           if (id === "89" && (state.startsWith("keys-") || state.startsWith("scrim-"))) {

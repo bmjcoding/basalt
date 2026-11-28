@@ -414,7 +414,8 @@ export function textCut(text: HTMLElement, cut: (el: Element | null) => boolean)
   if (text.querySelector(HOLDS_A_STOP)) return false;
   const lines = Number(text.getAttribute("data-lines"));
   if (!(lines >= 1)) return false;
-  if (lines === 1) return cut(text);
+  // One line by its width, or by its height where it is a one-line clamp that still wraps (a Select's value: its width never overflows).
+  if (lines === 1) return cut(text) || text.scrollHeight > text.clientHeight + 1;
   return text.scrollHeight > text.clientHeight + 1;
 }
 

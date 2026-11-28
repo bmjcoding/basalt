@@ -3671,7 +3671,22 @@
      not change). The label is secondary ink and the value keeps the trigger's own; both stay on one line and the value is cut by an ellipsis before the caret. */
   .basalt-select-lead { display: inline-flex; align-items: baseline; gap: var(--basalt-space-1-5); min-width: 0; }
   .basalt-select-prefix { flex: none; color: var(--basalt-text-secondary); white-space: nowrap; }
-  .basalt-select-lead > .basalt-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A value longer than its field (plain or after a prefix; not a numeric select, whose cell is its widest option) is one line with an ellipsis, read whole on
+     the text plate from the trigger (micro-details m4, G4; the decider's answer 1). A one-line clamp that still wraps for sizing: a fitting value moves 0px at
+     every size, compact and on touch; the box is the font size plus space-1-5, so no tail or ring is clipped; and the value never raises the field's minimum
+     width, so two fields in a 1fr row at 342 hold 165 and 165. The line fills before the cut (break-all). */
+  .basalt-select-trigger > .basalt-select-value:not([data-widest]),
+  .basalt-select-lead > .basalt-select-value {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    min-width: 0;
+    overflow: hidden;
+    word-break: break-all;
+    /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- the trigger's own line (its line height is 1, so 1lh is its font size at every size and density); the box is that plus space-1-5, which holds every tail */
+    line-height: calc(1lh + var(--basalt-space-1-5));
+  }
   .basalt-select-value[data-placeholder] { color: var(--basalt-text-tertiary); }
   /* A numeric select (a page size) is as wide as its widest option and below size-select-min: the value's cell holds the widest option (an attribute a pseudo-element paints, unseen), so the value never moves it. */
   .basalt-select-trigger:has(> .basalt-select-value[data-widest]) { width: auto; min-width: 0; font-variant-numeric: tabular-nums; }

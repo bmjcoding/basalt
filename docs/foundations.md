@@ -1440,7 +1440,10 @@ principle decides every case: **text is cut only where a plate can answer; anywh
   PageUp scroll the port by 90% of its client height (the listbox's step) and move no highlight; the arrows, Home and End move the highlight as ever. The
   shared plate takes the grown row's height, and a popup above its opener grows upward. A closed face whose plate would not fit opens none.
 - **Closed faces:** a Select's value and the toolbar trigger's value, cut by an ellipsis, open on the text plate from the trigger: after 600ms of hover
-  (400ms grace), at once on keyboard focus, closed when the list opens. On touch the face stays cut, and opening it reads it.
+  (400ms grace), at once on keyboard focus, closed when the list opens. On touch the face stays cut, and opening it reads it. A Select's value, plain or after
+  a prefix (not a numeric one, whose cell is its widest option), is a one-line clamp that still wraps for sizing (the decider's answer 1): a value that fits
+  moves 0px at every size, compact and on touch; its box is the font size plus `space-1-5`, so no tail or ring is clipped; and it never raises the field's
+  minimum width, so two fields in a `1fr` row at 342 hold 165 and 165. A long placeholder is cut as a value is. The skill's select is native: nothing.
 - **Notification entries:** an entry's cut title and line are read on the text plate from the entry: in the bell the keys wait as above; in the page
   list focus opens it at once; a title's plate carries a cut line after it. Without hover they wrap at rest, `wrap` or not. The 44px floor holds.
 - **The limit:** this is the popup path only. It is not a promise that every string survives 200% text everywhere.
