@@ -21,7 +21,7 @@ export function ActionShortcut({ shortcut, children, className, ...props }: Acti
   const apple = useApplePlatform();
   return (
     <span {...props} className={join("basalt-action-shortcut", className)}>
-      {React.cloneElement(children, { "aria-keyshortcuts": ariaShortcut(shortcutKeys(shortcut, apple)) })}
+      {React.cloneElement(children, { "aria-keyshortcuts": ariaShortcut(shortcutKeys(shortcut, apple, true)) })}
       <span className="basalt-action-shortcut-hint" data-kbd-hint="" aria-hidden="true"><Kbd shortcut aria-hidden="true">{shortcut}</Kbd></span>
     </span>
   );

@@ -616,6 +616,7 @@ export function DiagramFigure({ spec: specIn, component, viewer, baseId, zoom = 
     ref: setRef,
     className,
     style,
+    // m3 X1: no composition guard: the figure's nodes, foot and list hold no text.
     onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
       onKeyDown?.(event);
       if (event.defaultPrevented) return;

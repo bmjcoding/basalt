@@ -10,6 +10,7 @@ import { Button, type ButtonEdge, type ControlSize } from "./button";
 import { CheckGlyph } from "./glyphs/check";
 import { PlusGlyph } from "./glyphs/plus";
 import { Icon } from "./icon";
+import { heldForComposition, isComposingKey } from "./keyboard";
 import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { GlidePlate } from "./plate";
 import type { ChangeDetails, CollisionAvoidance } from "./types";
@@ -210,6 +211,8 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
   // The group is one tab stop per row, as the chips are; the arrow keys also move between rows, as in a popup of rows.
   // With a search band, up from the first row goes back to it, and typing on a row goes to it.
   const move = (event: React.KeyboardEvent) => {
+    // A key an input method is composing with is its own (m3 X1).
+    if (isComposingKey(event.nativeEvent)) return;
     if (searchable && event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
       band.current?.focus();
       return;
@@ -229,6 +232,8 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
     all[to]?.focus();
   };
   const bandKeys = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    // A composing ArrowDown stays in the band and a composing Esc keeps the query (m3 X1): the key is the input method's. The text still filters.
+    if (isComposingKey(event.nativeEvent)) return;
     if (event.key === "ArrowDown") {
       const first = rows.current?.querySelector<HTMLElement>("[role=checkbox]:not([aria-disabled=true])");
       if (first) {
@@ -244,7 +249,7 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
   };
   return (
     <div className={join("basalt-filter", className)} data-popup="">
-      <BasePopover.Root onOpenChange={(open) => { if (!open) setQuery(""); }}>
+      <BasePopover.Root onOpenChange={(open, details) => { if (!heldForComposition(open, details) && !open) setQuery(""); }}>
         {/* A secondary Button's look on Base UI's popover trigger (a Button element would take the trigger's children away). */}
         <BasePopover.Trigger
           disabled={disabled}

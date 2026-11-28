@@ -98,6 +98,7 @@ const DialogForm = /* @__PURE__ */ React.createContext<FormState | null>(null);
  */
 function modalityOf(event: Event | undefined): FormState["opened"] {
   if (!event) return undefined;
+  // m3 X1: a composing key still says a keyboard opened it; nothing is done with the key.
   if (event.type === "keydown" || event.type === "keyup") return "keyboard";
   const pointer = (event as PointerEvent).pointerType;
   if (pointer === "touch" || pointer === "pen") return "touch";

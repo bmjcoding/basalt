@@ -1,4 +1,5 @@
 import { GRACE, LEAVE, WAIT } from "./cell-peek";
+import { isComposingKey } from "./platform";
 import { watchScrollFade, type ScrollFade } from "./scroll-fade";
 
 // The plate that shows cut text whole on four parts (DECISIONS 168 and 170; cimip-gaps-3 T3, 3): a `Listbox` option, an `OpenList` row, the `StatusBar`'s
@@ -563,12 +564,14 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
 
   // ---- Esc: the plate and nothing else ----
   const onKey = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || !current) return;
+    // A composing Esc is the input method's (m3 X1): it cancels a candidate in a field elsewhere and leaves the plate.
+    if (event.key !== "Escape" || !current || isComposingKey(event)) return;
     suppressed = current;
     close();
     event.stopPropagation();
   };
   // Any key after a press on the listbox's plate gives the keyboard its ring back.
+  // m3 X1: no composition guard: it only gives the ring back, and a listbox holds no text.
   const onRootKey = () => root.removeAttribute("data-pointer-focus");
   const onRootBlur = () => root.removeAttribute("data-pointer-focus");
 

@@ -33,6 +33,12 @@
   /** An option written into markup: one of `list`, else `fallback`. */
   function pick(v, list, fallback) { return list.indexOf(v) < 0 ? fallback : v; }
 
+  /* Keys (m3 X1, K5), for every module that reads them, forms too on a page with no chips: an input method's key (never a command), whether this
+     machine is Apple's, and its shortcut modifier held alone (Command there, Control elsewhere). */
+  function composing(e) { return !!e.isComposing || e.keyCode === 229 || e.key === 'Process'; }
+  var apple = /mac|ip(hone|ad|od)/i.test((navigator.userAgentData || navigator).platform || navigator.userAgent);
+  function isModKey(e) { return apple ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey; }
+
   /* ------------------------------------------------------------------ icons */
 
   var warned = {};
@@ -249,6 +255,6 @@
     init: init, icon: icon, hydrateIcons: hydrateIcons, announce: announce, safeHref: safeHref,
     getTheme: getTheme, setTheme: setTheme, toggleTheme: toggleTheme,
     // For the modules and compose.mjs; not part of the page API.
-    _: { esc: esc, safeHref: safeHref, pick: pick, reserve: reserve, icon: icon, announce: announce, getTheme: getTheme, setTheme: setTheme, writeTheme: writeTheme, syncThemeColor: syncThemeColor, withoutTransitions: withoutTransitions, step: step, onTheme: onTheme, addIcons: function (data) { for (var k in data) ICONS[k] = data[k]; } }
+    _: { esc: esc, safeHref: safeHref, pick: pick, composing: composing, apple: apple, isModKey: isModKey, reserve: reserve, icon: icon, announce: announce, getTheme: getTheme, setTheme: setTheme, writeTheme: writeTheme, syncThemeColor: syncThemeColor, withoutTransitions: withoutTransitions, step: step, onTheme: onTheme, addIcons: function (data) { for (var k in data) ICONS[k] = data[k]; } }
   };
 })();

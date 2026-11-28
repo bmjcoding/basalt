@@ -74,6 +74,7 @@ export function useArrival<T extends HTMLElement>({ arrived = false, onArrivedEn
     const self = { end: finish };
     if (current && current !== self) current.end();
     current = self;
+    // m3 X1: no composition guard: any key or press ends the mark and nothing is done with the key.
     const act = (event: Event) => {
       if (event.type === "keydown") {
         const key = (event as KeyboardEvent).key;

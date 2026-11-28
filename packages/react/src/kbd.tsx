@@ -14,7 +14,9 @@ const MODIFIERS = { "⌘": CommandIcon, "⌥": OptionIcon, "⌃": ControlIcon } 
 export interface KbdProps extends React.ComponentProps<"kbd"> {
   /**
    * Marks this chip as a shortcut the app binds (a trigger's chip, a legend): it is hidden on a touch
-   * device until a hardware key is pressed. A bare `Kbd` in running text is documentation and always shows.
+   * device until a hardware key is pressed, and it names this machine's keys ("Mod+Shift+P" is ⇧⌘P on
+   * Apple's systems and Ctrl Shift P elsewhere; a written ⌘ stays ⌘). A bare `Kbd` in running text is
+   * documentation: it always shows and is drawn as written (only `Mod` adapts).
    */
   shortcut?: boolean;
 }
@@ -30,14 +32,22 @@ export function Kbd({ className, children, shortcut, ...props }: KbdProps) {
   return <Chip {...props} className={className}>{children}</Chip>;
 }
 
-// A separate component, so a bare Kbd never installs the reveal listener.
+// A separate component, so a bare Kbd never installs the reveal listener. A shortcut chip is bound (m3 X2): it names this machine's keys.
 function ShortcutChip(props: React.ComponentProps<"kbd">) {
   useShortcutsVisible();
-  return <Chip {...props} data-shortcut="" />;
+  return <Chip {...props} bound data-shortcut="" />;
+}
+
+/**
+ * Not exported from the package: a bound shortcut that stays visible on a touch screen (`ShortcutList`'s rows). It names this machine's keys as
+ * a `Kbd shortcut` does, and carries no `data-shortcut`, so it is not hidden until a hardware key is pressed and installs no listener.
+ */
+export function BoundKbd(props: React.ComponentProps<"kbd">) {
+  return <Chip {...props} bound />;
 }
 
 // Each key chip is left as written by a page translator (m2 I3), never the outer kbd, so the hidden spoken words still translate. A caller's `translate` wins.
-function Chip({ className, children, ...props }: React.ComponentProps<"kbd">) {
+function Chip({ className, children, bound = false, ...props }: React.ComponentProps<"kbd"> & { bound?: boolean }) {
   if (typeof children !== "string") {
     return (
       <kbd {...props} className={join("basalt-kbd", className)}>
@@ -45,16 +55,18 @@ function Chip({ className, children, ...props }: React.ComponentProps<"kbd">) {
       </kbd>
     );
   }
-  return <KeysChip {...props} className={className} shortcut={children} />;
+  return <KeysChip {...props} className={className} shortcut={children} bound={bound} />;
 }
 
-// "Mod" is one form for the machine's platform, at its natural width: ⌘↵ on a Mac draws as a hand-written "⌘↵" does. The platform is read at the
-// first client render (it never changes, so there is nothing to subscribe to); a server-rendered page draws Control and settles at hydration.
-function KeysChip({ shortcut, className, ...props }: Omit<React.ComponentProps<"kbd">, "children"> & { shortcut: string }) {
-  const keys = shortcutKeys(shortcut, useApplePlatform());
+// "Mod" is one form for the machine's platform, at its natural width: ⌘↵ on a Mac draws as a hand-written "⌘↵" does. A bound chip names every key
+// this machine's way (⌃ ⌥ ⇧ on Apple's systems, Ctrl Alt Shift elsewhere); prose is drawn as written. The platform is read at the first client render
+// (it never changes, so there is nothing to subscribe to); a server-rendered page draws the "not Apple's" form and settles at hydration.
+function KeysChip({ shortcut, bound, className, ...props }: Omit<React.ComponentProps<"kbd">, "children"> & { shortcut: string; bound: boolean }) {
+  const apple = useApplePlatform();
+  const keys = shortcutKeys(shortcut, apple, bound);
   return (
     <kbd {...props} className={join("basalt-kbd", className)}>
-      <span className="basalt-visually-hidden">{spokenShortcut(keys)}</span>
+      <span className="basalt-visually-hidden">{bound ? spokenShortcut(keys, apple) : spokenShortcut(keys)}</span>
       {keys.map((key, index) => {
         const Glyph = MODIFIERS[key as keyof typeof MODIFIERS];
         return (

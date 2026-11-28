@@ -184,7 +184,9 @@ export type { FilterToolbarActions, FilterToolbarProps } from "./filter-toolbar"
 export { ActionShortcut } from "./action-shortcut";
 export type { ActionShortcutProps } from "./action-shortcut";
 export { isApplePlatform, isModKey } from "./platform";
-export { isHardwareKey, useApplePlatform, useShortcutsVisible } from "./keyboard";
+export { isComposingKey, isHardwareKey, useApplePlatform, useShortcutsVisible } from "./keyboard";
+export { pressedShortcut } from "./shortcut";
+export type { ShortcutKeyEvent } from "./shortcut";
 export { isOverlayOpen } from "./overlay-open";
 export { useFocusNet } from "./focus-net";
 export type { UseFocusNetOptions } from "./focus-net";

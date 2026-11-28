@@ -48,10 +48,7 @@ design decisions have already been approved.
 
 ## Known defects for the next round
 
-- **Ctrl / Alt / Shift labels off Apple platforms.** Shortcut chips draw the Apple glyphs
-  (⌘ ⌥ ⌃ ⇧) everywhere. Off Apple platforms Ctrl, Alt and Shift should be Geist Mono text
-  ("Ctrl", "Alt", "Shift"), read from the platform after mount. Recorded by the kit panel
-  (owner decision pending); not built.
+None.
 
 ## Deliberately outside this pass
 

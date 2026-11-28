@@ -649,7 +649,7 @@ export function Tooltip({ content, children, side = "top", defaultOpen, shortcut
   // The pinned primitive supplies neither a tooltip role nor its trigger description.
   const description = [trigger.props["aria-describedby"], open ? id : undefined].filter(Boolean).join(" ") || undefined;
   const apple = useApplePlatform();
-  const keys = shortcut ? shortcutKeys(shortcut, apple) : [];
+  const keys = shortcut ? shortcutKeys(shortcut, apple, true) : [];
   return (
     <BaseTooltip.Root open={open} onOpenChange={setOpen}>
       <BaseTooltip.Trigger render={React.cloneElement(trigger, { "aria-describedby": description, "aria-keyshortcuts": keys.length ? ariaShortcut(keys) : undefined } as object)} />
@@ -661,7 +661,7 @@ export function Tooltip({ content, children, side = "top", defaultOpen, shortcut
             {shortcut ? (
               <>
                 <Kbd shortcut aria-hidden="true" className="basalt-tooltip-shortcut">{shortcut}</Kbd>
-                <span className="basalt-visually-hidden"> ({spokenShortcut(keys)})</span>
+                <span className="basalt-visually-hidden"> ({spokenShortcut(keys, apple)})</span>
               </>
             ) : null}
           </BaseTooltip.Popup>

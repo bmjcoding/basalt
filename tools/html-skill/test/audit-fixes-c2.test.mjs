@@ -1186,7 +1186,7 @@ describe("a composed page runs under the policy the README gives, with no violat
         assert.equal(await p.evaluate(() => document.documentElement.getAttribute("data-theme")), "dark", "the theme bootstrap ran");
         await p.locator("[data-theme-toggle]").first().click();
         assert.equal(await p.evaluate(() => document.documentElement.getAttribute("data-theme")), "light", "and the toggle's script");
-        if (name === "interactive") { await p.keyboard.press("Control+k"); await p.locator(".palette input").waitFor(); await p.keyboard.press("Escape"); await p.locator(".palette").waitFor({ state: "detached" }); await p.getByRole("tab").nth(1).click(); }
+        if (name === "interactive") { await p.keyboard.press("ControlOrMeta+k"); await p.locator(".palette input").waitFor(); await p.keyboard.press("Escape"); await p.locator(".palette").waitFor({ state: "detached" }); await p.getByRole("tab").nth(1).click(); }
         assert.ok(await p.evaluate(() => document.querySelectorAll("svg.icon").length) > 0, "the script drew its icons");
       });
       assert.deepEqual([violations, seen], [[], []]);

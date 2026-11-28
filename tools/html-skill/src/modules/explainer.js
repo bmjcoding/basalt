@@ -70,9 +70,9 @@
     }
     // Its header scrolled out of view, or no room is left: it closes, focus or not (focus in it goes back to the header).
     function again() { if (gone()) stop(); else if (open && (!inView(th) || !place(card, th))) hide(); }
-    // Esc closes it wherever focus is, and nothing else: captured and stopped, so a dialog round the table stays open. It stays shut while the pointer rests on
+    // Esc closes it wherever focus is (an input method's composing Esc excepted, m3 X1), and nothing else: captured and stopped, so a dialog round the table stays open. It stays shut while the pointer rests on
     // the header or focus is on it; a pointer resting on the card has already moved away from the header.
-    function esc(e) { if (e.key !== 'Escape' || !open) return; e.preventDefault(); e.stopPropagation(); held = overB || focusIn(); hide(); }
+    function esc(e) { if (e.key !== 'Escape' || !open || _.composing(e)) return; e.preventDefault(); e.stopPropagation(); held = overB || focusIn(); hide(); }
     function outside(e) { if (open && !th.contains(e.target)) hide(); }
     function track(e) { if (e.pointerType !== 'touch') pt = [e.clientX, e.clientY]; }
     // The gap between the header and the card (space-1-5, across their joint extent): a pointer crossing it slowly keeps the card (WCAG 1.4.13).

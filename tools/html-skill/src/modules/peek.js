@@ -113,7 +113,7 @@
       h.addEventListener('contextmenu', function (e) { if (from || byTouch) e.preventDefault(); });
     });
     document.addEventListener('pointerdown', function (e) { if (byTouch && current && !(plate && plate.contains(e.target))) close(); }, true);
-    window.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !current) return; suppressed = current; close(); e.stopPropagation(); }, true);
+    window.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !current || _.composing(e)) return; suppressed = current; close(); e.stopPropagation(); }, true);
     window.addEventListener('scroll', function () { if (current && plate) cfg.fill(current, plate); }, { capture: true, passive: true });
     return { close: function (el) { if (!el || el === current) close(); } };
   }
