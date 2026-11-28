@@ -154,8 +154,14 @@ function Scrim({ state }: { state: string }) {
 
 // ---- the skill: a cut row's plate from the keys ----
 
+/** The review page's theme, followed as it changes (the frame is built with it). */
+function useRootTheme() {
+  const read = () => (typeof document === "undefined" ? "dark" : document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark");
+  return React.useSyncExternalStore((change) => { const watch = new MutationObserver(change); watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); return () => watch.disconnect(); }, read, () => "dark");
+}
+
 function SkillRows({ state }: { state: string }) {
-  const theme = typeof document === "undefined" ? "dark" : document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  const theme = useRootTheme();
   const source = React.useMemo(() => (__SKILL_PAGES__["89-rows"] ?? "").replace("__THEME__", theme), [theme, state]);
   return (
     <div>
