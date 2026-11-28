@@ -67,6 +67,10 @@
     }
     select.input::picker(select):not(:popover-open) { opacity: 0; transform: scale(0.98); transition-duration: calc(var(--basalt-duration-base) * 0.75); transition-timing-function: var(--basalt-ease-in); }
     @starting-style { select.input::picker(select):popover-open { opacity: 0; transform: scale(0.98); } }
+    /* A key that opens or closes the picker runs no transition (micro-details m4, K8): select.js's data-input="key", which a press anywhere turns back. */
+    /* stylelint-disable-next-line unit-disallowed-list -- a zero duration that duration-instant would write, in fewer bytes against the module's budget (modules.json) */
+    select.input[data-input="key"]::picker(select), select.input[data-input="key"]::picker(select):not(:popover-open) { transition-duration: 0ms; }
+    @starting-style { select.input[data-input="key"]::picker(select):popover-open { opacity: 1; transform: none; } }
 
     /* A row: a 40px hit area with a 36px plate inside it, secondary ink; the lit row takes the plate and lifts to primary. */
     select.input option {

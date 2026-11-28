@@ -133,19 +133,20 @@
     return range.getBoundingClientRect().width > el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 0.5;
   }
   function fillText(el, p) {
-    var cs = getComputedStyle(el), view = document.documentElement, g = 'var(--basalt-space-2)';
+    // The room is what is seen (the visual viewport), as a popup's.
+    var cs = getComputedStyle(el), v = _.room(), g = 'var(--basalt-space-2)';
     p.setAttribute('data-kind', 'text');
     p.textContent = el.textContent.replace(/\s+/g, ' ').trim();
     ['fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric', 'letterSpacing', 'wordSpacing', 'lineHeight', 'color', 'textAlign', 'direction'].forEach(function (k) { p.style[k] = cs[k]; });
     // The plate's first line starts on the pixel the text starts on; it is at least the text's width and at most the wider of that and size-popover-max, inside the viewport.
     var r = el.getBoundingClientRect(), ps = getComputedStyle(p), inset = parseFloat(ps.borderLeftWidth) + parseFloat(ps.paddingLeft), own = r.width + 2 * inset;
-    var room = 'calc(' + view.clientWidth + 'px - 2 * ' + g + ')';
+    var room = 'calc(' + v.w + 'px - 2 * ' + g + ')';
     p.style.minWidth = 'min(' + own + 'px, ' + room + ')';
     p.style.maxWidth = 'min(max(' + own + 'px, var(--basalt-size-popover-max)), ' + room + ')';
     p.style.left = '0px'; p.style.top = '0px';
     var b = p.getBoundingClientRect(), want = cs.direction === 'rtl' ? r.right + inset - b.width : r.left - inset;
-    p.style.left = 'max(' + g + ', min(' + want + 'px, calc(' + (view.clientWidth - b.width) + 'px - ' + g + ')))';
-    p.style.top = 'max(' + g + ', min(' + (r.top - inset) + 'px, calc(' + (view.clientHeight - b.height) + 'px - ' + g + ')))';
+    p.style.left = 'max(calc(' + v.x + 'px + ' + g + '), min(' + want + 'px, calc(' + (v.x + v.w - b.width) + 'px - ' + g + ')))';
+    p.style.top = 'max(calc(' + v.y + 'px + ' + g + '), min(' + (r.top - inset) + 'px, calc(' + (v.y + v.h - b.height) + 'px - ' + g + ')))';
   }
   function wireText(el) {
     if (el.__bhLines) return;

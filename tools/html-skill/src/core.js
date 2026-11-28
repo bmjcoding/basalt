@@ -30,6 +30,12 @@
   function safeHref(h) {
     try { return typeof h === 'string' && h.trim() && /^(https?|mailto|tel):$/.test(new URL(h, 'https://basalt.invalid/').protocol) ? h : null; } catch (e) { return null; }
   }
+  /** What is seen, for placing a popup: the visual viewport (an on-screen keyboard or a pinch shrinks it), in the layout viewport's coordinates, which a
+      fixed box and getBoundingClientRect use; else the document's client size. */
+  function room() {
+    var v = window.visualViewport, d = document.documentElement;
+    return v ? { x: v.offsetLeft, y: v.offsetTop, w: v.width, h: v.height } : { x: 0, y: 0, w: d.clientWidth, h: d.clientHeight };
+  }
   /** An option written into markup: one of `list`, else `fallback`. */
   function pick(v, list, fallback) { return list.indexOf(v) < 0 ? fallback : v; }
 
@@ -240,6 +246,6 @@
     init: init, icon: icon, hydrateIcons: hydrateIcons, announce: announce, safeHref: safeHref,
     getTheme: getTheme, setTheme: setTheme, toggleTheme: toggleTheme,
     // For the modules and compose.mjs; not part of the page API.
-    _: { esc: esc, safeHref: safeHref, pick: pick, reserve: reserve, icon: icon, announce: announce, getTheme: getTheme, setTheme: setTheme, writeTheme: writeTheme, syncThemeColor: syncThemeColor, withoutTransitions: withoutTransitions, step: step, onTheme: onTheme, addIcons: function (data) { for (var k in data) ICONS[k] = data[k]; } }
+    _: { esc: esc, safeHref: safeHref, pick: pick, room: room, reserve: reserve, icon: icon, announce: announce, getTheme: getTheme, setTheme: setTheme, writeTheme: writeTheme, syncThemeColor: syncThemeColor, withoutTransitions: withoutTransitions, step: step, onTheme: onTheme, addIcons: function (data) { for (var k in data) ICONS[k] = data[k]; } }
   };
 })();

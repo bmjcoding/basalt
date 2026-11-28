@@ -24,14 +24,21 @@
     tip.setAttribute('role', 'tooltip');
     tip.addEventListener('pointerenter', function () { clearTimeout(timer); hovered = true; });
     tip.addEventListener('pointerleave', function (e) { if (trigger && trigger.contains(e.relatedTarget)) return; hovered = false; leave(); });
-    document.body.appendChild(tip);
     return tip;
   }
 
-  function show(el) {
+  /** Opens the tooltip on `el`; `key` when keyboard focus opened it, which runs no entrance (micro-details m4, K8). */
+  function show(el, key) {
     clearTimeout(timer);
-    if (trigger === el && tip.matches(':popover-open')) return;
+    if (trigger === el && tip && tip.matches(':popover-open')) return;
     var t = make();
+    // It lives in the top-layer surface its opener sits in (a modal <dialog>, an open popover), or the page: a tooltip on the body is inert behind a modal
+    // and cannot be hovered (micro-details m4, M4). Checked on every show, since one tooltip serves every opener.
+    var home = el.closest('dialog[open], [popover]') || document.body;
+    if (t.parentNode !== home) {
+      if (t.matches(':popover-open')) t.hidePopover();
+      home.appendChild(t);
+    }
     var fresh = !t.matches(':popover-open');
     if (trigger && trigger !== el) release(trigger);
     trigger = el;
@@ -42,7 +49,11 @@
     var by = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
     if (by.indexOf(t.id) < 0) el.setAttribute('aria-describedby', by.concat(t.id).join(' '));
     // Moving from one tooltip straight to the next, or opening within the grace period, is at once.
-    if (fresh) { if (performance.now() - closedAt < GRACE) t.setAttribute('data-instant', ''); else t.removeAttribute('data-instant'); t.showPopover(); }
+    if (fresh) {
+      if (performance.now() - closedAt < GRACE) t.setAttribute('data-instant', ''); else t.removeAttribute('data-instant');
+      if (key) t.setAttribute('data-input', 'key'); else t.removeAttribute('data-input');
+      t.showPopover();
+    }
     _.place(t, el, { side: el.getAttribute('data-tooltip-side') || 'top', align: 'center' });
   }
 
@@ -58,10 +69,12 @@
     if (!focused()) hide();
   }
 
-  function hide() {
+  /** Closes it; `key` when Esc or a blur closed it, which runs no exit. A pointer leaving keeps the exit. */
+  function hide(key) {
     clearTimeout(timer);
     hovered = false;
     if (!tip || !tip.matches(':popover-open')) return;
+    if (key) tip.setAttribute('data-input', 'key'); else tip.removeAttribute('data-input');
     tip.hidePopover();
     closedAt = performance.now();
     if (trigger) release(trigger);
@@ -90,10 +103,10 @@
       hovered = false;
       if (trigger === el) leave();
     });
-    document.addEventListener('focusin', function (e) { var el = within(e); if (el && e.target.matches(':focus-visible')) show(el); });
-    document.addEventListener('focusout', function (e) { if (within(e) && !hovered) hide(); });
+    document.addEventListener('focusin', function (e) { var el = within(e); if (el && e.target.matches(':focus-visible')) show(el, true); });
+    document.addEventListener('focusout', function (e) { if (within(e) && !hovered) hide(true); });
     document.addEventListener('pointerdown', function (e) { if (within(e)) hide(); }, true);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tip && tip.matches(':popover-open')) { e.preventDefault(); e.stopPropagation(); hide(); } }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tip && tip.matches(':popover-open')) { e.preventDefault(); e.stopPropagation(); hide(true); } }, true);
     window.addEventListener('scroll', hide, true);
   }
   _.step(135, 'wireTooltip', wire);

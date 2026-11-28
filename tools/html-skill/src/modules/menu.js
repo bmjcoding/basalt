@@ -6,7 +6,6 @@
   'use strict';
   var _ = B._;
   var ITEM = '[role^="menuitem"]:not([aria-disabled="true"]):not([disabled])';
-  var keyboard = false;
 
   function items(menu) { return Array.prototype.slice.call(menu.querySelectorAll(ITEM)); }
   function current(menu) { return menu.querySelector('[data-highlighted]'); }
@@ -109,7 +108,6 @@
     if (document.documentElement.__bhMenu) return;
     document.documentElement.__bhMenu = true;
     document.addEventListener('keydown', function (e) {
-      keyboard = true;
       // ArrowDown or ArrowUp on the opener opens its menu on the first or last row.
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.closest) {
         var opener = e.target.closest('[popovertarget]');
@@ -121,7 +119,6 @@
         }
       }
     }, true);
-    document.addEventListener('pointerdown', function () { keyboard = false; }, true);
     document.addEventListener('toggle', function (e) {
       var menu = e.target;
       if (!menu.matches || !menu.matches('.menu')) return;
@@ -130,7 +127,7 @@
         menu.__unglide = menu.__glide();
         var all = items(menu);
         // Opened by a key, the first (or last) row is lit; by the pointer, nothing is until the pointer reaches a row.
-        if (keyboard && all.length) light(menu, menu.__first === 'last' ? all[all.length - 1] : all[0]);
+        if (_.lastKey() && all.length) light(menu, menu.__first === 'last' ? all[all.length - 1] : all[0]);
         else menu.focus({ preventScroll: true });
         menu.__first = '';
       } else if (menu.__unglide) { menu.__unglide(); menu.__unglide = null; var lit = current(menu); if (lit) lit.removeAttribute('data-highlighted'); }

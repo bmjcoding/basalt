@@ -24,9 +24,14 @@
   }
   .float[popover]:popover-open { opacity: 1; transform: none; transition-duration: var(--basalt-duration-base); transition-timing-function: var(--basalt-ease-out); }
   @starting-style { .float[popover]:popover-open { opacity: 0; transform: scale(0.98); } }
+  /* A key that opens or closes an anchored popup runs no transition, in or out, under reduced motion too (micro-details m4, K8): popover.js writes
+     data-input="key" before the state changes. A pointer, a touch or a script keeps the motion above. */
+  /* stylelint-disable-next-line unit-disallowed-list -- a zero duration that duration-instant would write, in fewer bytes against the module's budget (modules.json) */
+  .float[popover][data-input="key"], .float[popover][data-input="key"]:popover-open { transition-duration: 0ms; }
+  @starting-style { .float[popover][data-input="key"]:popover-open { opacity: 1; transform: none; } }
 
-  /* stylelint-disable-next-line unit-disallowed-list -- the fallback when the popup's available room is not known: the window itself (a viewport unit) */
-  .popover { overscroll-behavior: contain; width: max-content; max-width: min(var(--basalt-size-popover-max), var(--available-width, 100vw)); padding: var(--basalt-space-4); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+  /* stylelint-disable-next-line unit-disallowed-list -- the fallback when the popup's available room is not known: the window itself (a viewport unit). It is never taller than its room (M3). */
+  .popover { overscroll-behavior: contain; width: max-content; max-width: min(var(--basalt-size-popover-max), var(--available-width, 100vw)); max-height: var(--available-height, 100vh); overflow-y: auto; padding: var(--basalt-space-4); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
   /* The script moves a popover's content into a port (cimip-gaps-3 t7), as React's: the popover keeps its rim, radius, fill and shadow and clips; the port holds
      the padding, scrolls when the popover is taller than its room and fades at each edge that hides more. A popup that is its own list (a menu, a combobox, a
      filter, the notification centre) has its own. While the port is a keyboard stop its ring is the popover's, at -2. */
