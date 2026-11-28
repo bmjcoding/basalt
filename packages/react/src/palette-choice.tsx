@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import type { PaletteSelectProps } from "./palette-select";
+import { ModalDepth, SurfaceLevelContext } from "./layers";
 import { usePalette } from "./palette";
 import { Pill } from "./pill";
 import { join } from "./utils";
@@ -31,6 +32,9 @@ export interface PaletteChoiceControlProps extends Omit<React.ComponentProps<"di
 export function PaletteChoiceControl({ words, className, ...props }: PaletteChoiceControlProps): React.JSX.Element {
   const text = wordsOf(words);
   const { palette, palettes, source, setPalette, ready } = usePalette();
+  // Handed to the five-or-more form, which is built on its own and reads no context of the main build.
+  const depth = React.useContext(ModalDepth);
+  const level = React.useContext(SurfaceLevelContext);
   const label = React.useId();
   const note = React.useId();
   const group = React.useRef<HTMLDivElement>(null);
@@ -45,7 +49,7 @@ export function PaletteChoiceControl({ words, className, ...props }: PaletteChoi
       <div {...props} className={join("basalt-palette-choice", className)}>
         <span className="basalt-palette-choice-label" aria-hidden="true">{text.label}</span>
         <React.Suspense fallback={<span className="basalt-palette-choice-pending" />}>
-          <PaletteSelect name={text.label} describedBy={fromLink ? note : undefined} palette={palette} palettes={palettes} source={source} setPalette={setPalette} />
+          <PaletteSelect name={text.label} describedBy={fromLink ? note : undefined} palette={palette} palettes={palettes} source={source} setPalette={setPalette} depth={depth} level={level} />
         </React.Suspense>
         {line}
       </div>

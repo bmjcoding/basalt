@@ -1,6 +1,8 @@
 import * as React from "react";
 
 import { Select } from "./choice";
+import { ModalDepth, inLevel } from "./layers";
+import type { SurfaceLevel } from "./layers";
 import type { PaletteOption } from "./palette-bootstrap";
 
 // The palette choice for five or more palettes (cimip-gaps-3 T9): a Select named "Palette", loaded on demand, only when the count is five or more, so a
@@ -14,11 +16,16 @@ export interface PaletteSelectProps {
   palettes: readonly PaletteOption[];
   source: string;
   setPalette: (id: string) => void;
+  /** The opener's modal depth and surface level, handed across the lazy boundary: this module's own copies of those contexts see none. */
+  depth: number;
+  level: SurfaceLevel;
 }
 
-export default function PaletteSelect({ name, describedBy, palette, palettes, source, setPalette }: PaletteSelectProps): React.JSX.Element {
+export default function PaletteSelect({ name, describedBy, palette, palettes, source, setPalette, depth, level }: PaletteSelectProps): React.JSX.Element {
   const changed = React.useRef(false);
+  // A Select in a dialog sits above it (its depth) at its opener's level plus one, as the eager one does.
   return (
+    <ModalDepth.Provider value={depth}>{inLevel(level, (
     <Select
       aria-label={name}
       aria-describedby={describedBy}
@@ -31,5 +38,6 @@ export default function PaletteSelect({ name, describedBy, palette, palettes, so
         if (details.reason === "item-press" && !changed.current && source === "url") setPalette(palette);
       }}
     />
+    ))}</ModalDepth.Provider>
   );
 }

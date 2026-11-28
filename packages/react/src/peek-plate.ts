@@ -463,6 +463,16 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     return plate;
   };
 
+  // The plate is on the body: it takes its opener's palette scope and theme (cimip-gaps-3 T9), so the ink it copies sits on the ground it was chosen for
+  // (a light-scoped label on a dark page would otherwise be drawn on the dark plate). Outside a scope it carries neither, as before.
+  const scopeFrom = (target: HTMLElement, p: HTMLElement) => {
+    for (const name of ["data-palette", "data-theme"]) {
+      const from = target.closest(`[${name}]`);
+      if (from && from !== doc.documentElement) p.setAttribute(name, from.getAttribute(name) ?? "");
+      else p.removeAttribute(name);
+    }
+  };
+
   const open = (target: HTMLElement, how: { touch?: boolean } = {}) => {
     win.clearTimeout(wait);
     win.clearTimeout(leave);
@@ -473,6 +483,7 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     p.toggleAttribute("data-touch", byTouch);
     // The control ring at +2 goes round the plate when the keyboard opened it, except in the listbox, whose ring is the list's own.
     p.toggleAttribute("data-focus", kind !== "listbox" && adapter.focusTarget() === target);
+    scopeFrom(target, p);
     adapter.fill(target, p);
     p.setAttribute("data-open", "");
     peeking?.removeAttribute("data-peeking");
@@ -514,6 +525,7 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     const box = current.closest<HTMLElement>(".basalt-listbox-scroll")?.getBoundingClientRect();
     const at = current.getBoundingClientRect();
     if (box && (at.bottom <= box.top || at.top >= box.bottom)) { close(); return; }
+    scopeFrom(current, plate);
     adapter.fill(current, plate);
   };
 

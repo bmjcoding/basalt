@@ -88,12 +88,16 @@ describe("painted against predicted (test 4)", () => {
           await p.hover(press);
           await p.mouse.down();
           const painted = await style(p, box, "background-color");
-          if (fill) assert.equal(painted, fill, `${def.id} ${theme}: ${box} pressed`);
+          if (fill) {
+            assert.equal(painted, fill, `${def.id} ${theme}: ${box} pressed`);
+            // The mark is the checked ink while the press is held, before the release toggles the control.
+            const mark = box === ".basalt-switch[data-checked]" ? ".basalt-switch-thumb[data-checked]" : box;
+            assert.equal(await style(p, mark, mark.includes("thumb") ? "background-color" : "color"), rgb(def.checked.ink[theme]), `${def.id} ${theme}: ${box} pressed, its mark`);
+          }
           else assert.equal(painted, await p.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--basalt-action-primary-press)"; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; }), `no palette: ${box} pressed is action-primary-press`);
           await p.mouse.up();
         }
       }
-      assert.equal(await style(page, ".basalt-checkbox[data-checked]", "color"), rgb(def.checked.ink[theme]), "the mark is the checked ink");
       await page.close(); await plain.close();
     });
   }
@@ -402,5 +406,36 @@ describe("fix pass 1 (Astra's review of 7a396e1d)", () => {
     const { page: plainIcon } = await palettePage(`<B.IconProvider icons={{ home: (p) => <svg data-plain="" width={p.size} height={p.size} viewBox="0 0 24 24" /> }}><B.Button variant="secondary" pressed icon={B.HomeGlyph} id="t">Home</B.Button></B.IconProvider>`);
     assert.equal(await plainIcon.locator("#t .basalt-button-check").count(), 1, "the pressed seat shows the check");
     await plainIcon.close();
+  });
+});
+
+describe("fix pass 2 (Astra's re-review of be093dd2)", () => {
+  test("a cut Text's peek plate carries its opener's scope and theme", async () => {
+    const { page } = await palettePage(`<B.PaletteScope palette="beryl" theme="light" style={{ width: 120 }}><B.Text lines={1} id="t">A long line of words that is cut at the end of its box</B.Text></B.PaletteScope>`, { theme: "dark" });
+    await page.hover("#t");
+    await page.locator(".basalt-peek[data-open]").waitFor();
+    assert.equal(await page.locator(".basalt-peek").getAttribute("data-theme"), "light");
+    assert.equal(await page.locator(".basalt-peek").getAttribute("data-palette"), "beryl");
+    await page.close();
+  });
+
+  test("the five-or-more Select in a dialog sits above it at level 2, and its placeholder holds the trigger's room in every density", async () => {
+    const many = `B.definePalettes({ palettes: ["basalt", "beryl", "ochre", "dune", "slate"].map((id) => ({ id, label: id })) })`;
+    const { page } = await originPage(`<B.PaletteProvider config={${many}}><B.Dialog defaultOpen><B.DialogContent><B.DialogTitle>Look</B.DialogTitle><B.PaletteChoiceControl /></B.DialogContent></B.Dialog></B.PaletteProvider>`);
+    await page.getByRole("combobox", { name: "Palette" }).click();
+    const popup = page.locator(".basalt-select-popup");
+    assert.equal(await popup.getAttribute("data-level"), "2");
+    assert.ok(Number(await page.locator(".basalt-select-popup").locator("xpath=ancestor::*[contains(@class,'basalt-positioner')]").evaluate((el) => getComputedStyle(el).zIndex)) > Number(await page.locator(".basalt-dialog").evaluate((el) => getComputedStyle(el).zIndex)));
+    await page.close();
+    const css = fs.readFileSync(path.join(pkg, "src", "styles", "components.css"), "utf8");
+    assert.match(css, /\.basalt-palette-choice-pending \{[^}]*width: 100%;[^}]*height: var\(--_basalt-control-md, var\(--basalt-size-control-md\)\)/);
+  });
+
+  test("an IconButton's iconSlot draws the set's entry with done set; a fieldset-disabled primary and Select draw no palette edge", async () => {
+    const { page } = await palettePage(`<B.IconProvider icons={{ "select-caret": B.PlusGlyph }}><B.IconButton icon={B.CopyGlyph} iconSlot="select-caret" label="Copy" done={false} id="b" /></B.IconProvider><fieldset disabled><B.Button variant="primary" id="p">Save</B.Button><B.Select aria-label="R" options={[{ value: "a", label: "A" }]} /></fieldset>`, { palette: "ochre" });
+    assert.ok(await page.locator('#b [data-glyph="plus"]').count() >= 1, "the slot's entry is the resting glyph");
+    assert.equal(await style(page, "#p", "box-shadow"), "none");
+    assert.doesNotMatch(await style(page, ".basalt-select-trigger", "box-shadow"), new RegExp(rgb(ochre.field.edge.light).replace(/[()]/g, "\\$&")));
+    await page.close();
   });
 });

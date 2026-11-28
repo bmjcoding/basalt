@@ -207,9 +207,11 @@
     groups.forEach(function (g) { total += (g.items || []).length; });
 
     var scrim = document.createElement('div');
-    // The palette is built outside its opener: it keeps the opener's palette scope (cimip-gaps-3 T9).
-    var scope = opener && opener.closest && opener.closest('[data-palette]');
-    if (scope && scope !== document.documentElement) scrim.setAttribute('data-palette', scope.getAttribute('data-palette'));
+    // The palette is built outside its opener: it keeps the opener's palette scope and theme (cimip-gaps-3 T9).
+    ['data-palette', 'data-theme'].forEach(function (name) {
+      var scope = opener && opener.closest && opener.closest('[' + name + ']');
+      if (scope && scope !== document.documentElement) scrim.setAttribute(name, scope.getAttribute(name));
+    });
     scrim.className = 'scrim palette-scrim';
     scrim.innerHTML =
       '<div class="panel float modal palette" tabindex="-1" role="dialog" aria-modal="true" aria-label="' + esc(label) + '">' +

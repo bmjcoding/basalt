@@ -61,8 +61,8 @@
   }
   function wire() {
     document.querySelectorAll('.palette-choice [role="radiogroup"]').forEach(function (group) {
-      if (group.__bhPalette) return;
-      group.__bhPalette = true;
+      if (group.__bhPaletteChoice) return;
+      group.__bhPaletteChoice = true;
       // A press on any word saves it, the one already shown included (a radio reports no second choice of its own value).
       group.addEventListener('click', function (e) { var r = e.target.closest('[role="radio"]'); if (r) setPalette(r.getAttribute('data-value')); });
       group.addEventListener('keydown', function (e) {
@@ -78,13 +78,13 @@
       });
     });
     document.querySelectorAll('[data-palette-group]').forEach(function (g) {
-      if (g.__bhPalette) return;
-      g.__bhPalette = true;
+      if (g.__bhPaletteChoice) return;
+      g.__bhPaletteChoice = true;
       // The menu stays open, so the change is seen.
       g.addEventListener('click', function (e) { var r = e.target.closest('[data-palette-value]'); if (r) { e.stopPropagation(); setPalette(r.getAttribute('data-palette-value')); } });
     });
-    if (!document.documentElement.__bhPalette) {
-      document.documentElement.__bhPalette = true;
+    if (!document.documentElement.__bhPaletteChoice) {
+      document.documentElement.__bhPaletteChoice = true;
       addEventListener('storage', function (e) { if (e.key === null || e.key === KEY) { B.__paletteUnsaved = false; apply(); } });
     }
     apply();

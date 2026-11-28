@@ -6,7 +6,7 @@ import { ControlIcon, useGlyphSlot } from "./control-icon";
 import { useIcon } from "./icon-set";
 import type { SystemIconSlot } from "./icon-set";
 import { changes, glyphOf } from "./control-seat";
-import { Icon } from "./icon";
+import { Icon, IconDrawing } from "./icon";
 import { NewTabGlyph, NewTabWords, newTabRender, newTabWords } from "./new-tab";
 import { Reserve } from "./reserve";
 import { Spinner } from "./spinner";
@@ -242,6 +242,8 @@ interface DoneSeatProps {
   size: 16 | 20;
   selected: boolean;
   fillSafe?: boolean;
+  /** The resting glyph's system slot (IconButton's `iconSlot`), so a set's replacement draws with `done` set too. */
+  slot?: SystemIconSlot;
 }
 
 /**
@@ -249,12 +251,15 @@ interface DoneSeatProps {
  * glyphs stay mounted whatever they are, which is what lets the stylesheet's crossfade run for a pair the morphs do not allow (core and
  * long-tail, or any other). A pair they allow (Copy and Check) runs through the engine, whose frame is drawn over the cell, the glyphs out of sight.
  */
-function DoneSeat({ icon, doneIcon, done, size, selected, fillSafe }: DoneSeatProps) {
+function DoneSeat({ icon: given, doneIcon: givenDone, done, size, selected, fillSafe, slot }: DoneSeatProps) {
+  // Each glyph is looked up once in the icon set (cimip-gaps-3 T9); the drawings below take them as they are.
+  const icon = useIcon(given, slot);
+  const doneIcon = useIcon(givenDone);
   const [Morph, from] = useGlyphSlot(done ? { icon: doneIcon, selected: false } : { icon, selected }, Boolean(glyphOf(icon) && glyphOf(doneIcon)));
   return (
     <span className="basalt-button-swap" aria-hidden="true">
-      <Icon icon={icon} size={size} selected={selected} fillSafe={fillSafe} />
-      <Icon icon={doneIcon} size={size} />
+      <IconDrawing icon={icon} size={size} selected={selected} fillSafe={fillSafe} />
+      <IconDrawing icon={doneIcon} size={size} />
       {Morph ? <Morph overlay icon={done ? doneIcon : icon} selected={done ? false : selected} size={size} from={from} /> : null}
     </span>
   );
@@ -295,7 +300,7 @@ export function IconButton({ variant = "ghost", size = "md", fullWidth, edge, ic
         // assistive technology and inert, so nothing focusable in it is a second tab stop (and a press on it lands on the button).
         <span className="basalt-button-node" aria-hidden="true" inert>{icon}</span>
       ) : done !== undefined ? (
-        <DoneSeat icon={icon} doneIcon={doneIcon} done={done} size={iconSize(size)} selected={isPressed} fillSafe={fillSafe} />
+        <DoneSeat icon={icon} doneIcon={doneIcon} done={done} size={iconSize(size)} selected={isPressed} fillSafe={fillSafe} slot={iconSlot} />
       ) : (
         <ControlIcon icon={icon} slot={iconSlot} size={iconSize(size)} selected={isPressed} fillSafe={fillSafe} eager={toggles} crossfade={toggles} />
       )}

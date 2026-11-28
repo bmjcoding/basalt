@@ -67,8 +67,9 @@ export function useGlyphSlot(now: Shown, preload: boolean) {
 export function ControlIcon({ slot, resolved, ...given }: ControlIconProps) {
   // The icon set's entry for this glyph (or slot) is what the seat shows, and what a change is measured against (cimip-gaps-3 T9). Looked up once:
   // a control that has already resolved it says so.
-  const looked = useIcon(given.icon, slot);
-  const icon = resolved ? given.icon : looked;
+  // One lookup per seat: a control that resolved the icon already passes it as drawn, and no second lookup is made.
+  const looked = useIcon(resolved ? undefined : given.icon, slot);
+  const icon = resolved || !looked ? given.icon : looked;
   const props = { ...given, icon };
   const { selected = false, eager } = props;
   const data = glyphOf(icon);

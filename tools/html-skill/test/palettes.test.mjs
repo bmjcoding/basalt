@@ -68,6 +68,16 @@ test("the command palette comes with <script data-palette>, not with a palette s
 test("fix pass 1: the skill's primary edge skips a button disabled by its fieldset and keeps a busy one; a popup copies its opener's palette; another tab's clear is followed", () => {
   const rules = fs.readFileSync(path.join(root, "tools", "html-skill", "src", "palette-rules.css"), "utf8");
   assert.match(rules, /\.btn\.btn\[data-variant="primary"\]:not\(:disabled, \[aria-disabled="true"\]:not\(:where\(\[aria-busy="true"\]\)\)\)/);
-  for (const file of ["tooltip.js", "diagram-zoom.js", "palette.js"]) assert.match(fs.readFileSync(path.join(root, "tools", "html-skill", "src", "modules", file), "utf8"), /closest\('\[data-palette\]'\)/, file);
+  for (const file of ["tooltip.js", "diagram-zoom.js"]) assert.match(fs.readFileSync(path.join(root, "tools", "html-skill", "src", "modules", file), "utf8"), /closest\('\[data-palette\]'\)/, file);
   assert.match(fs.readFileSync(path.join(root, "tools", "html-skill", "src", "modules", "palettes.js"), "utf8"), /__paletteUnsaved \? B\.__palette : get\(/);
+});
+
+test("fix pass 2: a command-menu page composed with --palettes keeps its command menu; the command scrim copies the opener's theme too", async () => {
+  const palettes = await loadPalettes(["basalt", "beryl"]);
+  const { html, modules } = compose('<button data-open-palette>Commands</button><script type="application/json" data-palette>{"groups":[{"label":"Go","items":[{"label":"Home","href":"#"}]}]}</script>', { fonts: false, palettes });
+  assert.ok(modules.includes("palette") && modules.includes("palettes"));
+  const choice = fs.readFileSync(path.join(root, "tools", "html-skill", "src", "modules", "palettes.js"), "utf8");
+  assert.ok(!/__bhPalette(?![A-Za-z])/.test(choice), "the palettes runtime never takes the command menu's flag");
+  assert.match(html, /__bhPaletteChoice/);
+  assert.match(fs.readFileSync(path.join(root, "tools", "html-skill", "src", "modules", "palette.js"), "utf8"), /\['data-palette', 'data-theme'\]/);
 });

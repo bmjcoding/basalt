@@ -73,10 +73,12 @@ test("every reader of a hook falls back to the paint the reader drew before (spo
     ['.basalt-button[data-variant="primary"]', "background", "var(--basalt-button-primary-fill, var(--basalt-action-primary))"],
     ['.basalt-button[data-variant="ghost"]', "color", "var(--basalt-button-ghost-ink, var(--basalt-text-secondary))"],
     [".basalt-radio[data-checked]", "background", "var(--basalt-checked-fill, var(--basalt-action-primary))"],
-    [".basalt-input", "box-shadow", "inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge, var(--basalt-border-field))"],
+    // A field's edge goes through its private property (fix pass 1): the reader falls back to the boundary; an enabled field carries the palette's edge.
+    [".basalt-input", "box-shadow", "inset 0 0 0 var(--basalt-size-hairline) var(--_field-edge, var(--basalt-border-field))"],
     [".basalt-brand-svg[data-tone=\"brand\"], .basalt-brand-mark", "color", "var(--basalt-brand-mark, currentColor)"],
   ];
   const decls = declarations(components);
+  assert.ok(decls.some((d) => d.selector.startsWith(":is(.basalt-input:not(:disabled, [data-disabled])") && d.property === "--_field-edge" && d.value === "var(--basalt-field-edge)"), "an enabled field carries the palette's resting edge");
   for (const [selector, property, value] of expect) assert.ok(decls.some((d) => d.selector === selector && d.property === property && d.value === value), `${selector} { ${property}: ${value} }`);
 });
 
