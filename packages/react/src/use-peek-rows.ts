@@ -19,8 +19,12 @@ function load() {
   return loading;
 }
 
-/** Attaches the row plate to the element that holds a popup's rows, for as long as it is mounted. */
-export function usePeekRows(root: React.RefObject<HTMLElement | null>) {
+/**
+ * Attaches the row plate to the element that holds a popup's rows, for as long as it is mounted. `entries`: the root is a notification list, whose entries
+ * open as the entry itself raised (one controller for the list).
+ */
+export function usePeekRows(root: React.RefObject<HTMLElement | null>, options: { entries?: boolean } = {}) {
+  const entries = Boolean(options.entries);
   React.useEffect(() => {
     const element = root.current;
     if (!element) return undefined;
@@ -36,7 +40,7 @@ export function usePeekRows(root: React.RefObject<HTMLElement | null>) {
     const timer = win.setTimeout(() => {
       load().then((run) => {
         if (!live) return;
-        controller = run.attachPopupPeek(element, undefined, byKeys);
+        controller = entries ? run.attachEntriesPeek(element) : run.attachPopupPeek(element, undefined, byKeys);
         controller.sync();
       }, () => {});
     }, 0);
@@ -45,7 +49,7 @@ export function usePeekRows(root: React.RefObject<HTMLElement | null>) {
       win.clearTimeout(timer);
       controller?.stop();
     };
-  }, [root]);
+  }, [root, entries]);
 }
 
 /**

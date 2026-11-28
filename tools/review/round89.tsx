@@ -8,7 +8,7 @@
 import * as React from "react";
 
 import {
-  Button, Combobox, DialogTitle, Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItem, MenuTrigger, Select, Sheet, SheetBody, SheetContent, SheetHeader, SheetTrigger,
+  Button, Combobox, DialogTitle, NotificationCenter, Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItem, MenuTrigger, Select, Sheet, SheetBody, SheetContent, SheetHeader, SheetTrigger,
 } from "../../packages/react/src/index";
 import type { Round } from "./rounds";
 
@@ -102,6 +102,30 @@ function Face({ state }: { state: string }) {
       </div>
       {/* A value that fits: the same pixels before and after. */}
       <div style={{ width: 240 }}><Select aria-label="Port" defaultValue="g" options={[{ value: "g", label: "Brodick gjpqy" }]} /></div>
+    </div>
+  );
+}
+
+// ---- notification entries: the entry itself, raised (the decider's answer 2) ----
+
+const SAILING = "The 07:00 from Ardrossan is held at the pier for a late freight lorry, departure about 07:25";
+const DETAIL = "Vehicles booked ahead keep their places; foot passengers board at the terminal's second gate";
+
+function Entries({ state }: { state: string }) {
+  const kind = state.includes("title") ? "title" : state.includes("line") ? "line" : "both";
+  const title = kind === "line" ? "The 07:00 is held" : SAILING;
+  const line = kind === "title" ? "Gate two" : DETAIL;
+  return (
+    <div style={{ minHeight: 560, display: "flex", justifyContent: "flex-end" }}>
+      <p style={{ ...label, marginInlineEnd: "auto" }}>{kind === "title" ? "A cut title: the entry raised, the title wrapping, its line still showing" : kind === "line" ? "A cut line: the title stays whole on its pixels, the line whole under it" : "Both cut: one plate, title then line, the time on its pixel"}</p>
+      <NotificationCenter
+        defaultOpen
+        entries={[
+          { id: "held", title, description: line, time: "2m", unread: true, direct: true, status: "warning" },
+          { id: "seeds", title: "Seed swap moved to the community hall, the first Saturday of each month", description: "Bring labelled packets", time: "1h", current: true },
+          { id: "group", title: "Sailing times changed for the winter timetable", time: "3h", entries: [{ id: "g1", title: "Brodick, 08:15", time: "3h" }, { id: "g2", title: "Lochranza, 09:30", time: "3h" }] },
+        ]}
+      />
     </div>
   );
 }
@@ -273,6 +297,22 @@ export const ROUND_89: Round = {
       widths: [1440, 390],
       height: 420,
       demo: ({ state }) => <Face state={state} />,
+    },
+    {
+      id: "entries",
+      name: "Notification entries: the entry itself, raised",
+      intro: "An entry whose title or line is cut opens as the entry itself on the row plate, drawn as wrap draws it: the title wraps in its column, the line whole under it, and the dot, its direct ring, the status mark, \"×N\", the caret and the time stay on their pixels.",
+      decisions: [
+        "The decider's answer 2 (one row plate per entry), which Astra, Neon and Muse agreed; it replaces the decision's text plates on the title and the line.",
+        "One controller for the list: the grace carries between entries and one plate is open. In the bell the keys wait 600ms; in a page list focus opens it at once.",
+        "Forced colours: the pointer's plate is Highlight over an opaque Canvas; the keys' with the pointer elsewhere is Canvas with the ring; both, Highlight with the ring.",
+        NOT_REVIEWED,
+      ],
+      tryIt: ["Rest the pointer on the first entry, then move to the group's entry: its plate is there at once.", "Tab to an entry and wait."],
+      states: ["entry-title", "entry-line", "entry-both", "entry-pointer-forced-colours", "entry-keys-forced-colours", "entry-both-forced-colours"],
+      widths: [1440, 390],
+      height: 640,
+      demo: ({ state }) => <Entries state={state} />,
     },
     {
       id: "edge",

@@ -134,3 +134,159 @@ function popupExtension(root: HTMLElement, cut: (el: Element | null) => boolean)
 export function attachPopupPeek(root: HTMLElement, zIndex: string | undefined, byKeys: boolean): PeekController {
   return attachPeek(root, "popup", zIndex, () => {}, { byKeys, extension: popupExtension(root, measurer(root.ownerDocument)) });
 }
+
+// ---- a notification entry: the entry itself, raised (micro-details m4, G4; the decider's answer 2, which the three seats agreed) ----
+//
+// One controller per list (the list is the root), so the 400ms grace carries between entries and one plate is open. An entry whose title or line is cut opens
+// one plate: the entry itself raised to level 3 on the edges of its own hover plate, drawn inside as `wrap` draws it (the title wrapping in its column, the
+// line whole under it), the dot, its direct ring, the status mark, a current entry's 600, the "×N", the caret and the time on their pixels. Its state is the
+// controller's, never re-read from `:hover` (the plate takes the pointer): lit while the pointer is on the entry or the plate (and not while the keys hold the
+// bell), at rest otherwise, and the ring while the entry has keyboard focus. In the bell the keys wait 600ms; in a page list focus opens it at once.
+
+/** Every one-line box in a notification list a plate's foot could cut through. */
+const ENTRY_LINES = ".basalt-notification-title, .basalt-notification-line, .basalt-notification-time";
+
+function entriesExtension(root: HTMLElement, cut: (el: Element | null) => boolean): PeekExtension {
+  const doc = root.ownerDocument;
+  const win = doc.defaultView!;
+  const touch = win.matchMedia("(hover: none)");
+  const inBell = root.closest(".basalt-popover") !== null;
+  let host: PeekHost | null = null;
+  const entryOf = (node: EventTarget | null) => {
+    const entry = node instanceof Element ? node.closest<HTMLElement>(".basalt-notification") : null;
+    return entry && root.contains(entry) && !entry.hasAttribute("data-whole") ? entry : null;
+  };
+  const focused = () => {
+    const active = doc.activeElement;
+    return active instanceof HTMLElement && active.matches(".basalt-notification:focus-visible") && root.contains(active) ? active : null;
+  };
+  const portOf = (entry: HTMLElement) => entry.closest<HTMLElement>(".basalt-notifications-scroll");
+  const lit = (entry: HTMLElement) => {
+    if (portOf(entry)?.hasAttribute("data-keys")) return false;
+    return host !== null && (host.hovered() === entry || (host.plateHovered() && host.current() === entry));
+  };
+  const isCut = (entry: HTMLElement) => {
+    if (touch.matches || entry.hasAttribute("data-whole")) return false;
+    const inner = [...entry.querySelectorAll<HTMLElement>(".basalt-text[data-lines]")].some((text) => textCut(text, cut));
+    return cut(entry.querySelector(".basalt-notification-title")) || cut(entry.querySelector(".basalt-notification-line")) || inner;
+  };
+  const fill = (entry: HTMLElement, plate: HTMLDivElement): boolean => {
+    plate.replaceChildren();
+    plate.dataset.kind = "entry";
+    const on = lit(entry);
+    plate.toggleAttribute("data-chosen", on);
+    plate.toggleAttribute("data-lit", on);
+    plate.removeAttribute("data-option");
+    const style = getComputedStyle(entry);
+    plate.style.direction = style.direction;
+    const r = entry.getBoundingClientRect();
+    const inset = parseFloat(getComputedStyle(entry, "::before").top) || 0;
+    const plateStyle = getComputedStyle(plate);
+    const rim = parseFloat(plateStyle.borderTopWidth);
+    // The copy is drawn as `wrap` draws it: in a list that wraps, inert (a picture of the entry; a press on it is a press on the entry).
+    const list = doc.createElement("ul");
+    list.className = "basalt-notifications-list";
+    list.setAttribute("data-wrap", "");
+    list.style.margin = "0";
+    list.style.padding = "0";
+    list.inert = true;
+    const copy = entry.cloneNode(true) as HTMLElement;
+    for (const el of [copy, ...copy.querySelectorAll("[id]")]) el.removeAttribute("id");
+    copy.removeAttribute("data-peeking");
+    copy.removeAttribute("data-hovered");
+    copy.toggleAttribute("data-pressing", on);
+    copy.setAttribute("tabindex", "-1");
+    // The first line, the dot, the mark and the time keep their pixels: the copy starts on the entry's edges (inside the rim), its first line where the entry's
+    // is (not centred in a touch row's 44: that would move it once the title wraps).
+    const first = entry.querySelector<HTMLElement>(".basalt-notification-text") ?? entry;
+    const top = r.top + inset;
+    const textTop = first.getBoundingClientRect().top;
+    const content = Math.max(...[...entry.children].map((child) => child.getBoundingClientRect().bottom));
+    copy.style.boxSizing = "border-box";
+    copy.style.width = `${r.width}px`;
+    copy.style.minHeight = "0";
+    copy.style.alignContent = "start";
+    copy.style.marginInline = `${-rim}px`;
+    copy.style.paddingTop = `${Math.max(0, textTop - top - rim)}px`;
+    copy.style.paddingBottom = `${Math.max(0, r.bottom - inset - rim - content)}px`;
+    const item = doc.createElement("li");
+    item.append(copy);
+    list.append(item);
+    plate.append(list);
+    plate.style.width = `${r.width}px`;
+    plate.style.paddingBottom = "";
+    // Placed against the plate's own frame (a popover's shell may hold a fixed box), then lifted inside what is seen.
+    plate.style.left = "0px";
+    plate.style.top = "0px";
+    const origin = plate.getBoundingClientRect();
+    plate.style.left = `${r.left - origin.left}px`;
+    plate.style.top = `${top - origin.top}px`;
+    // The foot never ends inside a line of the list below it: it runs on to that line's end.
+    const foot = plate.getBoundingClientRect().bottom;
+    let extra = 0;
+    for (const el of root.querySelectorAll<HTMLElement>(ENTRY_LINES)) {
+      if (entry.contains(el)) continue;
+      const line = el.getBoundingClientRect();
+      if (!line.height || line.top < r.top) continue;
+      const own = getComputedStyle(el);
+      const lh = parseFloat(own.lineHeight) || line.height;
+      const k = Math.max(0, Math.min(Math.floor((foot - line.top) / lh), Math.round(line.height / lh) - 1));
+      const lineTop = line.top + k * lh;
+      const leading = Math.max(0, (Math.min(lh, line.height) - parseFloat(own.fontSize) * 1.2) / 2);
+      if (foot < Math.min(lineTop + lh, line.bottom) - leading && foot > lineTop + leading) extra = Math.max(extra, Math.min(lineTop + lh, line.bottom) - leading + 1 - foot);
+    }
+    if (extra) plate.style.paddingBottom = `${extra}px`;
+    const v = win.visualViewport;
+    const roomTop = v?.offsetTop ?? 0;
+    const roomBottom = roomTop + (v?.height ?? doc.documentElement.clientHeight);
+    const h = plate.getBoundingClientRect().height;
+    if (h > roomBottom - roomTop - 16) return false;
+    plate.style.top = `${Math.max(roomTop + 8, Math.min(top, roomBottom - 8 - h)) - origin.top}px`;
+    return true;
+  };
+  const adapter: Adapter = {
+    targetOf: entryOf,
+    isCut,
+    fill,
+    focusTarget: focused,
+    // A press on the plate is a press on the entry, once (a group toggles once), by the pointer.
+    press: (entry) => { entry.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, view: win })); },
+  };
+  return {
+    adapter,
+    mount: root.closest<HTMLElement>(".basalt-popover") ?? doc.body,
+    keyTarget: focused,
+    portOf,
+    // In the bell the keys wait as a popup's rows do; in a page list focus opens it at once.
+    keysWait: inBell,
+    ring: (entry) => focused() === entry,
+    whole: (entry) => {
+      // No plate fits: the entry wraps in place, its start brought into view once. In the bell it stays whole while the bell is open (the list unmounts with
+      // it); in a page list until the list draws that entry again.
+      entry.setAttribute("data-whole", "");
+      const port = portOf(entry);
+      if (port) revealIn(port, entry);
+    },
+    key: (event) => {
+      const entry = focused();
+      const port = entry ? portOf(entry) : null;
+      if (!entry || !port || !entry.hasAttribute("data-whole") || entry.offsetHeight <= port.clientHeight) return false;
+      event.preventDefault();
+      event.stopPropagation();
+      port.scrollTop += (event.key === "PageDown" ? 1 : -1) * Math.round(port.clientHeight * 0.9);
+      return true;
+    },
+    start: (h) => {
+      host = h;
+      return () => {
+        host = null;
+        for (const entry of root.querySelectorAll("[data-whole]")) entry.removeAttribute("data-whole");
+      };
+    },
+  };
+}
+
+/** Attaches the entry plate to a notification list (the bell's or a page's): one controller for the list. */
+export function attachEntriesPeek(root: HTMLElement): PeekController {
+  return attachPeek(root, "popup", undefined, () => {}, { extension: entriesExtension(root, measurer(root.ownerDocument)) });
+}

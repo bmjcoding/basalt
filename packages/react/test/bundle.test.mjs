@@ -165,8 +165,8 @@ for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 99_467]])
 // touch mark (plate.tsx). LinkTabs 149,315 to 150,397 (+1,082; 142,150 to 143,232, by the increase alone: main was already over its limit, by 7,165).
 // micro-details m4 (DECISIONS 405 and 409), measured with this file's own graph() on origin/main 8213e73b (m1, m3, m5, m7) and on the m4 head merged with it:
 // LinkTabs' Select marks a key's open (popup-input.ts) and reads a cut value on the text plate. Main measures 150,397, already 7,165 over its limit (main's
-// own overrun, recorded here and not absorbed); m4 adds 3,085 (153,482), so the limit rises by that alone, 143,232 to 146,317.
-for (const [name, limit, baseUi] of [["TextButton", 11_550, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 38_945, true], ["LinkTabs", 146_317, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
+// own overrun, recorded here and not absorbed); m4 adds 3,135 (153,532), so the limit rises by that alone, 143,232 to 146,367.
+for (const [name, limit, baseUi] of [["TextButton", 11_550, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 38_945, true], ["LinkTabs", 146_367, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -287,9 +287,9 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
 // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main 091bbd19 (m1, m5, m7) and on the m3 head merged with it. A limit main was under becomes the head's figure plus one byte (the test is strict), with no rounding; a limit main was already over rises by this branch's increase alone, so main's own overrun stays its own: Text's cut-text plate leaves a composing Esc to the input method (peek-plate.ts, X1): 23,761 on main, 23,841 on the head (+80), so 23,793 to 23,842.
 // micro-details m4 (DECISIONS 405 and 409), measured with this file's own bundle() on origin/main 8213e73b and on the m4 head merged with it: a Text's bundle
 // inlines the lazy text plate (peek-plate.ts): the visual viewport as its room, the controller's extension point and the keys' wait for text in a popup, and
-// the closed face's clamp. The popup rows are their own lazy file (peek-popup.ts, fix pass 1), which a Text never references. 23,841 to 27,924 (+4,083), so
-// 23,842 to 27,925.
-for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 27_925], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
+// the closed face's clamp. The popup rows and the notification entries are their own lazy file (peek-popup.ts, fix pass 1), which a Text never references.
+// 23,841 to 27,448 (+3,607), so 23,842 to 27,449.
+for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 27_449], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
   test(`${name} alone is small and loads no Base UI`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -495,8 +495,9 @@ test("command-panel.js keeps Phosphor's full MIT notice as a preserved legal com
 // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main 091bbd19 (m1, m5, m7) and on the m3 head merged with it. A limit main was under becomes the head's figure plus one byte (the test is strict), with no rounding; a limit main was already over rises by this branch's increase alone, so main's own overrun stays its own: useToast reads a toast's keys with the shared shortcut functions in place of its own regex (X2), each ARIA alternative on its own: 4,220 on
 // main, 5,920 on the head (+1,700, shortcut.ts's bound table), so 4,250 to 5,921. ToastProvider and NotificationCentre do not move.
 // micro-details m4 (DECISIONS 405 and 409), measured with this file's own graph() on origin/main 8213e73b and on the m4 head merged with it: the bell's entries
-// are read on the plate (use-peek.ts) and its Popover marks a key's open (popup-input.ts). NotificationCentre 166,180 to 168,968 (+2,788), so 166,208 to 168,996.
-for (const [name, limit] of [["ToastProvider", 101_750], ["useToast", 5_921], ["NotificationCentre", 168_996]]) {
+// open as the entry itself raised (use-peek-rows.ts loads the lazy plate) and its Popover marks a key's open (popup-input.ts). NotificationCentre 166,180 to
+// 168,506 (+2,326), so 166,208 to 168,534.
+for (const [name, limit] of [["ToastProvider", 101_750], ["useToast", 5_921], ["NotificationCentre", 168_534]]) {
   test(`${name} alone stays lean and loads no Shiki, cmdk or grammar`, async () => {
     // The static graph under splitting: what loads first. A control's glyph engine loads on demand and is not in it (and has a limit of its own, below).
     const { bytes, inputs } = await graph(name);

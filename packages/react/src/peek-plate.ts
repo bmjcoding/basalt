@@ -426,22 +426,14 @@ export function textCut(text: HTMLElement, cut: (el: Element | null) => boolean)
  *  list is open; any other expanded control (a notification group) keeps its plate. */
 const CLOSED_FACE = '[role="combobox"], .basalt-filter-trigger';
 
-/** A notification's line yields to its title's plate when the title is cut too: that plate holds both. */
-function yields(text: HTMLElement, cut: (el: Element | null) => boolean): boolean {
-  if (!text.matches(".basalt-notification-line")) return false;
-  const title = text.closest(".basalt-notification-text")?.querySelector<HTMLElement>(".basalt-notification-title[data-lines]");
-  return title ? textCut(title, cut) : false;
-}
-
 function textAdapter(text: HTMLElement, host: HTMLElement | null, cut: (el: Element | null) => boolean): Adapter {
   const doc = text.ownerDocument;
   // A label's focus is on its control; every other control takes focus itself.
   const focusable = (): HTMLElement | null => (host instanceof HTMLLabelElement ? host.control : host);
   return {
     targetOf: (node) => (node instanceof Node && (host ?? text).contains(node) ? text : null),
-    // A closed face (a Select's value, a toolbar trigger's) opens nothing while its list is open: the list reads it (micro-details m4, G4). A notification's
-    // line yields to its title's plate when the title is cut too: that plate holds both.
-    isCut: () => !(host?.matches(CLOSED_FACE) && host.getAttribute("aria-expanded") === "true") && textCut(text, cut) && !yields(text, cut),
+    // A closed face (a Select's value, a toolbar trigger's) opens nothing while its list is open: the list reads it (micro-details m4, G4).
+    isCut: () => !(host?.matches(CLOSED_FACE) && host.getAttribute("aria-expanded") === "true") && textCut(text, cut),
     fill: (_target, plate) => {
       plate.replaceChildren();
       plate.dataset.kind = "text";
@@ -457,18 +449,6 @@ function textAdapter(text: HTMLElement, host: HTMLElement | null, cut: (el: Elem
       words.className = "basalt-peek-name";
       words.textContent = wordsOf(text);
       plate.append(words);
-      // A notification's title carries its line whole after it, when the line is cut too, so one plate reads the entry.
-      const line = text.matches(".basalt-notification-title") ? text.closest(".basalt-notification-text")?.querySelector<HTMLElement>(".basalt-notification-line") : null;
-      if (line && textCut(line, cut)) {
-        const ls = getComputedStyle(line);
-        const after = doc.createElement("span");
-        after.className = "basalt-peek-detail";
-        after.textContent = wordsOf(line);
-        after.style.color = ls.color;
-        after.style.fontSize = ls.fontSize;
-        after.style.lineHeight = ls.lineHeight;
-        plate.append(after);
-      }
       // The plate's first line starts on the pixel the text starts on: its padding and rim sit outside the text's box. It is at least the text's width and
       // at most the wider of that and size-popover-max, never wider than what is seen less a gutter each side (the visual viewport, micro-details m4, M3).
       // Mounted in a popup's shell (a notification entry in the bell), it is placed in that shell's coordinates.
@@ -516,6 +496,8 @@ export interface PeekHost {
   current(): HTMLElement | null;
   plate(): HTMLDivElement | null;
   plateHovered(): boolean;
+  /** The target the pointer is on (or on its plate), as the controller tracks it: never re-read from `:hover`, which the plate takes. */
+  hovered(): HTMLElement | null;
   open(target: HTMLElement): void;
   /** `ends`: typing, a filter or Esc closed it, which ends the grace. */
   close(ends?: boolean): void;
@@ -544,6 +526,10 @@ export interface PeekExtension {
   key(event: KeyboardEvent): boolean;
   /** Runs once the controller is set up; returns its own stop. */
   start(host: PeekHost): () => void;
+  /** Whether the plate carries the control ring for this target (a focusable row: a notification entry). A popup's row has none. */
+  ring?(target: HTMLElement): boolean;
+  /** Whether keyboard focus waits the tooltip's 600ms (in a popup) or opens it at once (in the page). True by default. */
+  keysWait?: boolean;
 }
 
 export interface PeekOptions {
@@ -566,7 +552,7 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
   const ext = options.extension;
   const adapter = ext?.adapter ?? (kind === "listbox" ? listboxAdapter(root, cut) : kind === "open" ? openListAdapter(root, cut) : kind === "text" ? textAdapter(root, host, cut) : statusAdapter(root, cut));
   // The keys wait in a popup (its rows, and a notification entry in the bell): Esc already means "close this" there (micro-details m4, G4).
-  const keysWait = Boolean(ext) || Boolean(options.keysWait);
+  const keysWait = ext ? ext.keysWait !== false : Boolean(options.keysWait);
   // Where the plate is mounted: a popup's row plate in the popup's own shell (the extension's), never its port; a cut text inside a popup there too (a
   // notification entry in the bell); everything else on the body.
   const mount = ext?.mount ?? (kind === "text" ? root.closest<HTMLElement>(".basalt-menu, .basalt-popover") : null) ?? doc.body;
@@ -609,7 +595,9 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     });
     // The plate keeps focus where it is, and a press on it is a press on its row.
     plate.addEventListener("pointerdown", (event) => event.preventDefault());
-    plate.addEventListener("click", () => {
+    plate.addEventListener("click", (event) => {
+      // What the plate draws is a picture of its row: a copied link inside it never follows its own address.
+      event.preventDefault();
       const target = current;
       if (!target || !adapter.press) return;
       close();
@@ -627,7 +615,7 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     const p = make();
     // The control ring at +2 goes round the plate when the keyboard opened it, except in the listbox, whose ring is the list's own, and on a popup's row,
     // which has no ring (the lit row is where the keys are).
-    p.toggleAttribute("data-focus", kind !== "listbox" && !ext && (adapter.focusTarget() === target || (keysWait && byKeys && host !== null && host.matches(":focus-visible"))));
+    p.toggleAttribute("data-focus", ext ? Boolean(ext.ring?.(target)) : kind !== "listbox" && (adapter.focusTarget() === target || (keysWait && byKeys && host !== null && host.matches(":focus-visible"))));
     if (adapter.fill(target, p) === false) {
       p.removeAttribute("data-focus");
       if (current && current !== target) close();
@@ -733,7 +721,7 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
         // In a popup the keys wait (a notification entry in the bell).
         if (keysWait && current !== focused) { if (current) close(); armKeys(); return; }
         if (current !== focused) open(focused);
-        else plate?.toggleAttribute("data-focus", kind !== "listbox");
+        else plate?.toggleAttribute("data-focus", ext ? Boolean(ext.ring?.(focused)) : kind !== "listbox");
         return;
       }
       if (current && !byTouch) settle();
@@ -882,6 +870,7 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
     current: () => current,
     plate: () => plate,
     plateHovered: () => plateHovered,
+    hovered: () => hovered,
     open: (target) => open(target),
     close: (ends) => close(ends),
     settle: () => settle(),

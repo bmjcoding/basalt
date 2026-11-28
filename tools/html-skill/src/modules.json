@@ -1712,14 +1712,14 @@
         "XCircle",
         "Circle"
       ],
-      "budget": 17909,
+      "budget": 22375,
       "usage": 1662,
       "usageReason": "micro-details m2 (DECISIONS 419; the owner's soft budgets: raised with the measured number, no rule dropped to fit): 1585 to 1662 bytes, measured after trimming, for the absolute time in a row (the clock today, else the date; an age only beside a view of the date; no title). Cap 1650 to 1662.",
       "builds": [
         "popover",
         "glide"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 16550 to 16645 bytes, measured, for the list's fade and clearance. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 17909 bytes, measured on the merged tree, for contained scroll on the list and the entries read on the plate by one controller on the stable list. Cap 17711 to 17909."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 16550 to 16645 bytes, measured, for the list's fade and clearance. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 17909 bytes, measured on the merged tree, for contained scroll on the list and the entries read on the plate by one controller on the stable list. Cap 17711 to 17909. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 22375 bytes, measured on the merged tree, for the entry raised on the row plate (the decider's answer 2): one controller on the stable list, the copy of the entry drawn as wrap draws it on its first line's pixels, the foot pass, the lit and forced-colours state the controller tracks, the keys' wait and its grace, and an entry no plate can hold wrapping in place. Cap 17909 to 22375."
     },
     "nav": {
       "classes": [
@@ -1911,9 +1911,9 @@
       "requires": [
         "peek"
       ],
-      "budget": 7320,
+      "budget": 7369,
       "usage": 300,
-      "budgetReason": "micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 0 on origin/main 8213e73b to 7320 bytes, measured on the merged tree, for a new module: the popup rows' plate (the pointer's and the keys' wait, a key-opened popup arming its lit row, the grace and its end on typing and filtering, the plate's own Esc, the whole-row fallback with its one reveal, its re-placing and its page keys, the lit row's pairing in forced colours, the mark that gates the rows' cut, a disposer), split from peek so ordinary cut text, the notification centre and the still table do not carry it. Cap 0 to 7320."
+      "budgetReason": "micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 0 on origin/main 8213e73b to 7320 bytes, measured on the merged tree, for a new module: the popup rows' plate (the pointer's and the keys' wait, a key-opened popup arming its lit row, the grace and its end on typing and filtering, the plate's own Esc, the whole-row fallback with its one reveal, its re-placing and its page keys, the lit row's pairing in forced colours, the mark that gates the rows' cut, a disposer), split from peek so ordinary cut text, the notification centre and the still table do not carry it. Cap 0 to 7320. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 0 on origin/main 8213e73b to 7369 bytes, measured on the merged tree with the entry plate (the decider's answer 2), for a new module: the popup rows' plate (the pointer's and the keys' wait, a key-opened popup arming its lit row, the grace and its end on typing and filtering, the plate's own Esc, the whole-row fallback with its one reveal, its re-placing and its page keys, the lit row's pairing in forced colours, the mark that gates the rows' cut, a disposer), split from peek so ordinary cut text, the notification centre and the still table do not carry it. Cap 7320 to 7369."
     }
   }
 }

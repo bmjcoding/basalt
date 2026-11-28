@@ -500,17 +500,99 @@ for (const theme of ["dark", "light"]) {
       assert.ok(await page.$(".basalt-peek[data-open]"));
       await page.close();
     });
-    test("notification entries: a cut title in the bell opens its plate after the wait; under (hover: none) a title and line wrap with wrap unset", async () => {
-      const entries = `[{ id: "1", title: "${LONG}", description: "${LONG}", time: "2m" }]`;
+    test("test 16: a cut title, a cut line and both each open one plate, the entry raised, title then line; the time and the seats stay on their pixels", async () => {
+      const SHORT = "Brodick, 07:00";
+      const cases = [["title", LONG, "On time"], ["line", SHORT, LONG], ["both", LONG, LONG]];
+      for (const [name, title, line] of cases) {
+        const entries = `[{ id: "1", title: "${title}", description: "${line}", time: "2m", unread: true, direct: true, status: "warning" }, { id: "2", title: "The 08:15 left on time", time: "9m", current: true }]`;
+        const { page } = await open(render(`<B.NotificationCenter defaultOpen entries={${entries}} />`), DESKTOP, theme);
+        const entry = ".basalt-notification";
+        const rest = await page.$eval(entry, (el) => ({ time: el.querySelector(".basalt-notification-time").getBoundingClientRect().toJSON(), dot: el.querySelector(".basalt-notification-dot").getBoundingClientRect().toJSON(), mark: el.querySelector(".basalt-notification-mark").getBoundingClientRect().toJSON(), title: el.querySelector(".basalt-notification-title").getBoundingClientRect().top, edges: [el.getBoundingClientRect().left, el.getBoundingClientRect().right] }));
+        await page.hover(entry);
+        await page.waitForTimeout(800);
+        const plates = await page.$$eval(".basalt-peek[data-open]", (all) => all.length);
+        assert.equal(plates, 1, `${name}: one plate, never a second`);
+        const at = await page.$eval(".basalt-peek[data-open]", (p) => {
+          const copy = p.querySelector(".basalt-notification");
+          const r = (sel) => copy.querySelector(sel).getBoundingClientRect().toJSON();
+          const title = copy.querySelector(".basalt-notification-title"), line = copy.querySelector(".basalt-notification-line");
+          return { kind: p.dataset.kind, time: r(".basalt-notification-time"), dot: r(".basalt-notification-dot"), mark: r(".basalt-notification-mark"), title: title.getBoundingClientRect().top, titleWraps: getComputedStyle(title).whiteSpace, lineWhole: line ? line.scrollWidth <= line.clientWidth + 1 : true, order: line ? title.getBoundingClientRect().bottom <= line.getBoundingClientRect().top + 0.5 : true, plate: [p.getBoundingClientRect().left, p.getBoundingClientRect().right], lit: p.hasAttribute("data-lit") };
+        });
+        assert.equal(at.kind, "entry", name);
+        for (const k of ["time", "dot", "mark"]) assert.ok(Math.abs(at[k].left - rest[k].left) < 0.5 && Math.abs(at[k].top - rest[k].top) < 0.5, `${name}: the ${k} stays on its pixel`);
+        assert.ok(Math.abs(at.title - rest.title) < 0.5, `${name}: the title's first line stays on its pixel`);
+        assert.equal(at.titleWraps, "normal", `${name}: the title wraps in its column`);
+        assert.ok(at.lineWhole && at.order, `${name}: the line is whole, under the title (a title-only cut still shows it)`);
+        assert.ok(at.plate[0] >= rest.edges[0] - 0.5 && at.plate[1] <= rest.edges[1] + 0.5, `${name}: the plate keeps the entry's edges`);
+        assert.ok(at.lit, `${name}: the pointer's plate takes the entry's hover look`);
+        await page.close();
+      }
+    });
+    test("the grace carries between entries (one controller), a press on the plate is one press (a group toggles once), the first Esc closes only the plate in the bell", async () => {
+      const entries = `[{ id: "1", title: "${LONG}", time: "2m" }, { id: "g", title: "${LONG} again", time: "3m", entries: [{ id: "c1", title: "One", time: "3m" }, { id: "c2", title: "Two", time: "4m" }] }]`;
       const { page } = await open(render(`<B.NotificationCenter defaultOpen entries={${entries}} />`), DESKTOP, theme);
-      await page.hover(".basalt-notification");
-      await page.waitForTimeout(700);
-      assert.ok(await page.$(".basalt-peek[data-open][data-kind='text']"));
+      const rows = page.locator(".basalt-notification");
+      await rows.nth(0).hover();
+      await page.waitForTimeout(800);
+      await rows.nth(1).hover({ force: true });
+      await page.waitForTimeout(50);
+      assert.ok(await page.$(".basalt-peek[data-open]"), "at once within the grace");
+      const before = await rows.nth(1).getAttribute("aria-expanded");
+      await page.click(".basalt-peek[data-open]");
+      assert.notEqual(await rows.nth(1).getAttribute("aria-expanded"), before, "the group toggled");
+      await page.waitForTimeout(100);
+      assert.equal(await page.$$eval(".basalt-notification[data-group][aria-expanded]", (all) => all.length), 1);
+      await page.close();
+      // The keys: 600ms in the bell, the ring on the plate, the first Esc the plate's alone.
+      const keys = await open(render(`<B.NotificationCenter defaultOpen entries={[{ id: "1", title: "${LONG}", time: "2m" }]} />`), DESKTOP, theme);
+      await keys.page.focus(".basalt-notification");
+      await keys.page.keyboard.press("Shift");
+      await keys.page.waitForTimeout(300);
+      assert.equal(await keys.page.$(".basalt-peek[data-open]"), null, "the keys wait in the bell");
+      await keys.page.waitForTimeout(500);
+      assert.ok(await keys.page.$(".basalt-peek[data-open][data-focus]"), "the plate carries the entry's ring");
+      await keys.page.keyboard.press("Escape");
+      assert.equal(await keys.page.$(".basalt-peek[data-open]"), null);
+      assert.ok(await keys.page.$(".basalt-notifications"), "the bell stays open");
+      await keys.page.close();
+    });
+    test("in a page list focus opens the entry plate at once; under (hover: none) a title and line wrap with wrap unset", async () => {
+      const entries = `[{ id: "1", title: "${LONG}", description: "${LONG}", time: "2m" }]`;
+      const { page } = await open(render(`<div style={{ width: 360 }}><B.NotificationList entries={${entries}} /></div>`), DESKTOP, theme);
+      await page.focus(".basalt-notification");
+      await page.keyboard.press("Shift");
+      await page.waitForTimeout(100);
+      assert.ok(await page.$(".basalt-peek[data-open][data-kind='entry']"), "at once in the page");
       await page.close();
       const { page: phone } = await open(render(`<B.NotificationCenter defaultOpen entries={${entries}} />`), PHONE, theme);
       assert.equal(await phone.$eval(".basalt-notification-title", (el) => getComputedStyle(el).whiteSpace), "normal");
       assert.equal(await phone.$eval(".basalt-notification-line", (el) => getComputedStyle(el).whiteSpace), "normal");
       await phone.close();
+    });
+    test("forced colours, three ways: the pointer's plate is Highlight; the keys' with the pointer elsewhere is Canvas with the ring; both, Highlight with the ring", async () => {
+      const entries = `[{ id: "1", title: "${LONG}", time: "2m", unread: true, direct: true }]`;
+      const probe = (page) => page.$eval(".basalt-peek[data-open]", (p) => { const c = (v) => { const d = document.createElement("i"); d.style.color = v; document.body.append(d); const o = getComputedStyle(d).color; d.remove(); return o; }; const s = getComputedStyle(p); return { lit: s.backgroundImage.includes(c("Highlight")), canvas: s.backgroundColor === c("Canvas"), ring: s.outlineStyle !== "none" && p.hasAttribute("data-focus"), rim: s.borderTopColor === c("CanvasText") }; });
+      const { page } = await open(render(`<B.NotificationCenter defaultOpen entries={${entries}} />`), { ...DESKTOP, forcedColors: "active" }, theme);
+      await page.hover(".basalt-notification");
+      await page.waitForTimeout(800);
+      let r = await probe(page);
+      assert.ok(r.lit && !r.ring && r.rim, `pointer: ${JSON.stringify(r)}`);
+      await page.mouse.move(1300, 800);
+      await page.waitForTimeout(300);
+      await page.focus(".basalt-notification");
+      await page.keyboard.press("Shift");
+      await page.waitForTimeout(800);
+      r = await probe(page);
+      assert.ok(!r.lit && r.canvas && r.ring && r.rim, `keys: ${JSON.stringify(r)}`);
+      await page.hover(".basalt-notification");
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(100);
+      await page.mouse.move(1300, 800);
+      await page.hover(".basalt-notification");
+      await page.waitForTimeout(800);
+      r = await probe(page);
+      assert.ok(r.lit && r.ring && r.rim, `both: ${JSON.stringify(r)}`);
+      await page.close();
     });
   });
 

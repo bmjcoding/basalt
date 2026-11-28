@@ -7,6 +7,7 @@
   .cell-peek[data-lit] { background: var(--basalt-plate-3); }
   .cell-peek .peek-text { display: block; }
   .cell-peek .peek-seat { float: inline-end; }
+  .cell-peek .peek-detail { display: block; clear: both; }
   @media (forced-colors: active) {
     /* Over the lit row (the only mark of where the keys are) the plate is the lit row's pairing, grown: Highlight with HighlightText for every part, laid over an
        opaque Canvas (a system Highlight may be translucent, and the plate covers rows). */

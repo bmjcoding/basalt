@@ -34,6 +34,88 @@
     return out;
   }
 
+  // ---- an entry whose title or line is cut opens as the entry itself, raised (React's entries plate in peek-popup.ts) ----
+  // One controller for the list, so the 400ms grace carries between entries and one plate is open. The plate is the entry's own hover plate at level 3, and
+  // inside it a copy of the entry drawn as `wrap` draws it, its first line, dot, mark, "×N", caret and time on their pixels. Lit (the entry's hover look,
+  // Highlight in forced colours) while the pointer is on the entry or the plate and the keys do not hold the bell; at rest otherwise, with the ring while the
+  // entry has keyboard focus. The keys wait 600ms, at once within the grace; the first Esc closes only the plate. One that does not fit wraps in place.
+  var noHover = window.matchMedia('(hover: none)'), range = null;
+  function wide(el) {
+    if (!el) return false;
+    if (el.scrollWidth > el.clientWidth) return true;
+    range = range || document.createRange();
+    range.selectNodeContents(el);
+    var cs = getComputedStyle(el);
+    return range.getBoundingClientRect().width > el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 0.5;
+  }
+  function entryPlates(list) {
+    var hovered = null, armed = null, armT = 0, api;
+    function entryOf(t) { var e = t instanceof Element ? t.closest('.notification') : null; return e && list.contains(e) && !e.hasAttribute('data-whole') ? e : null; }
+    function cut(e) { return !noHover.matches && !!e && (wide(e.querySelector('.notification-title')) || wide(e.querySelector('.notification-line'))); }
+    function focusedEntry() { var a = document.activeElement; return a && a.matches && a.matches('.notification:focus-visible') && list.contains(a) ? a : null; }
+    function lit(e) { var port = e.closest('.notifications-scroll'); return !(port && port.hasAttribute('data-keys')) && hovered === e; }
+    function fill(e, p) {
+      var r = e.getBoundingClientRect(), inset = parseFloat(getComputedStyle(e, '::before').top) || 0, on = lit(e);
+      p.textContent = '';
+      p.setAttribute('data-kind', 'entry');
+      p.toggleAttribute('data-lit', on);
+      p.style.direction = getComputedStyle(e).direction;
+      var rim = parseFloat(getComputedStyle(p).borderTopWidth), top = r.top + inset;
+      var ul = document.createElement('ul'), li = document.createElement('li'), copy = e.cloneNode(true);
+      ul.className = 'notifications-list'; ul.setAttribute('data-wrap', ''); ul.style.margin = '0'; ul.style.padding = '0'; ul.inert = true;
+      [copy].concat([].slice.call(copy.querySelectorAll('[id]'))).forEach(function (n) { n.removeAttribute('id'); });
+      copy.removeAttribute('data-peeking'); copy.removeAttribute('data-hovered'); copy.toggleAttribute('data-pressing', on); copy.setAttribute('tabindex', '-1');
+      var text = e.querySelector('.notification-text') || e;
+      var content = Math.max.apply(null, [].map.call(e.children, function (c) { return c.getBoundingClientRect().bottom; }));
+      copy.style.cssText += ';box-sizing:border-box;width:' + r.width + 'px;min-height:0;align-content:start;margin-inline:' + (-rim) + 'px;padding-top:' + Math.max(0, text.getBoundingClientRect().top - top - rim) + 'px;padding-bottom:' + Math.max(0, r.bottom - inset - rim - content) + 'px';
+      li.appendChild(copy); ul.appendChild(li); p.appendChild(ul);
+      p.style.width = r.width + 'px'; p.style.left = r.left + 'px'; p.style.top = top + 'px'; p.style.paddingBottom = '';
+      // The foot never ends inside a line of the list below it: it runs on to that line's end.
+      var foot = p.getBoundingClientRect().bottom, extra = 0;
+      [].forEach.call(list.querySelectorAll('.notification-title, .notification-line, .notification-time'), function (el) {
+        if (e.contains(el)) return;
+        var b = el.getBoundingClientRect(), s = getComputedStyle(el), lh = parseFloat(s.lineHeight) || b.height;
+        if (!b.height || b.top < r.top) return;
+        var k = Math.max(0, Math.min(Math.floor((foot - b.top) / lh), Math.round(b.height / lh) - 1)), at = b.top + k * lh;
+        var lead = Math.max(0, (Math.min(lh, b.height) - parseFloat(s.fontSize) * 1.2) / 2), bottom = Math.min(at + lh, b.bottom) - lead;
+        if (foot < bottom && foot > at + lead) extra = Math.max(extra, bottom + 1 - foot);
+      });
+      if (extra) p.style.paddingBottom = extra + 'px';
+      var v = _.room(), h = p.getBoundingClientRect().height;
+      if (h > v.h - 16) return false;
+      p.style.top = Math.max(v.y + 8, Math.min(top, v.y + v.h - 8 - h)) + 'px';
+      return true;
+    }
+    api = _.peek({
+      hosts: [list],
+      find: function (t) { var e = entryOf(t); return cut(e) ? e : null; },
+      focused: function () { var e = focusedEntry(); return e && cut(e) && armed === e ? e : null; },
+      fill: fill,
+      ring: function (e) { return focusedEntry() === e; },
+      press: function (e) { e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); },
+      whole: function (e) {
+        // No plate fits: the entry wraps in place while the bell is open (its list is drawn again when it changes), its start brought into view once.
+        e.setAttribute('data-whole', '');
+        var port = e.closest('.notifications-scroll'), fade = port && port.__bhFade;
+        if (fade) fade.keep(e);
+      },
+      escEnds: true
+    });
+    // The pointer's entry, as the controller tracks it: the plate takes the pointer, so :hover is never read again once it is open.
+    list.addEventListener('pointerover', function (e) { if (e.pointerType !== 'touch') hovered = entryOf(e.target) || hovered; });
+    list.addEventListener('pointerout', function (e) { var to = e.relatedTarget; if (!(to instanceof Element && (list.contains(to) || to.closest('.cell-peek')))) hovered = null; });
+    // The keys wait 600ms in the bell, at once within the grace.
+    list.addEventListener('focusin', function (e) {
+      clearTimeout(armT); armed = null;
+      var entry = entryOf(e.target);
+      if (!entry) return;
+      if (api.inGrace()) { armed = entry; if (cut(entry) && entry.matches(':focus-visible')) api.open(entry); return; }
+      armT = setTimeout(function () { armed = entry; if (cut(entry) && document.activeElement === entry && entry.matches(':focus-visible')) api.open(entry); }, 600);
+    });
+    list.addEventListener('focusout', function () { clearTimeout(armT); armed = null; });
+    return api;
+  }
+
   function notifications(host, options) {
     var o = options || {};
     if (typeof host === 'string') host = document.querySelector(host);
@@ -73,8 +155,8 @@
     // The list fades at each edge that hides entries (cimip-gaps-3 t7); an entry's ring sits at 0 outside its plate.
     _.scrollFade(scroll, { axis: 'block', ring: 2 });
     var list = pop.querySelector('.notifications-list');
-    // One controller on the stable list reads every entry's cut title and line on the text plate, the keys waiting 600ms in the bell (micro-details m4, G4).
-    list.__bhPeek = _.peekList(list, { entry: '.notification', text: '.notification-title, .notification-line', waits: true });
+    // An entry whose title or line is cut opens as the entry itself, raised: one controller on the stable list (micro-details m4, G4; the decider's answer 2).
+    list.__bhPeek = entryPlates(list);
     var foot = pop.querySelector('.notifications-foot');
     foot.innerHTML = (o.onClearAll ? '<button type="button" class="btn notifications-clear" data-variant="ghost" data-size="sm" data-edge="start">Clear all</button>' : '') + (viewAllHref
       ? '<a class="btn" data-variant="ghost" data-size="sm" data-edge="end" href="' + _.esc(viewAllHref) + '"><span>View all</span></a>'

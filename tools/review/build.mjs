@@ -458,6 +458,13 @@ for (const id of rounds) {
             else if (await page.locator(".basalt-select-trigger").count()) await page.locator(".basalt-select-trigger").first().hover();
             await page.waitForTimeout(1200);
           }
+          // "entry-": the bell's first entry, by the pointer (rested past the wait), by the keys (focused with the pointer elsewhere), or both.
+          if (id === "89" && state.startsWith("entry-")) {
+            const entry = page.locator(".basalt-notification").first();
+            if (state.includes("keys")) { await page.keyboard.press("Shift"); await entry.focus(); await page.waitForTimeout(900); }
+            else { await entry.hover(); await page.waitForTimeout(1000); }
+            if (state.includes("both-forced")) { await page.keyboard.press("Shift"); await entry.focus(); await page.waitForTimeout(250); }
+          }
           if (id === "89" && (state.startsWith("keys-") || state.startsWith("scrim-"))) {
             const client = await page.context().newCDPSession(page);
             await client.send("Animation.enable");

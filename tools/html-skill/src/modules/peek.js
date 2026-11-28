@@ -174,23 +174,12 @@
     var cs = getComputedStyle(el);
     return range.getBoundingClientRect().width > el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 0.5;
   }
-  /** A notification's line yields to its title's plate when the title is cut too: that plate holds both (micro-details m4, G4). */
-  function yields(el) { var t = el.matches('.notification-line') && el.closest('.notification-text'); t = t && t.querySelector('.notification-title[data-lines]'); return !!t && isCut(t); }
   function fillText(el, p) {
     // The room is what is seen (the visual viewport), as a popup's.
     var cs = getComputedStyle(el), v = _.room(), g = 'var(--basalt-space-2)';
     p.setAttribute('data-kind', 'text');
     p.removeAttribute('data-lit');
     p.textContent = words(el);
-    var line = el.matches('.notification-title') && el.closest('.notification-text');
-    line = line && line.querySelector('.notification-line[data-lines]');
-    if (line && isCut(line)) {
-      var after = document.createElement('span'), ls = getComputedStyle(line);
-      after.className = 'peek-detail';
-      after.textContent = words(line);
-      after.style.color = ls.color; after.style.fontSize = ls.fontSize; after.style.lineHeight = ls.lineHeight;
-      p.appendChild(after);
-    }
     ['fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric', 'letterSpacing', 'wordSpacing', 'lineHeight', 'color', 'textAlign', 'direction'].forEach(function (k) { p.style[k] = cs[k]; });
     // The plate's first line starts on the pixel the text starts on; it is at least the text's width and at most the wider of that and size-popover-max, inside the viewport.
     var r = el.getBoundingClientRect(), ps = getComputedStyle(p), inset = parseFloat(ps.borderLeftWidth) + parseFloat(ps.paddingLeft), own = r.width + 2 * inset;
@@ -235,7 +224,7 @@
     function focusOut() { clearTimeout(armT); armed = false; }
     if (waits) { host.addEventListener('focusin', focusIn); host.addEventListener('focusout', focusOut); }
     function mark() {
-      var cut = isCut(el) && !yields(el);
+      var cut = isCut(el);
       if (cut === el.hasAttribute('data-cut')) return;
       el.toggleAttribute('data-cut', cut);
       if (!host) { if (cut) el.setAttribute('tabindex', '0'); else el.removeAttribute('tabindex'); }
@@ -260,43 +249,6 @@
     return el.__bhLines;
   }
 
-  /* One controller for a stable list of controls whose cut text it reads (the notification centre's entries; React's EntryText): the entry under the pointer, or
-     the one keyboard focus is on, opens its first cut text on the text plate, and a title carries its cut line after it. o: { entry (an entry), text (its cut
-     texts, in order), waits? (in a popup the keys wait 600ms) }. Rows can be replaced freely: it reads the list as it is. Returns { close(), dispose() }. */
-  function peekList(list, o) {
-    var armed = null, armT = 0;
-    function textOf(entry) {
-      var all = entry ? entry.querySelectorAll(o.text) : [];
-      for (var i = 0; i < all.length; i++) if (isCut(all[i]) && !yields(all[i])) return all[i];
-      return null;
-    }
-    function entryOf(t) { var e = t instanceof Element ? t.closest(o.entry) : null; return e && list.contains(e) ? e : null; }
-    var api = peek({
-      hosts: [list],
-      find: function (t) { return textOf(entryOf(t)); },
-      focused: function () {
-        var a = document.activeElement, e = entryOf(a);
-        if (!e || a !== e || !e.matches(':focus-visible')) { armed = null; return null; }
-        return !o.waits || armed === e ? textOf(e) : null;
-      },
-      fill: fillText,
-      press: function (t) { var e = entryOf(t); if (e) e.click(); }
-    });
-    function focusIn(e) {
-      if (!o.waits) return;
-      clearTimeout(armT); armed = null;
-      var entry = entryOf(e.target);
-      armT = setTimeout(function () { armed = entry; var t = textOf(entry); if (t && document.activeElement === entry && entry.matches(':focus-visible')) api.open(t); }, 600);
-    }
-    function focusOut() { clearTimeout(armT); armed = null; }
-    list.addEventListener('focusin', focusIn);
-    list.addEventListener('focusout', focusOut);
-    return {
-      close: function () { api.close(); },
-      dispose: function () { clearTimeout(armT); list.removeEventListener('focusin', focusIn); list.removeEventListener('focusout', focusOut); api.dispose(); }
-    };
-  }
-  _.peekList = peekList;
 
   _.peekText = wireText;
   _.step(64, 'peekText', function () {

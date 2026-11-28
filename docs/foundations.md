@@ -1562,8 +1562,8 @@ principle decides every case: **text is cut only where a plate can answer; anywh
     list is filtered or the popup closes, and a scroll carries it with its row. It is mounted in the popup itself (a press on it is not an outside press,
     and it takes the pointer inside a modal), never in the port, whose fade would mask it, and it stays inside the room.
   - **Forced colours:** on the lit row (the only mark of where the keys are) the plate takes the lit row's pairing: `Highlight` with `HighlightText` for
-    every word, glyph, check, chevron, hint and chip, a danger row the same; over a row that is not lit, and on a closed face's or a notification entry's
-    text plate, `Canvas` with `CanvasText`. The rim is `CanvasText` on both.
+    every word, glyph, check, chevron, hint and chip, a danger row the same; over a row that is not lit, and on a closed face's text plate, `Canvas` with
+    `CanvasText` (a notification entry's plate follows the entry's own pairing, below). The rim is `CanvasText` on both.
 - **No hover** (`(hover: none)`): no plate; a row's title and description wrap at rest, the seats on the first line, and the 44px floor holds.
 - **Rows the keys pass over** are never cut: a natively disabled row (Base UI always skips it), a disabled mention option, a disabled checklist row, and
   in the skill a disabled menu or combobox row. They wrap at rest and open no plate. A disabled row the keys reach (React's Menu, Select and Combobox,
@@ -1580,8 +1580,18 @@ principle decides every case: **text is cut only where a plate can answer; anywh
   a prefix (not a numeric one, whose cell is its widest option), is a one-line clamp that still wraps for sizing (the decider's answer 1): a value that fits
   moves 0px at every size, compact and on touch; its box is the font size plus `space-1-5`, so no tail or ring is clipped; and it never raises the field's
   minimum width, so two fields in a `1fr` row at 342 hold 165 and 165. A long placeholder is cut as a value is. The skill's select is native: nothing.
-- **Notification entries:** an entry's cut title and line are read on the text plate from the entry: in the bell the keys wait as above; in the page
-  list focus opens it at once; a title's plate carries a cut line after it. Without hover they wrap at rest, `wrap` or not. The 44px floor holds.
+- **Notification entries** (the decider's answer 2, which Astra, Neon and Muse agreed; it replaces the decision's text-plate paragraph): an entry whose title
+  or line is cut opens **one plate, the entry itself raised**: the row plate, level 3, the rim, `shadow-overlay`, radius 8, on the edges of the entry's own
+  hover plate, growing downward. Inside it the entry is drawn as `wrap` draws it: the title wraps in its column and the line is whole under it, and the dot
+  (with its direct ring), the status mark, the title's first line, "×N", the caret and the time stay on their pixels (under 720 a one-line entry's first line
+  too, not re-centred). It keeps the entry's state: the hover fill and lifted inks while the pointer is on the entry or the plate (not while the keys hold
+  the bell), unread, the current entry's 600, the mark's colour. One controller for the list, so the grace carries between entries and one plate is open.
+  Pointer: 600ms, at once within the 400ms grace, the 100ms bridge, hoverable. Keys: in the bell they wait 600ms (at once within the grace) and the first
+  Esc closes only the plate; in a page list focus opens it at once. The plate carries the entry's ring while the entry has focus. A press on it is a press
+  on the entry, once. In forced colours a pointer-lit plate is `Highlight` with `HighlightText` over an opaque `Canvas`; a plate the keys opened with the
+  pointer elsewhere is `Canvas` with `CanvasText` and the ring; the rim is `CanvasText`. Without hover there is no plate and the entry wraps at rest; `wrap`
+  cuts nothing; an entry no plate can hold wraps in place (`data-whole`), in the bell until it closes, in a page list until the list draws it again. The 44px
+  floor holds.
 - **The limit:** this is the popup path only. It is not a promise that every string survives 200% text everywhere.
 
 ### Overlays and search

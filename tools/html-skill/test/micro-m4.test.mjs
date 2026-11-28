@@ -262,16 +262,32 @@ for (const scheme of ["dark", "light"]) {
       assert.ok(await p.$(".cell-peek[data-open]"), "the first row's plate opens with no further key");
       await context.close();
     });
-    test("the notification centre has one controller and one plate however often its entries are drawn", async () => {
+    test("test 16: the notification centre's entries open as the entry itself, raised, one plate at a time, title then line, the time on its pixel", async () => {
       const body = `<div id="bell" class="notifications"></div>`;
       const { page: p, context } = await openHtml(browser, page(body), { scheme });
-      const ok = await p.evaluate((long) => {
-        window.__c = Basalt.notifications(document.getElementById("bell"), { entries: [] });
-        for (let i = 0; i < 6; i++) window.__c.setEntries([{ id: "a" + i, title: long, description: long, time: "2m" }]);
-        const list = document.querySelector(".notifications-list");
-        return Boolean(list.__bhPeek) && document.querySelectorAll(".cell-peek").length <= 1;
-      }, LONG);
-      assert.equal(ok, true);
+      const SHORT = "Brodick, 07:00";
+      for (const [name, title, line] of [["title", LONG, "On time"], ["line", SHORT, LONG], ["both", LONG, LONG]]) {
+        await p.evaluate(([t, l]) => {
+          window.__c = window.__c || Basalt.notifications(document.getElementById("bell"), { entries: [] });
+          // Drawn several times: one controller on the list, never one per draw.
+          for (let i = 0; i < 4; i++) window.__c.setEntries([{ id: "a" + i, title: t, description: l, time: "2m", unread: true, status: "warning" }, { id: "b", title: "The 08:15 left on time", time: "9m" }]);
+          window.__c.open();
+        }, [title, line]);
+        await p.waitForTimeout(200);
+        const rest = await p.$eval(".notification", (el) => ({ time: el.querySelector(".notification-time").getBoundingClientRect().toJSON(), title: el.querySelector(".notification-title").getBoundingClientRect().top }));
+        await p.hover(".notification");
+        await p.waitForTimeout(800);
+        assert.equal(await p.$$eval(".cell-peek[data-open]", (all) => all.length), 1, `${name}: one plate`);
+        const at = await p.$eval(".cell-peek[data-open]", (pl) => { const c = pl.querySelector(".notification"); const t = c.querySelector(".notification-title"), l = c.querySelector(".notification-line"); return { kind: pl.getAttribute("data-kind"), time: c.querySelector(".notification-time").getBoundingClientRect().toJSON(), title: t.getBoundingClientRect().top, order: !l || t.getBoundingClientRect().bottom <= l.getBoundingClientRect().top + 0.5, inBell: !!pl.closest(".notifications") }; });
+        assert.equal(at.kind, "entry");
+        assert.ok(at.inBell, "mounted in the bell");
+        assert.ok(Math.abs(at.time.left - rest.time.left) < 0.5 && Math.abs(at.time.top - rest.time.top) < 0.5, `${name}: the time stays on its pixel`);
+        assert.ok(Math.abs(at.title - rest.title) < 0.5, `${name}: the title's first line stays`);
+        assert.ok(at.order, `${name}: title then line`);
+        await p.mouse.move(1300, 850);
+        await p.waitForTimeout(300);
+      }
+      assert.ok(await p.$$eval(".cell-peek", (all) => all.length) <= 1, "one plate element for the list");
       await context.close();
     });
     test("the palette's row plate lives in the palette's own panel and goes when it closes", async () => {

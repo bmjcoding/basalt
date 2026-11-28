@@ -4155,8 +4155,16 @@
   .basalt-notifications-list[data-wrap] :is(.basalt-notification-title, .basalt-notification-line) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
   .basalt-notifications-list[data-wrap] .basalt-notification-head { align-items: flex-start; }
   .basalt-notifications-list[data-wrap] .basalt-notification-caret { margin-block-start: calc((var(--basalt-text-base-line-height) - var(--basalt-size-icon-sm)) / 2); }
-  /* A cut title or line is read whole on the text plate where hover exists (micro-details m4, G4); without hover it wraps at rest, `wrap` or not, as cut text inside a
-     control does, and the 44px floor holds. */
+  /* An entry whose title or line is cut opens as the entry itself, raised (micro-details m4, G4; the decider's answer 2): the plate is the entry's own hover plate
+     at level 3, and inside it the entry as `wrap` draws it (a copy, kept on the first line's pixels by the script). The copy draws no plate of its own (the
+     plate is it), and the entry's ring gives way to the plate's while it is open. An entry no plate can hold (taller than what is seen) wraps in place
+     (data-whole); without hover it wraps at rest, `wrap` or not, as cut text inside a control does, and the 44px floor holds. */
+  .basalt-peek[data-kind="entry"] { padding: 0; cursor: pointer; }
+  .basalt-peek[data-kind="entry"] .basalt-notification::before { content: none; }
+  .basalt-notification[data-peeking]:focus-visible { outline-color: transparent; }
+  .basalt-notification[data-whole] :is(.basalt-notification-title, .basalt-notification-line) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+  .basalt-notification[data-whole] .basalt-notification-head { align-items: flex-start; }
+  .basalt-notification[data-whole] .basalt-notification-caret { margin-block-start: calc((var(--basalt-text-base-line-height) - var(--basalt-size-icon-sm)) / 2); }
   @media (hover: none) {
     .basalt-notifications-list :is(.basalt-notification-title, .basalt-notification-line) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
     .basalt-notifications-list .basalt-notification-head { align-items: flex-start; }

@@ -22,7 +22,7 @@ import { standIn } from "./shape-data";
 import { useReveal } from "./reveal";
 import type { ToastStatus } from "./toast";
 import type { Align, FocusTarget, IconComponent, OpenChangeDetails, PopupActions, Side } from "./types";
-import { usePeekPlate } from "./use-peek";
+import { usePeekRows } from "./use-peek-rows";
 import { join } from "./utils";
 
 /**
@@ -259,7 +259,6 @@ export function NotificationCenter({ entries: given, onSelect, onMarkAllRead, on
         render={<IconButton icon={NotificationsGlyph} label={name} edge={edge} className={className} />}
       />
       <Portless.Provider value>
-      <InBell.Provider value>
       <PopoverContent side={side} align={align} initialFocus={initialFocus} className="basalt-notifications">
         <div className="basalt-notifications-head">
           <PopoverTitle className="basalt-notifications-title">{label}</PopoverTitle>
@@ -284,7 +283,6 @@ export function NotificationCenter({ entries: given, onSelect, onMarkAllRead, on
           {clearReason ? <p id={`${ids}-clear`} className="basalt-notifications-reason">{clearReason}</p> : null}
         </div>
       </PopoverContent>
-      </InBell.Provider>
       </Portless.Provider>
     </Popover>
   );
@@ -368,9 +366,13 @@ function ClearAll({ count, onClearAll, edge, reason, reasonId }: { count: number
 }
 
 function Entries({ entries, onChoose, label, labelledBy, wrap, directLabel = "for you" }: { entries: readonly NotificationEntry[]; onChoose: (entry: NotificationEntry) => void; label?: string; labelledBy?: string; wrap?: boolean; directLabel?: string }) {
+  // An entry whose title or line is cut opens as the entry itself, raised: one row plate per entry, one controller for the list, so the grace carries between
+  // entries and one plate is open (micro-details m4, G4; the decider's answer 2). In the bell the keys wait 600ms; in a page list focus opens it at once.
+  const list = React.useRef<HTMLUListElement>(null);
+  usePeekRows(list, { entries: true });
   return (
     <DirectWords.Provider value={directLabel}>
-    <ul className="basalt-notifications-list" aria-label={label} aria-labelledby={labelledBy} data-wrap={wrap ? "" : undefined}>
+    <ul ref={list} className="basalt-notifications-list" aria-label={label} aria-labelledby={labelledBy} data-wrap={wrap ? "" : undefined}>
       {entries.map((entry) => (isGroup(entry) ? <GroupItem key={entry.id} entry={entry} onChoose={onChoose} /> : (
         <li key={entry.id}>
           <NotificationRow entry={entry} onChoose={() => onChoose(entry)} />
@@ -413,16 +415,6 @@ interface GroupState {
   count: number;
 }
 
-/** Whether the entries sit in the bell (a popup, where the keys wait for a cut entry's plate) or in the page (focus opens it at once). */
-const InBell = /* @__PURE__ */ React.createContext(false);
-
-/** A cut title or line, read whole on the text plate from its entry's hover and focus (micro-details m4, G4). */
-function EntryText({ className, children }: { className: string; children: React.ReactNode }) {
-  const ref = React.useRef<HTMLSpanElement>(null);
-  usePeekPlate(ref, "text", { keysWait: React.useContext(InBell) });
-  return <span ref={ref} className={className} data-lines="1">{children}</span>;
-}
-
 function NotificationRow({ entry, onChoose, group }: { entry: NotificationEntry; onChoose: (event: React.MouseEvent) => void; group?: GroupState }) {
   const status = entry.status ?? "neutral";
   const unread = isUnread(entry);
@@ -432,12 +424,12 @@ function NotificationRow({ entry, onChoose, group }: { entry: NotificationEntry;
   const times = group ? group.count : repeat;
   // A count is spoken inside the title (", 3 times"), so the name reads as one phrase; the drawn "×3" is hidden from it.
   const title = (
-    <EntryText className="basalt-notification-title">
+    <span className="basalt-notification-title">
       {unread ? <span className="basalt-visually-hidden">{direct ? `Unread, ${directWords}: ` : "Unread: "}</span> : null}
       {entry.title}
       {/* Read in place and drawn at no size (`basalt-said`), so the text reads "Deploy finished, 3 times" with no space before the comma. */}
       {times !== undefined ? <span className="basalt-said">, {times} times</span> : null}
-    </EntryText>
+    </span>
   );
   const body = (
     <>
@@ -454,7 +446,7 @@ function NotificationRow({ entry, onChoose, group }: { entry: NotificationEntry;
             {group ? <span className="basalt-notification-caret" aria-hidden="true"><ControlIcon icon={group.open ? ChevronDownGlyph : ChevronRightGlyph} size={16} /></span> : null}
           </span>
         ) : title}
-        {entry.description ? <EntryText className="basalt-notification-line">{entry.description}</EntryText> : null}
+        {entry.description ? <span className="basalt-notification-line">{entry.description}</span> : null}
       </span>
       <time className="basalt-notification-time" dateTime={entry.dateTime}>{entry.time}</time>
     </>
