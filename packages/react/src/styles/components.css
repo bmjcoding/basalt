@@ -329,8 +329,10 @@
     --basalt-selection-fill: var(--basalt-selection-fill-inverse);
     --basalt-selection-ink: var(--basalt-action-primary-text);
   }
+  /* The edge reads its hook with no fallback: unset (an explicit basalt scope inside a palette), the declaration is invalid and the button has no
+     box-shadow, as today, not a transparent one (which changes how a pressed, scaled button's text is drawn). The checked edge below does the same. */
   @media (forced-colors: none) {
-    :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="primary"]:not([data-disabled]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-primary-edge, transparent); }
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="primary"]:not([data-disabled]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-primary-edge); }
     /* What a primary Button holds beside its label is drawn in the button's ink: a positive count's number and its pill's edge in the ink, the note and a
        zero count's number and edge at opacity-amount. Through private properties that are invalid while the hook is unset, so the readers below keep
        today's declarations then. Disabled and loading keep today's rules. */
@@ -2939,7 +2941,7 @@
   .basalt-choice-card-dot { width: var(--basalt-size-dot); height: var(--basalt-size-dot); border-radius: var(--basalt-radius-full); background: var(--basalt-checked-ink, var(--basalt-action-primary-text)); opacity: 0; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
   .basalt-choice-card:has(> .basalt-choice-card-input:checked) .basalt-choice-card-box { background: var(--basalt-checked-fill, var(--basalt-action-primary)); box-shadow: none; }
   @media (forced-colors: none) {
-    :where([data-palette]:not([data-palette="basalt"])) .basalt-choice-card:has(> .basalt-choice-card-input:checked:not(:disabled)) .basalt-choice-card-box { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-checked-edge, transparent); }
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-choice-card:has(> .basalt-choice-card-input:checked:not(:disabled)) .basalt-choice-card-box { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-checked-edge); }
   }
   .basalt-choice-card:has(> .basalt-choice-card-input:checked) :is(.basalt-choice-card-mark, .basalt-choice-card-dot) { opacity: 1; }
   .basalt-choice-card:has(> .basalt-choice-card-input:disabled) .basalt-choice-card-box { opacity: 0.5; }
@@ -3562,7 +3564,7 @@
   .basalt-option-chip[data-checked] { background: var(--basalt-state-selected); color: var(--basalt-text-primary); }
   .basalt-option-chip[data-checked] .basalt-option-chip-seat { background: var(--basalt-checked-fill, var(--basalt-action-primary)); box-shadow: none; }
   @media (forced-colors: none) {
-    :where([data-palette]:not([data-palette="basalt"])) .basalt-option-chip[data-checked]:not([data-disabled], [data-unavailable]) .basalt-option-chip-seat { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-checked-edge, transparent); }
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-option-chip[data-checked]:not([data-disabled], [data-unavailable]) .basalt-option-chip-seat { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-checked-edge); }
   }
   .basalt-option-chip[data-checked] .basalt-option-chip-seat > .basalt-icon { opacity: 1; }
   .basalt-option-chip-note { font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
@@ -3763,7 +3765,7 @@
   .basalt-switch-thumb[data-checked] { transform: translateX(calc(var(--basalt-size-switch-width) - var(--basalt-size-switch-thumb) - 2 * var(--basalt-space-0-5))); background: var(--basalt-checked-ink, var(--basalt-action-primary-text)); }
   /* A palette's checked edge (cimip-gaps-3 T9): an inset hairline on the checked fill, never on a disabled control and never in forced colours. */
   @media (forced-colors: none) {
-    :where([data-palette]:not([data-palette="basalt"])) :is(.basalt-checkbox[data-checked], .basalt-checkbox[data-indeterminate], .basalt-radio[data-checked], .basalt-switch[data-checked]):not([data-disabled]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-checked-edge, transparent); }
+    :where([data-palette]:not([data-palette="basalt"])) :is(.basalt-checkbox[data-checked], .basalt-checkbox[data-indeterminate], .basalt-radio[data-checked], .basalt-switch[data-checked]):not([data-disabled]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-checked-edge); }
   }
   /* The track fills from the inline start: in a right-to-left page the thumb travels left. */
   .basalt-switch-thumb[data-checked]:dir(rtl) { transform: translateX(calc(-1 * (var(--basalt-size-switch-width) - var(--basalt-size-switch-thumb) - 2 * var(--basalt-space-0-5)))); }

@@ -20,6 +20,9 @@ test("no hook is given a value in components.css: they are read only, each with 
     assert.ok(!hooks.has(d.property), `${d.selector} sets ${d.property}`);
     // A private carrier (--_on-ink) reads the hook with no fallback on purpose: invalid while unset, so its readers keep their own fallbacks.
     if (d.property.startsWith("--_")) continue;
+    // A rule-4 edge (the primary's, a checked control's) reads its hook with no fallback on purpose: unset (an explicit basalt scope), the declaration is
+    // invalid and the control has no box-shadow, as today; a transparent shadow would still change how a scaled button's text is drawn (fix pass 1's proof).
+    if (d.selector.includes(GATE) && /var\(--basalt-(button-primary-edge|checked-edge)\)/.test(d.value)) continue;
     for (const hook of [...COLOR_HOOKS.map(([, name]) => name), ...SHAPE_HOOKS]) {
       for (const at of [...d.value.matchAll(new RegExp(`var\\(${hook}(?![\\w-])([^)]*)`, "g"))]) assert.ok(at[1].startsWith(","), `${d.selector} reads ${hook} with no fallback`);
     }
