@@ -1582,16 +1582,17 @@ principle decides every case: **text is cut only where a plate can answer; anywh
   minimum width, so two fields in a `1fr` row at 342 hold 165 and 165. A long placeholder is cut as a value is. The skill's select is native: nothing.
 - **Notification entries** (the decider's answer 2, which Astra, Neon and Muse agreed; it replaces the decision's text-plate paragraph): an entry whose title
   or line is cut opens **one plate, the entry itself raised**: the row plate, level 3, the rim, `shadow-overlay`, radius 8, on the edges of the entry's own
-  hover plate, growing downward. Inside it the entry is drawn as `wrap` draws it: the title wraps in its column and the line is whole under it, and the dot
+  hover plate, growing downward; it never moves off the entry. Inside it the entry is drawn as `wrap` draws it: the title wraps in its column and the line is whole under it, and the dot
   (with its direct ring), the status mark, the title's first line, "×N", the caret and the time stay on their pixels (under 720 a one-line entry's first line
   too, not re-centred). It keeps the entry's state: the hover fill and lifted inks while the pointer is on the entry or the plate (not while the keys hold
   the bell), unread, the current entry's 600, the mark's colour. One controller for the list, so the grace carries between entries and one plate is open.
   Pointer: 600ms, at once within the 400ms grace, the 100ms bridge, hoverable. Keys: in the bell they wait 600ms (at once within the grace) and the first
   Esc closes only the plate; in a page list focus opens it at once. The plate carries the entry's ring while the entry has focus. A press on it is a press
   on the entry, once. In forced colours a pointer-lit plate is `Highlight` with `HighlightText` over an opaque `Canvas`; a plate the keys opened with the
-  pointer elsewhere is `Canvas` with `CanvasText` and the ring; the rim is `CanvasText`. Without hover there is no plate and the entry wraps at rest; `wrap`
-  cuts nothing; an entry no plate can hold wraps in place (`data-whole`), in the bell until it closes, in a page list until the list draws it again. The 44px
-  floor holds.
+  pointer elsewhere is `Canvas` with `CanvasText` and the ring; the rim is `CanvasText`. An app's own cut `Text` in an entry is the list's to open: one plate,
+  with that text whole in it. Without hover there is no plate and the entry wraps at rest; `wrap` cuts nothing; an entry whose plate has no room below its
+  top in what is seen (8px from the edge) wraps in place (`data-whole`), every seat and its first line on their pixels and its start brought clear of the
+  fade only when the fade hides it: in the bell until it closes, anywhere until that entry is drawn again with other words. The 44px floor holds.
 - **The limit:** this is the popup path only. It is not a promise that every string survives 200% text everywhere.
 
 ### Overlays and search

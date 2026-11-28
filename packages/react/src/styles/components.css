@@ -4167,6 +4167,8 @@
   .basalt-notification[data-whole] :is(.basalt-notification-title, .basalt-notification-line) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
   .basalt-notification[data-whole] .basalt-notification-head { align-items: flex-start; }
   .basalt-notification[data-whole] .basalt-notification-caret { margin-block-start: calc((var(--basalt-text-base-line-height) - var(--basalt-size-icon-sm)) / 2); }
+  /* An app's own cut Text in an entry is the list's to open (one plate): whole in an entry that wraps in place, as the raised entry draws it. */
+  .basalt-notification[data-whole] .basalt-text[data-lines] { display: block; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; -webkit-line-clamp: none; line-clamp: none; max-block-size: none; }
   @media (hover: none) {
     .basalt-notifications-list :is(.basalt-notification-title, .basalt-notification-line) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
     .basalt-notifications-list .basalt-notification-head { align-items: flex-start; }

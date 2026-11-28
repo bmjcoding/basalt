@@ -143,6 +143,20 @@ export function attachPopupPeek(root: HTMLElement, zIndex: string | undefined, b
 // controller's, never re-read from `:hover` (the plate takes the pointer): lit while the pointer is on the entry or the plate (and not while the keys hold the
 // bell), at rest otherwise, and the ring while the entry has keyboard focus. In the bell the keys wait 600ms; in a page list focus opens it at once.
 
+/** An entry no longer whole: the marker and the padding that kept its first line go together. */
+const unwhole = (entry: HTMLElement) => {
+  entry.removeAttribute("data-whole");
+  entry.style.removeProperty("padding-top");
+};
+
+/** Brings an entry's start clear of its port's fade, and never scrolls for its end: an entry that wraps in place keeps its pixels. */
+function startInView(port: HTMLElement, entry: HTMLElement) {
+  const box = port.getBoundingClientRect();
+  const clear = parseFloat(getComputedStyle(port).scrollPaddingTop) || 0;
+  const gap = entry.getBoundingClientRect().top - (box.top + port.clientTop + clear);
+  if (gap < 0) port.scrollTop += gap;
+}
+
 /** Every one-line box in a notification list a plate's foot could cut through. */
 const ENTRY_LINES = ".basalt-notification-title, .basalt-notification-line, .basalt-notification-time";
 
@@ -192,6 +206,8 @@ function entriesExtension(root: HTMLElement, cut: (el: Element | null) => boolea
     list.inert = true;
     const copy = entry.cloneNode(true) as HTMLElement;
     for (const el of [copy, ...copy.querySelectorAll("[id]")]) el.removeAttribute("id");
+    // An app's own cut `Text` in the entry (its line, say) is whole in the raised entry: the list owns the interaction, so its clamp is released here.
+    for (const text of copy.querySelectorAll(".basalt-text[data-lines]")) { text.removeAttribute("data-lines"); text.removeAttribute("data-cut"); text.removeAttribute("tabindex"); }
     copy.removeAttribute("data-peeking");
     copy.removeAttribute("data-hovered");
     copy.toggleAttribute("data-pressing", on);
@@ -236,13 +252,10 @@ function entriesExtension(root: HTMLElement, cut: (el: Element | null) => boolea
       if (foot < Math.min(lineTop + lh, line.bottom) - leading && foot > lineTop + leading) extra = Math.max(extra, Math.min(lineTop + lh, line.bottom) - leading + 1 - foot);
     }
     if (extra) plate.style.paddingBottom = `${extra}px`;
+    // The plate never leaves the entry: when what is seen has no room for it below the entry's top (8px from the edge), the entry wraps in place instead.
     const v = win.visualViewport;
-    const roomTop = v?.offsetTop ?? 0;
-    const roomBottom = roomTop + (v?.height ?? doc.documentElement.clientHeight);
-    const h = plate.getBoundingClientRect().height;
-    if (h > roomBottom - roomTop - 16) return false;
-    plate.style.top = `${Math.max(roomTop + 8, Math.min(top, roomBottom - 8 - h)) - origin.top}px`;
-    return true;
+    const roomBottom = (v?.offsetTop ?? 0) + (v?.height ?? doc.documentElement.clientHeight);
+    return plate.getBoundingClientRect().bottom <= roomBottom - 8;
   };
   const adapter: Adapter = {
     targetOf: entryOf,
@@ -261,11 +274,16 @@ function entriesExtension(root: HTMLElement, cut: (el: Element | null) => boolea
     keysWait: inBell,
     ring: (entry) => focused() === entry,
     whole: (entry) => {
-      // No plate fits: the entry wraps in place, its start brought into view once. In the bell it stays whole while the bell is open (the list unmounts with
-      // it); in a page list until the list draws that entry again.
+      // No plate fits below the entry: it wraps in place, its first line, dot, mark, count, caret and time on their pixels (a one-line entry centred in a
+      // touch row's 44 keeps its first line: the padding takes the shift), and its start brought into view only when the fade hides it. In the bell it stays
+      // whole while the bell is open (the list unmounts with it); anywhere until that entry is drawn again with other content.
+      const text = entry.querySelector(".basalt-notification-text") ?? entry;
+      const was = text.getBoundingClientRect().top;
       entry.setAttribute("data-whole", "");
+      const moved = was - text.getBoundingClientRect().top;
+      if (Math.abs(moved) > 0.01) entry.style.paddingTop = `${parseFloat(getComputedStyle(entry).paddingTop) + moved}px`;
       const port = portOf(entry);
-      if (port) revealIn(port, entry);
+      if (port) startInView(port, entry);
     },
     key: (event) => {
       const entry = focused();
@@ -278,15 +296,32 @@ function entriesExtension(root: HTMLElement, cut: (el: Element | null) => boolea
     },
     start: (h) => {
       host = h;
+      // An entry drawn again with other words (the same id, a new title or line) is no longer whole: the marker and its padding go, and it is measured
+      // afresh. Its words are what is watched: a group opening, the time ticking on and the controller's own marks are not a redraw.
+      const redrawn = new win.MutationObserver((records) => {
+        for (const record of records) {
+          const node = record.target instanceof Element ? record.target : record.target.parentElement;
+          if (!node || node.closest(".basalt-notification-time")) continue;
+          const entry = node.closest<HTMLElement>(".basalt-notification[data-whole]");
+          if (entry && root.contains(entry)) unwhole(entry);
+        }
+      });
+      redrawn.observe(root, { childList: true, characterData: true, subtree: true });
       return () => {
         host = null;
-        for (const entry of root.querySelectorAll("[data-whole]")) entry.removeAttribute("data-whole");
+        redrawn.disconnect();
+        for (const entry of root.querySelectorAll<HTMLElement>(".basalt-notification[data-whole]")) unwhole(entry);
       };
     },
   };
 }
 
-/** Attaches the entry plate to a notification list (the bell's or a page's): one controller for the list. */
-export function attachEntriesPeek(root: HTMLElement): PeekController {
-  return attachPeek(root, "popup", undefined, () => {}, { extension: entriesExtension(root, measurer(root.ownerDocument)) });
+/**
+ * Attaches the entry plate to a notification list (the bell's or a page's): one controller for the list. `byKeys`: the last input before it attached was a
+ * key. Focus already on an entry with the keyboard's ring counts too (a Tab that landed while this file was loading), so that entry's wait starts at once.
+ */
+export function attachEntriesPeek(root: HTMLElement, byKeys = false): PeekController {
+  const active = root.ownerDocument.activeElement;
+  const keyed = byKeys || (active instanceof HTMLElement && root.contains(active) && active.matches(".basalt-notification:focus-visible"));
+  return attachPeek(root, "popup", undefined, () => {}, { byKeys: keyed, extension: entriesExtension(root, measurer(root.ownerDocument)) });
 }

@@ -546,8 +546,9 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
   if (!found) return { stop: () => {}, sync: () => {} };
   const win: Window & typeof globalThis = found;
   const cut = measurer(doc);
-  // A `Text` inside a listbox option, an open-list row or a popup's row only cuts: those parts open their own plate over a cut row (or wrap on touch).
-  if (kind === "text" && root.closest('[role="option"], [data-open-row], .basalt-menu-item')) return { stop: () => {}, sync: () => {} };
+  // A `Text` inside a listbox option, an open-list row, a popup's row or a notification entry only cuts: those parts open their own plate over a cut row (the
+  // entry raised, with the text whole in it), or wrap on touch. One plate, never a second.
+  if (kind === "text" && root.closest('[role="option"], [data-open-row], .basalt-menu-item, .basalt-notification')) return { stop: () => {}, sync: () => {} };
   const host = kind === "text" ? root.parentElement?.closest<HTMLElement>(TEXT_CONTROL) ?? null : null;
   const ext = options.extension;
   const adapter = ext?.adapter ?? (kind === "listbox" ? listboxAdapter(root, cut) : kind === "open" ? openListAdapter(root, cut) : kind === "text" ? textAdapter(root, host, cut) : statusAdapter(root, cut));

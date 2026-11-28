@@ -78,6 +78,14 @@ after(async () => { await browser?.close(); });
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
+/** Real Tab presses until focus is on `selector` (at most 16): the keyboard's own path, never a programmatic focus. */
+async function tabTo(page, selector) {
+  for (let i = 0; i < 16; i += 1) {
+    if (await page.evaluate((s) => document.activeElement?.matches(s) ?? false, selector)) return;
+    await page.keyboard.press("Tab");
+  }
+  assert.fail(`Tab never reached ${selector}`);
+}
 const open = async (body, options = DESKTOP, theme = "dark") => {
   const { page, errors } = await fixturePage(browser, body, { theme, standards: true, ...options });
   await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); margin: 0; padding: 24px; }" });
@@ -543,10 +551,11 @@ for (const theme of ["dark", "light"]) {
       await page.waitForTimeout(100);
       assert.equal(await page.$$eval(".basalt-notification[data-group][aria-expanded]", (all) => all.length), 1);
       await page.close();
-      // The keys: 600ms in the bell, the ring on the plate, the first Esc the plate's alone.
-      const keys = await open(render(`<B.NotificationCenter defaultOpen entries={[{ id: "1", title: "${LONG}", time: "2m" }]} />`), DESKTOP, theme);
-      await keys.page.focus(".basalt-notification");
-      await keys.page.keyboard.press("Shift");
+      // The keys: 600ms in the bell, the ring on the plate, the first Esc the plate's alone. Real keys: Enter opens the bell, Tab reaches the first entry.
+      const keys = await open(render(`<B.NotificationCenter entries={[{ id: "1", title: "${LONG}", time: "2m" }]} />`), DESKTOP, theme);
+      await keys.page.focus(".basalt-notifications-trigger");
+      await keys.page.keyboard.press("Enter");
+      await tabTo(keys.page, ".basalt-notification");
       await keys.page.waitForTimeout(300);
       assert.equal(await keys.page.$(".basalt-peek[data-open]"), null, "the keys wait in the bell");
       await keys.page.waitForTimeout(500);
@@ -592,6 +601,75 @@ for (const theme of ["dark", "light"]) {
       await page.waitForTimeout(800);
       r = await probe(page);
       assert.ok(r.lit && r.ring && r.rim, `both: ${JSON.stringify(r)}`);
+      await page.close();
+    });
+  });
+
+  describe(`fix pass 2 (${theme})`, () => {
+    test("item 1: a Tab that lands on a cut entry while the list's controller is still loading opens its plate after 600ms, with the ring", async () => {
+      const { page } = await open(render(`<B.NotificationCenter entries={[{ id: "1", title: "${LONG}", time: "2m" }, { id: "2", title: "The 08:15 left on time", time: "9m" }]} />`), DESKTOP, theme);
+      await page.focus(".basalt-notifications-trigger");
+      // Every zero-delay timer set while the bell opens waits 1500ms, so the list's lazy controller attaches after focus has landed (no key comes after it).
+      await page.evaluate(() => { const original = window.setTimeout; window.__setTimeout = original; window.setTimeout = (fn, delay, ...rest) => original(fn, delay === 0 ? 1500 : delay, ...rest); });
+      await page.keyboard.press("Enter");
+      await tabTo(page, ".basalt-notification");
+      await page.evaluate(() => { window.setTimeout = window.__setTimeout; });
+      assert.equal(await page.$(".basalt-peek[data-open]"), null, "nothing is open before the controller attaches");
+      await page.waitForTimeout(1500 + 600 + 300);
+      assert.ok(await page.$(".basalt-peek[data-open][data-kind='entry'][data-focus]"), "the first entry's plate opened from the keys, with the ring");
+      await page.close();
+    });
+    test("item 2: an app's own Text lines={2} in a wrapping list's entry opens one plate, the entry's, with that text whole in it", async () => {
+      const entries = `[{ id: "1", title: "Brodick, 07:00", description: <B.Text lines={2} tone="inherit">${LONG} ${LONG}</B.Text>, time: "2m" }]`;
+      const { page } = await open(render(`<div style={{ width: 360 }}><B.NotificationList wrap entries={${entries}} /></div>`), DESKTOP, theme);
+      assert.equal(await page.$eval(".basalt-notification .basalt-text", (t) => t.scrollHeight > t.clientHeight + 1), true, "the Text is cut in the entry");
+      await page.hover(".basalt-notification");
+      await page.waitForTimeout(800);
+      assert.equal(await page.$$eval(".basalt-peek[data-open]", (all) => all.length), 1, "one plate, never a second");
+      const at = await page.$eval(".basalt-peek[data-open]", (p) => { const t = p.querySelector(".basalt-text"); return { kind: p.dataset.kind, clamped: t.hasAttribute("data-lines"), whole: t.scrollHeight <= t.clientHeight + 1 }; });
+      assert.deepEqual(at, { kind: "entry", clamped: false, whole: true });
+      assert.equal(await page.$eval(".basalt-notification .basalt-text", (t) => t.hasAttribute("data-cut") || t.hasAttribute("tabindex")), false, "the Text has no controller of its own");
+      await page.close();
+    });
+    test("item 3: a bottom-edge expanded group wraps in place: its plate never moves up, and count, caret, time and first line move 0px", async () => {
+      const kids = `[{ id: "c1", title: "One", time: "3m" }, { id: "c2", title: "Two", time: "4m" }]`;
+      const plain = Array.from({ length: 10 }, (_, i) => `{ id: "p${i}", title: "Sailing ${i + 1} left on time", time: "${i + 5}m" }`).join(", ");
+      const { page } = await open(render(`<B.NotificationCenter defaultOpen entries={[${plain}, { id: "g", title: "${LONG}", time: "3m", entries: ${kids} }]} />`), { viewport: { width: 1440, height: 420 } }, theme);
+      const group = ".basalt-notification[data-group]";
+      await page.click(group);
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(600);
+      // The group's row on the port's bottom edge, its entries open under it.
+      await page.$eval(group, (row) => { const port = row.closest(".basalt-notifications-scroll"); port.scrollTop += row.getBoundingClientRect().bottom - port.getBoundingClientRect().bottom; });
+      await page.waitForTimeout(100);
+      const seats = () => page.$eval(group, (row) => { const r = (sel) => row.querySelector(sel).getBoundingClientRect(); const first = document.createRange(); const title = row.querySelector(".basalt-notification-title"); first.setStart(title.firstChild, 0); first.setEnd(title.firstChild, 1); return { count: [r(".basalt-notification-count").left, r(".basalt-notification-count").top], caret: [r(".basalt-notification-caret").left, r(".basalt-notification-caret").top], time: [r(".basalt-notification-time").left, r(".basalt-notification-time").top], line: [first.getBoundingClientRect().left, first.getBoundingClientRect().top], expanded: row.getAttribute("aria-expanded"), bottom: row.getBoundingClientRect().bottom }; });
+      const before = await seats();
+      assert.equal(before.expanded, "true");
+      assert.ok(before.bottom > 420 - 120, `the row is at the bottom edge (${before.bottom})`);
+      await page.hover(group);
+      await page.waitForTimeout(800);
+      assert.equal(await page.$(".basalt-peek[data-open]"), null, "no plate is lifted off the entry to fit");
+      assert.equal(await page.$eval(group, (row) => row.hasAttribute("data-whole")), true, "no room below its top: it wraps in place");
+      const after = await seats();
+      for (const k of ["count", "caret", "time", "line"]) assert.ok(Math.abs(after[k][0] - before[k][0]) < 0.5 && Math.abs(after[k][1] - before[k][1]) < 0.5, `${k}: ${JSON.stringify([before[k], after[k]])}`);
+      await page.close();
+    });
+    test("item 4: an entry drawn again with other words under the same id is no longer whole, and opens its plate again", async () => {
+      const HUGE = Array.from({ length: 30 }, () => LONG).join(" ");
+      const app = `function App() { const [title, setTitle] = React.useState("${HUGE}"); window.setTitle = setTitle; return <div style={{ width: 360 }}><B.NotificationList entries={[{ id: "1", title, time: "2m" }]} /></div>; }
+createRoot(document.getElementById("root")).render(<App />);`;
+      const { page } = await open(app, { viewport: { width: 1440, height: 500 } }, theme);
+      await page.hover(".basalt-notification");
+      await page.waitForTimeout(800);
+      assert.equal(await page.$eval(".basalt-notification", (e) => e.hasAttribute("data-whole")), true, "too tall for any plate: whole in place");
+      await page.mouse.move(1300, 10);
+      await page.evaluate((t) => window.setTitle(t), LONG);
+      await page.waitForTimeout(100);
+      assert.equal(await page.$eval(".basalt-notification", (e) => e.hasAttribute("data-whole") || e.style.paddingTop !== ""), false, "the marker and its padding went with the redraw");
+      await page.waitForTimeout(500);
+      await page.hover(".basalt-notification");
+      await page.waitForTimeout(800);
+      assert.ok(await page.$(".basalt-peek[data-open][data-kind='entry']"), "the shorter, still cut title opens its plate");
       await page.close();
     });
   });
@@ -652,7 +730,7 @@ for (const theme of ["dark", "light"]) {
   });
 
   describe(`a plain Select's value (the decider's answer 1, ${theme})`, () => {
-    const SIZES = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"];
+    const SIZES = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl"];
     const VALUE = "Staging gjpqy Å";
     /** The value's ink (its text's box) in every size, with the one-line clamp and with main's plain inline value. */
     const inks = (page) => page.evaluate(() => [...document.querySelectorAll(".basalt-select-value")].map((v) => { const r = document.createRange(); r.selectNodeContents(v); const b = r.getBoundingClientRect(); const box = v.getBoundingClientRect(); return { x: b.left, y: b.top, inside: b.top >= box.top - 0.5 && b.bottom <= box.bottom + 0.5 }; }));

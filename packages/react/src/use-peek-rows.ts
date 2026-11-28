@@ -40,7 +40,9 @@ export function usePeekRows(root: React.RefObject<HTMLElement | null>, options: 
     const timer = win.setTimeout(() => {
       load().then((run) => {
         if (!live) return;
-        controller = entries ? run.attachEntriesPeek(element) : run.attachPopupPeek(element, undefined, byKeys);
+        // A key heard while the file loaded (a Tab into the list) counts too.
+        const keyed = byKeys || lastInputWasKey(doc);
+        controller = entries ? run.attachEntriesPeek(element, keyed) : run.attachPopupPeek(element, undefined, keyed);
         controller.sync();
       }, () => {});
     }, 0);

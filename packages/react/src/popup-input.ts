@@ -111,9 +111,16 @@ export function usePopupInput<D extends ChangeLike>(
   const change = React.useCallback((open: boolean, details: D) => {
     own.current.onOpenChange?.(open, details);
     if (details.isCanceled) return;
-    // The popup's own document is heard too (a popup in a frame), so a later focus-out there is judged by its own last input.
-    const doc = details.event ? docOf(details.event) : null;
-    if (doc) listenForInput(doc);
+    // The popup's own document is heard too (a popup in a frame), so a later focus-out there is judged by its own last input. Heard from now, that document
+    // takes the opening event as its last input (its key or its press has already passed the capture), so its rows read the key that opened them.
+    const event = details.event;
+    const doc = event ? docOf(event) : null;
+    if (event && doc) {
+      const state = listenForInput(doc);
+      const type = event.type;
+      if (/^(pointer|mouse|touch)/.test(type) || (type === "click" && (event as MouseEvent).detail > 0)) state.key = false;
+      else if (byKey(event) && !/^(focus|blur)/.test(type)) state.key = true;
+    }
     // A submenu that closes with its parent goes as the parent does.
     const next: PopupInput = byKey(details.event, details.reason) || (!open && parent?.ref.current === "key") ? "key" : undefined;
     ref.current = next;

@@ -165,8 +165,10 @@ for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 99_467]])
 // touch mark (plate.tsx). LinkTabs 149,315 to 150,397 (+1,082; 142,150 to 143,232, by the increase alone: main was already over its limit, by 7,165).
 // micro-details m4 (DECISIONS 405 and 409), measured with this file's own graph() on origin/main 8213e73b (m1, m3, m5, m7) and on the m4 head merged with it:
 // LinkTabs' Select marks a key's open (popup-input.ts) and reads a cut value on the text plate. Main measures 150,397, already 7,165 over its limit (main's
-// own overrun, recorded here and not absorbed); m4 adds 3,135 (153,532), so the limit rises by that alone, 143,232 to 146,367.
-for (const [name, limit, baseUi] of [["TextButton", 11_550, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 38_945, true], ["LinkTabs", 146_367, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
+// own overrun, recorded here and not absorbed); m4 adds 3,135 (153,532), so the limit rises by that alone, 143,232 to 146,367. Fix pass 2 (Astra's re-review
+// of 54ecbb5f): the popup's document takes the opening event as its last input (popup-input.ts), the rows' controller is seeded from a key heard while it
+// loaded. 153,687 on the head, +3,290 over main, so 143,232 to 146,522.
+for (const [name, limit, baseUi] of [["TextButton", 11_550, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 38_945, true], ["LinkTabs", 146_522, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -288,8 +290,9 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
 // micro-details m4 (DECISIONS 405 and 409), measured with this file's own bundle() on origin/main 8213e73b and on the m4 head merged with it: a Text's bundle
 // inlines the lazy text plate (peek-plate.ts): the visual viewport as its room, the controller's extension point and the keys' wait for text in a popup, and
 // the closed face's clamp. The popup rows and the notification entries are their own lazy file (peek-popup.ts, fix pass 1), which a Text never references.
-// 23,841 to 27,448 (+3,607), so 23,842 to 27,449.
-for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 27_449], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
+// 23,841 to 27,448 (+3,607), so 23,842 to 27,449. Fix pass 2: a Text inside a notification entry leaves it to the list's controller (one plate). 27,470 on
+// the head, so 27,449 to 27,471.
+for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 27_471], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
   test(`${name} alone is small and loads no Base UI`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -496,8 +499,9 @@ test("command-panel.js keeps Phosphor's full MIT notice as a preserved legal com
 // main, 5,920 on the head (+1,700, shortcut.ts's bound table), so 4,250 to 5,921. ToastProvider and NotificationCentre do not move.
 // micro-details m4 (DECISIONS 405 and 409), measured with this file's own graph() on origin/main 8213e73b and on the m4 head merged with it: the bell's entries
 // open as the entry itself raised (use-peek-rows.ts loads the lazy plate) and its Popover marks a key's open (popup-input.ts). NotificationCentre 166,180 to
-// 168,506 (+2,326), so 166,208 to 168,534.
-for (const [name, limit] of [["ToastProvider", 101_750], ["useToast", 5_921], ["NotificationCentre", 168_534]]) {
+// 168,506 (+2,326), so 166,208 to 168,534. Fix pass 2: the bell's controller is seeded from a Tab that landed while it loaded, an entry wraps in place on its
+// pixels when its plate has no room below it, and an entry drawn again with other words is measured afresh. 168,661 on the head, so 168,534 to 168,662.
+for (const [name, limit] of [["ToastProvider", 101_750], ["useToast", 5_921], ["NotificationCentre", 168_662]]) {
   test(`${name} alone stays lean and loads no Shiki, cmdk or grammar`, async () => {
     // The static graph under splitting: what loads first. A control's glyph engine loads on demand and is not in it (and has a limit of its own, below).
     const { bytes, inputs } = await graph(name);
@@ -950,7 +954,11 @@ test("StreamMessage loads no popup up front: no popover, no positioning, no Floa
 // formatRunTime (818) stay under 22,846 and 919.
 // micro-details m2 (DECISIONS 419), measured with this file's own graph() and bundle() on origin/main 79453efb and on the m2 head; each limit rises by the increase alone: the glued value and unit (run-format.ts, the month and day in time-format.ts). RunTimer 7,016 to 7,286 (+270; 7,025 to 7,295), RunStage 39,851 to 40,130 (+279; 39,870 to 40,149),
 // StageList, RunStage 41,103 to 41,385 (+282; 41,105 to 41,387), StageRail, RunStage 41,448 to 41,730 (+282; 41,498 to 41,780).
-for (const [name, limit, phosphor] of [["StageMark", 22_846, true], ["StageBadge", 5_877, false], ["RunTimer", 7_295, false], ["RunAnnouncer", 600, false], ["formatRunTime", 919, false], ["RunStage", 40_149, true], ["StageList, RunStage", 41_387, true], ["StageRail, RunStage", 41_780, true]]) {
+// micro-details m4 (DECISIONS 405 and 409), measured with this file's own graph() on origin/main 8213e73b and on the m4 head merged with it (fix pass 2, which
+// found these three unmeasured at the first merge): a stage's run button carries its press's cause to the lazy anchored popover (causeOf, popup-input.ts), and
+// the popover marks a key's open and close. RunStage 40,130 to 40,759 (+629; 40,149 to 40,760), StageList, RunStage 41,385 to 42,014 (+629; 41,387 to 42,015),
+// StageRail, RunStage 41,730 to 42,359 (+629; 41,780 to 42,360).
+for (const [name, limit, phosphor] of [["StageMark", 22_846, true], ["StageBadge", 5_877, false], ["RunTimer", 7_295, false], ["RunAnnouncer", 600, false], ["formatRunTime", 919, false], ["RunStage", 40_760, true], ["StageList, RunStage", 42_015, true], ["StageRail, RunStage", 42_360, true]]) {
   test(`${name} alone loads no Base UI${phosphor ? "" : " and no Phosphor"} (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);

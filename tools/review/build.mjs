@@ -459,7 +459,15 @@ for (const id of rounds) {
             await page.waitForTimeout(1200);
           }
           // "entry-": the bell's first entry, by the pointer (rested past the wait), by the keys (focused with the pointer elsewhere), or both.
-          if (id === "89" && state.startsWith("entry-")) {
+          // "entry-bottom-group" opens the group on the bottom edge with a press, moves the pointer off past the grace, then rests it on the group's row.
+          if (id === "89" && state === "entry-bottom-group") {
+            const group = page.locator(".basalt-notification[data-group]");
+            await group.click();
+            await page.mouse.move(4, 4);
+            await page.waitForTimeout(700);
+            await group.hover();
+            await page.waitForTimeout(1000);
+          } else if (id === "89" && state.startsWith("entry-")) {
             const entry = page.locator(".basalt-notification").first();
             if (state.includes("keys")) { await page.keyboard.press("Shift"); await entry.focus(); await page.waitForTimeout(900); }
             else { await entry.hover(); await page.waitForTimeout(1000); }

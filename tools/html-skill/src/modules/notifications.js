@@ -1,6 +1,7 @@
 /* Basalt HTML script, notifications module: Basalt.notifications(host, options) builds React's NotificationCentre into `host`: a bell button (a dot when
    anything is unread) that opens a popover of entries, with "Mark all as read" and "View all". It is presentational: the page owns the entries, their read
-   state and persistence, and calls .setEntries(entries) when they change. Returns { setEntries, open, close, element, button }. Needs the popover and glide modules.
+   state and persistence, and calls .setEntries(entries) when they change. Returns { setEntries, setReasons, open, close, dispose, element, button }; built again on the same host,
+   the previous one is disposed first. Needs the popover and glide modules.
    Source: tools/html-skill/src/modules/notifications.js (do not edit the copy in the skill folder). */
 (function (B) {
   'use strict';
@@ -48,12 +49,17 @@
     var cs = getComputedStyle(el);
     return range.getBoundingClientRect().width > el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 0.5;
   }
+  // An entry no longer whole: the marker and the padding that kept its first line go together.
+  function unwhole(e) { e.removeAttribute('data-whole'); e.style.removeProperty('padding-top'); }
+  /* Returns { close(), end(), dispose() }: end closes the plate session (the plate, every whole entry, the keys' wait and the grace) when the bell closes;
+     dispose ends it and removes every listener, timer and the plate. */
   function entryPlates(list) {
-    var hovered = null, armed = null, armT = 0, api;
+    var armed = null, armT = 0, api;
     function entryOf(t) { var e = t instanceof Element ? t.closest('.notification') : null; return e && list.contains(e) && !e.hasAttribute('data-whole') ? e : null; }
     function cut(e) { return !noHover.matches && !!e && (wide(e.querySelector('.notification-title')) || wide(e.querySelector('.notification-line'))); }
     function focusedEntry() { var a = document.activeElement; return a && a.matches && a.matches('.notification:focus-visible') && list.contains(a) ? a : null; }
-    function lit(e) { var port = e.closest('.notifications-scroll'); return !(port && port.hasAttribute('data-keys')) && hovered === e; }
+    // Lit while the pointer is on the entry or on its plate, as the one controller tracks it (the plate takes the pointer, so :hover is never read).
+    function lit(e) { var port = e.closest('.notifications-scroll'); return !(port && port.hasAttribute('data-keys')) && (api.hovered() === e || (api.plateHovered() && api.current() === e)); }
     function fill(e, p) {
       var r = e.getBoundingClientRect(), inset = parseFloat(getComputedStyle(e, '::before').top) || 0, on = lit(e);
       p.textContent = '';
@@ -81,44 +87,58 @@
         if (foot < bottom && foot > at + lead) extra = Math.max(extra, bottom + 1 - foot);
       });
       if (extra) p.style.paddingBottom = extra + 'px';
-      var v = _.room(), h = p.getBoundingClientRect().height;
-      if (h > v.h - 16) return false;
-      p.style.top = Math.max(v.y + 8, Math.min(top, v.y + v.h - 8 - h)) + 'px';
-      return true;
+      // The plate never leaves the entry: with no room for it below the entry's top in what is seen (8px from the edge), the entry wraps in place instead.
+      var v = _.room();
+      return p.getBoundingClientRect().bottom <= v.y + v.h - 8;
     }
     api = _.peek({
       hosts: [list],
+      row: entryOf,
       find: function (t) { var e = entryOf(t); return cut(e) ? e : null; },
       focused: function () { var e = focusedEntry(); return e && cut(e) && armed === e ? e : null; },
       fill: fill,
       ring: function (e) { return focusedEntry() === e; },
       press: function (e) { e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); },
       whole: function (e) {
-        // No plate fits: the entry wraps in place while the bell is open (its list is drawn again when it changes), its start brought into view once.
+        // No plate has room below the entry: it wraps in place while the bell is open (its list is drawn again when it changes), its first line, seats and
+        // time on their pixels (the padding takes a touch row's re-centring), its start brought clear of the fade only when the fade hides it.
+        var text = e.querySelector('.notification-text') || e, was = text.getBoundingClientRect().top;
         e.setAttribute('data-whole', '');
-        var port = e.closest('.notifications-scroll'), fade = port && port.__bhFade;
-        if (fade) fade.keep(e);
+        var moved = was - text.getBoundingClientRect().top;
+        if (Math.abs(moved) > 0.01) e.style.paddingTop = (parseFloat(getComputedStyle(e).paddingTop) + moved) + 'px';
+        var port = e.closest('.notifications-scroll');
+        if (port) { var gap = e.getBoundingClientRect().top - (port.getBoundingClientRect().top + port.clientTop + (parseFloat(getComputedStyle(port).scrollPaddingTop) || 0)); if (gap < 0) port.scrollTop += gap; }
       },
       escEnds: true
     });
-    // The pointer's entry, as the controller tracks it: the plate takes the pointer, so :hover is never read again once it is open.
-    list.addEventListener('pointerover', function (e) { if (e.pointerType !== 'touch') hovered = entryOf(e.target) || hovered; });
-    list.addEventListener('pointerout', function (e) { var to = e.relatedTarget; if (!(to instanceof Element && (list.contains(to) || to.closest('.cell-peek')))) hovered = null; });
     // The keys wait 600ms in the bell, at once within the grace.
-    list.addEventListener('focusin', function (e) {
+    function focusIn(e) {
       clearTimeout(armT); armed = null;
       var entry = entryOf(e.target);
       if (!entry) return;
       if (api.inGrace()) { armed = entry; if (cut(entry) && entry.matches(':focus-visible')) api.open(entry); return; }
       armT = setTimeout(function () { armed = entry; if (cut(entry) && document.activeElement === entry && entry.matches(':focus-visible')) api.open(entry); }, 600);
-    });
-    list.addEventListener('focusout', function () { clearTimeout(armT); armed = null; });
-    return api;
+    }
+    function focusOut() { clearTimeout(armT); armed = null; }
+    list.addEventListener('focusin', focusIn);
+    list.addEventListener('focusout', focusOut);
+    function end() {
+      clearTimeout(armT); armed = null;
+      api.close(null, true);
+      [].forEach.call(list.querySelectorAll('.notification[data-whole]'), unwhole);
+    }
+    return {
+      close: function () { api.close(); },
+      end: end,
+      dispose: function () { end(); list.removeEventListener('focusin', focusIn); list.removeEventListener('focusout', focusOut); api.dispose(); }
+    };
   }
 
   function notifications(host, options) {
     var o = options || {};
     if (typeof host === 'string') host = document.querySelector(host);
+    // Built again on the same host: the previous bell goes first, with every listener, timer and plate it holds.
+    if (host.__bhNotifications) host.__bhNotifications.dispose();
     var id = 'bh-notes-' + (++seq);
     var label = o.label || 'Notifications';
     var entries = drawn(o.entries || []);
@@ -153,7 +173,7 @@
     var head = pop.querySelector('.notifications-head');
     var scroll = pop.querySelector('.notifications-scroll');
     // The list fades at each edge that hides entries (cimip-gaps-3 t7); an entry's ring sits at 0 outside its plate.
-    _.scrollFade(scroll, { axis: 'block', ring: 2 });
+    scroll.__bhFade = _.scrollFade(scroll, { axis: 'block', ring: 2 });
     var list = pop.querySelector('.notifications-list');
     // An entry whose title or line is cut opens as the entry itself, raised: one controller on the stable list (micro-details m4, G4; the decider's answer 2).
     list.__bhPeek = entryPlates(list);
@@ -254,17 +274,32 @@
     viewAll.addEventListener('click', function () { if (o.onViewAll) o.onViewAll(); leave(); });
     pop.addEventListener('toggle', function (ev) {
       if (ev.newState === 'open') unglide = _.glide(scroll, scroll.firstElementChild, { active: '.notification[data-hovered]', item: '.notification', press: '.notification' });
-      else if (unglide) { unglide(); unglide = null; }
+      else {
+        if (unglide) { unglide(); unglide = null; }
+        // The bell closed: its plate session ends (the plate, every entry made whole, the keys' wait), so it opens again at rest.
+        list.__bhPeek.end();
+      }
     });
     render();
-    return {
+    var api = {
       element: pop,
       button: button,
       setEntries: function (next) { waiting = false; entries = drawn(next || []); render(); },
       setReasons: function (next) { reasons = { markAllRead: (next && next.markAllRead) || '', clearAll: (next && next.clearAll) || '' }; render(); },
       open: function () { pop.showPopover({ source: button }); },
-      close: leave
+      close: leave,
+      // Removes what the bell holds outside its own elements: the plate and its listeners, the glide and the list's fade.
+      dispose: function () {
+        if (host.__bhNotifications !== api) return;
+        host.__bhNotifications = null;
+        if (unglide) { unglide(); unglide = null; }
+        list.__bhPeek.dispose();
+        list.__bhPeek = null;
+        scroll.__bhFade.stop();
+      }
     };
+    host.__bhNotifications = api;
+    return api;
   }
 
   B.notifications = notifications;

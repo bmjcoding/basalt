@@ -1712,14 +1712,14 @@
         "XCircle",
         "Circle"
       ],
-      "budget": 22440,
+      "budget": 23136,
       "usage": 1662,
       "usageReason": "micro-details m2 (DECISIONS 419; the owner's soft budgets: raised with the measured number, no rule dropped to fit): 1585 to 1662 bytes, measured after trimming, for the absolute time in a row (the clock today, else the date; an age only beside a view of the date; no title). Cap 1650 to 1662.",
       "builds": [
         "popover",
         "glide"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 16550 to 16645 bytes, measured, for the list's fade and clearance. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 17909 bytes, measured on the merged tree, for contained scroll on the list and the entries read on the plate by one controller on the stable list. Cap 17711 to 17909. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 22375 bytes, measured on the merged tree, for the entry raised on the row plate (the decider's answer 2): one controller on the stable list, the copy of the entry drawn as wrap draws it on its first line's pixels, the foot pass, the lit and forced-colours state the controller tracks, the keys' wait and its grace, and an entry no plate can hold wrapping in place. Cap 17909 to 22375. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 22440 bytes, measured on the merged tree, for contained scroll on the list and the entries read on the plate by one controller on the stable list. Cap 22375 to 22440."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 16550 to 16645 bytes, measured, for the list's fade and clearance. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 17909 bytes, measured on the merged tree, for contained scroll on the list and the entries read on the plate by one controller on the stable list. Cap 17711 to 17909. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 22375 bytes, measured on the merged tree, for the entry raised on the row plate (the decider's answer 2): one controller on the stable list, the copy of the entry drawn as wrap draws it on its first line's pixels, the foot pass, the lit and forced-colours state the controller tracks, the keys' wait and its grace, and an entry no plate can hold wrapping in place. Cap 17909 to 22375. micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 17711 on origin/main 8213e73b to 22440 bytes, measured on the merged tree, for contained scroll on the list and the entries read on the plate by one controller on the stable list. Cap 22375 to 22440. micro-details m4 fix pass 2 (Astra's re-review of 54ecbb5f; the skill's budgets are soft): 22440 to 23136 bytes, measured on the tree merged with origin/main 8213e73b, for the bell ending its plate session when it closes, dispose() and the previous bell disposed on a rebuilt host, an entry wrapping in place on its pixels when no plate has room below it, and the pointer read from the one controller. Cap 22440 to 23136."
     },
     "nav": {
       "classes": [
@@ -1902,9 +1902,9 @@
       "attrs": [
         "data-lines"
       ],
-      "budget": 10706,
+      "budget": 9400,
       "usage": 1250,
-      "budgetReason": "micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 7437 on origin/main 8213e73b to 10706 bytes, measured on the merged tree, for the visual viewport as the plate's room and its subscription, a disposer for every controller, the one controller a stable list uses (peekList), the bell's keys waiting and the plate's explicit mount; the popup rows' plate is its own module, peek-rows. Cap 7450 to 10706."
+      "budgetReason": "micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 7437 on origin/main 8213e73b to 10706 bytes, measured on the merged tree, for the visual viewport as the plate's room and its subscription, a disposer for every controller, the one controller a stable list uses (peekList), the bell's keys waiting and the plate's explicit mount; the popup rows' plate is its own module, peek-rows. Cap 7450 to 10706. micro-details m4 fix pass 2: measured again at 9400 bytes (the cap was set before the popup rows moved to peek-rows), with the row option that makes the controller the one owner of the pointer in a list and its hovered and plateHovered readers. Cap 10706 to 9400."
     },
     "peek-rows": {
       "classes": [],

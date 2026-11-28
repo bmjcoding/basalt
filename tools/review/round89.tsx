@@ -8,7 +8,7 @@
 import * as React from "react";
 
 import {
-  Button, Combobox, DialogTitle, NotificationCenter, Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItem, MenuTrigger, Select, Sheet, SheetBody, SheetContent, SheetHeader, SheetTrigger,
+  Button, Combobox, DialogTitle, NotificationCenter, NotificationList, Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItem, MenuTrigger, Select, Sheet, SheetBody, SheetContent, SheetHeader, SheetTrigger,
 } from "../../packages/react/src/index";
 import type { Round } from "./rounds";
 
@@ -111,7 +111,31 @@ function Face({ state }: { state: string }) {
 const SAILING = "The 07:00 from Ardrossan is held at the pier for a late freight lorry, departure about 07:25";
 const DETAIL = "Vehicles booked ahead keep their places; foot passengers board at the terminal's second gate";
 
+/** A page list whose expanded group sits on the window's bottom edge (16px above it): its plate has no room below its top, so the entry wraps in place. */
+function BottomGroup() {
+  const spacer = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const row = document.querySelector(".basalt-notification[data-group]");
+    if (spacer.current && row) spacer.current.style.height = `${Math.max(0, window.innerHeight - 16 - row.getBoundingClientRect().bottom)}px`;
+  }, []);
+  return (
+    <div>
+      <p style={label}>A group on the window's bottom edge: no room for its plate below it, so it wraps in place; its count, caret, time and first line stay on their pixels</p>
+      <div ref={spacer} />
+      <div style={{ maxWidth: 360 }}>
+        <NotificationList
+          entries={[
+            { id: "seeds", title: "Seed swap moved to the community hall", time: "1h" },
+            { id: "group", title: SAILING, time: "3h", entries: [{ id: "g1", title: "Brodick, 08:15", time: "3h" }, { id: "g2", title: "Lochranza, 09:30", time: "3h" }, { id: "g3", title: "Tarbert, 10:05", time: "3h" }] },
+          ]}
+        />
+      </div>
+    </div>
+  );
+}
+
 function Entries({ state }: { state: string }) {
+  if (state === "entry-bottom-group") return <BottomGroup />;
   const kind = state.includes("title") ? "title" : state.includes("line") ? "line" : "both";
   const title = kind === "line" ? "The 07:00 is held" : SAILING;
   const line = kind === "title" ? "Gate two" : DETAIL;
@@ -306,10 +330,11 @@ export const ROUND_89: Round = {
         "The decider's answer 2 (one row plate per entry), which Astra, Neon and Muse agreed; it replaces the decision's text plates on the title and the line.",
         "One controller for the list: the grace carries between entries and one plate is open. In the bell the keys wait 600ms; in a page list focus opens it at once.",
         "Forced colours: the pointer's plate is Highlight over an opaque Canvas; the keys' with the pointer elsewhere is Canvas with the ring; both, Highlight with the ring.",
+        "Fix pass 2 (Astra's re-review): the plate never moves off its entry. A group on the window's bottom edge has no room below it, so it wraps in place with every seat on its pixel (entry-bottom-group).",
         NOT_REVIEWED,
       ],
       tryIt: ["Rest the pointer on the first entry, then move to the group's entry: its plate is there at once.", "Tab to an entry and wait."],
-      states: ["entry-title", "entry-line", "entry-both", "entry-pointer-forced-colours", "entry-keys-forced-colours", "entry-both-forced-colours"],
+      states: ["entry-title", "entry-line", "entry-both", "entry-pointer-forced-colours", "entry-keys-forced-colours", "entry-both-forced-colours", "entry-bottom-group"],
       widths: [1440, 390],
       height: 640,
       demo: ({ state }) => <Entries state={state} />,

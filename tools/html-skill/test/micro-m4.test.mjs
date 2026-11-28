@@ -333,6 +333,86 @@ for (const scheme of ["dark", "light"]) {
     });
   });
 
+  describe(`fix pass 2: the bell's entries (${scheme})`, () => {
+    const BELL = `<div id="bell"></div>`;
+    const plain = (n) => Array.from({ length: n }, (_, i) => ({ id: "p" + i, title: "Sailing " + (i + 1) + " left on time", time: (i + 5) + "m" }));
+    test("item 3: a bottom-edge expanded group wraps in place: no plate is lifted, and count, caret, time and first line move 0px", async () => {
+      const { page: p, context } = await openHtml(browser, page(BELL), { scheme });
+      await p.setViewportSize({ width: 1440, height: 420 });
+      await p.evaluate(([entries, long]) => {
+        window.__c = Basalt.notifications(document.getElementById("bell"), { entries: entries.concat([{ id: "g", title: long, time: "3m", entries: [{ id: "c1", title: "One", time: "3m" }, { id: "c2", title: "Two", time: "4m" }] }]) });
+        window.__c.open();
+      }, [plain(10), LONG]);
+      await p.waitForTimeout(200);
+      const group = ".notification[data-group]";
+      await p.click(group);
+      await p.mouse.move(5, 5);
+      await p.waitForTimeout(600);
+      await p.$eval(group, (row) => { const port = row.closest(".notifications-scroll"); port.scrollTop += row.getBoundingClientRect().bottom - port.getBoundingClientRect().bottom; });
+      await p.waitForTimeout(100);
+      const seats = () => p.$eval(group, (row) => { const r = (sel) => row.querySelector(sel).getBoundingClientRect(); const title = row.querySelector(".notification-title"); const text = [...title.childNodes].find((n) => n.nodeType === 3); const first = document.createRange(); first.setStart(text, 0); first.setEnd(text, 1); const f = first.getBoundingClientRect(); return { count: [r(".notification-count").left, r(".notification-count").top], caret: [r(".notification-caret").left, r(".notification-caret").top], time: [r(".notification-time").left, r(".notification-time").top], line: [f.left, f.top], expanded: row.getAttribute("aria-expanded"), bottom: row.getBoundingClientRect().bottom }; });
+      const before = await seats();
+      assert.equal(before.expanded, "true");
+      assert.ok(before.bottom > 420 - 120, `the row is at the bottom edge (${before.bottom})`);
+      await p.hover(group);
+      await p.waitForTimeout(800);
+      assert.equal(await p.$(".cell-peek[data-open]"), null, "no plate is lifted off the entry to fit");
+      assert.equal(await p.$eval(group, (row) => row.hasAttribute("data-whole")), true, "no room below its top: it wraps in place");
+      const after = await seats();
+      for (const k of ["count", "caret", "time", "line"]) assert.ok(Math.abs(after[k][0] - before[k][0]) < 0.5 && Math.abs(after[k][1] - before[k][1]) < 0.5, `${k}: ${JSON.stringify([before[k], after[k]])}`);
+      await context.close();
+    });
+    test("item 4: closing the bell ends its plate session: reopened without setEntries, no entry is whole and no plate is open", async () => {
+      const { page: p, context } = await openHtml(browser, page(BELL), { scheme });
+      await p.setViewportSize({ width: 1440, height: 360 });
+      const HUGE = Array.from({ length: 12 }, () => LONG).join(" ");
+      await p.evaluate(([huge, long]) => { window.__c = Basalt.notifications(document.getElementById("bell"), { entries: [{ id: "h", title: huge, time: "2m" }, { id: "l", title: long, time: "3m" }] }); window.__c.open(); }, [HUGE, LONG]);
+      await p.waitForTimeout(200);
+      await p.hover(".notification");
+      await p.waitForTimeout(800);
+      assert.equal(await p.$eval(".notification", (e) => e.hasAttribute("data-whole")), true, "too tall for any plate: whole in place");
+      await p.evaluate(() => window.__c.close());
+      await p.waitForTimeout(300);
+      await p.mouse.move(1300, 10);
+      await p.evaluate(() => window.__c.open());
+      await p.waitForTimeout(200);
+      assert.equal(await p.$$eval(".notification[data-whole]", (all) => all.length), 0, "no entry stays whole");
+      assert.equal(await p.$(".cell-peek[data-open]"), null, "no plate stays open");
+      await context.close();
+    });
+    test("item 5: forced colours in the grace: cut → cut paints the new plate Highlight at once; cut → fitting closes the plate", async () => {
+      const { page: p, context } = await openHtml(browser, page(BELL), { scheme });
+      await p.emulateMedia({ forcedColors: "active" });
+      await p.evaluate((long) => { window.__c = Basalt.notifications(document.getElementById("bell"), { entries: [{ id: "a", title: long, time: "2m" }, { id: "b", title: long + " again", time: "3m" }, { id: "c", title: "Fits", time: "4m" }] }); window.__c.open(); }, LONG);
+      await p.waitForTimeout(200);
+      const rows = p.locator(".notification");
+      await rows.nth(0).hover();
+      await p.waitForTimeout(800);
+      await rows.nth(1).hover({ force: true });
+      await p.waitForTimeout(30);
+      const lit = await p.$eval(".cell-peek[data-open]", (pl) => { const d = document.createElement("i"); d.style.color = "Highlight"; document.body.append(d); const hl = getComputedStyle(d).color; d.remove(); return { lit: pl.hasAttribute("data-lit"), image: getComputedStyle(pl).backgroundImage.includes(hl), words: pl.textContent.includes("again") }; });
+      assert.deepEqual(lit, { lit: true, image: true, words: true }, "the new entry's plate is lit as it opens");
+      await rows.nth(2).hover({ force: true });
+      await p.waitForTimeout(200);
+      assert.equal(await p.$(".cell-peek[data-open]"), null, "leaving to a row that fits closes the plate");
+      await context.close();
+    });
+    test("item 6: building the bell again on the same host disposes the first, and dispose removes its plate and listeners", async () => {
+      const { page: p, context } = await openHtml(browser, page(BELL), { scheme });
+      const r = await p.evaluate((long) => {
+        const host = document.getElementById("bell");
+        const first = Basalt.notifications(host, { entries: [{ id: "a", title: long, time: "2m" }] });
+        const oldList = first.element.querySelector(".notifications-list");
+        const second = Basalt.notifications(host, { entries: [{ id: "a", title: long, time: "2m" }] });
+        const disposed = oldList.__bhPeek === null;
+        second.dispose();
+        return { hasDispose: typeof first.dispose === "function", disposed, secondGone: second.element.querySelector(".notifications-list").__bhPeek === null, plates: document.querySelectorAll(".cell-peek").length };
+      }, LONG);
+      assert.deepEqual(r, { hasDispose: true, disposed: true, secondGone: true, plates: 0 });
+      await context.close();
+    });
+  });
+
   describe(`X4: the sheet's scrim (${scheme})`, () => {
     for (const side of ["right", "left", "bottom"]) {
       test(`${side}: the scrim enters over 300ms`, async () => {

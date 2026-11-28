@@ -15,8 +15,10 @@
   /* cfg: { hosts: [elements that hear hover and focus], find(target) -> the cut element or null, focused() -> the cut element focus is on or null, fill(el, plate)
      (false when the whole text does not fit the room), ring?(el) -> whether the plate carries the focus ring (default: focus is on it), press?(el), holds?: a long
      press on touch opens it, whole?(el): what to do when it does not fit, escEnds?: Esc ends the grace and is the plate's alone (a popup's rows), mount?: the
-     element the plate is appended to (else the top-layer surface its first host sits in, or the body) }.
-     Returns { close(el?, ends?), open(el), current(), inGrace(), endGrace(), dispose() }: dispose removes every listener, timer and the plate. */
+     element the plate is appended to (else the top-layer surface its first host sits in, or the body), row?(target) -> the row the pointer is on, cut or
+     not (a list of rows: the controller is the one owner of the pointer, so leaving to a row that fits closes the plate) }.
+     Returns { close(el?, ends?), open(el), current(), hovered(), plateHovered(), inGrace(), endGrace(), dispose() }: hovered is the row the pointer is on
+     (set before a plate is filled); dispose removes every listener, timer and the plate. */
   function peek(cfg) {
     var plate = null, current = null, hovered = null, suppressed = null, wait = 0, leave = 0, hold = 0, closedAt = -1e9, plateHovered = false, byTouch = false, from = null;
     function inHosts(n) { return n instanceof Node && cfg.hosts.some(function (h) { return h.contains(n); }); }
@@ -29,7 +31,7 @@
       plate.addEventListener('pointerleave', function (e) {
         if (e.pointerType === 'touch') return;
         plateHovered = false;
-        if (!(e.relatedTarget instanceof Node && current && (current.contains(e.relatedTarget) || (cfg.press && inHosts(e.relatedTarget))))) hovered = null;
+        if (!(e.relatedTarget instanceof Node && current && (current.contains(e.relatedTarget) || (cfg.press && !cfg.row && inHosts(e.relatedTarget))))) hovered = null;
         settle();
       });
       // The plate keeps focus where it is, and a press on it is a press on what it covers.
@@ -70,20 +72,26 @@
         close();
       }, 100);
     }
+    // The row the pointer is on (with `row`, cut or not; else the cut element).
+    function rowOf(t) { return cfg.row ? cfg.row(t) : cfg.find(t); }
     function over(e) {
       if (e.pointerType === 'touch') return;
-      var el = cfg.find(e.target);
-      if (!el || el === hovered) return;
-      hovered = el; clearTimeout(wait); clearTimeout(leave);
-      if (current === el) return;
+      var r = rowOf(e.target);
+      if (!r || r === hovered) return;
+      hovered = r; clearTimeout(wait);
+      if (current === r) { clearTimeout(leave); return; }
+      var el = cfg.row ? cfg.find(e.target) : r;
+      // A row that fits: a plate open over another goes after the bridge.
+      if (!el) { if (current) settle(); return; }
+      clearTimeout(leave);
       if (current || performance.now() - closedAt < 400) open(el); else wait = setTimeout(function () { open(el); }, 600);
     }
     function out(e) {
       if (e.pointerType === 'touch') return;
-      var el = cfg.find(e.target);
+      var el = rowOf(e.target);
       if (!el || el !== hovered) return;
       var to = e.relatedTarget;
-      if (to instanceof Node && (el.contains(to) || (plate && plate.contains(to)) || (cfg.press && inHosts(to)))) return;
+      if (to instanceof Node && (el.contains(to) || (plate && plate.contains(to)) || (cfg.press && !cfg.row && inHosts(to)))) return;
       hovered = null; clearTimeout(wait);
       if (suppressed === el) suppressed = null;
       settle();
@@ -138,6 +146,8 @@
       close: function (el, ends) { if (!el || el === current) close(ends); },
       open: function (el) { open(el); },
       current: function () { return current; },
+      hovered: function () { return hovered; },
+      plateHovered: function () { return plateHovered; },
       inGrace: function () { return !!current || performance.now() - closedAt < 400; },
       endGrace: function () { closedAt = -1e9; },
       dispose: function () {
