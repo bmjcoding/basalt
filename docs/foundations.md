@@ -49,7 +49,13 @@ of Basalt's accent classes, in its named roles, and nowhere else.
   under reduced transparency where the browser reports it, in print, and with `data-fades="off"` on the root, the mask is off and the
   edge is a plain cut; before script runs there is no fade. Not faded (the owner, DECISIONS 397): text that ends in an ellipsis or a
   clamp, a table scrolled sideways, a field being typed in (one with focus; a `SearchField` and the search dialog's field fade at rest when their words overflow, and are plain while focused), a diagram's stage, and the window's own edge. The run timeline keeps its
-  own measured fade on its tail row and fades no other row.
+  own measured fade on its tail row and fades no other row. The focused or chosen item is brought clear of the edge with room for its
+  ring whether or not the fade is drawn, so under more contrast, in forced colours and with `data-fades="off"` the same reveal runs (a
+  sideways strip of tabs or segments included; it has no edge buttons). **A floating scroller contains its scroll**
+  (`overscroll-behavior: contain`, micro-details m4, S2): a port or shell inside a surface that leaves the flow (a menu, a popover, the
+  bell's list, a dialog, the command and palette lists, a styled select's picker) does not pass a wheel past its end on to the page. An
+  in-flow box (a code block, a textarea, a listbox, a terminal, a table) never contains it: scrolling down a page does not stop because
+  the pointer crossed one.
 - **No ornament that signals "generated":** no gradient borders, no glow, no bounce, and no
   scale on press beyond the .98 of Button and IconButton. Colour never carries meaning alone.
 - **Default words follow the owner's rules for words.** A string a component ships (a label, a status, an empty state, an announcement, a key hint) is written in US English, in
@@ -1037,7 +1043,8 @@ control is the stop: the plate opens from the control's hover and keyboard focus
 press on the plate is a press on the control. Without hover there is no plate inside a control, and a long press stays the browser's:
 the clamp lifts and the text is whole at rest, as a listbox's options are on touch. A control's own label is written to fit; `lines`
 inside a control is for data (a file name, a title), and `peek={false}` there only when pressing the control shows the whole text (an
-excerpt on a card that links to its article). Inside a listbox option or an open-list row `lines` only cuts (those read their own rows).
+excerpt on a card that links to its article). Inside a listbox option, an open-list row or a popup's row (a Menu's row, a Select's or a Combobox's option, a
+command row, a checklist or mention row) `lines` only cuts: those read their own rows (micro-details m4, G4).
 A `title` or a `Tooltip` is never the way to read it. `Text` without `lines` runs no hook and loads nothing.
 
 `text-6xl` and `text-7xl` are px, as the ten steps before them are, and the ten do not change; whether the whole scale moves to rem
@@ -1321,6 +1328,24 @@ A pattern on the in-page list (`detail`), not a new surface: the list, and a pan
   phone's keyboard doesn't spring up. It isn't the pane below (the pane would sit below the fold, and a tap would change something you
   can't see) and isn't a sheet (a modal on a page that has none, hiding the list you came from).
 
+### Placing a popup
+
+Every anchored popup (Menu and its submenus, Select, Combobox, the filter checklist, Popover and `AnchoredPopover`, Tooltip, the mention picker; every
+`.float[popover]` in the skill) is placed inside **what is seen**: the visual viewport, so an on-screen keyboard or a pinch shrinks the room (micro-details m4,
+M3; DECISIONS 405 and 409).
+
+- **The order.** It flips to the other side of its own axis when it does not fit and that side has more room; it swaps its alignment (start for end, by
+  the opener's direction) before it is pushed along the edge; then it shrinks to the room left and scrolls inside its port. **It never flips to the
+  other axis** (DECISIONS 268): a submenu with no room on its side goes to the other side and never below; a tooltip with no room above goes below and
+  never beside. It follows a keyboard opening or closing, a pinch and a scroll while it is open.
+- **8px** (`space-2`) from every edge, in both stacks; a value an app or a part passes stays (the sources panels keep their 16). Its offset from the opener
+  stays 6.
+- **Never taller than the room.** The shell's `max-height` is the room (`--available-height`) and its port shrinks; a part's own cap
+  (`size-popup-max-height`, the command list's half window) is a second limit under it, never a height over it. A sideways popup takes its width from the room on its side
+  and its height from the whole vertical room.
+- **Page chrome is not a wall.** A popup may cover the sticky header and the tab bar; the portal and the layer order keep it from sliding under them. An
+  app's own wall is `collisionBoundary`. The mention picker keeps its own ceiling: it opens above a caret only into the room under what is pinned at the top.
+
 ### Two-line rows
 
 A row may carry a `description` (`CommandItem`, `MenuItem`, `MenuRadioItem`, `MenuCheckboxItem`, and Select's and Combobox's options).
@@ -1369,6 +1394,57 @@ The padding is the one-line row's, so a two-line plate is the one-line plate plu
   In a `MenuGroup` it describes the group (`aria-describedby`, wired by the group); with no group it describes the menu. More contrast steps it by the alias;
   forced colours give `CanvasText`.
 
+### Popup rows: width, height and the plate
+
+One contract for the rows of a Menu (items, checkbox and radio rows, submenu triggers), Select's and Combobox's options, the filter checklist, the
+CommandMenu and CommandList, and the mention picker, in both stacks where the part exists (micro-details m4, X5, G5 and G4; DECISIONS 405 and 409). One
+principle decides every case: **text is cut only where a plate can answer; anywhere else it is whole at rest.**
+
+- **Width.** A Menu, a submenu, the filter checklist and the mention picker are content-sized, at least their shipped minimum and at most
+  `size-popover-max` (320), never wider than the room. A Select's and a Combobox's list is at least its field's width and at most the wider of its field
+  and 320, inside the room: a 200px field's list grows to 320, a 480px field's list matches it. The bell keeps its width and is never wider than the room.
+  The seats (the check, a glyph, key chips, a badge, the chevrons) never shrink.
+- **The cut.** A one-line label is one line with an ellipsis, where a plate can answer. Described rows are as decided (DECISIONS 275): the title is one
+  line; a Menu's description wraps; a Select's, a Combobox's and a command row's is cut; an unavailable reason wraps. A group heading wraps in place and is
+  never cut (it is not a control and gets no plate); `MenuText` and a popover's, a dialog's and a sheet's title and description wrap long words too.
+- **Height.** A row's height is a minimum: the text sets the height above it, and the touch floor (`size-menu-row-touch`, 44, under `(pointer: coarse)`
+  or a window under 720) is a minimum too. At rest nothing moves: every row is the height it was, in every density (a 20px key chip on an 18px compact
+  line keeps the line's height). Under a reader's own spacing (WCAG 1.4.12) or enlarged text a title and its description never overlap; the row grows,
+  and the shared plate takes its height.
+- **The row plate** (where hover exists): a row whose title or description is cut opens whole on the row plate the listbox ships (DECISIONS 168 and
+  170): the row raised to level 3 (the rim, `shadow-overlay`, radius 8, the row's own inline edges), every seat and the title's first line on their pixels,
+  the title carrying on, then the description whole, wrapping anywhere and growing downward. It keeps the row's state (the lit row's fill and primary
+  ink, danger's colour, the disabled ink), fades over `duration-base` and never scales, and is `aria-hidden`.
+  - **Pointer:** after 600ms of rest on the row, at once within 400ms of another plate closing; the 100ms bridge; the pointer can move onto it (WCAG 1.4.13).
+  - **Keys:** the row the keys are on (the focused row, the highlighted option while focus stays in a field) opens after the same 600ms with no further key,
+    at once within the grace. Any key restarts the wait, typing included; a plate closed by typing or by the list being filtered ends the grace, as Esc
+    does. **Why keys wait in a popup** and not in the listbox: Esc already means "close this" there, and a plate that opened on every arrow would make
+    closing a select from a long option take two presses. The listbox and the open list (in the page) stay at once.
+  - **Esc:** the first Esc closes only the plate (captured, so the popup and a dialog round it stay; the highlight and focus do not move), and that
+    row's plate stays closed until the highlight or the pointer leaves it. The second Esc closes the popup.
+  - A press on the plate is a press on its row; focus never goes to it. It closes when the highlight moves, the pointer has left row and plate, the
+    list is filtered or the popup closes, and a scroll carries it with its row. It is mounted in the popup itself (a press on it is not an outside press,
+    and it takes the pointer inside a modal), never in the port, whose fade would mask it, and it stays inside the room.
+  - **Forced colours:** on the lit row (the only mark of where the keys are) the plate takes the lit row's pairing: `Highlight` with `HighlightText` for
+    every word, glyph, check, chevron, hint and chip, a danger row the same; over a row that is not lit, and on a closed face's or a notification entry's
+    text plate, `Canvas` with `CanvasText`. The rim is `CanvasText` on both.
+- **No hover** (`(hover: none)`): no plate; a row's title and description wrap at rest, the seats on the first line, and the 44px floor holds.
+- **Rows the keys pass over** are never cut: a natively disabled row (Base UI always skips it), a disabled mention option, a disabled checklist row, and
+  in the skill a disabled menu or combobox row. They wrap at rest and open no plate. A disabled row the keys reach (React's Menu, Select and Combobox,
+  the command rows) keeps its ellipsis and its plate, so a long disabled menu row is wrapped in the skill and cut in React.
+- **Where no plate can be mounted:** in the skill's styled native picker an option's label and description wrap and are never cut; in the platform's own
+  picker the platform draws them. In the skill a row is cut only once the peek script has run (its mark on the root), so a page without script shows
+  rows whole.
+- **When no plate fits the room:** no plate opens; the row is shown whole in place (wrapped, as without hover) and stays whole while the popup is open.
+  Its start is brought into view once, and nothing scrolls the port back to it while it stays lit. While the lit row is taller than its port, PageDown and
+  PageUp scroll the port by 90% of its client height (the listbox's step) and move no highlight; the arrows, Home and End move the highlight as ever. The
+  shared plate takes the grown row's height, and a popup above its opener grows upward. A closed face whose plate would not fit opens none.
+- **Closed faces:** a Select's value and the toolbar trigger's value, cut by an ellipsis, open on the text plate from the trigger: after 600ms of hover
+  (400ms grace), at once on keyboard focus, closed when the list opens. On touch the face stays cut, and opening it reads it.
+- **Notification entries:** an entry's cut title and line are read on the text plate from the entry: in the bell the keys wait as above; in the page
+  list focus opens it at once; a title's plate carries a cut line after it. Without hover they wrap at rest, `wrap` or not. The 44px floor holds.
+- **The limit:** this is the popup path only. It is not a promise that every string survives 200% text everywhere.
+
 ### Overlays and search
 
 Ported from the approved sites and decided by the council in DECISIONS 155 (a four-member vote; the owner's "port what is approved" in DECISIONS 151). The
@@ -1380,7 +1456,8 @@ implementation hasn't been reviewed.
 - **Scrim.** Dialogs and sheets keep Basalt's `scrim` (black at 80% in dark, 40% in light); a product may re-point the token (4 to 0).
 - **A sheet's anatomy.** A head band (the title at `text-xl` 20/28, a count at `text-sm` in tertiary, a 44px close), a scrolling body and a foot, edge to edge with
   no padding of the sheet's own; a `border-divider` under the head and above the foot; the head and the foot keep the safe areas. Motion is the sheet's own (300ms in,
-  225ms out). A sheet that swaps its body in place (`step`) moves focus to its own title and scrolls the body to the top, so the new title is read out. A focused control's ring is never cut by the sheet: the scrolling body keeps `space-1-5` at each end, and a sheet's held actions keep
+  225ms out), and **its scrim runs the panel's clock on every side** (300ms in on `ease-out`, 225ms out together; 100ms and 75ms under reduced motion;
+  micro-details m4, X4): a modal surface and its scrim run one duration. A sheet that swaps its body in place (`step`) moves focus to its own title and scrolls the body to the top, so the new title is read out. A focused control's ring is never cut by the sheet: the scrolling body keeps `space-1-5` at each end, and a sheet's held actions keep
   `space-1-5` of clear room above their divider (B5 fix pass 1).
 - **A wide side sheet** (`SheetContent size="wide"`, cimip-gaps-3 T5; `size-sheet-width-wide`, 720): a record read while the list stays behind it. From
   720 it is 720 at most the window less `space-12`, so a strip of scrim stays to press; its body (680) clears `size-breakpoint-container-lg`, so the
@@ -1735,7 +1812,8 @@ cimip-gaps-2 batch B5); not yet reviewed. Found by CIMIP and CoachStakk.
   seen; a dialog is centred in it; a held form keeps its top while it is seen; the command menu hangs from the top of what is seen; the header and a
   band stuck under it stay at the top of what is seen; the safe area the keyboard covers is not padded. The root's scroll padding adds what the
   keyboard covers, the field that raised it is brought out from under what is pinned, and a page scrolled to its end stays at its end. Popups
-  anchored to a field (a select, a combobox, a menu) are Base UI's, whose placement reads the visual viewport: they flip or shrink above the keyboard.
+  anchored to a field (a select, a combobox, a menu) are Base UI's, whose placement reads the visual viewport: they flip or shrink above the keyboard
+  (every popup's placement is in [Placing a popup](#placing-a-popup)).
   A page with `interactive-widget=resizes-content` never has one (the window itself shrinks). Nothing is written while no keyboard is up.
 - **Measured pinned sizes.** `--basalt-sticky-offset` and `--basalt-bottom-offset` are fixed values. (The top of what sticks under the bar is
   `--basalt-sticky-top`, below.) A page that pins more (a strip under the bar,
