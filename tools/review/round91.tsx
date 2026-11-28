@@ -104,17 +104,25 @@ function Parts({ state }: { state: string }) {
   );
 }
 
+/** The review page's theme, followed as it changes, so the frame is drawn in it. */
+function useRootTheme() {
+  const read = () => (typeof document === "undefined" ? "dark" : document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark");
+  return React.useSyncExternalStore((change) => { const watch = new MutationObserver(change); watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); return () => watch.disconnect(); }, read, () => "dark");
+}
+
 /** The skill's page, with the platform it stands for set before the core reads it. */
 function Skill({ state }: { state: string }) {
   const before = state.startsWith("before");
-  const theme = typeof document === "undefined" ? "dark" : document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  const theme = useRootTheme();
+  // The frame is as tall as its page, so no empty frame is shot under it.
+  const [height, setHeight] = React.useState(1200);
   const source = (__SKILL_PAGES__["91-skill"] ?? "").replace("__PLATFORM__", PLATFORM).replace("__THEME__", theme).replace("__BEFORE__", before ? "yes" : "no");
   return (
     <div>
       <p style={label}>{PLATFORM === "apple" ? "Drawn as on Apple's systems" : PLATFORM === "other" ? "Drawn as on Windows, Linux and ChromeOS" : "This machine's form"}{before ? ": before (main's rule, every chip as written)" : ""}</p>
       {/* sink: a page compose.mjs built at review-build time from this round's synthetic body (round91-skill.mjs), with the shot's platform, theme and before flag put in its placeholders; the frame runs the page's own script */}
       {/* oxlint-disable-next-line react/iframe-missing-sandbox -- a page compose.mjs built at review-build time from a synthetic body; the frame runs the page's own script */}
-      <iframe title="The HTML skill's key chips" srcDoc={source} style={{ width: "100%", height: 760, border: 0, display: "block" }} />
+      <iframe title="The HTML skill's key chips" srcDoc={source} onLoad={(event) => { const doc = event.currentTarget.contentDocument; if (doc) setHeight(doc.documentElement.scrollHeight); }} style={{ width: "100%", height, border: 0, display: "block" }} />
     </div>
   );
 }
@@ -157,7 +165,7 @@ export const ROUND_91: Round = {
       states: ["apple", "other"],
       widths: [1440, 390],
       height: 900,
-      heights: { "apple@390": 1500, "other@390": 1500, "default@390": 1500 },
+      heights: { "apple@390": 1480, "other@390": 1480, "default@390": 1480 },
       demo: ({ state }) => <Parts state={state} />,
     },
     {
@@ -172,7 +180,8 @@ export const ROUND_91: Round = {
       tryIt: ["Press the platform's Mod K: the command list's field takes focus; the other platform's chord does nothing."],
       states: ["apple", "other", "before-apple", "before-other"],
       widths: [1440, 390],
-      height: 820,
+      height: 1160,
+      heights: { "default@390": 1280, "apple@390": 1280, "other@390": 1280, "before-apple@390": 1060, "before-other@390": 1060, "before-apple@1440": 1080, "before-other@1440": 1080 },
       demo: ({ state }) => <Skill state={state} />,
     },
   ],
