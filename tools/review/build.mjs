@@ -104,6 +104,7 @@ const skillPages = {
   ...(!wanted.length || wanted.includes("83") ? (await import("./round83-skill.mjs")).skillPages83() : {}),
   ...(!wanted.length || wanted.includes("84") ? (await import("./round84-skill.mjs")).skillPages84() : {}),
   ...(!wanted.length || wanted.includes("85") ? (await import("./round85-skill.mjs")).skillPages85() : {}),
+  ...(!wanted.length || wanted.includes("89") ? (await import("./round89-skill.mjs")).skillPages89() : {}),
 };
 
 const bundle = await esbuild.build({
@@ -425,6 +426,31 @@ for (const id of rounds) {
               await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + 60, y: box.y + 12 }] });
               await page.waitForTimeout(800);
             }
+          }
+          // Round 89 (micro-details m4): "plate" rests a real pointer on the cut row (marked `data-wt-peek`, else a popup's second row) past the 600ms wait;
+          // "keys-esc" and "keys-outside" open the menu with Enter, then stop the page's animation clock and close it with Esc or a press outside, and hold every
+          // running animation 50ms in; "scrim-" stops the clock, opens the sheet with a press and holds it 100ms in. These are the real transitions, paused.
+          if (id === "89" && state.startsWith("plate")) {
+            const marked = page.locator("[data-wt-peek]");
+            await ((await marked.count()) ? marked.first() : page.locator(".basalt-menu-item").nth(1)).hover();
+            await page.waitForTimeout(1000);
+          }
+          if (id === "89" && (state.startsWith("keys-") || state.startsWith("scrim-"))) {
+            const client = await page.context().newCDPSession(page);
+            await client.send("Animation.enable");
+            if (state.startsWith("keys-")) {
+              await page.locator("[data-wt-trigger]").focus();
+              await page.keyboard.press("Enter");
+              await page.waitForTimeout(600);
+              await client.send("Animation.setPlaybackRate", { playbackRate: 0 });
+              if (state.startsWith("keys-esc")) await page.keyboard.press("Escape"); else await page.mouse.click(width - 4, 396);
+            } else {
+              await client.send("Animation.setPlaybackRate", { playbackRate: 0 });
+              await page.locator("[data-wt-open]").click();
+              await page.waitForFunction(() => document.querySelector(".basalt-sheet"));
+            }
+            await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            await page.evaluate((at) => { for (const a of document.getAnimations()) { if (a.effect?.getComputedTiming().iterations === Infinity) continue; a.pause(); a.currentTime = at; } }, state.startsWith("keys-") ? 50 : 100);
           }
           // Round 55 (the column explainer): "explain-hover" rests a real pointer on the header that marks itself `data-wt-explain` past the 600ms wait,
           // "explain-focus" reaches it from the keyboard (Tab from the header marked `data-wt-before`), and "explain-touch" holds a finger on it for 750ms,
