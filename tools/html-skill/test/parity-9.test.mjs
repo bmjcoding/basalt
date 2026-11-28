@@ -340,13 +340,17 @@ describe("a title match ranks above a description or keyword match, in the list 
 });
 
 describe("⌘K has one owner per page", () => {
-  test("on a page with no palette ⌘K and Ctrl K focus the list's field, select its text and scroll it into view", async () => {
+  // Mod K is the platform's (m3 K5): ⌘K on Apple's systems, Ctrl K elsewhere, and the other is left alone.
+  test("on a page with no palette Mod K focuses the list's field, selects its text and scrolls it into view, and the other platform's chord does not", async () => {
     const { page, context } = await open({ body: PAGE({ extra: `<div style="height: 2400px"></div>` }) });
     await ready(page);
     await page.focus(FIELD);
     await page.fill(FIELD, "dup");
     await page.focus("#after");
-    for (const chord of ["Meta+k", "Control+k"]) {
+    const apple = await page.evaluate(() => window.Basalt._.apple);
+    await page.keyboard.press(apple ? "Control+k" : "Meta+k");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "after", "the other platform's chord is left alone");
+    for (const chord of [apple ? "Meta+k" : "Control+k"]) {
       await page.evaluate(() => { document.querySelector("#after").focus(); window.scrollTo(0, 2000); });
       await page.keyboard.press(chord);
       assert.equal(await page.evaluate(() => document.activeElement === document.querySelector(".command-list input")), true, `${chord} focuses the field`);
@@ -361,7 +365,7 @@ describe("⌘K has one owner per page", () => {
     const { page, context } = await open({ body: PAGE({ extra: palette }) });
     await ready(page);
     await page.focus("#after");
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     assert.equal(await page.locator(".palette").count(), 1, "the palette opens");
     assert.equal(await page.evaluate(() => document.activeElement === document.querySelector(".palette input")), true);
     await page.keyboard.press("Escape");
@@ -374,7 +378,7 @@ describe("⌘K has one owner per page", () => {
     const second = `<div id="second" style="width: 640px">${listOf({ groups: [GROUPS[1]] }).replace('data-label="Console"', 'data-label="Other"')}</div>`;
     const { page, context } = await open({ body: PAGE({ extra: second }) });
     await ready(page);
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("ControlOrMeta+k");
     assert.equal(await page.evaluate(() => document.activeElement === document.querySelector("#box .command-list input")), true);
     await context.close();
   });

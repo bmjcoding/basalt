@@ -78,7 +78,7 @@ describe("composed pages match their recorded baselines, pixel for pixel", () =>
             pictures[which] = { rest: await shot(p, width) };
             if (name === "interactive") {
               await p.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-              await p.keyboard.press("Control+k");
+              await p.keyboard.press("ControlOrMeta+k");
               await p.locator(".palette input").waitFor();
               await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
               pictures[which].palette = await p.screenshot();
@@ -125,7 +125,7 @@ describe("a page with every component matches its recorded baseline, pixel for p
           }
           await page.evaluate(() => document.activeElement.blur());
           await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-          await page.keyboard.press("Control+k");
+          await page.keyboard.press("ControlOrMeta+k");
           await page.locator(".palette input").waitFor();
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           pictures[which].palette = await page.screenshot();
