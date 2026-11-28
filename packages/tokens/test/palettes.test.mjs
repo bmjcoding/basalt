@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import beryl from "../palettes/beryl.mjs";
+import beryl from "./palettes/beryl.mjs";
 import ochre from "./palettes/ochre.mjs";
 import { COLOR_HOOKS, HOOKS, MORE_CONTRAST_RESET, assertPalette, basaltPaletteCss, definePalette, paletteCss, paletteDeclarations, paletteSwift, verifyPalette } from "../dist/js/palettes.js";
 

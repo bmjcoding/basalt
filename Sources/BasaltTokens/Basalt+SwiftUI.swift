@@ -48,7 +48,7 @@
     }
   }
 
-  // Palettes (cimip-gaps-3 T9, DECISIONS 403): a palette rides the environment (`.basaltPalette(.beryl)`); with no modifier it is `Basalt.Palettes.basalt`,
+  // Palettes (cimip-gaps-3 T9, DECISIONS 403): a palette rides the environment (`.basaltPalette(myPalette)`, an app's own: Basalt ships none); with no modifier it is `Basalt.Palettes.basalt`,
   // every hook unset, so a control draws Basalt's own tokens. The resolver returns the palette's value or Basalt's token, and drops the hooks that stand in for
   // a line that steps under Increase Contrast (`colorSchemeContrast == .increased`), as the web's more-contrast block does.
   extension Basalt.Palette {

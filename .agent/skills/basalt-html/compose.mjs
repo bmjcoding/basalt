@@ -1,6 +1,6 @@
 // Builds one standalone Basalt page from a body fragment.
 //
-//   node .agent/skills/basalt-html/compose.mjs <body.html> [--out <page.html>] [--no-fonts] [--lang <code>] [--all] [--palettes basalt,beryl,./own.mjs [--palette-url off]]
+//   node .agent/skills/basalt-html/compose.mjs <body.html> [--out <page.html>] [--no-fonts] [--lang <code>] [--all] [--palettes basalt,./own.mjs [--palette-url off]]
 //   node .agent/skills/basalt-html/compose.mjs --usage [NAME ...]
 //   node .agent/skills/basalt-html/compose.mjs --marks [PREFIX ...]
 //
@@ -53,7 +53,7 @@ export const paletteInit = (ids, fallback, url) => `(${PALETTE_RESOLVE})(${JSON.
 const SKILL_CHOICE = { choice: ".palette-choice", pill: "var(--pill-fill)", pillEdge: "var(--pill-edge)" };
 
 /**
- * Loads the palettes `--palettes` names (`basalt`, a shipped id such as `beryl`, or a path to a module whose default export is a definition), proves each
+ * Loads the palettes `--palettes` names (`basalt`, Basalt's own look, or a path to a module whose default export is a definition: Basalt ships no palette), proves each
  * (a failure throws with every pair under its floor) and returns what compose writes: the ids (the first is the default), the URL policy, the CSS (Basalt's
  * own block, each palette's block and its more-contrast reset, and the choice's first-frame rules per id) and the metas the palettes module reads.
  */
@@ -65,11 +65,8 @@ export async function loadPalettes(names, { url = true, parts = path.join(here, 
   for (const name of names) {
     let def = null;
     if (name === "basalt") ids.push("basalt");
-    else if (/^[a-z][a-z0-9-]{0,31}$/.test(name)) {
-      const file = path.join(parts, "palette-kit", `${name}.js`);
-      if (!fs.existsSync(file)) throw new Error(`--palettes: "${name}" is not a palette Basalt ships (basalt, beryl); give a path to your own`);
-      def = (await import(pathToFileURL(file).href)).default;
-    } else def = (await import(pathToFileURL(path.resolve(baseDir, name)).href)).default;
+    else if (/^[a-z][a-z0-9-]{0,31}$/.test(name)) throw new Error(`--palettes: "${name}" is not a palette Basalt ships (it ships none but basalt, its own look); give a path to your own, such as ./${name}.mjs`);
+    else def = (await import(pathToFileURL(path.resolve(baseDir, name)).href)).default;
     if (def) {
       kit.definePalette(def);
       if (ids.includes(def.id)) throw new Error(`--palettes lists ${def.id} twice`);

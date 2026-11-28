@@ -485,9 +485,6 @@ fs.writeFileSync(path.join(dist, "head", "loops.js"), loopsBootstrap);
 // same logic and precedence as paletteBootstrap's inline script, so a page under `script-src 'self'` gets the same first frame.
 const { paletteHeadFile } = await import(pathToFileURL(path.join(dist, "palette-bootstrap.js")).href);
 fs.writeFileSync(path.join(dist, "head", "palette.js"), paletteHeadFile);
-// The shipped palettes' CSS, opt-in: `@srasyndicate/basalt/palettes/beryl.css`.
-fs.mkdirSync(path.join(dist, "palettes"), { recursive: true });
-fs.copyFileSync(require.resolve("@srasyndicate/basalt-tokens/palettes/beryl.css"), path.join(dist, "palettes", "beryl.css"));
 
 // The accent classes are generated with the tokens and ship with the components, whose Badge is the one reader of them.
 const accents = fs.readFileSync(require.resolve("@srasyndicate/basalt-tokens/accents.css"), "utf8");

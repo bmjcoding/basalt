@@ -87,13 +87,15 @@ test("the press is clamped between .98 and 1; a two-line Button caps its corner 
   assert.match(components, /border-radius: min\(var\(--_radius\), var\(--basalt-radius-lg\)\)/);
 });
 
-test("the shipped dist carries Basalt's block and the choice's first-frame rules for basalt and for no attribute; beryl's CSS is its own file", () => {
+test("the shipped dist carries Basalt's block and the choice's first-frame rules for basalt and for no attribute, and no palette (Basalt ships none)", () => {
   const dist = fs.readFileSync(path.join(pkg, "dist", "components.css"), "utf8");
   assert.match(dist, /\[data-palette="?basalt"?\]\{--basalt-link-ink: ?initial/);
   assert.match(dist, /:root:not\(\[data-palette\]\) \.basalt-palette-choice \[data-value="?basalt"?\]/);
-  const beryl = fs.readFileSync(path.join(pkg, "dist", "palettes", "beryl.css"), "utf8");
-  assert.match(beryl, /\[data-palette="beryl"\] \{/);
-  assert.match(beryl, /:root\[data-palette="beryl"\] \.basalt-palette-choice \[data-slide\] \[data-value="beryl"\]/);
+  assert.ok(!fs.existsSync(path.join(pkg, "dist", "palettes")), "no palette's CSS in the React dist");
+  assert.ok(!Object.keys(JSON.parse(fs.readFileSync(path.join(pkg, "package.json"), "utf8")).exports).some((key) => key.startsWith("./palettes")), "no palette export");
+  const tokens = path.join(pkg, "..", "tokens");
+  assert.ok(!fs.existsSync(path.join(tokens, "dist", "js", "beryl.js")) && !fs.existsSync(path.join(tokens, "dist", "css", "palettes")), "none in the tokens' dist");
+  assert.ok(!Object.keys(JSON.parse(fs.readFileSync(path.join(tokens, "package.json"), "utf8")).exports).some((key) => key.startsWith("./palettes/")), "no palette export from tokens");
 });
 
 test("fix pass 3: a NumberField group whose input a disabled fieldset turns off takes no palette edge; a :disabled primary reads the disabled pair under a palette only", () => {

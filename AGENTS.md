@@ -56,6 +56,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   pixel. Paints Basalt does not draw today exist only under a palette and never in forced colours. A scope is whole; a popup keeps its scope. Corners are
   two steps (0 to 12; a Button may be `full`), the press .98 or off. Never: status, danger, the focus ring, the 600 and the chosen shape, type, spacing,
   density, heights, motion beyond the press. `paletteCss` is the only emitter and verifies every pair. No neutral hooks until T10 (DECISIONS 422).
+  Basalt ships no palette: an app defines its own with `definePalette`, verified; Beryl and Ochre are test examples, never exported. A theme builder that
+  derives a palette from a few base choices is the next step.
 - **WCAG 2.2 AA everywhere:** 4.5:1 for text, 3:1 for boundaries, focus and icons, on every surface the pair can appear on, in both
   themes. One exception, by name: a `RunTimeline`'s tail recedes below 4.5:1 from its second row (`opacity-recede-2` to `-5`), because
   the control above it opens the whole record at full contrast (WCAG G174); its window's top edge fades only the tail row it cuts, from the second step; it never recedes under more contrast or in forced colours. Contrast tests prove it; add a

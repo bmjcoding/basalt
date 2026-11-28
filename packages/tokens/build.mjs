@@ -14,7 +14,7 @@
 //   dist/json/tokens.json resolved values with sRGB hex and OKLCH, for native generators
 //   dist/js/palettes.js   the palette definer, verifier and emitter (src/palettes.mjs), with dist/js/palette-base.js: Basalt's resolved
 //                         surfaces, washes, plates, inks and status colours as sRGB floats, so it needs no colour library at run time
-//   dist/js/beryl.js, dist/css/palettes/beryl.css  the shipped palette (palettes/beryl.mjs), verified, as data and as CSS
+//                         Basalt ships no palette (the owner on #177, 28 Nov): an app defines its own with definePalette, verified
 //   dist/css/palette-base.css  Basalt's own block ([data-palette="basalt"], every hook initial) and the palette choice's first-frame rules for
 //                         basalt and for no attribute; the React package appends it to components.css
 //
@@ -348,18 +348,11 @@ write("js/palette-base.js", `${header}/** Basalt's resolved colours, as sRGB flo
 write("js/palettes.js", `${header.replace("tokens/*.tokens.json", "src/palettes.mjs")}${fs.readFileSync(path.join(here, "src", "palettes.mjs"), "utf8")}`);
 write("js/palettes.d.ts", fs.readFileSync(path.join(here, "src", "palettes.d.ts"), "utf8"));
 const palettesKit = await import(pathToFileURL(path.join(dist, "js", "palettes.js")).href);
-// The shipped palettes: each is Basalt's own, so the status distance is a failure, not an advisory.
-const SHIPPED = ["beryl"];
-const shipped = [];
-for (const id of SHIPPED) {
-  const def = (await import(pathToFileURL(path.join(here, "palettes", `${id}.mjs`)).href)).default;
-  if (def.id !== id) throw new Error(`palettes/${id}.mjs defines "${def.id}"`);
-  palettesKit.assertPalette(def, { own: true });
-  shipped.push(def);
-  write(`js/${id}.js`, `${header.replace("tokens/*.tokens.json", `palettes/${id}.mjs`)}/** The ${id} palette's definition, verified at build. */\nconst ${id} = ${JSON.stringify(def, null, 2)};\nexport default ${id};\n`);
-  write(`js/${id}.d.ts`, `${header}import type { PaletteDefinition } from "./palettes.js";\ndeclare const ${id}: PaletteDefinition;\nexport default ${id};\n`);
-  write(`css/palettes/${id}.css`, `${header.replace("tokens/*.tokens.json", `palettes/${id}.mjs`)}${palettesKit.paletteCss([def], { own: true })}`);
-}
+// Basalt ships no palette (the owner on #177, 28 Nov): Beryl is an example for the tests, the proof and the review round (test/palettes/beryl.mjs, beside
+// Ochre), verified here as Basalt's own (the status distance a failure, as the decision measured it) and written into the Swift test targets as an app
+// writes a palette. Nothing of it is in dist.
+const beryl = (await import(pathToFileURL(path.join(here, "test", "palettes", "beryl.mjs")).href)).default;
+palettesKit.assertPalette(beryl, { own: true });
 write("css/palette-base.css", `${header.replace("tokens/*.tokens.json", "src/palettes.mjs")}/* Basalt's own palette block (every hook initial, so basalt inside any palette is Basalt) and the palette choice's chosen word in the first frame for basalt and for a root with no attribute. */\n${palettesKit.basaltPaletteCss()}@layer basalt {\n${palettesKit.chosenWordCss("basalt")}\n}\n`);
 
 // ---- Swift: the tokens for the Apple apps, committed so SwiftPM can consume the repository.
@@ -476,20 +469,18 @@ ${palettesKit.SWIFT_COLOR_NAMES.map((n) => `      self.${n} = ${n}`).join("\n")}
       self.pressScale = min(max(pressScale, 0.98), 1)
     }
 
-    /// The shipped palettes as members of the type, so a modifier reads \`.basaltPalette(.beryl)\`.
-${["basalt", ...shipped.map((d) => d.id)].map((id) => `    public static var ${id}: Palette { Palettes.${id} }`).join("\n")}
+    /// Basalt's own look as a member of the type, so a modifier reads \`.basaltPalette(.basalt)\`; an app's own palettes are its own members.
+    public static var basalt: Palette { Palettes.basalt }
   }
 
-  /// The palettes Basalt ships. \`basalt\` is Basalt's own look (every hook unset); \`beryl\` proves the hooks in Basalt's own voice.
+  /// Basalt ships no palette: \`basalt\` is Basalt's own look (every hook unset). An app defines its own (\`paletteSwift\` writes one from a definition
+  /// \`definePalette\` made and \`paletteCss\` verified).
   public enum Palettes {
     public static let basalt = Palette(id: "basalt")
-    public static let ${shipped.map((d) => d.id).join(" = ")} = ${shipped.map((d) => palettesKit.paletteSwift(d).replace(/^Basalt\./, "").replace(/\n/g, "\n    ")).join("")}
-    /// Every shipped palette, Basalt's first.
-    public static let all: [Palette] = [basalt, ${shipped.map((d) => d.id).join(", ")}]
     /// The stored key, as on the web.
     public static let storageKey = "basalt-palette"
-    /// The palette with this id, or \`basalt\` for an id Basalt does not ship (or none).
-    public static func named(_ id: String?) -> Palette { all.first { $0.id == id } ?? basalt }
+    /// The palette with this id among an app's own, or \`basalt\` for an id none of them has (or none).
+    public static func named(_ id: String?, in palettes: [Palette]) -> Palette { palettes.first { $0.id == id } ?? basalt }
   }
 
   /// Spacing on a 4pt base: \`s4\` is 16.
@@ -561,13 +552,30 @@ ${byPrefix("ease").filter((t) => t.path[1] !== "linear").map((t) => `    public 
 // The consumer's view of paletteSwift (cimip-gaps-3 T9): the emitted expression in a test that imports BasaltTokens as an app does (no @testable), so
 // \`swift build --build-tests\` typechecks what an app would paste. Generated with Tokens.swift, so the two cannot drift.
 const consumerOut = path.join(here, "..", "..", "Tests", "BasaltTokensTests", "PaletteConsumerTests.swift");
-fs.writeFileSync(consumerOut, `// Generated by packages/tokens/build.mjs from palettes/*.mjs. Do not edit.
-// An app's view of paletteSwift: the emitted initialiser compiles after a plain \`import BasaltTokens\` and equals the shipped value.
+fs.writeFileSync(consumerOut, `// Generated by packages/tokens/build.mjs from test/palettes/beryl.mjs (an example; Basalt ships no palette). Do not edit.
+// An app's view of paletteSwift: the emitted initialiser compiles after a plain \`import BasaltTokens\`, keeps the example's values, and is found by its id.
 import XCTest
 import BasaltTokens
 
 final class PaletteConsumerTests: XCTestCase {
-${shipped.map((d) => `  func test${d.id[0].toUpperCase()}${d.id.slice(1)}AsAnAppWritesIt() {\n    let palette = ${palettesKit.paletteSwift(d).replace(/\n/g, "\n    ")}\n    XCTAssertEqual(palette, Basalt.Palettes.${d.id})\n  }`).join("\n\n")}
+  func testAnAppWritesItsOwnPalette() {
+    let palette = ${palettesKit.paletteSwift(beryl).replace(/\n/g, "\n    ")}
+    XCTAssertEqual(palette.id, "beryl")
+    XCTAssertEqual(palette.buttonRadius, 4)
+    XCTAssertEqual(palette.fieldRadiusLarge, 6)
+    XCTAssertNotNil(palette.buttonPrimaryFill)
+    XCTAssertEqual(Basalt.Palettes.named("beryl", in: [.basalt, palette]), palette)
+    XCTAssertEqual(Basalt.Palettes.named("nope", in: [.basalt, palette]).id, "basalt")
+  }
+}
+`);
+// The same example for the UI tests, as an app's own member of the type (internal to the test target), so they read \`.basaltPalette(.beryl)\`.
+fs.writeFileSync(path.join(here, "..", "..", "Tests", "BasaltUITests", "ExamplePalettes.swift"), `// Generated by packages/tokens/build.mjs from test/palettes/beryl.mjs (an example; Basalt ships no palette). Do not edit.
+import BasaltTokens
+
+extension Basalt.Palette {
+  /// Beryl, the tests' example palette, as an app adds its own.
+  static let beryl = ${palettesKit.paletteSwift(beryl).replace(/\n/g, "\n  ")}
 }
 `);
 const swiftOut = path.join(here, "..", "..", "Sources", "BasaltTokens", "Tokens.swift");

@@ -1,5 +1,5 @@
 // Round 86: palettes (cimip-gaps-3 T9, DECISIONS 403 and 422; decided by Fable in a heavy round under the handoffs of DECISIONS 385 and 403). The default
-// beside itself (the proof: no pixel moved), then Beryl (shipped) and Ochre (a test fixture, an app's warm palette that sets every hook) in two unlike
+// beside itself (the proof: no pixel moved), then Beryl and Ochre (two examples, never shipped: Basalt ships no palette, the owner on #177, 28 Nov; Ochre an app's warm palette that sets every hook) in two unlike
 // domains, a tide station's console and a bakery's order form, with synthetic data. Every palette here is a scope (PaletteScope), so the walkthrough page
 // itself stays Basalt. Built by Opus; the implementation has not been reviewed; the tests are written and not run (DECISIONS 359).
 
@@ -11,7 +11,7 @@ import {
   MenuTrigger, NumberField, OptionChips, Pagination, PaletteChoiceControl, PaletteMenuGroup, PaletteProvider, PaletteScope, Radio, RadioGroup, SearchField,
   Segment, SegmentedControl, Select, Switch, Tab, Tabs, TabsList, TabsPanel, TextButton, defineGlyph, definePalettes,
 } from "../../packages/react/src/index";
-import beryl from "../../packages/tokens/dist/js/beryl.js";
+import beryl from "../../packages/tokens/test/palettes/beryl.mjs";
 import { paletteCss } from "../../packages/tokens/dist/js/palettes.js";
 import ochre from "../../packages/tokens/test/palettes/ochre.mjs";
 import type { Round } from "./rounds";
@@ -105,7 +105,7 @@ function InPalette({ palette, state, children }: { palette: string; state: strin
   if (palette === "none") return <div style={{ minWidth: 0 }}><p style={label}>No palette attribute (Basalt)</p>{children}</div>;
   return (
     <PaletteScope palette={palette} style={{ minWidth: 0 }}>
-      <p style={label}>{palette === "basalt" ? "Basalt (no palette)" : palette === "beryl" ? "Beryl (shipped)" : "Ochre (a test fixture: an app's palette that sets every hook)"}{state === "default" ? "" : `, ${state}`}</p>
+      <p style={label}>{palette === "basalt" ? "Basalt (no palette)" : palette === "beryl" ? "Beryl (an example palette, not shipped)" : "Ochre (an example palette: an app's palette that sets every hook)"}{state === "default" ? "" : `, ${state}`}</p>
       {children}
     </PaletteScope>
   );
@@ -221,7 +221,7 @@ function Skill({ palette }: { palette: string }) {
   const source = React.useMemo(() => (__SKILL_PAGES__["86"] ?? "").replace("__THEME__", theme).replace("__PALETTE__", palette), [theme, palette]);
   return (
     <div>
-      <p style={label}>The HTML skill, composed with --palettes basalt,beryl,ochre: {palette}</p>
+      <p style={label}>The HTML skill, composed with --palettes basalt,./beryl.mjs,./ochre.mjs (examples): {palette}</p>
       {/* sink: a page compose.mjs built at review-build time from this round's synthetic body (round86-skill.mjs); the frame runs the page's own script */}
       {/* oxlint-disable-next-line react/iframe-missing-sandbox -- a page compose.mjs built at review-build time from a synthetic body; the frame runs the page's own script */}
       <iframe title="The HTML skill under a palette" srcDoc={source} style={{ width: "100%", height: 520, border: 0, display: "block" }} />
@@ -257,7 +257,7 @@ export const ROUND_86: Round = {
     {
       id: "beryl",
       name: "Beryl, in a tide station and a bakery",
-      intro: "Basalt's shipped palette: a blue-green link and underline, the chosen line and ink, checked controls, the primary Button and a field's hover and active edge, on Basalt's neutral surfaces, with corners 4 and 6 and the .98 press. It sets no chosen fill, no outline ink and no secondary or ghost hook.",
+      intro: "An example palette, not shipped (Basalt ships no palette: an app defines its own with definePalette, verified): a blue-green link and underline, the chosen line and ink, checked controls, the primary Button and a field's hover and active edge, on Basalt's neutral surfaces, with corners 4 and 6 and the .98 press. It sets no chosen fill, no outline ink and no secondary or ghost hook.",
       decisions: [
         "Worst pairs, light / dark: link and chosen ink 6.91 / 7.61; underline 4.44 / 3.69; the primary ink at 0.72 on its fills 5.89 / 5.08. The status distance (Basalt's own: a failure, not an advisory) holds: the underline 0.1603 from success in light (floor 0.1470), the fill and line 0.1801 in dark (floor 0.1747).",
         "A primary Button's note and count take the button's ink (the quiet parts at 0.72), so they read on the fill.",
@@ -337,7 +337,7 @@ export const ROUND_86: Round = {
     {
       id: "skill",
       name: "The HTML skill: compose --palettes",
-      intro: "compose.mjs --palettes basalt,beryl,./ochre.mjs proves each palette and writes its CSS, the metas and the head line (React's paletteBootstrap, character for character). The skill's readers take the same hooks; the paints only a palette draws come in a sheet only a palette page carries.",
+      intro: "compose.mjs --palettes basalt,./beryl.mjs,./ochre.mjs (both examples; Basalt ships no palette) proves each palette and writes its CSS, the metas and the head line (React's paletteBootstrap, character for character). The skill's readers take the same hooks; the paints only a palette draws come in a sheet only a palette page carries.",
       decisions: ["A failing palette fails composition with its pairs.", "A popup the skill builds outside its opener (the tooltip, the diagram viewer) keeps the opener's palette.", NOT_REVIEWED],
       tryIt: [],
       states: ["ochre"],

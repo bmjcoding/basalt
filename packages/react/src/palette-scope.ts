@@ -2,7 +2,7 @@ import * as React from "react";
 
 // A palette scope's context (cimip-gaps-3 T9, DECISIONS 403), in a module of its own so a part that portals reads it without carrying the palette's
 // runtime. `PaletteScope` provides its palette and its theme; every Basalt part that portals writes both on its portalled root when it opens from inside
-// a scope, so a popup from a light `beryl` card on a dark page is light `beryl`. With no scope above it a part writes nothing, as before.
+// a scope, so a popup from a light `own` card on a dark page is light `own`. With no scope above it a part writes nothing, as before.
 
 export interface PaletteScopeValue {
   readonly palette: string;

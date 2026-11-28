@@ -6,7 +6,9 @@
 //    palette and theme; the shortcut takes the scope of the element it fired in.
 // Written by the builder; not run (DECISIONS 359).
 import assert from "node:assert/strict";
+import path from "node:path";
 import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { chromium } from "playwright";
 
@@ -17,7 +19,8 @@ let browser;
 let palettes;
 before(async () => {
   browser = await chromium.launch(launchOptions());
-  palettes = await loadPalettes(["basalt", "beryl"]);
+  // Beryl, the tests' example (Basalt ships no palette), by its path as an author's own.
+  palettes = await loadPalettes(["basalt", path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "tokens", "test", "palettes", "beryl.mjs")]);
 });
 after(async () => { await browser?.close(); });
 

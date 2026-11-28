@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { after, before, describe, test } from "node:test";
 
 import ochre from "../../tokens/test/palettes/ochre.mjs";
-import beryl from "../../tokens/palettes/beryl.mjs";
+import beryl from "../../tokens/test/palettes/beryl.mjs";
 import { paletteCss } from "../../tokens/dist/js/palettes.js";
 import { bundleFixture, fixturePage, launch, pkg, settle } from "./support.mjs";
 

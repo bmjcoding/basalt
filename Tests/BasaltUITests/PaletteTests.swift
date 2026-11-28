@@ -5,15 +5,15 @@ import BasaltTokens
 @testable import BasaltUI
 
 /// cimip-gaps-3 T9 (DECISIONS 403, test 12): the generated palette, its resolver, and the controls that paint through it. With no palette (Basalt's own) each
-/// paint is today's token; with `.beryl` a primary button's fill and ink, a focused field's edge and an on toggle's track and thumb are Beryl's, in both colour
+/// paint is today's token; with `.beryl` (the tests' example, ExamplePalettes.swift: Basalt ships no palette) a primary button's fill and ink, a focused field's edge and an on toggle's track and thumb are Beryl's, in both colour
 /// schemes (each themed colour holds both), and under Increase Contrast the hooks that stand in for a stepping line are Basalt's again.
 final class PaletteTests: XCTestCase {
   let C = Basalt.Colors.self
-  let beryl = Basalt.Palettes.beryl
+  let beryl = Basalt.Palette.beryl
   let basalt = Basalt.Palettes.basalt
 
   func testTheGeneratedPalettes() {
-    XCTAssertEqual(Basalt.Palettes.all.map(\.id), ["basalt", "beryl"])
+    XCTAssertEqual(basalt.id, "basalt")
     XCTAssertNil(basalt.linkInk)
     XCTAssertNil(basalt.buttonPrimaryFill)
     XCTAssertEqual(basalt.pressScale, 0.98)
@@ -23,7 +23,8 @@ final class PaletteTests: XCTestCase {
     XCTAssertEqual(beryl.fieldRadiusLarge, 6)
     XCTAssertNotNil(beryl.buttonPrimaryFill)
     XCTAssertNil(beryl.chosenFill, "Beryl sets no chosen fill")
-    XCTAssertEqual(Basalt.Palettes.named("nope").id, "basalt", "an unknown id is the default")
+    XCTAssertEqual(Basalt.Palettes.named("nope", in: [basalt, beryl]).id, "basalt", "an unknown id is the default")
+    XCTAssertEqual(Basalt.Palettes.named("beryl", in: [basalt, beryl]), beryl)
     XCTAssertEqual(Basalt.Palettes.storageKey, "basalt-palette")
   }
 

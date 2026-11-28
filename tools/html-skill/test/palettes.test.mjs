@@ -14,6 +14,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, "..", "..", "..");
 const react = await import(pathToFileURL(path.join(root, "packages", "react", "dist", "index.js")).href);
 const OCHRE = path.join(root, "packages", "tokens", "test", "palettes", "ochre.mjs");
+// Beryl is an example beside Ochre (Basalt ships no palette): compose takes it by its path, as an author's own.
+const BERYL = path.join(root, "packages", "tokens", "test", "palettes", "beryl.mjs");
 
 test("the head line is React's paletteBootstrap, character for character, for both URL policies", () => {
   for (const url of [true, false]) {
@@ -23,7 +25,7 @@ test("the head line is React's paletteBootstrap, character for character, for bo
 });
 
 test("compose --palettes writes the metas React's paletteMetas returns, the head line after the theme's, the palettes' CSS and the rule-4 sheet", async () => {
-  const palettes = await loadPalettes(["basalt", "beryl", OCHRE], { url: false });
+  const palettes = await loadPalettes(["basalt", BERYL, OCHRE], { url: false });
   const { html } = compose("<p>Tides.</p>", { fonts: false, palettes });
   const config = react.definePalettes({ palettes: ["basalt", "beryl", "ochre"].map((id) => ({ id, label: id })), url: false });
   for (const meta of react.paletteMetas(config)) assert.ok(html.includes(`<meta name="${meta.name}" content="${meta.content}">`), meta.name);
@@ -50,7 +52,7 @@ test("a failing palette fails composition with its pairs", async () => {
 });
 
 test("a page composed with --palettes is its default with no script, and carries the palettes' runtime and the hooked stylesheets; a plain page is main's to the byte", async () => {
-  const palettes = await loadPalettes(["beryl", "basalt"]);
+  const palettes = await loadPalettes([BERYL, "basalt"]);
   const { html, modules } = compose("<p>Tides.</p>", { fonts: false, palettes });
   assert.match(html, /<html lang="en" data-palette="beryl">/);
   assert.ok(modules.includes("palettes"), "the runtime (another tab's choice, the link's palette)");
@@ -73,7 +75,7 @@ test("fix pass 1: the skill's primary edge skips a button disabled by its fields
 });
 
 test("fix pass 2: a command-menu page composed with --palettes keeps its command menu; the command scrim copies the opener's theme too", async () => {
-  const palettes = await loadPalettes(["basalt", "beryl"]);
+  const palettes = await loadPalettes(["basalt", BERYL]);
   const { html, modules } = compose('<button data-open-palette>Commands</button><script type="application/json" data-palette>{"groups":[{"label":"Go","items":[{"label":"Home","href":"#"}]}]}</script>', { fonts: false, palettes });
   assert.ok(modules.includes("palette") && modules.includes("palettes"));
   const choice = fs.readFileSync(path.join(root, "tools", "html-skill", "src", "modules", "palettes.js"), "utf8");
@@ -85,4 +87,9 @@ test("fix pass 2: a command-menu page composed with --palettes keeps its command
 test("fix pass 3: under a palette a primary a disabled fieldset turns off reads the disabled pair, falling back to what it draws today", () => {
   const rules = fs.readFileSync(path.join(root, "tools", "html-skill", "src", "palette-rules.css"), "utf8");
   assert.match(rules, /\.btn\.btn\[data-variant="primary"\]:disabled:not\(\[disabled\]\) \{\s*background: var\(--basalt-button-primary-fill-disabled, var\(--basalt-button-primary-fill, var\(--basalt-action-primary\)\)\)/);
+});
+
+test("Basalt ships no palette: compose takes basalt or a path, and a bare id names the path to give", async () => {
+  await assert.rejects(loadPalettes(["basalt", "beryl"]), /ships none but basalt/);
+  assert.ok(!fs.existsSync(path.join(root, ".agent", "skills", "basalt-html", "parts", "palette-kit", "beryl.js")));
 });

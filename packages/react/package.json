@@ -52,8 +52,7 @@
     "./fonts/Geist-Variable.woff2": "./dist/fonts/Geist-Variable.woff2",
     "./fonts/GeistMono-Variable.woff2": "./dist/fonts/GeistMono-Variable.woff2",
     "./fonts/OFL.txt": "./dist/fonts/OFL.txt",
-    "./base.css": "./dist/base.css",
-    "./palettes/beryl.css": "./dist/palettes/beryl.css"
+    "./base.css": "./dist/base.css"
   },
   "bin": {
     "basalt-diagram-export": "./bin/basalt-diagram-export.mjs",

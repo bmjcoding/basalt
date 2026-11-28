@@ -1019,6 +1019,11 @@ no palette (or `data-palette="basalt"`) every pixel is Basalt's. A palette's col
 `@supports (color: light-dark(white, black))`, so a theme nested inside a palette root, system dark, print (the light value) and more contrast all
 resolve as they do for the theme. (cimip-gaps-3 T9, DECISIONS 403; decided by the council's heavy round under the owner's handoff.)
 
+**Basalt ships no palette.** An app defines its own with `definePalette` (`@srasyndicate/basalt-tokens/palettes`), and `paletteCss` verifies it
+before writing its CSS; Basalt's own look is `basalt`, every hook unset. The next step is a theme builder that derives a palette from a few base
+choices (the owner on #177, 28 Nov). The tests, the pixel proof and the review round use two example palettes, Beryl and Ochre, that are never
+exported.
+
 | Role | Hooks (`--basalt-…`) | Reads | Falls back to |
 |---|---|---|---|
 | Link | `link-ink`, `link-underline` | `Link`, a rich-text link, a `TextButton` that is not quiet | `text-primary`, `border-input` |
@@ -1048,13 +1053,14 @@ resolve as they do for the theme. (cimip-gaps-3 T9, DECISIONS 403; decided by th
 - **Proof:** `paletteCss` (`@srasyndicate/basalt-tokens/palettes`) is the only emitter and it verifies first: every pair of the decision's matrix,
   raw ratios, on every level and well, each under the hover and selected washes, and the plates (4.5:1 for an ink, 3:1 for a line, an edge or a
   fill that is the boundary), in both themes; the status distance (ΔEok from danger, warning and success against danger-to-warning) is a failure
-  for Basalt's own palettes and an advisory for an app's. `basalt-palette <file.mjs>` and `compose.mjs --palettes` run the same proof.
+  for a palette verified as Basalt's own (`{ own: true }`, as the examples are) and an advisory for an app's. `basalt-palette <file.mjs>` and `compose.mjs --palettes` run the same proof.
 - **Neutrals:** this release ships no neutral hooks; tinted surfaces, text and lines come in the next round (T10, DECISIONS 422, the owner: "Tint
   everything").
-- Basalt ships **beryl** (corners 4 and 6, the .98 press, no icon set). React: `definePalettes`, `paletteBootstrap` (or the file
+- React: `definePalettes`, `paletteBootstrap` (or the file
   `head/palette.js` with `paletteMetas`), `PaletteProvider`, `usePalette`, `PaletteScope`, `PaletteChoiceControl` (the theme choice's contract,
   a `Select` from five palettes) and `PaletteMenuGroup`. A saved palette is `localStorage["basalt-palette"]`; a link's `?palette=` lasts the tab
-  and is saved only by a choice. SwiftUI: `Basalt.Palette` and `.basaltPalette(.beryl)`.
+  and is saved only by a choice. SwiftUI: `Basalt.Palette` (written by `paletteSwift` from a definition), `.basaltPalette(_:)` and
+  `Basalt.Palettes.named(_:in:)` over an app's own list. The HTML skill: `compose.mjs --palettes basalt,./own.mjs`.
 
 ### Keyboard keys
 

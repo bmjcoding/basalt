@@ -1,7 +1,9 @@
-// Beryl: Basalt's shipped palette (cimip-gaps-3 T9, DECISIONS 403, section 11). It proves the hooks in Basalt's own voice: a blue-green link,
+// Beryl: an example palette for the tests, the proof and the review round, never exported (cimip-gaps-3 T9, DECISIONS 403, section 11; the owner on #177,
+// 28 Nov: Basalt ships no palette). It proves the hooks in Basalt's own voice: a blue-green link,
 // chosen ink and line, checked controls and primary Button on Basalt's neutral surfaces, with corners 4 and 6 for Buttons and fields and the
 // .98 press. It sets no chosen fill, no outline ink and no secondary or ghost hook (a brand outline ink at 0.72 measured 3.73:1 in light), and no
-// icon set. Every value is opaque #rrggbb with a light and a dark value; the build verifies it, with the status distance as a failure (it is Basalt's).
+// icon set. Every value is opaque #rrggbb with a light and a dark value; the build verifies it as Basalt's own (the status distance a failure), as the
+// decision's numbers were measured, and writes it into the Swift test targets as an app would.
 export default {
   id: "beryl",
   link: {

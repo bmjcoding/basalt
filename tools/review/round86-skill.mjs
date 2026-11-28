@@ -1,4 +1,4 @@
-// Round 86's HTML-skill page (cimip-gaps-3 T9): one body composed with --palettes basalt,beryl and the ochre fixture. The page sets its own theme and palette
+// Round 86's HTML-skill page (cimip-gaps-3 T9): one body composed with --palettes basalt and the beryl and ochre examples (Basalt ships no palette). The page sets its own theme and palette
 // from the review page's (the frame cannot read the review page's root). Synthetic content only (a tide station's console, a bakery's order).
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +24,6 @@ const BODY = `<main style="padding: 16px; display: grid; gap: 16px; max-width: 5
 <script>document.documentElement.setAttribute("data-theme", "__THEME__"); try { localStorage.setItem("basalt-palette", "__PALETTE__"); } catch (e) {} document.documentElement.setAttribute("data-palette", "__PALETTE__");</script>`;
 
 export async function skillPages86() {
-  const palettes = await loadPalettes(["basalt", "beryl", path.join(here, "..", "..", "packages", "tokens", "test", "palettes", "ochre.mjs")]);
+  const palettes = await loadPalettes(["basalt", path.join(here, "..", "..", "packages", "tokens", "test", "palettes", "beryl.mjs"), path.join(here, "..", "..", "packages", "tokens", "test", "palettes", "ochre.mjs")]);
   return { 86: compose(`<title>Tide station</title>${BODY}`, { fonts: true, palettes }).html };
 }

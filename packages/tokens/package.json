@@ -12,7 +12,6 @@
     "./breakpoints.css": "./dist/css/breakpoints.css",
     "./base.css": "./dist/css/base.css",
     "./palette-base.css": "./dist/css/palette-base.css",
-    "./palettes/beryl.css": "./dist/css/palettes/beryl.css",
     "./tokens.json": "./dist/json/tokens.json",
     "./breakpoints": {
       "types": "./dist/js/breakpoints.d.ts",
@@ -26,10 +25,6 @@
       "types": "./dist/js/palettes.d.ts",
       "default": "./dist/js/palettes.js"
     },
-    "./palettes/beryl": {
-      "types": "./dist/js/beryl.d.ts",
-      "default": "./dist/js/beryl.js"
-    },
     ".": {
       "types": "./dist/js/tokens.d.ts",
       "default": "./dist/js/tokens.js"
@@ -38,8 +33,7 @@
   "files": [
     "dist",
     "tokens",
-    "bin",
-    "palettes"
+    "bin"
   ],
   "scripts": {
     "build": "node build.mjs",
