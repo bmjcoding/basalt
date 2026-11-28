@@ -108,6 +108,7 @@ const skillPages = {
   ...(!wanted.length || wanted.includes("88") ? (await import("./round88-skill.mjs")).skillPages88() : {}),
   ...(!wanted.length || wanted.includes("90") ? await (await import("./round90-pages.mjs")).skillPages90() : {}),
   ...(!wanted.length || wanted.includes("91") ? (await import("./round91-skill.mjs")).skillPages91() : {}),
+  ...(!wanted.length || wanted.includes("92") ? (await import("./round92-skill.mjs")).skillPages92() : {}),
 };
 
 const bundle = await esbuild.build({

@@ -31,6 +31,22 @@ export type InputProps = PartProps<"input"> & {
 // Whether the `Field` an input sits in is required: the input then carries `required`, which is what a screen reader says.
 const FieldRequiredContext = /* @__PURE__ */ React.createContext(false);
 
+/**
+ * Not exported from the package. How a control tells its `Field` about text that is not a value yet (a `NumberField`'s draft, micro-details m3 F3):
+ * the words, and whether they show (after blur or a refused submit). The field shows them in its error seat, in place of its own `error`, and gives
+ * the control a way to have it validated again when the draft ends on the value the field already held (Base UI validates only on a new value).
+ */
+export interface FieldDraft {
+  report(words: string | null, shown: boolean): void;
+  revalidate(): void;
+}
+const FieldDraftContext = /* @__PURE__ */ React.createContext<FieldDraft | null>(null);
+
+/** The `Field` a control sits in, for its draft's words, or null outside one. */
+export function useFieldDraft(): FieldDraft | null {
+  return React.useContext(FieldDraftContext);
+}
+
 /** A text input. Inside a `Field` it takes the field's label, description and error, and, in a required field, `required`. */
 export function Input({ controlSize = "md", className, required, writing = false, writingEmpty, value, readOnly, ref, ...props }: InputProps) {
   const inRequiredField = React.useContext(FieldRequiredContext);
@@ -110,6 +126,8 @@ const FOCUSABLE = "a[href], button, input, select, textarea, iframe, summary, [t
 interface FieldFootProps {
   /** Base UI's validity for the field: false while it fails. */
   valid: boolean | null;
+  /** A control's draft words and whether they show (see `FieldDraft`). */
+  draft: { words: string; shown: boolean } | null;
   id: string;
   description: React.ReactNode;
   error: React.ReactNode;
@@ -125,9 +143,13 @@ interface FieldFootProps {
  * The reserved form of a field's foot: the description, the error and the sizers in one grid cell (`basalt-field-foot`). The one seen is the error while it
  * shows, else the description; the rest are unseen and keep their room. The unseen description is a plain span, so it leaves `aria-describedby`.
  */
-function ReservedField({ valid, id, description, error, invalid, disabled, reserve, required, requiredLabel, children }: FieldFootProps) {
+function ReservedField({ valid, draft, id, description, error: own, invalid, disabled, reserve, required, requiredLabel, children }: FieldFootProps) {
+  // A draft's words stand in place of the app's own error only while they show: after blur, or once a submit was refused for that draft (the control
+  // says which). A fresh draft waits for blur even where an earlier submit failed.
+  const drafting = Boolean(draft?.shown);
+  const error = drafting ? draft!.words : own;
   // What Base UI's error shows for: the app's `invalid`, or a failed validation while the field is enabled. With no `error` there is nothing to show, and the hint stays.
-  const erring = Boolean(error) && (invalid === true || (valid === false && !disabled));
+  const erring = drafting || (Boolean(error) && (invalid === true || (valid === false && !disabled)));
   // The incoming line fades in, but only after the first swap: a page's first paint does not fade its hints in.
   const [initial] = React.useState(erring);
   const [swapped, setSwapped] = React.useState(false);
@@ -160,18 +182,65 @@ function ReservedField({ valid, id, description, error, invalid, disabled, reser
             ? <span className="basalt-field-description" data-unseen="" aria-hidden="true" inert>{description}</span>
             : <BaseField.Description id={group.descriptionId} className="basalt-field-description">{description}</BaseField.Description>
         ) : null}
-        {error ? <BaseField.Error id={`${id}-error`} className="basalt-field-error" match={invalid ? true : undefined}>{error}</BaseField.Error> : null}
+        {error ? <BaseField.Error id={`${id}-error`} className="basalt-field-error" match={invalid || drafting ? true : undefined}>{error}</BaseField.Error> : null}
         {sizers.map((text) => <span key={text} className="basalt-field-sizer" aria-hidden="true" inert>{text}</span>)}
       </div>
     </>
   );
 }
 
+/** Whether a submit was refused for the draft now in the control: the field's validity failed with the draft's own words as its custom error. */
+function DraftRefusal({ words, onRefused }: { words: string; onRefused: (refused: boolean) => void }) {
+  return <BaseField.Validity>{(state) => <Refused refused={state.validity.valid === false && state.validity.customError && state.errors.includes(words)} onRefused={onRefused} />}</BaseField.Validity>;
+}
+function Refused({ refused, onRefused }: { refused: boolean; onRefused: (refused: boolean) => void }) {
+  React.useEffect(() => {
+    onRefused(refused);
+    return () => onRefused(false);
+  }, [refused, onRefused]);
+  return null;
+}
+
 /**
  * A labelled form field: label, control, description and error, wired together. A control that is a group (a `SegmentedControl`) is named by the label, with "Required" said after
  * it in a required field, and described by the description and, while the field is `invalid`, the error. In a `FormGrid` it takes `column`, `row` and `rows`.
  */
-export function Field({ label, required, optional, requiredLabel = "Required", optionalLabel = "Optional", labelAction, description, error, reserveError: reserveOwn, children, className, style, column, row, rows, ...props }: FieldProps) {
+export function Field({ label, required, optional, requiredLabel = "Required", optionalLabel = "Optional", labelAction, description, error: ownError, reserveError: reserveOwn, actionsRef, children, className, style, column, row, rows, ...props }: FieldProps) {
+  // A control's draft (a NumberField's text that is not a number): its words, and whether they show (after blur), or a submit was refused for it:
+  // Base UI's form reads validity without firing `invalid`, so the field sees the refusal in its own validity, which then fails on the draft's words.
+  const [reported, setDraft] = React.useState<{ words: string; shown: boolean } | null>(null);
+  const [refused, setRefused] = React.useState(false);
+  // Only a submit refuses: `actionsRef.current.validate()` fails the same validity without anyone pressing anything, so the field also waits for a
+  // submit attempt (the form's `submit`, or a native `invalid`) after the draft began, and forgets it when the draft ends.
+  const [attempted, setAttempted] = React.useState(false);
+  const drafting = reported !== null;
+  React.useEffect(() => {
+    if (!drafting) {
+      setAttempted(false);
+      return undefined;
+    }
+    const form = root.current?.closest("form");
+    if (!form) return undefined;
+    const attempt = () => setAttempted(true);
+    form.addEventListener("submit", attempt, true);
+    form.addEventListener("invalid", attempt, true);
+    return () => {
+      form.removeEventListener("submit", attempt, true);
+      form.removeEventListener("invalid", attempt, true);
+    };
+  }, [drafting]);
+  const draft = reported && (reported.shown || (refused && attempted)) ? { words: reported.words, shown: true } : reported;
+  const actions = React.useRef<ValidateActions | null>(null);
+  const root = React.useRef<HTMLDivElement | null>(null);
+  React.useImperativeHandle(actionsRef, () => ({ validate: (fieldName?: string) => actions.current?.validate(fieldName) }), []);
+  const drafts = React.useMemo<FieldDraft>(() => ({
+    report: (words, shown) => setDraft((was) => (words === null ? null : was?.words === words && was.shown === shown ? was : { words, shown })),
+    // Only a field that shows itself invalid is validated again: a draft that ends while nobody was told of it changes nothing.
+    revalidate: () => { if (root.current?.hasAttribute("data-invalid")) actions.current?.validate(); },
+  }), []);
+  // Outside the reserved form the draft's words replace the app's own error while they show (after blur, or a refused submit); while a person is still
+  // typing, the app's own error stays as it was.
+  const error = draft?.shown ? draft.words : ownError;
   const reserveDefault = React.useContext(ReserveErrorsContext);
   const reserve = reserveOwn ?? reserveDefault ?? false;
   const necessity = required ? requiredLabel : optional ? optionalLabel : null;
@@ -179,11 +248,11 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
   const group = React.useMemo(() => ({
     labelId: `${id}-label`,
     descriptionId: description ? `${id}-description` : undefined,
-    errorId: error && props.invalid ? `${id}-error` : undefined,
+    errorId: error && (props.invalid || draft?.shown) ? `${id}-error` : undefined,
     required: Boolean(required),
     requiredLabel,
     invalid: Boolean(props.invalid),
-  }), [id, description, error, props.invalid, required, requiredLabel]);
+  }), [id, description, error, props.invalid, draft?.shown, required, requiredLabel]);
   const labelElement = (
     <BaseField.Label id={group.labelId} className="basalt-field-label">
       {label}
@@ -192,12 +261,14 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
   );
   const place = formGridPlacement({ column, row, rows });
   return (
-    <BaseField.Root {...props} {...place} style={typeof style === "function" ? (state) => ({ ...place.style, ...style(state) }) : { ...place.style, ...style }} className={withClass("basalt-field", className)}>
+    <FieldDraftContext.Provider value={drafts}>
+    <BaseField.Root {...props} ref={useJoinedRef(props.ref, root)} actionsRef={actions} {...place} style={typeof style === "function" ? (state) => ({ ...place.style, ...style(state) }) : { ...place.style, ...style }} className={withClass("basalt-field", className)}>
       {labelAction ? <div className="basalt-field-label-row">{labelElement}{labelAction}</div> : labelElement}
+      {reported ? <DraftRefusal words={reported.words} onRefused={setRefused} /> : null}
       {reserve !== false ? (
         <BaseField.Validity>
           {(state) => (
-            <ReservedField valid={state.validity.valid} id={id} description={description} error={error} invalid={props.invalid} disabled={props.disabled} reserve={reserve} required={Boolean(required)} requiredLabel={requiredLabel}>
+            <ReservedField valid={state.validity.valid} draft={draft} id={id} description={description} error={ownError} invalid={props.invalid} disabled={props.disabled} reserve={reserve} required={Boolean(required)} requiredLabel={requiredLabel}>
               {children}
             </ReservedField>
           )}
@@ -207,8 +278,9 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
         <FieldRequiredContext.Provider value={Boolean(required)}>{children}</FieldRequiredContext.Provider>
       </FieldGroupContext.Provider>
       {description ? <BaseField.Description id={group.descriptionId} className="basalt-field-description">{description}</BaseField.Description> : null}
-      {error ? <BaseField.Error id={group.errorId} className="basalt-field-error" match={props.invalid ? true : undefined}>{error}</BaseField.Error> : null}
+      {error ? <BaseField.Error id={group.errorId} className="basalt-field-error" match={props.invalid || draft?.shown ? true : undefined}>{error}</BaseField.Error> : null}
       </>}
     </BaseField.Root>
+    </FieldDraftContext.Provider>
   );
 }
