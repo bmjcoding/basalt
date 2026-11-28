@@ -12,8 +12,13 @@
   var CONTROL = 'a[href], button, summary, label, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="checkbox"], [role="radio"], [role="switch"], [role="treeitem"]';
   var FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex], [role="checkbox"], [role="button"]';
 
-  /* cfg: { hosts: [elements that hear hover and focus], find(target) -> the cut element or null, focused() -> the cut element focus is on or null, fill(el, plate),
-     ring?(el) -> whether the plate carries the focus ring (default: focus is on it), press?(el), holds?: a long press on touch opens it }. Returns { close(el?) }. */
+  /* cfg: { hosts: [elements that hear hover and focus], find(target) -> the cut element or null, focused() -> the cut element focus is on or null, fill(el, plate)
+     (false when the whole text does not fit the room), ring?(el) -> whether the plate carries the focus ring (default: focus is on it), press?(el), holds?: a long
+     press on touch opens it, whole?(el): what to do when it does not fit, escEnds?: Esc ends the grace and is the plate's alone (a popup's rows), mount?: the
+     element the plate is appended to (else the top-layer surface its first host sits in, or the body), row?(target) -> the row the pointer is on, cut or
+     not (a list of rows: the controller is the one owner of the pointer, so leaving to a row that fits closes the plate) }.
+     Returns { close(el?, ends?), open(el), current(), hovered(), plateHovered(), inGrace(), endGrace(), dispose() }: hovered is the row the pointer is on
+     (set before a plate is filled); dispose removes every listener, timer and the plate. */
   function peek(cfg) {
     var plate = null, current = null, hovered = null, suppressed = null, wait = 0, leave = 0, hold = 0, closedAt = -1e9, plateHovered = false, byTouch = false, from = null;
     function inHosts(n) { return n instanceof Node && cfg.hosts.some(function (h) { return h.contains(n); }); }
@@ -26,7 +31,7 @@
       plate.addEventListener('pointerleave', function (e) {
         if (e.pointerType === 'touch') return;
         plateHovered = false;
-        if (!(e.relatedTarget instanceof Node && current && (current.contains(e.relatedTarget) || (cfg.press && inHosts(e.relatedTarget))))) hovered = null;
+        if (!(e.relatedTarget instanceof Node && current && (current.contains(e.relatedTarget) || (cfg.press && !cfg.row && inHosts(e.relatedTarget))))) hovered = null;
         settle();
       });
       // The plate keeps focus where it is, and a press on it is a press on what it covers.
@@ -34,27 +39,27 @@
       plate.addEventListener('click', function () { var t = current; if (!t || !cfg.press) return; close(); cfg.press(t); });
       // In the top-layer surface its element sits in (a modal <dialog>, an open popover), or the page: appended to the body, a plate over a modal dialog's text
       // would be under the dialog and inert.
-      var surface = cfg.hosts[0].closest('dialog[open], [popover]');
-      (surface || document.body).appendChild(plate);
+      (cfg.mount || cfg.hosts[0].closest('dialog[open], [popover]') || document.body).appendChild(plate);
       return plate;
     }
     function open(el, touch) {
       clearTimeout(wait); clearTimeout(leave);
       if (suppressed === el) return;
       var p = make();
+      if (cfg.fill(el, p) === false) { if (current && current !== el) close(); if (cfg.whole) cfg.whole(el); return; }
+      if (current && current !== el) current.removeAttribute('data-peeking');
       current = el;
       byTouch = !!touch;
-      cfg.fill(el, p);
       p.toggleAttribute('data-focus', cfg.ring ? cfg.ring(el) : cfg.focused() === el);
       p.setAttribute('data-open', '');
       el.setAttribute('data-peeking', '');
     }
-    function close() {
+    function close(ends) {
       clearTimeout(wait); clearTimeout(leave);
       if (current) current.removeAttribute('data-peeking');
       if (!current || !plate) { current = null; return; }
       plate.removeAttribute('data-open'); plate.removeAttribute('data-focus');
-      current = null; byTouch = false; plateHovered = false; closedAt = performance.now();
+      current = null; byTouch = false; plateHovered = false; closedAt = ends ? -1e9 : performance.now();
     }
     // It stays while the pointer is on its element or the plate, or focus is on its element; it goes when all of them have left.
     function settle() {
@@ -67,20 +72,26 @@
         close();
       }, 100);
     }
+    // The row the pointer is on (with `row`, cut or not; else the cut element).
+    function rowOf(t) { return cfg.row ? cfg.row(t) : cfg.find(t); }
     function over(e) {
       if (e.pointerType === 'touch') return;
-      var el = cfg.find(e.target);
-      if (!el || el === hovered) return;
-      hovered = el; clearTimeout(wait); clearTimeout(leave);
-      if (current === el) return;
+      var r = rowOf(e.target);
+      if (!r || r === hovered) return;
+      hovered = r; clearTimeout(wait);
+      if (current === r) { clearTimeout(leave); return; }
+      var el = cfg.row ? cfg.find(e.target) : r;
+      // A row that fits: a plate open over another goes after the bridge.
+      if (!el) { if (current) settle(); return; }
+      clearTimeout(leave);
       if (current || performance.now() - closedAt < 400) open(el); else wait = setTimeout(function () { open(el); }, 600);
     }
     function out(e) {
       if (e.pointerType === 'touch') return;
-      var el = cfg.find(e.target);
+      var el = rowOf(e.target);
       if (!el || el !== hovered) return;
       var to = e.relatedTarget;
-      if (to instanceof Node && (el.contains(to) || (plate && plate.contains(to)) || (cfg.press && inHosts(to)))) return;
+      if (to instanceof Node && (el.contains(to) || (plate && plate.contains(to)) || (cfg.press && !cfg.row && inHosts(to)))) return;
       hovered = null; clearTimeout(wait);
       if (suppressed === el) suppressed = null;
       settle();
@@ -93,6 +104,28 @@
         if (current && !byTouch) settle();
       });
     }
+    function down(e) {
+      if (e.pointerType !== 'touch') return;
+      var el = cfg.find(e.target);
+      if (!el) return;
+      from = { x: e.clientX, y: e.clientY };
+      clearTimeout(hold);
+      hold = setTimeout(function () { open(el, true); }, 500);
+    }
+    function move(e) { if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) { clearTimeout(hold); from = null; } }
+    function up() { clearTimeout(hold); from = null; }
+    function menu(e) { if (from || byTouch) e.preventDefault(); }
+    function docDown(e) { if (byTouch && current && !(plate && plate.contains(e.target))) close(); }
+    function key(e) {
+      // A composing Esc is the input method's (m3 X1).
+      if (e.key !== 'Escape' || !current || _.composing(e)) return;
+      suppressed = current; close(cfg.escEnds); e.stopPropagation();
+      // A popup's first Esc is the plate's alone: the popup and a dialog round it stay.
+      if (cfg.escEnds) e.preventDefault();
+    }
+    // A scroll, and what is seen changing (an on-screen keyboard, a pinch), carry the plate with what it covers.
+    function scroll(e) { if (current && plate && !(e && plate.contains(e.target)) && cfg.fill(current, plate) === false) close(); }
+    var vv = window.visualViewport;
     cfg.hosts.forEach(function (h) {
       h.addEventListener('pointerover', over);
       h.addEventListener('pointerout', out);
@@ -100,24 +133,43 @@
       h.addEventListener('focusout', focusChange);
       if (!cfg.holds) return;
       // A long press on touch opens it (500ms, a drift of 8px cancels); a touch anywhere else closes it.
-      h.addEventListener('pointerdown', function (e) {
-        if (e.pointerType !== 'touch') return;
-        var el = cfg.find(e.target);
-        if (!el) return;
-        from = { x: e.clientX, y: e.clientY };
-        clearTimeout(hold);
-        hold = setTimeout(function () { open(el, true); }, 500);
-      });
-      h.addEventListener('pointermove', function (e) { if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) { clearTimeout(hold); from = null; } });
-      h.addEventListener('pointerup', function () { clearTimeout(hold); from = null; });
-      h.addEventListener('contextmenu', function (e) { if (from || byTouch) e.preventDefault(); });
+      h.addEventListener('pointerdown', down);
+      h.addEventListener('pointermove', move);
+      h.addEventListener('pointerup', up);
+      h.addEventListener('contextmenu', menu);
     });
-    document.addEventListener('pointerdown', function (e) { if (byTouch && current && !(plate && plate.contains(e.target))) close(); }, true);
-    window.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !current || _.composing(e)) return; suppressed = current; close(); e.stopPropagation(); }, true);
-    window.addEventListener('scroll', function () { if (current && plate) cfg.fill(current, plate); }, { capture: true, passive: true });
-    return { close: function (el) { if (!el || el === current) close(); } };
+    document.addEventListener('pointerdown', docDown, true);
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('scroll', scroll, { capture: true, passive: true });
+    if (vv) { vv.addEventListener('resize', scroll); vv.addEventListener('scroll', scroll); }
+    return {
+      close: function (el, ends) { if (!el || el === current) close(ends); },
+      open: function (el) { open(el); },
+      current: function () { return current; },
+      hovered: function () { return hovered; },
+      plateHovered: function () { return plateHovered; },
+      inGrace: function () { return !!current || performance.now() - closedAt < 400; },
+      endGrace: function () { closedAt = -1e9; },
+      dispose: function () {
+        close(); clearTimeout(wait); clearTimeout(leave); clearTimeout(hold);
+        cfg.hosts.forEach(function (h) {
+          ['pointerover', over, 'pointerout', out, 'focusin', focusChange, 'focusout', focusChange, 'pointerdown', down, 'pointermove', move, 'pointerup', up, 'contextmenu', menu].forEach(function (x, i, a) { if (i % 2 === 0) h.removeEventListener(x, a[i + 1]); });
+        });
+        document.removeEventListener('pointerdown', docDown, true);
+        window.removeEventListener('keydown', key, true);
+        window.removeEventListener('scroll', scroll, true);
+        if (vv) { vv.removeEventListener('resize', scroll); vv.removeEventListener('scroll', scroll); }
+        if (plate) plate.remove();
+        plate = null;
+      }
+    };
   }
   _.peek = peek;
+
+  /** An element's drawn words: without the visually hidden ones a control adds to its name ("Unread: "). */
+  function words(el) { var c = el.cloneNode(true); Array.prototype.forEach.call(c.querySelectorAll('.visually-hidden'), function (n) { n.remove(); }); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }
+  _.peekWords = words;
+
 
   // ---- `[data-lines]`: text cut to one line or clamped to n, read whole on the plate ----
   var range = null;
@@ -133,29 +185,34 @@
     return range.getBoundingClientRect().width > el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 0.5;
   }
   function fillText(el, p) {
-    var cs = getComputedStyle(el), view = document.documentElement, g = 'var(--basalt-space-2)';
+    // The room is what is seen (the visual viewport), as a popup's.
+    var cs = getComputedStyle(el), v = _.room(), g = 'var(--basalt-space-2)';
     p.setAttribute('data-kind', 'text');
-    p.textContent = el.textContent.replace(/\s+/g, ' ').trim();
+    p.removeAttribute('data-lit');
+    p.textContent = words(el);
     ['fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric', 'letterSpacing', 'wordSpacing', 'lineHeight', 'color', 'textAlign', 'direction'].forEach(function (k) { p.style[k] = cs[k]; });
     // The plate's first line starts on the pixel the text starts on; it is at least the text's width and at most the wider of that and size-popover-max, inside the viewport.
     var r = el.getBoundingClientRect(), ps = getComputedStyle(p), inset = parseFloat(ps.borderLeftWidth) + parseFloat(ps.paddingLeft), own = r.width + 2 * inset;
-    var room = 'calc(' + view.clientWidth + 'px - 2 * ' + g + ')';
+    var room = 'calc(' + v.w + 'px - 2 * ' + g + ')';
     p.style.minWidth = 'min(' + own + 'px, ' + room + ')';
     p.style.maxWidth = 'min(max(' + own + 'px, var(--basalt-size-popover-max)), ' + room + ')';
     p.style.left = '0px'; p.style.top = '0px';
     var b = p.getBoundingClientRect(), want = cs.direction === 'rtl' ? r.right + inset - b.width : r.left - inset;
-    p.style.left = 'max(' + g + ', min(' + want + 'px, calc(' + (view.clientWidth - b.width) + 'px - ' + g + ')))';
-    p.style.top = 'max(' + g + ', min(' + (r.top - inset) + 'px, calc(' + (view.clientHeight - b.height) + 'px - ' + g + ')))';
+    p.style.left = 'max(calc(' + v.x + 'px + ' + g + '), min(' + want + 'px, calc(' + (v.x + v.w - b.width) + 'px - ' + g + ')))';
+    p.style.top = 'max(calc(' + v.y + 'px + ' + g + '), min(' + (r.top - inset) + 'px, calc(' + (v.y + v.h - b.height) + 'px - ' + g + ')))';
   }
+  /** Wires one `[data-lines]` text; returns its disposer (every observer, listener and timer, and the plate). */
   function wireText(el) {
-    if (el.__bhLines) return;
-    el.__bhLines = true;
+    if (el.__bhLines) return el.__bhLines;
+    el.__bhLines = function () {};
     var n = Number(el.getAttribute('data-lines'));
     if (n >= 1) el.style.setProperty('--_lines', String(Math.floor(n)));
-    // An option of a list is read by its list; data-peek="off" only cuts.
-    if (el.getAttribute('data-peek') === 'off' || el.closest('[role="option"]')) return;
+    // An option of a list, a popup's row or a notification entry is read by its list's own controller; data-peek="off" only cuts.
+    if (el.getAttribute('data-peek') === 'off' || el.closest('[role="option"], .menu-item, .filter-row, .notification')) return el.__bhLines;
     var host = el.parentElement && el.parentElement.closest(CONTROL);
     var control = host && host.tagName === 'LABEL' ? host.control : host;
+    // In a popup (a notification entry in the bell) the keys wait: focus opens the plate after the tooltip's 600ms (micro-details m4, G4).
+    var waits = !!(host && el.closest('[popover]')), armed = false, armT = 0;
     var api = peek({
       hosts: host ? [host].concat(control && !host.contains(control) ? [control] : []) : [el],
       find: function (t) { return t instanceof Node && (host || el).contains(t) && el.hasAttribute('data-cut') ? el : null; },
@@ -163,12 +220,19 @@
         var a = document.activeElement;
         if (!el.hasAttribute('data-cut')) return null;
         if (!host) return a === el && el.matches(':focus-visible') ? el : null;
-        return control && a === control && control.matches(':focus-visible') ? el : null;
+        if (!(control && a === control && control.matches(':focus-visible'))) { armed = false; return null; }
+        return !waits || armed ? el : null;
       },
       fill: fillText,
       press: host ? function () { host.click(); } : null,
       holds: !host
     });
+    function focusIn() {
+      armed = false; clearTimeout(armT);
+      armT = setTimeout(function () { armed = true; if (el.hasAttribute('data-cut') && control.matches(':focus-visible')) api.open(el); }, 600);
+    }
+    function focusOut() { clearTimeout(armT); armed = false; }
+    if (waits) { host.addEventListener('focusin', focusIn); host.addEventListener('focusout', focusOut); }
     function mark() {
       var cut = isCut(el);
       if (cut === el.hasAttribute('data-cut')) return;
@@ -179,12 +243,25 @@
     var frame = 0;
     function schedule() { if (!frame) frame = requestAnimationFrame(function () { frame = 0; mark(); }); }
     // Measured again when its box or its words change, when the fonts arrive, and on a reader's own spacing (WCAG 1.4.12), which a root style sets without touching its box.
-    new ResizeObserver(schedule).observe(el);
-    new MutationObserver(schedule).observe(el, { childList: true, subtree: true, characterData: true });
-    new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'lang', 'dir'] });
+    var sizes = new ResizeObserver(schedule), words = new MutationObserver(schedule), root = new MutationObserver(schedule);
+    sizes.observe(el);
+    words.observe(el, { childList: true, subtree: true, characterData: true });
+    root.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'lang', 'dir'] });
     if (document.fonts) document.fonts.ready.then(schedule);
+    el.__bhLines = function () {
+      cancelAnimationFrame(frame); clearTimeout(armT);
+      sizes.disconnect(); words.disconnect(); root.disconnect();
+      if (waits) { host.removeEventListener('focusin', focusIn); host.removeEventListener('focusout', focusOut); }
+      api.dispose();
+      el.__bhLines = null;
+    };
     mark();
+    return el.__bhLines;
   }
 
-  _.step(64, 'peekText', function () { document.querySelectorAll('[data-lines]').forEach(wireText); });
+
+  _.peekText = wireText;
+  _.step(64, 'peekText', function () {
+    document.querySelectorAll('[data-lines]').forEach(wireText);
+  });
 })(window.Basalt);

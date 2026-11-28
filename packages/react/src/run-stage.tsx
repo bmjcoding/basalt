@@ -5,6 +5,7 @@ import { ChevronDownGlyph } from "./glyphs/chevron-down";
 import { ChevronRightGlyph } from "./glyphs/chevron-right";
 import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { lazyAnchoredPopover } from "./lazy-popover";
+import { causeOf, type PopupCause } from "./popup-input";
 import { Reserve } from "./reserve";
 import { STAGE_WORDS } from "./run-format";
 import type { Moment, RunTimeGrain, StageState } from "./run-format";
@@ -173,7 +174,9 @@ export function RunStage({ name, state, word, meta, start, end, format, spoken, 
   const [inner, setInner] = React.useState(defaultOpen ?? false);
   const [auto, setAuto] = React.useState(false);
   const isOpen = collapsible ? (openProp ?? inner) : false;
-  const setOpen = (next: boolean) => { setAuto(false); if (openProp === undefined) setInner(next); onOpenChange?.(next); };
+  // What caused the last change from the stage's own button: a key's popover opens and closes run no transition (micro-details m4, K8).
+  const [cause, setCause] = React.useState<PopupCause | undefined>(undefined);
+  const setOpen = (next: boolean, event?: Event) => { setAuto(false); setCause(event ? causeOf(event) : undefined); if (openProp === undefined) setInner(next); onOpenChange?.(next); };
   const hasAction = rendered(action);
   const ending = state === "failed" || state === "warning";
   // Uncontrolled, a stage that turns failed or warning, or gains an action, opens once by itself, only where its detail opens in place.
@@ -254,7 +257,7 @@ export function RunStage({ name, state, word, meta, start, end, format, spoken, 
           aria-expanded={hasContent ? isOpen : undefined}
           aria-controls={hasContent ? (inPlace ? detailId : popoverOpen ? popId : undefined) : undefined}
           aria-haspopup={hasContent && !inPlace ? "dialog" : undefined}
-          onClick={() => { if (hasContent) setOpen(!isOpen); }}
+          onClick={(event) => { if (hasContent) setOpen(!isOpen, event.nativeEvent); }}
           onPointerEnter={() => void loadFlight()}
           onFocus={() => void loadFlight()}
         >
@@ -269,7 +272,7 @@ export function RunStage({ name, state, word, meta, start, end, format, spoken, 
         {hasContent && !inPlace && (popoverOpen || everOpened) ? (
           // The rail's popover is loaded when a node first opens one, so a rail that never does carries no popover.
           <React.Suspense fallback={null}>
-            <RailPopover open={popoverOpen} onOpenChange={(next) => { if (next !== isOpen) setOpen(next); }} anchor={triggerRef} align="center" level={popLevel} layer={popLayer} wrap={(node) => inLevel(popLevel, node)} id={popId} className="basalt-run-stage-pop" state={state} title={name}>
+            <RailPopover open={popoverOpen} cause={cause} onOpenChange={(next) => { if (next !== isOpen) setOpen(next); }} anchor={triggerRef} align="center" level={popLevel} layer={popLayer} wrap={(node) => inLevel(popLevel, node)} id={popId} className="basalt-run-stage-pop" state={state} title={name}>
               <p className="basalt-run-stage-pop-state">
                 <span className="basalt-run-stage-word">{said}</span>
                 {start !== undefined ? <>{" "}{timer}</> : null}

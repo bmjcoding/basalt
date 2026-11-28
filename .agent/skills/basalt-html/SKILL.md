@@ -30,7 +30,7 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **forms** `.field`, `.input`, `<input>`, `<select>`, `<textarea>`: wrap a select in `.select`; errors are `aria-invalid`.
 - **number** `.number-field`: wraps `input.input.num`; a bare number input has no steppers.
 - **range** `type="range"`: styled bare; no wrapper, no class.
-- **select** `<select>`: wrap in `.select`, class `input`; a second line is `.option-description`.
+- **select** `<select>`: wrap in `.select`, class `input`; a second line is `.option-description`; options wrap, never cut.
 - **choice** `type="checkbox"`, `role="switch"`: inputs in a `label.choice` (never a bare `label`); radios in `.radio-group`.
 - **choice-card** `.choice-card`: a `label.panel` around a hidden radio or checkbox; words only, no link or control inside.
 - **toggle** `aria-pressed`: secondary or ghost `.btn` only; your script flips it; its glyph's `.btn-check` seat comes first.
@@ -47,7 +47,7 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **selection** `data-select-all`: the header box of a `td.select-col` column; label each box "Select NAME".
 - **still-table** `data-fixed`, `data-sortable`: a `<col>` for each column, one with no width; never size a column from content.
 - **explainer** `.explainer`: inside a sortable `th`, after its words; only for a column a reader could misread.
-- **filter** `.filter`: write only labelled checkboxes, the script builds the control; one `.filter-result` for each list.
+- **filter** `.filter`: write only labelled checkboxes, the script builds the control; one `.filter-result` for each list; a cut row reads on its plate.
 - **option-chips** `.option-chips`: native radios, eight at most; an unavailable one is `aria-disabled`, not `disabled`.
 - **code** `.code`: `tabindex="0"` goes on `pre.code-body` (it scrolls), with `<code>` inside; `.tok-k` and kin only in it.
 - **rich-text** `.rich-text`: round a renderer's elements; no width of its own; never a pasted string of markup.
@@ -90,16 +90,16 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **ambient** `data-ambient`: one loop a page, in art only, opacity only; the page then needs the `loops` toggle.
 - **copy** `data-copy`: a button with an icon and a `<span>` label.
 - **theme** `.theme-choice`, `data-theme-menu`: the footer's three words, or an icon and a menu.
-- **popover** `popovertarget`: the popup goes right after its opener, titled; never for a decision.
-- **menu** `.menu`: rows are `button.menu-item` with a role; a radio sits in a `role="group"`.
-- **combobox** `.combobox`: an `input.input` and a `ul` of `li`; the script builds the popup, caret and value.
+- **popover** `popovertarget`: the popup goes right after its opener, titled; never for a decision; a key opens it with no motion.
+- **menu** `.menu`: rows are `button.menu-item` with a role; a radio sits in a `role="group"`; labels in `.menu-item-label` (a cut one reads on its plate).
+- **combobox** `.combobox`: an `input.input` and a `ul` of `li`; the script builds the popup, caret, value and row plates.
 - **dialog** `data-dialog-open`: a `<dialog>` with a `.dialog-title`; an alert dialog marks its safe button `data-cancel`.
 - **sheet** `.sheet`: a dialog with `data-side`; the top one opens with a `.sheet-band`.
 - **dialog-form** `data-form`: a dialog with the sheet's parts, in the center.
 - **search** `.search`: link rows in a fixed-height `.search-results`; Enter in the field sends the query, never a row.
-- **tooltip** `data-tooltip`: only supplements a name the control already has; plain text.
+- **tooltip** `data-tooltip`: only supplements a name the control already has; plain text; works inside a dialog.
 - **toast** `Basalt.toast`: no `home` means it stays until dismissed; never build your own.
-- **notifications** `Basalt.notifications`: the page owns the entries; call `setEntries` after a change.
+- **notifications** `Basalt.notifications`: the page owns the entries; call `setEntries` after a change; a cut title reads on its plate.
 - **nav** `.nav`: `a.nav-item` > `.nav-pill`; `aria-current` marks the page; never write a bar or a wash.
 - **topbar-nav** `.topbar-links`: five links at most, one `.topbar-action`; the script builds the narrow menu, never write it.
 - **app-shell** `.app-shell`: the document scrolls; one smoked bar; every sidebar item has a glyph.

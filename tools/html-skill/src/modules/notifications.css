@@ -17,7 +17,7 @@
   .notifications-empty { margin: 0; padding: var(--basalt-space-6) var(--basalt-space-4); text-align: center; color: var(--basalt-text-secondary); }
   /* The list keeps space-1-5 (6px) from its clipping edges, so a focusable row's ring (2px offset, 2px wide) is never cut. */
   /* It fades at each edge that hides entries (cimip-gaps-3 t7); an entry brought into view keeps the fade and its ring's room clear. */
-  .notifications-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-1-5)); }
+  .notifications-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-1-5)); }
   .notifications-list { margin: 0; padding: var(--basalt-space-1-5); list-style: none; }
 
   /* An entry is a link or a button, not an option. It has popup-row geometry: a plate inset 2px above and below, radius 8, 12px from the rim to the
@@ -93,6 +93,22 @@
   .notifications-list[data-wrap] :is(.notification-title, .notification-line) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
   .notifications-list[data-wrap] .notification-head { align-items: flex-start; }
   .notifications-list[data-wrap] .notification-caret { margin-block-start: calc((var(--basalt-text-base-line-height) - var(--basalt-size-icon-sm)) / 2); }
+  /* An entry whose title or line is cut opens as the entry itself, raised (micro-details m4, G4; the decider's answer 2): the plate is the entry's own hover plate
+     at level 3, and inside it a copy drawn as `wrap` draws it (on the first line's pixels, by the script). The copy draws no plate of its own; lit, the plate is
+     the hover fill, solid at level 3. The entry's own ring gives way to the plate's. One no plate can hold wraps in place (data-whole), as `wrap` draws it. */
+  .cell-peek[data-kind="entry"] { display: block; width: auto; padding: 0; cursor: pointer; }
+  .cell-peek[data-kind="entry"][data-lit] { background: var(--basalt-plate-3); }
+  .cell-peek[data-kind="entry"] .notification::before { content: none; }
+  .notification[data-peeking]:focus-visible { outline-color: transparent; }
+  .notification[data-whole] :is(.notification-title, .notification-line) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+  .notification[data-whole] .notification-head { align-items: flex-start; }
+  .notification[data-whole] .notification-caret { margin-block-start: calc((var(--basalt-text-base-line-height) - var(--basalt-size-icon-sm)) / 2); }
+  @media (forced-colors: active) {
+    /* Lit (the pointer's), the plate is the hovered entry's Highlight, laid over an opaque Canvas (a system Highlight may be translucent); the copy's parts are
+       the pressed entry's HighlightText (its data-pressing). At rest it is Canvas with CanvasText, and the ring when the keys are on it. The rim is CanvasText. */
+    .cell-peek[data-kind="entry"][data-lit] { forced-color-adjust: none; background: linear-gradient(Highlight, Highlight), Canvas; border-color: CanvasText; }
+    .cell-peek[data-kind="entry"] .notification { background: transparent; }
+  }
   /* An action off with its reason: one line under the band's row, from its start edge across its width. */
   :is(.notifications-head, .notifications-foot):has(> .notifications-reason) { flex-wrap: wrap; row-gap: 0; }
   .notifications-head:has(> .notifications-reason) > .notifications-count { flex-basis: 0; }

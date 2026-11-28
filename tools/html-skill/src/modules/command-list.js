@@ -286,6 +286,8 @@
     hold();
     if (!total) { none.hidden = false; fillNone(''); }
     _.glide(results, plate, { active: '.row[data-active]', attr: 'data-active', press: '.row[role="option"]' });
+    // A cut row opens whole on the row plate (the peek module; micro-details m4, G4).
+    _.peekRows({ host: results, row: '.row', lit: '.row[data-active]', label: '.row-label', desc: '.row-description', skip: ':not(*)', port: '.command-results' });
     if (vis.length) setActive(0, false);
     if (detail) renderPane();
 

@@ -6,7 +6,6 @@
   'use strict';
   var _ = B._;
   var ITEM = '[role^="menuitem"]:not([aria-disabled="true"]):not([disabled])';
-  var keyboard = false;
 
   function items(menu) { return Array.prototype.slice.call(menu.querySelectorAll(ITEM)); }
   function current(menu) { return menu.querySelector('[data-highlighted]'); }
@@ -104,6 +103,8 @@
     menu.insertBefore(plate, menu.firstChild);
     // The rows and the plate move into the menu's port, which scrolls and fades (cimip-gaps-3 t7); the glide follows the rows there.
     var list = _.port(menu, 'menu-scroll', { axis: 'block' });
+    // A cut row opens whole on the row plate (the peek module; micro-details m4, G4). A row the keys pass over is whole at rest (menu.css).
+    _.peekRows({ host: list, row: '.menu-item', lit: '.menu-item[data-highlighted]', label: '.menu-item-label', desc: '.menu-item-description', skip: '[disabled], [aria-disabled="true"]', port: '.menu-scroll' });
     menu.__glide = function () { return _.glide(list, plate, { active: '[data-highlighted]', attr: 'data-highlighted', press: '.menu-item' }); };
   }
 
@@ -111,7 +112,6 @@
     if (document.documentElement.__bhMenu) return;
     document.documentElement.__bhMenu = true;
     document.addEventListener('keydown', function (e) {
-      keyboard = true;
       // ArrowDown or ArrowUp on the opener opens its menu on the first or last row.
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.closest) {
         var opener = e.target.closest('[popovertarget]');
@@ -123,7 +123,6 @@
         }
       }
     }, true);
-    document.addEventListener('pointerdown', function () { keyboard = false; }, true);
     document.addEventListener('toggle', function (e) {
       var menu = e.target;
       if (!menu.matches || !menu.matches('.menu')) return;
@@ -132,7 +131,7 @@
         menu.__unglide = menu.__glide();
         var all = items(menu);
         // Opened by a key, the first (or last) row is lit; by the pointer, nothing is until the pointer reaches a row.
-        if (keyboard && all.length) light(menu, menu.__first === 'last' ? all[all.length - 1] : all[0]);
+        if (_.lastKey() && all.length) light(menu, menu.__first === 'last' ? all[all.length - 1] : all[0]);
         else menu.focus({ preventScroll: true });
         menu.__first = '';
       } else if (menu.__unglide) { menu.__unglide(); menu.__unglide = null; var lit = current(menu); if (lit) lit.removeAttribute('data-highlighted'); }

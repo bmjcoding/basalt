@@ -8,6 +8,7 @@ import { ExternalGlyph } from "./glyphs/external";
 import { Icon } from "./icon";
 import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { lazyAnchoredPopover } from "./lazy-popover";
+import { causeOf, type PopupCause } from "./popup-input";
 import { NewTabWords, opensNewTab } from "./new-tab";
 import { safeHref } from "./safe-href";
 import { join } from "./utils";
@@ -99,6 +100,8 @@ export function Stat({ label, value, note, source, time, timeZone, now, locale, 
   const hintLayer = useFloatingLayer();
   const hintId = `${ids}h`;
   const [hintOpen, setHintOpen] = React.useState(false);
+  // What caused the hint's last change: a key's opens and closes run no transition, the first open through the lazy mount included (micro-details m4, K8).
+  const [hintCause, setHintCause] = React.useState<PopupCause | undefined>(undefined);
   const [hintEver, setHintEver] = React.useState(false);
   if (hintOpen && !hintEver) setHintEver(true);
   const HintPopover = hint !== undefined && hintEver ? lazyAnchoredPopover() : null;
@@ -108,13 +111,13 @@ export function Stat({ label, value, note, source, time, timeZone, now, locale, 
       <dt className="basalt-stat-label">
         <span id={labelId}>{label}</span>
         {hint !== undefined ? (
-          <button ref={hintRef} type="button" className="basalt-stat-hint" aria-label={hintName} aria-haspopup="dialog" aria-expanded={hintOpen} aria-controls={hintOpen ? hintId : undefined} onClick={() => setHintOpen((was) => !was)}>
+          <button ref={hintRef} type="button" className="basalt-stat-hint" aria-label={hintName} aria-haspopup="dialog" aria-expanded={hintOpen} aria-controls={hintOpen ? hintId : undefined} onClick={(event) => { setHintCause(causeOf(event.nativeEvent)); setHintOpen((was) => !was); }}>
             <Icon icon={InfoIcon} size={16} />
           </button>
         ) : null}
         {HintPopover ? (
           <React.Suspense fallback={null}>
-            <HintPopover open={hintOpen} onOpenChange={setHintOpen} anchor={hintRef} level={hintLevel} layer={hintLayer} wrap={(node) => inLevel(hintLevel, node)} id={hintId} title={hintTitle ?? label}>
+            <HintPopover open={hintOpen} cause={hintCause} onOpenChange={setHintOpen} anchor={hintRef} level={hintLevel} layer={hintLayer} wrap={(node) => inLevel(hintLevel, node)} id={hintId} title={hintTitle ?? label}>
               <div className="basalt-popover-description">{hint}</div>
             </HintPopover>
           </React.Suspense>

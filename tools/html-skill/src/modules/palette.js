@@ -335,12 +335,14 @@
     var plate = document.createElement('span');
     plate.className = 'plate';
     plate.setAttribute('aria-hidden', 'true');
-    var unglide;
+    var unglide, unpeek;
 
     /** Puts the page back exactly as it was: listener, dialog, inert, scroll lock. Safe to run twice. */
     function undo() {
       clearTimeout(timer);
       if (unglide) unglide();
+      // The row plate's listeners, observer and plate go with the palette (it is built again on each opening).
+      if (unpeek) { unpeek(); unpeek = null; }
       document.removeEventListener('keydown', onKey, true);
       if (hostObserver) hostObserver.disconnect();
       if (host) host.removeEventListener('beforetoggle', hostClosing);
@@ -424,6 +426,9 @@
       // The glide listens before the palette's own key handler does, so a key has set its modality before the highlight moves (and moves the plate at once).
       if (!list.__bhFade) list.__bhFade = _.scrollFade(list, { axis: 'block' });
       unglide = _.glide(list, plate, { active: '.row[data-active]', attr: 'data-active', press: '.row[role="option"]' });
+      // A cut row opens whole on the row plate (the peek module; micro-details m4, G4): an unavailable row the keys reach keeps its cut and its plate.
+      // Its plate lives in the palette's own panel (a plain page gives the scrim no popover), and the keys drive the rows from the first frame (focus is in the field).
+      unpeek = _.peekRows({ host: list, row: '.row', lit: '.row[data-active]', label: '.row-label', desc: '.row-description', skip: ':not(*)', port: '.palette-list', mount: dialog, keys: true });
       document.addEventListener('keydown', onKey, true);
       activePalette = api;
       input.focus();

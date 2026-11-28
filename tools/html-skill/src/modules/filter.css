@@ -84,7 +84,7 @@
   .filter-trigger-sizer { visibility: hidden; user-select: none; }
   .filter-trigger-label-wrap { display: inline-flex; align-items: center; gap: var(--basalt-space-1-5); }
   /* stylelint-disable-next-line unit-disallowed-list -- the fallback when the popup's available room is not known: the window itself (a viewport unit) */
-  .filter-popup { min-width: var(--basalt-size-select-min); max-height: var(--available-height, 100vh); overflow-y: auto; padding: var(--basalt-space-0-5) var(--basalt-space-1); }
+  .filter-popup { min-width: min(var(--basalt-size-select-min), var(--available-width, var(--basalt-size-select-min))); max-width: min(var(--basalt-size-popover-max), var(--available-width, var(--basalt-size-popover-max))); max-height: var(--available-height, 100vh); overflow-y: auto; overscroll-behavior: contain; padding: var(--basalt-space-0-5) var(--basalt-space-1); }
   .filter-row {
     --_h: var(--basalt-size-menu-row);
     --_inset: var(--basalt-space-0-5);
@@ -95,9 +95,14 @@
     align-items: center;
     gap: var(--basalt-space-2-5);
     width: 100%;
-    height: calc(var(--_h) + 2 * var(--_inset));
+    /* A minimum (G5), as the menu's rows; the check seat on the first line. */
+    --_row: calc(var(--_h) + 2 * var(--_inset));
+    --_line: var(--basalt-text-base-line-height);
+    min-height: var(--_row);
+    align-items: flex-start;
+    padding-block: calc((var(--_row) - var(--_line)) / 2);
     margin: 0;
-    padding: 0 var(--basalt-space-3);
+    padding-inline: var(--basalt-space-3);
     background: transparent;
     color: var(--basalt-text-secondary);
     font: var(--basalt-font-weight-regular) var(--bh-base);
@@ -109,7 +114,10 @@
   .filter-row::before { content: ""; position: absolute; inset: var(--_inset) 0; z-index: -1; border-radius: var(--basalt-radius-md); background-color: transparent; transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out); }
   .filter-row input:focus-visible { outline: none; }
   .filter-row[hidden] { display: none; }
-  .filter-row-label { flex: 1; min-width: 0; }
+  .filter-row-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .filter-row > :is(svg, .choice-box, .checkbox, input) { flex: none; align-self: start; margin-block: calc((var(--_line) - var(--basalt-size-icon-sm)) / 2); }
+  /* Cut only where a plate can answer (micro-details m4, G4): the peek script's mark, hover, a row the keys reach (a disabled one they pass over is whole). */
+  @media (hover: hover) { :root[data-peek-rows] .filter-row:not(:has(> input:disabled), [data-whole]) > .filter-row-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
   .filter-row[data-highlighted] { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
   .filter-row[data-highlighted]::before { background-color: var(--panel-plate); transition-duration: var(--basalt-duration-instant); }
   .filter-row:has(> input:disabled) { color: var(--basalt-text-disabled); }
@@ -117,7 +125,7 @@
      _.glide writes under a still finger (glide.js). It moves no highlight; where the shared plate is live it covers the same solid colour. */
   .filter-row:is(:active, [data-pressing]):not(:has(> input:disabled)) { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
   .filter-row:is(:active, [data-pressing]):not(:has(> input:disabled))::before { background-color: var(--panel-plate); transition-duration: var(--basalt-duration-instant); }
-  @media (pointer: coarse), (width < %bp-md%) { .filter-row { height: max(calc(var(--_h) + 2 * var(--_inset)), var(--basalt-size-menu-row-touch)); } }
+  @media (pointer: coarse), (width < %bp-md%) { .filter-row { --_row: max(calc(var(--_h) + 2 * var(--_inset)), var(--basalt-size-menu-row-touch)); } }
   .filter-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--basalt-space-3); padding-block: var(--basalt-space-1-5); padding-inline: var(--basalt-space-4); --basalt-edge-room: var(--basalt-space-4); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; border-top: var(--basalt-size-hairline) solid var(--basalt-border-divider); margin: var(--basalt-space-0-5) calc(-1 * var(--basalt-space-1)) 0; }
   /* The rows scroll inside the popup cap (nine 40px rows show whole), with the search band and the foot outside them. */
   /* The checklist fades at each edge that hides rows (cimip-gaps-3 t7); a row brought into view keeps the fade and space-0-5 clear. A popup that holds no

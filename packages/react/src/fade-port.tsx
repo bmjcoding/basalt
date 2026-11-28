@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { watchScrollFade, type ScrollFade, type ScrollFadeOptions, type Sides } from "./scroll-fade";
 import { useScrollStop } from "./scroll-stop";
+import { usePeekRows } from "./use-peek-rows";
 
 /**
  * Set by a popup whose content already has its own port (a search dialog's results, `CountNames`, the notification centre): the popup draws no second one
@@ -112,6 +113,8 @@ export function MenuPort({ field = false, className, ref, ...props }: MenuPortPr
   }, [ref]);
   const fade = useScrollFade(box, { axis: "block" });
   useKeptRow(field ? box : NONE, fade, ACTIVE_ROW, ["data-highlighted", "data-selected"]);
+  // A cut row opens whole on the row plate (micro-details m4, G4).
+  usePeekRows(box);
   return <div {...props} ref={keep} className={className ? `basalt-menu-scroll ${className}` : "basalt-menu-scroll"} />;
 }
 

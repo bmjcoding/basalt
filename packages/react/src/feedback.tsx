@@ -18,7 +18,8 @@ import { Icon } from "./icon";
 import { codeLanguageStatus, highlightCode, loadCodeLanguage } from "./syntax";
 import type { CodeToken } from "./syntax";
 import { inLevel, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
-import type { Align, ChangeDetails, CollisionAvoidance, FocusTarget, OpenChangeDetails, PartProps, PlacementOffset, PlacementProps, PopoverHandle, PopupActions, Side } from "./types";
+import { EDGE_PADDING, KEEP_AXIS, PopupInputContext, usePopupInput } from "./popup-input";
+import type { Align, ChangeDetails, FocusTarget, OpenChangeDetails, PartProps, PlacementOffset, PlacementProps, PopoverHandle, PopupActions, Side } from "./types";
 import { FadePort, popupName, Portless } from "./fade-port";
 import { watchScrollFade } from "./scroll-fade";
 import { join, withClass } from "./utils";
@@ -134,9 +135,15 @@ export interface PopoverProps<Payload = unknown> {
 }
 
 /** Rich content anchored to a trigger: a short form, details, a confirmation. Esc or an outside click closes it. */
-export function Popover<Payload = unknown>({ handle, ...props }: PopoverProps<Payload>) {
+export function Popover<Payload = unknown>({ handle, onOpenChange, onOpenChangeComplete, ...props }: PopoverProps<Payload>) {
+  // A key that opens or closes the popover runs no transition; a pointer runs the shipped one (micro-details m4, K8).
+  const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
   // Our handle is Base UI's, declared with our own type so no declaration of theirs reaches an app.
-  return <BasePopover.Root<Payload> {...props} handle={handle as unknown as BasePopover.Handle<Payload> | undefined} />;
+  return (
+    <PopupInputContext.Provider value={mark}>
+      <BasePopover.Root<Payload> {...props} onOpenChange={(open, details) => mark.change(open, details as OpenChangeDetails)} onOpenChangeComplete={mark.complete} handle={handle as unknown as BasePopover.Handle<Payload> | undefined} />
+    </PopupInputContext.Provider>
+  );
 }
 
 /**
@@ -175,8 +182,8 @@ export interface PopoverContentProps extends PartProps<"div">, PlacementProps {
 
 // A popover stays on the axis it was asked for: below its opener (or above, when that has more room), never beside it. Base UI's
 // own default lets a popover taller than the room above and below jump to the opener's side; its dropdowns (Menu, Select,
-// Combobox) already stay. The popup then fits the room it has and scrolls inside (`--available-height`).
-const KEEP_AXIS: CollisionAvoidance = { fallbackAxisSide: "none" };
+// Combobox) already stay. The popup then fits the room it has and scrolls inside (`--available-height`). It sits 8px from every
+// edge of what is seen (micro-details m4, M3; `KEEP_AXIS` and `EDGE_PADDING` from popup-input.ts).
 
 export function PopoverContent({ side = "bottom", align = "start", sideOffset = 6, anchor, alignOffset, collisionAvoidance, collisionBoundary, collisionPadding, sticky, className, children, ...props }: PopoverContentProps) {
   const layer = useFloatingLayer();
@@ -184,10 +191,11 @@ export function PopoverContent({ side = "bottom", align = "start", sideOffset = 
   const portless = React.useContext(Portless);
   // One level above its opener (floor 1, cap 3).
   const level = usePopupLevel();
+  const input = React.useContext(PopupInputContext)?.input;
   return (
     <BasePopover.Portal>
-      <BasePopover.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} alignOffset={alignOffset} collisionAvoidance={collisionAvoidance ?? KEEP_AXIS} collisionBoundary={collisionBoundary} collisionPadding={collisionPadding} sticky={sticky} style={layer} className="basalt-positioner">
-        <BasePopover.Popup {...props} data-level={level} className={withClass("basalt-popover", className)}>{portless ? inLevel(level, children) : <FadePort className="basalt-popover-scroll" labelledBy={popupName}>{inLevel(level, children)}</FadePort>}</BasePopover.Popup>
+      <BasePopover.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} alignOffset={alignOffset} collisionAvoidance={collisionAvoidance ?? KEEP_AXIS} collisionBoundary={collisionBoundary} collisionPadding={collisionPadding ?? EDGE_PADDING} sticky={sticky} style={layer} className="basalt-positioner">
+        <BasePopover.Popup {...props} data-level={level} data-input={input} className={withClass("basalt-popover", className)}>{portless ? inLevel(level, children) : <FadePort className="basalt-popover-scroll" labelledBy={popupName}>{inLevel(level, children)}</FadePort>}</BasePopover.Popup>
       </BasePopover.Positioner>
     </BasePopover.Portal>
   );

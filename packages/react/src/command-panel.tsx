@@ -12,6 +12,7 @@ import { ChevronLeftGlyph } from "./glyphs/chevron-left";
 import { Icon } from "./icon";
 import { BAND_LEVEL } from "./layers";
 import { GlidePlate } from "./plate";
+import { PeekRows } from "./use-peek-rows";
 import { useRowsFade, useScrollFade } from "./fade-port";
 import { useScrollStop } from "./scroll-stop";
 import { isComposingKey, useApplePlatform, useShortcutsVisible } from "./keyboard";
@@ -382,6 +383,7 @@ export function CommandPanel({ groups, placeholder, label, listLabel, filter, hi
       </div>
       <Command.List ref={list} className="basalt-command-list" label={listLabel} data-none={shown === 0 ? "" : undefined} {...lit.listProps}>
         <GlidePlate />
+        <PeekRows rows={list} />
         {ordered.map((group) => (
           <Command.Group key={group.label} heading={group.label} className="basalt-command-group">
             {group.commands.map((command) => (
@@ -701,6 +703,7 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
           {...lit.listProps}
         >
           <GlidePlate />
+          <PeekRows rows={list} />
           {ordered.map((group) => (
             <Command.Group key={group.label} heading={group.label} className="basalt-command-group">
               {group.commands.map(row)}

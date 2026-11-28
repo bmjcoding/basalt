@@ -22,6 +22,7 @@ import { standIn } from "./shape-data";
 import { useReveal } from "./reveal";
 import type { ToastStatus } from "./toast";
 import type { Align, FocusTarget, IconComponent, OpenChangeDetails, PopupActions, Side } from "./types";
+import { usePeekRows } from "./use-peek-rows";
 import { join } from "./utils";
 
 /**
@@ -365,9 +366,13 @@ function ClearAll({ count, onClearAll, edge, reason, reasonId }: { count: number
 }
 
 function Entries({ entries, onChoose, label, labelledBy, wrap, directLabel = "for you" }: { entries: readonly NotificationEntry[]; onChoose: (entry: NotificationEntry) => void; label?: string; labelledBy?: string; wrap?: boolean; directLabel?: string }) {
+  // An entry whose title or line is cut opens as the entry itself, raised: one row plate per entry, one controller for the list, so the grace carries between
+  // entries and one plate is open (micro-details m4, G4; the decider's answer 2). In the bell the keys wait 600ms; in a page list focus opens it at once.
+  const list = React.useRef<HTMLUListElement>(null);
+  usePeekRows(list, { entries: true });
   return (
     <DirectWords.Provider value={directLabel}>
-    <ul className="basalt-notifications-list" aria-label={label} aria-labelledby={labelledBy} data-wrap={wrap ? "" : undefined}>
+    <ul ref={list} className="basalt-notifications-list" aria-label={label} aria-labelledby={labelledBy} data-wrap={wrap ? "" : undefined}>
       {entries.map((entry) => (isGroup(entry) ? <GroupItem key={entry.id} entry={entry} onChoose={onChoose} /> : (
         <li key={entry.id}>
           <NotificationRow entry={entry} onChoose={() => onChoose(entry)} />

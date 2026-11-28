@@ -7,8 +7,9 @@
      keys or the pointer are on) lifts its ink to primary and takes the plate, one solid fill per level. No weight change, no bar, no outline.
      Where hover is real one shared plate glides between rows (glide.css); each row's own plate is the fallback. */
 
+  /* Content-sized, at least its minimum and at most size-popover-max, never wider than the room popover.js gives it (micro-details m4, X5). */
   /* stylelint-disable-next-line unit-disallowed-list -- the fallback when the popup's available room is not known: the window itself (a viewport unit) */
-  .menu { min-width: var(--basalt-size-menu-min); max-height: var(--available-height, 100vh); overflow-y: auto; padding: var(--basalt-space-0-5) var(--basalt-space-1); }
+  .menu { min-width: min(var(--basalt-size-menu-min), var(--available-width, var(--basalt-size-menu-min))); max-width: min(var(--basalt-size-popover-max), var(--available-width, var(--basalt-size-popover-max))); max-height: var(--available-height, 100vh); overflow-y: auto; overscroll-behavior: contain; padding: var(--basalt-space-0-5) var(--basalt-space-1); }
   /* The script wraps the rows in a port (cimip-gaps-3 t7), as React's: the menu keeps its rim, fill and shadow and clips; the port holds the padding, the rows
      and the glide plate, scrolls and fades at each edge that hides more. A row brought into view keeps the fade and space-0-5 clear. */
   .menu:popover-open:has(> .menu-scroll) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
@@ -24,7 +25,10 @@
     align-items: center;
     gap: var(--_gap);
     width: 100%;
-    height: calc(var(--_h) + 2 * var(--_inset));
+    /* A minimum (G5): the row grows with its words, the seats on the first line; at rest it is exactly this tall. */
+    --_row: calc(var(--_h) + 2 * var(--_inset));
+    --_line: var(--basalt-text-base-line-height);
+    min-height: var(--_row);
     margin: 0;
     padding: 0 var(--basalt-space-3);
     border: 0;
@@ -42,7 +46,13 @@
   }
   .menu-item::before { content: ""; position: absolute; inset: var(--_inset) 0; z-index: -1; border-radius: var(--basalt-radius-md); background-color: transparent; transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out); }
   .menu-item svg { flex: none; }
-  .menu-item-label { flex: 1; min-width: 0; }
+  .menu-item-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  /* Text is cut only where a plate can answer (micro-details m4, G4 and X5): once the peek script runs (its mark on the root), with hover, on a row the keys
+     reach and that is not already shown whole. Everywhere else the row is whole at rest, its title wrapping. The seats never shrink and sit on the first line. */
+  .menu-item:not(:has(> .menu-item-description)) { align-items: flex-start; padding-block: calc((var(--_row) - var(--_line)) / 2); }
+  .menu-item > :is(svg, .menu-check, [data-icon], [data-glyph]) { align-self: start; margin-block: calc((var(--_line) - var(--basalt-size-icon-sm)) / 2); }
+  .menu-item > .kbd-group { flex: none; align-self: start; margin-block: calc((var(--_line) - var(--basalt-size-kbd)) / 2); }
+  @media (hover: hover) { :root[data-peek-rows] .menu-item:not([disabled], [aria-disabled="true"], [data-whole]) > .menu-item-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
   .menu-item .kbd-group { margin-inline-start: var(--basalt-space-4); }
   .menu-item[data-highlighted] { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
   .menu-item[data-highlighted]::before { background-color: var(--panel-plate); transition-duration: var(--basalt-duration-instant); }
@@ -71,7 +81,7 @@
     --_desc: var(--basalt-text-sm-line-height);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-rows: var(--_line) auto;
+    grid-template-rows: minmax(var(--_line), auto) auto;
     align-items: center;
     align-content: center;
     gap: 0;
@@ -80,23 +90,22 @@
     padding-block: calc(var(--_inset) + (var(--_h) - var(--_line)) / 2);
   }
   .menu-item:has(> .menu-item-description) > :is(svg, .menu-check) { grid-column: 1; grid-row: 1; margin-inline-end: var(--_gap); }
-  .menu-item:has(> .menu-item-description) > .menu-item-label { grid-column: 2; grid-row: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-item:has(> .menu-item-description) > .menu-item-label { grid-column: 2; grid-row: 1; }
   .menu-item:has(> .menu-item-description) > .menu-item-description { grid-column: 2 / -1; grid-row: 2; }
   .menu-item:has(> .menu-item-description) > .kbd-group { grid-column: 3; grid-row: 1; }
   .menu-item-description { min-width: 0; white-space: normal; overflow-wrap: break-word; text-wrap: pretty; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-tertiary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
   .menu-item[data-highlighted] .menu-item-description { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
   .menu-item:is([disabled], [aria-disabled="true"]) .menu-item-description { color: var(--basalt-text-disabled); }
   .menu-item:is(:active, [data-pressing]):not([disabled], [aria-disabled="true"]) .menu-item-description { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
-  /* stylelint-disable-next-line unit-disallowed-list -- a width that follows the window (a viewport unit), less the margins; a fixed-length token cannot say it */
-  .menu:has(.menu-item-description, .menu-text) { width: max-content; max-width: min(var(--basalt-size-popover-max), calc(100vw - 2 * var(--basalt-space-4))); }
+  .menu:has(.menu-item-description, .menu-text) { width: max-content; }
   @media (pointer: coarse), (width < %bp-md%) {
-    .menu-item { height: max(calc(var(--_h) + 2 * var(--_inset)), var(--basalt-size-menu-row-touch)); }
+    .menu-item { --_row: max(calc(var(--_h) + 2 * var(--_inset)), var(--basalt-size-menu-row-touch)); }
     .menu-item:has(> .menu-item-description) { height: auto; min-height: max(calc(var(--_h) + var(--_desc) + 2 * var(--_inset)), var(--basalt-size-menu-row-touch)); }
   }
 
   /* A separator runs rim to rim and sits 2px from the rows, so it is 4px from a plate. A group label is tertiary 12/16 at 500, aligned with the rows' text. */
   .menu-separator { height: var(--basalt-size-hairline); margin: var(--basalt-space-0-5) calc(-1 * var(--basalt-space-1)); background: var(--basalt-border-divider); }
-  .menu-group-label { padding: var(--basalt-space-2) var(--basalt-space-3) var(--basalt-space-0-5); font: var(--basalt-font-weight-medium) var(--bh-xs); color: var(--basalt-text-tertiary); }
+  .menu-group-label { overflow-wrap: break-word; padding: var(--basalt-space-2) var(--basalt-space-3) var(--basalt-space-0-5); font: var(--basalt-font-weight-medium) var(--bh-xs); color: var(--basalt-text-tertiary); }
   /* A line of words that is not a row (React's MenuText): 13/18 at 400 in tertiary, the label's edge, space-1 below, wrapping inside the menu's 320. Never lit, no plate,
      no stop; the script ties it to its group (or the menu) with aria-describedby. */
   :is(.menu, .menu-scroll) > :is(.plate:first-child + .menu-text, .menu-text:first-child) { padding-top: var(--basalt-space-2); }

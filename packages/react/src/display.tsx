@@ -9,6 +9,7 @@ import { Icon } from "./icon";
 import { Kbd } from "./kbd";
 import { useCellPeek } from "./cell-peek";
 import { inLevel, useFloatingLayer, usePanelLevel } from "./layers";
+import { EDGE_PADDING, KEEP_AXIS } from "./popup-input";
 import { useApplePlatform } from "./keyboard";
 import { ariaShortcut, shortcutKeys, spokenShortcut } from "./shortcut";
 import { StatusSizeContext } from "./status-size";
@@ -654,7 +655,8 @@ export function Tooltip({ content, children, side = "top", defaultOpen, shortcut
     <BaseTooltip.Root open={open} onOpenChange={setOpen}>
       <BaseTooltip.Trigger render={React.cloneElement(trigger, { "aria-describedby": description, "aria-keyshortcuts": keys.length ? ariaShortcut(keys) : undefined } as object)} />
       <BaseTooltip.Portal>
-        <BaseTooltip.Positioner side={side} sideOffset={6} className="basalt-positioner basalt-tooltip-positioner">
+        {/* 8px from every edge of what is seen, and on its own axis: with no room above it goes below, never beside (micro-details m4, M3). */}
+        <BaseTooltip.Positioner side={side} sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} className="basalt-positioner basalt-tooltip-positioner">
           {/* a tooltip is always level 3: it floats above whatever opened it */}
           <BaseTooltip.Popup id={id} role="tooltip" data-level={3} className="basalt-tooltip">
             {content}
