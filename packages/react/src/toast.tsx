@@ -10,6 +10,7 @@ import { Icon } from "./icon";
 import { isApplePlatform } from "./platform";
 import { onPageChange, pageChanged } from "./page-change";
 import { useScreenKeyboardLayout } from "./screen-keyboard";
+import { ariaShortcut, shortcutKeys } from "./shortcut";
 import { Spinner } from "./spinner";
 import { useMediaQuery } from "./use-media";
 import type { IconComponent } from "./types";
@@ -156,8 +157,9 @@ function createController(): Controller {
   return { api: null, items: new Map(), queue: [], limit: 3, seq: 0, say: null, actionWords: defaultActionWords, early: [], promised: null };
 }
 
-// The app's key as `aria-keyshortcuts` says it: "Mod+Z" is "Meta+Z" on Apple's systems and "Control+Z" elsewhere (DECISIONS 244); any other string is as written.
-const ariaKeys = (keys: string) => keys.replace(/\bMod\b/g, isApplePlatform() ? "Meta" : "Control");
+// The app's key as `aria-keyshortcuts` says it, a bound shortcut read by the shared functions (m3 X2): "Mod+Z" is "Meta+Z" on Apple's systems and
+// "Control+Z" elsewhere (DECISIONS 244); a written modifier keeps its identity ("Meta+Z" is as written).
+const ariaKeys = (keys: string) => ariaShortcut(shortcutKeys(keys, isApplePlatform(), true));
 
 const statusOf = (options: Pick<ToastOptions, "status">): ToastStatus => options.status ?? "neutral";
 

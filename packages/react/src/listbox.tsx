@@ -103,6 +103,7 @@ export function Listbox({ label, value, defaultValue, onValueChange, flush = fal
           props.onBlur?.(event);
           if (event.target === event.currentTarget) { setFocused(false); fade.current?.keep(null); }
         }}
+        // m3 X1: no composition guard: focus is on the listbox, which holds no text.
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

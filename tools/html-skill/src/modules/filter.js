@@ -171,6 +171,7 @@
 
       // Arrows move between rows (one tab stop for each); with a search band, up from the first row goes back to it, and typing on a row goes to it.
       group.addEventListener('keydown', function (e) {
+        if (_.composing(e)) return; // an input method's key (m3 X1)
         if (band && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) { band.focus(); return; }
         var step = { ArrowDown: 1, ArrowUp: -1, Home: -Infinity, End: Infinity }[e.key];
         if (step === undefined) return;
@@ -191,6 +192,8 @@
       if (band) {
         band.addEventListener('input', search);
         band.addEventListener('keydown', function (e) {
+          // A composing ArrowDown stays in the band and a composing Esc keeps the text (m3 X1); the text still filters as it changes.
+          if (_.composing(e)) return;
           if (e.key === 'ArrowDown') {
             var first = rowsOf(group)[0];
             if (first) { e.preventDefault(); first.focus(); }

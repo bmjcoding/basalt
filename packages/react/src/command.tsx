@@ -8,8 +8,8 @@ import { Icon } from "./icon";
 import { BAND_LEVEL, inLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer, usePanelLevel } from "./layers";
 import { useModalOutside } from "./modal-outside";
 import { isComposingKey } from "./keyboard";
-import { isModKey } from "./platform";
 import type { MatchRange } from "./search-match";
+import { pressedShortcut } from "./shortcut";
 import { Spinner } from "./spinner";
 import type { IconComponent } from "./types";
 import { join } from "./utils";
@@ -372,7 +372,8 @@ export function CommandList({ groups, label, placeholder = "Search commands", no
   React.useEffect(() => {
     if (!bindShortcut) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || !isModKey(event) || event.altKey || event.shiftKey) return;
+      // Mod+K by the shared matcher (m3 K5): nothing on a key already handled or composing, the K key by position on a non-latin layout.
+      if (!pressedShortcut(event, "Mod+K")) return;
       const field = host.current?.querySelector<HTMLInputElement>(".basalt-command-input");
       if (!field) return;
       event.preventDefault();

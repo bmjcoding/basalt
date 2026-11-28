@@ -9,7 +9,7 @@
   var kbdGroup = _.kbd.kbdGroup;
   var keyshortcuts = _.kbd.keyshortcuts;
   var keywords = _.kbd.keywords;
-  var KEY_NAME = _.kbd.KEY_NAME;
+  var MODS = _.kbd.MODS;
   var hardwareKeyboard = B.hardwareKeyboard;
 
   var activePalette = null;
@@ -18,14 +18,61 @@
   // A palette link passes core's check (relative, http, https, mailto or tel).
   var safeHref = _.safeHref;
 
-  /** Keys that belong to an input method editor (composition, or the legacy keyCode 229). They are never commands. */
-  function composing(e) { return !!e.isComposing || e.keyCode === 229; }
+  /** Keys that belong to an input method editor (the core's test, m3 X1). They are never commands. */
+  var composing = _.composing;
+
+  // The keys a shortcut writes by name, as KeyboardEvent.key says them.
+  var NAMED = { '↵': 'Enter', Return: 'Enter', '⌫': 'Backspace', '⇥': 'Tab', Esc: 'Escape', Del: 'Delete', Space: ' ', '←': 'ArrowLeft', '↑': 'ArrowUp', '→': 'ArrowRight', '↓': 'ArrowDown' };
+
+  /** keys (['Mod', 'S']) read for matching, or null when there is not exactly one key besides the modifiers. Mod is Command on Apple's systems, Control elsewhere. */
+  function parse(keys) {
+    var b = { meta: false, ctrl: false, alt: false, shift: false }, rest = [];
+    keys.forEach(function (k) {
+      var m = Object.prototype.hasOwnProperty.call(MODS, k) ? MODS[k] : '';
+      if (m === 'm') b[_.apple ? 'meta' : 'ctrl'] = true; else if (m) b[{ c: 'meta', t: 'ctrl', a: 'alt', s: 'shift' }[m]] = true; else rest.push(k);
+    });
+    if (rest.length !== 1) return null;
+    b.key = Object.prototype.hasOwnProperty.call(NAMED, rest[0]) ? NAMED[rest[0]] : rest[0];
+    b.kind = /^\p{L}$/u.test(b.key) ? 'l' : /^[0-9]$/.test(b.key) ? 'd' : b.key.length > 1 || b.key === ' ' ? 'n' : 'p';
+    return b;
+  }
+  var MOD_K = parse(['Mod', 'K']);
+
+  // Control, Command and Alt exactly; Shift too, unless the key is punctuation written without it (the character carries its own Shift).
+  function held(b, e) {
+    return e.ctrlKey === b.ctrl && e.metaKey === b.meta && e.altKey === b.alt && (b.kind === 'p' && !b.shift || e.shiftKey === b.shift);
+  }
 
   /**
-   * The binding an item's `keys` draws, or null. A shortcut needs ⌘, ⌃ or ⌥ and one more key: anything else (a bare letter, Shift
+   * The index of the binding in table (parse's results; null is skipped) this key event presses, or -1 (m3 K5, the rule React's pressedShortcut runs). Nothing
+   * on a key already handled, composing, Dead, Unidentified or typed with AltGraph. By character first, across the whole table; only if none matched, a binding
+   * holding Mod, ⌃ or ⌥ by position: a letter by code when the character is outside ASCII, a digit by code when it is not an ASCII letter or digit.
+   */
+  function match(e, table) {
+    if (e.defaultPrevented || composing(e) || e.key === 'Dead' || e.key === 'Unidentified' || (e.getModifierState && e.getModifierState('AltGraph'))) return -1;
+    var k = String(e.key), i, b;
+    for (i = 0; i < table.length; i++) {
+      b = table[i];
+      if (b && held(b, e) && (b.kind === 'l' ? k.toLowerCase() === b.key.toLowerCase() : k === b.key)) return i;
+    }
+    if (Array.from(k).length !== 1) return -1;
+    for (i = 0; i < table.length; i++) {
+      b = table[i];
+      if (!b || !(b.meta || b.ctrl || b.alt) || !held(b, e)) continue;
+      if (b.kind === 'l' && /^[a-z]$/i.test(b.key) && k.charCodeAt(0) > 127 && e.code === 'Key' + b.key.toUpperCase()) return i;
+      if (b.kind === 'd' && !/^[A-Za-z0-9]$/.test(k) && e.code === 'Digit' + b.key) return i;
+    }
+    return -1;
+  }
+
+  /** An item's keys as the chips and the binding read them: ⌘ is Mod, the platform's modifier (Command on Apple's systems, Control elsewhere). */
+  function itemKeys(keys) { return keys.map(function (k) { return k === '⌘' || k === 'Cmd' || k === 'Command' ? 'Mod' : k; }); }
+
+  /**
+   * The binding an item's `keys` draws, or null. A shortcut needs Mod, ⌃ or ⌥ and one more key: anything else (a bare letter, Shift
    * alone) would fire while a person types, so it warns once and gets no chip and no binding; so does `keys` that is not an array (a
-   * string like "⌘ S" would throw in .filter). ⌘ answers to Meta or Ctrl, as ⌘K does.
-   * ⌘K and ⌃K (nothing else held) open the palette itself, so an item cannot take them: it warns and gets no chip and no binding too.
+   * string like "Mod S" would throw in .filter). ⌘ is Mod.
+   * Mod+K (nothing else held) opens the palette itself, so an item cannot take it: it warns and gets no chip and no binding too.
    */
   var badKeys = {};
   function binding(item) {
@@ -33,20 +80,16 @@
     // A command that cannot run now draws no chip and binds no keys: its shortcut would run nothing.
     if (!keys || item.unavailable != null) return null;
     if (!Array.isArray(keys)) {
-      if (!badKeys['a:' + item.label]) { badKeys['a:' + item.label] = 1; console.warn('Basalt: "' + item.label + '" has keys that are not an array; write keys: [\'⌘\', \'S\']'); }
+      if (!badKeys['a:' + item.label]) { badKeys['a:' + item.label] = 1; console.warn('Basalt: "' + item.label + '" has keys that are not an array; write keys: [\'Mod\', \'S\']'); }
       return null;
     }
-    // "Mod" is the platform's modifier, as the chips draw it (kbd.js): ⌘ on Apple's systems, Control elsewhere.
-    keys = _.kbd.mod(keys).map(function (k) { return k === 'Ctrl' ? '⌃' : k; });
-    var mods = keys.filter(function (k) { return k === '⌘' || k === '⌃' || k === '⌥' || k === '⇧'; });
-    var rest = keys.filter(function (k) { return mods.indexOf(k) === -1; });
-    if (rest.length !== 1 || !mods.some(function (k) { return k !== '⇧'; })) {
+    var b = parse(itemKeys(keys));
+    if (!b || !(b.meta || b.ctrl || b.alt)) {
       var id = item.label + keys.join(' ');
-      if (!badKeys[id]) { badKeys[id] = 1; console.warn('Basalt: "' + item.label + '" has keys [' + keys.join(' ') + '] that cannot be bound; a shortcut needs ⌘, ⌃ or ⌥ and one more key'); }
+      if (!badKeys[id]) { badKeys[id] = 1; console.warn('Basalt: "' + item.label + '" has keys [' + keys.join(' ') + '] that cannot be bound; a shortcut needs Mod, ⌃ or ⌥ and one more key'); }
       return null;
     }
-    var b = { cmd: mods.indexOf('⌘') !== -1, ctrl: mods.indexOf('⌃') !== -1, alt: mods.indexOf('⌥') !== -1, shift: mods.indexOf('⇧') !== -1, key: String(KEY_NAME[rest[0]] || rest[0]).toLowerCase() };
-    if ((b.cmd || b.ctrl) && !b.alt && !b.shift && b.key === 'k') {
+    if (b.meta === MOD_K.meta && b.ctrl === MOD_K.ctrl && !b.alt && !b.shift && b.key.toLowerCase() === 'k') {
       var reserved = item.label + keys.join(' ');
       if (!badKeys[reserved]) { badKeys[reserved] = 1; console.warn('Basalt: "' + item.label + '" has keys [' + keys.join(' ') + '], which open the palette; choose another shortcut'); }
       return null;
@@ -61,12 +104,6 @@
     var path = e.composedPath ? e.composedPath() : [];
     if (!path.length) path = [e.target];
     return path.some(inField);
-  }
-
-  function pressed(b, e) {
-    if (b.alt !== e.altKey || b.shift !== e.shiftKey) return false;
-    var mods = b.ctrl ? e.ctrlKey && b.cmd === e.metaKey : b.cmd ? e.metaKey !== e.ctrlKey : !e.metaKey && !e.ctrlKey;
-    return mods && (String(e.key).toLowerCase() === b.key || (b.key.length === 1 && /^[a-z]$/.test(b.key) && e.code === 'Key' + b.key.toUpperCase()));
   }
 
   /** Runs an item the way choosing it does, once the palette (if any) is closed. An item that cannot run (`unavailable`) never runs. */
@@ -121,7 +158,7 @@
       items.forEach(function (it) {
         var n = flat.length;
         flat.push(it);
-        var keys = binding(it) ? it.keys : null;
+        var keys = binding(it) ? itemKeys(it.keys) : null;
         // The chip is aria-hidden, so the shortcut is also said in words, from a hidden element outside the option (the name stays "Copy").
         if (keys) words += '<span id="' + id + '-o' + n + '-keys">' + esc(keywords(keys)) + '</span>';
         // An item that cannot run (`unavailable`, its reason) is aria-disabled, never skipped by the keys; the reason takes the second line and wraps,
@@ -400,31 +437,26 @@
   function closePalette() { if (activePalette) activePalette.close(); }
 
   /**
-   * Cmd+K and Ctrl+K toggle the palette, and every item whose `keys` can be bound runs on its keys, palette open or not.
-   * options is the palette options or a function returning them. A combination with ⌥ and no ⌘ or ⌃ is ignored in a text field,
-   * where it types a character.
+   * Mod+K (⌘K on Apple's systems, Ctrl K elsewhere) toggles the palette, and every item whose `keys` can be bound runs on its keys, palette open or not:
+   * one table, matched by character first and by position second (m3 K5). options is the palette options or a function returning them. A combination
+   * with ⌥ and neither ⌘ nor Ctrl is ignored in a text field, where it types a character.
    */
   function bindPaletteShortcut(options) {
     var handler = function (e) {
       if (e.defaultPrevented || composing(e) || !(e.metaKey || e.ctrlKey || e.altKey)) return;
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k') {
-        e.preventDefault();
+      var o = typeof options === 'function' ? options() : options;
+      var items = [], table = [MOD_K];
+      (o.groups || []).forEach(function (g) { (g.items || []).forEach(function (it) { items.push(it); table.push(binding(it)); }); });
+      var at = match(e, table);
+      if (at < 0 || (at > 0 && !(e.metaKey || e.ctrlKey) && typingIn(e))) return;
+      e.preventDefault();
+      if (at === 0) {
         if (activePalette) activePalette.close();
-        else openPalette(typeof options === 'function' ? options() : options);
+        else openPalette(o);
         return;
       }
-      var o = typeof options === 'function' ? options() : options;
-      var typing = !(e.metaKey || e.ctrlKey) && typingIn(e);
-      (o.groups || []).some(function (g) {
-        return (g.items || []).some(function (it) {
-          var b = binding(it);
-          if (!b || typing || !pressed(b, e)) return false;
-          e.preventDefault();
-          if (activePalette) activePalette.close();
-          activate(it, o);
-          return true;
-        });
-      });
+      if (activePalette) activePalette.close();
+      activate(items[at - 1], o);
     };
     document.addEventListener('keydown', handler);
     return function () { document.removeEventListener('keydown', handler); };
@@ -439,14 +471,14 @@
     document.documentElement.__bhPalette = true;
     document.querySelectorAll('[data-open-palette]').forEach(function (button) {
       button.addEventListener('click', function () { openPalette(typeof options === 'function' ? options() : options); });
-      if (!button.hasAttribute('aria-keyshortcuts')) button.setAttribute('aria-keyshortcuts', 'Meta+K Control+K');
+      if (!button.hasAttribute('aria-keyshortcuts')) button.setAttribute('aria-keyshortcuts', _.apple ? 'Meta+K' : 'Control+K');
       button.setAttribute('aria-haspopup', 'dialog');
     });
     bindPaletteShortcut(options);
   }
 
   // The in-page command list builds its rows, filters and runs items with these.
-  _.palette = { rows: rowsOf, tier: tier, matches: matches, activate: activate, composing: composing, fillNone: fillNone, countLine: countLine, sayNow: sayNow };
+  _.palette = { rows: rowsOf, tier: tier, matches: matches, activate: activate, composing: composing, match: match, parse: parse, MOD_K: MOD_K, fillNone: fillNone, countLine: countLine, sayNow: sayNow };
   B.openPalette = openPalette;
   B.closePalette = closePalette;
   _.step(110, 'wirePalette', function (o) { wirePalette(o.palette); });

@@ -177,6 +177,7 @@ function attachPlate(plate: HTMLElement, kind: Kind): (() => void) | undefined {
     target = "";
   };
 
+  // m3 X1: no composition guard: it notes the input's modality and does nothing with the key.
   const input = (event: Event) => {
     let next: Modality = modality;
     if (event.type === "keydown") {

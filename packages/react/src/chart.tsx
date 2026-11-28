@@ -532,6 +532,7 @@ export function TimeChart({
   };
 
   const dayRefs = React.useRef<Array<HTMLDivElement | null>>([]);
+  // m3 X1: no composition guard: a day holds no text.
   const onKeyDown = (event: React.KeyboardEvent) => {
     const index = Number((event.target as HTMLElement).dataset.i);
     if (!Number.isInteger(index)) return;

@@ -96,7 +96,7 @@ function land(find: () => HTMLElement | null, named: () => void, hold: boolean):
     doc.removeEventListener("keydown", reader, true);
     doc.removeEventListener("pointerdown", reader, true);
   };
-  // The reader's own move ends it: a key or a press before (or while) the page lands is theirs to keep.
+  // The reader's own move ends it (a composing key too, m3 X1: nothing is done with the key): a key or a press before (or while) the page lands is theirs to keep.
   function reader(event: Event) {
     if (event instanceof KeyboardEvent && (event.key === "Shift" || event.key === "Control" || event.key === "Alt" || event.key === "Meta")) return;
     stop();

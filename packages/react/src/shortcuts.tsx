@@ -1,10 +1,10 @@
 import * as React from "react";
 
 import { Switch } from "./choice";
-import { Kbd } from "./kbd";
+import { BoundKbd } from "./kbd";
 import { useApplePlatform } from "./keyboard";
 import { inOverlay } from "./overlay-open";
-import { ariaShortcut, shortcutKeys } from "./shortcut";
+import { ariaShortcut, shortcutKeys, unmatchableKey } from "./shortcut";
 import { join } from "./utils";
 
 // ---- Single-key shortcuts (DECISIONS 162, X11 and V12) ----
@@ -97,7 +97,9 @@ export function useShortcuts(bindings: readonly ShortcutBinding[], { enabled = t
   React.useEffect(() => {
     if (!enabled || !on) return;
     const handle = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+      // Nothing runs from a key already handled, one an input method is composing with, a dead or unidentified key, or one typed with AltGraph
+      // (m3 X1, K5 rule 1). A single key matches by its character only, as written (K5 rule 5).
+      if (unmatchableKey(event) || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target instanceof Element ? event.target : null;
       // `isContentEditable` is the element's real editing state: it covers `plaintext-only` and an editing state inherited from an ancestor.
       if (target?.closest(EDITABLE) || (target instanceof HTMLElement && target.isContentEditable) || target?.closest("[data-own-keys]")) return;
@@ -113,7 +115,7 @@ export function useShortcuts(bindings: readonly ShortcutBinding[], { enabled = t
     return () => document.removeEventListener("keydown", handle);
   }, [enabled, on]);
   const shortcuts = React.useMemo(() => bindings.map((b) => ({ keys: b.key, description: b.description })), [bindings]);
-  return { shortcuts, on, keyshortcuts: (key) => ({ "aria-keyshortcuts": ariaShortcut(shortcutKeys(key, apple)) }) };
+  return { shortcuts, on, keyshortcuts: (key) => ({ "aria-keyshortcuts": ariaShortcut(shortcutKeys(key, apple, true)) }) };
 }
 
 export interface SingleKeysSwitchProps {
@@ -131,13 +133,16 @@ export interface ShortcutListProps extends Omit<React.ComponentProps<"dl">, "chi
   shortcuts: readonly { keys: string; description: string }[];
 }
 
-/** The help list: each key is a chip beside what it does. A bare chip, because it is documentation, not a hint at a control. */
+/**
+ * The help list: each key is a chip beside what it does. The keys are bound (m3 X2): each names this machine's keys as a shortcut chip does, but
+ * carries no `data-shortcut`, so the list stays visible on a touch screen (it is the documentation of the keys, not a hint at a control).
+ */
 export function ShortcutList({ shortcuts, className, ...props }: ShortcutListProps) {
   return (
     <dl {...props} className={join("basalt-shortcut-list", className)}>
       {shortcuts.map((shortcut) => (
         <div key={shortcut.keys} className="basalt-shortcut-row">
-          <dt className="basalt-shortcut-keys"><Kbd>{shortcut.keys}</Kbd></dt>
+          <dt className="basalt-shortcut-keys"><BoundKbd>{shortcut.keys}</BoundKbd></dt>
           <dd className="basalt-shortcut-what">{shortcut.description}</dd>
         </div>
       ))}

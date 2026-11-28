@@ -182,7 +182,7 @@
     }
 
     input.addEventListener('keydown', function (e) {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || _.composing(e)) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         if (!isOpen) open(e.key === 'ArrowDown' ? 'first' : 'last'); else move(e.key === 'ArrowDown' ? 1 : -1);

@@ -106,6 +106,7 @@ export function EventLog({ label, locale = "en-US", widest = widestDayStamp(loca
           if (!target) return;
           for (const line of root.current?.querySelectorAll<HTMLElement>(LINES) ?? []) line.tabIndex = line === target ? 0 : -1;
         }}
+        // m3 X1: no composition guard: a line holds no text.
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

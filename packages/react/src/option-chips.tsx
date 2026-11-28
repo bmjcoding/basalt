@@ -86,6 +86,7 @@ export function OptionChips({ legend, options, value, defaultValue, onValueChang
   return (
     <BaseRadioGroup
       {...(props as object)}
+      // m3 X1: no composition guard: a chip holds no text.
       onKeyDownCapture={arrowKeys}
       render={<fieldset />}
       aria-labelledby={legendId}

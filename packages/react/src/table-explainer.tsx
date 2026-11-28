@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 
 import { GRACE, LEAVE, WAIT } from "./cell-peek";
 import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
+import { isComposingKey } from "./platform";
 import { join } from "./utils";
 
 // A column explainer (DECISIONS 257 and 261): a small popover that says what a column means, opened from the header itself. It is
@@ -300,13 +301,15 @@ export function TableHeadExplainer({ title, className, style, children, id, ...p
     // Esc closes it wherever focus is (it may be open under a resting pointer), and nothing else: captured and stopped, so a dialog round
     // the table stays open. The pointer and focus stay where they are.
     const onEscape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !open) return;
+      // A composing Esc is the input method's (m3 X1).
+      if (e.key !== "Escape" || !open || isComposingKey(e)) return;
       e.preventDefault();
       e.stopPropagation();
       // Shut until the pointer leaves the header, or focus leaves; a pointer resting on the card has already moved away from the header.
       held = overButton || focusInside();
       hide();
     };
+    // m3 X1: no composition guard: the header's button and the card hold no text.
     const onKey = (e: KeyboardEvent) => {
       longPressed = false;
       if (e.key !== "Tab" || !open || e.altKey || e.ctrlKey || e.metaKey) return;

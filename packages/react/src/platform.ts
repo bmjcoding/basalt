@@ -20,3 +20,13 @@ export function isApplePlatform(): boolean {
 export function isModKey(event: { metaKey: boolean; ctrlKey: boolean }): boolean {
   return isApplePlatform() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
 }
+
+/**
+ * A key an input method is still composing with (a candidate's confirmation, for one): `isComposing`, the 229 some engines send instead
+ * (Safari's IME Enter, Android's soft keyboards), or the key "Process" (m3 X1). Every Basalt handler that moves, picks, runs, submits, clears,
+ * closes or matches a shortcut returns on it first, without `preventDefault()`: the key is the input method's. Text still filters as it changes.
+ * Give an app's own handler on a Basalt field the same test.
+ */
+export function isComposingKey(event: { isComposing?: boolean; keyCode?: number; key?: string }): boolean {
+  return Boolean(event.isComposing) || event.keyCode === 229 || event.key === "Process";
+}
