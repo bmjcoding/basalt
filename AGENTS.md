@@ -182,6 +182,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   hovered edge (`border-hover`) to `text-secondary`, and a field's boundary (`border-field`, equal to `border-input` outside the
   mode) to `text-secondary`, and a diagram card's arrival rim (`diagram-hit`) to `text-primary`; the input boundary itself, and so a progress or slider track and a link's underline, does not step. It works in both themes and under a theme chosen with the toggle, and the contrast
   tests prove every text pair at 4.5:1 and every boundary at 3:1 in the mode.
+- **Pointer and touch:** hover paint sits under `@media (hover: hover)` (the lint `basalt/hover-gate`; `:active` and `:focus-visible` never
+  gated); a pressable shows the hand and `not-allowed` when it can't run, an option row keeps the arrow, and the cursor never replaces the words
+  that say why. See foundations, "Pointer and touch".
 - **Motion** comes from the duration and easing tokens. Entries ease out; exits run at
   0.75× with ease-in. A press is a colour step, and Button and IconButton also scale to .98
   (100ms, ease-out; none under reduced motion, never on rows, cards, menu items, command rows,
@@ -289,6 +292,11 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   never met by shrinking type, clipping or fixing a height. `Columns` are twelve tracks (`2`, `3`, `4`, `7-5`, `5-7`, `8-4`, `4-8`, or an item's own span):
   from 720 to 1023 `4` is two rows of two and everything else stacks, an item's own span included (it holds from 1024 only); under 720 one column. Layout changes at 720 and 1024 only (a component answers its own container at 340, 480 and 640:
   `size-breakpoint-container-sm`, `size-breakpoint-container` and `size-breakpoint-container-lg`); 900 and 1280 are not adopted.
+- **The address and history:** a destination, a record, a list's page, filters and sort live in
+  the address; panels and steps of one task are mirrored by replace at most; popups, toasts and anything private never. Destinations,
+  records, a list's pages and the next step of a routed flow push; filters, search, sort, page size, mirrors, corrections and a flow's Done
+  replace. No component writes history: Back belongs to the browser and the app's router, closes a routed record, and is never trapped for a
+  toast or a task dialog. Basalt never sets `history.scrollRestoration`.
 
 ## Engineering rules
 

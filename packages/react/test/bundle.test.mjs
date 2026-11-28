@@ -122,10 +122,14 @@ async function lazyGraph(names, extra = "") {
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // Button 18,672 on main, 18,697 with E6 (+25), so 18,678 to 18,703; Drawer 19,234 to 19,259 (+25), so 19,250 to 19,275.
 // micro-details m2 (DECISIONS 419), measured with this file's own graph() and bundle() on origin/main 79453efb and on the m2 head; each limit rises by the increase alone: NumberTicker's default format goes through formatNumber (number-format.ts). Sparkline's graph 9,060 to 9,696 (+636; 9,100 to 9,736).
-// cimip-gaps-3 T9 (palettes, DECISIONS 403), measured with this file's own graph() and bundle() on origin/main d67696d1 and on the T9 head; each limit rises by the
-// increase alone: every Icon now looks its glyph or slot up in the nearest icon set (icon-set.tsx, about 375 bytes with its shared context), and a portalled
-// part reads its palette scope (palette-scope.ts). Button 18,697 to 19,124 (+427; 18,703 to 19,130), Drawer 19,259 to 19,686 (+427; 19,275 to 19,702), SearchDialog 99,444 to 100,132 (+688; 99,467 to 100,155), TextButton 11,516 to 11,869 (+353; 11,550 to 11,903), LinkTabs 149,315 to 149,986 (+671; 142,150 to 142,821, already over on main), Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator 59,470 to 59,896 (+426; 59,473 to 59,899), PeriodStepper 18,414 to 18,839 (+425; 18,430 to 18,855), ShareBar 8,458 to 8,846 (+388; 8,500 to 8,888), DirectoryList 21,078 to 21,504 (+426; 21,103 to 21,529), Reveal 20,674 to 21,101 (+427; 20,678 to 21,105), CopyButton 19,638 to 20,066 (+428; 19,653 to 20,081), ReleaseIndex 31,224 to 31,613 (+389; 31,239 to 31,628), ReleaseNotes 68,875 to 69,321 (+446; 68,999 to 69,445), StageMark 22,797 to 23,336 (+539; 22,846 to 23,385), RunStage 40,130 to 40,708 (+578; 40,149 to 40,727), StageList, RunStage 41,385 to 41,963 (+578; 41,387 to 41,965), StageRail, RunStage 41,730 to 42,308 (+578; 41,780 to 42,358).
-for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 19_130], ["Kbd", 11_000], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_000], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 19_702]]) {
+// micro-details m7 (DECISIONS 405, 409), measured with this file's own graph() on origin/main d67696d1 and on the m7 head; the limit rises by the increase alone:
+// Drawer's finalFocus (the record of where focus came from, read from focusin and focusout, and the close that returns it), 19,259 to 20,148 (+889; 19,275 to 20,164).
+// m7 fix pass 1 (Astra): the section's own onFocus and onBlur in place of a listener effect, and finalFocus read from the closing render: 19,936 (+677 on
+// main's 19,259), so the limit is 19,275 + 677 = 19,952. Re-measured at the merge with origin/main f754e174: main 19,271, the head 19,948 (+677), so it stands.
+// cimip-gaps-3 T9 (palettes, DECISIONS 403), measured with this file's own graph() and bundle() on origin/main 091bbd19 and on the T9 head merged with it; each
+// limit rises by the increase alone: every Icon now looks its glyph or slot up in the nearest icon set (icon-set.tsx, about 375 bytes with its shared context),
+// and a portalled part reads its palette scope (palette-scope.ts). Button 18,709 to 19,136 (+427; 18,703 to 19,130, already over on main), Drawer 19,948 to 20,375 (+427; 19,952 to 20,379), SearchDialog 99,456 to 100,144 (+688; 99,467 to 100,155), TextButton 11,528 to 11,881 (+353; 11,550 to 11,903), LinkTabs 150,397 to 151,068 (+671; 143,232 to 143,903, already over on main), Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator 59,482 to 59,908 (+426; 59,473 to 59,899, already over on main), PeriodStepper 18,426 to 18,851 (+425; 18,430 to 18,855), ShareBar 8,458 to 8,846 (+388; 8,500 to 8,888), DirectoryList 21,090 to 21,516 (+426; 21,103 to 21,529), Reveal 20,686 to 21,113 (+427; 20,678 to 21,105, already over on main), CopyButton 19,650 to 20,078 (+428; 19,653 to 20,081), ReleaseIndex 31,224 to 31,613 (+389; 31,239 to 31,628), ReleaseNotes 68,887 to 69,333 (+446; 68,999 to 69,445), StageMark 22,797 to 23,336 (+539; 22,846 to 23,385), RunStage 40,130 to 40,708 (+578; 40,149 to 40,727), StageList, RunStage 41,385 to 41,963 (+578; 41,387 to 41,965), StageRail, RunStage 41,730 to 42,308 (+578; 41,780 to 42,358).
+for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 19_130], ["Kbd", 11_000], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_000], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 20_379]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -160,7 +164,9 @@ for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 100_155]]
 // OptionChips 37,699 (Base UI's radio group), LinkTabs 140,720 (it carries the Select under 720, DECISIONS 154 A15: Base UI's select and its popup), LinkTab 649 (3,898 once its label takes ChosenLabel, the selected state a Tab's children take: join 2 in integration-nov15b, DECISIONS 138 A, 145, 149; the limit is the measured bytes rounded up to the next 50), TabsPanels 519, useConfirm 399, CONFIRM_MS 185; the limits sit just above.
 // cimip-gaps-2 B6 (DECISIONS 246: trim first, then a raise the feature needs): LinkTabs carries the Select, and `Select toolbar` (the unseen labels that hold its width) adds 212 bytes
 // after a 67-byte trim (no attribute, no class on the labels): measured 141,669, from main's 141,457, so the limit goes from 141,500 to 141,700.
-for (const [name, limit, baseUi] of [["TextButton", 11_903, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 38_945, true], ["LinkTabs", 142_821, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
+// micro-details m1 (DECISIONS 405, 409), measured with this file's own graph() on origin/main d67696d1 and on the m1 head: LinkTabs' Select carries the glide's
+// touch mark (plate.tsx). LinkTabs 149,315 to 150,397 (+1,082; 142,150 to 143,232, by the increase alone: main was already over its limit, by 7,165).
+for (const [name, limit, baseUi] of [["TextButton", 11_903, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 38_945, true], ["LinkTabs", 143_903, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -220,7 +226,9 @@ test("Button alone stays small and pulls in neither Shiki nor other Base UI part
 test("Nav, NavGroup and NavItem carry the shared pill and the rail's tooltip, and no popup they do not draw", async () => {
   const { bytes, inputs } = await bundle("Nav, NavGroup, NavItem");
   assert.ok(inputs.some((f) => /@base-ui\/react\/tooltip\//.test(f)), "the rail's tooltip is in");
-  assert.ok(bytes < 125_000, `Nav bundle is ${bytes} bytes`);
+  // micro-details m1 (DECISIONS 405, 409), measured with this file's own bundle() on origin/main d67696d1 and on the m1 head: the glide's touch mark (plate.tsx) is
+  // in the shared module Nav uses, though Nav's kind marks nothing. 125,241 to 126,323 (+1,082; 125,000 to 126,082, by the increase alone: main was already 241 over).
+  assert.ok(bytes < 126_082, `Nav bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(menu|dialog|select|popover|combobox)\//.test(f)), "an unrelated Base UI part is in a Nav-only bundle");
 });
@@ -266,7 +274,9 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
 // the head 17,568.
 // micro-details m2 (DECISIONS 419), measured with this file's own graph() and bundle() on origin/main 79453efb and on the m2 head; each limit rises by the increase alone: NumberTicker's default format goes through formatNumber (number-format.ts: the locale, the kept formatters and the unit glue). Sparkline's bundle
 // 8,926 to 9,562 (+636; 8,950 to 9,586).
-for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 23_724], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
+// micro-details m1 (DECISIONS 405, 409), measured with this file's own bundle() on origin/main d67696d1 and on the m1 head: the peek plate's option cursor
+// (peek-plate.ts), which Text's lines carry. Text 23,692 to 23,761 (+69; 23,724 to 23,793).
+for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 23_793], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
   test(`${name} alone is small and loads no Base UI`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -458,7 +468,16 @@ test("command-panel.js keeps Phosphor's full MIT notice as a preserved legal com
 // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // NotificationCentre 164,955 on main, 165,086 with E6 (+131), so 164,995 to 165,126.
-for (const [name, limit] of [["ToastProvider", 94_500], ["useToast", 4_000], ["NotificationCentre", 165_126]]) {
+// Micro-details m5 (DECISIONS 405, 409, L3 and L4; this file's graph() on origin/main 79453efb and on the m5 head): the toast's action is a Basalt Button, so
+// it waits on a promise as every Button does (the decision's own choice, over a second copy of the wait's markup), and toast.promise keeps the wait's two
+// timings: ToastProvider 94,466 on main, 101,643 with m5 (+7,177, nearly all of it Button's own graph, which an app with any Button already loads), so
+// 94,500 to 101,650; useToast 3,436 on main, 4,152 with m5 (+716: promise's timers, the shared result builder, the queued seat), so 4,000 to 4,200.
+// m5 fix 1, measured again on the merged tree (origin/main d67696d1, which measures as 79453efb did): ToastProvider 101,741 (the press's eviction guard,
+// the disposed flag, the shared focus handoff; +98), so 101,650 to 101,750; useToast 4,220 (+68), so 4,200 to 4,250.
+// micro-details m1 (DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main d67696d1, again on f754e174 (m5) merged, and on the m1 head; each limit rises by the
+// increase alone: the touch mark (attachPress in plate.tsx, data-pressing on a popup's row and a notification entry under a still finger) rides wherever the
+// glide does, and the peek plate's option cursor (peek-plate.ts) wherever a row peeks. NotificationCentre's graph 165,086 to 166,168 (+1,082; 165,126 to 166,208); on f754e174 165,098 to 166,180, the same +1,082.
+for (const [name, limit] of [["ToastProvider", 101_750], ["useToast", 4_250], ["NotificationCentre", 166_208]]) {
   test(`${name} alone stays lean and loads no Shiki, cmdk or grammar`, async () => {
     // The static graph under splitting: what loads first. A control's glyph engine loads on demand and is not in it (and has a limit of its own, below).
     const { bytes, inputs } = await graph(name);

@@ -447,6 +447,19 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   and the search dialog's top is held while its box ends under its results. A window that its content scrolls in (a live transcript,
   `SearchPassages`' `rows`, `TabsPanels stacked`, `StageList`'s `reserveDetail`, a pane) is a field, not a seat: it is for the open
   page or a work area, never inside a card or a panel, where it would leave the box empty.
+- **An optical correction belongs to one lockup** (micro-details m1, T4). It lives in that component's CSS as a token or a value derived
+  from the lockup's own sizes, carries a comment saying what it corrects, and is looked at enlarged in both themes; a glyph's correction is
+  drawn in the glyph (`glyphs/source.mjs`), never faked with a margin. There is no ±1px utility, class, prop or token, and an app never
+  writes a raw nudge against a Basalt part. The Callout's icon sits `(text-sm line − icon-sm) / 2` below its title's line top.
+- **A wrapped choice's mark sits on its first line.** A choice label is one grid row of mark and words, centred in any spare height,
+  with the mark at the row's top and a margin that makes its box one line tall (`(1lh − the mark's size) / 2`, the mark taking the
+  label's font), so a one-line choice is where it was and a wrapped one keeps its mark beside its first line, at raised line spacing
+  too (WCAG 1.4.12). `SelectableItem` and `ChoiceCard` keep their own first-line margin.
+- **A capsule that leads with a glyph centres the glyph's box on its cap:** its start inset is half the height it is drawn at, less half
+  the glyph's box, derived from the height in force. `Nav size="sm"` is 8 at 32, 6 compact and 14 at 44 on touch; its end, gap and
+  glyphless form keep their padding. The default Nav keeps `space-3` at every density: that start is the 18px line the app footnote,
+  the version and the More sheet's rows stand on, so the compact default pill (a 24px glyph box 12 from its start) is the recorded
+  exception. Text-only pills (the site pill, a count) keep their padding: the gap lost at their ink is under a pixel.
 - **A ghost control at an edge.** A ghost `Button` or `IconButton` that starts or ends a head, a bar, a band or a row puts what it
   shows on the box's content line: its glyph, or its words. Its own box hangs past the line into the head's padding by its inset (its
   inline padding with words; half the size it is drawn at, less its glyph's own size, when icon-only: 6 at 28, 8 at 32, 14 at the 44
@@ -578,14 +591,39 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
     is pinned, and the part of the page an on-screen keyboard's view has panned past, so it stays under the bar while a keyboard is up. The front
     toast is at the top and the ones behind peek below it; a toast enters from the top edge it hangs from and leaves to it (opacity only under
     reduced motion), and a swipe up or to the side dismisses it. The bottom (the tab bar, a foot, a form's last action) is never under it. Cards behind peek at the shipped .05 scale and the frontmost toast's height, so they show
-    even behind a taller toast. It expands on hover and focus. A toast that is the only copy, and a focused one, is never
-    removed to make room: the newcomer waits in a queue and enters as room appears; a timed toast is closed instead,
+    even behind a taller toast. It expands on hover and focus. A toast that is the only copy, a focused one, and one whose action is waiting
+    for its answer, is never removed to make room: the newcomer waits in a queue and enters as room appears; a timed toast is closed instead,
     oldest first. Repeats group ("×3", on a `group` key) and errors never do. A drag of more than 40px dismisses it, by
-    distance alone. The line and the clock pause together on hover, on focus, in a blurred window and in a hidden tab.
+    distance alone. A pull the other way, on the axis the drag took, moves by its square root and springs back on `duration-slow` `ease-out` when
+    let go. A copy that follows the pointer during a drag (a drag proxy) is `aria-hidden` and `inert`, and so is the slot a reordered item leaves.
+    An element dragged itself (a toast's swipe) is never `inert`: it captures the pointer, starts no drag on a control inside it, and keeps its
+    focus. The line and the clock pause together on hover, on focus, in a blurred window, in a hidden tab and, for that toast alone, while its
+    action waits for its answer.
   - **On touch.** On touch Dismiss and the action keep their pointer size (24 and the action's own height,
     radius 6) and take their 44px as hit area inside the toast's padding, so a toast is one height on every pointer: Dismiss all round, the
     action above and below and, where its words are narrower, on its start side, away from Dismiss. A hit area drawn by a pseudo-element is
     a hairline larger on each side (46), so the press's .98 never takes it under 44.
+  - **Its action waits.** A toast's action is a Button: when its handler returns a promise it waits as every Button does (busy from the press,
+    a second press, Enter or Space calls nothing, the ring after 300ms and for at least 400ms, its label and width kept). Dismiss and a swipe
+    still close the toast; the work carries on, and its later update is a no-op. An update keeps the action's element whenever an action is
+    there before and after, and Dismiss always keeps its own, so focus on either survives it; an update that takes away the focused action
+    moves focus to the toast first, inside the stack, so F6's way back is kept.
+  - **Undo and changes shown before the answer.** Basalt ships no optimistic store, cache or rollback: the app owns its state, the snapshot,
+    the Undo and what lasts. Four cases:
+    1. **Reversible and low-risk** (archive, mute, pin, move to trash, a toggle): the app changes its state at once and keeps a snapshot; the
+       trigger does not wait (a handler that returns nothing, or `waitForAnswer={false}`). A toast says what changed and offers Undo
+       (`action: { label: "Undo", keys: "Mod+Z", onClick }`). It times out only when Undo lasts somewhere else (`home: "row"`, `"center"` or
+       `"key"`), as the lifetime rule says. **Undo succeeded:** close the toast when the restored item is back in view; otherwise update it to
+       the result with `action: undefined` (a settled toast's update keeps what it is not given, the action included). **The change failed:**
+       restore the snapshot and update the same toast to `status: "danger"` with what happened and Retry, no `home` (it stays and is announced
+       assertively); `show` a new one if it was closed. A rollback is never silent. **The app's key** (Mod+Z) and the action call the same
+       function, which returns the one Undo already under way instead of starting a second: the key does not pass through the button's guard.
+    2. **Irreversible or high-impact** (delete for good, revoke, billing, access): never shown before the answer. `AlertDialog` first; its
+       confirm waits on the answer.
+    3. **Confirmed in place** (copy, a quick toggle): the control confirms itself (`CopyButton`, `IconButton done`); no toast.
+    4. **Forms and sheets** wait on the answer (`Form`, the submit button) and keep what was typed on failure.
+
+    Status: decided by the council (micro-details m5, DECISIONS 405, 409); the implementation hasn't been reviewed.
 - **The notification centre** is the durable record the toasts point to: a bell IconButton (32px, a 6px ink dot while
   anything is unread, and the count in its accessible name and never drawn, so the button never changes width) that opens
   a popover at its opener's level plus one, below the bell with its end edge on the bell's, with a header band (title, count, "Mark all as read") and a footer ("View
@@ -826,7 +864,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   it is busy is ignored (the handler is never called twice, and a submit or a link is stopped too), and the control is `aria-busy` and
   `aria-disabled`, keeps its focus, its label and its width, and keeps its own `disabled` untouched. Its mark shows only once the wait has run
   300ms (`WAIT_SHOW_AFTER_MS`), so an answer inside that shows nothing and never flashes, and once shown it stays at least 400ms
-  (`WAIT_MIN_SHOWN_MS`), so it never blinks: the shaped skeleton's two timings (DECISIONS 247, 248), one rule for every wait. The minimum is
+  (`WAIT_MIN_SHOWN_MS`), so it never blinks: the shaped skeleton's two timings (DECISIONS 247, 248), one rule for every wait. `toast.promise`
+  keeps the same two timings: no running toast for work under 300ms, and once on screen it stays 400ms before its result, either way. The minimum is
   the mark's alone: presses, `aria-busy` and `aria-disabled` end with the answer, so a Retry pressed while the mark finishes goes through. A
   handler on the element given as `render` is guarded the same way. The cursor is `progress` from the press. A rejection ends the wait at once and is raised again, never swallowed: the app says why (a `StatusLine`, a
   toast, the field's error). The app's own `loading` still works and wins: it shows the mark at once. A `Form` whose `onSubmit` or
@@ -850,9 +889,69 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   flash), and an empty value while writing keeps the text shown until the next text arrives, so the field is never blanked between drafts;
   it never remounts. Under reduced motion and the hold the fill stands still at `surface-placeholder`, as a skeleton does; in forced colours
   its boundary is dashed in `ButtonText`, never `GrayText`. The state belongs to the control and not to `Field`, which also holds controls
-  nothing writes into (a segmented control, a select). The HTML skill's `.btn` already has `aria-busy`; the wait for a promise, TextButton's
-  mark and the written field are React's alone, because a skill page runs no app handlers and has no text button. Status: decided by Opus
+  nothing writes into (a segmented control, a select). The HTML skill's `.btn` has `aria-busy` (the mark at once, as `loading` draws it), and its
+  `wait` module gives it the wait for a promise on the same two timings (`Basalt.wait`), which the toast's action and `toast.promise` use;
+  TextButton's mark and the written field are React's alone, because the skill has no text button and no written field. Status: decided by Opus
   under the no-council path (DECISIONS 226, 260), with the owner's direction (DECISIONS 255); the implementation is reviewed by Astra.
+
+#### Pointer and touch
+
+Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, the implementation hasn't been reviewed).
+
+- **The pressable set.** A pressable is an element whose whole box does one thing on press: Button, IconButton and an anchor Button,
+  TextButton; a tab, a link tab, a segment and a page link; a choice label and the label-less checkbox, radio and switch, a choice card, a
+  chip, an option chip and a switch row; a popup's option rows (Menu, Select, Combobox, CommandMenu, the filter checklist, mentions) and an
+  in-flow listbox option; the select, menu and search triggers, the file input, a sort header, an accordion trigger and the disclosures; a
+  nav item, a site link, a tab bar cell and a notification entry; and the button-rooted parts (a stat's hint, a stream's More, a tray's
+  band, a run stage's line and node, an open row's button, a share item that acts, the footer's toggle). Never in it: a text field, prose,
+  code, a table cell or a linked row's cells, a static panel row, a field's label, description, hint or error, a scrollport, and a gesture
+  surface (the slider, a chart, the heatmap, the diagram stage, a toast). React writes these rules on its classes, never on a bare
+  `button` or `a`; the skill's core may name elements, because it owns its page. Content links (`Link`, rich text's anchors,
+  breadcrumbs, link cards, directory and big link rows, tiles, social, profile, version and back links, the skip link) are a second list.
+- **No selection on a control.** Every pressable computes `-webkit-user-select: none` and `user-select: none`, both, always: a click, a
+  double click or a drag that starts on a control never paints its label. A choice card's description and body stay selectable (a
+  time, a price): its title is the control. Content links, field labels and descriptions, a switch's description, table data and
+  linked rows, `PanelRow`, passages, `menu-text` and a `Kbd` in prose stay selectable. No `-webkit-touch-callout` is added: a link's
+  long-press menu is the platform's.
+- **Hover only where a pointer hovers.** Hover paint (a wash, an ink lift, an edge lift, an underline brightening, an arrow's 2px travel)
+  is written under `@media (hover: hover)`. Hover travel (the plate and pill glides, the numeric sort label's slide, the tab bar's
+  circle) keeps the stricter `(prefers-reduced-motion: no-preference) and (forced-colors: none) and (hover: hover) and (pointer: fine)`.
+  `:active` and `:focus-visible` are never gated: a rule that joins hover with focus or press is split. Both queries describe the
+  primary input, so on a mouse-primary laptop with a touch screen a finger can leave hover paint until the pointer next moves; it
+  carries no state, so that is accepted. The lint `basalt/hover-gate` fails a `:hover` outside the gate in React's and the skill's
+  sheets; a rule that only removes or pins paint carries its exception with a reason.
+- **Cursors.** A pressable shows the hand (`pointer`), and `not-allowed` when it is disabled or unavailable; the label-less checkbox, radio
+  and switch take the hand too, and inside a choice label take the label's. An option row (a popup's rows, a listbox option, the
+  skill's `.menu-item`, `.combobox-option`, `.filter-row` and `.row[role="option"]`) keeps the arrow whether it can run or not: it is
+  pointed at, and its lit plate is the pointer's answer; a row's peek plate takes its row's. A real link shows the browser's own; a
+  linked row's cells the hand. A filtered-out open row is `not-allowed` (DECISIONS 168). Busy is `progress`, a text field the text
+  cursor, the pannable stage `grab`. No cursor reaches assistive technology, and **the cursor never replaces the words that say why an
+  action can't run.**
+- **A second tap presses again.** Every pressable and content link declares `touch-action: manipulation`, so a double tap on a stepper,
+  Next or a sort header presses twice instead of zooming. Panning and pinch zoom are untouched and page zoom is never disabled. It does
+  not apply to a non-replaced inline box (Pointer Events 3), so a link inside a sentence gets no promise and keeps its wrap. Never on a
+  field, a scrollport, a table cell, a static row or the page.
+- **A press.** Every pressable and content link computes `-webkit-tap-highlight-color: transparent`, in both themes, never a themed
+  tint, and the highlight is removed only where a press is visible. A press is the next rung on the control's own ladder: where hover is
+  a wash, the selected wash; where the control is words only, its hover step (a tab, a segment, a link, TextButton, the disclosures),
+  so a finger sees what a pointer sees. A page link presses to primary on the selected wash. An unchecked choice box presses as a
+  secondary Button (the selected wash, its edge at secondary ink); a checked or mixed checkbox and a checked switch as a primary Button
+  (`action-primary-press`); a checked radio and a selected radio card change nothing. An unselected choice card's wash steps to the
+  selected one; the select trigger and the file input (from its native input, never from Clear) press to the selected wash over their
+  raised fill as one colour, the edge at secondary ink unless invalid. The accordion's caret and the skill's plain disclosure chevron
+  lift from secondary to primary. A popup's option row and a notification entry press to everything the lit row has; an in-flow
+  listbox option steps its own box (the chosen option's plate) from the hover wash to the selected one. Colour only, in at `duration-instant` and out over the control's own
+  `duration-fast`, kept under reduced motion; never a scale (the .98 is Button's and IconButton's) and never on a disabled, read-only,
+  unavailable or busy control. A pressed control keeps every ink promotion its lit, hovered or selected state has, and tertiary text
+  on a press fill is secondary for the press.
+- **The touch mark.** A still finger sets no `:active` on a popup's row, so the glide (`attachPlate` in React, `_.glide` in the skill)
+  marks the row `data-pressing` from a touch `pointerdown` until release, cancel, a scroll of the list or 8px of travel, one row at a
+  time, and the row paints as the lit row. It moves no highlight and leaves activation to the click. The skill's core adds one empty,
+  passive `touchstart` listener so WebKit paints `:active` under a finger (not checked on a phone).
+- **Forced colours.** No press paint is drawn: an unchecked choice stays `Canvas` with its `ButtonText` edge and a checked one stays
+  `Highlight` with `HighlightText` through the press, as a selected choice card's box does; a pressed page link takes no `Highlight`;
+  the washes drop and the ink lifts are system text; the two chevrons are `CanvasText`. A pressed option row is `Highlight` with
+  `HighlightText`, by `:active` and by `data-pressing`, and a pressed notification entry is as its hovered one.
 
 ### More contrast
 
@@ -1435,7 +1534,9 @@ implementation hasn't been reviewed.
   page. Status: decided by the council decider under DECISIONS 385 (a handoff; cimip-gaps-3 T5); the implementation not yet reviewed.
 - **The drawer** is a region in the flow with two titled halves: no portal, scrim, level reset, sheet motion, shadow, fill, rim or corner radius. Its top is a
   `border-divider` and nothing else (4 to 0; the prototype's brighter line broke the divider rule). Its height is the app's, in 24px rows. Under 720 it is a page that
-  replaces the record, with a Back button, its halves stacked on a divider.
+  replaces the record, with a Back button, its halves stacked on a divider. When it closes with focus inside (its own Back, the browser's Back), focus goes to `finalFocus`,
+  else to the element it came from when it entered, if that is still there; a focus that came from no element (a script's move from no focus, Safari's press on a button)
+  leaves nothing to return to, and `finalFocus` is the app's answer (m7). With focus outside it nothing moves.
 - **Search.** The trigger is a button shaped like a field from 720 (`size-search-trigger` 200 by 44, a 1px `border-field` edge, radius 8, the word `aria-hidden`) and a
   44px icon button under it. The dialog is `size-command-width` (560) wide. Its top is held where it opens (the top it has at a full result's height) and its
   results area is as tall as its rows, up to a full result's height, scrolling inside past it: the field and the count never move, and
@@ -1445,7 +1546,7 @@ implementation hasn't been reviewed.
   full bleed and lifts no ink (the name and the detail both keep their ink: tertiary passes 4.5:1 on the wash over the dialog's level, 6.00:1 in dark and 4.88:1 in light, secondary 9.12:1 and 7.74:1, so no step is needed); there is no active row (3 to 1; one member wanted options in a listbox with arrow keys). The field's mark is a real 2px outline at −2
   round its band (no majority, the vote's first option stands). The browser's own clear × is hidden: the band has one ×. The count is `FilterResult`'s debounced line.
 - **The listbox and the opening list.** A listbox is a single choice that stays in the page, with one tab stop, `aria-activedescendant`, and a choice that follows
-  the arrow keys; the chosen option has the core check in its gutter (the open list keeps its cursor chevron; DECISIONS 167) and primary ink, and its weight does not change. Rows that open have the name as a button stretched
+  the arrow keys; the chosen option has the core check in its gutter (the open list keeps its cursor chevron; DECISIONS 167) and primary ink, and its weight does not change. Hover and press fill the option's own box, the chosen option's plate: the hover wash, and the selected wash on a press. The option answers across the list's full width (the decider's ruling in micro-details m1, 28 Nov 2026, applying DECISIONS 48). Rows that open have the name as a button stretched
   over the row, one cursor row with the one tab stop, a `↵` chip on it only (`aria-hidden`, hidden on touch, 4 to 0), and a filter that leaves every row in place: a
   non-match steps to tertiary ink, hides its cells, and the cursor skips it (4 to 0; no match mark). Rows are 24 (radius 6), two lines 48 and a coarse pointer's 44
   (radius 8), by the drawn-box rule. Focus is the control ring on the listbox's own box: 2px at +2 with corners of radius 8 (DECISIONS 159, the owner, on a 2 to 2 deadlock in DECISIONS 157, Q2; not square), the list 6px from a clipping edge, or the same ring inside at −2 where the list is flush (its outer curve is the box's corner, 8, its inner 6). The list has no fill or border, so the radius draws nothing at rest, and the rows scroll in a box inside it, so the rounded corners clip no row.
@@ -1564,6 +1665,71 @@ voted, four members, 3 of 4 deciding, on the owner's handoff, from his approved 
   before the foot) and heading size (the `display` role), the directory's column gap (`space-6`) and head spacing (`space-3`), the show-all rule's padding (`space-4`),
   the tile's foot gap (`space-1-5`); the prototypes set these on the site's own unit grid, which is not ported.
 
+### The address and history
+
+Basalt adds no router, no query library and no hook that writes the address (m7, DECISIONS 405 and 409). Its seam is controlled values and
+real links. **No Basalt component calls `history.back()`, pushes, replaces or listens for `popstate`**: `Dialog`, `Sheet`, `Drawer` and
+`Stepper` stay controlled, and an app makes one routed by deriving its `open` or `value` from the address.
+
+| What changes | In the address | Written by |
+|---|---|---|
+| A destination: a page, a linked view (`Nav`, `LinkTabs`, a link) | path or query | push, by a real link |
+| A record opened over a list | path or query | push, by a real link |
+| The page of a list (`Pagination`, `ListBand`) | yes; page 1 writes nothing | push, by a real link (`hrefForPage`) |
+| Filters, committed search text, sort, page size | yes; a default writes nothing | **replace**, and the page returns to 1 in the same write (page size: the page holding the first row, in the same write) |
+| A panel of one view (`Tabs`), a step of one task (`Stepper`) | only as a mirror, so a reload keeps it | replace; never push |
+| Menus, popovers, tooltips, the command menu, alert dialogs, task and form dialogs, toasts, expanded rows, hover, focus, half-typed text, a pane's scroll, a table's selected rows | never | |
+| Secrets, tokens, a form's answers, anything personal | never | |
+
+- **A linked view is `LinkTabs`; a panel is `Tabs`.** If each choice must be copied, opened in a new tab and stepped by Back, it is a link.
+  `Tabs` keeps its tablist for panels of one view, and gets no `hrefForTab` (in development it warns on a `value` that matches no tab).
+- **Filters replace.** A reader refining a list is not travelling; five chips must not be five presses of Back.
+- **Page numbers push.** Paging is the one list act a reader treats as going somewhere.
+
+**Who answers Back.**
+
+| Surface | Browser Back |
+|---|---|
+| A routed record: a detail in a `Sheet` or `Dialog`, or the page a `Drawer` becomes under 720 | closes it; Forward opens it again |
+| A routed flow, each step its own address | the step before |
+| Task and form dialogs, `AlertDialog`, the command menu, the search dialog | leaves the page, and the dialog with it |
+| An in-flow `Drawer`, a `Tabs` panel, a step of one task, a pushed detail in the command menu | leaves the page; their own Back controls go back inside it |
+| Menu, popover, combobox list, tooltip, toast | never theirs. A toast is never closed by trapping Back; one whose home is the page goes when the page does |
+
+1. **Open from a real link** to the record's address. Opening pushes exactly one entry.
+2. **The entry says where it came from.** The app marks the pushed entry in its own history state (`history.state`, or its router's
+   location state): that it was opened from the page beneath, and which record it is. Every later replace on that entry carries the mark
+   forward. Nothing about this lives in a variable: a flag set at open is wrong after Forward and after a reload.
+3. **Open is derived from the address**, in render, and a traversal is rendered once. A close control changes only the address.
+4. **Close, Esc and the scrim** read the current entry's mark. Marked: go back one entry (the sheet closes when the address changes).
+   Not marked (a pasted link, a new tab): replace the entry with the parent's address. Never `history.back()` on an unmarked entry: that
+   leaves the site.
+5. **Back from a pasted link is the reader's real history.** The app does not invent a parent entry.
+6. **Focus after closing** goes to the link that opened the record if it is still there, else to that record's row in the list, else to the
+   list's heading; never to nothing. `Dialog` and `Sheet` take it as `finalFocus`, and so does `Drawer`.
+7. **Only the outermost routed surface has an entry.** A task dialog inside a routed sheet adds none: Esc closes the inner one, Back closes both.
+8. **Text entered in a routed surface does not hold Back.** No "discard changes?" step and no traversal guard. An app that must not lose it
+   saves a draft.
+9. **A routed flow:** Next pushes; the flow's own Back goes back one entry when the step's entry is marked, else replaces with the step
+   before; an address for a step whose earlier answers are missing replaces to the first unfinished step; Done replaces the last step with
+   the result. After Done, every step of that flow replaces to the result, so Back cannot reach a live Done again. The app owns completion
+   and drafts; a replace alone does not stop a second send.
+10. **A step of one task** (`Stepper` inside a page or dialog) writes no entry. It may be mirrored by replace.
+
+**Deep links.** Not everything held in state belongs in the address: working state in a shared link turns Back into a tour of it. The test
+is this: **paste the address into a new window, with nothing in memory or storage, and the same view renders**: the same page, filters, sort,
+list page and open record. A reload is the same test. Reading an address:
+
+- Read the real path and query; never assume the page the app last showed.
+- A value the app owns is checked against what exists: an unknown filter value is dropped; a page that is not a whole number from 1 up
+  (`2x`, `-4`, `abc`) is 1, and one past the end is the last; an unknown panel or step is the first. A broken value never blanks a page.
+- Each correction is written back by **replace**, so the address never keeps a value the view does not show and Back cannot loop through it.
+- A write keeps what it does not own: other query keys, the fragment, and the entry's history state.
+- Defaults write nothing. A set repeats its name (`?status=a&status=b`) in the options' order; never a comma list.
+- Anchors are deep links: a shipped `id` on a section or heading stays.
+
+React `Tabs` listens for no fragment (generated panel ids, several groups on a page). Copying a link is the app's `CopyButton`.
+
 ## Site structure
 
 The site header, its narrow menu, the app shell and the phone tab bar (decision 96; the council voted 8.5, 8.5 and 8, a three-member
@@ -1667,6 +1833,10 @@ Three states, System, Light and Dark, where System is nothing stored (DECISIONS 
 One grid, and the document scrolls: the page is never moved into an inner pane of its own. Pages set `scrollbar-gutter: stable` (the
 shell sets it on the document it is in). A page's own pane beside it (`PaneLayout`, below) is the sidebar's pattern, sticky and scrolling
 only what overflows it, and the document still scrolls the page.
+
+Under a mouse or trackpad the shell's document does not bounce past its ends on the block axis (`overscroll-behavior-y: none` on the root, for
+a fine primary pointer and no touch screen; m7, S3). The inline axis is never touched: it is the browser's swipe between pages. A site page and
+a report keep the platform's bounce. An app that wants it back sets `overscroll-behavior-y` on its own root.
 
 - **1024 and up:** a 256px sidebar on `surface-page`, edged by a 1px `border-divider`, sticky at `100dvh`, its list scrolling inside
   only when `Nav` overflows. Its brand band is the header's 56px, level with the header, and draws no line of its own. `Nav` with its
@@ -3149,6 +3319,9 @@ under the list moves whenever the list's height does, drops rows away from the p
   where the band rests after a page change, and its Back to top watches and moves that pane. In a pane the band rests at the pane's top edge (`--basalt-sticky-offset` is 0 there;
   an app with a sticky header of its own inside the pane sets the property in its own CSS). The return waits for the page or size the press asked for, however long the app takes to
   load it, and forgets the press when a filter changes or the app moves somewhere else.
+- **Pages as links** (m7): `hrefForPage` makes the band's and the foot's pages real links (`Pagination`'s), followed by the browser; `onNavigate` sends a plain press to the app's
+  router, and the band then returns to rest and moves focus as it does for a press in the button form. `onPageSizeChange` is also given the page that holds the reader's first
+  row at the new size, so an app that writes the address does both in one replace. The band's geometry is the same in both forms.
 - **The count** is "1–25 of 214", `text-sm`, secondary, tabular, in a seat as wide as its widest form for the unfiltered total ("888–888 of 888"), so a shorter count moves nothing.
   A list read from a server gives the widest count it will show (`seatTotal`) so the seat is drawn before the first answer. A list whose `FilterResult` already says the total
   drops it from the count (`rangeTotal={false}`: "1–25", in the band and the foot). It is blank for no matches. The band keeps its rows then: it is the list's fixed head, and nothing above the rows moves.
@@ -3191,6 +3364,9 @@ short list, and kept once drawn it would make the same results a different heigh
 and its count are hidden (`visibility: hidden`, no landmark, no name), since the band above already says the range. Use it for a list whose rows arrive after the
 first frame and that expects more than one page, so those rows move nothing under the list. It holds the band's pager seat too (the held seat, above), so they move nothing over the list either. A press changes the page, returns the window at once to where the band rests (the band
 under the bar and the first row under it), moves focus to the band's own Previous or Next, and the band's status line says the page once; Back to top goes, since the window moved up.
+As followed links (`hrefForPage` with no `onNavigate`, and the band's `id`), the foot's links carry the band arrow's id as their fragment (`id-pager-previous`, `id-pager-next`;
+an href with a fragment of its own keeps it), so the next document opens at the band with that arrow focused, by the browser alone: the arrow's `scroll-margin-top` puts the
+band's top on the bar's lower edge. Without an `id` development warns.
 
 **The ring fix.** The band's narrow form and the foot set an arrow, the count and the next arrow `space-1` apart, so an arrow's +2 focus ring (2px wide, ending 4px out) touched the count's text. The
 count keeps `space-1` more on each side: 8px between an arrow and the count, the ring clearing it by 4px.
@@ -3212,7 +3388,9 @@ number the list can reach (its unfiltered count at the smallest size; `maxPages`
 box reserves `min(7, maxPages)` slots in one cell, so with fewer pages the numbers sit centered between the arrows and nothing moves. Previous and Next are always there and stop at
 an end without leaving focus (`aria-disabled`, as the period stepper's arrows do). At one page or none a bare pager renders nothing, as before; in the band (`keepRoom`) it is `visibility: hidden` and keeps its room with `role="none"`, never an empty `nav` landmark (the stepper's `whole`);
 the count stays. It never wraps. The gap glyph is the core `more` (a component never draws Phosphor's version of a core glyph; engineering). A press on a number moves focus to the
-button that holds the current page; Previous and Next keep focus. A bare `Pagination` is its own container and goes to Previous, "Page 3 of 22" and Next under 640 of its width. It
+button that holds the current page; Previous and Next keep focus. A bare `Pagination` is its own container and goes to Previous, "Page 3 of 22" and Next under 640 of its width. With `hrefForPage` the pages are
+links, followed by the browser; `onNavigate` takes a plain press of one (the primary button, no modifier key) for an app's router, with an href that passed `safeHref`, while a
+modified press, a middle click and the link's own menu stay the browser's (m7). A pager with an `id` names its arrows `id-previous` and `id-next`, in both forms, at an end or not. It
 keeps the shipped look: ghost `sm` buttons, the numeral at 600 against 400 on the raised plate with its hairline, the hover wash of DECISIONS 145 item 3; the figures are tabular, and
 a link-mode page takes the same 10px of inline padding as a button's. The shipped pager moved Next by 51.5px across 22 pages and 57.3px across 49 at 1440, and wrapped in a 292px card at 390.
 
@@ -3888,6 +4066,12 @@ The skill draws the rest of T3: `data-wrap` cells and the call's air (`still-tab
 read whole: `data-lines` in core (the clamp, and its lift inside a control without hover) and the new `peek` module in the skill's index (the still table's plate moved
 into it; `still-table` needs it; `data-peek="off"` cuts and opens nothing).
 
+m7 (the address and history): the skill's tabs follow a fragment that names a panel or something inside one (on load, scrolled to at once only on a new navigation; at a
+same-page link's click, before the browser goes to the target, which it then reaches by its own means; and on Back and Forward, without scrolling), and mirror the chosen
+panel into the fragment by replace with `data-tabs-hash`. A reader's change of tab dispatches `tabchange` (`detail: { value, tab, panel }`); `Basalt.selectTab` selects with
+no event, focus move, scroll or write; `Basalt.setFilter` puts a filter's values back with no `filterchange`. The skill draws no router, and no module writes a query: a page
+that keeps its filters or panels in the address has one writer, its own script, by replace.
+
 ## Logs, status and forms
 
 Scrollback blocks, an event log, a log in fixed slots, the status bar, the source stamp, description-list forms, inline-label rows, route focus, single-key
@@ -3953,11 +4137,23 @@ implementation hasn't been reviewed by the panel). Candidates D14a, D14b, D15, X
 - **The Send hint** (`ActionShortcut`; V11): Send stays primary with `aria-keyshortcuts="Meta+Enter"`; the two chips stand beside it as a hint, hidden on touch until a hardware key.
 - **Single-key shortcuts** (`useShortcuts`, `useSingleKeys`, `SingleKeysSwitch`, `ShortcutList`; V12): an app-level hook that ignores keys with a modifier, keys typed in a field, anything inside
   `[data-own-keys]` and a key pressed inside a dialog, sheet, popover, the command menu, a menu or a listbox (an app's own `role="dialog"` too; a toast is not one; back on the page the keys run), plus a "Single-key shortcuts" Switch in the help dialog (default on, stored lazily as `basalt-keys`; off takes every key, `?` included), or in a menu its row, `SingleKeysMenuItem` (a `MenuCheckboxItem`, "Single-key shortcuts", checked while on, one line, on the same store; never a `Switch` in a menu; cimip-gaps-3 t6). The help dialog also has a visible opener that is not a single key.
-- **Route focus** (`useRouteFocus`; X10): after a client-side page change, scroll to the top (unless `scroll={false}`: a stream that opens at its end, a page reached by Back), set
-  `document.title` and focus the page's title with no ring (`AppHeader`'s `h1` takes `tabIndex={-1}` and `titleRef`); a change that came from a control's own value leaves focus on the control
+- **Route focus** (`useRouteFocus`; X10, m7): the key is the page, not the address. A change of query on one page (a filter, a page number, a sort, a mirrored tab) and a
+  record opened over the page in a sheet or a dialog keep the key, so nothing moves for them and focus stays on the control the reader used (WCAG 3.2.2). On a change of key
+  the hook calls `pageChanged()` and sets `document.title` however the page was reached (`navigation`: `"push"`, the default, `"replace"` or `"pop"`; a replace with a new key is
+  a new page, as a push is). A push or a replace scrolls to the element the address's fragment names when it is there (a malformed escape names none), else to the top, at once
+  in every mode (never the page's `scroll-behavior: smooth`), unless `scroll={false}` (a stream that opens at its end). **A pop** (Back or Forward) never scrolls, whatever
+  `scroll` says, and takes focus only when nothing has it once any popup has gone: focus the app gave back (the row the reader came from) stays. Basalt never sets
+  `history.scrollRestoration`: the browser restores a document on Back, Forward and reload, and a router that takes that over owns all of it. No scroll after a page change is
+  animated, in any mode. A push or a replace focuses the page's title with no ring (`AppHeader`'s `h1` takes `tabIndex={-1}` and `titleRef`); a change that came from a control's own value leaves focus on the control
   (WCAG 3.2.2). Route focus wins: a popup that is closing (the command menu a page was chosen in) is waited for, and the focus it hands back does not take the reader off the new page
   (held two frames, only when a popup was open as the page changed, so a page's own focus stands). A title that arrives with the page's data is landed on when it arrives, unless the reader
   has pressed a key or the pointer, or the page has changed again (no deadline), and `document.title` follows the title the page gives once it has it.
+  `useScrollRestore` puts back what the browser cannot (a pane the app mounts again on Back, a window whose rows arrive after the browser's own restore): a position belongs to
+  a history entry (the router's own entry key, never the page key or the address) and a scroller (`id`), and lives in memory only, 200 at most. Every entry it has shown has
+  a position, zero included, written once the scroller is there and kept current by the scroller's scroll; a replace carries the position to the new entry. Only a pop
+  restores, at once, on the first commit where `ready` is true and the scroller is there; `null` or an empty ref is a scroller that is not there yet (a `PaneLayout` pane on
+  its first commit, or under 920 where it follows the page), which the hook waits for and never swaps for the window. A restore still waiting ends when the entry changes
+  again, on unmount, when `enabled` turns false, and at the reader's wheel, touch, press or key.
   `useFocusNet` (opt-in, once in the shell) lands focus on the same place when the focused control is removed and focus falls to nothing with no dialog open. The announcement is `StatusLine`.
 - **Time parts** (`formatStamp`, `formatClock`, `formatDay`, `formatCountdown`, `formatAge`, `Clock`, `Countdown`, `DateAge`; V13, V14; DECISIONS 207): a clock a person reads (`Clock`, `formatClock`, a `Stat`'s time, a day and a clock) follows the locale, so
   12-hour in `en-US` ("6:42 PM", "Nov 7, 8:02 AM"), with a numeric hour; a stamp to the second (`formatStamp`, the session log, `SourceStamp`, `CommandBlock`'s time) is a log's and stays 24-hour ("18:42:07"). Every
