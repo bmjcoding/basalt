@@ -227,6 +227,61 @@ describe("the skill's number field keeps what was typed", () => {
     await context.close();
   });
 
+  test("fix pass 2, item 2: value=\"1e-21\" step=\"any\" keeps its precision: shown with every digit, valueAsNumber 1e-21, sent as 1e-21", async () => {
+    const { page, context } = await open(FIELD('value="1e-21" step="any"'));
+    const s = await read(page);
+    assert.equal(s.valid, true);
+    assert.equal(s.number, 1e-21);
+    assert.notEqual(s.box, "0", "never shown as 0");
+    assert.equal(await page.evaluate(() => new FormData(document.querySelector("#f")).get("count")), "1e-21");
+    await context.close();
+  });
+
+  test("fix pass 2, item 3: form.elements[name] hands .focus() to the field, and a .value write sets the field (shown in the page's language, judged)", async () => {
+    const { page, context } = await open(FIELD('value="3"', { lang: "de" }));
+    await page.evaluate(() => { document.querySelector("#f").elements.count.focus(); });
+    assert.equal(await page.evaluate(() => document.activeElement.id), "n");
+    await page.evaluate(() => { document.querySelector("#f").elements.count.value = "2.5"; });
+    const s = await read(page);
+    assert.deepEqual([s.box, s.number, s.valid], ["2,5", 2.5, false], "2.5 misses the step of 1, and the field says so");
+    assert.equal(await page.evaluate(() => new FormData(document.querySelector("#f")).get("count")), "2.5");
+    await context.close();
+  });
+
+  test("fix pass 2, item 4: form data read straight after form.reset() is the authored value; a cancelled reset changes nothing", async () => {
+    const { page, context } = await open(FIELD('value="3"'));
+    await typeIn(page, "7");
+    assert.equal(await page.evaluate(() => { const f = document.querySelector("#f"); f.reset(); return new FormData(f).get("count"); }), "3");
+    await typeIn(page, "oops");
+    await page.click("#other");
+    await page.evaluate(() => { const f = document.querySelector("#f"); f.addEventListener("reset", (e) => e.preventDefault(), { once: true }); f.reset(); });
+    await page.waitForTimeout(50);
+    const s = await read(page);
+    assert.deepEqual([s.box, s.valid, s.error], ["oops", false, "Enter a number."], "a cancelled reset leaves the draft and its words");
+    await context.close();
+  });
+
+  test("fix pass 2, item 5: an app's own error and aria-invalid written after the script's are kept when the number is corrected", async () => {
+    const { page, context } = await open(FIELD('value="3"'));
+    await typeIn(page, "oops");
+    await page.click("#other");
+    await page.evaluate(() => { const i = document.querySelector("#n"); document.querySelector(".error").textContent = "The server refused 3."; i.setAttribute("aria-invalid", "true"); });
+    await typeIn(page, "4");
+    await page.waitForTimeout(20);
+    const s = await read(page);
+    assert.deepEqual([s.ariaInvalid, s.error], ["true", "The server refused 3."]);
+    await context.close();
+  });
+
+  test("fix pass 2, item 6: ar-EG steps below zero and stays valid (the formatter's Arabic letter mark is not the reader's)", async () => {
+    const { page, context } = await open(FIELD('value="0" step="1"', { lang: "ar-EG" }));
+    await page.locator("#n").focus();
+    await page.keyboard.press("ArrowDown");
+    const s = await read(page);
+    assert.deepEqual([s.valid, s.number], [true, -1]);
+    await context.close();
+  });
+
   test("the node is kept with its focus when the script runs on a focused field", async () => {
     const { page, context } = await open("");
     await page.evaluate(() => {

@@ -398,6 +398,39 @@ describe("F3: a draft in a Basalt Form, a native form, and controlled", () => {
     await context.close();
   });
 
+  test("fix pass 2, item 1: in an open shadow root a real scrub ends the draft (and commits), and a new controlled value leaves a focused draft", async () => {
+    const SHADOW = `function Shadowed() { const host = React.useRef(null); const [root, setRoot] = React.useState(null);
+      React.useEffect(() => { const r = host.current.attachShadow({ mode: "open" }); const style = document.createElement("style"); style.textContent = document.querySelector("style").textContent; r.append(style); const mount = document.createElement("div"); r.append(mount); setRoot(mount); }, []);
+      const [v, setV] = React.useState(65); window.setV = setV;
+      return <div ref={host}>{root ? ReactDOM.createPortal(<B.NumberField id="nf" value={v} onValueChange={setV} min={20} max={120} step={5} allowWheelScrub locale="en-US" ${LOG} />, root) : null}</div>; }`;
+    // Playwright's locators pierce an open shadow root, so open() finds the field there.
+    const { page, context } = await open(`import * as ReactDOM from "react-dom"; ${SHADOW} ${render("<Shadowed />")}`);
+    const field = page.locator(".basalt-number-input");
+    await field.focus();
+    await field.selectText();
+    await page.keyboard.type("oops");
+    await page.evaluate(() => window.setV(90));
+    assert.equal(await field.inputValue(), "oops", "focused inside the shadow root: the draft stays");
+    await field.dispatchEvent("wheel", { deltaY: 100 });
+    assert.equal(await field.inputValue(), "85", "a real scrub ends it, stepping from the number the field holds (the app's 90)");
+    assert.ok((await page.evaluate(() => window.log.splice(0))).includes("commit:85"));
+    await context.close();
+  });
+
+  test("fix pass 2, item 7: Field.actionsRef.current.validate() while a draft has focus does not show its words; a submit does", async () => {
+    const APP = `function App() { const actions = React.useRef(null); window.actions = actions; return <B.Form><B.Field label="Pressure" name="psi" actionsRef={actions}><B.NumberField id="nf" defaultValue={65} locale="en-US" /></B.Field><button id="go" type="submit">Save</button></B.Form>; }`;
+    const { page, context } = await open(`${APP} ${render("<App />")}`);
+    await selectAll(page);
+    await page.keyboard.type("oops");
+    await page.evaluate(() => window.actions.current.validate());
+    await settled(page);
+    assert.equal((await read(page)).error, null, "validate() is not a submit: the words wait");
+    await page.click("#go");
+    await settled(page);
+    assert.equal((await read(page)).error, "Enter a number.");
+    await context.close();
+  });
+
   test("at 390 on touch the steppers stay 44px and the text 16px", async () => {
     const { page, context } = await open(render(IN_FORM(PRESSURE())), { width: 390, touch: true });
     await settle(page);

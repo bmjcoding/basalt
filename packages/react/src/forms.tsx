@@ -252,6 +252,13 @@ export interface NumberFieldProps extends PartProps<"div", "onChange" | "default
 
 type BaseUIEvent<E> = E & { preventBaseUIHandler?: () => void };
 
+/** The focused element, followed into open shadow roots, as Base UI finds it: a field inside a shadow root is focused when its host's root says so. */
+function focusedIn(doc: Document): Element | null {
+  let element = doc.activeElement;
+  while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+  return element;
+}
+
 /**
  * Numeric entry with locale-aware formatting and bounded keyboard/button stepping. Nothing typed, pasted or dropped is blocked: text that is not a
  * number stays in the box as it was entered (a draft), the field keeps the last number it accepted, and the draft is invalid at once (Enter and a
@@ -299,7 +306,7 @@ export function NumberField({ controlSize = "md", className, inputProps, "aria-l
   // The app's value wins once focus is out: a new controlled value, `disabled` or `readOnly` ends a draft; so does a form's reset.
   const controlled = props.value;
   React.useEffect(() => {
-    if (draftNow.current && visible.current && visible.current.ownerDocument.activeElement !== visible.current) endDraft();
+    if (draftNow.current && visible.current && focusedIn(visible.current.ownerDocument) !== visible.current) endDraft();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new value from the app is the only cause
   }, [controlled]);
   React.useEffect(() => {
@@ -382,7 +389,7 @@ export function NumberField({ controlSize = "md", className, inputProps, "aria-l
     const input = visible.current;
     if (!input || !scrubs) return undefined;
     const wheel = (event: WheelEvent) => {
-      if (event.ctrlKey || input.ownerDocument.activeElement !== input) return;
+      if (event.ctrlKey || focusedIn(input.ownerDocument) !== input) return;
       const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
       const delta = event.shiftKey && horizontal ? event.deltaX : event.deltaY;
       if (delta === 0 || (!event.shiftKey && horizontal)) return;

@@ -210,7 +210,26 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
   // Base UI's form reads validity without firing `invalid`, so the field sees the refusal in its own validity, which then fails on the draft's words.
   const [reported, setDraft] = React.useState<{ words: string; shown: boolean } | null>(null);
   const [refused, setRefused] = React.useState(false);
-  const draft = reported && (reported.shown || refused) ? { words: reported.words, shown: true } : reported;
+  // Only a submit refuses: `actionsRef.current.validate()` fails the same validity without anyone pressing anything, so the field also waits for a
+  // submit attempt (the form's `submit`, or a native `invalid`) after the draft began, and forgets it when the draft ends.
+  const [attempted, setAttempted] = React.useState(false);
+  const drafting = reported !== null;
+  React.useEffect(() => {
+    if (!drafting) {
+      setAttempted(false);
+      return undefined;
+    }
+    const form = root.current?.closest("form");
+    if (!form) return undefined;
+    const attempt = () => setAttempted(true);
+    form.addEventListener("submit", attempt, true);
+    form.addEventListener("invalid", attempt, true);
+    return () => {
+      form.removeEventListener("submit", attempt, true);
+      form.removeEventListener("invalid", attempt, true);
+    };
+  }, [drafting]);
+  const draft = reported && (reported.shown || (refused && attempted)) ? { words: reported.words, shown: true } : reported;
   const actions = React.useRef<ValidateActions | null>(null);
   const root = React.useRef<HTMLDivElement | null>(null);
   React.useImperativeHandle(actionsRef, () => ({ validate: (fieldName?: string) => actions.current?.validate(fieldName) }), []);

@@ -32,7 +32,8 @@
   function count(text, marks) { return marks.reduce(function (n, m) { return n + text.split(m).length - 1; }, 0); }
   /** The number the text is, or null. */
   function read(text, lang) {
-    var s = seps(lang), t = Array.from(String(text).trim(), function (c) { return s.digits[c] || c; }).join('');
+    // Bidi marks are the formatter's, not the reader's (ar-EG writes −1 with an Arabic letter mark before the sign): they are dropped first.
+    var s = seps(lang), t = Array.from(String(text).replace(/[\u061c\u200e\u200f]/g, '').trim(), function (c) { return s.digits[c] || c; }).join('');
     var m = /^([-−+]?)(.*)$/.exec(t), sign = m[1] === '+' ? '' : m[1] ? '-' : '', body = m[2];
     if (count(body, s.decs) > 1) return null;
     var at = -1;
@@ -60,13 +61,17 @@
       box.__bh = true;
       var focused = document.activeElement === input;
       var lang = (input.closest('[lang]') || document.documentElement).lang || navigator.language;
-      var fmt = function (n) { return new Intl.NumberFormat(lang, { useGrouping: false, maximumFractionDigits: 20 }).format(n); };
+      // Every digit a number holds is written (1e-21 is 0,000…001, not 0): the shown number is the submitted one.
+      var fmt = function (n) { var o = { useGrouping: false, maximumFractionDigits: 100 }; try { return new Intl.NumberFormat(lang, o).format(n); } catch (e) { o.maximumFractionDigits = 20; return new Intl.NumberFormat(lang, o).format(n); } };
       // An authored value is HTML's number syntax ("1.5" on any page): shown as the page's language writes it.
       var shown_ = function (v) { return v === '' || !isFinite(Number(v)) ? v : fmt(Number(v)); };
+      // The authored or native value is sent as written until the reader edits it, so no formatting stands between what was given and what is sent.
+      var exact = null;
       // The same node becomes a text field: a native number field cannot keep "85 PSI" (it turns it into 85 and says nothing). Its value is read first.
       var native = input.value;
       input.type = 'text';
       input.value = shown_(native);
+      exact = native;
       input.setAttribute('role', 'spinbutton');
       ['autocomplete', 'autocorrect', 'autocapitalize'].forEach(function (a) { if (!input.hasAttribute(a)) input.setAttribute(a, 'off'); });
       if (!input.hasAttribute('spellcheck')) input.setAttribute('spellcheck', 'false');
@@ -74,7 +79,9 @@
       box.insertAdjacentHTML('afterbegin', stepper(-1, '%glyph-svg:minus%', 'Decrease value'));
       box.insertAdjacentHTML('beforeend', stepper(1, '%glyph-svg:plus%', 'Increase value'));
       var down = box.firstElementChild, up = box.lastElementChild;
-      var field = input.closest('.field'), err = field && field.querySelector('.error'), wrote = '', owns = false;
+      var field = input.closest('.field'), err = field && field.querySelector('.error'), wrote = '', owns = false, mine = 0;
+      // Any write of aria-invalid that is not the script's own (counted in `mine`) makes the mark the app's.
+      new MutationObserver(function (records) { records.forEach(function () { if (mine > 0) mine--; else owns = false; }); }).observe(input, { attributes: true, attributeFilter: ['aria-invalid'] });
       // The name moves to a hidden input beside the field, which carries the number as a plain decimal: each field sends its own entry, in tree order, and
       // one a disabled fieldset leaves out stays out.
       var carrier = null;
@@ -85,6 +92,12 @@
         if (input.hasAttribute('form')) carrier.setAttribute('form', input.getAttribute('form'));
         input.removeAttribute('name');
         input.after(carrier);
+        // form.elements[name] is now the carrier: it hands .focus() to the field, and a .value written by a page script sets the field (shown in the
+        // page's language, judged again), so the two never disagree.
+        var own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        var put = function (v) { own.set.call(carrier, v); };
+        carrier.focus = function (o) { input.focus(o); };
+        Object.defineProperty(carrier, 'value', { configurable: true, get: function () { return own.get.call(carrier); }, set: function (v) { exact = String(v); input.value = shown_(String(v)); judge(); } });
       }
 
       // min, max and step are the author's attributes, read live, so a bound changed after init is the bound.
@@ -125,7 +138,7 @@
         input.setCustomValidity(w);
         if (n != null && !w) last = n;
         if (n != null) input.setAttribute('aria-valuenow', String(n)); else input.removeAttribute('aria-valuenow');
-        if (carrier) { carrier.value = n == null ? input.value : String(n); carrier.disabled = input.disabled; }
+        if (carrier) { put(exact != null && read(input.value, lang) === Number(exact) ? exact : n == null ? input.value : String(n)); carrier.disabled = input.disabled; }
         if (shown) say(Boolean(w));
         sync();
         return w;
@@ -134,8 +147,10 @@
       // init or written since, are left.
       function say(on) {
         shown = on;
-        if (on && input.getAttribute('aria-invalid') !== 'true') { input.setAttribute('aria-invalid', 'true'); owns = true; }
-        if (!on && owns) { input.removeAttribute('aria-invalid'); owns = false; }
+        // A mark the app set or words it wrote since the script's own (the slot no longer holds what the script wrote) are the app's: left alone.
+        if (owns && err && wrote && err.textContent !== wrote) owns = false;
+        if (on && input.getAttribute('aria-invalid') !== 'true') { mine++; input.setAttribute('aria-invalid', 'true'); owns = true; }
+        if (!on && owns) { mine++; input.removeAttribute('aria-invalid'); owns = false; }
         if (!err) return;
         var text = err.textContent;
         if (on && (!text.trim() || text === wrote)) {
@@ -170,6 +185,7 @@
         if (lo != null && to < lo) to = lo;
         if (hi != null && to > hi) to = hi;
         input.value = fmt(to);
+        exact = null;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
       }
@@ -184,13 +200,25 @@
         e.preventDefault();
         by(e.shiftKey && Math.abs(n) === 1 ? n * 10 : n);
       });
-      input.addEventListener('input', judge);
+      input.addEventListener('input', function () { exact = null; judge(); });
       input.addEventListener('blur', function () { if (judge()) say(true); });
       input.addEventListener('invalid', function () { say(true); });
       // What a page reads stays true: valueAsNumber answers the number, and the form sends it as a plain decimal (the carrier).
-      Object.defineProperty(input, 'valueAsNumber', { configurable: true, get: function () { var n = read(input.value, lang); return n == null ? NaN : n; }, set: function (v) { input.value = isFinite(v) ? fmt(v) : ''; judge(); } });
-      // A reset puts the authored value back without an input event: once it has (the next task), the field is judged again and shows nothing.
-      if (input.form) input.form.addEventListener('reset', function () { setTimeout(function () { input.value = shown_(input.value); say(false); judge(); }); });
+      Object.defineProperty(input, 'valueAsNumber', { configurable: true, get: function () { var n = read(input.value, lang); return n == null ? NaN : n; }, set: function (v) { exact = isFinite(v) ? String(v) : ''; input.value = isFinite(v) ? fmt(v) : ''; judge(); } });
+      // A reset puts the authored value back without an input event. The carrier takes it at once, in the event's own path, so form data read straight after
+      // form.reset() is right; the field is shown and judged once the reset has applied. A reset another listener cancels changes nothing.
+      if (input.form) input.form.addEventListener('reset', function (e) {
+        if (e.defaultPrevented) return;
+        var authored = input.getAttribute('value') || '';
+        if (carrier) put(authored);
+        setTimeout(function () {
+          if (e.defaultPrevented) { judge(); return; }
+          exact = authored;
+          input.value = shown_(authored);
+          say(false);
+          judge();
+        });
+      });
       new MutationObserver(judge).observe(input, { attributes: true, attributeFilter: ['min', 'max', 'step', 'disabled', 'readonly'] });
       judge();
     });
