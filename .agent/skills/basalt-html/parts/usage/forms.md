@@ -14,7 +14,6 @@ Text that is matched, not read (a code, a username, an email address, a URL) tak
 
 `data-submit-key="mod-enter"` on a `<textarea class="input">`: Mod+Enter presses the form's action (with several submit buttons, the one carrying the same attribute). Show the key with `data-kbd="Mod Enter"` beside the button.
 
-`Basalt.waitForm(form, handler)`: a handler that returns a promise makes the form wait (a second submit is refused; its buttons stay focusable and show the ring after 300ms). Add your own validation's submit listener first.
 
 `data-autofocus` on a page's one field focuses it on load with a mouse, never on touch; never use `autofocus`.
 

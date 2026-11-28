@@ -85,7 +85,8 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
   const send = React.useRef<HTMLButtonElement | null>(null);
   const latest = React.useRef(text);
   latest.current = text;
-  const empty = text.trim() === "";
+  // Send is drawn as the server drew it until the hydrating commit is over (its own attributes must match), and from the text after.
+  const empty = (adopting ? (value !== undefined ? value : defaultValue) : text).trim() === "";
   // Whether the field has focus: the status is spoken only then, by default.
   const [writing, setWriting] = React.useState(false);
   const live = statusLive === "always" || (statusLive === "focus" && writing);
@@ -122,9 +123,11 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
 
   // The field grows with its text where the browser can size it (field-sizing); elsewhere it is measured, within the same bounds (Textarea's own measure).
   useFitToText(own, true, text);
-  // A controlled composer tells the app of the early text once; from then on the app's value is shown, as its state is its own.
+  // A controlled composer tells the app of the early text once (once under Strict Mode too); from then on the app's value is shown, as its state is its own.
+  const told = React.useRef(false);
   React.useLayoutEffect(() => {
-    if (!early) return;
+    if (!early || told.current) return;
+    told.current = true;
     if (value !== undefined) onValueChange?.(early.text);
     setAdopting(false);
     restoreSelection(own.current, early);

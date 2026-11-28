@@ -427,7 +427,7 @@ export interface CommandListPanelProps {
    * Set by the placeholder search row as it is replaced if it held keyboard focus, with its selection. The field takes the focus and the selection
    * over, and clears it, so typing and the arrows go on where they were. Left alone (null) when focus was somewhere else.
    */
-  focusHandoff?: React.MutableRefObject<{ start: number; end: number; direction: "forward" | "backward" | "none" } | null>;
+  focusHandoff?: React.MutableRefObject<{ text: string; start: number; end: number; direction: "forward" | "backward" | "none" } | null>;
 }
 
 type InputKind = "key" | "touch" | "pointer";
@@ -558,11 +558,12 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
     // The selection is put back once the field holds the text it was made in (the typed text arrives with the next render).
     heldSelection.current = held;
   }, [focusHandoff]);
-  const heldSelection = React.useRef<{ start: number; end: number; direction: "forward" | "backward" | "none" } | null>(null);
+  const heldSelection = React.useRef<{ text: string; start: number; end: number; direction: "forward" | "backward" | "none" } | null>(null);
   React.useLayoutEffect(() => {
     const held = heldSelection.current;
     const field = input.current;
-    if (!held || !field || field.value.length < held.end) return;
+    // Only once the field holds the text the selection was made in: a caret at 0 in "alp" is not restored into an empty field and then lost.
+    if (!held || !field || field.value !== held.text) return;
     heldSelection.current = null;
     field.setSelectionRange(held.start, held.end, held.direction);
   }, [search]);

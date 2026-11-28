@@ -250,6 +250,39 @@ describe("F11: text typed before hydration is kept", () => {
     await context.close();
   });
 
+  test("fix 2: Send is drawn as the server drew it at hydration (no attribute mismatch) and follows the early text after", async () => {
+    const { page, context } = await open(HYDRATE(`function App() { return <B.Composer label="Message" defaultValue="" onSend={() => {}} />; }`));
+    assert.equal(await page.evaluate(() => document.querySelector(".basalt-composer-send").disabled), true, "the server's Send: disabled, nothing to send");
+    await typeEarly(page, "textarea", "Early");
+    await page.evaluate(() => window.hydrate());
+    await settled(page);
+    await settled(page);
+    assert.equal(await page.evaluate(() => document.querySelector(".basalt-composer-send").disabled), false, "enabled once the text is the early text");
+    assert.deepEqual(await page.evaluate(() => window.recoverable), []);
+    await context.close();
+  });
+
+  test("fix 5: under Strict Mode a controlled composer tells the app of the early text once", async () => {
+    const { page, context } = await open(HYDRATE(`function App() { const [v, setV] = React.useState(""); return <React.StrictMode><B.Composer label="Message" value={v} onValueChange={(x) => { window.log.push("change:" + x); setV(x); }} onSend={() => {}} /></React.StrictMode>; }`));
+    await typeEarly(page, "textarea", "Once");
+    await page.evaluate(() => window.hydrate());
+    await settled(page);
+    await settled(page);
+    assert.deepEqual(await log(page), ["change:Once"]);
+    await context.close();
+  });
+
+  test("fix 3: CommandList keeps a caret before the first character across the swap", async () => {
+    const app = `function App() { return <B.CommandList label="Console" groups={[{ label: "Go", commands: [{ id: "a", label: "Alpha", onSelect() {} }] }]} />; }`;
+    const { page, context } = await open(HYDRATE(app));
+    await page.evaluate(() => { const f = document.querySelector(".basalt-command-input"); f.focus(); f.value = "alp"; f.dispatchEvent(new Event("input", { bubbles: true })); f.setSelectionRange(0, 0); });
+    await page.evaluate(() => window.hydrate());
+    await page.waitForSelector("[cmdk-item]");
+    await settled(page);
+    assert.deepEqual(await page.evaluate(() => { const i = document.querySelector(".basalt-command-input"); return [i.value, document.activeElement === i, i.selectionStart, i.selectionEnd]; }), ["alp", true, 0, 0]);
+    await context.close();
+  });
+
   test("a controlled value that changed with nothing typed is not adopted", async () => {
     const { page, context } = await open(HYDRATE(`function App() { const [v, setV] = React.useState("A"); window.setV = setV; return <B.Composer label="Message" value={v} onValueChange={(x) => window.log.push("change:" + x)} onSend={() => {}} />; }`));
     await page.evaluate(() => window.hydrate());

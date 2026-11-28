@@ -144,6 +144,34 @@ describe("F6 in the skill: Basalt.waitForm", () => {
     await context.close();
   });
 
+  test("fix 4: one ring owner across Basalt.wait and waitForm, in both orders: an older wait's clear never takes a newer wait's ring", async () => {
+    const BOTH = `<form id="f"><button class="btn" id="b">Send</button></form>
+      <script>var formDone; Basalt.waitForm(document.getElementById("f"), function () { return new Promise(function (ok) { formDone = ok; }); });</script>`;
+    // Basalt.wait first: its ring is up and its answer comes; inside the ring's 400ms the form's wait takes the button and must keep the ring.
+    let { page, context } = await open(BOTH);
+    await page.evaluate(() => { var b = document.getElementById("b"); window.waitDone = null; Basalt.wait(b, new Promise(function (ok) { window.waitDone = ok; })); });
+    await page.waitForTimeout(350);
+    await page.evaluate(() => window.waitDone());
+    await page.waitForTimeout(20);
+    await page.evaluate(() => document.getElementById("f").requestSubmit(document.getElementById("b")));
+    await page.waitForTimeout(500);
+    assert.equal((await marks(page, "#b"))[3], "", "the form's wait still shows the ring after Basalt.wait's 400ms ran out");
+    await page.evaluate(() => formDone());
+    await page.waitForTimeout(500);
+    assert.deepEqual(await marks(page, "#b"), [null, null, null, null, null]);
+    await context.close();
+    // waitForm first: its answer comes with the ring up; Basalt.wait starts inside the 400ms and must keep its own ring.
+    ({ page, context } = await open(BOTH));
+    await page.evaluate(() => document.getElementById("f").requestSubmit(document.getElementById("b")));
+    await page.waitForTimeout(350);
+    await page.evaluate(() => formDone());
+    await page.waitForTimeout(20);
+    await page.evaluate(() => { var b = document.getElementById("b"); Basalt.wait(b, new Promise(function () {})); });
+    await page.waitForTimeout(500);
+    assert.deepEqual((await marks(page, "#b")).slice(0, 4), ["true", "true", "", ""], "Basalt.wait's ring stays after the form's minimum ran out");
+    await context.close();
+  });
+
   test("two forms: A waits, its button moves to B, B's wait starts, A settles first: the button stays B's until B settles, and then is as it was before A", async () => {
     const TWO = `<form id="a"><button class="btn" id="shared" aria-busy="false">Send</button></form><form id="b"></form>
       <script>var settle = {}; ["a", "b"].forEach(function (id) { Basalt.waitForm(document.getElementById(id), function () { return new Promise(function (ok, no) { settle[id] = { ok: ok, no: no }; }); }); });</script>`;

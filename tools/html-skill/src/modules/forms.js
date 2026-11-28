@@ -1,4 +1,4 @@
-/* Basalt HTML script, forms module: the file field (React's FileInput), Mod+Enter in a textarea (data-submit-key), Basalt.waitForm and data-autofocus. Source: tools/html-skill/src/modules/forms.js (do not edit the copy in the skill folder). */
+/* Basalt HTML script, forms module: the file field (React's FileInput), Mod+Enter in a textarea (data-submit-key) and data-autofocus (Basalt.waitForm is the wait module's). Source: tools/html-skill/src/modules/forms.js (do not edit the copy in the skill folder). */
 (function (B) {
   'use strict';
   var _ = B._;
@@ -112,59 +112,6 @@
     if (action.matches(':disabled') || action.getAttribute('aria-disabled') === 'true' || action.getAttribute('aria-busy') === 'true') return;
     action.click();
   }
-
-  /* ---- Basalt.waitForm(form, handler): a submit that waits for its answer (m3 F6). The submit event is the one guard. Each mark on a button has one
-     owner: a newer wait takes a button over and keeps the values first saved; a wait gives back, at once and in its delayed ring cleanup, only what it
-     still owns. The look is the core's (busy is not disabled: the ring after 300ms, held 400ms). ---- */
-
-  var SHOW_AFTER = 300, MIN_SHOWN = 400;
-  function waitForm(form, handler) {
-    var waiting = false;
-    var onSubmit = function (e) {
-      if (waiting) { e.preventDefault(); return; }
-      // A submit another listener refused (a page's own validation) runs nothing and starts no wait.
-      if (e.defaultPrevented) return;
-      var result = handler(e);
-      if (!result || typeof result.then !== 'function') return;
-      e.preventDefault();
-      waiting = true;
-      form.setAttribute('data-waiting', '');
-      var token = {}, buttons = submitters(form).filter(function (b) { return !b.matches(':disabled') && (b.getAttribute('aria-disabled') !== 'true' || (b.__bhWait && b.__bhWait.owner)); });
-      buttons.forEach(function (b) {
-        // A bare label is put in a span once, so the ring stands in its place (the core hides a busy button's children under the ring), as Basalt.wait does.
-        for (var n = b.firstChild; n; n = n.nextSibling) {
-          if (n.nodeType === 3 && n.nodeValue.trim()) { var span = document.createElement('span'); b.insertBefore(span, n); span.appendChild(n); n = span; }
-        }
-        var held = b.__bhWait;
-        // A button another form's wait still marks keeps the values that wait saved.
-        b.__bhWait = { owner: token, ariaDisabled: held ? held.ariaDisabled : b.getAttribute('aria-disabled'), ariaBusy: held ? held.ariaBusy : b.getAttribute('aria-busy'), at: held && held.at };
-        b.setAttribute('aria-disabled', 'true');
-        b.setAttribute('aria-busy', 'true');
-        b.setAttribute('data-busy', '');
-      });
-      var ours = function (b) { return b.__bhWait && b.__bhWait.owner === token; };
-      var show = setTimeout(function () { buttons.forEach(function (b) { if (ours(b) && !b.hasAttribute('data-loading')) { b.setAttribute('data-loading', ''); b.__bhWait.at = performance.now(); } }); }, SHOW_AFTER);
-      var put = function (b, name, value) { if (value == null) b.removeAttribute(name); else b.setAttribute(name, value); };
-      var settle = function () {
-        clearTimeout(show);
-        waiting = false;
-        form.removeAttribute('data-waiting');
-        buttons.forEach(function (b) {
-          if (!ours(b)) return;
-          var w = b.__bhWait;
-          put(b, 'aria-disabled', w.ariaDisabled);
-          put(b, 'aria-busy', w.ariaBusy);
-          b.removeAttribute('data-busy');
-          var clear = function () { if (ours(b)) { b.removeAttribute('data-loading'); b.__bhWait = null; } };
-          if (b.hasAttribute('data-loading')) setTimeout(clear, MIN_SHOWN - (performance.now() - (w.at || 0))); else clear();
-        });
-      };
-      return result.then(function (v) { settle(); return v; }, function (err) { settle(); throw err; });
-    };
-    form.addEventListener('submit', onSubmit);
-    return function () { form.removeEventListener('submit', onSubmit); };
-  }
-  B.waitForm = waitForm;
 
   _.step(92, 'formKeys', function () {
     document.querySelectorAll('textarea[data-submit-key="mod-enter"]').forEach(function (field) {

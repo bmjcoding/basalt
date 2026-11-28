@@ -69,11 +69,11 @@
   "CodeBlock": 31531,
   "Columns": 265,
   "ColumnsItem": 257,
-  "Combobox": 175861,
+  "Combobox": 175876,
   "CommandBlock": 4965,
   "CommandList": 38489,
   "CommandMenu": 89750,
-  "Composer": 56635,
+  "Composer": 56704,
   "ConnectionBar": 19054,
   "CopyButton": 19538,
   "CopyGlyph": 2884,
@@ -484,8 +484,8 @@
   }
  },
  "package": {
-  "bytes": 1179742,
-  "gzip": 392575
+  "bytes": 1179825,
+  "gzip": 392619
  },
  "styles": {
   "bytes": 650621,

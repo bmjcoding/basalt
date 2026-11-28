@@ -185,7 +185,7 @@ export function Combobox({ options, placeholder = "Search…", emptyMessage = "N
     <BaseCombobox.Root {...(described && props.filter === undefined ? { filter: describedFilter } : null)} {...props} onOpenChange={(open, details) => mark.change(open, details as OpenChangeDetails)} onOpenChangeComplete={mark.complete} autoComplete={autoComplete} required={props.required ?? (inRequiredField || undefined)} inputRef={mirror} modal={modal} items={options.map((option) => option.value)} itemToStringLabel={(value) => byValue.get(value)?.label ?? value}>
       <BaseCombobox.InputGroup className={join("basalt-combobox", className)}>
         {/* Its text is matched, not read: the browser's correction is off unless the caller's inputProps say otherwise (m3 F5). */}
-        <BaseCombobox.Input autoCorrect="off" autoCapitalize="off" spellCheck={false} {...inputProps} aria-label={label ?? inputProps?.["aria-label"]} placeholder={placeholder} data-size={controlSize} className="basalt-input basalt-combobox-input" />
+        <BaseCombobox.Input autoComplete={autoComplete} autoCorrect="off" autoCapitalize="off" spellCheck={false} {...inputProps} aria-label={label ?? inputProps?.["aria-label"]} placeholder={placeholder} data-size={controlSize} className="basalt-input basalt-combobox-input" />
         <BaseCombobox.Trigger render={<IconButton icon={CaretUpDownIcon} label="Show options" size={controlSize} />} className="basalt-combobox-trigger" />
       </BaseCombobox.InputGroup>
       <BaseCombobox.Portal>
