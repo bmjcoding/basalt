@@ -25,11 +25,12 @@ describe("the number field", () => {
       return {
         tags: [...box.children].map((c) => c.tagName), tab: [down.tabIndex, up.tabIndex], names: [down.getAttribute("aria-label"), up.getAttribute("aria-label")],
         height: box.getBoundingClientRect().height, display: getComputedStyle(box).display, steppers: [down.getBoundingClientRect().width, up.getBoundingClientRect().width],
-        spin: getComputedStyle(input).appearance, svgs: box.querySelectorAll("button svg").length,
+        // The script makes the field a text field that keeps what was typed (micro-details m3, F3): no native spin buttons, a spinbutton by role.
+        spin: [input.type, input.getAttribute("role")], svgs: box.querySelectorAll("button svg").length,
       };
     });
     assert.deepEqual(out.tags, ["BUTTON", "INPUT", "BUTTON"]);
-    assert.deepEqual([out.tab, out.names, out.height, out.display, out.steppers, out.spin, out.svgs], [[-1, -1], ["Decrease value", "Increase value"], 32, "flex", [32, 32], "textfield", 2]);
+    assert.deepEqual([out.tab, out.names, out.height, out.display, out.steppers, out.spin, out.svgs], [[-1, -1], ["Decrease value", "Increase value"], 32, "flex", [32, 32], ["text", "spinbutton"], 2]);
     assert.deepEqual(errors, []);
     await context.close();
   });
@@ -52,7 +53,7 @@ describe("the number field", () => {
     await context.close();
   });
 
-  test("keyboard: arrows step one (native), Shift or Page Up and Down step ten, and a press does not take focus from the field", async () => {
+  test("keyboard: arrows step one (the script), Shift or Page Up and Down step ten, and a press does not take focus from the field", async () => {
     const { page: p, context } = await page(NUMBER.replace('max="12"', 'max="100"'));
     await p.locator("#n").focus();
     await p.keyboard.press("ArrowUp");
