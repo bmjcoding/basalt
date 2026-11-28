@@ -80,7 +80,8 @@ describe("the palette", () => {
     await page.keyboard.press("ArrowDown");
     assert.equal(await row.getAttribute("aria-selected"), "true", "the arrows land on it, and wrap");
     await page.keyboard.press("Escape");
-    await page.keyboard.press("Meta+d");
+    // ⌘ in an item's keys is Mod (m3 K5): Command on Apple's systems, Control elsewhere, so the platform's chord is the one that would run it.
+    await page.keyboard.press("ControlOrMeta+d");
     assert.equal(await page.evaluate(() => location.hash), "", "its keys bind nothing");
     await context.close();
   });

@@ -194,6 +194,7 @@ export function DiagramViewer({ kit, actions, Actions, spec, component, base, so
     const outside = (e: MouseEvent) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
     const onDown = (e: PointerEvent) => { down = e.target === d && outside(e); };
     const onClick = (e: MouseEvent) => { if (down && e.target === d && outside(e)) close(); down = false; };
+    // m3 X1: no composition guard: the viewer holds no text field.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Tab" || e.defaultPrevented) return;
       const all = Array.from(d.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter((n) => n.getClientRects().length && !n.closest("[hidden]"));
@@ -291,5 +292,6 @@ export function DiagramViewer({ kit, actions, Actions, spec, component, base, so
   );
 }
 
+// m3 X1: no composition guard: it only stops an Esc from reaching the modal round the viewer, which holds no text field.
 const stopEscape = (event: React.KeyboardEvent) => { if (event.key === "Escape") event.stopPropagation(); };
 

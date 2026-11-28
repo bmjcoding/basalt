@@ -7,9 +7,9 @@ import { CommandHints, CommandRowContent, commandRowShape, commandValue } from "
 import { Icon } from "./icon";
 import { BAND_LEVEL, inLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer, usePanelLevel } from "./layers";
 import { useModalOutside } from "./modal-outside";
-import { isComposingKey } from "./keyboard";
-import { isModKey } from "./platform";
+import { heldForComposition, isComposingKey } from "./keyboard";
 import type { MatchRange } from "./search-match";
+import { pressedShortcut } from "./shortcut";
 import { Spinner } from "./spinner";
 import type { IconComponent } from "./types";
 import { join } from "./utils";
@@ -259,7 +259,7 @@ export function CommandMenuShell({ open, onOpenChange, groups, placeholder = "Se
   return (
     <ModalDepth.Provider value={layer.depth}>
     <ModalHost.Provider value={popup}>
-      <BaseDialog.Root open={open} onOpenChange={onOpenChange} onOpenChangeComplete={closed}>
+      <BaseDialog.Root open={open} onOpenChange={(next, details) => { if (!heldForComposition(next, details)) onOpenChange(next); }} onOpenChangeComplete={closed}>
         <BaseDialog.Portal {...portalScope}>
           <BaseDialog.Backdrop className="basalt-dialog-backdrop basalt-command-backdrop" style={{ zIndex: layer.backdrop }} />
           <BaseDialog.Popup ref={popupRef} className="basalt-dialog basalt-command" data-level={MODAL_LEVEL} style={{ zIndex: layer.popup }} aria-label={label ?? "Command menu"}>
@@ -374,7 +374,8 @@ export function CommandList({ groups, label, placeholder = "Search commands", no
   React.useEffect(() => {
     if (!bindShortcut) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || !isModKey(event) || event.altKey || event.shiftKey) return;
+      // Mod+K by the shared matcher (m3 K5): nothing on a key already handled or composing, the K key by position on a non-latin layout.
+      if (!pressedShortcut(event, "Mod+K")) return;
       const field = host.current?.querySelector<HTMLInputElement>(".basalt-command-input");
       if (!field) return;
       event.preventDefault();

@@ -24,6 +24,10 @@
 // from the new pages in the same commit, and the regions that changed are the ones named here.
 // The US dates PR (DECISIONS 195): the chart module's default locale is en-US, so the every-component page's chart writes "Nov 10" for "10 Nov" in its axis, readout and table; the kitchen sink's
 // baseline was re-recorded in the same commit (the only fixture re-recorded), and no other region moved.
+// Micro-details m3 PR 1, keys (DECISIONS 405, 409; X2): a bound chip names this machine's keys, so the pages' bound chips moved where the platform's form differs from
+// what was written: on Apple's systems the kitchen sink's "⌘ ⇧ P" is drawn ⇧⌘P; elsewhere it is ⌘ Shift P, an item's ⌘ (Mod) is Ctrl and ⌥ is Alt, in the palette and the
+// command lists. The interactive example's and the kitchen sink's palette openers are written "Mod K" (⌘ K on a Mac, Ctrl K elsewhere). Every baseline was re-recorded in the
+// same commit (record-baseline.mjs), on the tree merged with origin/main 091bbd19; nothing else was meant to move. The re-recorded pages were not rendered here (tests paused).
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
@@ -78,7 +82,7 @@ describe("composed pages match their recorded baselines, pixel for pixel", () =>
             pictures[which] = { rest: await shot(p, width) };
             if (name === "interactive") {
               await p.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-              await p.keyboard.press("Control+k");
+              await p.keyboard.press("ControlOrMeta+k");
               await p.locator(".palette input").waitFor();
               await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
               pictures[which].palette = await p.screenshot();
@@ -125,7 +129,7 @@ describe("a page with every component matches its recorded baseline, pixel for p
           }
           await page.evaluate(() => document.activeElement.blur());
           await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-          await page.keyboard.press("Control+k");
+          await page.keyboard.press("ControlOrMeta+k");
           await page.locator(".palette input").waitFor();
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           pictures[which].palette = await page.screenshot();

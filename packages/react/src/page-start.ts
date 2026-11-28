@@ -26,6 +26,7 @@ function listen(): void {
   if ((navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive) inputAt = performance.now();
   const note = (): void => { inputAt = performance.now(); };
   window.addEventListener("pointerdown", note, { capture: true, passive: true });
+  // m3 X1: no composition guard: it notes the time of an input and does nothing with the key.
   window.addEventListener("keydown", note, { capture: true, passive: true });
 }
 

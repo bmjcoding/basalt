@@ -6,6 +6,7 @@ import type { ButtonEdge } from "./button";
 import { StatusLine } from "./filter-result";
 import { Icon } from "./icon";
 import { usePinnedEdges } from "./pinned-edges";
+import { isComposingKey } from "./platform";
 import { usePeekPlate } from "./use-peek";
 import { join } from "./utils";
 
@@ -104,7 +105,8 @@ export function StatusBar({ label = "Status", start, sources, message, onMessage
   React.useEffect(() => {
     if (!message) return;
     const timer = logged ? window.setTimeout(() => clear.current?.(), STATUS_MESSAGE_MS) : undefined;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented) clear.current?.(); };
+    // A composing Esc in a field is the input method's (m3 X1): it never clears the message.
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !isComposingKey(event)) clear.current?.(); };
     document.addEventListener("keydown", onKey);
     return () => { window.clearTimeout(timer); document.removeEventListener("keydown", onKey); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the message's identity; `message` itself is a new object each render

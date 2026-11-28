@@ -5,7 +5,7 @@ A search field over a list of commands, set in the page: a level-1 panel in the 
 ```
 <div class="command-list" data-label="Console" data-noun="command">
   <script type="application/json" data-commands>{ "groups": [ { "label": "Sandbox", "items": [
-    { "id": "new", "label": "New sandbox", "icon": "TerminalWindow", "description": "Create a fresh environment", "keys": ["⌘", "N"] },
+    { "id": "new", "label": "New sandbox", "icon": "TerminalWindow", "description": "Create a fresh environment", "keys": ["Mod", "N"] },
     { "id": "rename", "label": "Rename", "href": "#rename" } ] } ] }</script>
 </div>
 ```
@@ -20,5 +20,5 @@ Items are the palette's (`label`, `icon`, `keys`, `keywords`, `danger`, `href`, 
 - Focus stays in the field (a combobox): ↑ ↓ wrap, ↵ runs the row (in a split it runs the pane's first button), Esc clears the search and then does nothing, Tab leaves. Nothing is focused on load. The lit row shows only while the field has focus or the pointer is over the list.
 - A search ranks title matches above description and keyword matches, each in the order given.
 - The panel is as tall as its matches, up to 360px, then scrolls; on the open page its unfiltered height stays as page under it. In a panel, dialog or popover (or with `data-reserve="off"`) it holds no room. No match is one sentence and a Clear button.
-- ⌘K focuses the field on a page with no palette; with a palette on the page, ⌘K is the palette's. One owner.
+- Mod K focuses the field on a page with no palette; with a palette, Mod K is the palette's. One owner.
 - A page renders every row, so find and print see them all; keep a table or command list to a few hundred rows, or fold older sections as `release` does.

@@ -469,6 +469,7 @@ export function SegmentedControl({ value, defaultValue, onValueChange, className
       aria-required={radio && required ? true : undefined}
       data-direction={direction || undefined}
       data-full-width={fullWidth ? "" : undefined}
+      // m3 X1: no composition guard: a tab holds no text.
       onKeyDownCapture={radio ? (event) => { props.onKeyDownCapture?.(event); if (!event.isPropagationStopped()) onRadioKey(event); } : props.onKeyDownCapture}
       onFocus={(event) => { props.onFocus?.(event); setInside(true); }}
       onBlur={(event) => { props.onBlur?.(event); if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInside(false); }}

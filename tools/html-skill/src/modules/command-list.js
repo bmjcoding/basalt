@@ -297,9 +297,10 @@
     host.__bhCommandList = api;
     if (!keyBound) {
       keyBound = true;
-      // One command surface owns ⌘K on a page. With a palette it is the palette's; without one it is the first list in the page.
+      // One command surface owns Mod+K on a page (⌘K on Apple's systems, Ctrl K elsewhere, by the palette's matcher, m3 K5). With a palette it is the palette's;
+      // without one it is the first list in the page.
       document.addEventListener('keydown', function (e) {
-        if (e.defaultPrevented || document.documentElement.__bhPalette || String(e.key).toLowerCase() !== 'k' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || P.composing(e)) return;
+        if (document.documentElement.__bhPalette || P.match(e, [P.MOD_K]) < 0) return;
         var first = document.querySelector('.command-list');
         if (first && first.__bhCommandList) { e.preventDefault(); first.__bhCommandList.focus(); }
       });

@@ -5,6 +5,7 @@ import { ChevronDownGlyph } from "./glyphs/chevron-down";
 import { SearchGlyph } from "./glyphs/search";
 import { Icon } from "./icon";
 import { NewTabGlyph, NewTabWords, opensNewTab } from "./new-tab";
+import { isComposingKey } from "./platform";
 import { safeHref } from "./safe-href";
 import { Portless, useFadeRef } from "./fade-port";
 import { useScrollStop } from "./scroll-stop";
@@ -93,7 +94,8 @@ export function CountNames({ names, singular, plural, label, count, title, empty
                 placeholder={`Filter ${plural}`}
                 onChange={(event) => setQuery(event.target.value)}
                 // The first Esc clears the words, the second closes.
-                onKeyDown={(event) => { if (event.key === "Escape" && query) { event.preventDefault(); event.stopPropagation(); setQuery(""); } }}
+                // A composing Esc keeps the words (m3 X1).
+                onKeyDown={(event) => { if (event.key === "Escape" && query && !isComposingKey(event.nativeEvent)) { event.preventDefault(); event.stopPropagation(); setQuery(""); } }}
               />
             </div>
           ) : null}

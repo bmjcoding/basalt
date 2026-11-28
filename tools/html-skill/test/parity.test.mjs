@@ -254,7 +254,7 @@ const PALETTE_PAIRS = [
 
 const PALETTE_REACT = `
 const root = createRoot(document.getElementById("root"));
-flushSync(() => root.render(<B.CommandMenu hints open onOpenChange={() => {}} groups={[{ label: "Group", commands: [{ id: "a", label: "First", shortcut: "⌘D", onSelect() {} }, { id: "b", label: "Second", onSelect() {} }, { id: "c", label: "Danger", danger: true, onSelect() {} }, { id: "d", label: "Described", description: "A second line", onSelect() {} }] }]} />));`;
+flushSync(() => root.render(<B.CommandMenu hints open onOpenChange={() => {}} groups={[{ label: "Group", commands: [{ id: "a", label: "First", shortcut: "Mod+D", onSelect() {} }, { id: "b", label: "Second", onSelect() {} }, { id: "c", label: "Danger", danger: true, onSelect() {} }, { id: "d", label: "Described", description: "A second line", onSelect() {} }] }]} />));`;
 
 /** What a pair reads from an element: computed style, plus the box (the rect has the height a column of text makes; a pseudo-element has no rect, so its computed size). */
 async function read(page, selector, props, { pseudo = null } = {}) {
@@ -1369,23 +1369,24 @@ const TABLES = [
 // React's CommandList and the skill's .command-list built from the same synthetic commands, beside each other. Rows are marked by script (data-parity-row, by the command's id)
 // because React's rows and the skill's share no attribute. The skill draws the field's trailing slot, the foot, the held height, the no-match state, the split and the push as React does.
 const CMD_LONG = "A description that is far too long for one line of this list, so it has to be cut with an ellipsis and never wrap";
+// Keys are written with Mod in both (m3 K5, X2): the skill reads an item's ⌘ as Mod, React draws a written ⌘ as ⌘ on every machine, so Mod is the one form both draw alike.
 const CMD_GROUPS = [
   ["Sandbox", [
-    { id: "new", label: "New sandbox", icon: "TerminalWindow", description: "Create a fresh environment", keys: ["⌘", "N"] },
+    { id: "new", label: "New sandbox", icon: "TerminalWindow", description: "Create a fresh environment", keys: ["Mod", "N"] },
     { id: "dup", label: "Duplicate", icon: "Download", description: "Copy the current one" },
     { id: "rename", label: "Rename" },
     { id: "del", label: "Delete sandbox", icon: "Trash", danger: true, description: "Remove it for good" },
   ]],
   ["Account", [
     { id: "profile", label: "Profile" },
-    { id: "keys", label: "API keys", description: CMD_LONG, keys: ["⌘", "J"] },
+    { id: "keys", label: "API keys", description: CMD_LONG, keys: ["Mod", "J"] },
     { id: "billing", label: "Billing", description: "Plans and invoices" },
     { id: "team", label: "Team" },
   ]],
 ];
 const CMD_IDS = CMD_GROUPS.flatMap(([, items]) => items.map((item) => item.id));
 const CMD_IMPORTS = `import { DownloadIcon, TerminalWindowIcon, TrashIcon } from "@phosphor-icons/react";\nconst { CommandList } = B;`;
-const cmdReactGroups = `[${CMD_GROUPS.map(([label, items]) => `{ label: ${JSON.stringify(label)}, commands: [${items.map((c) => `{ id: ${JSON.stringify(c.id)}, label: ${JSON.stringify(c.label)}${c.icon ? `, icon: ${c.icon}Icon` : ""}${c.description ? `, description: ${JSON.stringify(c.description)}` : ""}${c.keys ? `, shortcut: ${JSON.stringify(c.keys.join(""))}` : ""}${c.danger ? ", danger: true" : ""}, onSelect() {} }`).join(", ")}] }`).join(", ")}]`;
+const cmdReactGroups = `[${CMD_GROUPS.map(([label, items]) => `{ label: ${JSON.stringify(label)}, commands: [${items.map((c) => `{ id: ${JSON.stringify(c.id)}, label: ${JSON.stringify(c.label)}${c.icon ? `, icon: ${c.icon}Icon` : ""}${c.description ? `, description: ${JSON.stringify(c.description)}` : ""}${c.keys ? `, shortcut: ${JSON.stringify(c.keys.join("+"))}` : ""}${c.danger ? ", danger: true" : ""}, onSelect() {} }`).join(", ")}] }`).join(", ")}]`;
 const CMD_DETAIL_REACT = `detail={(c) => <div style={{ height: 96 }}><h3 style={{ margin: 0, font: "inherit" }}>{c.label}</h3><p style={{ margin: 0 }}>{c.description ?? "No description"}</p><div><button>Run {c.label}</button></div></div>}`;
 const cmdSkillData = (preview) => `<script type="application/json" data-commands>${JSON.stringify({ groups: CMD_GROUPS.map(([label, items]) => ({ label, items })) })}</script>${preview ? CMD_IDS.map((id) => { const c = CMD_GROUPS.flatMap(([, items]) => items).find((x) => x.id === id); return `<template data-detail="${id}"><div style="height: 96px"><h3 style="margin: 0; font: inherit">${c.label}</h3><p style="margin: 0">${c.description ?? "No description"}</p><div><button>Run ${c.label}</button></div></div></template>`; }).join("") : ""}`;
 const cmdReact = (width, preview = false) => `<div style={{ width: ${width} }}><CommandList label="Console" groups={${cmdReactGroups}} ${preview ? CMD_DETAIL_REACT : ""} /></div>`;
@@ -2003,7 +2004,7 @@ describe("each skill component renders as its React counterpart does, but for th
       await reactPage.waitForSelector(".basalt-menu-item");
       await settle(reactPage);
       const { page: skillPage, context } = await openHtml(skillBrowser, compose("<title>Parity</title><button class=\"btn\" data-open-palette>Open</button>", { fonts: false }).html, { scheme: theme });
-      await skillPage.evaluate(() => window.Basalt.openPalette({ groups: [{ label: "Group", items: [{ label: "First", keys: ["⌘", "D"] }, { label: "Second" }, { label: "Danger", danger: true }, { label: "Described", description: "A second line" }] }] }));
+      await skillPage.evaluate(() => window.Basalt.openPalette({ groups: [{ label: "Group", items: [{ label: "First", keys: ["Mod", "D"] }, { label: "Second" }, { label: "Danger", danger: true }, { label: "Described", description: "A second line" }] }] }));
       await skillPage.locator(".palette .row").first().waitFor();
       await compare(theme, "palette", reactPage, skillPage, PALETTE_PAIRS, null);
       await reactPage.close();

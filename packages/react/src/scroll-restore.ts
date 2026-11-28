@@ -155,7 +155,7 @@ function restorer(): Restorer {
   const listenOptions: AddEventListenerOptions = { capture: true, passive: true };
   const kinds = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
-  // The reader's own move ends a restore that is still waiting: theirs to keep.
+  // The reader's own move ends a restore that is still waiting: theirs to keep (a composing key too, m3 X1: nothing is done with the key).
   function reader(event: Event) {
     if (event instanceof KeyboardEvent && isModifier(event.key)) return;
     stop();

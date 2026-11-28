@@ -182,7 +182,7 @@ export function MenuItem({ icon, shortcut, danger, description, className, child
   const [render, onClick] = takeClick(given, ownClick);
   const spoken = React.useId();
   const apple = useApplePlatform();
-  const keys = shortcut ? shortcutKeys(shortcut, apple) : [];
+  const keys = shortcut ? shortcutKeys(shortcut, apple, true) : [];
   const wait = React.useContext(MenuWaitContext);
   return (
     <BaseMenu.Item
@@ -211,7 +211,7 @@ export function MenuItem({ icon, shortcut, danger, description, className, child
       {shortcut ? (
         <>
           <Kbd shortcut aria-hidden="true" className="basalt-menu-item-shortcut">{shortcut}</Kbd>
-          <span id={spoken} hidden>{spokenShortcut(keys)}</span>
+          <span id={spoken} hidden>{spokenShortcut(keys, apple)}</span>
         </>
       ) : null}
     </BaseMenu.Item>
