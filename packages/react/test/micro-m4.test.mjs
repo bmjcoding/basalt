@@ -405,8 +405,9 @@ for (const theme of ["dark", "light"]) {
       await page.keyboard.press("Enter");
       await page.keyboard.press("ArrowDown");
       await page.waitForTimeout(700);
-      const c = await page.$eval(".basalt-peek[data-open]", (el) => { const probe = (v) => { const d = document.createElement("i"); d.style.color = v; document.body.append(d); const out = getComputedStyle(d).color; d.remove(); return out; }; return { bg: getComputedStyle(el).backgroundColor, ink: getComputedStyle(el.querySelector(".basalt-peek-name")).color, rim: getComputedStyle(el).borderLeftColor, hl: probe("Highlight"), hlt: probe("HighlightText"), ct: probe("CanvasText") }; });
-      assert.equal(c.bg, c.hl);
+      const c = await page.$eval(".basalt-peek[data-open]", (el) => { const probe = (v) => { const d = document.createElement("i"); d.style.color = v; document.body.append(d); const out = getComputedStyle(d).color; d.remove(); return out; }; return { bg: getComputedStyle(el).backgroundImage.includes(probe("Highlight")) ? probe("Highlight") : getComputedStyle(el).backgroundColor, base: getComputedStyle(el).backgroundColor, ink: getComputedStyle(el.querySelector(".basalt-peek-name")).color, rim: getComputedStyle(el).borderLeftColor, hl: probe("Highlight"), hlt: probe("HighlightText"), ct: probe("CanvasText"), cv: probe("Canvas") }; });
+      assert.equal(c.bg, c.hl, "Highlight, laid over an opaque Canvas");
+      assert.equal(c.base, c.cv);
       assert.equal(c.ink, c.hlt);
       assert.equal(c.rim, c.ct);
       await page.close();

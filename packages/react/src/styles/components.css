@@ -3078,7 +3078,8 @@
     .basalt-peek[data-focus] { outline-color: Highlight; }
     /* A popup's lit row is the only mark of where the keys are (a row has no ring), so its plate takes the lit row's pairing, grown (micro-details m4, G4):
        Highlight with HighlightText for every word, glyph, check, chevron and chip, a danger row the same. The rim is CanvasText on every plate. */
-    .basalt-peek[data-lit] { forced-color-adjust: none; background: Highlight; border-color: CanvasText; color: HighlightText; }
+    /* Highlight over an opaque Canvas: a system Highlight may be translucent (Chromium's is at 80%), and the plate covers the rows under it. */
+    .basalt-peek[data-lit] { forced-color-adjust: none; background: linear-gradient(Highlight, Highlight), Canvas; border-color: CanvasText; color: HighlightText; }
     .basalt-peek[data-lit] :is(.basalt-peek-name, .basalt-peek-detail, .basalt-icon, .basalt-menu-check, .basalt-select-check, .basalt-menu-item-chevron, .basalt-kbd, .basalt-badge, .basalt-text) { color: HighlightText !important; }
     .basalt-peek[data-lit] .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
   }

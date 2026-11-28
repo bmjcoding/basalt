@@ -260,9 +260,14 @@ function placeRow(row: HTMLElement, parts: RowParts, plate: HTMLDivElement, popu
       if (!line.height || line.top < r.top) continue;
       // The band the letters stand in (ascenders to descenders): the line box less its leading. The plate's edge, or its focus ring and the gap inside
       // the ring, crossing that band would show letters cut in half; then the plate's own edge goes past it.
-      const leading = Math.max(0, (line.height - parseFloat(getComputedStyle(el).fontSize) * 1.2) / 2);
-      const inkTop = line.top + leading;
-      const inkBottom = line.bottom - leading;
+      // In a popup a box of several lines (a Menu's wrapping description) is read line by line: the line the foot falls in. The listbox's own is unchanged.
+      const own = getComputedStyle(el);
+      const lh = (popup && parseFloat(own.lineHeight)) || line.height;
+      const k = Math.max(0, Math.min(Math.floor((foot - line.top) / lh), Math.round(line.height / lh) - 1));
+      const lineTop = line.top + k * lh;
+      const leading = Math.max(0, (Math.min(lh, line.height) - parseFloat(own.fontSize) * 1.2) / 2);
+      const inkTop = lineTop + leading;
+      const inkBottom = Math.min(lineTop + lh, line.bottom) - leading;
       if (foot < inkBottom && foot + focus > inkTop) extra = Math.max(extra, inkBottom + 1 - foot);
     }
     if (extra) plate.style.paddingBottom = `calc(${plateStyle.paddingBottom} + ${px(extra)})`;

@@ -91,10 +91,11 @@ function Edge({ state }: { state: string }) {
   return (
     <div style={{ minHeight: 320, position: "relative" }}>
       <p style={label}>{before ? "Before (main): Base UI's default collision padding, 5px (off the spacing scale)" : "This build: space-2, 8px, on every Basalt positioner and in the skill's placer"} · <span data-wt-movement="">{gap}</span></p>
-      <div style={{ position: "absolute", insetInlineEnd: 0, top: 40 }}>
+      {/* The opener sits flush with the window's edge and the menu is centred under it, so neither alignment fits and the placer pushes it in. */}
+      <div style={{ position: "fixed", right: 0, top: 120 }}>
         <Menu defaultOpen modal={false}>
           <MenuTrigger render={<Button>Timetable</Button>} />
-          <MenuContent align="start" collisionPadding={before ? 5 : undefined}>
+          <MenuContent align="center" collisionPadding={before ? 5 : undefined}>
             <MenuItem>Brodick, 07:00</MenuItem>
             <MenuItem>Lochranza, 08:15</MenuItem>
             <MenuItem>Claonaig, 09:30</MenuItem>
@@ -141,7 +142,7 @@ function Scrim({ state }: { state: string }) {
       <style>{BEFORE}</style>
       <p style={label}>{before ? "Before (main): 100ms in, the scrim (200ms) is ahead of the panel (300ms)" : state.includes("scrim") ? "This build: 100ms in, the scrim and the panel on one 300ms clock" : "A right sheet: open it"}</p>
       <Sheet>
-        <SheetTrigger data-wt-open="">Open the 07:00 sailing</SheetTrigger>
+        <SheetTrigger data-wt-open="" render={<Button>Open the 07:00 sailing</Button>} />
         <SheetContent side="right">
           <SheetHeader closeLabel="Close"><DialogTitle>Brodick, 07:00</DialogTitle></SheetHeader>
           <SheetBody><p style={{ margin: 0 }}>Vehicles booked ahead; foot passengers at the terminal.</p></SheetBody>
@@ -265,6 +266,7 @@ export const ROUND_89: Round = {
       intro: "The skill's menu, combobox, checklist, palette and command list share the row plate (the peek module's _.peekRows); rows are cut only once its script has run.",
       decisions: ["The five popup modules now require the peek module; their caps rose, with the measured bytes, in modules.json.", NOT_REVIEWED],
       tryIt: ["Press ArrowDown in the frame's menu and wait."],
+      states: ["plate"],
       widths: [1440, 390],
       height: 480,
       demo: ({ state }) => <SkillRows state={state} />,

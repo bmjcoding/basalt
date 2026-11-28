@@ -431,9 +431,12 @@ for (const id of rounds) {
           // "keys-esc" and "keys-outside" open the menu with Enter, then stop the page's animation clock and close it with Esc or a press outside, and hold every
           // running animation 50ms in; "scrim-" stops the clock, opens the sheet with a press and holds it 100ms in. These are the real transitions, paused.
           if (id === "89" && state.startsWith("plate")) {
+            // (The skill's page drives its own keys in its frame: the shot only waits.)
             const marked = page.locator("[data-wt-peek]");
-            await ((await marked.count()) ? marked.first() : page.locator(".basalt-menu-item").nth(1)).hover();
-            await page.waitForTimeout(1000);
+            const rows = page.locator(".basalt-menu-item");
+            if (await marked.count()) await marked.first().hover();
+            else if ((await rows.count()) > 1) await rows.nth(1).hover();
+            await page.waitForTimeout(1200);
           }
           if (id === "89" && (state.startsWith("keys-") || state.startsWith("scrim-"))) {
             const client = await page.context().newCDPSession(page);

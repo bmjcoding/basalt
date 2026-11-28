@@ -241,8 +241,9 @@ for (const scheme of ["dark", "light"]) {
       await p.keyboard.press("Enter");
       await p.keyboard.press("ArrowDown");
       await p.waitForTimeout(700);
-      const c = await p.$eval(".cell-peek[data-open]", (el) => { const probe = (v) => { const d = document.createElement("i"); d.style.color = v; document.body.append(d); const out = getComputedStyle(d).color; d.remove(); return out; }; return { bg: getComputedStyle(el).backgroundColor, rim: getComputedStyle(el).borderLeftColor, hl: probe("Highlight"), ct: probe("CanvasText") }; });
-      assert.equal(c.bg, c.hl);
+      const c = await p.$eval(".cell-peek[data-open]", (el) => { const probe = (v) => { const d = document.createElement("i"); d.style.color = v; document.body.append(d); const out = getComputedStyle(d).color; d.remove(); return out; }; return { image: getComputedStyle(el).backgroundImage, base: getComputedStyle(el).backgroundColor, rim: getComputedStyle(el).borderLeftColor, hl: probe("Highlight"), ct: probe("CanvasText"), cv: probe("Canvas") }; });
+      assert.ok(c.image.includes(c.hl), "Highlight, laid over an opaque Canvas");
+      assert.equal(c.base, c.cv);
       assert.equal(c.rim, c.ct);
       await context.close();
     });

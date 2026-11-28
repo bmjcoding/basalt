@@ -23,7 +23,7 @@
   @media (forced-colors: active) {
     .cell-peek { background: Canvas; border-color: CanvasText; }
     /* Over the lit row (the only mark of where the keys are) the plate is the lit row's pairing, grown: Highlight with HighlightText for every part. */
-    .cell-peek[data-lit] { forced-color-adjust: none; background: Highlight; border-color: CanvasText; color: HighlightText; }
+    .cell-peek[data-lit] { forced-color-adjust: none; background: linear-gradient(Highlight, Highlight), Canvas; border-color: CanvasText; color: HighlightText; }
     .cell-peek[data-lit] * { color: HighlightText !important; }
     .cell-peek[data-lit] .kbd { background: Highlight; border-color: HighlightText; }
   }

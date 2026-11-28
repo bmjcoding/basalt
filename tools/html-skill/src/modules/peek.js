@@ -143,6 +143,8 @@
     return range.getBoundingClientRect().width > el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 0.5;
   }
   /** An element's drawn words: without the visually hidden ones a control adds to its name ("Unread: "). */
+  /** Every line box in a popup that a row plate's foot could cut through. */
+  var LINES = '.menu-item-label, .menu-item-description, .menu-group-label, .menu-text, .combobox-option-label, .combobox-option-description, .filter-row-label, .row-label, .row-description, .row-group';
   function words(el) { var c = el.cloneNode(true); Array.prototype.forEach.call(c.querySelectorAll('.visually-hidden'), function (n) { n.remove(); }); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }
   /* The row itself raised to level 3 (the rim, shadow-overlay, radius 8, its own inline edges): every seat on the pixel it was on, the title's first line where it
      was, the cut title carrying on, then the description whole, growing downward. Its state is the row's: the lit row's fill and ink. False when it does not fit. */
@@ -179,6 +181,19 @@
       t.appendChild(d);
     }
     p.appendChild(t);
+    // The foot never ends inside a line below it (the next row's title, a wrapping description, a heading): it runs on to that line's end.
+    p.style.top = top + 'px';
+    p.style.paddingBottom = '';
+    var foot = p.getBoundingClientRect().bottom, extra = 0, list = row.closest('[popover], .command-results') || row.parentElement;
+    Array.prototype.forEach.call(list.querySelectorAll(LINES), function (el) {
+      if (row.contains(el)) return;
+      var b = el.getBoundingClientRect(), s = getComputedStyle(el), lh = parseFloat(s.lineHeight) || b.height;
+      if (!b.height || b.top < r.top) return;
+      var k = Math.max(0, Math.min(Math.floor((foot - b.top) / lh), Math.round(b.height / lh) - 1)), at = b.top + k * lh;
+      var lead = Math.max(0, (Math.min(lh, b.height) - parseFloat(s.fontSize) * 1.2) / 2), inkTop = at + lead, inkBottom = Math.min(at + lh, b.bottom) - lead;
+      if (foot < inkBottom && foot > inkTop) extra = Math.max(extra, inkBottom + 1 - foot);
+    });
+    if (extra) p.style.paddingBottom = 'calc(' + ps.paddingBottom + ' + ' + extra + 'px)';
     // Never past what is seen: a row near the foot lifts its plate in; taller than the room, it does not fit and the row is shown whole instead.
     var v = _.room(), h = p.getBoundingClientRect().height;
     if (h > v.h - 16) return false;
