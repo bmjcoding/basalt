@@ -204,7 +204,7 @@
       },
       "primary-press": {
         "$value": "{color.neutral.20}",
-        "$description": "action-primary while pressed: 85% of action-primary toward the page colour (about #bfbfbf in dark, #333333 in light). A press is a colour step; Button and IconButton also scale to .98."
+        "$description": "action-primary while pressed: 85% of action-primary toward the page colour (about #bfbfbf in dark, #333333 in light)."
       },
       "primary-text": {
         "$value": "{color.neutral.100}",

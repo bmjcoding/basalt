@@ -23,7 +23,7 @@ export interface PaletteDefinition {
     ghost?: { ink?: Pair; inkHover?: Pair };
     /** The two corner steps (where Basalt draws 6, then 8), the first not above the second, or `full` for a capsule. */
     radius?: readonly [Corner, Corner] | "full";
-    /** `scale` is Basalt's .98 press; `none` turns it off. */
+    /** @deprecated Ignored since 29 Nov 2026: Basalt no longer scales a press. Accepted so existing palettes still validate. */
     press?: "scale" | "none";
   };
   field?: { edge?: Pair; edgeHover?: Pair; edgeActive?: Pair; radius?: readonly [Corner, Corner] };

@@ -49,8 +49,8 @@ export const COLOR_HOOKS = [
   ["field.edgeHover", "--basalt-field-edge-hover"],
   ["field.edgeActive", "--basalt-field-edge-active"],
 ];
-/** The corner and press hooks. */
-export const SHAPE_HOOKS = ["--basalt-button-radius", "--basalt-button-radius-lg", "--basalt-field-radius", "--basalt-field-radius-lg", "--basalt-button-press-scale"];
+/** The corner hooks. (`button.press` is deprecated and emits nothing: Basalt no longer scales a press.) */
+export const SHAPE_HOOKS = ["--basalt-button-radius", "--basalt-button-radius-lg", "--basalt-field-radius", "--basalt-field-radius-lg"];
 /** The private duration of a field's edge transition: set in a palette that sets a field's hover or active edge, `initial` in every other block. */
 export const EDGE_DURATION = "--_basalt-palette-edge-duration";
 /** Every hook a palette block declares (the private duration included). */
@@ -72,6 +72,7 @@ const SHAPE = {
     outline: { ink: "pair", edge: "pair", edgeHover: "pair" },
     ghost: { ink: "pair", inkHover: "pair" },
     radius: "button-radius",
+    // Deprecated and ignored (Basalt no longer scales a press); still validated, so a typo fails and an existing palette passes.
     press: "press",
   },
   field: { edge: "pair", edgeHover: "pair", edgeActive: "pair", radius: "field-radius" },
@@ -354,7 +355,6 @@ export function paletteDeclarations(def) {
   const [button, buttonLg] = corners(def?.button?.radius);
   const [field, fieldLg] = corners(def?.field?.radius);
   lines.push(["--basalt-button-radius", button], ["--basalt-button-radius-lg", buttonLg], ["--basalt-field-radius", field], ["--basalt-field-radius-lg", fieldLg]);
-  lines.push(["--basalt-button-press-scale", def?.button?.press === "none" ? "1" : "initial"]);
   lines.push([EDGE_DURATION, def?.field?.edgeHover || def?.field?.edgeActive ? "var(--basalt-duration-fast)" : "initial"]);
   return lines;
 }
@@ -441,6 +441,5 @@ export function paletteSwift(def) {
   if (b) args.push(`buttonRadius: ${b === "full" ? "Basalt.Radius.full" : swiftCorner(b[0])}`, `buttonRadiusLarge: ${b === "full" ? "Basalt.Radius.full" : swiftCorner(b[1])}`);
   const f = def.field?.radius;
   if (f) args.push(`fieldRadius: ${swiftCorner(f[0])}`, `fieldRadiusLarge: ${swiftCorner(f[1])}`);
-  if (def.button?.press === "none") args.push("pressScale: 1");
   return `Basalt.Palette(\n  ${args.join(",\n  ")}\n)`;
 }

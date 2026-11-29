@@ -682,12 +682,22 @@ for (const theme of ["light", "dark"]) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       assert.equal(await page.locator(".basalt-spinner[data-variant=ring] svg").first().evaluate((el) => getComputedStyle(el).animationName), "none", "the ring stands still under reduced motion");
       assert.equal(await page.locator(".basalt-spinner[data-variant=braille] [data-dot='1']").evaluate((el) => getComputedStyle(el).animationName), "none", "braille holds under reduced motion");
+      // A held button never scales and its fill steps, under both motion preferences (DECISIONS 456).
       const add = page.getByRole("button", { name: "Add a run" });
-      const box = await add.boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      assert.equal(await add.evaluate((el) => getComputedStyle(el).transform), "none", "reduced motion drops the press scale");
-      await page.mouse.up();
+      for (const reducedMotion of ["no-preference", "reduce"]) {
+        await page.emulateMedia({ reducedMotion });
+        const box = await add.boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.waitForTimeout(150);
+        const hovered = await add.evaluate((el) => getComputedStyle(el).backgroundColor);
+        await page.mouse.down();
+        await page.waitForTimeout(150);
+        const held = await add.evaluate((el) => ({ transform: getComputedStyle(el).transform, fill: getComputedStyle(el).backgroundColor }));
+        await page.mouse.up();
+        assert.equal(held.transform, "none", `${reducedMotion}: a held button does not scale`);
+        assert.notEqual(held.fill, hovered, `${reducedMotion}: a held button's fill steps`);
+      }
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.emulateMedia({ forcedColors: "active" });
       assert.equal(await saving.evaluate((el) => getComputedStyle(el).borderStyle), "solid");
       await page.close();

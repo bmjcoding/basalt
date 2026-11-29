@@ -264,7 +264,7 @@
     position: relative;
     cursor: pointer;
     text-decoration: none;
-    transition-property: background-color, color, box-shadow, transform;
+    transition-property: background-color, color, box-shadow;
     transition-duration: var(--basalt-duration-fast);
     transition-timing-function: var(--basalt-ease-out);
   }
@@ -331,7 +331,7 @@
     --basalt-selection-ink: var(--basalt-action-primary-text);
   }
   /* The edge reads its hook with no fallback: unset (an explicit basalt scope inside a palette), the declaration is invalid and the button has no
-     box-shadow, as today, not a transparent one (which changes how a pressed, scaled button's text is drawn). The checked edge below does the same. */
+     box-shadow, as today, not a transparent one (which changes how the button's text is drawn). The checked edge below does the same. */
   @media (forced-colors: none) {
     :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="primary"]:not([data-disabled], :disabled) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-primary-edge); }
     /* What a primary Button holds beside its label is drawn in the button's ink: a positive count's number and its pill's edge in the ink, the note and a
@@ -406,9 +406,8 @@
     .basalt-button[data-variant="outline"]:hover:not([data-disabled]) { background: var(--basalt-state-hover); box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge-hover, var(--basalt-border-hover)); }
   }
 
-  /* A press is a colour step, and Button and IconButton (which are this class) also scale to .98 over
-     duration-fast on ease-out. Primary steps to action-primary-press; secondary to its plate under the selected wash, as one colour; the rest to
-     the selected wash. Never on a disabled or loading button, and never on a row, card, menu item, command row or the parts of a field. */
+  /* A press is a colour step and nothing moves. Primary steps to action-primary-press; secondary to its plate under the selected wash, as one
+     colour; the rest to the selected wash. Never on a disabled or busy button. */
   .basalt-button[data-variant="primary"]:active:not([data-disabled]):not([data-busy]) { background: var(--basalt-button-primary-fill-press, var(--basalt-action-primary-press)); }
   .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) { background: var(--_sec-press); }
   .basalt-button[data-variant="ghost"]:active:not([data-disabled]):not([data-busy]),
@@ -417,18 +416,6 @@
     background: var(--basalt-state-selected);
   }
   .basalt-button[data-variant="outline"]:active:not([data-disabled]):not([data-busy]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge-hover, var(--basalt-border-hover)); }
-  /* A palette says .98 or 1 (no press); nothing below .98 and nothing above 1. */
-  .basalt-button:active:not([data-disabled]):not([data-busy]) { transform: scale(clamp(0.98, var(--basalt-button-press-scale, 0.98), 1)); }
-  /* The scale shrinks the hit box under a held pointer, so a press at a wide button's edge would lose its click and a 44px
-     touch target would fall to 43.12px. This invisible extension, 1.03% a side (1 / .98 is 1.0204), keeps the pressed
-     target at least its rest size. It is a percentage of the button, so it scales with it. */
-  .basalt-button:active:not([data-disabled]):not([data-busy])::after { content: ""; position: absolute; inset: -1.03%; }
-  /* The parts of a field (the NumberField steppers, the Combobox trigger) keep the colour step and never scale, so they
-     need no extension either. The council decided this by majority (4-0). The extra class outranks the press rule above. */
-  .basalt-number-group .basalt-button:active:not([data-disabled]):not([data-busy]),
-  .basalt-button.basalt-combobox-trigger:active:not([data-disabled]):not([data-busy]) { transform: none; }
-  .basalt-number-group .basalt-button:active:not([data-disabled]):not([data-busy])::after,
-  .basalt-button.basalt-combobox-trigger:active:not([data-disabled]):not([data-busy])::after { content: none; }
   /* An icon placed inside the label (a MorphIcon beside the words) sits on the same line, 6px away. */
   .basalt-button-label { display: inline-flex; align-items: center; gap: var(--basalt-space-1-5); }
   .basalt-button[data-loading] .basalt-button-label,
@@ -527,7 +514,7 @@
      of its own is the button's icon; any other shares the seat with the check, [data-glyph]. A seat without data-glyph is an untyped toggle
      with no icon: the check while pressed and empty while not, as before.) An IconButton toggle has no check: the plate, the ink step and the
      glyph's selected form say it. The doubled class lifts these over hover and the momentary press, which keep their own steps on an
-     unpressed button; the .98 scale stays Button's. */
+     unpressed button; a press of a latched toggle keeps its fill, and the glyph and fill change on release. */
   .basalt-button-check { position: relative; flex: none; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); }
   .basalt-button-check > .basalt-icon { opacity: 0; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
   .basalt-button[aria-pressed="true"] > .basalt-button-check > .basalt-icon { opacity: 1; }
@@ -4179,8 +4166,8 @@
   .basalt-toast-count { margin-inline-start: var(--basalt-space-1-5); font-weight: var(--basalt-font-weight-regular); font-variant-numeric: tabular-nums; color: var(--basalt-text-secondary); }
   .basalt-toast-close { color: var(--basalt-text-secondary); }
   /* On touch Dismiss and the action keep their pointer size (24 and the action's own height, radius 6) and take their 44 as hit area inside the
-     toast's padding, so a toast is one height on every pointer (DECISIONS 336, R-5). The hit area is 46 (a hairline more on each side), so the
-     press's .98 never takes it under 44; a short action's missing width is on its start side, over the words and away from Dismiss. */
+     toast's padding, so a toast is one height on every pointer (DECISIONS 336, R-5). The hit area is 46 (a hairline more on each side), never
+     under 44; a short action's missing width is on its start side, over the words and away from Dismiss. */
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
     .basalt-toast .basalt-button:is(.basalt-toast-close, .basalt-toast-action) { min-width: 0; min-height: 0; --_radius: var(--_corner); }
@@ -4194,8 +4181,7 @@
      is 32px wide with it, without it and at any count (the count is in the accessible name). It is a fill, which forced
      colours drop, so it keeps a real one there. */
   .basalt-notifications-trigger { position: relative; }
-  /* On ::before, not ::after: a pressed Button's ::after is its hit-box extension (inset -1.03%), which on ::after took the dot's place and
-     threw it to the top left for the length of the press. */
+  /* The dot is on ::before, as it has been since a pressed Button's ::after was its hit-box extension. */
   .basalt-notifications-trigger[data-unread]::before {
     content: "";
     position: absolute;
@@ -8083,9 +8069,9 @@
     .basalt-button[data-size] { --_radius: var(--_corner-lg); }
     /* The size in force here (DECISIONS 336): a hung icon-only button drawn at 44 hangs 14 on a 16px glyph. */
     .basalt-button { --_drawn: max(var(--_h), var(--basalt-size-tap-min)); }
-    /* A hung control with words is as wide as its words, so its inset is its padding; what it lacks of 44 is hit area on ::before (46: the
-       press's .98 keeps it at 45.08), toward the edge as far as the room allows and the rest toward the inside. ::before, as a pressed
-       Button's ::after is taken. */
+    /* A hung control with words is as wide as its words, so its inset is its padding; what it lacks of 44 is hit area on ::before (46, a
+       hairline more on each side), toward the edge as far as the room allows and the rest toward the inside. On ::before, as the other
+       touch targets are. */
     .basalt-button[data-variant="ghost"][data-edge]:not([data-icon-only]) {
       --_miss: max(var(--basalt-space-0), calc(var(--basalt-size-tap-min) + 2 * var(--basalt-size-hairline) - 100%));
       /* What it lacks is split half toward the edge and half toward the inside, as decided. Where the edge has less room than its half (a side
@@ -8185,7 +8171,7 @@
   @supports not (color: light-dark(white, black)) {
     .basalt-file-input:not([data-full]):has(> .basalt-file-input-native:active:not([data-disabled], :disabled)) { background: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-raised)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--basalt-surface-raised))); }
   }
-  /* On touch Clear keeps its 24 and takes its 44 as hit area (46: a hairline more on each side, so the press's .98 never takes it under 44), so the box never grows. */
+  /* On touch Clear keeps its 24 and takes its 44 as hit area (46: a hairline more on each side, never under 44), so the box never grows. */
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
     .basalt-file-input .basalt-button.basalt-file-input-clear { min-width: 0; min-height: 0; }
@@ -8227,7 +8213,10 @@
   .basalt-file-drop:not([data-drag], [data-full]) .basalt-file-drop-line > [data-for="rest"],
   .basalt-file-drop[data-drag] .basalt-file-drop-line > [data-for="release"],
   .basalt-file-drop[data-full]:not([data-drag]) .basalt-file-drop-line > [data-for="full"] { visibility: visible; }
-  .basalt-file-drop[data-drag] .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+  /* The glyph's lift to primary ink (a drag, below a hover) is an author colour: never in forced colours, where it keeps the words' system colour. */
+  @media (forced-colors: none) {
+    .basalt-file-drop[data-drag] .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+  }
   /* A refused surface keeps Input's danger hairline; a new drag draws the drag edge over it (FileInput's own rule, above). */
   .basalt-file-drop[data-full] { cursor: not-allowed; }
   .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-face > .basalt-icon) { color: var(--basalt-text-disabled); }
@@ -8238,7 +8227,9 @@
     .basalt-file-input.basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:is([data-disabled], [data-invalid], :disabled, :active))) {
       box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge-hover, var(--_drop-hover));
     }
-    .basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:disabled)) .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+    @media (forced-colors: none) {
+      .basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:disabled)) .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+    }
   }
   /* More contrast: the resting edge is already secondary ink (the field alias), so hover steps to primary at 1px, and the press edge is primary too, so a
      press never steps back from the hover it follows. The drag stays 2px. */
@@ -8833,10 +8824,8 @@
     .basalt-search-box:has(.basalt-search-box-input[data-writing]) { animation: none; }
   }
   /* Clear: drawn at 24, centred on the block axis, space-1 inside the end, over the label's end padding (never in flow, so the host's width never depends
-     on it). A part of a field: it keeps the colour step and never scales on press (motion.md). */
+     on it). A part of a field: it keeps the colour step of a press (motion.md). */
   .basalt-search-box > .basalt-button.basalt-search-box-clear { position: absolute; inset-block: 0; inset-inline-end: var(--basalt-space-1); margin-block: auto; }
-  .basalt-button.basalt-search-box-clear:active:not([data-disabled]):not([data-busy]) { transform: none; }
-  .basalt-button.basalt-search-box-clear:active:not([data-disabled]):not([data-busy])::after { content: none; }
   /* On touch and under 720: 44 tall, radius 8, 16px words; the seat is space-2-5, the 24px ×, space-2-5 (44), and the × keeps its 24 (radius 6) with a
      44 × 44 hit area on ::before, flush with the host's top, bottom and end and ending on the text area's edge. */
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
@@ -9644,17 +9633,17 @@
     pointer-events: auto;
     opacity: 0;
     visibility: hidden;
-    transition-property: opacity, visibility, background-color, color, box-shadow, transform;
-    transition-duration: calc(var(--basalt-duration-fast) * 0.75), var(--basalt-duration-instant), var(--basalt-duration-fast), var(--basalt-duration-fast), var(--basalt-duration-fast), var(--basalt-duration-fast);
-    transition-timing-function: var(--basalt-ease-in), var(--basalt-ease-linear), var(--basalt-ease-out), var(--basalt-ease-out), var(--basalt-ease-out), var(--basalt-ease-out);
-    transition-delay: var(--basalt-duration-instant), calc(var(--basalt-duration-fast) * 0.75), var(--basalt-duration-instant), var(--basalt-duration-instant), var(--basalt-duration-instant), var(--basalt-duration-instant);
+    transition-property: opacity, visibility, background-color, color, box-shadow;
+    transition-duration: calc(var(--basalt-duration-fast) * 0.75), var(--basalt-duration-instant), var(--basalt-duration-fast), var(--basalt-duration-fast), var(--basalt-duration-fast);
+    transition-timing-function: var(--basalt-ease-in), var(--basalt-ease-linear), var(--basalt-ease-out), var(--basalt-ease-out), var(--basalt-ease-out);
+    transition-delay: var(--basalt-duration-instant), calc(var(--basalt-duration-fast) * 0.75), var(--basalt-duration-instant), var(--basalt-duration-instant), var(--basalt-duration-instant);
   }
   .basalt-back-to-top[data-shown] {
     opacity: 1;
     visibility: visible;
-    transition-duration: var(--basalt-duration-fast), var(--basalt-duration-instant), var(--basalt-duration-fast), var(--basalt-duration-fast), var(--basalt-duration-fast), var(--basalt-duration-fast);
-    transition-timing-function: var(--basalt-ease-out), var(--basalt-ease-linear), var(--basalt-ease-out), var(--basalt-ease-out), var(--basalt-ease-out), var(--basalt-ease-out);
-    transition-delay: var(--basalt-duration-instant);
+    transition-duration: var(--basalt-duration-fast), var(--basalt-duration-instant), var(--basalt-duration-fast), var(--basalt-duration-fast), var(--basalt-duration-fast);
+    transition-timing-function: var(--basalt-ease-out), var(--basalt-ease-linear), var(--basalt-ease-out), var(--basalt-ease-out), var(--basalt-ease-out);
+    transition-delay: var(--basalt-duration-instant), var(--basalt-duration-instant), var(--basalt-duration-instant), var(--basalt-duration-instant), var(--basalt-duration-instant);
   }
   /* It floats over any content, so over the secondary plate it keeps its hairline (which steps under more contrast) and shadow-overlay, at rest, pressed and
      hovered (take A′, PR 1). The doubled class outranks the secondary's own edges, which a floating control does not take. */
@@ -9662,9 +9651,6 @@
   .basalt-back-to-top.basalt-back-to-top[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) { box-shadow: var(--basalt-shadow-hairline), var(--basalt-shadow-overlay); }
   @media (hover: hover) {
     .basalt-back-to-top.basalt-back-to-top[data-variant="secondary"]:hover:not([data-disabled]) { box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover), 0 0 0 var(--basalt-size-hairline) var(--basalt-surface-page), var(--basalt-shadow-overlay); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .basalt-back-to-top, .basalt-back-to-top[data-shown] { transition-property: opacity, visibility, background-color, color, box-shadow; }
   }
   @media (forced-colors: active) {
     .basalt-back-to-top.basalt-back-to-top[data-variant="secondary"] { box-shadow: none; }
@@ -10354,10 +10340,6 @@
   /* ---- reduced motion: nothing moves; state changes become short fades ---- */
 
   @media (prefers-reduced-motion: reduce) {
-    /* A press is its colour step alone: scale 1. Same specificity as the press rule, and later. Transform leaves the
-       transition list too, so switching to reduced motion while a button is held doesn't animate the scale back. */
-    .basalt-button:active:not([data-disabled]):not([data-busy]) { transform: none; }
-    .basalt-button { transition-property: background-color, color, box-shadow; }
     .basalt-sheet { transition-property: opacity; }
     .basalt-sheet[data-side][data-starting-style], .basalt-sheet[data-side][data-ending-style] { transform: none; opacity: 0; }
     .basalt-menu[data-starting-style],

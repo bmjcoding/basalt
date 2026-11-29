@@ -59,6 +59,9 @@ test("a page composed with --palettes is its default with no script, and carries
   assert.match(html, /var\(--basalt-link-ink, currentColor\)/, "the hooked core");
   const plain = compose("<p>Tides.</p>", { fonts: false }).html;
   assert.ok(!/--basalt-link-ink|--_field-edge|button-press-scale/.test(plain), "a plain page carries no hook");
+  // DECISIONS 456: the press hook is gone from both builds, the hooked one included.
+  assert.ok(!/button-press-scale/.test(html), "a palette page carries no press hook");
+  for (const [name, page] of [["palette", html], ["plain", plain]]) assert.ok(!/:active[^{}]*\{[^}]*scale\(/.test(page), `no press scale on the ${name} build`);
 });
 
 test("the command palette comes with <script data-palette>, not with a palette scope's data-palette", () => {
