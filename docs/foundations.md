@@ -3677,7 +3677,7 @@ app's forms, toolbars and filters. No new tokens.
   JPEG or PNG; borage-label-scan.jpg is over 10 MB"; up to three names a clause, the limit counted), every name isolated (U+2068, U+2069). It clears on the next pick or drop,
   a reset, `clear()` and the form's submit, and **a Remove does not clear it**, on purpose: clearing would move every row up under a pointer pressing Remove down the list.
   So the field can stay invalid, and its input `aria-invalid`, while every file it holds is fine; the sentence is about the files refused, and it blocks no submit. **The
-  look:** `FileInput`'s box drawn tall, start-aligned: `space-4` of padding, radius 8, its height by its content (66 with today's line heights: 16, 18, 16, 16; the decision wrote 68), Paperclip at 20 in secondary ink `space-3` before two
+  look:** `FileInput`'s box drawn tall, start-aligned: `space-4` of padding, radius 8, its height by its content (66 with today's line heights: 16, 18, 16, 16), Paperclip at 20 in secondary ink `space-3` before two
   lines, "Choose photos" (`text-sm`, 500, primary) over "or drop them here" (`text-xs`, 400, secondary). Each line is one cell holding its rest, release and full words, so the
   box is one height in every state. The edge ladder: the field's hairline at rest; on hover secondary ink at 1px and the glyph primary (drawn with no palette, the one
   field-drawn box that lifts, as `SwitchRow` and `OptionChip` do); under a drag that carries files 2px (`size-indicator`) of primary ink inside, the drag wash, the glyph
