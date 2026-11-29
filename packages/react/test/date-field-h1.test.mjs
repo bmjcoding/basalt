@@ -344,9 +344,12 @@ describe("the blocks (section 5), mounted as delivered", () => {
     // Another day's booked 10:00 AM is plainly "Taken", never this visitor's loss.
     await type(page, "12/08/2026");
     assert.equal(await page.getByRole("radio", { name: /^10:00 AM/ }).getAttribute("aria-disabled"), "true");
-    const chip = page.locator(".basalt-option-chip", { hasText: "10:00 AM" });
-    assert.match(await chip.textContent(), /Taken/);
-    assert.doesNotMatch(await chip.textContent(), /while you were choosing/);
+    // Equal-width chips (fix pass 6): the reason has left the chip for the line under the group, and the chip's name still ends with it. Every chip holds every
+    // label unseen, so a chip is found by its name, never by its text.
+    assert.match(await page.getByRole("radio", { name: /^10:00 AM/ }).evaluate((el) => el.textContent), /, Taken$/);
+    const reasons = page.locator(".basalt-option-chips-reasons");
+    assert.equal(await reasons.textContent(), "Taken: 8:00 AM, 9:00 AM, 10:00 AM.");
+    assert.doesNotMatch(await reasons.textContent(), /while you were choosing/);
     await page.close();
   });
 

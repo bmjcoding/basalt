@@ -209,7 +209,7 @@
   "OpenList": 2046,
   "OpenListGroup": 448,
   "OpenListRow": 15622,
-  "OptionChips": 38624,
+  "OptionChips": 39381,
   "PageRow": 240,
   "PageSection": 227,
   "PageSections": 246,
@@ -506,11 +506,11 @@
   }
  },
  "package": {
-  "bytes": 1240572,
-  "gzip": 414990
+  "bytes": 1241337,
+  "gzip": 415232
  },
  "styles": {
-  "bytes": 692885,
-  "gzip": 86881
+  "bytes": 693469,
+  "gzip": 86949
  }
 }

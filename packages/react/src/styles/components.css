@@ -3730,6 +3730,14 @@
   }
   .basalt-option-chip[data-checked] .basalt-option-chip-seat > .basalt-icon { opacity: 1; }
   .basalt-option-chip-note { font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+  /* Equal widths (`equalWidth`, blocks H1 fix pass 6): each label is a cell that also holds every other option's label unseen (not read, not selectable), so every
+     chip is the widest label's width with no measuring. The label is centred in its cell (a one-digit hour sits 4 or 5 in from each side, not a fat end), in tabular
+     figures. A reason is said under the group, one line a reason, 13/18 in secondary ink, 8 under the chips. */
+  .basalt-option-chips[data-equal-width] .basalt-option-chip-label { display: inline-grid; justify-items: center; font-variant-numeric: tabular-nums; }
+  .basalt-option-chips[data-equal-width] .basalt-option-chip-label > * { grid-area: 1 / 1; }
+  .basalt-option-chip-label-seat { visibility: hidden; user-select: none; }
+  .basalt-option-chips-reasons { margin-top: var(--basalt-space-2); color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); }
+  .basalt-option-chips-reasons > p { margin: 0; }
   @media (hover: hover) {
     .basalt-option-chip:hover:not([data-unavailable]):not([data-disabled]) { color: var(--basalt-text-primary); border-color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
   }

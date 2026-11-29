@@ -18,6 +18,67 @@
     chip.toggleAttribute('data-focus', input.matches(':focus-visible'));
   }
 
+  var seatOf = function (label) { var seat = document.createElement('span'); seat.className = 'option-chip-label-seat'; seat.setAttribute('aria-hidden', 'true'); seat.textContent = label; return seat; };
+  var labelOf = function (chip) { return chip.querySelector('.option-chip-label'); };
+  // The chip's own words, once wrapped in their own span (data-live) beside the seats; before that, the whole cell, which holds nothing else yet.
+  var wordsOf = function (cell) { return (cell.querySelector(':scope > [data-live]') || cell).textContent.trim(); };
+  var made = 0;
+  /** A note's words without its separator's ", ": the reason as written. */
+  var reasonOf = function (note) { var copy = note.cloneNode(true); copy.querySelectorAll('.dot-sep, .visually-hidden').forEach(function (n) { n.remove(); }); return copy.textContent.trim(); };
+
+  /**
+   * Equal widths (data-equal-width, React's equalWidth): each chip's .option-chip-label becomes a cell that holds its own words and every other option's label
+   * unseen, so every chip is the widest label's width; then each unavailable chip's note is said on a line under the group, one a reason ("Taken: 8:00 AM, 1:00 PM."),
+   * which describes the group. It writes nothing when nothing has changed, so the observer that calls it again (a time taken, a note written) settles.
+   */
+  function equalize(group) {
+    var chips = Array.prototype.slice.call(group.querySelectorAll('.option-chip'));
+    var cells = chips.map(labelOf);
+    if (cells.some(function (cell) { return !cell; })) return;
+    var labels = cells.map(wordsOf);
+    cells.forEach(function (cell, at) {
+      var others = labels.filter(function (_label, i) { return i !== at; });
+      var seats = Array.prototype.slice.call(cell.querySelectorAll(':scope > .option-chip-label-seat'));
+      if (seats.length === others.length && seats.every(function (seat, i) { return seat.textContent === others[i]; })) return;
+      seats.forEach(function (seat) { seat.remove(); });
+      if (!cell.querySelector(':scope > [data-live]')) {
+        var live = document.createElement('span');
+        live.setAttribute('data-live', '');
+        while (cell.firstChild) live.appendChild(cell.firstChild);
+        cell.appendChild(live);
+      }
+      others.forEach(function (label) { cell.appendChild(seatOf(label)); });
+    });
+    var reasons = [], byReason = {};
+    chips.forEach(function (chip, at) {
+      var input = chip.querySelector('.option-chip-input');
+      var note = chip.querySelector('.option-chip-note');
+      if (!input || !note || !(input.disabled || unavailable(input))) return;
+      var reason = reasonOf(note);
+      if (!reason) return;
+      if (!byReason[reason]) { byReason[reason] = []; reasons.push(reason); }
+      byReason[reason].push(labels[at]);
+    });
+    var lines = reasons.map(function (reason) { return reason + ': ' + byReason[reason].join(', ') + '.'; });
+    var box = group.querySelector(':scope > .option-chips-reasons');
+    var said = box ? Array.prototype.map.call(box.children, function (p) { return p.textContent; }) : [];
+    if (said.join('\n') === lines.join('\n') && !!box === lines.length > 0) return;
+    if (!box && lines.length) {
+      box = document.createElement('div');
+      box.className = 'option-chips-reasons';
+      box.id = (group.id || 'bh-option-chips-' + (++made)) + '-reasons';
+      group.appendChild(box);
+    }
+    var described = (group.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (id) { return id && (!box || id !== box.id); });
+    if (!lines.length) {
+      if (box) box.remove();
+    } else {
+      box.replaceChildren.apply(box, lines.map(function (line) { var p = document.createElement('p'); p.textContent = line; return p; }));
+      described.push(box.id);
+    }
+    if (described.length) group.setAttribute('aria-describedby', described.join(' ')); else group.removeAttribute('aria-describedby');
+  }
+
   // A form's reset checks the radios again without a change event, so the drawn state is read again once the browser has done it (the reset event
   // comes first, the reset after it): two chips drawn chosen came from this attribute going stale, not from the CSS that reads it.
   function init() {
@@ -50,6 +111,16 @@
         all[to].focus();
         if (!unavailable(all[to])) all[to].click();
       }, true);
+      if (group.hasAttribute('data-equal-width')) {
+        equalize(group);
+        // A page that makes a time taken (aria-disabled and a note) or changes a label later: the seats and the reason line follow, once a frame.
+        var queued = false;
+        new MutationObserver(function () {
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(function () { queued = false; equalize(group); });
+        }).observe(group, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-disabled', 'disabled'] });
+      }
       // From here a click on an unavailable chip is the script's to keep from choosing (above); until then the style sheet does not let one through.
       group.setAttribute('data-ready', '');
     });

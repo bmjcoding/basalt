@@ -186,7 +186,9 @@ for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 100_706]]
 // own overrun, recorded here and not absorbed); m4 adds 3,135 (153,532), so the limit rises by that alone, 143,232 to 146,367. Fix pass 2 (Astra's re-review
 // of 54ecbb5f): the popup's document takes the opening event as its last input (popup-input.ts), the rows' controller is seeded from a key heard while it
 // loaded. 153,687 on the head, +3,290 over main, so 143,232 to 146,522.
-for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 38_945, true], ["LinkTabs", 147_431, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
+// Blocks H1 fix pass 6 (picks-29nov decision, section 4): OptionChips `equalWidth` (the unseen labels in each label cell, the reason line, the count's default).
+// Measured with the size table (npm run sizes) on the pass's merge base and on its head, 38,624 to 39,381 (+757); the limit rises by that alone, 38,945 to 39,702.
+for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 39_702, true], ["LinkTabs", 147_431, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);

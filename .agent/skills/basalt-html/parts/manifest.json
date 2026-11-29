@@ -483,11 +483,15 @@
         "option-chip-input",
         "option-chip-seat",
         "option-chip-note",
-        "option-chip-figure"
+        "option-chip-figure",
+        "option-chip-label",
+        "option-chip-label-seat",
+        "option-chips-reasons"
       ],
-      "budget": 8680,
-      "usage": 1580,
-      "budgetReason": "Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 7883 to 8530 bytes, measured, so a checked option chip keeps Highlight through a press, rings in Highlight, and is GrayText on Canvas when disabled. Fix pass 2 (PR #185): 8530 to 8680 bytes, measured, so a checked chip that is unavailable (aria-disabled, by the script's attribute or :has()) is GrayText on Canvas too."
+      "budget": 11684,
+      "usage": 1810,
+      "budgetReason": "Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 7883 to 8530 bytes, measured, so a checked option chip keeps Highlight through a press, rings in Highlight, and is GrayText on Canvas when disabled. Fix pass 2 (PR #185): 8530 to 8680 bytes, measured, so a checked chip that is unavailable (aria-disabled, by the script's attribute or :has()) is GrayText on Canvas too. Blocks H1 fix pass 6 (picks-29nov decision, section 4; the skill's budgets are soft): 8680 to 11684 bytes, measured, for data-equal-width: the unseen labels the script puts in each chip's label cell, the reason lines it writes under the group (and keeps in step through an observer when a time is taken later), and their CSS.",
+      "usageReason": "Blocks H1 fix pass 6: 1580 to 1810 for the line on data-equal-width (the label class, no count, the reason line)."
     },
     "code": {
       "classes": [

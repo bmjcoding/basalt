@@ -58,6 +58,15 @@
   .option-chip:is([data-checked], :has(> .option-chip-input:checked)) .option-chip-seat { background: var(--basalt-checked-fill, var(--basalt-action-primary)); box-shadow: none; }
   .option-chip:is([data-checked], :has(> .option-chip-input:checked)) .option-chip-seat > svg { opacity: 1; }
   .option-chip-note { font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+  /* Equal widths (data-equal-width on the group, React's equalWidth): the script puts every other option's label, unseen, in each chip's label cell, so every chip is
+     the widest label's width; the label is centred in tabular figures. A chip's note leaves the chip (visually hidden, so its name still ends with the reason) and
+     the script says each reason on a line under the group: 13/18 in secondary ink, 8 under the chips, describing the group. */
+  .option-chips[data-equal-width] .option-chip-label { display: inline-grid; justify-items: center; font-variant-numeric: tabular-nums; }
+  .option-chips[data-equal-width] .option-chip-label > * { grid-area: 1 / 1; }
+  .option-chip-label-seat { visibility: hidden; -webkit-user-select: none; user-select: none; }
+  .option-chips[data-equal-width] .option-chip-note { position: absolute; width: var(--basalt-size-hairline); height: var(--basalt-size-hairline); margin: calc(-1 * var(--basalt-size-hairline)); padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .option-chips-reasons { margin-top: var(--basalt-space-2); color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--bh-sm); }
+  .option-chips-reasons > p { margin: 0; }
   @media (hover: hover) {
     .option-chip:hover:not(:is([data-unavailable], :has(> .option-chip-input:is(:disabled, [aria-disabled="true"])))) { color: var(--basalt-text-primary); border-color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
   }

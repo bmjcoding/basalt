@@ -64,6 +64,20 @@ function Blocks() {
   );
 }
 
+/** The gallery with a day typed into block 17's field: Friday 4 December 2026, which has two times taken (fix pass 6, the equal-width chips). */
+function BlocksOnADay() {
+  useAfterMount(() => typeInto(document.querySelector<HTMLInputElement>("[data-wt-repair] input.basalt-date-field-input"), "12/04/2026"));
+  return (
+    <Page>
+      <Columns>
+        <ColumnsItem span={4}><BerthCalendar /></ColumnsItem>
+        <ColumnsItem span={4}><div data-wt-repair=""><BookARepair /></div></ColumnsItem>
+        <ColumnsItem span={4}><ReserveSeed /></ColumnsItem>
+      </Columns>
+    </Page>
+  );
+}
+
 function BerthAlone({ width }: { width?: number }) {
   return <Page width={width}><BerthCalendar /></Page>;
 }
@@ -236,6 +250,18 @@ export const ROUND_100: Round = {
       touch: true,
       pages: true,
       demo: () => <Blocks />,
+    },
+    {
+      id: "repair-times",
+      name: "Block 17's drop-off times on a day with two taken: equal-width chips",
+      intro: "Fix pass 6 (the owner's picks, 29 Nov, section 4). Every chip is as wide as the widest time, the time centred in tabular figures, so the chips line up in columns at every width and still wrap. The legend has no count. A taken time keeps its place, its width and the disabled look; its reason is said under the chips, one line a reason, and the chip's name still ends with it.",
+      decisions: ["OptionChips equalWidth, decided by Fable on the owner's picks (picks-29nov/decision.md, section 4); the implementation has not been reviewed.", NOT_REVIEWED],
+      tryIt: ["Choose 10:00 AM, fill the rest and press Book the repair: 10:00 AM is taken while you were choosing, and its reason joins the line under the chips. No chip moves."],
+      widths: [1440, 768, 390],
+      bleed: true,
+      touch: true,
+      pages: true,
+      demo: () => <BlocksOnADay />,
     },
     {
       id: "blocks-wide",

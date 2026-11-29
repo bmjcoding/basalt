@@ -3460,7 +3460,14 @@ broke a rule, and each change is named.
   count; a chip 44 tall, radius 8, padding 12 on both sides, 16px, 8px apart, with a round 16px seat every chip reserves (a ring at rest, filled
   with a 12px check when chosen). The chosen chip is the selected wash and primary ink and its edge does not change. A value that cannot be chosen
   takes `unavailable` (the words): the disabled look, its words kept, `aria-disabled` and reachable, never chosen by a click, Space or an arrow key
-  landing on it. A calendar's unavailable day takes the same disabled ink and adds its own mark, a 1px line through its numeral, because a numeral has
+  landing on it. **Values of one fixed form** (times, sizes, dates) take `equalWidth` (`data-equal-width` in the skill; blocks H1, fix pass 6): each
+  label sits in a cell that also holds every option's label unseen (`visibility: hidden`, `aria-hidden`, not selectable), so every chip is as wide as
+  the widest label with no measuring, right on the server's first frame in any font; the chips still wrap and hug, so they line up in columns at every
+  width. The label is centred in its cell, in tabular figures. The legend's count is off there by default (beside a time it reads as a stray figure or
+  an hour); elsewhere it is on (DECISIONS 154). An unavailable chip keeps its place, its width and the disabled look, and its reason leaves the chip:
+  its name still ends with it, and under the chips one line a reason names its values in `text-sm` secondary ink, 8 below them ("Taken: 8:00 AM, 1:00
+  PM."), and describes the group. In the skill the author writes the label in `.option-chip-label` and the note as before, and leaves the count out;
+  the script adds the unseen labels and writes the reason lines, and follows a time taken later. A calendar's unavailable day takes the same disabled ink and adds its own mark, a 1px line through its numeral, because a numeral has
   no room for words: its reason is in the day's name and the day line (blocks H1). The line through is the calendar's, not an option chip's look.
 - **Link tabs (D12, A13, A14, A15).** `LinkTabs` and `LinkTab`: a `nav` of links on a hairline, the current one `aria-current="page"` with a real 2px
   underline element (`Highlight` in forced colours) that does not slide, the control ring at +2 outside (never an inset outline), 36, 48 or 56 tall

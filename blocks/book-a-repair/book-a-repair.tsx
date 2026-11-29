@@ -1,6 +1,7 @@
 // Block 17, book a repair (the Spoke & Frame bike co-op): what is wrong, which bike, the day and a drop-off time. The day is a DateField (blocks H1) with
 // the next open day as `min`, sixty days out as `max`, and the closed days, holidays and a full day as unavailable days with their reasons. Changing the day
-// clears a time the new day does not offer and keeps every other field; a time taken while choosing says so in place. The fixture is example data.
+// clears a time the new day does not offer and keeps every other field; a time taken while choosing says so in place. The times are equal-width
+// chips (`equalWidth`): one width, so they line up in columns, and a taken time's reason is said on the line under them. The fixture is example data.
 import * as React from "react";
 
 import {
@@ -123,7 +124,7 @@ export function BookARepair() {
           <Field name="problem" label="What needs fixing">
             <Textarea rows={3} />
           </Field>
-          <OptionChips legend="Drop-off time" name="time" required options={options} value={slot} onValueChange={(next) => { setSlot(next); setBooked(null); setMissing(false); }} />
+          <OptionChips legend="Drop-off time" name="time" required equalWidth options={options} value={slot} onValueChange={(next) => { setSlot(next); setBooked(null); setMissing(false); }} />
           {missing && slot === null && !(lost && lost.day === iso) ? <Callout status="warning" title="Choose a drop-off time.">Every other field you entered is kept.</Callout> : null}
           {lost && lost.day === iso && slot === null ? (
             <Callout status="warning" title={`${lost.slot} was taken while you were choosing.`}>Choose another time. Everything else you entered is kept.</Callout>
