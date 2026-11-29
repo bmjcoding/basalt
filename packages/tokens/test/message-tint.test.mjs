@@ -158,3 +158,35 @@ test("nothing runs at import: no module-scope Map, Set or call in the engine, it
     for (const line of source.split("\n").filter((l) => /^(const|let|var|export const|export let) /.test(l))) assert.doesNotMatch(line, /=\s*(\{[^}]*)?new (Map|Set|WeakMap|WeakSet)\b/, `${name}: ${line}`);
   }
 });
+
+test("a trace in their bubble (the agent trace, PR 3): what a trace draws on their fill holds on every tint, at rest and under the selected wash, in both themes", async () => {
+  // A trace paints Basalt's public inks on their fill (in a MessageBlock, which draws nothing there). The pair table proves primary and secondary ink, the
+  // input boundary, the ring and the status dots on their fill; a trace also draws tertiary words (a not started, skipped or canceled row, a result),
+  // "Failed" in status-danger at 500 and the warning triangle in status-warning. Their fill is a whisper at a fixed lightness, so this sweep covers every
+  // choice. Under the wash tertiary is drawn as secondary (the arrival rule), so only secondary is checked there.
+  const { messageTint, messageTintPresets } = await kit("message-tint.js");
+  const { contrast, fromHex, over } = await kit("color.js");
+  const { leaves, graph } = await kit("palette-base.js");
+  const ink = (theme, name) => { let leaf = name; for (let i = 0; i < 8 && graph[theme][leaf]; i++) leaf = graph[theme][leaf]; return leaves[theme][leaf]; };
+  const wash = (theme) => ink(theme, "state-selected");
+  const rows = [
+    ["text-tertiary", 4.5, false],
+    ["text-secondary", 4.5, true],
+    ["status-danger", 4.5, true],
+    ["status-warning", 3, true],
+  ];
+  const check = (label, r) => {
+    for (const theme of ["light", "dark"]) {
+      const fill = fromHex(r.colors[theme]["--basalt-message-their-fill"]);
+      for (const [name, floor, washed] of rows) {
+        const grounds = washed ? [["their fill", fill], ["their fill under the selected wash", over(wash(theme), fill)]] : [["their fill", fill]];
+        for (const [on, ground] of grounds) {
+          const ratio = contrast(ink(theme, name), ground);
+          assert.ok(ratio >= floor, `${label} ${theme}: ${name} on ${on} ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+  };
+  for (const preset of messageTintPresets()) if (preset.id !== "neutral") check(preset.id, messageTint({ preset: preset.id }));
+  for (let hue = 0; hue <= 360; hue += 5) for (let strength = 5; strength <= 100; strength += 5) { const r = messageTint({ hue, strength }); if (r.ok) check(`${hue}/${strength}`, r); }
+});

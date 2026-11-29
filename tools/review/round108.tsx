@@ -54,12 +54,12 @@ declare global { interface Window { __BASALT_READY__?: Promise<unknown> } }
 
 const NOT_REVIEWED = "The implementation has not been reviewed. The tests are written and not run (DECISIONS 359). What a screen reader says has not been checked by a person.";
 const DECIDED = "Decided by the council (Neon and Opus drafted, Astra checked, Fable decided; agent-trace/decision.md, revised after the final positions); the owner tried draft B (DECISIONS 482) and approved the rows (#210, DECISIONS 501).";
-const isShot = () => typeof location !== "undefined" && new URLSearchParams(location.search).get("shot") === "1";
+export const isShot = () => typeof location !== "undefined" && new URLSearchParams(location.search).get("shot") === "1";
 
 // ---- the script (CIMIP's incident agent answers Dana in INC-2291; synthetic) ----
 
-const END = 26_500;
-const TURN = { start: 600, end: 19_600 };
+export const END = 26_500;
+export const TURN = { start: 600, end: 19_600 };
 
 /** Where a stretch of the script is at `t`. */
 const phase = (t: number, a: number, b: number) => (t < a ? "before" : t < b ? "running" : "done");
@@ -72,7 +72,7 @@ const THOUGHT_1 = [
 ];
 const THOUGHT_2 = "The pool is capped at 10 and all 10 are in use. With a 2 s acquire timeout, requests wait, then fail as 503s. That matches the rise at 2:04 PM.";
 const POOL = "pool:\n  max_connections: 10   # 50 before deploy 4812\n  idle_timeout: 30s\n  acquire_timeout: 2s";
-const PLAN = "rollback:\n  incident: INC-2291\n  deploy: 4812\n  to: 4807\n  restores: db pool size 10 → 50\n  needs: approval from the incident commander\n  run_by: incident agent, after approval";
+export const PLAN = "rollback:\n  incident: INC-2291\n  deploy: 4812\n  to: 4807\n  restores: db pool size 10 → 50\n  needs: approval from the incident commander\n  run_by: incident agent, after approval";
 const QUERY = "metrics query 'rate(http_5xx{svc=\"checkout-api\"}[5m])' --since 1:30PM";
 const ANSWER: ({ p: string } | { ul: string[] })[] = [
   { p: "Deploy 4812 at 2:03 PM cut checkout-api’s database pool from 50 connections to 10. All 10 are in use, so requests wait 2 seconds for a connection and then fail with a 503." },
@@ -82,7 +82,7 @@ const ANSWER: ({ p: string } | { ul: string[] })[] = [
 const ANSWER_LENGTH = ANSWER.reduce((n, b) => n + ("p" in b ? b.p.length : b.ul.join("").length), 0);
 
 /** What the thread's one RunAnnouncer has said by `t`: the start, a failure with its reason, a retry when it starts, the end with its time, an approval needed. */
-function eventsAt(t: number): RunEvent[] {
+export function eventsAt(t: number): RunEvent[] {
   const all: [number, RunEvent][] = [
     [TURN.start, { id: "start", text: "The incident agent started on Dana’s question." }],
     [7_400, { id: "fail-1", text: "Failed: query the error rate. metrics-gateway returned 503." }],
@@ -95,7 +95,7 @@ function eventsAt(t: number): RunEvent[] {
 
 // ---- the clock ----
 
-interface Clock {
+export interface Clock {
   t: number;
   /** A moment on the script's clock as a real one, for the timers. */
   real: (v: number) => number;
@@ -109,7 +109,7 @@ function timed(clock: Clock, a: number, b: number) {
   return { show: p !== "before", state: (p === "done" ? "success" : "running") as StageState, start: clock.real(a), end: p === "done" ? clock.real(b) : clock.paused ? clock.real(clock.t) : undefined };
 }
 
-interface Pose {
+export interface Pose {
   /** The moment the shot pauses at. */
   at: number;
   /** Running times stay open (they tick, or under the hold read "Started …"), not stopped by the pause. */
@@ -144,7 +144,7 @@ function poseOf(state: string): string {
 const held = () => document.documentElement.getAttribute("data-loops") === "held";
 
 /** The script's clock. Live, it plays from the start (a page held when it loads shows the end, paused: a demonstration does not start under the hold; Replay runs whatever the hold). */
-function useClock(pose: Pose | null) {
+export function useClock(pose: Pose | null) {
   const [s, set] = React.useState(() => ({ origin: Date.now(), pace: pose ? 8 : 1, paused: !pose && held(), pausedAt: !pose && held() ? END : 0, open: false, run: 0, stopAt: pose ? pose.at : END }));
   const [, tick] = React.useReducer((n: number) => n + 1, 0);
   const now = Date.now();
@@ -191,8 +191,8 @@ function Answer({ chars }: { chars: number }) {
   );
 }
 
-/** The agent's turn at the clock's `t`. Six direct rows: the turn's count ("6 steps, 1 retried"), and the announcer's, are the same number. */
-function Turn({ clock, onOpenPlan }: { clock: Clock; onOpenPlan: (opener: HTMLElement) => void }) {
+/** The agent's turn at the clock's `t` (round 119 draws it in a bubble: `block` wraps the trace in the bubble's MessageBlock). Six direct rows: the turn's count ("6 steps, 1 retried"), and the announcer's, are the same number. */
+export function Turn({ clock, onOpenPlan, block }: { clock: Clock; onOpenPlan: (opener: HTMLElement) => void; block?: (trace: React.ReactNode) => React.ReactNode }) {
   const { t } = clock;
   const turn = timed(clock, TURN.start, TURN.end);
   const think = timed(clock, 600, 4_200);
@@ -281,11 +281,14 @@ function Turn({ clock, onOpenPlan }: { clock: Clock; onOpenPlan: (opener: HTMLEl
     </>
   );
   const answerChars = Math.round(ANSWER_LENGTH * Math.max(0, Math.min(1, (t - TURN.end) / (END - 500 - TURN.end))));
+  const trace = (
+    <Trace label="Incident agent’s steps" state={turn.state} start={turn.start} end={turn.end} result={turn.state === "success" ? "6 steps, 1 retried" : undefined}>
+      {steps}
+    </Trace>
+  );
   return (
     <>
-      <Trace label="Incident agent’s steps" state={turn.state} start={turn.start} end={turn.end} result={turn.state === "success" ? "6 steps, 1 retried" : undefined}>
-        {steps}
-      </Trace>
+      {block ? block(trace) : trace}
       {answerChars > 0 ? <Answer chars={answerChars} /> : null}
     </>
   );
@@ -442,7 +445,7 @@ function Glyph({ icon, name }: { icon: React.ComponentProps<typeof Icon>["icon"]
 const th: React.CSSProperties = { textAlign: "start", padding: "var(--basalt-space-2) var(--basalt-space-4) var(--basalt-space-2) 0", fontSize: "var(--basalt-text-xs-size)", fontWeight: 500, color: "var(--basalt-text-secondary)" };
 const td: React.CSSProperties = { padding: "var(--basalt-space-2) var(--basalt-space-4) var(--basalt-space-2) 0", verticalAlign: "middle", fontSize: "var(--basalt-text-sm-size)", color: "var(--basalt-text-secondary)" };
 
-function Changes() {
+export function Changes() {
   return (
     <table style={{ borderCollapse: "collapse", maxWidth: 880 }}>
       <thead><tr><th style={th}>What</th><th style={th}>Draft B (what the owner tried)</th><th style={th}>Built</th><th style={th}>Why</th></tr></thead>

@@ -4764,8 +4764,8 @@ named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldes
   and focus; the caption's name and facts at 12, `space-0-5` apart when they wrap; with no `onOpen` it is a still picture, with no button, cue or zoom
   cursor, and with one its target is 44 on its short side at touch size, as hit area; `onOpen` is where an app opens `ImageViewer` on it, passing the
   thumbnail as the viewer's `opener`, and may call `preloadImageViewer` on its first hover, focus or touch). A file's `href` passes `safeHref`; an empty or unsafe one draws no
-  link (the app's `onDownload` stands in). Anything else (a disclosure row, an activity list, a badge) goes in a
-  `MessageBlock`, which draws nothing on the neutral fill. Basalt never re-declares a public token inside a bubble; what is drawn bare on yours has its own
+  link (the app's `onDownload` stands in). Anything else (a disclosure row, an activity list, an agent's trace in theirs, a badge) goes in a
+  `MessageBlock`, which draws nothing on the neutral fill; a bubble holding a trace is its full measure from the trace's first frame (see The trace). Basalt never re-declares a public token inside a bubble; what is drawn bare on yours has its own
   selected-text rule, and every panel in a bubble restates the standard pair. On a filled tint a `MessageBlock` in your bubble is a neutral inset (the bubble's level plus one, radius 8, `space-2` by `space-3`, no rim). A you-mention in yours sits on the bubble's well.
 - **A message that was not sent** (`failed`: the reason, the app's actions): its own fill, the rim in `status-danger` at 45% over that fill on every side
   (full danger under more contrast, 5.15:1 or better on the plate; `CanvasText` in forced colours), "Not sent" at 500 in `status-danger` in the foot, and
@@ -5039,8 +5039,8 @@ draws an agent's turn on the same marks, words and timer. Nothing new is named `
 
 **Status.** Decided by the council (Neon and Opus drafted, Astra checked, Fable decided; `.review/council/agent-trace/decision.md`); the owner tried both
 drafts (DECISIONS 482). PR 1 built the rows (`TraceList`, `TraceStep`, `TraceThought`, `TraceDiff`, the kind glyphs; #210, the owner's thumbs up, DECISIONS
-501); PR 2 builds the turn's head (`Trace`), what opens by itself, the reader's rules, kept-mounted lists, focus, the `Terminal` context and an arriving row's
-fade; a trace in a bubble is PR 3. PR 2's implementation hasn't been reviewed.
+501); PR 2 built the turn's head (`Trace`), what opens by itself, the reader's rules, kept-mounted lists, focus, the `Terminal` context and an arriving row's
+fade (#220, DECISIONS 505); PR 3 builds a trace in a chat bubble. PR 3's implementation hasn't been reviewed.
 
 An agent's turn, as a list of sentence rows on `DisclosureRow`'s grid and the run family's marks, words, timer and announcer: no second status system. A
 small family of its own, not a mode of `RunTimeline` (two scroll models, two detail rules and a nesting rule behind one prop). Classes begin
@@ -5131,8 +5131,18 @@ are; nothing migrates.
   seat's crossfade stays; folds land at once; an arrival fades over 100ms. The hold: the ring and queued mark stand still, every change of state and every
   self-open or self-close lands at once, a step's running time hides with its seat kept, and the head reads "Started 2:41 PM". A demonstration does not
   start under the hold; a run the reader starts runs. Print: as the hold; what is open prints open.
-- **Where it sits.** A `StreamMessage`, above the answer, `space-2` apart; a page, as a flat `TraceList`; a side column or pane. In a `Message` bubble from
-  PR 3; until then development warns. The HTML skill draws none.
+- **Where it sits.** A `StreamMessage`, above the answer, `space-2` apart; a page, as a flat `TraceList`; a side column or pane; or a `Message` bubble.
+  The HTML skill draws none.
+- **In a bubble** (PR 3): theirs only, in a `MessageBlock`, above the answer, the two `space-2` apart as a bubble's blocks are. A trace is an inline-size
+  container, whose own width is 0, so a bubble that holds one takes its full measure (its track's `--_max`) from the trace's first frame, before any step,
+  and keeps that width as steps, the fold and the answer arrive. At 390 the trace there is about 240 wide in a port that spans the screen (210 in round 119's framed room): the narrow form. Its rows read Basalt's public inks
+  on their fill: the `MessageBlock` draws nothing in theirs, on the neutral fill and under every tint, and their fill is a whisper at a fixed lightness, on
+  which every ink a trace draws holds its floor across the whole tint sweep (tertiary 4.97:1 at worst, "Failed" in `status-danger` 5.95:1, the warning
+  triangle 3.82:1; under the selected wash tertiary is drawn as secondary, danger 5.09:1 and the triangle 3.27:1 at worst; the tokens' tests sweep it).
+  Selected text in a trace takes the bubble's own band and ink, never a row's (the rows' ink is a private name of their own). The reader's rules read the
+  thread's port as any scroller: `useFollowEnd` keeps a reader who is at the end there as the trace grows and folds, a close above the end waits and lands
+  when they return (Jump to latest included), and a step is never counted as a new message. Never in the reader's own bubble: development warns there, and
+  for a trace in a bubble outside a `MessageBlock`.
 
 ## Loading in the page's own shape
 

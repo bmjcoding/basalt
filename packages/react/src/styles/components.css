@@ -12316,6 +12316,11 @@
   /* The bubble and its open side are two tracks: the bubble sized to its words up to --_max, the side as --_side. Theirs on the start side, yours on the end. */
   .basalt-message-track { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: fit-content(var(--_max)) var(--_side); grid-template-areas: "bubble side"; column-gap: var(--_side-gap); justify-content: start; align-items: end; }
   .basalt-message[data-own] .basalt-message-track { grid-template-columns: var(--_side) fit-content(var(--_max)); grid-template-areas: "side bubble"; justify-content: end; }
+  /* A bubble that holds a trace (the agent trace, PR 3) is its full measure from the trace's first frame: a trace is an inline-size container, whose own
+     width is 0, so a fit-content track would give a bubble holding only a trace no width, and one with an answer would widen as the answer arrives. Its
+     track is the measure instead, before any step, and never changes as steps, the fold or the answer arrive. */
+  .basalt-message-track:has(.basalt-trace, .basalt-trace-list[data-root]) { grid-template-columns: minmax(0, var(--_max)) var(--_side); }
+  .basalt-message[data-own] .basalt-message-track:has(.basalt-trace, .basalt-trace-list[data-root]) { grid-template-columns: var(--_side) minmax(0, var(--_max)); }
   .basalt-message-side { grid-area: side; display: flex; align-items: flex-end; min-width: 0; }
   .basalt-message[data-own] .basalt-message-side { justify-content: flex-end; }
 
@@ -13118,10 +13123,12 @@
      to primary and the meta to secondary, on interactive rows only. No gap, divider, wash, rim or fill. The root list is the trace's container. */
   .basalt-trace-list { display: grid; min-width: 0; margin: 0; padding: 0; list-style: none; }
   .basalt-trace-list[data-root] { container: basalt-trace / inline-size; }
-  .basalt-trace-step { --_ink: var(--basalt-text-secondary); min-width: 0; margin: 0; }
-  .basalt-trace-step:is([data-state="queued"], [data-state="running"], [data-state="retrying"]) { --_ink: var(--basalt-text-primary); }
-  .basalt-trace-step:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { --_ink: var(--basalt-text-tertiary); }
-  .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row { color: var(--_ink); text-decoration: none; }
+  /* The row's ink is the trace's own private name, never the bubble's --_ink: in a Message bubble that name is the ink of its selected text, which the
+     trace's rows must not change (a passed step's secondary, or a skipped step's tertiary, on the bubble's band). */
+  .basalt-trace-step { --_trace-ink: var(--basalt-text-secondary); min-width: 0; margin: 0; }
+  .basalt-trace-step:is([data-state="queued"], [data-state="running"], [data-state="retrying"]) { --_trace-ink: var(--basalt-text-primary); }
+  .basalt-trace-step:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { --_trace-ink: var(--basalt-text-tertiary); }
+  .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row { color: var(--_trace-ink); text-decoration: none; }
   @media (hover: hover) {
     .basalt-trace-step:not([data-form="plain"]) > .basalt-disclosure > .basalt-disclosure-row:hover { color: var(--basalt-text-primary); }
   }
@@ -13146,7 +13153,7 @@
   /* On an arrived entry's plate (the stream's arrival, a bubble's) tertiary is under 4.5:1 in light, so what a trace draws in tertiary steps to secondary,
      as the stream's own tertiary text does: a not started, skipped or canceled sentence and its word, and a plain row's facts held at rest under a hover
      or a press. An interactive row's sentence still lifts to primary. */
-  :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-step:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { --_ink: var(--basalt-text-secondary); }
+  :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-step:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { --_trace-ink: var(--basalt-text-secondary); }
   :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-word:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { color: var(--basalt-text-secondary); }
   :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-step[data-form="plain"] > .basalt-disclosure > .basalt-disclosure-row:active > .basalt-disclosure-meta { color: var(--basalt-text-secondary); }
   @media (hover: hover) {
@@ -13200,8 +13207,8 @@
   /* Forced colours: marks and glyphs are currentColor (StageMark's rule); words keep their weight and take their row's ink, CanvasText (the danger ink
      drops; the word and XCircle stay) or LinkText in a link row; nothing steps back. */
   @media (forced-colors: active) {
-    .basalt-trace-step { --_ink: CanvasText; }
-    .basalt-trace-step[data-form="link"] { --_ink: LinkText; }
+    .basalt-trace-step { --_trace-ink: CanvasText; }
+    .basalt-trace-step[data-form="link"] { --_trace-ink: LinkText; }
     /* The word takes its row's ink: CanvasText, or LinkText in a link row, so the link reads as one. */
     .basalt-trace-word[data-state] { color: inherit; }
     .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-meta,

@@ -428,7 +428,7 @@
   "TraceKindThought": 6007,
   "TraceKindTool": 4307,
   "TraceKindWeb": 5715,
-  "TraceList": 2801,
+  "TraceList": 2803,
   "TraceStep": 67305,
   "TraceThought": 248,
   "TrashGlyph": 2942,
@@ -596,7 +596,7 @@
   "gzip": 449931
  },
  "styles": {
-  "bytes": 805670,
-  "gzip": 101418
+  "bytes": 805994,
+  "gzip": 101464
  }
 }
