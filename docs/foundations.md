@@ -3381,7 +3381,7 @@ broke a rule, and each change is named.
   by the AA rule and not by vote; in dark the lifted secondary would hold, and the rule is kept, DECISIONS 166). Full ink in forced colours.
 - **The count pill (D11d, A11, A12).** `count` on a `Button`: an outlined pill 24 tall in `border-input`, the number 600, secondary at zero and
   primary above, never a fill and never a colour. On the press fill (a pressed or latched secondary, a latched ghost) its edge is `text-secondary`, a zero
-  count's too (5.45:1 dark, 5.94:1 light): there the input boundary is 2.97:1 at dark levels 2 and 3 (take A′, PR 1). At rest and on hover it stays `border-input` (3.10:1 or better). The pill hugs its figures, 24 at least. The button holds a seat for two tabular digits round it and the pill ends that seat (0 to 99
+  count's too (5.45:1 dark, 5.94:1 light): there the input boundary is 2.97:1 at dark levels 2 and 3 (take A′, PR 1). At rest and on hover it stays `border-input` (3.10:1 or better). In forced colours a latched toggle's pill is `HighlightText`, edge and number, as its label is. The pill hugs its figures, 24 at least. The button holds a seat for two tabular digits round it and the pill ends that seat (0 to 99
   never moves the button; a third digit widens it). It is `aria-hidden`; the button's name carries the count. Under a palette a primary Button's
   count and note are its ink (the zero count and the note at `opacity-amount`); see [Palettes](#palettes).
 - **Two lines (D11b).** `note` on a `Button`: the label (14/20, a `<code>` in it is mono) over a note (13/18, secondary), start-aligned, at least 64

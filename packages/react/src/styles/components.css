@@ -10102,6 +10102,9 @@
     /* A skeleton's fill is dropped, so its box is a 1px ButtonBorder edge inside its own size and no fill (DECISIONS 167, Q4). */
     .basalt-skeleton { box-sizing: border-box; border: var(--basalt-size-hairline) solid ButtonBorder; }
     .basalt-button-count > span { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; color: ButtonText; }
+    /* A latched toggle is Highlight, so its count is HighlightText, edge and number, as its label is (found in take A′ PR 1's review: ButtonText on Highlight was
+       illegible, a zero count most). */
+    .basalt-button[aria-pressed="true"] > .basalt-button-count > span { border-color: HighlightText; color: HighlightText; }
     .basalt-button:is([data-variant="primary"], [data-variant="secondary"], [data-variant="outline"]):not([data-disabled], [data-loading]) > .basalt-button-amount { opacity: 1; }
     .basalt-switch-row,
     .basalt-option-chip { border-color: ButtonText; color: ButtonText; }

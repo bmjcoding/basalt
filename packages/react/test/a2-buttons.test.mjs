@@ -275,3 +275,15 @@ describe("A′ PR 1: a palette's Secondary hooks", () => {
     });
   }
 });
+
+describe("A′ PR 1, found in review: forced colours, a latched toggle's count", () => {
+  test("the count pill on a latched (Highlight) toggle is HighlightText, edge and number, a zero count too", async () => {
+    const { page } = await open(`<B.Button id="c3" pressed icon={B.PauseGlyph} count={3}>Held</B.Button><B.Button id="c0" variant="ghost" pressed icon={B.PauseGlyph} count={0}>Held</B.Button>`, { theme: "light", forcedColors: "active" });
+    const ink = await reads(page).colour("HighlightText");
+    for (const id of ["c3", "c0"]) {
+      const s = await page.locator(`#${id} .basalt-button-count > span`).evaluate((n) => ({ border: getComputedStyle(n).borderTopColor, colour: getComputedStyle(n).color }));
+      assert.deepEqual([s.border, s.colour], [ink, ink], id);
+    }
+    await page.close();
+  });
+});
