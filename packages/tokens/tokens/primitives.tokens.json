@@ -858,6 +858,14 @@
       },
       "$description": "Dialog width, capped by the viewport."
     },
+    "dialog-width-sm": {
+      "$type": "dimension",
+      "$value": {
+        "value": 400,
+        "unit": "px"
+      },
+      "$description": "A small dialog's width (an alert dialog), capped by the viewport: the 40 ladder is toast 360, this, sheet 440, dialog 480."
+    },
     "sheet-width": {
       "$type": "dimension",
       "$value": {
@@ -889,6 +897,14 @@
         "unit": "px"
       },
       "$description": "A wide dialog's width, capped by the viewport: 992px (DECISIONS 158, Q1), 118 characters of Geist Mono at 14px rounded up, kept in px."
+    },
+    "carousel-peek": {
+      "$type": "dimension",
+      "$value": {
+        "value": 84,
+        "unit": "%"
+      },
+      "$description": "A carousel slide's width as a share of its viewport, so the next slide shows at the edge. In Swift it is the number of percent (84)."
     },
     "search-trigger": {
       "$type": "dimension",
