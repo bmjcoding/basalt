@@ -5,7 +5,8 @@
     "emitDeclarationOnly": false,
     "declaration": false,
     "rootDir": "../..",
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "paths": { "@srasyndicate/basalt": ["./../../packages/react/src/index.ts"] }
   },
   "include": [
     "*.tsx",

@@ -64,7 +64,8 @@
   .segment:has(> .segment-scroll) { gap: 0; padding: 0; }
   .segment-scroll { position: relative; box-sizing: border-box; display: inline-flex; gap: var(--basalt-space-0-5); max-width: 100%; padding: var(--basalt-space-0-5); border-radius: inherit; }
   .segment[data-overflow] { overflow: hidden; }
-  .segment[data-overflow] > .segment-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-behavior: auto; }
+  /* The port scrolls on the inline axis only, never on the block axis (a wheel or trackpad never moves the buttons up out of the track, and no classic scrollbar is drawn). */
+  .segment[data-overflow] > .segment-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-behavior: auto; }
   .segment[data-overflow] > .segment-scroll::-webkit-scrollbar { display: none; }
   .segment[data-overflow] button { scroll-margin-inline: calc(var(--basalt-size-scroll-fade) + var(--basalt-space-1)); }
   .segment[data-overflow] button:focus-visible { outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
