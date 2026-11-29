@@ -428,10 +428,10 @@ describe("the terminal", () => {
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "npm run build\ngit push");
     // DECISIONS 336, Q5: the words hold; the check shows (the copy and the close glyphs drawn once, off), and the status says Copied.
     assert.equal(await page.locator("#static .terminal-copy").innerText(), "Copy commands");
-    assert.deepEqual(await page.locator("#static .terminal-copy > svg").evaluateAll((g) => g.map((x) => x.hasAttribute("data-off"))), [true, false, true], "the check shows");
+    assert.deepEqual(await page.locator("#static .terminal-copy .copy-seat > svg").evaluateAll((g) => g.map((x) => x.hasAttribute("data-off"))), [true, false, true], "the check shows");
     assert.equal(await page.locator("#static [role=status]").innerText(), "Copied");
     await clock.advance(1600);
-    assert.deepEqual(await page.locator("#static .terminal-copy > svg").evaluateAll((g) => g.map((x) => x.hasAttribute("data-off"))), [false, true, true], "back to the copy glyph after a moment");
+    assert.deepEqual(await page.locator("#static .terminal-copy .copy-seat > svg").evaluateAll((g) => g.map((x) => x.hasAttribute("data-off"))), [false, true, true], "back to the copy glyph after a moment");
     assert.equal(await page.locator("#static [role=status]").innerText(), "");
     await clock.thaw();
     assert.equal(await page.locator("#static .terminal-copy-compact").isHidden(), true);

@@ -27,6 +27,12 @@ export interface PaletteDefinition {
     press?: "scale" | "none";
   };
   field?: { edge?: Pair; edgeHover?: Pair; edgeActive?: Pair; radius?: readonly [Corner, Corner] };
+  /**
+   * The confirmation (DECISIONS 468): `mark` is the ink of the check that lands when the reader's own action finishes (a copy's check, a file row's Sent
+   * mark), then settles to its own ink. A glyph only, proved at 3:1, never a word. Unset, a palette's check keeps its own ink (no blue); Basalt's own look
+   * draws Basalt's confirmation ink. Web only: nothing in the Swift package draws a done state.
+   */
+  confirm?: { mark?: Pair };
 }
 
 /** One measured pair that is under its floor. */
@@ -65,6 +71,8 @@ export declare const EDGE_DURATION: string;
 export declare const HOOKS: readonly string[];
 export declare const MORE_CONTRAST_RESET: readonly string[];
 export declare const SWIFT_COLOR_NAMES: readonly string[];
+/** The colour hooks the Swift palette does not carry (the confirmation mark: nothing in the Swift package draws a done state). */
+export declare const WEB_ONLY_HOOKS: readonly string[];
 
 /** Checks a definition's shape and returns it frozen; throws on a bad id, a non-hex colour, an unknown key, a bad corner or a set that must come together. */
 export declare function definePalette<T extends PaletteDefinition>(def: T): Readonly<T>;
@@ -74,7 +82,7 @@ export declare function verifyPalette(def: PaletteDefinition, options?: VerifyOp
 export declare function assertPalette(def: PaletteDefinition, options?: VerifyOptions): void;
 /** One line describing a pair. */
 export declare function describePair(pair: PalettePair): string;
-/** Every hook a palette block declares, with its value or `initial`. */
+/** Every hook a palette block declares, with its value or `initial` (`currentColor` for `--basalt-confirm-mark` in a palette that leaves it unset). */
 export declare function paletteDeclarations(def: PaletteDefinition | undefined): [string, string][];
 /** The palette choice's three first-frame rules for one id. */
 export declare function chosenWordCss(id: string, names?: ChosenWordNames): string;

@@ -83,6 +83,12 @@ extension Basalt {
       dark: RGBA(red: 0.590479, green: 0.590479, blue: 0.590479, alpha: 1)
     )
 
+    /// Confirmation (DECISIONS 468): deep cobalt, the owner's pick between cobalt and royal. The check that lands when the reader's own action finishes, on the control or row they acted on, for the moment it lands, then back to its ink. Glyph only, the check only: never a word, an edge, a fill, a selection, a status, a primary or danger button, or any other glyph. 3:1 as a glyph on every level, well, wash and Secondary plate; lowest 3.31:1 in dark (a pressed Secondary on plate-2) and 5.82:1 in light (one on plate-0). Read through --basalt-confirm-mute (an accent class too near it) and --basalt-confirm-mark (a palette's hook).
+    public static let confirmGlyph = ThemedColor(
+      light: RGBA(red: 0.11314, green: 0.262692, blue: 0.708518, alpha: 1),
+      dark: RGBA(red: 0.381594, green: 0.552409, blue: 0.95428, alpha: 1)
+    )
+
     /// Level 0, the page. A depth is one of four levels; a panel is one level above what it sits on, and level 3 is the cap.
     public static let surface0 = ThemedColor(
       light: RGBA(red: 0.980387, green: 0.980387, blue: 0.980387, alpha: 1),

@@ -1,0 +1,180 @@
+// The confirmation ink (DECISIONS 468): the check that lands when the reader's own action finishes takes deep cobalt as it lands, then goes back to its ink.
+// Readers: Button's and IconButton's done seat on secondary, outline and ghost while it shows the core check (so CodeBlock's and Terminal's copy), and a
+// FileRows row that reaches Sent on screen. Not readers: primary and danger, a refusal's close, any other done glyph, a row mounted already sent. Muted
+// under a cobalt accent; none in forced colours. Driven in Chromium on Playwright's virtual clock. Written by the builder; not run (DECISIONS 359).
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+
+import { fixturePage, launch } from "./support.mjs";
+
+let browser;
+before(async () => { browser = await launch(); });
+after(async () => { await browser?.close(); });
+
+const PRELUDE = `
+const pick = (x) => (typeof x === "string" ? B[x] : x);
+const root = createRoot(document.getElementById("root"));
+window.mount = (kind, props, wrap) => flushSync(() => {
+  const el = React.createElement(B[kind], { ...props, icon: pick(props.icon), doneIcon: pick(props.doneIcon) }, props.children);
+  root.render(wrap ? React.createElement("div", wrap, el) : el);
+});
+// A colour as the page resolves it, for comparison: a probe with the given colour value, inside the given wrapper attributes.
+window.resolved = (value, wrap = {}) => {
+  const host = document.createElement("div");
+  for (const [k, v] of Object.entries(wrap)) host.setAttribute(k, v);
+  const probe = document.createElement("span");
+  probe.style.color = value;
+  host.appendChild(probe);
+  document.body.appendChild(host);
+  const got = getComputedStyle(probe).color;
+  host.remove();
+  return got;
+};
+// Every running colour transition jumped to its end, so a read is the colour it is going to.
+window.ended = () => { for (const a of document.getAnimations()) if (a.transitionProperty === "color") a.finish(); };
+`;
+
+const open = (body = "", options = {}) => fixturePage(browser, `${PRELUDE}\n${body}`, { clock: true, ...options });
+const mount = (page, kind, props, wrap) => page.evaluate(([k, p, w]) => window.mount(k, p, w), [kind, props, wrap]);
+const confirmOf = (page) => page.locator(".basalt-button").getAttribute("data-confirm");
+const seatInk = (page) => page.evaluate(() => { window.ended(); return getComputedStyle(document.querySelector(".basalt-button-swap")).color; });
+const buttonInk = (page) => page.evaluate(() => getComputedStyle(document.querySelector(".basalt-button")).color);
+const blue = (page, wrap) => page.evaluate((w) => window.resolved("var(--basalt-confirm-glyph)", w), wrap);
+
+for (const theme of ["light", "dark"]) {
+  describe(`${theme}: the done seat`, () => {
+    test("IconButton (ghost): the core check lands in the confirmation ink, then 'out' for duration-slow, then nothing; the ink goes back to the button's", async () => {
+      const { page, errors } = await open("", { theme });
+      const props = (done) => ({ icon: "CopyGlyph", label: "Copy address", done });
+      await mount(page, "IconButton", props(false));
+      assert.equal(await confirmOf(page), null, "no attribute at rest");
+      assert.notEqual(await page.locator(".basalt-button-swap").evaluate((el) => getComputedStyle(el).transitionProperty), "color", "no colour transition at rest, so a hover never lags");
+      await mount(page, "IconButton", props(true));
+      assert.equal(await confirmOf(page), "in");
+      assert.equal(await seatInk(page), await blue(page));
+      await mount(page, "IconButton", props(false));
+      assert.equal(await confirmOf(page), "out");
+      assert.equal(await seatInk(page), await buttonInk(page), "the ink goes back to the button's");
+      await page.clock.runFor(250);
+      assert.equal(await confirmOf(page), null, "gone after duration-slow");
+      assert.deepEqual(errors, []);
+    });
+
+    test("secondary and outline Buttons with words read it too; primary and danger keep their ink", async () => {
+      const { page } = await open("", { theme });
+      for (const variant of ["secondary", "outline", "ghost"]) {
+        await mount(page, "Button", { variant, icon: "CopyGlyph", done: true, children: "Copy" });
+        assert.equal(await confirmOf(page), "in", variant);
+        assert.equal(await seatInk(page), await blue(page), `${variant} reads the ink`);
+      }
+      for (const variant of ["primary", "danger"]) {
+        await mount(page, "Button", { variant, icon: "CopyGlyph", done: true, children: "Copy" });
+        assert.equal(await seatInk(page), await buttonInk(page), `${variant} keeps its ink`);
+      }
+    });
+
+    test("a refusal's close is never blue, and a check that becomes a close unlights at once (no 'out')", async () => {
+      const { page } = await open("", { theme });
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true, doneIcon: "CloseGlyph" });
+      assert.equal(await confirmOf(page), null);
+      assert.equal(await seatInk(page), await buttonInk(page));
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: false, doneIcon: "CloseGlyph" });
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true, doneIcon: "CheckGlyph" });
+      assert.equal(await confirmOf(page), "in");
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true, doneIcon: "CloseGlyph" });
+      assert.equal(await confirmOf(page), null, "at once");
+    });
+
+    test("any other done glyph keeps the button's ink; the check is decided by name, before the icon set's lookup", async () => {
+      const { page } = await open("", { theme });
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true, doneIcon: "DownloadGlyph" });
+      assert.equal(await confirmOf(page), null);
+      // A set that replaces the check keeps the ink.
+      await page.evaluate(() => {
+        const Other = (props) => React.createElement("svg", { ...props, className: "basalt-icon", viewBox: "0 0 24 24", width: 16, height: 16 });
+        flushSync(() => root.render(React.createElement(B.IconProvider, { icons: { check: Other } }, React.createElement(B.IconButton, { icon: B.CopyGlyph, label: "Copy", done: true }))));
+      });
+      assert.equal(await confirmOf(page), "in");
+    });
+
+    test("muted inside data-accent=\"cobalt\": the check keeps the button's ink; outside it, and inside data-accent=\"none\", the blue shows", async () => {
+      const { page } = await open("", { theme });
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true }, { "data-accent": "cobalt" });
+      assert.equal(await seatInk(page), await buttonInk(page), "muted under cobalt");
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true }, { "data-accent": "none" });
+      assert.equal(await seatInk(page), await blue(page));
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true });
+      assert.equal(await seatInk(page), await blue(page));
+    });
+
+    test("forced colours: no confirmation ink", async () => {
+      const { page } = await open("", { theme, forcedColors: "active" });
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true });
+      assert.equal(await confirmOf(page), "in");
+      assert.equal(await seatInk(page), await buttonInk(page));
+    });
+
+    test("more contrast: no step (the same value)", async () => {
+      const { page } = await open("", { theme, contrast: "more" });
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true });
+      const { page: plain } = await open("", { theme });
+      assert.equal(await seatInk(page), await blue(plain));
+    });
+  });
+
+  describe(`${theme}: FileRows`, () => {
+    const APP = `
+function App() {
+  const queue = B.useFileQueue();
+  const [rows, setRows] = React.useState(true);
+  window.queue = queue;
+  window.setRows = (on) => flushSync(() => setRows(on));
+  return <form id="f"><B.Field label="Photos"><B.FileDrop queue={queue} name="labels" /></B.Field>{rows ? <B.FileRows queue={queue} label="Photos" /> : null}</form>;
+}
+createRoot(document.getElementById("root")).render(<App />);`;
+    const add = (page, name) => page.evaluate((n) => {
+      const input = document.querySelector("input[type=file]");
+      const t = new DataTransfer();
+      t.items.add(new File(["x"], n, { type: "image/jpeg" }));
+      input.files = t.files;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }, name);
+    const rowOf = (page) => page.locator(".basalt-file-row").first();
+    const markInk = (page) => page.evaluate(() => { window.ended(); return getComputedStyle(document.querySelector(".basalt-file-row-state > .basalt-icon")).color; });
+    const wordInk = (page) => page.evaluate(() => getComputedStyle(document.querySelector(".basalt-file-row-state")).color);
+
+    test("a row that reaches Sent in view lights, fades in by a keyframe, holds for duration-confirm, then 'out' and settles to secondary; the word stays secondary", async () => {
+      const { page, errors } = await open(APP, { theme });
+      await add(page, "a.jpg");
+      await page.waitForSelector(".basalt-file-row");
+      await page.evaluate(() => window.queue.update(window.queue.entries[0].id, { state: "sending", progress: 0.5 }));
+      assert.equal(await rowOf(page).getAttribute("data-confirming"), null);
+      await page.evaluate(() => window.queue.update(window.queue.entries[0].id, { state: "sent" }));
+      assert.equal(await rowOf(page).getAttribute("data-confirming"), "in");
+      assert.equal(await page.locator(".basalt-file-row-state > .basalt-icon").evaluate((el) => el.getAnimations().map((a) => a.animationName)).then((n) => n.includes("basalt-confirm-arrive")), true, "the check circle fades in by its keyframe");
+      assert.equal(await markInk(page), await blue(page));
+      const secondary = await page.evaluate(() => window.resolved("var(--basalt-text-secondary)"));
+      assert.equal(await wordInk(page), secondary, "the word stays secondary");
+      await page.clock.runFor(1500);
+      assert.equal(await rowOf(page).getAttribute("data-confirming"), "out");
+      assert.equal(await markInk(page), secondary);
+      await page.clock.runFor(250);
+      assert.equal(await rowOf(page).getAttribute("data-confirming"), null);
+      assert.deepEqual(errors, []);
+    });
+
+    test("a row mounted already sent never lights", async () => {
+      const { page } = await open(APP, { theme });
+      await add(page, "a.jpg");
+      await page.waitForSelector(".basalt-file-row");
+      // The rows unmount, the entry is sent while they are gone, and they mount again with it already sent.
+      await page.evaluate(() => window.setRows(false));
+      await page.evaluate(() => window.queue.update(window.queue.entries[0].id, { state: "sent" }));
+      await page.evaluate(() => window.setRows(true));
+      assert.equal(await rowOf(page).getAttribute("data-confirming"), null);
+      await page.clock.runFor(2000);
+      assert.equal(await rowOf(page).getAttribute("data-confirming"), null);
+    });
+  });
+}

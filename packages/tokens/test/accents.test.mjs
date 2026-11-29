@@ -143,8 +143,38 @@ test("accents.css: one light-dark() rule per class, behind @supports, in @layer 
   }
   // The reset covers none and every name that is not a class, and it is outside @supports (it is harmless without light-dark).
   const known = CLASSES.map((n) => `:not([data-accent="${n}"])`).join("");
-  assert.ok(css.includes(`[data-accent="none"], [data-accent]${known} { --basalt-accent-ink: initial; }`), "the reset rule is missing");
+  assert.ok(css.includes(`[data-accent="none"], [data-accent]${known} { --basalt-accent-ink: initial; --basalt-confirm-mute: initial; }`), "the reset rule is missing");
   assert.ok(!supports.includes("initial"), "the reset sits inside @supports");
+  assert.ok(!supports.includes("--basalt-confirm-mute"), "the confirmation mute is inside @supports: it needs no light-dark()");
+});
+
+// ---- The confirmation mute (DECISIONS 468, question 4) ----
+//
+// The confirmation ink (deep cobalt) is ΔEok 0.06 from cobalt in dark and 0.04 in light: in a product whose accent is cobalt the two would be one blue with
+// two meanings. A class nearer the confirmation ink than danger is to warning, in either theme (this file's own bar, statusGuard's threshold, on the
+// serialized hex), writes --basalt-confirm-mute: currentColor, so the check keeps its own ink inside it; any other class, none and unknown names write initial.
+
+const nearConfirm = (name) => THEMES.some((theme) => {
+  const threshold = deltaEok(hexColor(theme, "status-danger"), hexColor(theme, "status-warning"));
+  return deltaEok(hexColor(theme, `accent-${name}`), hexColor(theme, "confirm-glyph")) < threshold;
+});
+
+test("cobalt is too near the confirmation ink in both themes: the measure that decides the mute agrees with the owner's pick (0.063 dark, 0.037 light)", () => {
+  for (const theme of THEMES) {
+    const d = deltaEok(hexColor(theme, "accent-cobalt"), hexColor(theme, "confirm-glyph"));
+    assert.ok(d < 0.1, `${theme}: cobalt is ${d.toFixed(4)} from the confirmation ink`);
+  }
+  assert.equal(nearConfirm("cobalt"), true);
+});
+
+test("accents.css: each class writes the confirmation mute, currentColor when it is too near the confirmation ink and initial when it is not", () => {
+  const css = stripComments(accentsCss);
+  for (const name of CLASSES) {
+    const rule = `[data-accent="${name}"] { --basalt-confirm-mute: ${nearConfirm(name) ? "currentColor" : "initial"}; }`;
+    assert.ok(css.includes(rule), `${name}: ${rule}`);
+  }
+  // The mute is written in accents.css alone, and nothing but the confirmation's readers reads it (confirm.test.mjs).
+  assert.doesNotMatch(read("../dist/css/tokens.css"), /--basalt-confirm-mute/);
 });
 
 test("the accent classes are not custom properties of their own, so there is no second path to a class's colour", () => {

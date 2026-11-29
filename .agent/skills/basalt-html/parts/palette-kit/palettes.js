@@ -49,7 +49,14 @@ export const COLOR_HOOKS = [
   ["field.edge", "--basalt-field-edge"],
   ["field.edgeHover", "--basalt-field-edge-hover"],
   ["field.edgeActive", "--basalt-field-edge-active"],
+  // The confirmation (DECISIONS 468): a glyph at 3:1, never a word (every .ink hook is text at 4.5:1). Unset in a palette, it is currentColor, not initial.
+  ["confirm.mark", "--basalt-confirm-mark"],
 ];
+/** The confirmation's hook: a palette that leaves it unset writes currentColor, so its check keeps its own ink and Basalt's blue is never drawn on a palette's
+ * grounds it was not proved on. Basalt's own block writes initial, which is Basalt's confirmation ink. */
+const CONFIRM_MARK = "--basalt-confirm-mark";
+/** The colour hooks Swift's palette does not carry: nothing in the Swift package draws a done state (DECISIONS 468). */
+export const WEB_ONLY_HOOKS = [CONFIRM_MARK];
 /** The corner hooks. (`button.press` is deprecated and emits nothing: Basalt no longer scales a press.) */
 export const SHAPE_HOOKS = ["--basalt-button-radius", "--basalt-button-radius-lg", "--basalt-field-radius", "--basalt-field-radius-lg"];
 /** The private duration of a field's edge transition: set in a palette that sets a field's hover or active edge, `initial` in every other block. */
@@ -77,6 +84,7 @@ const SHAPE = {
     press: "press",
   },
   field: { edge: "pair", edgeHover: "pair", edgeActive: "pair", radius: "field-radius" },
+  confirm: { mark: "pair" },
 };
 
 const get = (def, path) => path.split(".").reduce((node, key) => (node == null ? undefined : node[key]), def);
@@ -287,10 +295,11 @@ export function verifyPalette(def, options = {}) {
     // edge is secondary ink. The fill itself is decorative (the label names the button): no 3:1 floor. With no fill, its ink is proved on the plates and
     // their derived hover and press fills.
     const secondaryFill = value("button.secondary.fill");
+    let fills = null;
     if (secondaryFill) {
       const hover = value("button.secondary.fillHover") ?? over(S.pick("state-hover"), secondaryFill);
       const press = value("button.secondary.fillPress") ?? over(S.pick("state-selected"), secondaryFill);
-      const fills = [["button.secondary.fill", secondaryFill], [value("button.secondary.fillHover") ? "button.secondary.fillHover" : "the fill under state-hover", hover], [value("button.secondary.fillPress") ? "button.secondary.fillPress" : "the fill under state-selected", press]];
+      fills = [["button.secondary.fill", secondaryFill], [value("button.secondary.fillHover") ? "button.secondary.fillHover" : "the fill under state-hover", hover], [value("button.secondary.fillPress") ? "button.secondary.fillPress" : "the fill under state-selected", press]];
       both("button.secondary.ink", "button.secondary.ink", fills, 4.5);
       for (const name of ["text-primary", "text-secondary"]) measure(name, S.pick(name), fills, 4.5);
       measure("border-input", S.pick("border-input"), fills.slice(0, 2), 3);
@@ -303,6 +312,10 @@ export function verifyPalette(def, options = {}) {
     one("button.ghost.ink", "button.ghost.ink", S.all, 4.5);
     one("button.ghost.inkHover", "button.ghost.inkHover", S.all, 4.5);
     for (const key of ["edge", "edgeHover", "edgeActive"]) one(`field.${key}`, `field.${key}`, S.all, 3);
+    // The confirmation mark (DECISIONS 468, question 8): a glyph, at 3:1 on every level, well and wash (S.all), and on the Secondary's three fills at rest,
+    // hovered and pressed: the palette's own where it sets them, else each level's plate and it under the two washes (S.secondaryPlates). Ghost and outline
+    // are transparent, so their hover and press are the washes over a level, already in S.all.
+    one("confirm.mark", "confirm.mark", [...S.all, ...(fills ?? S.secondaryPlates)], 3);
 
     // The status distance. Its subjects are every colour the palette sets, lines and edges included, except an ink only ever drawn on the
     // palette's own fill and the disabled pair.
@@ -347,11 +360,14 @@ export const describePair = describe;
 const RADIUS = { 0: "0px", 2: "var(--basalt-radius-2xs)", 4: "var(--basalt-radius-xs)", 6: "var(--basalt-radius-sm)", 8: "var(--basalt-radius-md)", 12: "var(--basalt-radius-lg)" };
 const corners = (value) => (value === undefined ? ["initial", "initial"] : value === "full" ? ["var(--basalt-radius-full)", "var(--basalt-radius-full)"] : value.map((c) => RADIUS[c]));
 
-/** The declarations of one palette block: every hook, `initial` for those the palette leaves unset. `def` undefined is Basalt's own block. */
+/** The declarations of one palette block: every hook, `initial` for those the palette leaves unset (the one exception: an unset confirmation mark is
+ * `currentColor`). `def` undefined is Basalt's own block, every hook `initial`. */
 export function paletteDeclarations(def) {
   const lines = COLOR_HOOKS.map(([path, name]) => {
     const pair = def && get(def, path);
-    return [name, pair ? `light-dark(${pair.light.toLowerCase()}, ${pair.dark.toLowerCase()})` : "initial"];
+    // A palette that sets no confirmation mark keeps the check's own ink (currentColor in `color` is the inherited ink); Basalt's own block is initial.
+    const unset = def && name === CONFIRM_MARK ? "currentColor" : "initial";
+    return [name, pair ? `light-dark(${pair.light.toLowerCase()}, ${pair.dark.toLowerCase()})` : unset];
   });
   const [button, buttonLg] = corners(def?.button?.radius);
   const [field, fieldLg] = corners(def?.field?.radius);
@@ -427,7 +443,7 @@ const swiftRGBA = (hex) => {
 const swiftCorner = (c) => (c === "full" ? "Basalt.Radius.full" : `${c}`);
 
 /** The Swift property for each colour hook, in `Basalt.Palette`'s order. */
-export const SWIFT_COLOR_NAMES = COLOR_HOOKS.map(([, name]) => swiftCamel(name));
+export const SWIFT_COLOR_NAMES = COLOR_HOOKS.filter(([, name]) => !WEB_ONLY_HOOKS.includes(name)).map(([, name]) => swiftCamel(name));
 
 /** The same values as a `Basalt.Palette` initialiser (the type is in Tokens.swift). */
 export function paletteSwift(def) {
@@ -435,6 +451,7 @@ export function paletteSwift(def) {
   const args = [`id: ${JSON.stringify(def.id)}`];
   for (const [path, name] of COLOR_HOOKS) {
     const pair = get(def, path);
+    if (WEB_ONLY_HOOKS.includes(name)) continue;
     // Qualified names, so the expression compiles in an app after `import BasaltTokens` as well as inside the package.
     if (pair) args.push(`${swiftCamel(name)}: Basalt.ThemedColor(light: ${swiftRGBA(pair.light)}, dark: ${swiftRGBA(pair.dark)})`);
   }

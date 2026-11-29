@@ -212,3 +212,60 @@ test("A′ PR 1: Outline's edges are decorative (a 1.2:1 edge passes) and step u
   const lines = swift.slice(open, swift.indexOf("]", open + 3));
   for (const name of ["buttonOutlineEdge", "buttonOutlineEdgeHover"]) assert.match(lines, new RegExp(`\\\\\\.${name}\\b`));
 });
+
+// ---- The confirmation mark (DECISIONS 468, question 8) ----
+
+test("confirm.mark is a hook a palette may set: proved as a glyph at 3:1 on every level, well and wash, and on the Secondary plates at rest, hovered and pressed", () => {
+  assert.ok(COLOR_HOOKS.some(([path, name]) => path === "confirm.mark" && name === "--basalt-confirm-mark"));
+  assert.ok(HOOKS.includes("--basalt-confirm-mark"));
+  // Basalt's own deep cobalt passes as a palette's mark (it is proved on the same grounds by the contrast tests).
+  const own = definePalette({ id: "own-mark", confirm: { mark: { light: "#1d43b5", dark: "#618df3" } } });
+  assert.deepEqual(failsOn(own).filter((p) => p.subject === "confirm.mark" && p.kind === "contrast"), []);
+  // A mark that passes 3:1 on the levels and washes but not on a pressed Secondary plate fails there: S.secondaryPlates is measured.
+  const thin = definePalette({ id: "thin-mark", confirm: { mark: { light: "#1d43b5", dark: "#5276d0" } } });
+  const failures = failsOn(thin).filter((p) => p.subject === "confirm.mark" && p.theme === "dark");
+  assert.ok(failures.some((p) => /^state-selected over plate-[0-3]$/.test(p.on)), failures.map(pairKey).join("\n"));
+  // Its floor is 3:1 and never 4.5:1: it is never text.
+  assert.ok(failures.every((p) => p.floor === 3));
+});
+
+test("confirm.mark is measured on the palette's own Secondary fills where it sets them, not on Basalt's plates", () => {
+  const ink = { light: "#111111", dark: "#f2f2f2" };
+  // The thin mark above fails on Basalt's pressed plates in dark; on a palette whose own Secondary fills are darker it passes, so those plates were not measured.
+  const def = definePalette({ id: "own-fills", button: { secondary: { fill: { light: "#e6e6e6", dark: "#1a1a1a" }, ink } }, confirm: { mark: { light: "#1d43b5", dark: "#5276d0" } } });
+  const ons = verifyPalette(def).failures.filter((p) => p.subject === "confirm.mark").map((p) => p.on);
+  assert.deepEqual(ons, [], `measured on ${ons.join(", ")} though the palette sets its own fills`);
+  // A mark too faint on the palette's own press fill fails there by that name.
+  const faint = definePalette({ id: "faint", button: { secondary: { fill: { light: "#e6e6e6", dark: "#3a3a3a" }, fillPress: { light: "#cfcfcf", dark: "#5a5a5a" }, ink } }, confirm: { mark: { light: "#1d43b5", dark: "#2f4f9f" } } });
+  assert.ok(failsOn(faint).some((p) => p.subject === "confirm.mark" && p.on === "button.secondary.fillPress"));
+});
+
+test("confirm.mark meets the status distance like every other hook", () => {
+  const green = definePalette({ id: "green-mark", confirm: { mark: { light: "#1f7a3a", dark: "#4cc271" } } });
+  assert.ok(verifyPalette(green).advisories.some((p) => p.kind === "status" && p.subject === "confirm.mark" && p.on === "status-success"));
+  assert.ok(failsOn(green, { own: true }).some((p) => p.kind === "status" && p.subject === "confirm.mark"));
+});
+
+test("a palette that leaves confirm.mark unset writes currentColor (its check keeps its own ink); Basalt's own block writes initial (Basalt's blue)", () => {
+  const block = Object.fromEntries(paletteDeclarations(definePalette({ id: "no-mark" })));
+  assert.equal(block["--basalt-confirm-mark"], "currentColor");
+  // Every other unset hook is still initial.
+  for (const [name, value] of Object.entries(block)) if (name !== "--basalt-confirm-mark") assert.equal(value, "initial", name);
+  assert.equal(Object.fromEntries(paletteDeclarations(undefined))["--basalt-confirm-mark"], "initial");
+  assert.match(basaltPaletteCss(), /--basalt-confirm-mark: initial;/);
+  const set = Object.fromEntries(paletteDeclarations(definePalette({ id: "mark", confirm: { mark: { light: "#1D43B5", dark: "#618DF3" } } })));
+  assert.equal(set["--basalt-confirm-mark"], "light-dark(#1d43b5, #618df3)");
+  // Not in the more-contrast reset: it is a glyph's ink, not a line that steps.
+  assert.ok(!MORE_CONTRAST_RESET.includes("--basalt-confirm-mark"));
+  assert.throws(() => definePalette({ id: "x", confirm: { ink: { light: "#000000", dark: "#ffffff" } } }), /unknown key confirm\.ink/);
+});
+
+test("the Swift palette does not carry confirm.mark: nothing in the Swift package draws a done state", () => {
+  const swift = paletteSwift(definePalette({ id: "mark", confirm: { mark: { light: "#1d43b5", dark: "#618df3" } } }));
+  assert.doesNotMatch(swift, /confirm/i);
+  const tokensSwift = readFileSync(new URL("../../../Sources/BasaltTokens/Tokens.swift", import.meta.url), "utf8");
+  const palette = tokensSwift.slice(tokensSwift.indexOf("public struct Palette"), tokensSwift.indexOf("public enum Palettes"));
+  assert.doesNotMatch(palette, /confirm/i);
+  // The colour itself is generated, as every theme colour is.
+  assert.match(tokensSwift, /public static let confirmGlyph = ThemedColor\(/);
+});

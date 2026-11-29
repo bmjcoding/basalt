@@ -6,6 +6,7 @@ import { ControlIcon, useGlyphSlot } from "./control-icon";
 import { useIcon } from "./icon-set";
 import type { SystemIconSlot } from "./icon-set";
 import { changes, glyphOf } from "./control-seat";
+import { isConfirmCheck, useConfirmPhase } from "./confirm-ink";
 import { Icon, IconDrawing } from "./icon";
 import { NewTabGlyph, NewTabWords, newTabRender, newTabWords } from "./new-tab";
 import { Reserve } from "./reserve";
@@ -87,7 +88,8 @@ export type ButtonProps = BaseProps &
     /**
      * The "done" state of a button with `icon` and words: the words hold and the glyph is replaced by `doneIcon` (the core check), through the
      * same seat as `IconButton`'s `done`, so Copy and Check morph and any other pair crossfades over 100ms. Say what happened in a polite line
-     * outside the button. Hold it for `CONFIRM_MS` (DECISIONS 336).
+     * outside the button. Hold it for `CONFIRM_MS` (DECISIONS 336). On a secondary, outline or ghost button the core check lands in the confirmation ink
+     * and goes back to the button's ink as it leaves (DECISIONS 468); any other `doneIcon` keeps the button's ink.
      */
     done?: boolean;
     /** The glyph shown while `done`. Default: the core check. */
@@ -153,6 +155,8 @@ export function Button({ variant = "secondary", size: ownSize, fullWidth, edge, 
   const own = data ? changes(data) : Boolean(fillSafe);
   const wait = usePressWait(handler, { loading: loadingProp, waitForAnswer, submits: props.type === "submit", form: props.form });
   const loading = wait.shown;
+  // The confirmation ink (DECISIONS 468): while the done seat shows the core check, and as it leaves; a check that becomes a close unlights at once.
+  const confirm = useConfirmPhase(Boolean(icon && done && !toggles && isConfirmCheck(doneIcon)), !done);
   return (
     <BaseButton
       {...props}
@@ -169,6 +173,7 @@ export function Button({ variant = "secondary", size: ownSize, fullWidth, edge, 
       data-full-width={fullWidth ? "" : undefined}
       data-edge={edgeOf(edge, variant)}
       data-done={icon && done ? "" : undefined}
+      data-confirm={confirm}
       data-lines={note ? "" : undefined}
       className={withClass("basalt-button", className)}
       onClick={wait.press}
@@ -223,7 +228,8 @@ export type IconButtonProps = BaseProps &
      */
     icon: IconComponent | React.ReactElement;
     /**
-     * The "done" state: the glyph is replaced by `doneIcon` (the core check) in the button's own ink. A core pair the morphs allow (Copy and
+     * The "done" state: the glyph is replaced by `doneIcon` (the core check). On a secondary, outline or ghost button the core check lands in the
+     * confirmation ink and goes back to the button's ink as it leaves (DECISIONS 468); any other `doneIcon` keeps the button's ink. A core pair the morphs allow (Copy and
      * Check) morphs; any other pair crossfades over 100ms, which stays under reduced motion. No fill, no
      * plate and no change of name: say what happened in a polite line outside the button (a `StatusLine`). Hold it for `CONFIRM_MS`
      * with `useConfirm`. Both glyphs share one seat, so nothing moves.
@@ -282,6 +288,8 @@ export function IconButton({ variant = "ghost", size: ownSize, fullWidth, edge, 
   const isPressed = toggles && (pressed ?? (props["aria-pressed"] === true || props["aria-pressed"] === "true"));
   const wait = usePressWait(handler, { loading: loadingProp, waitForAnswer, submits: props.type === "submit", form: props.form });
   const loading = wait.shown;
+  // The confirmation ink (DECISIONS 468), as on Button: the core check in the done seat, never a node in the glyph's place.
+  const confirm = useConfirmPhase(Boolean(done && !React.isValidElement(icon) && isConfirmCheck(doneIcon)), !done);
   return (
     <BaseButton
       {...props}
@@ -300,6 +308,7 @@ export function IconButton({ variant = "ghost", size: ownSize, fullWidth, edge, 
       data-full-width={fullWidth ? "" : undefined}
       data-edge={edgeOf(edge, variant)}
       data-done={done ? "" : undefined}
+      data-confirm={confirm}
       className={withClass("basalt-button", className)}
       onClick={wait.press}
     >

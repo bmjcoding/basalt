@@ -238,15 +238,41 @@ const shadcn = [header, "/* Load after tokens.css. */", ':root, [data-theme="lig
 // light-dark() never defines the variable and the reader's fallback gives the ink dot. "none" and any unknown name reset it
 // (initial is the guaranteed-invalid value, so var(--basalt-accent-ink, <ink>) falls back to the ink). The property stays unregistered.
 const ACCENT_VAR = `--${PREFIX}-accent-ink`;
+// The confirmation mute (DECISIONS 468, question 4): an accent class nearer the confirmation ink than danger is to warning, in either theme (the accent
+// tests' own bar, measured the same way: ΔEok in OKLab on the serialized 8-bit hex), would put one blue on a screen with two meanings. Its rule also
+// writes --basalt-confirm-mute: currentColor, first in the confirmation's chain, so the check keeps its own ink in that product whatever its palette
+// says. A class far enough off writes initial, and so do none and unknown names, so a nested root that is not that class shows the confirmation again.
+const CONFIRM_MUTE = `--${PREFIX}-confirm-mute`;
+const hexOf = (value) => rgb(formatHex(toColor(value)));
+const oklabOf = (c) => {
+  const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [c.r, c.g, c.b].map(lin);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+};
+const deltaEok = (a, b) => {
+  const [x, y] = [oklabOf(hexOf(a)), oklabOf(hexOf(b))];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+};
+const themedValue = (theme, dotted) => {
+  const token = themedAll(theme).find((t) => t.path.join(".") === dotted);
+  if (!token) throw new Error(`no ${theme} token ${dotted}`);
+  return token.$value;
+};
+const mutesConfirm = (c) => THEMES.some((theme) => deltaEok(theme === "light" ? c.light : c.dark, themedValue(theme, "color.confirm.glyph")) < deltaEok(themedValue(theme, "color.status.danger"), themedValue(theme, "color.status.warning")));
 const known = accentClasses.map((c) => `:not([data-accent="${c.name}"])`).join("");
 const accents = [
   header,
-  `/* Load with the components. One accent class a product, or none; ${ACCENT_VAR} is read only by Badge's accent tone. */`,
+  `/* Load with the components. One accent class a product, or none; ${ACCENT_VAR} is read only by Badge's accent tone. ${CONFIRM_MUTE} is currentColor on a class`,
+  `   too near the confirmation ink (DECISIONS 468), so a finished action's check keeps its own ink there, and initial everywhere else. */`,
   "@layer basalt {",
   "  @supports (color: light-dark(white, black)) {",
   ...accentClasses.map((c) => `    [data-accent="${c.name}"] { ${ACCENT_VAR}: light-dark(${cssColor(c.light)}, ${cssColor(c.dark)}); }`),
   "  }",
-  `  [data-accent="none"], [data-accent]${known} { ${ACCENT_VAR}: initial; }`,
+  ...accentClasses.map((c) => `  [data-accent="${c.name}"] { ${CONFIRM_MUTE}: ${mutesConfirm(c) ? "currentColor" : "initial"}; }`),
+  `  [data-accent="none"], [data-accent]${known} { ${ACCENT_VAR}: initial; ${CONFIRM_MUTE}: initial; }`,
   "}",
   "",
 ].join("\n");

@@ -49,7 +49,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 
 - **Monochrome.** Colour appears only in named roles: a product's accent, status, syntax inside code, a service's own mark on a
   diagram's card, and under a palette the palette's roles (a link, the chosen mark, a checked control, the Button variants, a field's edge, an
-  opted-in brand mark); Basalt's default stays monochrome. Never decorative. Colour never carries meaning alone: pair it with
+  opted-in brand mark), and confirmation (the check of a finished action as it lands: deep cobalt, glyph only, then back to ink; never a selection, a
+  word or a primary or danger button; its own ink under a cobalt accent); Basalt's default stays monochrome otherwise. Never decorative. Colour never carries meaning alone: pair it with
   a word, icon or shape. Syntax colours never carry status (diff colours are a deferred
   exception).
 - **Palettes** (`data-palette`, DECISIONS 403): a closed list of hooks, each read with today's declaration as its fallback, so no palette moves no

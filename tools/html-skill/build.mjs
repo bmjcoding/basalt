@@ -103,7 +103,10 @@ const DIAGRAM_MOTION_TOKEN = /^--basalt-(?:duration-diagram-|speed-)/;
 /** The cut-content fade's two lengths (cimip-gaps-3 t7): only the fade module and the modules that require it read them. */
 const FADE_TOKEN = /^--basalt-size-scroll-fade\b/;
 const inFade = Object.assign((name) => FADE_TOKEN.test(name), { keepsOther: false });
-const inCore = Object.assign((name) => !MODULE_TOKEN.test(name) && !TYPE_LAYOUT_TOKEN.test(name) && !LINK_ROWS_TOKEN.test(name) && !DIAGRAM_TOKEN.test(name) && !DIAGRAM_MOTION_TOKEN.test(name) && !FADE_TOKEN.test(name), { keepsOther: true });
+/** The confirmation ink (DECISIONS 468): only the copy module's seat reads it (the terminal's copy requires copy), so it is the copy module's, out of the core. */
+const CONFIRM_TOKEN = /^--basalt-confirm-glyph\b/;
+const inCopy = Object.assign((name) => CONFIRM_TOKEN.test(name), { keepsOther: false });
+const inCore = Object.assign((name) => !MODULE_TOKEN.test(name) && !TYPE_LAYOUT_TOKEN.test(name) && !LINK_ROWS_TOKEN.test(name) && !DIAGRAM_TOKEN.test(name) && !DIAGRAM_MOTION_TOKEN.test(name) && !FADE_TOKEN.test(name) && !CONFIRM_TOKEN.test(name), { keepsOther: true });
 const inDiagramMotion = Object.assign((name) => DIAGRAM_MOTION_TOKEN.test(name), { keepsOther: false });
 const inDiagram = Object.assign((name) => DIAGRAM_TOKEN.test(name), { keepsOther: false });
 const inLinkRows = Object.assign((name) => LINK_ROWS_TOKEN.test(name), { keepsOther: false });
@@ -274,7 +277,8 @@ const iconUri = (name) => {
  * `%bp-md%`, `%bp-lg%`, `%bp-container%`, `%bp-container-sm%`, `%bp-container-lg%` and `%bp-short%` (a window's height) in a source stylesheet are the layout tokens' breakpoints (size-breakpoint-md, -lg,
  * -container, -container-sm, -container-lg, DECISIONS 101), read from the generated tokens package and written as range syntax in a media or container query
  * (`@media (width < %bp-md%)`), so no source carries the number (foundations, "Layout"). `%duration-confirm%` in a script is the `duration-confirm` token in
- * milliseconds, the hold of a confirmation, so a timer never carries the number either.
+ * milliseconds, the hold of a confirmation, and `%duration-slow%` the `duration-slow` token (the confirmation ink's settle, DECISIONS 468), so a timer never
+ * carries the number either.
  */
 async function breakpoints() {
   tokensFile("breakpoints"); // fails with the plain message when the tokens are not built
@@ -284,7 +288,7 @@ async function breakpoints() {
 async function durations() {
   tokensFile("durations");
   const { duration } = await import(pathToFileURL(require.resolve("@srasyndicate/basalt-tokens/durations")).href);
-  return { confirm: String(duration.confirm) };
+  return { confirm: String(duration.confirm), slow: String(duration.slow) };
 }
 const BREAKPOINTS = await breakpoints();
 const DURATIONS = await durations();
@@ -362,7 +366,7 @@ const glyphSvg = (name) => {
   if (!GLYPHS[name] || GLYPHS[name].board) throw new Error(`html-skill: "${name}" is not a core glyph the page can draw`);
   return `<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true" focusable="false">${glyphMarkup(name, false)}</svg>`;
 };
-const minifyJs = (code) => minify(code.replace(/%glyph-svg:([\w-]+)%/g, (_, name) => glyphSvg(name)).replace(/%glyph:([\w-]+)%/g, (_, name) => glyphPath(name)).replace(/%bp-(md|lg|container-sm|container-lg|container|short)%/g, (_, name) => BREAKPOINTS[name]).replace(/%duration-(confirm)%/g, (_, name) => DURATIONS[name]), "js");
+const minifyJs = (code) => minify(code.replace(/%glyph-svg:([\w-]+)%/g, (_, name) => glyphSvg(name)).replace(/%glyph:([\w-]+)%/g, (_, name) => glyphPath(name)).replace(/%bp-(md|lg|container-sm|container-lg|container|short)%/g, (_, name) => BREAKPOINTS[name]).replace(/%duration-(confirm|slow)%/g, (_, name) => DURATIONS[name]), "js");
 
 /**
  * React's image viewer (the chat round, PR 3) shares the diagram viewer's rules: each names both, as `:is(.basalt-diagram-x, .basalt-image-viewer-y)`. The
@@ -457,7 +461,7 @@ const DIAGRAM_SECTIONS = { "diagram-gantt": "  /* ---- Diagram gantt (DECISIONS 
 // The palettes' hooks (cimip-gaps-3 T9) cost a page only when it is composed with --palettes: each stylesheet is built twice, as written into
 // parts/palettes/<name>.css (the readers wrapped in their hooks) and with every hook taken back out into parts/<name>.css, which is the stylesheet as it
 // was before palettes (a reader's own fallback, no transparent edge layer, no palette-only rule), so a plain page's core and modules do not grow.
-const PALETTE_HOOK = /var\(--(?:basalt-(?:link-|chosen-|checked-|brand-mark|button-|field-)[a-z-]*|_field-edge|_ink-disabled), /;
+const PALETTE_HOOK = /var\(--(?:basalt-(?:link-|chosen-|checked-|brand-mark|button-|field-|confirm-mark)[a-z-]*|_field-edge|_ink-disabled), /;
 export function withoutPaletteHooks(css) {
   let out = css.replace(/var\(--basalt-link-ink, currentColor\)/g, "inherit");
   for (let at = out.search(PALETTE_HOOK); at >= 0; at = out.search(PALETTE_HOOK)) {
@@ -494,7 +498,7 @@ export function build() {
     // The art module is the token groups taken out of the core (see MODULE_TOKEN); it has no source file either.
     if (name === "art") files["parts/art.css"] = minifyCss(dedupeSystemDark(filterTokens(tokensCss(), inArt)));
     // The type-layout module's tokens come before its own rules, as the tokens come before the core's.
-    const tokens = name === "type-layout" ? `${filterTokens(tokensCss(), inTypeLayout)}\n` : name === "link-rows" ? `${filterTokens(tokensCss(), inLinkRows)}\n` : name === "fade" ? `${filterTokens(tokensCss(), inFade)}\n` : "";
+    const tokens = name === "type-layout" ? `${filterTokens(tokensCss(), inTypeLayout)}\n` : name === "link-rows" ? `${filterTokens(tokensCss(), inLinkRows)}\n` : name === "fade" ? `${filterTokens(tokensCss(), inFade)}\n` : name === "copy" ? `${dedupeSystemDark(filterTokens(tokensCss(), inCopy))}\n` : "";
     // The diagram module's stylesheet is React's own section, renamed (diagramCss), so the two cannot drift; its script bundles React's engine.
     if (name === "diagram") files["parts/diagram.css"] = minifyCss(`${dedupeSystemDark(filterTokens(tokensCss(), inDiagram))}\n${diagramCss()}`);
     // The motion section, with the motion tokens (the diagram durations and speeds) that only an animated diagram reads.

@@ -4,6 +4,20 @@
   .copy-words > * { grid-area: 1 / 1; }
   .copy-words > :not([data-on]) { visibility: hidden; }
 
+  /* The glyph form's seat (DECISIONS 468): the button's glyph, the check and the close in one cell, crossfading over duration-fast, which stays under reduced
+     motion (a glyph change, as React's done seat). Used by the terminal's copy too. */
+  .copy-seat { display: inline-grid; flex: none; }
+  .copy-seat > * { grid-area: 1 / 1; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
+  .copy-seat > [data-off] { opacity: 0; }
+  /* The confirmation ink: a copy's check on a secondary, outline or ghost .btn lands in deep cobalt, with the crossfade, and goes back to the button's ink as it
+     leaves; a primary or danger .btn keeps its ink, and a refusal's close is never blue. The colour's transition exists only while data-confirm does, so a
+     hover's ink never lags the words. An accent class too near it mutes it (--basalt-confirm-mute), then a palette's mark, then Basalt's own. None in forced
+     colours. */
+  @media not (forced-colors: active) {
+    .btn:is(:not([data-variant]), [data-variant="secondary"], [data-variant="outline"], [data-variant="ghost"])[data-confirm] .copy-seat { transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
+    .btn:is(:not([data-variant]), [data-variant="secondary"], [data-variant="outline"], [data-variant="ghost"])[data-confirm="in"] .copy-seat { color: var(--basalt-confirm-mute, var(--basalt-confirm-mark, var(--basalt-confirm-glyph))); }
+  }
+
   @media print {
     [data-copy], [data-copy-text] { display: none; }
   }
