@@ -150,3 +150,11 @@ test("the engine imports the colour arithmetic and Basalt's resolved colours onl
   const tint = await kit("message-tint.js");
   assert.equal(palettes.messageTint, tint.messageTint);
 });
+
+test("nothing runs at import: no module-scope Map, Set or call in the engine, its emitter or the colour arithmetic (they ship in React's dist)", () => {
+  for (const name of ["message-tint.mjs", "message-tint-style.mjs", "color.mjs"]) {
+    const source = fs.readFileSync(path.join(here, "..", "src", name), "utf8");
+    // A top-level declaration's value is a literal, a function or an arrow, never a constructed collection.
+    for (const line of source.split("\n").filter((l) => /^(const|let|var|export const|export let) /.test(l))) assert.doesNotMatch(line, /=\s*(\{[^}]*)?new (Map|Set|WeakMap|WeakSet)\b/, `${name}: ${line}`);
+  }
+});

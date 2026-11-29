@@ -124,10 +124,12 @@ function TintBody({ engine, choice, onChoiceChange, words, sheet }: { engine: Me
   const strip = React.useMemo(() => engine.messageTintStrip(), [engine]);
   // The sliders show the choice: a preset's own hue and strength, a custom one's, and on Neutral the last hue a reader had (Cobalt's to start).
   const chosenPreset = "preset" in choice ? presets.find((p) => p.id === choice.preset) : undefined;
-  const lastHue = React.useRef(264);
-  const hue = chosenPreset ? (chosenPreset.id === "neutral" ? lastHue.current : chosenPreset.hue) : (choice as { hue: number }).hue;
+  // The last hue is kept after each render that shows a tint, never written during render.
+  const [lastHue, setLastHue] = React.useState(264);
+  const hue = chosenPreset ? (chosenPreset.id === "neutral" ? lastHue : chosenPreset.hue) : (choice as { hue: number }).hue;
   const strength = chosenPreset ? chosenPreset.strength : (choice as { strength: number }).strength;
-  if (!isNeutralTint(choice)) lastHue.current = hue;
+  const neutral = isNeutralTint(choice);
+  React.useEffect(() => { if (!neutral) setLastHue(hue); }, [neutral, hue]);
   const name = chosenPreset ? words.name(chosenPreset.id) : words.name("custom");
   const lines = said(result && result.ok ? result : null, words);
   return (
