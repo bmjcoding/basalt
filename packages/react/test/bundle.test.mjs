@@ -1085,10 +1085,10 @@ test("RunTimeline with RunStep loads Base UI's button and nothing else of Base U
 // PR 2 (the turn and streaming: what opens by itself, the reader's rules, the root's port in trace-port.ts and the Terminal context in trace-context.ts),
 // this file's graph() on origin/main 94417942 and on the PR 2 head after the reviews of #220 (the arrival's guard, the port's direct reading and its
 // watch while a part waits, the held seat's swap): TraceStep 64,782 to 71,180 (+6,398), so 64,800 to 71,198; TraceList 1,808 to 3,723 (+1,915), so 2,000
-// to 3,915; TraceThought and TraceDiff unchanged. Trace is new: 66,812, rounded up to the next 50. Trace carries DisclosureRow (Base
+// to 3,915; TraceThought and TraceDiff unchanged. Trace is new: 66,845 (with "Done" before an app's head, DECISIONS 503), rounded up to the next 50. Trace carries DisclosureRow (Base
 // UI's collapsible), StageMark's faces and RunTimer, and neither a kind glyph nor the overlay's ArrowsOutSimple (TraceStep's alone).
 for (const [name, limit, marks] of [
-  ["Trace", 66_850, null], ["TraceStep", 71_198, null], ["TraceList", 3_915, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
+  ["Trace", 66_900, null], ["TraceStep", 71_198, null], ["TraceList", 3_915, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
   ["TraceKindCommand", 4_000, ["TerminalWindow"]], ["TraceKindRead", 3_800, ["File"]], ["TraceKindWeb", 6_650, ["Globe"]],
   ["TraceKindThought", 6_950, ["Brain"]], ["TraceKindSubtask", 5_300, ["TreeStructure"]], ["TraceKindTool", 5_250, ["Wrench"]],
 ]) {

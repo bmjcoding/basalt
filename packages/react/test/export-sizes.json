@@ -413,7 +413,7 @@
   "ToolbarSeparator": 21471,
   "Tooltip": 110586,
   "TooltipProvider": 97764,
-  "Trace": 62927,
+  "Trace": 62960,
   "TraceDiff": 482,
   "TraceKindCommand": 3038,
   "TraceKindRead": 2874,
@@ -544,8 +544,8 @@
   }
  },
  "package": {
-  "bytes": 1328911,
-  "gzip": 445995
+  "bytes": 1328930,
+  "gzip": 446002
  },
  "styles": {
   "bytes": 790117,
