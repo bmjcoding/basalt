@@ -37,7 +37,7 @@ export function ReportIncident({ onReport }: { onReport?: (report: FormData) => 
             </Field>
           </FormGrid>
           <Fieldset legend="Severity">
-            <ChoiceCardGroup aria-label="Severity">
+            <ChoiceCardGroup aria-label="Severity" className="report-incident-severity">
               {SEVERITIES.map((s) => <ChoiceCard key={s.value} name="severity" value={s.value} title={s.title} description={s.description} defaultChecked={s.value === "high"} />)}
             </ChoiceCardGroup>
           </Fieldset>
@@ -48,7 +48,7 @@ export function ReportIncident({ onReport }: { onReport?: (report: FormData) => 
             <Field column={2} row={1} label="Photographs" optional description="Up to 6, 20 MB each." invalid={Boolean(photos.refusal)} error={photos.refusal}>
               <FileDrop queue={photos} name="photos" accept="image/*" />
             </Field>
-            {photos.entries.length ? <FormGridItem column={2} row={2}><FileRows queue={photos} label="Photographs" /></FormGridItem> : null}
+            {photos.entries.length ? <FormGridItem column={2} row={2}><FileRows queue={photos} label="Photographs" className="report-incident-rows" /></FormGridItem> : null}
           </FormGrid>
           <div className="report-incident-actions">
             <Button type="submit" variant="primary">Send report</Button>

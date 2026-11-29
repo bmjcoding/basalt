@@ -1,2 +1,11 @@
-/* Report an incident: the two actions on one row, space-2 apart. */
+/* Report an incident: the two actions on one row, space-2 apart; the severity cards two across where two fit at size-list-width, so four cards never
+   leave a ragged row; and the photographs' rows one form gap under the field where the grid is in columns (a FormGrid cell with no label takes none). */
 .report-incident-actions { display: flex; flex-wrap: wrap; gap: var(--basalt-space-2); }
+.report-incident-severity { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--basalt-size-list-width)), 1fr)); }
+/* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px), FormGrid's own condition: a media query cannot read a token */
+@media (width >= 720px) {
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container-lg (640px), FormGrid's own condition */
+  @container basalt-form-grid (width >= 640px) {
+    .report-incident-rows { margin-block-start: var(--basalt-space-4); }
+  }
+}
