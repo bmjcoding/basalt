@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File drop versions (made-up example app)</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fafafa; --panel: #fff; --rim: #e0e0e0; --ink: #171717; --sub: #666; }
+  :root[data-theme="dark"] { --bg: #0a0a0a; --panel: #141414; --rim: #2a2a2a; --ink: #ededed; --sub: #8f8f8f; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/20px system-ui, sans-serif; }
+  #root { padding: 16px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+  .take { border: 1px solid var(--rim); border-radius: 12px; background: var(--panel); padding: 16px; display: grid; gap: 8px; }
+  .well { border: 1px dashed var(--sub); border-radius: 8px; padding: 24px 12px; text-align: center; color: var(--sub); }
+  h2 { margin: 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="app.js"></script>
+</body>
+</html>

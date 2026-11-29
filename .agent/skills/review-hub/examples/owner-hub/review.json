@@ -1,0 +1,126 @@
+{
+  "title": "For your review, sample round",
+  "lead": "Everything since your last message, on one page. Answer the first five, glance at the rest, then press Copy my answers at the bottom. Your choices are kept in this browser and saved as you go. Every name, number and picture here is made up.",
+  "repo": "example/product",
+  "footer": "Review hub example. Synthetic data only.",
+  "sections": [
+    {
+      "id": "icon-position",
+      "title": "Card header icon position",
+      "question": "Where should the icon in a card's header sit beside the title?",
+      "facts": "The header change merged in [PR #12](pr:12). As built, the icon is centered on the title's capitals, but its circle dips below the line the letters sit on. Below is the live page: turn on the guide lines to see it.",
+      "blocks": [
+        { "type": "app", "dir": "apps/card-head", "title": "Live card headers with the three icon positions" }
+      ],
+      "ask": [
+        { "type": "radio", "label": "Position", "options": [
+          "As built (centered on the capitals)",
+          "1px up",
+          { "value": "On the baseline", "label": "Bottom on the baseline (1.5px up)", "recommended": true }
+        ] },
+        { "type": "checkbox", "options": [
+          { "value": "No hover fill on ghost icons either", "label": "Also: no hover fill on ghost icons either (this changes ghost buttons everywhere, so it is its own decision)" }
+        ] }
+      ]
+    },
+    {
+      "id": "file-drop",
+      "title": "File drop design",
+      "question": "Which look should the file drop box have?",
+      "facts": "Five versions, all live below in the same forms. The designer recommends B, the plus.",
+      "blocks": [
+        { "type": "app", "dir": "apps/file-drop", "title": "Live file drop versions, side by side",
+          "links": [
+            { "label": "A on its own", "query": "?take=a" },
+            { "label": "B on its own", "query": "?take=b" },
+            { "label": "C on its own", "query": "?take=c" },
+            { "label": "D on its own", "query": "?take=d" },
+            { "label": "E on its own", "query": "?take=e" }
+          ] },
+        { "type": "images", "items": [
+          { "src": "shots/drop-all-empty.svg", "alt": "All five file drop versions, empty, in dark", "caption": "All five, empty" },
+          { "src": "shots/drop-all-filled.svg", "alt": "All five file drop versions with sample files added, in dark", "caption": "All five, with files" }
+        ] }
+      ],
+      "ask": [
+        { "type": "radio", "options": [
+          { "value": "A Today", "label": "A, today: the box as shipped" },
+          { "value": "B The plus", "label": "B, the plus: the words move out of the box; looks the same at every width", "recommended": true },
+          { "value": "C The well", "label": "C, the well: keeps the words inside, but is the tallest" },
+          { "value": "D The row", "label": "D, the row: the shortest, but on a phone it turns into today's stack" },
+          { "value": "E Shrinks", "label": "E, shrinks: changes height once when the first file is added" }
+        ] }
+      ]
+    },
+    {
+      "id": "composer",
+      "title": "Composer in one frame",
+      "question": "Should the message composer become one frame, with the text box inside it?",
+      "facts": "[PR #14](pr:14). Before, the text box was its own box and the buttons sat under it; after, one frame holds the text and the buttons. Drag the slider, or switch to side by side.",
+      "blocks": [
+        { "type": "compare",
+          "before": "shots/composer-before-{width}-{theme}.svg",
+          "after": "shots/composer-after-{width}-{theme}.svg",
+          "variants": { "theme": ["dark", "light"], "width": ["1440", "390"] },
+          "alt": "The composer, {width} wide, {theme}",
+          "caption": "Before (main) and after (PR #14)." }
+      ],
+      "ask": [{ "type": "thumbs", "up": "Thumbs up: merge it" }]
+    },
+    {
+      "id": "removals",
+      "title": "What to remove from the HTML skill",
+      "question": "Which of these should go?",
+      "facts": "The audit's preview is below: what each removal would change, on made-up pages.",
+      "blocks": [
+        { "type": "page", "file": "pages/removal-preview.html", "title": "What each removal would change" }
+      ],
+      "ask": [
+        { "type": "checkbox", "label": "Remove", "options": [
+          { "value": "The rule: React only, unless a static page needs it", "recommended": true },
+          { "value": "Index trim (lines agents never need)", "recommended": true },
+          "Remove the command palette, app shell and nav",
+          "Remove the never-used site parts"
+        ] }
+      ]
+    },
+    {
+      "id": "calendar",
+      "title": "Calendar popover width and the Today legend",
+      "question": "Two small choices for the calendar.",
+      "facts": "[PR #16](pr:16) is in its fourth round of fixes.",
+      "blocks": [
+        { "type": "image", "src": "shots/calendar-{theme}.svg", "variants": { "theme": ["dark", "light"] }, "alt": "The calendar popover open, {theme}", "caption": "The popover at the month's width", "phone": true }
+      ],
+      "ask": [
+        { "type": "radio", "label": "Popover width", "options": ["Keep at the month's width", "Match the field's width"] },
+        { "type": "radio", "label": "The mark before Today", "options": ["Keep the legend mark", "Just the word Today"] }
+      ]
+    },
+    {
+      "id": "press",
+      "title": "Press shrink removed",
+      "status": { "text": "Merged", "tone": "success" },
+      "facts": "As you asked: a pressed button no longer shrinks. A press is only a color step now. [PR #11](pr:11).",
+      "blocks": [
+        { "type": "compare", "mode": "side",
+          "before": "shots/press-before-{theme}.svg", "after": "shots/press-after-{theme}.svg",
+          "variants": { "theme": ["dark", "light"] },
+          "alt": "Buttons held down, {theme}" }
+      ]
+    },
+    {
+      "id": "status",
+      "title": "Where every open piece of work stands",
+      "blocks": [
+        { "type": "status-board", "label": "Open work", "columns": ["Work", "Where it is", "Next"], "rows": [
+          ["Palette swapping ([#10](pr:10))", "Second round of fixes done", "In review again; merges when it passes"],
+          ["Calendar ([#16](pr:16))", "Fourth round of fixes", { "status": "warning", "text": "Your answer", "after": "(question 5)" }],
+          ["Composer in one frame ([#14](pr:14))", "Ready", { "status": "warning", "text": "Needs your thumbs", "after": "(question 3)" }],
+          ["File drop versions", "Five versions built", { "status": "warning", "text": "Your pick", "after": "(question 2)" }],
+          ["Press shrink ([#11](pr:11))", "Merged", { "status": "success", "text": "Done" }]
+        ] }
+      ]
+    }
+  ]
+}
