@@ -4152,12 +4152,13 @@ named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldes
   container and never the window; 24 in `sm`) is decoration, on the group's last bubble, bottom-aligned, `space-2-5` from it.
 - **The foot** is under a message alone, a group's last and a failed message: `space-1` under the bubble, at least 24 tall, 12 in tertiary, tabular, on the
   words' line: the time, then the app's `status` words after a dot. Yours is reversed, so the time keeps the bubble's end.
-- **Two layouts, never mixed in one thread.** *The wide thread* (`md`, a container of 640 or more, a fine pointer that hovers, a window of 720 or more): a
+- **Two layouts, never mixed in one thread.** *The wide thread* (`md`, a container of 640 or more, a fine pointer, a window of 720 or more): a
   message alone, a group's last and a failed message carry the app's `actions` in the foot (after the time for theirs, inward for yours); an earlier bubble
   carries them with its time in a **lane** beside it on its open side, `space-1-5` from it, centred on the bubble's last line. The lane is always laid out
   and is a `max-content` track the bubble gives way to, so it never overflows or wraps at any width from 640, with four actions, the longest time or text
-  spacing. They show while the message is hovered, holds focus or holds an open popup (in at once, out over `duration-fast`, the same under reduced
-  motion), and at rest are unseen, in the tab order and take no pointer; in forced colours they always show. *Everywhere else* one **More** control (the
+  spacing. With a pointer that hovers they show while the message is hovered, holds focus or holds an open popup (in at once, out over `duration-fast`, the same
+  under reduced motion), and at rest are unseen, in the tab order and take no pointer; a fine pointer that cannot hover sees them at rest; in forced colours
+  they always show. *Everywhere else* one **More** control (the
   stream's) sits beside every bubble, the last included, in the 48px seat on the open side, and the foot holds words only and stays 24 tall: 24 and
   centred on the last line on a fine pointer, shown as the actions are; 44 by 44 and always shown at touch size, its box's bottom on the bubble's, so two
   boxes never meet. Its popover is its opener's level plus one, with the same actions at 44 and an earlier bubble's time. The seat is there whether or not
@@ -4198,7 +4199,9 @@ named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldes
   nothing is sized by hand.
 - **After Astra's review of #193 (fix pass 1; not yet re-reviewed).** The layout is the pointer's and the widths' (from 720 with a fine pointer, and a
   container of 640 for the wide thread); hiding the actions and More at rest is the hover's alone, so a fine pointer that cannot hover sees them. An
-  earlier bubble with no actions still draws More everywhere else, holding its time. A supplied avatar takes the thread's size. A `MessageImage` with no
+  earlier bubble with no actions still draws More everywhere else, holding its time. (Fix pass 2: Basalt's `Link` in a bubble draws the bubble's line as a
+  plain link does; only a leading block, never an inline link, clears the corner control; a press on the control while its popups load is kept and replayed;
+  `useFollowEnd` finds the tail again after a removal and gives a `ref` for a port a child mounts later; a note's and a quote's time are a `bdi`.) A supplied avatar takes the thread's size. A `MessageImage` with no
   `onOpen` is a still picture (no button, no cue, no zoom cursor); with one, its target is 44 on its short side at touch size, as hit area. In yours a link's
   underline steps to secondary on the arrival's wash (the input boundary there is 2.97:1 on dark's plates 2 and 3); theirs keeps the input boundary.
   Authored prose takes its direction from its own words (`unicode-bidi: plaintext`), and the bubble keeps the thread's. The corner control's seat ends

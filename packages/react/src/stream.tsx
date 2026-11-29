@@ -224,7 +224,8 @@ export function StreamNote({ children, mark, time, dateTime, arrived, arrivedLab
       <span className="basalt-stream-gutter" aria-hidden="true">{mark}</span>
       <div className="basalt-stream-note-line">
         <span className="basalt-stream-note-text">{children}</span>
-        {time ? <time className="basalt-stream-time" dateTime={dateTime}>{time}</time> : null}
+        {/* Isolated, so a time keeps its own order in a sentence of the other direction ("8:26 AM", never "AM 8:26"). */}
+        {time ? <bdi className="basalt-stream-time-isolate"><time className="basalt-stream-time" dateTime={dateTime}>{time}</time></bdi> : null}
         {arrival.ever ? <ArrivedWord on={arrival.on} label={arrivedLabel} /> : null}
       </div>
     </li>
@@ -312,7 +313,7 @@ export function StreamQuote({ cite, time, dateTime, className, children, ...prop
         <figcaption className="basalt-stream-quote-cite">
           {cite}
           {cite && time ? <DotSep spaced /> : null}
-          {time ? <time dateTime={dateTime}>{time}</time> : null}
+          {time ? <bdi><time dateTime={dateTime}>{time}</time></bdi> : null}
         </figcaption>
       ) : null}
       <blockquote className="basalt-stream-quote-text">{inLevel(level, children)}</blockquote>

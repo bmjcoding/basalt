@@ -952,11 +952,13 @@ test("StreamMessage loads no popup up front: no popover, no positioning, no Floa
 
 // The chat round, PR 1 (Astra's review of #193, item 4): a failed message's corner tooltip and popover load when a failed message mounts, from
 // message-failed.js, built on its own with Base UI's tooltip and popover inlined, so a plain Message carries neither. With them up front Message measured
-// 181,264 in the size table; on demand its static graph measures 34,595 (this file's graph() on the fix-pass head), so the limit is 34,650.
+// 181,264 in the size table; on demand its static graph measures 34,595 (this file's graph() on the fix-pass head), so the limit is 34,650. Fix pass 2
+// (Astra's second review): a press made while the popups load is kept and replayed, and the app's recovery actions are handed in at the popover's level
+// (inPopupLevel): 34,595 to 34,782 (+187), so the limit rises by the increase, 34,650 to 34,850.
 test("Message loads no tooltip and no popover up front: no Base UI popup, no positioning, no Floating UI until a message fails", async () => {
   const { inputs, bytes } = await graph("Message");
   assert.deepEqual(inputs.filter((input) => /@floating-ui\/(dom|core|react-dom)|floating-ui-react|@base-ui\/react\/(popover|tooltip)|message-failed|stream-more|useAnchorPositioning/.test(input)), []);
-  assert.ok(bytes < 34_650, `Message: ${bytes} bytes (limit 34,650)`);
+  assert.ok(bytes < 34_850, `Message: ${bytes} bytes (limit 34,850)`);
 });
 
 // DECISIONS 316, ruling 3: TextButton draws its end icon through ControlIcon, so a chevron that opens something in place morphs; measured 11,412 (10,600 to 11,450).

@@ -328,7 +328,8 @@ await esbuild.build({
   entryPoints: [path.join(here, "src/message-failed.tsx")],
   outdir: dist,
   external: reactOnly,
-  plugins: [storeFromReact],
+  // The fade port's row plates stay the package's own lazy modules, as the palette Select's do.
+  plugins: [storeFromReact, { name: "lazy-peek", setup(build) { build.onResolve({ filter: /^\.\/(peek-plate|peek-popup)$/ }, (args) => (args.kind === "dynamic-import" ? { path: `${args.path}.js`, external: true } : undefined)); } }],
   banner: { js: `"use client";` },
 });
 

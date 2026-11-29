@@ -11,7 +11,7 @@ import { DotSep } from "./dot-sep";
 import { ArrowDownGlyph } from "./glyphs/arrow-down";
 import { DownloadGlyph } from "./glyphs/download";
 import { Icon } from "./icon";
-import { inLevel, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
+import { inLevel, inPopupLevel, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
 import { watchScrollFade } from "./scroll-fade";
 import { holdsFocusable } from "./scroll-stop";
 import { QuietMore } from "./stream";
@@ -196,20 +196,27 @@ function FailedCorner({ failure, word }: { failure: MessageFailure; word: string
   const [Popup, setPopup] = React.useState<FailedModule["FailedPopup"] | null>(null);
   const button = React.useRef<HTMLButtonElement>(null);
   const focused = React.useRef(false);
+  // A press made while the popups are still loading is kept and replayed once they arrive: the popover opens then. If the load fails, the press is let go
+  // and the next press asks again (the loader keeps no rejected promise).
+  const pressed = React.useRef(false);
+  const mounted = React.useRef(true);
+  const load = React.useCallback(() => loadFailed().then((module) => {
+    if (!mounted.current) return;
+    focused.current = document.activeElement === button.current;
+    setPopup(() => module.FailedPopup);
+  }), []);
   React.useEffect(() => {
-    let live = true;
-    loadFailed().then((module) => {
-      if (!live) return;
-      focused.current = document.activeElement === button.current;
-      setPopup(() => module.FailedPopup);
-    }).catch(() => {});
-    return () => { live = false; };
-  }, []);
+    mounted.current = true;
+    load().catch(() => {});
+    return () => { mounted.current = false; };
+  }, [load]);
   React.useLayoutEffect(() => { if (Popup && focused.current) button.current?.focus({ preventScroll: true }); }, [Popup]);
-  const trigger = <IconButton ref={button} icon={XCircleIcon} iconSlot="status-danger" label={`${word}: ${failure.reason}`} variant="ghost" size="xs" className="basalt-message-failed-control" />;
+  const press = () => { pressed.current = true; load().catch(() => { pressed.current = false; }); };
+  const trigger = <IconButton ref={button} icon={XCircleIcon} iconSlot="status-danger" label={`${word}: ${failure.reason}`} variant="ghost" size="xs" className="basalt-message-failed-control" onClick={Popup ? undefined : press} />;
   return (
     <span className="basalt-message-seat">
-      {Popup ? <Popup trigger={trigger} level={level} layer={layer} tip={`${word} · ${failure.reason}`} mark={<Icon icon={XCircleIcon} slot="status-danger" size={16} />} title={word} reason={failure.reason} actions={failure.actions} /> : trigger}
+      {/* The app's recovery buttons are given the popover's level here, in the package's own context, so a popup one of them opens stands one above it. */}
+      {Popup ? <Popup trigger={trigger} level={level} layer={layer} initialOpen={pressed.current} tip={`${word} · ${failure.reason}`} mark={<Icon icon={XCircleIcon} slot="status-danger" size={16} />} title={word} reason={failure.reason} actions={failure.actions ? inPopupLevel(level, failure.actions) : undefined} /> : trigger}
     </span>
   );
 }
@@ -338,6 +345,11 @@ export interface FollowEnd {
   unread: number;
   /** Goes to the end at once and focuses the first new message, a place with no ring (the last message, with none new). */
   jump: () => void;
+  /**
+   * A ref for the port, for a port that mounts on its own later than the component that calls the hook (a child that shows it once its data loads): put
+   * it on the port, beside the app's own ref or in its place. A port given only as the hook's ref object is read after each render of the caller.
+   */
+  ref: (element: HTMLElement | null) => void;
 }
 
 /** How near the end, in px, still counts as at it: a fraction of a pixel of rounding never leaves it. */
@@ -355,12 +367,16 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
   // The port as mounted. A ref object stays the same when the element it holds mounts later (after the thread loads), so the element is read after every
   // render and the port is attached in the same layout pass that mounts it: before an app's own effect scrolls it, and with no render in between.
   const attached = React.useRef<{ box: HTMLElement; detach: () => void } | null>(null);
-  React.useLayoutEffect(() => {
-    const box = port.current;
+  const bind = (box: HTMLElement | null) => {
     if (attached.current?.box === box) return;
     attached.current?.detach();
     attached.current = box ? { box, detach: attach(box) } : null;
-  });
+  };
+  React.useLayoutEffect(() => { if (port.current) bind(port.current); else if (attached.current && !attached.current.box.isConnected) bind(null); });
+  // A callback ref, stable, that attaches the port in the commit that mounts it (and lets it go when it unmounts).
+  const bindRef = React.useRef(bind);
+  bindRef.current = bind;
+  const ref = React.useCallback((element: HTMLElement | null) => { if (element) bindRef.current(element); else if (attached.current && !attached.current.box.isConnected) bindRef.current(null); }, []);
   React.useLayoutEffect(() => () => { attached.current?.detach(); attached.current = null; }, []);
   function attach(box: HTMLElement) {
     const s = state.current;
@@ -371,7 +387,6 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
     // The messages already counted or shown, so a message the app moves, or older ones it puts above while the reader is away, are never new. A set built
     // here, inside the effect: nothing is allocated when the module loads.
     const known = new WeakSet<HTMLElement>(messages());
-    let last: HTMLElement | null = messages().pop() ?? null;
     // Only the reader leaves the end, by scrolling back: content that grows (a late font, a code block's hint) or a port that shrinks while they follow
     // it is followed, even when a scroll's read lands between the growth and the observer that sees it.
     const read = () => {
@@ -406,12 +421,14 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
     const arrivals = new MutationObserver((records) => {
       watch();
       stop();
-      if (!records.some((record) => record.type === "childList" && record.addedNodes.length)) return;
+      if (!records.some((record) => record.type === "childList" && (record.addedNodes.length || record.removedNodes.length))) return;
+      // New is what stands after the last message already known: the tail is found again after every change, so a removed newest message makes the
+      // one before it the tail, and older messages put above it (history) are never counted.
       const all = messages();
-      const at = last?.isConnected ? all.indexOf(last) : -1;
-      const fresh = all.filter((node, index) => index > at && !known.has(node));
+      let at = all.length - 1;
+      while (at >= 0 && !known.has(all[at]!)) at -= 1;
+      const fresh = all.slice(at + 1);
       for (const node of all) known.add(node);
-      last = all.at(-1) ?? null;
       if (!fresh.length) return;
       if (s.atEnd) { end(); return; }
       s.first ??= fresh[0] ?? null;
@@ -446,7 +463,7 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
     }
     s.top = box.scrollTop;
   }, []);
-  return { atEnd, unread, jump };
+  return { atEnd, unread, jump, ref };
 }
 
 export interface JumpToLatestProps extends Omit<React.ComponentProps<"div">, "children"> {

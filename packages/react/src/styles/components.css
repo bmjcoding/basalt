@@ -11181,6 +11181,8 @@
   /* The entry a link opened, or Jump to latest landed on: a place, focused with no ring. Arrived, its fill takes the selected wash inside its rim (as one
      colour), at once, and the stream's word says so; tertiary words on the wash step to secondary. */
   .basalt-message-bubble:focus { outline: none; }
+  /* Placed at the top of its port (a tall message a link opened), the bubble keeps its sender row or its word and the port's fade above it in view. */
+  .basalt-message-bubble[data-arrival] { scroll-margin-block-start: calc(var(--basalt-text-sm-line-height) + var(--basalt-space-1-5) + var(--basalt-size-scroll-fade-block)); }
   .basalt-message-bubble[data-arrived] {
     background-color: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--_fill)), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--_fill)));
     transition-duration: var(--basalt-duration-instant);
@@ -11212,6 +11214,11 @@
   }
   @media (hover: hover) { .basalt-message-text :where(a[href]:not([class])):hover { text-decoration-color: currentColor; } }
   .basalt-message-text :where(a[href]:not([class])):focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  /* Basalt's own Link (and a rich text's link) in a bubble draws the bubble's line and ink, as a plain link does, so the arrival's step reaches it too; a
+     palette's link hooks still come first. Hover and press keep the link's own step to the ink. */
+  .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]) { color: var(--basalt-link-ink, var(--_ink)); text-decoration-color: var(--basalt-link-underline, var(--_link-line)); }
+  @media (hover: hover) { .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):hover { text-decoration-color: currentColor; } }
+  .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):active { text-decoration-color: currentColor; }
   .basalt-message[data-own] .basalt-message-text .basalt-mention { color: var(--_ink); }
   /* A you-mention in your bubble sits on the bubble's well: the plate on the plate would be nothing. */
   .basalt-message[data-own] .basalt-message-text .basalt-mention[data-you] { background-color: var(--_message-well); }
@@ -11263,8 +11270,10 @@
      the top and the end. Its box ends with the first line, so only that line wraps short and a one-line bubble keeps its height. A block that begins the
      words clears it and starts under the control (20px above the block in md: the seat is then the control's height). */
   .basalt-message-seat { float: inline-end; display: block; width: var(--basalt-size-control-xs); height: calc(var(--_line) - var(--basalt-space-1-5) + var(--_pad-block)); margin-inline-start: var(--basalt-space-2); margin-inline-end: calc(var(--basalt-space-1-5) - var(--_pad-inline)); margin-block-start: calc(var(--basalt-space-1-5) - var(--_pad-block)); }
-  .basalt-message-seat:has(+ :not(p, ul, ol, h1, h2, h3, h4, h5, h6)) { height: var(--basalt-size-control-xs); }
-  .basalt-message-seat + :not(p, ul, ol, h1, h2, h3, h4, h5, h6) { clear: both; }
+  /* A leading block: an element that lays out as a block (a quote's figure, an image, a file, code, an app's block), never an inline element that follows
+     words on the first line (a link, a mention), which takes the seat's line like any word (Astra's second review of #193). */
+  .basalt-message-seat:has(+ :is(figure, div, pre, blockquote, table, section, details, hr)) { height: var(--basalt-size-control-xs); }
+  .basalt-message-seat + :is(figure, div, pre, blockquote, table, section, details, hr) { clear: both; }
   .basalt-message-seat > .basalt-button { display: flex; }
   .basalt-message-failed-control.basalt-button[data-variant="ghost"] { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); }
   @media (hover: hover) { .basalt-message-failed-control.basalt-button[data-variant="ghost"]:hover:not([data-disabled]) { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); } }
@@ -11326,7 +11335,7 @@
     /* The seat reaches just past the first line, so the second line wraps short of the 44 box too and a one-line bubble stays 44 tall with its words
        centred; a block that begins the words clears the whole box (30px above it in md). */
     .basalt-message-seat { width: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-inline)); height: calc(var(--_line) + var(--basalt-size-hairline)); margin-inline-end: 0; margin-block-start: 0; }
-    .basalt-message-seat:has(+ :not(p, ul, ol, h1, h2, h3, h4, h5, h6)) { height: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-block)); }
+    .basalt-message-seat:has(+ :is(figure, div, pre, blockquote, table, section, details, hr)) { height: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-block)); }
     /* An image's 44px target on its short side, as hit area with no change to layout. */
     .basalt-message-image-open:not([data-static])::before { content: ""; position: absolute; inset-block: min(var(--basalt-space-0), calc((100% - var(--basalt-size-tap-min)) / 2)); inset-inline: min(var(--basalt-space-0), calc((100% - var(--basalt-size-tap-min)) / 2)); }
     .basalt-message-seat > .basalt-button { position: absolute; inset-block-start: calc(-1 * (var(--basalt-space-1) + var(--basalt-size-hairline))); inset-inline-end: calc(-1 * (var(--basalt-space-1) + var(--basalt-size-hairline))); }

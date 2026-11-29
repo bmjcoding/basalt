@@ -4,9 +4,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, settle } from "./support.mjs";
+import * as esbuild from "esbuild";
+
+import { fixturePage, launch, pkg, settle } from "./support.mjs";
 
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -486,7 +489,7 @@ describe("semantics", () => {
 
 // ---- The note, the image and the file ----
 describe("what a thread and a bubble hold", () => {
-  test("a note is centred, its mark secondary on the sentence's first line, the time isolated", async () => {
+  test("a note is centred, its mark secondary on the sentence's first line", async () => {
     const page = await open(render(THREAD()), PHONE);
     const r = await page.evaluate(() => {
       const note = document.querySelector("#note");
@@ -496,13 +499,12 @@ describe("what a thread and a bubble hold", () => {
       const first = range.getClientRects()[0];
       const list = document.querySelector("#thread").getBoundingClientRect();
       const n = note.getBoundingClientRect();
-      return { markTop: mark.top, firstTop: first.top, firstBottom: first.bottom, center: Math.abs((n.left + n.right) / 2 - (list.left + list.right) / 2), ink: getComputedStyle(note.querySelector(".basalt-stream-gutter")).color, secondary: getComputedStyle(note).color, bidi: getComputedStyle(note.querySelector(".basalt-stream-time")).unicodeBidi };
+      return { markTop: mark.top, firstTop: first.top, firstBottom: first.bottom, center: Math.abs((n.left + n.right) / 2 - (list.left + list.right) / 2), ink: getComputedStyle(note.querySelector(".basalt-stream-gutter")).color, secondary: getComputedStyle(note).color };
     });
     // The mark's box and the first line's glyph box differ by the line's leading: compare against the line box (13/18), not the glyph box.
     assert.ok(r.markTop >= r.firstTop - 4 && r.markTop < r.firstBottom, "the mark is on the sentence's first line");
     assert.ok(r.center < 1, "centred");
     assert.equal(r.ink, r.secondary);
-    assert.equal(r.bidi, "plaintext", "isolated, its direction from its own words, as a bdi is");
     await page.close();
   });
 
@@ -715,4 +717,172 @@ test("an image in a narrow bubble at 390 stays inside the bubble, its ratio kept
   assert.ok(r.frame.right <= r.bubble.right - 1, "inside the bubble's rim and padding");
   assert.ok(Math.abs(r.frame.width / r.frame.height - 1600 / 850) < 0.02);
   await page.close();
+});
+
+// ---- Astra's second review of #193 (fix pass 2) ----
+/** A colour as [r, g, b] in 0..1 and the WCAG ratio of two, read in the page. */
+const ratioIn = (page, fg, bg) => page.evaluate(([a, b]) => {
+  const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  const read = (c) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const lum = ([r, g, bb]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(bb);
+  const back = read(b);
+  const front = read(a);
+  // A translucent line is drawn over the ground first, as the browser composites it.
+  const alpha = front[3] / 255;
+  const mixed = front.slice(0, 3).map((v, i) => v * alpha + back[i] * (1 - alpha));
+  const [hi, lo] = [lum(mixed), lum(back)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}, [fg, bg]);
+
+describe("fix pass 2", () => {
+  test("dark: Basalt's Link and a plain link in your arrived message on plate-2 draw an underline of 3:1 or more", async () => {
+    const page = await open(render(`<div style={{ padding: 24 }}><B.Card><B.CardContent><B.Card><B.CardContent><B.Messenger label="x">
+      <B.Message id="m" own author="Theo Vance" time="8:16 AM" arrived>Read the <B.Link id="link" href="#log">log</B.Link> and the <a id="plain" href="#sheet">sheet</a>.</B.Message>
+    </B.Messenger></B.CardContent></B.Card></B.CardContent></B.Card></div>`), WIDE, "dark");
+    const r = await page.evaluate(() => ({ link: getComputedStyle(document.querySelector("#link")).textDecorationColor, plain: getComputedStyle(document.querySelector("#plain")).textDecorationColor, fill: getComputedStyle(document.querySelector("#m .basalt-message-bubble")).backgroundColor, arrived: document.querySelector("#m .basalt-message-bubble").hasAttribute("data-arrived"), level: document.querySelector("#m .basalt-message-bubble").getAttribute("data-level") }));
+    assert.equal(r.arrived, true);
+    assert.equal(r.level, "3", "the thread sits on level 2, so yours is plate-2");
+    assert.equal(r.link, r.plain, "both forms draw the bubble's line");
+    assert.ok((await ratioIn(page, r.link, r.fill)) >= 3, `the underline is ${(await ratioIn(page, r.link, r.fill)).toFixed(3)}:1`);
+    await page.close();
+  });
+
+  test("a one-line failed message that holds a link stays 44 tall at touch size; a leading quote still clears the control", async () => {
+    const page = await open(render(`<B.Messenger label="x">
+      <B.Message id="f" own author="Theo Vance" time="8:29 AM" failed={{ reason: "The relay timed out." }}>Go to <a href="#log">log</a>.</B.Message>
+      <B.Message id="q" own author="Theo Vance" time="8:30 AM" failed={{ reason: "The relay timed out." }}><B.StreamQuote id="quote" cite="Maren Solberg">Out.</B.StreamQuote><p>Go.</p></B.Message>
+    </B.Messenger>`), PHONE);
+    assert.equal((await box(page, "#f .basalt-message-bubble")).height, 44);
+    const control = await box(page, "#q .basalt-message-failed-control");
+    assert.ok((await box(page, "#quote")).top >= control.bottom - 0.5, "the leading quote starts under the control's box");
+    await page.close();
+  });
+
+  test("unread: removing the newest message and then putting older ones above counts none of them; a port a child mounts later is attached through follow.ref", async () => {
+    const page = await open(render(`<Late follow={follow} items={items} />`, `const follow = B.useFollowEnd({ current: null }); const [items, setItems] = React.useState([1, 2, 3, 4, 5, 6]);
+      window.drop = () => setItems((now) => now.slice(0, -1)); window.older = () => setItems((now) => [now[0] - 2, now[0] - 1, ...now]); window.add = () => setItems((now) => [...now, Math.max(...now) + 1]);`).replace("function App()", `function Late({ follow, items }) {
+        const [shown, setShown] = React.useState(false);
+        React.useEffect(() => { const t = setTimeout(() => setShown(true), 50); return () => clearTimeout(t); }, []);
+        return shown ? <div ref={follow.ref} id="port" style={{ height: 200, overflowY: "auto" }}><B.Messenger label="x">{items.map((n) => <B.Message key={n} id={"m" + n} author="Rosa Lindqvist" time="6:00 AM">Loaf {n} is out of oven two and cooling on the rack by the door.</B.Message>)}</B.Messenger><B.JumpToLatest follow={follow} /></div> : <p>Loading</p>;
+      }
+      function App()`));
+    await page.waitForSelector("#port");
+    await settle(page);
+    const gap = () => page.evaluate(() => { const p = document.querySelector("#port"); return p.scrollHeight - p.clientHeight - p.scrollTop; });
+    assert.ok((await gap()) <= 2, "the child's port, mounted from its own state, opens at the end");
+    await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
+    await settle(page);
+    await page.evaluate(() => window.drop());
+    await settle(page);
+    await page.evaluate(() => window.older());
+    await settle(page);
+    assert.equal(await page.textContent(".basalt-jump-to-latest"), "Jump to latest", "history after a removed tail is not new");
+    await page.evaluate(() => window.add());
+    await settle(page);
+    assert.equal(await page.textContent(".basalt-jump-to-latest"), "1 new message");
+    await page.close();
+  });
+
+  test("right to left: a note's time and a quote's time read in their own order, and a sentence keeps its full stop at its end", async () => {
+    const page = await open(render(`<div dir="rtl"><B.Messenger label="x">
+      <B.StreamNote id="note" time="4:45 PM">Slip B-14 reassigned to Kestrel.</B.StreamNote>
+      <B.Message id="m" author="Maren Solberg" time="8:14 AM"><B.StreamQuote id="q" cite="Theo Vance" time="8:12 AM">Ready.</B.StreamQuote><p>Copy that.</p></B.Message>
+    </B.Messenger></div>`));
+    const r = await page.evaluate(() => {
+      const order = (root, first, second) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const a = n.data.indexOf(first), b = n.data.indexOf(second);
+          if (a < 0 || b < 0) continue;
+          const range = document.createRange();
+          range.setStart(n, a); range.setEnd(n, a + first.length); const ra = range.getBoundingClientRect();
+          range.setStart(n, b); range.setEnd(n, b + second.length); const rb = range.getBoundingClientRect();
+          return rb.left >= ra.right - 0.5;
+        }
+        return null;
+      };
+      return {
+        noteTime: order(document.querySelector("#note time"), "4:45", "PM"),
+        quoteTime: order(document.querySelector("#q time"), "8:12", "AM"),
+        noteStop: order(document.querySelector("#note .basalt-stream-note-text"), "Kestrel", "."),
+        isolated: [document.querySelector("#note time").parentElement.tagName, document.querySelector("#q time").parentElement.tagName],
+      };
+    });
+    assert.equal(r.noteTime, true, "4:45 then PM");
+    assert.equal(r.quoteTime, true, "8:12 then AM");
+    assert.equal(r.noteStop, true, "the full stop follows Kestrel");
+    assert.deepEqual(r.isolated, ["BDI", "BDI"]);
+    await page.close();
+  });
+
+  test("a recovery popover whose action opens a popup: that popup stands one level above the recovery popover", async () => {
+    const page = await open(render(`<B.Messenger label="x"><B.Message id="f" own author="Theo Vance" time="8:29 AM" failed={{ reason: "The relay timed out.", actions: <B.Popover><B.PopoverTrigger render={<B.Button size="sm" id="more">More</B.Button>} /><B.PopoverContent id="inner">Details</B.PopoverContent></B.Popover> }}>Holding the gate.</B.Message></B.Messenger>`));
+    await page.click("#f .basalt-message-failed-control");
+    await page.waitForSelector(".basalt-message-failed-popover");
+    await page.click("#more");
+    await page.waitForSelector("#inner");
+    const r = await page.evaluate(() => ({ outer: Number(document.querySelector(".basalt-message-failed-popover").getAttribute("data-level")), inner: Number(document.querySelector("#inner").getAttribute("data-level")), port: Boolean(document.querySelector(".basalt-message-failed-popover > .basalt-popover-scroll")) }));
+    assert.equal(r.inner, Math.min(3, r.outer + 1));
+    assert.equal(r.port, true, "the reason and actions are in the popover's scroll port, with its cut-edge fade");
+    await page.close();
+  });
+});
+
+// A press on the corner control while its popups are still loading is kept and replayed; a failed load lets the next press ask again. Served as a split
+// bundle (as an app's bundler would split it), so the failure module is its own file whose response the test holds or refuses.
+describe("the recovery popups load on demand", () => {
+  async function splitPage() {
+    const built = await esbuild.build({
+      stdin: { contents: `import * as React from "react"; import { createRoot } from "react-dom/client"; import * as B from "./dist/index.js";
+        createRoot(document.getElementById("root")).render(<B.Messenger label="x"><B.Message id="f" own author="Theo Vance" time="8:29 AM" failed={{ reason: "The relay timed out.", actions: <B.Button size="sm">Retry</B.Button> }}>Holding the gate.</B.Message></B.Messenger>);`, resolveDir: pkg, loader: "tsx" },
+      bundle: true, format: "esm", splitting: true, chunkNames: "[name]-[hash]", outdir: path.join(pkg, ".split-check"), write: false, jsx: "automatic", platform: "browser", logLevel: "silent",
+      define: { "process.env.NODE_ENV": '"production"' },
+    });
+    const files = new Map(built.outputFiles.map((file) => [`/${path.basename(file.path)}`, file.text]));
+    const entry = [...files.keys()].find((name) => /^\/stdin/.test(name));
+    const css = fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8");
+    const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+    const gate = { mode: "hold", release: null };
+    await page.route("https://basalt.test/**", async (route) => {
+      const name = new URL(route.request().url()).pathname;
+      if (name === "/") return route.fulfill({ contentType: "text/html", body: `<!doctype html><html data-theme="dark"><head><style>${css}</style></head><body><div id="root"></div><script type="module" src="${entry}"></script></body></html>` });
+      const text = files.get(name);
+      if (text === undefined) return route.fulfill({ status: 404, body: "" });
+      // The failure module is the chunk that holds the recovery popover's class.
+      if (text.includes("basalt-message-failed-popover")) {
+        if (gate.mode === "refuse") { gate.mode = "serve"; return route.fulfill({ status: 503, body: "" }); }
+        if (gate.mode === "hold") await new Promise((resolve) => { gate.release = resolve; });
+      }
+      return route.fulfill({ contentType: "text/javascript", body: text });
+    });
+    return { page, gate };
+  }
+
+  test("a press made while the module loads opens the popover once it arrives, and Esc returns focus to the control", async () => {
+    const { page, gate } = await splitPage();
+    await page.goto("https://basalt.test/");
+    await page.waitForSelector("#f .basalt-message-failed-control");
+    assert.equal(await page.getAttribute("#f .basalt-message-failed-control", "aria-label"), "Not sent: The relay timed out.", "named while loading");
+    await page.focus("#f .basalt-message-failed-control");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator(".basalt-message-failed-popover").count(), 0, "still loading");
+    gate.release?.();
+    await page.waitForSelector(".basalt-message-failed-popover");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-message-failed-control")), true);
+    await page.close();
+  });
+
+  test("a load that fails lets the next press ask again", async () => {
+    const { page, gate } = await splitPage();
+    gate.mode = "refuse";
+    await page.goto("https://basalt.test/");
+    await page.waitForSelector("#f .basalt-message-failed-control");
+    await page.waitForTimeout(300);
+    await page.click("#f .basalt-message-failed-control");
+    await page.waitForSelector(".basalt-message-failed-popover");
+    await page.close();
+  });
 });

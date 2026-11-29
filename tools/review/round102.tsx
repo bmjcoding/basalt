@@ -63,7 +63,7 @@ const PORTRAIT = svg(850, 1600, "Bow line");
 
 type CopyResult = ReturnType<typeof useCopyResult>;
 
-/** The row itself. The copy results belong to the message (`Entry`, `Acts`), so More closing on a press loses neither, and one line says the result. */
+/** The row itself. The copy results belong to the message (`MessageLine`, `ActedMessage`), so More closing on a press loses neither, and one line says the result. */
 function Actions({ who, own, four, copy, link, text, id }: { who: string; own?: boolean; four?: boolean; copy: CopyResult; link: CopyResult; text: string; id?: string }) {
   const whose = own ? "your message" : `the message from ${who}`;
   return (
@@ -85,21 +85,26 @@ function useCopies() {
   const copy = useCopyResult();
   const link = useCopyResult();
   const say = React.useContext(SaidContext);
-  const words = copy.status || link.status;
-  React.useEffect(() => { if (words) say(words); }, [words, say]);
+  // Every write is said, the same words twice included: the result's state is a new object each time.
+  React.useEffect(() => { if (copy.state.shown) say(copy.status); }, [copy.state, copy.status, say]);
+  React.useEffect(() => { if (link.state.shown) say(link.status); }, [link.state, link.status, say]);
   return { copy, link };
 }
 
-/** The action row for a message written straight into a demo. */
-function Acts(props: { who: string; text: string; own?: boolean; four?: boolean; id?: string }) {
+/** A message written straight into a demo, with the example row: the copy results live here, on the message, so More closing on a press loses neither, and
+ * Copy link names the message's own id. */
+function ActedMessage({ text, four, id, ...props }: React.ComponentProps<typeof Message> & { text: string; four?: boolean }) {
+  const own = React.useId().replace(/[^a-z0-9]/gi, "");
+  const anchor = id ?? `message-${own}`;
   const { copy, link } = useCopies();
-  return <Actions {...props} copy={copy} link={link} />;
+  return <Message {...props} id={anchor} actions={<Actions who={props.author} text={text} own={props.own} four={four} id={anchor} copy={copy} link={link} />} />;
 }
 
 /** The thread's one status line, outside the list (a polite live region the app owns). */
 function Said({ children }: { children: React.ReactNode }) {
-  const [words, setWords] = React.useState("");
-  return <SaidContext.Provider value={setWords}>{children}<StatusLine className="basalt-visually-hidden">{words}</StatusLine></SaidContext.Provider>;
+  const [said, setSaid] = React.useState({ words: "", id: 0 });
+  const say = React.useCallback((words: string) => setSaid((now) => ({ words, id: now.id + 1 })), []);
+  return <SaidContext.Provider value={say}>{children}<StatusLine className="basalt-visually-hidden" sendId={said.id}>{said.words}</StatusLine></SaidContext.Provider>;
 }
 
 const RETRY = (
@@ -267,7 +272,8 @@ function Before({ name, note }: { name: string; note?: string }) {
   );
 }
 
-const After = ({ children, note }: { children: React.ReactNode; note?: string }) => <div><p style={label}>After: this build{note ? `; ${note}` : ""}.</p>{children}</div>;
+/** Every after has a status line for its copies (a `Port` holds its own). */
+const After = ({ children, note }: { children: React.ReactNode; note?: string }) => <div><p style={label}>After: this build{note ? `; ${note}` : ""}.</p><Said>{children}</Said></div>;
 
 /** After the page has drawn, put the harness's marks on what a state holds: a hover held by the inspector, a real pointer, a press. */
 function useMarks(marks: { force?: [string, string][]; hover?: string; press?: string }) {
@@ -298,9 +304,9 @@ function Rtl({ state }: { state: string }) {
 
 const GROUP = (
   <>
-    <Message author="Maren Solberg" time="8:14 AM" join="first" meta={onWatch} actions={<Acts who="Maren Solberg" text="Kestrel is past the outer breakwater." />}>Kestrel is past the outer breakwater.</Message>
-    <Message id="middle" author="Maren Solberg" time="8:15 AM" join="middle" actions={<Acts who="Maren Solberg" text="Slack water at 09:10 by the tide table, so the haul-out can start on time." />}>Slack water at 09:10 by the tide table, so the haul-out can start on time.</Message>
-    <Message id="last" author="Maren Solberg" time="8:15 AM" join="last" actions={<Acts who="Maren Solberg" text="Bow line ready on port side." />}>Bow line ready on port side.</Message>
+    <ActedMessage author="Maren Solberg" time="8:14 AM" join="first" meta={onWatch} text="Kestrel is past the outer breakwater.">Kestrel is past the outer breakwater.</ActedMessage>
+    <ActedMessage id="middle" author="Maren Solberg" time="8:15 AM" join="middle" text="Slack water at 09:10 by the tide table, so the haul-out can start on time.">Slack water at 09:10 by the tide table, so the haul-out can start on time.</ActedMessage>
+    <ActedMessage id="last" author="Maren Solberg" time="8:15 AM" join="last" text="Bow line ready on port side.">Bow line ready on port side.</ActedMessage>
   </>
 );
 
@@ -320,12 +326,12 @@ function PhoneActions({ state }: { state: string }) {
 
 const SHORT = (
   <>
-    <Message author="Maren Solberg" time="8:14 AM" join="first" actions={<Acts who="Maren Solberg" text="Clear." />}>Clear.</Message>
-    <Message author="Maren Solberg" time="8:14 AM" join="middle" actions={<Acts who="Maren Solberg" text="Lines fast." />}>Lines fast.</Message>
-    <Message author="Maren Solberg" time="8:15 AM" join="last" actions={<Acts who="Maren Solberg" text="OK?" />}>OK?</Message>
-    <Message own author={YOU} time="8:15 AM" join="first" status="Sent" actions={<Acts who={YOU} text="Yes." own />}>Yes.</Message>
-    <Message own author={YOU} time="8:16 AM" join="middle" status="Sent" actions={<Acts who={YOU} text="Go." own />}>Go.</Message>
-    <Message own author={YOU} time="8:16 AM" join="last" status="Sent" actions={<Acts who={YOU} text="Thanks." own />}>Thanks.</Message>
+    <ActedMessage author="Maren Solberg" time="8:14 AM" join="first" text="Clear.">Clear.</ActedMessage>
+    <ActedMessage author="Maren Solberg" time="8:14 AM" join="middle" text="Lines fast.">Lines fast.</ActedMessage>
+    <ActedMessage author="Maren Solberg" time="8:15 AM" join="last" text="OK?">OK?</ActedMessage>
+    <ActedMessage own author={YOU} time="8:15 AM" join="first" status="Sent" text="Yes.">Yes.</ActedMessage>
+    <ActedMessage own author={YOU} time="8:16 AM" join="middle" status="Sent" text="Go.">Go.</ActedMessage>
+    <ActedMessage own author={YOU} time="8:16 AM" join="last" status="Sent" text="Thanks.">Thanks.</ActedMessage>
   </>
 );
 
@@ -342,9 +348,9 @@ function TallMiddle({ state }: { state: string }) {
       <After note="the middle bubble hovered: the lane on its last line">
         <div style={{ maxWidth: 900 }}>
           <Messenger label="Dispatch">
-            <Message author="Kenji Sato" time="8:19 AM" join="first" actions={<Acts who="Kenji Sato" text="Pedestal NP-B14 tripped once on moisture." />}>Pedestal NP-B14 tripped once on moisture.</Message>
-            <Message id="tall" author="Kenji Sato" time="8:20 AM" join="middle" actions={<Acts who="Kenji Sato" text="Phase load is balanced and ground-fault leakage is back below 30 mA after drying the seal. The breaker held through the morning test at 240 V, the relay answered every poll, and the meter's log shows no trip since 05:40. Safe to plug Kestrel in as soon as lines are fast." />}>Phase load is balanced and ground-fault leakage is back below 30 mA after drying the seal. The breaker held through the morning test at 240 V, the relay answered every poll, and the meter's log shows no trip since 05:40. Safe to plug Kestrel in as soon as lines are fast.</Message>
-            <Message author="Kenji Sato" time="8:21 AM" join="last" actions={<Acts who="Kenji Sato" text="Logging it now." />}>Logging it now.</Message>
+            <ActedMessage author="Kenji Sato" time="8:19 AM" join="first" text="Pedestal NP-B14 tripped once on moisture.">Pedestal NP-B14 tripped once on moisture.</ActedMessage>
+            <ActedMessage id="tall" author="Kenji Sato" time="8:20 AM" join="middle" text="Phase load is balanced and ground-fault leakage is back below 30 mA after drying the seal. The breaker held through the morning test at 240 V, the relay answered every poll, and the meter's log shows no trip since 05:40. Safe to plug Kestrel in as soon as lines are fast.">Phase load is balanced and ground-fault leakage is back below 30 mA after drying the seal. The breaker held through the morning test at 240 V, the relay answered every poll, and the meter's log shows no trip since 05:40. Safe to plug Kestrel in as soon as lines are fast.</ActedMessage>
+            <ActedMessage author="Kenji Sato" time="8:21 AM" join="last" text="Logging it now.">Logging it now.</ActedMessage>
           </Messenger>
         </div>
       </After>
@@ -358,8 +364,8 @@ function Lane640() {
       <After note="a container of exactly 640, four actions and 12:59 PM, hovered">
         <div style={{ width: 640, outline: "1px dashed var(--basalt-border-hairline)" }}>
           <Messenger label="Dispatch">
-            <Message id="lane" author="Maren Solberg" time="12:59 PM" join="first" actions={<Acts who="Maren Solberg" text="Kestrel is past the outer breakwater and Osprey has cleared B-14, so the north crane can start the lift as soon as the slings are spaced for the beam." four />}>Kestrel is past the outer breakwater and Osprey has cleared B-14, so the north crane can start the lift as soon as the slings are spaced for the beam.</Message>
-            <Message author="Maren Solberg" time="12:59 PM" join="last" actions={<Acts who="Maren Solberg" text="Go when ready." four />}>Go when ready.</Message>
+            <ActedMessage id="lane" author="Maren Solberg" time="12:59 PM" join="first" text="Kestrel is past the outer breakwater and Osprey has cleared B-14, so the north crane can start the lift as soon as the slings are spaced for the beam." four>Kestrel is past the outer breakwater and Osprey has cleared B-14, so the north crane can start the lift as soon as the slings are spaced for the beam.</ActedMessage>
+            <ActedMessage author="Maren Solberg" time="12:59 PM" join="last" text="Go when ready." four>Go when ready.</ActedMessage>
           </Messenger>
         </div>
       </After>
@@ -373,11 +379,11 @@ function FailedQuote({ state }: { state: string }) {
       <After note="sm, for the decider: the control rests 6 from the top on an 18px line, so on a fine pointer it reaches 4px into the second line's end (the decision's one short line), and a leading quote clears it at 22 (30 decided for md; 32 at touch)">
         <div style={{ maxWidth: 360 }}>
           <Messenger label="Dispatch" size="sm">
-            <Message own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Acts who={YOU} text="Holding the north gate." own />}>
+            <ActedMessage own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} text="Holding the north gate.">
               <StreamQuote cite="Maren Solberg" time="8:14 AM">Kestrel is ten minutes out.</StreamQuote>
               <p>Holding the north gate.</p>
-            </Message>
-            <Message own author={YOU} time="8:30 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Acts who={YOU} text="Holding the north gate open for the crew until half past nine tonight." own />}>Holding the north gate open for the crew until half past nine tonight.</Message>
+            </ActedMessage>
+            <ActedMessage own author={YOU} time="8:30 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} text="Holding the north gate open for the crew until half past nine tonight.">Holding the north gate open for the crew until half past nine tonight.</ActedMessage>
           </Messenger>
         </div>
       </After>
@@ -387,10 +393,10 @@ function FailedQuote({ state }: { state: string }) {
     <After note="a failed message that begins with a quote: the quote starts under the control's line">
       <div style={{ maxWidth: 720 }}>
         <Messenger label="Dispatch">
-          <Message own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Acts who={YOU} text="Holding the north gate open for Kestrel’s crew until 09:30." own />}>
+          <ActedMessage own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} text="Holding the north gate open for Kestrel’s crew until 09:30.">
             <StreamQuote cite="Maren Solberg" time="8:14 AM">Kestrel is ten minutes past the outer breakwater on VHF channel 16.</StreamQuote>
             <p>Holding the north gate open for Kestrel’s crew until 09:30.</p>
-          </Message>
+          </ActedMessage>
         </Messenger>
       </div>
     </After>
@@ -413,10 +419,10 @@ function Portrait({ state }: { state: string }) {
   return (
     <After note="850 by 1600, capped at 360 on its longer side"><Opener>
       <Messenger label="Dispatch">
-        <Message author="Nadia Osei" time="8:31 AM" actions={<Acts who="Nadia Osei" text="Bow line on the port cleat." />}>
+        <ActedMessage author="Nadia Osei" time="8:31 AM" text="Bow line on the port cleat.">
           <p>Bow line on the port cleat.</p>
           <Picture src={PORTRAIT} alt="A grey placeholder for a portrait photo of the bow line." width={850} height={1600} name="bow-line.jpg" facts="3.9 KB · 850 × 1600" />
-        </Message>
+        </ActedMessage>
       </Messenger>
     </Opener></After>
   );
@@ -436,8 +442,8 @@ function NoteMark({ state }: { state: string }) {
   );
 }
 
-const FAILED_ONE = <Message own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Acts who={YOU} text="Holding the gate." own />}>Holding the gate.</Message>;
-const FAILED_THREE = <Message id="three" own author={YOU} time="8:30 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Acts who={YOU} text="Holding the north gate open for Kestrel’s crew until 09:30 and setting secondary spring lines on B-14 so the stern can swing clear of the fuel dock when the tide turns." own />}>Holding the north gate open for Kestrel’s crew until 09:30 and setting secondary spring lines on B-14 so the stern can swing clear of the fuel dock when the tide turns.</Message>;
+const FAILED_ONE = <ActedMessage own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} text="Holding the gate.">Holding the gate.</ActedMessage>;
+const FAILED_THREE = <ActedMessage id="three" own author={YOU} time="8:30 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} text="Holding the north gate open for Kestrel’s crew until 09:30 and setting secondary spring lines on B-14 so the stern can swing clear of the fuel dock when the tide turns.">Holding the north gate open for Kestrel’s crew until 09:30 and setting secondary spring lines on B-14 so the stern can swing clear of the fuel dock when the tide turns.</ActedMessage>;
 
 function Failed({ state }: { state: string }) {
   if (state === "before-tooltip") return <Before name="failed-tooltip" />;
@@ -501,9 +507,9 @@ function CardSm({ state }: { state: string }) {
         <CardHeader><CardTitle>Harbormaster desk</CardTitle></CardHeader>
         <CardContent>
           <Port size="sm" height={300}>
-            <Message author="Maren Solberg" time="8:10 AM" actions={<Acts who="Maren Solberg" text="Slip B-14 is open after 08:30. Fuel dock closes at 19:00." />}>Slip B-14 is open after 08:30. Fuel dock closes at 19:00.</Message>
-            <Message own author={YOU} time="8:12 AM" join="first" status="Sent" actions={<Acts who={YOU} text="Logged Kestrel for B-14 and requested the 09:00 lift." own />}>Logged Kestrel for B-14 and requested the 09:00 lift.</Message>
-            <Message own author={YOU} time="8:12 AM" join="last" status="Sent" actions={<Acts who={YOU} text="Standing by on VHF 16." own />}>Standing by on VHF 16.</Message>
+            <ActedMessage author="Maren Solberg" time="8:10 AM" text="Slip B-14 is open after 08:30. Fuel dock closes at 19:00.">Slip B-14 is open after 08:30. Fuel dock closes at 19:00.</ActedMessage>
+            <ActedMessage own author={YOU} time="8:12 AM" join="first" status="Sent" text="Logged Kestrel for B-14 and requested the 09:00 lift.">Logged Kestrel for B-14 and requested the 09:00 lift.</ActedMessage>
+            <ActedMessage own author={YOU} time="8:12 AM" join="last" status="Sent" text="Standing by on VHF 16.">Standing by on VHF 16.</ActedMessage>
           </Port>
         </CardContent>
       </Card>
