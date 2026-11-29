@@ -1020,10 +1020,10 @@ no palette (or `data-palette="basalt"`) every pixel is Basalt's. A palette's col
 `@supports (color: light-dark(white, black))`, so a theme nested inside a palette root, system dark, print (the light value) and more contrast all
 resolve as they do for the theme. (cimip-gaps-3 T9, DECISIONS 403; decided by the council's heavy round under the owner's handoff.)
 
-**Basalt ships no palette.** An app defines its own with `definePalette` (`@srasyndicate/basalt-tokens/palettes`), and `paletteCss` verifies it
-before writing its CSS; Basalt's own look is `basalt`, every hook unset. The next step is a theme builder that derives a palette from a few base
-choices (the owner on #177, 28 Nov). The tests, the pixel proof and the review round use two example palettes, Beryl and Ochre, that are never
-exported.
+**Basalt ships no palette.** An app defines its own with `definePalette` (`@srasyndicate/basalt-tokens/palettes`), or derives one with
+`derivePalette`, and every emitter verifies it before writing it; Basalt's own look is `basalt`, every hook unset. There is no builder, picker or
+preview (the owner, 28 Nov). The tests, the pixel proof and the review round use example palettes (Beryl, Ochre, and the derived blue haze, strong
+blue, warm tint and haze with an accent) that are never exported.
 
 | Role | Hooks (`--basalt-…`) | Reads | Falls back to |
 |---|---|---|---|
@@ -1047,16 +1047,49 @@ exported.
   selected checkbox choice card): its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`.
 - **Under a palette a primary Button's note and count are its ink**: a positive count's number and pill edge in the ink, the note and a zero count
   at `opacity-amount`.
-- **What a palette may never change:** status colours and danger's form, the focus ring (style and colour), the 600 and the shape of every chosen
-  item, no outline as a state, no vertical bar, the rim, the levels, the one smoked surface, type, spacing, density, control heights, the 44px
-  targets, motion beyond the press on or off. More contrast and forced colours outrank it: under more contrast the chosen edge, the secondary
-  Button's edges and the field edges are Basalt's.
-- **Proof:** `paletteCss` (`@srasyndicate/basalt-tokens/palettes`) is the only emitter and it verifies first: every pair of the decision's matrix,
-  raw ratios, on every level and well, each under the hover and selected washes, and the plates (4.5:1 for an ink, 3:1 for a line, an edge or a
-  fill that is the boundary), in both themes; the status distance (ΔEok from danger, warning and success against danger-to-warning) is a failure
-  for a palette verified as Basalt's own (`{ own: true }`, as the examples are) and an advisory for an app's. `basalt-palette <file.mjs>` and `compose.mjs --palettes` run the same proof.
-- **Neutrals:** this release ships no neutral hooks; tinted surfaces, text and lines come in the next round (T10, DECISIONS 422, the owner: "Tint
-  everything").
+- **What a palette may never change:** status colours (except the lightness correction below) and danger's form, the focus ring's style (its
+  colour is the palette's secondary ink, below), the 600 and the shape of every chosen item, no outline as a state, no vertical bar, the rim and
+  every line (Basalt's alpha lines over the palette's ground), the order of the levels, the one smoked surface, type, spacing, density, control
+  heights, the 44px targets, motion beyond the press on or off. More contrast and forced colours outrank it: under more contrast the chosen edge,
+  the secondary Button's edges and the field edges are Basalt's.
+- **Proof:** every emitter (`paletteCss`, `paletteSwift`, `paletteJson`, the CLI and compose) verifies first under one policy (`{ own, accentClass }`).
+  The verifier runs the pair table the shipped contrast tests run (`contrast-pairs.js`: every floor, order and step, each in the modes its
+  assertion runs in) on the palette's effective colours, then the palette's own hook rows, raw ratios, in both themes and under more contrast; the
+  status distance (ΔEok from danger, warning and success against danger-to-warning) is a failure for a palette verified as Basalt's own
+  (`{ own: true }`, as the examples are) and an advisory for an app's, and so is an accent class unless the product names the class it sets.
+  `basalt-palette <file.mjs>` and `compose.mjs --palettes` run the same proof.
+- **Neutrals** (cimip-gaps-3 T10, DECISIONS 422; the owner: "Tint everything"). Each group is whole or absent, every value an opaque pair; the
+  hook is `--basalt-palette-<token>`, and each token reads it with its own declaration as the fallback, so with no palette the token sheet is
+  Basalt's, character for character once the wrappers are off:
+
+  | Group | Tokens |
+  |---|---|
+  | `neutral.surface` | `surface-0` to `-3`, `surface-sunken`, `surface-sunken-strong` |
+  | `neutral.text` | `text-primary`, `-secondary`, `-tertiary`, `-disabled` |
+  | `neutral.action` | `action-primary`, `-primary-hover`, `-primary-press`, `-primary-text` |
+  | `neutral.chart` | `chart-heat-1` to `-4`, `chart-lit-top`, `-mid`, `-base` |
+  | `neutral.art` | `art-tone-1` to `-4` |
+  | `status` (steps) | `status-danger`, `-warning`, `-success` |
+
+  Tokens that hold one of those values by a primitive follow it (the focus colour, the more-contrast inks, `text-inverse`, `art-field`,
+  `surface-placeholder` and the hairline's second ring), and the plates and the chrome are computed from the palette's surfaces. No author sets an
+  input boundary: lines stay Basalt's alpha lines over the palette's ground.
+- **Status is lightness only, from Basalt's own:** a palette with its own surfaces may move a status colour by whole steps of 0.005 OKLCH
+  lightness, at most 12 either way, only as far as a pair on its own ground needs; hue and chroma stay Basalt's, and a status is never written as
+  a colour. **A value the caller writes is pinned:** a correction never moves it; a pinned value that fails is a failure naming the nearest
+  lightness that would pass. **Focus follows the palette's secondary ink** (there is no focus hook), proved at 3:1 on every ground it can lie over.
+- **A scope stands on its own ground:** `PaletteScope` paints the fill of the level it sits in, with its palette's ink, and its inks are proved on
+  its own surfaces only (in the HTML skill, `<div class="palette-scope" data-palette="…">`; compose refuses a named palette without the class). A
+  raw `data-palette` on an app's own element is not a scope.
+- **Selected text on a palette's primary fills** takes whichever band holds there: the inverse band when it shows 1.5:1 from each fill and the
+  palette's ink reads 4.5:1 on it, else the ordinary band, else the palette fails.
+- **Deriving:** `derivePalette({ id, ground: { hue, strength }, accent, pin, correct })` turns a ground hue and strength (0 to 100) and an optional
+  accent hue into a frozen definition, corrects only what it derived (lightness only, on a 0.005 grid, reporting every move), and is proved by the
+  same verifier; an invalid input throws, a definition that fails returns `ok: false`. `basalt-palette --derive --id haze --hue 245 --strength 50
+  --out src/palettes/haze` writes `haze.css` and `haze.palette.json` (with `--swift`, `haze.swift`); the app reads the option's `ground` from the
+  JSON, renders `<html data-palette={palettes.default}>`, and puts `paletteBootstrap(palettes)` after the theme's script, so the browser's chrome and
+  the first frame are the palette's with or without script. The skill: `compose.mjs --derive-palette id=haze,hue=245,strength=50`.
+- **The offline diagram exporters keep Basalt's fixed theme colours** (`paletteFor(theme)`): an exported file is shared output, as for an accent.
 - React: `definePalettes`, `paletteBootstrap` (or the file
   `head/palette.js` with `paletteMetas`), `PaletteProvider`, `usePalette`, `PaletteScope`, `PaletteChoiceControl` (the theme choice's contract,
   a `Select` from five palettes) and `PaletteMenuGroup`. A saved palette is `localStorage["basalt-palette"]`; a link's `?palette=` lasts the tab

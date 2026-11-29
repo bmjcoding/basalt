@@ -52,19 +52,32 @@ await esbuild.build({
   logLevel: "warning",
 });
 fs.copyFileSync(path.join(demo, "styles.css"), path.join(site, "styles.css"));
-// "nested": the fixture inside an explicit basalt scope inside Ochre (the checkout's own verifier writes Ochre's CSS; a checkout with none draws it plain).
-// Every pixel must be Basalt's: a palette's paints and its rule-4 rules never reach through a basalt scope.
+// "nested": the fixture inside <PaletteScope palette="basalt"> inside a tint (T10: blue haze with a 255° accent, derived by the checkout's own engine; a
+// checkout without derivePalette, such as T9's base, uses Ochre, and one with no verifier draws it plain). Every pixel must be Basalt's: a palette's hooks,
+// its token hooks and its rule-4 rules never reach through a basalt scope, popups included. "tint" (T10, forced colours only): the page in the tint with no
+// scope, compared with the page with no palette, since forced colours must not differ under a palette.
+let tint = "ochre";
 {
   const kit = path.join(repo, "packages", "tokens", "dist", "js", "palettes.js");
-  const ochre = path.join(root, "packages", "tokens", "test", "palettes", "ochre.mjs");
-  const css = fs.existsSync(kit) ? (await import(kit)).paletteCss([(await import(ochre)).default]) : "";
+  const ochre = (await import(path.join(root, "packages", "tokens", "test", "palettes", "ochre.mjs"))).default;
+  let css = "";
+  if (fs.existsSync(kit)) {
+    const engine = await import(kit);
+    if (engine.derivePalette) {
+      const { hazeAccent } = await import(path.join(root, "packages", "tokens", "test", "palettes", "derived.mjs"));
+      const derived = engine.derivePalette(hazeAccent);
+      if (!derived.ok) throw new Error("the proof's tint fails its own verifier");
+      css = engine.paletteCss([derived.palette, ochre]);
+      tint = derived.palette.id;
+    } else css = engine.paletteCss([ochre]);
+  }
   fs.writeFileSync(path.join(site, "palettes.css"), css);
 }
 fs.cpSync(path.join(demo, "fonts"), path.join(site, "fonts"), { recursive: true });
 fs.writeFileSync(
   path.join(site, "index.html"),
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Palette proof</title>
-<script>(function(){var q=new URLSearchParams(location.search);var r=document.documentElement;r.setAttribute("data-theme",q.get("theme"));var p=q.get("palette");if(p==="basalt")r.setAttribute("data-palette","basalt");if(p==="nested"){r.setAttribute("data-palette","ochre");addEventListener("DOMContentLoaded",function(){document.getElementById("root").setAttribute("data-palette","basalt");});}r.setAttribute("data-loops","held");})();</script>
+<script>(function(){var q=new URLSearchParams(location.search);var r=document.documentElement;r.setAttribute("data-theme",q.get("theme"));var p=q.get("palette");if(p==="basalt")r.setAttribute("data-palette","basalt");if(p==="nested"||p==="tint")r.setAttribute("data-palette",${JSON.stringify(tint)});r.setAttribute("data-loops","held");})();</script>
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="palettes.css"><style>body{margin:0;background:var(--basalt-surface-page);color:var(--basalt-text-primary);font-family:var(--basalt-font-family-sans)}#root{padding:24px}</style>
 </head><body><div id="root"></div><script type="module" src="fixture.js"></script></body></html>`,
 );
@@ -79,7 +92,7 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
 // Every control a state can reach. Forced on all at once: a hover, a press and a focus each paint where they paint.
-const TARGETS = "button, a[href], input, textarea, .basalt-select-trigger, .basalt-number-group, .basalt-search-box, .basalt-file-input, .basalt-option-chip, .basalt-choice-card, .basalt-tab, .basalt-segment, .basalt-link-tab, .basalt-page-link";
+const TARGETS = "button, a[href], input, textarea, .basalt-select-trigger, .basalt-number-group, .basalt-search-box, .basalt-file-input, .basalt-option-chip, .basalt-choice-card, .basalt-tab, .basalt-segment, .basalt-link-tab, .basalt-page-link, [data-proof-row]";
 const STATES = { rest: [], hover: ["hover"], press: ["hover", "active"], focus: ["focus", "focus-visible", "focus-within"] };
 
 const browser = await chromium.launch(launchOptions());
@@ -93,11 +106,12 @@ if (process.env.STYLES_OF) {
   fs.writeFileSync(path.join(out, "styles.json"), JSON.stringify(styles, null, 1));
   await browser.close(); server.close(); process.exit(0);
 }
-for (const palette of ["none", "basalt", "nested"]) {
+const tinted = process.env.PROOF_TINT === "1";
+for (const palette of ["none", "basalt", "nested", ...(tinted ? ["tint"] : [])]) {
   for (const theme of ["dark", "light"]) {
     for (const width of [1440, 390]) {
-     for (const motion of ["reduce", "no-preference"]) {
-      for (const mode of ["screen", "contrast", "forced"]) {
+     for (const motion of palette === "tint" ? ["reduce"] : ["reduce", "no-preference"]) {
+      for (const mode of palette === "tint" ? ["forced"] : ["screen", "contrast", "forced"]) {
         const context = await browser.newContext({
           viewport: { width, height: 900 },
           deviceScaleFactor: 2,

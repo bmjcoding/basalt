@@ -1,11 +1,17 @@
-// The palette pixel proof's fixture (cimip-gaps-3 T9, DECISIONS 403, test 1): one of every reader the palettes change, built against a checkout's own dist,
-// so main and the branch render the same markup. It uses only components and props that main has. The runner (palette-proof.mjs) shoots it with no
+// The palette pixel proof's fixture (cimip-gaps-3 T9, DECISIONS 403, test 1; T10, DECISIONS 422, section 12): one of every reader the palettes change,
+// built against a checkout's own dist, so main and the branch render the same markup. It uses only components and props that main has. T10 adds every
+// reader of a hooked token: a heatmap and lit bars with a picked day, a primary Button with a count, a note and selected text (enabled and in a disabled
+// fieldset), a focal diagram node, the smoked chrome over light and dark content, wells and plates at every level, a scrolled pinned table with a hovered
+// and a selected row, a skeleton, status callouts and kbd chips in an open menu. With ?palette=nested it is all inside <PaletteScope palette="basalt">
+// within a tint, so its interior must be the default page's, popups included. The runner (palette-proof.mjs) shoots it with no
 // palette attribute and with data-palette="basalt", in both themes, at 1440 and 390, at rest, hovered, pressed, focused, under more contrast and in
 // forced colours; main's and the branch's shots must match pixel for pixel.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 
 import {
+  Callout, Card, Heatmap, KanbanDiagram, Menu, MenuContent, MenuItem, MenuTrigger, PaletteScope, Skeleton, Table, TableBody, TableCell, TableContainer, TableHead,
+  TableHeader, TableRow, TimeChart,
   Button, Checkbox, ChoiceCard, ChoiceCardGroup, Combobox, Field, FileInput, IconButton, Input, Link, LinkTab, LinkTabs, NumberField, OptionChips, Pagination,
   Radio, RadioGroup, RichText, SearchField, SearchTrigger, Segment, SegmentedControl, Select, Switch, Tab, Tabs, TabsList, TabsPanel, TextButton, Textarea,
   ThemeChoiceControl, PlusGlyph,
@@ -123,4 +129,118 @@ function Readers() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<Readers />);
+const heatDays = Array.from({ length: 84 }, (_, i) => ({ date: new Date(Date.UTC(2025, 10, 3) + i * 86_400_000).toISOString().slice(0, 10), value: i % 11 === 0 ? 3 : i % 6 === 0 ? 1 : i % 9 === 0 ? 2 : i % 4 === 0 ? 4 : 0 }));
+const chartDays = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2025, 10, 10) + i * 86_400_000).toISOString().slice(0, 10));
+const chartValues = [42, 55, 38, 61, 70, 33, 48, 52, 66, 44, 58, 71, 39, 63];
+const BOARD = {
+  title: "Orders for Saturday", summary: "Three orders, the wedding cake in the oven.",
+  columns: [{ id: "new", label: "New" }, { id: "baking", label: "Baking" }, { id: "ready", label: "Ready" }],
+  cards: [
+    { id: "o1", column: "new", kind: "Order 12", name: "Rye loaves" },
+    { id: "o2", column: "baking", kind: "Order 9", name: "Wedding cake", focal: true },
+    { id: "o3", column: "ready", kind: "Order 7", name: "Croissants" },
+  ],
+  legend: { focal: "In the oven" },
+};
+const ROWS = Array.from({ length: 5 }, (_, i) => ({ name: `Gauge ${i + 1} at the river mouth`, reading: `${(1.2 + i / 10).toFixed(1)} m`, time: `Nov ${20 + i}`, place: ["North", "South", "East", "West", "Delta"][i]!, note: i % 2 ? "Steady" : "Rising" }));
+
+/** Wells and plates at one level: a well, the lit row's plate on the level and the solid plate, each with ink on it. */
+function Surfaces({ depth }: { depth: number }) {
+  const swatch: React.CSSProperties = { padding: "6px 10px", borderRadius: 6 };
+  const body = (
+    <div style={{ display: "grid", gap: 8 }}>
+      <span>Level {depth}</span>
+      <div style={{ ...swatch, background: "var(--_well, var(--basalt-surface-sunken))" }}>A well</div>
+      <div style={{ ...swatch, background: "var(--_plate, var(--basalt-plate))", color: "var(--basalt-text-primary)" }}>A lit row</div>
+      <div style={{ ...swatch, background: "var(--basalt-plate)", color: "var(--basalt-text-secondary)" }}>A pressed toggle</div>
+      {depth < 3 ? <Surfaces depth={depth + 1} /> : null}
+    </div>
+  );
+  return depth === 0 ? body : <Card>{body}</Card>;
+}
+
+function T10Readers() {
+  return (
+    <div style={{ display: "grid", gap: 24, marginTop: 24 }}>
+      <div id="t10-select" style={{ display: "grid", gap: 12 }}>
+        <p style={{ margin: 0 }}>Selected words in a sentence, then a primary Button with its count and its note.</p>
+        <div style={row}>
+          <Button variant="primary" count={3}>Basket</Button>
+          <Button variant="primary" count={0}>Saved</Button>
+          <Button variant="primary" note="Ships in two days">Standard delivery</Button>
+        </div>
+      </div>
+      <fieldset disabled style={{ border: 0, margin: 0, padding: 0, ...row }}>
+        <Button variant="primary" count={5}>Held</Button>
+        <Button variant="primary" note="Opens on Monday">Booking</Button>
+      </fieldset>
+      <Heatmap title="Alerts a day" summary="Alerts a day at the river mouth over twelve weeks." format={(v) => `${v} ${v === 1 ? "alert" : "alerts"}`} days={heatDays} />
+      <div id="t10-chart">
+        <TimeChart title="Minutes a day" kind="bar" lit days={chartDays} series={[{ id: "m", name: "Minutes", values: chartValues }]} summary="Minutes a day over fourteen days, ending at 63." format={String} fromZero />
+      </div>
+      <KanbanDiagram {...BOARD} />
+      <div style={{ display: "grid", gap: 0 }}>
+        {(["light", "dark"] as const).map((theme) => (
+          <div key={theme} data-theme={theme} style={{ background: theme === "light" ? "var(--basalt-surface-1)" : "var(--basalt-surface-0)", color: "var(--basalt-text-primary)", padding: "48px 16px 16px", position: "relative" }}>
+            <div className="basalt-chrome" style={{ position: "absolute", insetInline: 0, top: 0, height: 40, display: "flex", alignItems: "center", paddingInline: 16 }}>
+              <span>The smoked bar</span>
+            </div>
+            <p style={{ margin: 0 }}>Content under the bar in a {theme} theme.</p>
+          </div>
+        ))}
+      </div>
+      <Surfaces depth={0} />
+      <div id="t10-table">
+        <TableContainer label="Gauges">
+          <Table columns={[{}, { width: 120 }, { width: 120 }, { width: 120 }, { width: 160 }]} minWidth={880} pinned={1}>
+            <TableHeader><TableRow><TableHead>Gauge</TableHead><TableHead>Reading</TableHead><TableHead>Time</TableHead><TableHead>Place</TableHead><TableHead>Note</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {ROWS.map((r, i) => (
+                <TableRow key={r.name} selected={i === 1} data-proof-row={i === 2 ? "hover" : undefined}>
+                  <TableCell>{r.name}</TableCell><TableCell>{r.reading}</TableCell><TableCell>{r.time}</TableCell><TableCell>{r.place}</TableCell><TableCell>{r.note}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </div>
+      <div style={{ display: "grid", gap: 8, maxWidth: 360 }}>
+        <Skeleton width="60%" />
+        <Skeleton width="40%" />
+      </div>
+      {(["info", "success", "warning", "danger"] as const).map((status) => <Callout key={status} status={status} title={`A ${status} callout`}>Its words sit on the callout's own level.</Callout>)}
+      <div style={{ minHeight: 220 }}>
+        <Menu defaultOpen modal={false}>
+          <MenuTrigger render={<Button variant="secondary">Actions</Button>} />
+          <MenuContent>
+            <MenuItem shortcut="⌘D">Duplicate</MenuItem>
+            <MenuItem shortcut="R">Rename</MenuItem>
+          </MenuContent>
+        </Menu>
+      </div>
+    </div>
+  );
+}
+
+function Proof() {
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      // A picked day on the lit bars (focus inside the plot), the table scrolled under its pinned column, then selected words over the primary Buttons.
+      document.querySelector<HTMLElement>("#t10-chart [tabindex='0']")?.focus({ preventScroll: true });
+      const port = document.querySelector<HTMLElement>("#t10-table .basalt-table-container");
+      if (port) port.scrollLeft = 160;
+      const area = document.getElementById("t10-select");
+      if (area) window.getSelection()?.selectAllChildren(area);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const page = (
+    <>
+      <Readers />
+      <T10Readers />
+    </>
+  );
+  return new URLSearchParams(location.search).get("palette") === "nested" ? <PaletteScope palette="basalt">{page}</PaletteScope> : page;
+}
+
+createRoot(document.getElementById("root")!).render(<Proof />);

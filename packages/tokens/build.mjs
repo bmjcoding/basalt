@@ -275,7 +275,8 @@ for (const target of Object.values(SHADCN)) {
 }
 // A var() is substituted where it is declared, so the aliases are declared again on every selector that sets a theme: a theme nested
 // below the root then resolves them against its own tokens. At the root the output is the same as before.
-const shadcn = [header, "/* Load after tokens.css. */", ':root, [data-theme="light"], [data-theme="dark"], .light, .dark {', ...Object.entries(SHADCN).map(([k, v]) => `  --${k}: var(--${PREFIX}-${v});`), "}", ""].join("\n");
+// [data-palette] too (cimip-gaps-3 T10): a palette scope restates the tokens in its own palette, so the aliases are declared again there.
+const shadcn = [header, "/* Load after tokens.css. */", ':root, [data-theme="light"], [data-theme="dark"], .light, .dark, [data-palette] {', ...Object.entries(SHADCN).map(([k, v]) => `  --${k}: var(--${PREFIX}-${v});`), "}", ""].join("\n");
 
 // The accent classes. A product sets one with data-accent on its root, or none; the rule writes --basalt-accent-ink as a light-dark()
 // pair, so each element picks its own theme's value and a nested theme root needs no restating. Behind @supports, a browser without
