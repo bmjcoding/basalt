@@ -15,6 +15,8 @@ import { pathToFileURL } from "node:url";
 
 import { PaletteInputError, derivePalette, describePair, paletteCss, paletteJson, paletteSwift, verifyPalette } from "../dist/js/palettes.js";
 
+// Swift's reserved words, which a member must escape with backticks (an id is lowercase letters, digits and hyphens, so nothing else can clash).
+const SWIFT_KEYWORDS = new Set(["associatedtype", "class", "deinit", "enum", "extension", "fileprivate", "func", "import", "init", "inout", "internal", "let", "open", "operator", "private", "precedencegroup", "protocol", "public", "rethrows", "static", "struct", "subscript", "typealias", "var", "break", "case", "catch", "continue", "default", "defer", "do", "else", "fallthrough", "for", "guard", "if", "in", "repeat", "return", "throw", "switch", "where", "while", "as", "any", "false", "is", "nil", "self", "super", "throws", "true", "try"]);
 const USAGE = "usage: basalt-palette <file.mjs> [--out file.css] [--json] [--swift] [--own] [--accent-class NAME]\n       basalt-palette --derive --id ID --hue DEG --strength 0-100 [--accent DEG] [--pin file.mjs] [--no-correct] [--own] [--accent-class NAME] --out PREFIX [--swift]";
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -58,13 +60,18 @@ if (flag("--derive")) {
   const hue = number("--hue");
   const strength = number("--strength");
   const accent = number("--accent");
+  // A ground is a hue and a strength together, as the API and compose require (fix pass 1): one without the other is an invalid input, never a guess.
+  if ((hue === undefined) !== (strength === undefined)) {
+    console.error(`basalt-palette: a ground is --hue and --strength together; give both or neither`);
+    process.exit(2);
+  }
   let pin;
   if (option("--pin")) pin = (await import(pathToFileURL(path.resolve(option("--pin"))).href)).default;
   let result;
   try {
     result = derivePalette({
       id: option("--id"),
-      ...(hue !== undefined || strength !== undefined ? { ground: { hue: hue ?? 0, strength: strength ?? 0 } } : {}),
+      ...(hue !== undefined ? { ground: { hue, strength } } : {}),
       ...(accent !== undefined ? { accent } : {}),
       ...(pin ? { pin } : {}),
       correct: !flag("--no-correct"),
@@ -123,6 +130,9 @@ if (flag("--derive")) {
   for (const [name, text] of Object.entries(extra)) fs.writeFileSync(name, text);
 }
 
+
+/** A palette id as a valid Swift member: camel case across its hyphens (a trailing one dropped), backticked if it is a reserved word (fix pass 1). */
 function camel(id) {
-  return id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+  const name = id.split("-").filter(Boolean).map((part, i) => (i === 0 ? part : part[0].toUpperCase() + part.slice(1))).join("");
+  return SWIFT_KEYWORDS.has(name) ? `\`${name}\`` : name;
 }

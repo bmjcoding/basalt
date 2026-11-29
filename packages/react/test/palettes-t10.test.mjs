@@ -88,27 +88,46 @@ describe("painted against predicted (test 7)", () => {
     });
   }
 
-  test("an exported diagram's ground under a tint in a dark theme is the dark ground, as SVG and PNG; with no palette the file is as before", async () => {
-    const jsx = `<B.KanbanDiagram title="Orders" summary="Three orders." columns={[{ id: "a", label: "New" }]} cards={[{ id: "o", column: "a", kind: "Order", name: "Rye" }]} />`;
+  test("an exported diagram's ground under a tint in a dark theme is the dark ground, as SVG and PNG; with no palette the SVG's ground is the token's own text, as before", async () => {
+    // The fixture bundles the package's own export module and calls it (fix pass 1: the earlier version imported a URL the fixture serves as HTML).
+    const body = `import { diagramToSvg, diagramToPng } from "./dist/diagram-export.js";
+createRoot(document.getElementById("root")).render(<B.KanbanDiagram title="Orders" summary="Three orders." columns={[{ id: "a", label: "New" }]} cards={[{ id: "o", column: "a", kind: "Order", name: "Rye" }]} />);
+window.__export = async () => {
+  const figure = document.querySelector(".basalt-diagram");
+  const token = getComputedStyle(figure).getPropertyValue("--basalt-surface-page").trim();
+  const svg = await (await diagramToSvg(figure)).text();
+  const png = await diagramToPng(figure);
+  const bitmap = await createImageBitmap(png);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width; canvas.height = bitmap.height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0);
+  const [r, g, b] = ctx.getImageData(1, 1, 1, 1).data;
+  return { token, svg, corner: \`rgb(\${r}, \${g}, \${b})\` };
+};`;
     const exportOf = async (palette) => {
-      const { page } = await palettePage(jsx, { palette, theme: "dark" });
-      const svg = await page.evaluate(async () => { const m = await import("/diagram-export.js").catch(() => null); return m ? m.diagramSvg(document.querySelector(".basalt-diagram")) : null; });
+      const { page } = await palettePage("", { palette, theme: "dark", body });
+      await page.locator(".basalt-diagram").waitFor();
+      const out = await page.evaluate(() => window.__export());
       await page.close();
-      return svg;
+      return out;
     };
     const tinted = await exportOf(accented.id);
+    assert.ok(tinted.token.includes("light-dark("), "under the palette the token's text is the pair, which a reader must not hand on");
+    assert.ok(!tinted.svg.includes("light-dark("), "the file never carries the pair");
+    assert.ok(tinted.svg.includes(rgb(accented.neutral.surface["0"].dark)), "the SVG's ground is the dark ground");
+    assert.equal(tinted.corner, rgb(accented.neutral.surface["0"].dark), "the PNG's ground is the dark ground");
     const plain = await exportOf(null);
-    if (tinted !== null) {
-      assert.ok(tinted.includes(accented.neutral.surface["0"].dark) || tinted.includes(rgb(accented.neutral.surface["0"].dark)), "the dark ground under the tint");
-      assert.ok(!tinted.includes("light-dark("), "never the token's light-dark text");
-      assert.ok(plain.includes("oklch(0 0 0)") || plain.includes("#000000"), "with no palette, the token's own text, as before");
-    }
+    assert.ok(!plain.token.includes("light-dark("));
+    assert.ok(plain.svg.includes(`fill="${plain.token}"`), "with no palette the ground is the token's own text, the bytes main writes");
   });
 
-  test("headroom reads the quiet limit under a tint in a dark theme as the dark tone", async () => {
-    const { page } = await palettePage(`<div className="stage" id="s" />`, { palette: accented.id, theme: "dark" });
-    const limit = await page.evaluate(() => { const i = document.createElement("i"); i.style.color = "var(--basalt-art-quiet-limit)"; document.getElementById("s").append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
-    assert.equal(limit, rgb(accented.neutral.art.tone2.dark));
+  test("measureHeadroom reads the quiet limit under a tint in a dark theme as the dark tone", async () => {
+    const { measureHeadroom } = await import(path.join(pkg, "dist", "testing", "headroom.js"));
+    const { page } = await palettePage(`<div className="basalt-stage" style={{ height: 240 }}><div data-quiet="headline" style={{ height: 120 }} /></div>`, { palette: accented.id, theme: "dark" });
+    const readings = await measureHeadroom(page, "dark");
+    assert.ok(readings.length > 0, "the stage was read");
+    assert.equal(readings[0].limit, accented.neutral.art.tone2.dark, "the limit is the tint's dark tone 2, resolved through the probe");
     await page.close();
   });
 });
@@ -150,6 +169,22 @@ describe("a scope is a surface (test 8)", () => {
     }
     for (const sel of ["#c", "#n"]) for (const prop of ["background-color", "color"]) assert.equal(await style(page, sel, prop, "::selection"), await style(plain, sel, prop, "::selection"), `${sel} ::selection ${prop}`);
     await page.close(); await plain.close();
+  });
+});
+
+describe("a basalt scope with no tint above it is no boundary (fix pass 1, Astra's finding 2)", () => {
+  test("inside a well painted surface-sunken in secondary ink, on a page with no palette, the scope paints nothing and its text keeps the well's ink", async () => {
+    const well = (inner) => `<div id="well" style={{ background: "var(--basalt-surface-sunken)", color: "var(--basalt-text-secondary)", padding: 16 }}>${inner}</div>`;
+    for (const root of [null, "basalt"]) {
+      const { page } = await palettePage(well(`<B.PaletteScope palette="basalt" id="s"><p id="t">Words</p></B.PaletteScope>`), { palette: root });
+      assert.equal(await style(page, "#s", "background-color"), "rgba(0, 0, 0, 0)", `${root ?? "no attribute"}: no fill`);
+      assert.equal(await style(page, "#t", "color"), await style(page, "#well", "color"), `${root ?? "no attribute"}: the well's ink`);
+      await page.close();
+    }
+    // At a real boundary it paints: a basalt scope under a tint stands on Basalt's ground.
+    const { page } = await palettePage(well(`<B.PaletteScope palette="basalt" id="s"><p id="t">Words</p></B.PaletteScope>`), { palette: accented.id });
+    assert.notEqual(await style(page, "#s", "background-color"), "rgba(0, 0, 0, 0)");
+    await page.close();
   });
 });
 

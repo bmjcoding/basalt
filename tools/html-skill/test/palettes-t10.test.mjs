@@ -77,12 +77,23 @@ test("a scope inside [data-level=\"1\"] .card is level 2, inside .float is level
 <div class="panel float" id="f"><div class="palette-scope" data-palette="basalt" id="s1">One</div></div>
 <dialog class="panel float modal" open id="m"><div class="card"><div class="palette-scope" data-palette="basalt" id="sm">Two</div></div></dialog>`;
   const page = await (await browser.newContext({ colorScheme: "dark" })).newPage();
-  await page.setContent(compose(body, { fonts: false, palettes: both }).html.replace('data-palette="haze"', 'data-palette="haze" data-theme="dark"'));
+  // A real tinted root (fix pass 1): the page is haze, so each basalt scope is a boundary, and its fill must differ from the tint's own level.
+  const html = compose(body, { fonts: false, palettes: both }).html.replace(/<html lang="en" data-palette="basalt">/, '<html lang="en" data-palette="haze" data-theme="dark">');
+  assert.match(html, /<html lang="en" data-palette="haze" data-theme="dark">/);
+  await page.setContent(html);
+  const tintSurface = (level) => page.evaluate((l) => { const i = document.createElement("i"); i.style.color = `var(--basalt-surface-${l})`; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, level);
   const fill = (id) => page.evaluate((i) => getComputedStyle(document.getElementById(i)).backgroundColor, id);
   const basaltSurface = (level) => page.evaluate((l) => { const i = document.createElement("i"); i.style.color = `var(--basalt-surface-${l})`; document.getElementById("s1").append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, level);
   assert.equal(await fill("s2"), await basaltSurface(2), "inside [data-level=1] .card: level 2, Basalt's");
   assert.equal(await fill("s1"), await basaltSurface(1), "inside .float: level 1");
   assert.equal(await fill("sm"), await basaltSurface(2), "inside .float.modal .card: level 2");
+  for (const [id, level] of [["s2", 2], ["s1", 1], ["sm", 2]]) assert.notEqual(await fill(id), await tintSurface(level), `${id}: Basalt's own level, not the tint's`);
+  // A basalt scope with no tint above it is no boundary: it paints nothing (fix pass 1, finding 2).
+  const plain = await (await browser.newContext({ colorScheme: "dark" })).newPage();
+  await plain.setContent(compose('<div style="background: var(--basalt-surface-sunken); color: var(--basalt-text-secondary)" id="w"><div class="palette-scope" data-palette="basalt" id="b"><p id="t">Words</p></div></div>', { fonts: false, palettes: both }).html);
+  assert.equal(await plain.evaluate(() => getComputedStyle(document.getElementById("b")).backgroundColor), "rgba(0, 0, 0, 0)");
+  assert.equal(await plain.evaluate(() => getComputedStyle(document.getElementById("t")).color), await plain.evaluate(() => getComputedStyle(document.getElementById("w")).color));
+  await plain.close();
   await page.close();
 });
 

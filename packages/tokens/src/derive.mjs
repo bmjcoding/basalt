@@ -3,7 +3,7 @@
 // 0.005 grid counted from each value's seed, and the result's `ok`, `failures` and `advisories` come from the real verifyPalette run on the final
 // definition. No dependency and nothing run at import beyond defining constants and functions.
 
-import { STEP, STATUS_REACH, checkShape, definePalette, fitChroma, fromHex, measurePalette, oklchToHex, primarySelectionBand, toHex, toOklch, verifyPalette, contrast } from "./palettes.js";
+import { STEP, STATUS_REACH, checkShape, definePalette, fitChroma, fromHex, measurePalette, oklchToHex, primarySelectionBand, remeasure, toHex, toOklch, verifyPalette } from "./palettes.js";
 import { seeds as SEEDS, accentClasses as ACCENT_CLASSES } from "./palette-base.js";
 import { NEUTRAL_HOOKS, STATUS_HOOKS } from "./palette-hooks.js";
 
@@ -85,7 +85,6 @@ const RANK = [
 const RANK_OF = new Map(RANK);
 const ORDER = RANK.map(([path]) => path);
 const GROUND = /^(surface-|state-hover$|state-selected$|plate-|pill$|white$|black$)/;
-const TOKEN_PATH = new Map(NEUTRAL_HOOKS.map(([path, token]) => [token, path]));
 
 const get = (node, path) => path.split(".").reduce((n, k) => (n == null ? undefined : n[k]), node);
 const set = (node, path, value) => {
@@ -197,7 +196,7 @@ export function derivePalette(input) {
 
   const palette = definePalette(def);
   const verdict = verifyPalette(palette, policy);
-  const failures = verdict.failures.map((f) => suggest(f, palette, pinned));
+  const failures = suggestAll(verdict.failures, palette, pinned, policy);
   return deepFreeze({ ok: verdict.ok, palette, failures, advisories: verdict.advisories, moves, exhausted, input: { id, ground, accent, correct, own, accentClass: accentClass ?? null } });
 }
 
@@ -365,27 +364,34 @@ function statusGuardFails(def, theme, path) {
   return failures.some((f) => f.kind === "guard" && f.theme === theme && f.subject === path && f.reader !== "status-step");
 }
 
-/** A failure whose only parties are pinned (or the ground) carries the nearest passing lightness of the pinned value, as a suggestion. */
-function suggest(f, palette, pinned) {
-  if ((f.kind !== "contrast" && f.kind !== "step") || !f.fg?.layers) return f;
-  // A pinned neutral is read through its token (text-primary), a pinned brand hook through its path (hook:link.ink).
-  const top = f.fg.layers[0]?.split("@")[0] ?? "";
-  const fgPath = top.startsWith("hook:") ? top.slice(5) : TOKEN_PATH.get(top) ?? null;
-  if (!fgPath || !pinned.has(fgPath)) return f;
-  const hex = get(palette, fgPath)?.[f.theme];
-  if (!hex) return f;
-  const [L, C, h] = toOklch(fromHex(hex));
-  const bg = fromHex(f.bg.hex.slice(0, 7));
-  for (let k = 1; k <= REACH; k++) {
-    for (const dir of [1, -1]) {
-      const next = L + dir * k * STEP;
-      if (next < 0 || next > 1) continue;
-      const candidate = oklchToHex(fitChroma([next, C, h]));
-      const ratio = contrast(fromHex(candidate), bg) / (f.kind === "step" ? f.den.ratio : 1);
-      if (ratio >= f.floor) return { ...f, suggestion: { path: fgPath, theme: f.theme, hex: candidate, lightness: Math.round(next * 1e4) / 1e4, note: "the nearest lightness that passes this pair; not applied (a pinned value is never moved)" } };
+/**
+ * A failure owned by a pinned value carries the nearest lightness of that value that passes this pair, as a suggestion, not applied. The value is the
+ * pinned party among the pair's foreground and background layers (a pinned ink, a pinned fill under a mark). Each candidate is substituted into the
+ * definition and the same row's same pair measured again as it is painted (fix pass 1: `@amount` and every layer included), so a suggestion always
+ * clears the pair it names.
+ */
+function suggestAll(findings, palette, pinned, policy) {
+  if (!pinned.size) return findings;
+  const id = (r) => `${r.theme}|${r.mode}|${r.reader}|${r.on}|${r.subject}`;
+  const failing = new Map(measurePalette(palette, policy).filter((r) => !r.pass && (r.kind === "contrast" || r.kind === "step")).map((r) => [id(r), r]));
+  return findings.map((f) => {
+    const r = failing.get(id(f));
+    if (!r) return f;
+    const path = [...r.fg.sources, ...r.bg.sources].find((p) => pinned.has(p) && get(palette, p)?.[r.theme]);
+    if (!path) return f;
+    const [L, C, h] = toOklch(fromHex(get(palette, path)[r.theme]));
+    for (let k = 1; k <= REACH; k++) {
+      for (const dir of [1, -1]) {
+        const next = L + dir * k * STEP;
+        if (next < 0 || next > 1) continue;
+        const hex = oklchToHex(fitChroma([next, C, h]));
+        const candidate = structuredClone(palette);
+        get(candidate, path)[r.theme] = hex;
+        if (remeasure(candidate, r, policy)?.pass) return { ...f, suggestion: { path, theme: f.theme, hex, lightness: Math.round(next * 1e4) / 1e4, note: "the nearest lightness of this pinned value that passes this pair as it is painted; not applied (a pinned value is never moved)" } };
+      }
     }
-  }
-  return f;
+    return f;
+  });
 }
 
 export { toHex };

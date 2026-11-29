@@ -76,7 +76,10 @@
   /* A palette scope (cimip-gaps-3 T10) is a surface: PaletteScope writes the level it sits in, so the level rules here recompute --_surface, --_well,
      --_plate and --basalt-plate on it in its own palette, and it paints that level's fill with its palette's ink. Keyed on the class, never the bare
      attribute, because a portalled root also carries data-palette and paints itself. */
-  .basalt-palette-scope { background-color: var(--_surface, var(--basalt-surface-page)); color: var(--basalt-text-primary); }
+  /* Only at a real palette boundary (fix pass 1, Astra's finding 2): a tinted scope, or a basalt scope under a tint. A basalt scope with no tint above it
+     paints nothing, as on main, so an existing caller inside a well keeps the well and its ink. */
+  .basalt-palette-scope:not([data-palette="basalt"]),
+  :where([data-palette]:not([data-palette="basalt"])) .basalt-palette-scope[data-palette="basalt"]:not(:where([data-palette]:not([data-palette="basalt"]) [data-palette="basalt"] *)) { background-color: var(--_surface, var(--basalt-surface-page)); color: var(--basalt-text-primary); }
   [data-level="0"] { --basalt-plate: var(--basalt-plate-0); }
   [data-level="1"] { --basalt-plate: var(--basalt-plate-1); }
   [data-level="2"] { --basalt-plate: var(--basalt-plate-2); }

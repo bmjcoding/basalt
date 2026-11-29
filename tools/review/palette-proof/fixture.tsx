@@ -192,6 +192,11 @@ function T10Readers() {
         ))}
       </div>
       <Surfaces depth={0} />
+      {/* An existing caller (fix pass 1, Astra's finding 2): a basalt-only PaletteScope inside a well painted surface-sunken in secondary ink. It is no
+          boundary, so it paints nothing and its words keep the well's ink, on every form of the page. */}
+      <div style={{ background: "var(--basalt-surface-sunken)", color: "var(--basalt-text-secondary)", padding: 16, borderRadius: 8 }}>
+        <PaletteScope palette="basalt"><p style={{ margin: 0 }}>Words in a basalt scope inside a well</p><Button variant="secondary" count={2}>Inside the well</Button></PaletteScope>
+      </div>
       <div id="t10-table">
         <TableContainer label="Gauges">
           <Table columns={[{}, { width: 120 }, { width: 120 }, { width: 120 }, { width: 160 }]} minWidth={880} pinned={1}>

@@ -61,7 +61,7 @@ final class PaletteTokenTests: XCTestCase {
       let primary = BasaltButtonPaint.of(.primary, size: .md, enabled: true, pressed: false, hovered: false, palette: haze, contrast: contrast)
       XCTAssertEqual(primary.fill, BasaltPaint(haze.buttonPrimaryFill), "the accent's primary fill")
       let secondary = BasaltButtonPaint.of(.secondary, size: .md, enabled: true, pressed: false, hovered: false, palette: haze, contrast: contrast)
-      XCTAssertEqual(secondary.fill, BasaltPaint(haze.surface1), "a secondary sits on the palette's raised fill")
+      XCTAssertEqual(secondary.fill, BasaltPaint(haze.plate0), "a secondary at the default level sits on the palette's plate 0, as #183 paints it")
       XCTAssertEqual(secondary.text, BasaltPaint(haze.textPrimary))
       let ghost = BasaltButtonPaint.of(.ghost, size: .md, enabled: true, pressed: false, hovered: false, palette: haze, contrast: contrast)
       XCTAssertEqual(ghost.text, BasaltPaint(haze.textSecondary))

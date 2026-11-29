@@ -503,6 +503,34 @@ function runTable(def, theme, mode, options) {
   return out;
 }
 
+/**
+ * One result of the table measured again on another definition, the same row and the same pair, its layers resolved anew (fix pass 1: a suggestion is
+ * proved on the pair as it is painted, `@amount` and every layer included). `result` is a result of `measurePalette` (it carries its key). Returns
+ * `{ ratio, pass }`, or null for a row that is not a floor or a step.
+ */
+export function remeasure(def, result, options = {}) {
+  const entry = table()[result.theme].find((e) => e.row.id === result.reader);
+  if (!entry) return null;
+  const { row, items } = entry;
+  const value = resolver(def, result.theme, result.mode, options);
+  const prefix = `${result.theme}|${result.mode}|${row.id}|`;
+  if (row.kind === "floor") {
+    const pair = items.find((p) => `${prefix}${p.on}|${p.fg.join("+")}|${p.bg.join("+")}` === result.key);
+    if (!pair) return null;
+    const m = measure(value, pair);
+    let pass = row.strict ? m.ratio > row.floor : m.ratio >= row.floor;
+    if (!pass && pair.alt) pass = measure(value, pair.alt).ratio >= row.floor;
+    return { ratio: m.ratio, pass };
+  }
+  if (row.kind === "step") {
+    const step = items.find((st) => `${prefix}${st.on}|${st.num.fg.join("+")}|${st.num.bg.join("+")}` === result.key);
+    if (!step) return null;
+    const ratio = measure(value, step.num).ratio / measure(value, step.den).ratio;
+    return { ratio, pass: row.strict ? ratio > row.floor : ratio >= row.floor };
+  }
+  return null;
+}
+
 /** Every result of the table on a definition (or on Basalt's own base, with `def` null), both themes and both modes. */
 export function measurePalette(def, options = {}) {
   const out = [];

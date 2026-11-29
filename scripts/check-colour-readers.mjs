@@ -9,8 +9,26 @@ import { fileURLToPath } from "node:url";
 import { isMain } from "./is-main.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const tokens = JSON.parse(fs.readFileSync(path.join(root, "packages", "tokens", "dist", "json", "tokens.json"), "utf8"));
-export const colours = new Set(["light", "dark", "primitives"].flatMap((scope) => Object.entries(tokens[scope]).filter(([, v]) => v.type === "color").map(([name]) => name)));
+/**
+ * Every colour token's name, read from the tracked DTCG sources (fix pass 1: lint runs straight after `npm ci`, before any build, so it never reads dist).
+ * A colour is a token whose own or inherited `$type` is `color`; its name is the path, less a leading `color`, joined by hyphens, as the build names it.
+ */
+function colourNames() {
+  const names = new Set();
+  const walk = (node, at, type) => {
+    if (!node || typeof node !== "object") return;
+    const own = node.$type ?? type;
+    if ("$value" in node) {
+      if (own === "color") names.add((at[0] === "color" ? at.slice(1) : at).join("-"));
+      return;
+    }
+    for (const [key, child] of Object.entries(node)) if (!key.startsWith("$")) walk(child, [...at, key], own);
+  };
+  const dir = path.join(root, "packages", "tokens", "tokens");
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".tokens.json"))) walk(JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")), [], undefined);
+  return names;
+}
+export const colours = colourNames();
 
 /** The named readers: file (from the repository root) → the colour tokens it may read, and why. */
 export const ALLOWED = {
