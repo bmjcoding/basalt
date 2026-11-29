@@ -207,7 +207,7 @@ describe("the lift: rest rows are secondary, the active row goes to primary, wit
       const ink = async (locator) => rgba(page, (await style(locator, "color")).color);
       const first = popup.locator(".basalt-menu-item").nth(0);
       assert.deepEqual(await ink(first), secondary, "a rest label is secondary");
-      assert.deepEqual(await ink(first.locator(".basalt-kbd")), secondary, "a rest shortcut chip is secondary");
+      assert.deepEqual(await ink(first.locator(".basalt-kbd")), await token(page, "text-tertiary"), "a rest shortcut's plain keys are tertiary (DECISIONS 497, rule 1)");
       const restWeight = (await style(first, "fontWeight")).fontWeight;
       assert.equal(restWeight, "400");
       assert.equal((await style(first, "fontSize")).fontSize, "14px", "popup rows are 14/20");
@@ -216,7 +216,7 @@ describe("the lift: rest rows are secondary, the active row goes to primary, wit
       assert.equal(await popup.locator(".basalt-menu-check").evaluate((el) => getComputedStyle(el).fontWeight), "400", "and adds no weight");
       await light(page, popup, 0);
       assert.deepEqual(await ink(first), primary, "the lit label is primary");
-      assert.deepEqual(await ink(first.locator(".basalt-kbd")), primary, "and so is its chip");
+      assert.deepEqual(await ink(first.locator(".basalt-kbd")), secondary, "and its plain keys lift to secondary (rule 1)");
       assert.equal((await style(first, "fontWeight")).fontWeight, restWeight, "no weight change");
       assert.equal((await style(first, "outlineStyle")).outlineStyle, "none", "no outline");
       assert.deepEqual(await ink(popup.locator(".basalt-menu-item").nth(1)), await token(page, "status-danger"), "danger at rest");
@@ -240,14 +240,17 @@ describe("the lift: rest rows are secondary, the active row goes to primary, wit
     await page.close();
   });
 
-  test("Select and Combobox: a chosen value is a check in primary ink; the lit row lifts", async () => {
+  test("Select and Combobox: a chosen value is a check in primary ink (at the row's start in Select, at its end in Combobox, DECISIONS 497); the lit row lifts", async () => {
     for (const [fixture, popup] of [[`<B.Select aria-label="Region" defaultOpen defaultValue="a" options={[{value:"a",label:"Alpha"},{value:"b",label:"Beta"}]} />`, ".basalt-select-popup"], [`<B.Combobox aria-label="Zone" defaultOpen defaultValue="x" options={[{value:"x",label:"X-ray"},{value:"y",label:"Yankee"}]} />`, ".basalt-combobox-popup"]]) {
       const { page } = await fixturePage(browser, render(fixture), { theme: "dark" });
       await settle(page);
       const check = page.locator(`${popup} .basalt-select-check`);
       assert.equal(await check.count(), 1, popup);
       assert.deepEqual(await rgba(page, (await style(check, "color")).color), await token(page, "text-primary"));
-      assert.ok(await check.evaluate((el) => el.getBoundingClientRect().right <= el.closest(".basalt-menu-item").querySelector(".basalt-menu-item-label").getBoundingClientRect().left), `${popup}: the check is at the row's start, as drawn`);
+      const atStart = await check.evaluate((el) => el.getBoundingClientRect().right <= el.closest(".basalt-menu-item").querySelector(".basalt-menu-item-label").getBoundingClientRect().left);
+      const atEnd = await check.evaluate((el) => el.getBoundingClientRect().left >= el.closest(".basalt-menu-item").querySelector(".basalt-menu-item-label").getBoundingClientRect().right);
+      if (popup === ".basalt-select-popup") assert.ok(atStart, `${popup}: the check is at the row's start, as drawn`);
+      else assert.ok(atEnd, `${popup}: the check is at the row's end (DECISIONS 497)`);
       const labels = page.locator(`${popup} .basalt-menu-item-label`);
       assert.deepEqual(await rgba(page, (await style(labels.nth(1), "color")).color), await token(page, "text-secondary"), "a rest label is secondary");
       await light(page, page.locator(popup), 1);
@@ -284,7 +287,7 @@ describe("the lift: rest rows are secondary, the active row goes to primary, wit
   });
 });
 
-describe("geometry: a 36px plate in a 40px hit area, and the gap drawn inside the row", () => {
+describe("geometry: the one popup row, a 32px plate in a 36px hit area, and the gap drawn inside the row (DECISIONS 497)", () => {
   const measure = (page, popup) => page.evaluate((popupSelector) => {
     const panel = document.querySelector(popupSelector);
     const rows = [...panel.querySelectorAll(".basalt-menu-item, [cmdk-item]")].slice(0, 3);
@@ -305,13 +308,13 @@ describe("geometry: a 36px plate in a 40px hit area, and the gap drawn inside th
     };
   }, popup);
 
-  test("Menu: rows 40, plates 36, 4px between plates with the hit areas touching, panel padding 4 and 2, radius 12 over 8", async () => {
+  test("Menu: rows 36, plates 32, 4px between plates with the hit areas touching, panel padding 4 and 2, radius 12 over 8", async () => {
     const { page } = await fixturePage(browser, render(menu(`<B.MenuItem>One</B.MenuItem><B.MenuItem>Two</B.MenuItem><B.MenuItem>Three</B.MenuItem>`)), { theme: "dark" });
     await settle(page);
     const m = await measure(page, ".basalt-menu");
-    assert.deepEqual(m.rowHeights, [40, 40, 40]);
+    assert.deepEqual(m.rowHeights, [36, 36, 36]);
     assert.deepEqual(m.touching, [0, 0], "neighbouring hit areas touch");
-    assert.deepEqual(m.plateHeights, [36, 36, 36]);
+    assert.deepEqual(m.plateHeights, [32, 32, 32]);
     assert.deepEqual(m.plateGaps, [4, 4], "the gap is between plates, and drawn inside the rows");
     assert.deepEqual(m.panelPadding, ["2px", "4px", "2px", "4px"]);
     assert.equal(m.panelRadius, "12px");
@@ -319,48 +322,48 @@ describe("geometry: a 36px plate in a 40px hit area, and the gap drawn inside th
     assert.equal(m.plateFromRim, 4, "a plate is 4px from the rim above");
     assert.equal(m.plateLeft, 4, "and 4px from the rim at its side");
     assert.equal(m.plateWidth, m.rowWidth, "the plate spans the row");
-    assert.equal(m.textStart, 16, "text starts 16px from the rim");
+    assert.equal(m.textStart, 12, "text starts 12px from the rim: the row's space-2 inside the panel's space-1");
     assert.deepEqual(m.font, ["14px", "20px"]);
     await page.close();
   });
 
-  test("Select and Combobox rows are the same: 40 and 36", async () => {
+  test("Select and Combobox rows are the same: 36 and 32", async () => {
     for (const [fixture, popup] of [[select, ".basalt-select-popup"], [combobox, ".basalt-combobox-popup"]]) {
       const { page } = await fixturePage(browser, render(fixture), { theme: "dark" });
       await settle(page);
       const m = await measure(page, popup);
-      assert.deepEqual([m.rowHeights[0], m.plateHeights[0], m.plateRadius], [40, 36, "8px"], popup);
+      assert.deepEqual([m.rowHeights[0], m.plateHeights[0], m.plateRadius], [36, 32, "8px"], popup);
       await page.close();
     }
   });
 
-  test("the command menu: rows 44, plates 40, the list padded 2 and 4", async () => {
+  test("the command menu: the one popup row, rows 36, plates 32, the list padded 2 and 4", async () => {
     const { page } = await fixturePage(browser, commands, { theme: "dark" });
     await page.getByRole("combobox").waitFor();
     await settle(page);
     const m = await measure(page, ".basalt-command-list");
-    assert.deepEqual(m.rowHeights, [44, 44, 44]);
-    assert.deepEqual(m.plateHeights, [40, 40, 40]);
+    assert.deepEqual(m.rowHeights, [36, 36, 36]);
+    assert.deepEqual(m.plateHeights, [32, 32, 32]);
     assert.deepEqual(m.plateGaps, [4, 4]);
     assert.deepEqual(m.panelPadding, ["2px", "4px", "2px", "4px"]);
     assert.deepEqual(m.font, ["14px", "20px"]);
     const gap = await page.evaluate(() => { const r = document.querySelector("[cmdk-item]"); return parseFloat(getComputedStyle(r).columnGap); });
-    assert.equal(gap, 12, "12px between the glyph and the label in the command menu");
+    assert.equal(gap, 8, "8px between the glyph and the label, as in every popup row");
     await page.close();
   });
 
-  test("compact density: plates 32 and 36, type 13/18; the hit areas are 36 and 40", async () => {
+  test("compact density: plates 28 for every popup row, type 13/18; the hit areas are 32", async () => {
     const compact = (jsx) => `document.documentElement.dataset.density = "compact"; ${render(jsx)}`;
     let page = (await fixturePage(browser, compact(menu(`<B.MenuItem>One</B.MenuItem><B.MenuItem>Two</B.MenuItem>`)), { theme: "dark" })).page;
     await settle(page);
     let m = await measure(page, ".basalt-menu");
-    assert.deepEqual([m.rowHeights[0], m.plateHeights[0], ...m.font], [36, 32, "13px", "18px"]);
+    assert.deepEqual([m.rowHeights[0], m.plateHeights[0], ...m.font], [32, 28, "13px", "18px"]);
     await page.close();
     page = (await fixturePage(browser, `document.documentElement.dataset.density = "compact"; ${commands}`, { theme: "dark" })).page;
     await page.getByRole("combobox").waitFor();
     await settle(page);
     m = await measure(page, ".basalt-command-list");
-    assert.deepEqual([m.rowHeights[0], m.plateHeights[0]], [40, 36]);
+    assert.deepEqual([m.rowHeights[0], m.plateHeights[0]], [32, 28]);
     await page.close();
   });
 
@@ -514,8 +517,9 @@ describe("forced colours: the lit row is Highlight with HighlightText, never a b
     assert.equal((await pseudo(row, "::before", "backgroundColor", "backgroundImage")).backgroundColor, c.Highlight);
     assert.equal((await pseudo(row, "::before", "backgroundColor", "backgroundImage")).backgroundImage, "none");
     assert.equal((await style(row.locator(".basalt-menu-item-label"), "color")).color, c.HighlightText);
-    const chip = await style(row.locator(".basalt-kbd-key").first(), "color", "borderTopColor", "backgroundColor");
-    assert.deepEqual([chip.color, chip.borderTopColor, chip.backgroundColor], [c.HighlightText, c.HighlightText, c.Highlight]);
+    // Plain keys (DECISIONS 497, rule 1): the keys in HighlightText on the plate, no fill and no edge of their own.
+    const chip = await style(row.locator(".basalt-kbd-key").first(), "color", "borderTopWidth", "backgroundColor");
+    assert.deepEqual([chip.color, chip.borderTopWidth, chip.backgroundColor], [c.HighlightText, "0px", "rgba(0, 0, 0, 0)"]);
     const panel = await style(page.locator(".basalt-menu"), "borderTopColor", "borderTopWidth", "backgroundColor");
     assert.deepEqual(panel, { borderTopColor: c.CanvasText, borderTopWidth: "1px", backgroundColor: c.Canvas });
     await assertLabelOnPlate(page, row, "Menu");
@@ -549,8 +553,8 @@ describe("forced colours: the lit row is Highlight with HighlightText, never a b
     const row = page.locator("[cmdk-item][data-selected='true']");
     assert.deepEqual(await style(row, "forcedColorAdjust", "color"), { forcedColorAdjust: "none", color: c.HighlightText });
     assert.equal((await pseudo(row, "::before", "backgroundColor")).backgroundColor, c.Highlight);
-    const kbd = await style(row.locator(".basalt-kbd-key").first(), "color", "borderTopColor", "backgroundColor");
-    assert.deepEqual([kbd.color, kbd.borderTopColor, kbd.backgroundColor], [c.HighlightText, c.HighlightText, c.Highlight]);
+    const kbd = await style(row.locator(".basalt-kbd-key").first(), "color", "borderTopWidth", "backgroundColor");
+    assert.deepEqual([kbd.color, kbd.borderTopWidth, kbd.backgroundColor], [c.HighlightText, "0px", "rgba(0, 0, 0, 0)"], "plain keys keep no fill and no edge (rule 1)");
     assert.deepEqual(await style(page.locator(".basalt-command"), "borderTopColor", "backgroundColor"), { borderTopColor: c.CanvasText, backgroundColor: c.Canvas });
     await assertLabelOnPlate(page, row, "CommandMenu");
     // moving the selection moves the plate: the old row is no longer Highlight

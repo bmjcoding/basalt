@@ -116,7 +116,7 @@ levels changed no pixel.
 |---|---|---|---|
 | `surface-0` | `#000` | `#fafafa` | `surface-page`: the page, and app sidebars |
 | `surface-1` | `#0a0a0a` | `#fff` | `surface-raised`: a panel on the page (cards, tables, code blocks); inputs; a menu, select or popover opened from the page or a sidebar; a dialog, sheet or command menu (a modal resets to level 1); and a toast (always level 1) |
-| `surface-2` | `#111111` | `#fff` | `surface-overlay`: a panel in a panel, a popup opened from a card or a modal (a menu from a table row, or from a dialog), the command menu's input band, a modal's inner panels |
+| `surface-2` | `#111111` | `#fff` | `surface-overlay`: a panel in a panel, a popup opened from a card or a modal (a menu from a table row, or from a dialog), a modal's inner panels |
 | `surface-3` | `#171717` | `#fff` | `surface-top`: the deepest panel, a popup opened from a level-2 panel (the cap), tooltips; under the selected pill in a segmented control and in vertical tabs (dark adds the selected wash) |
 
 | Role | Dark | Light | Use |
@@ -171,7 +171,7 @@ border at every level.
    code block is three rimmed boxes whose fills step about 1.05:1 each: nested boxes).
 4. Level 3 is the cap; beyond it, use a divider. A message bubble in a card may hold one object (a file, an image, a code block, a
    quote's well): three surfaces, the cap. Nothing inside that object is a panel (chat round, PR 1).
-5. Bands (the command menu's input row, a table header, a settings row) are not boxes.
+5. Bands (a table header, a settings row) are not boxes.
 6. Floating surfaces are a layer, not nesting: they follow the popup and modal rules above.
 
 ### Text
@@ -266,22 +266,28 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   a pseudo-element layer. In a still table a hovered or selected row's wash is on every cell of the row, pinned or not, in React
   and in the skill alike (decision 149): each cell is that one colour, a pinned cell stays opaque in every state, and no column,
   header or row height moves. Status: decided by the council and approved by the owner (DECISIONS 138, 139 and 149); the implementation hasn't been reviewed.
-- **The active row** (the row a keyboard or pointer is on, in Menu, Select, Combobox and CommandMenu) is a
-  plate and a lift. The plate is a rounded rectangle (radius 8) in the selected wash, painted as one solid
+- **The active row** (the row a keyboard or pointer is on, in Menu, ContextMenu, a Menubar's menus, Select, Combobox, CommandMenu and CommandList;
+  one popup row for all of them, DECISIONS 497) is a plate and a lift. An open submenu's trigger is lit the same way. The plate is a rounded rectangle (radius 8) in the selected wash, painted as one solid
   `background-color` per level and never a layered image (forced colours turns an image into a backplate):
   in dark the next level plus the wash, `#262626` on level 1 (1.31:1 against the panel) and `#2c2c2c` on level 2
   (1.35:1), and at the cap, which has no next level, the wash alone over `surface-3` (`#2c2c2c`, 1.28:1); in light
   the 7% wash (`#ededed` on white, 1.17:1). The lift is the ink: a rest row's label and glyph are secondary
   (10.24:1 on level 1 in dark, 8.45:1 in light) and the active row's go to primary (13.64:1 and 15.33:1 on the
   plate). A hint (a host, a region, a count) lifts from tertiary to secondary on the plate (in light tertiary
-  falls under 4.5:1 there; in dark it holds 4.76:1 or better, and the step is kept as a rule, DECISIONS 166); a shortcut chip lifts to primary. There is no weight change: the active row is where the
+  falls under 4.5:1 there; in dark it holds 4.76:1 or better, and the step is kept as a rule, DECISIONS 166); a shortcut's plain keys lift from tertiary to secondary (see [Keyboard keys](#keyboard-keys)). There is no weight change: the active row is where the
   keyboard is, not a choice, and a weight that followed the arrow keys would flicker (a chosen item, whose 600 width is
   reserved, is a different state and does take weight); the chosen value is the check. There is no bar, no inset outline and no ↵ chip, except the opening list's cursor row, which keeps one (DECISIONS 155, V6): the owner ruled the vertical bar and the outline AI
   tells (9 Nov 2026), and the plate with the ink step is the cue that does not rest on colour (1.4.1) and says where
   focus is (2.4.7). A chosen value (a Select option, a checked item) is a check in primary ink at the row's start, in a
   16px slot that every row of the
-  popup keeps, a row with no check and no glyph too, when any row has one, so labels align, with no extra weight; its label stays secondary until lit. Danger keeps its colour on the plate: 5.16:1 on level 1 and
-  4.80:1 on levels 2 and 3 in dark, 5.43:1 in light. Group labels are tertiary, 12/16, weight 500 (5.33:1 or better).
+  popup keeps, a row with no check and no glyph too, when any row has one, so labels align, with no extra weight; its label stays secondary until lit. A
+  Combobox's check is at the row's end instead (DECISIONS 497), in a 16px seat every row keeps, so its labels start flush with their group's heading.
+  **Danger** keeps its colour at rest and lit, its word and its glyph, and a lit danger row's plate is tinted: the danger colour at 12% mixed in sRGB
+  over the popup's own level, one solid colour (the owner's Option B, DECISIONS 498; 5.19:1 or better for the danger words on it, in both themes and
+  both contrast modes). This is the one red fill Basalt draws, on a lit danger row in a popup only; "never a red fill" holds everywhere else. With the
+  glide the row's own plate draws the tint over the shared one. Group labels are tertiary, 12/16, weight 500 (5.33:1 or better), and
+  start where the option text does: at the row's text edge, and past the check or glyph column when the popup has one, never at the plate's edge (the
+  owner, DECISIONS 500).
   In forced colours the lit row is `Highlight` with `HighlightText` for its label, glyph, hint and chip text and border,
   `forced-color-adjust: none` on the row (Chromium otherwise paints a Canvas backplate behind forced text and the
   label renders as a black box), a solid plate, a danger row taking the same pairing, and the panel on `Canvas` with
@@ -1292,8 +1298,15 @@ selected wash. ⌘ ⌥ ⌃ have no glyph in Geist, so they are Phosphor's Comman
 Bold at 12px in the text colour (a mark inside the chip, which is 20px tall, `size-kbd`; the choice box's check and dash are the other 12px mark); "Esc" is the word; letters, ⇧ ↵ ⌫ ⇥ and the arrows stay in Geist
 Mono.
 
+**Keys in a row or a tooltip are plain** (DECISIONS 497, rule 1). In a popup row and in a tooltip a shortcut is the keys without the fill: Geist Mono
+400 at `text-xs`, `space-0-5` apart, tertiary at rest and secondary on a lit row (by the keys, the pointer or an open submenu; 6.11:1 or better at rest,
+7.23:1 or better on every plate); in a tooltip the tooltip's ink at `opacity-amount`. There is no tracking. ⌘ ⌥ ⌃ stay Phosphor's at 12 with or without
+the fill. A key on its own (in text, a legend such as the command foot's, a trigger) stays a chip. `Kbd plain` draws the form; Menu, ContextMenu, a
+Menubar's menus and the command rows use it. The bindings, `aria-keyshortcuts`, the words and the touch and hardware-key rule below are unchanged. In
+forced colours plain keys have no edge, only the row's system ink.
+
 Show a chip only for a real shortcut the app binds, at most one shortcut per row, at the row's end
-in Menu and CommandMenu, in the CommandMenu footer and in tooltips; never on the primary fill (the
+in Menu and CommandMenu (plain there, above), in the CommandMenu footer and in tooltips; never on the primary fill (the
 chip is 2.23:1 there). **An icon-only control's shortcut is in its tooltip** (`Tooltip shortcut`), never in chips beside it (the owner's pick for
 the composer's Send, 29 Nov, Build C): the tooltip shows the control's name and the key, and writes `aria-keyshortcuts` on the control beside any
 it already carries. `ActionShortcut`'s chips beside a control stay for a control with words (a form's "Save" with ⌘↵). The chip is `aria-hidden`. The item carries `aria-keyshortcuts` ("Meta+K")
@@ -1619,9 +1632,9 @@ type. `Heading size` takes `"6xl"`, `"7xl"`, `"hero"` and `"display"`; the roles
   two-line button); 32 is the app default, and
   `data-density="compact"` moves controls down one step (24px is the floor; 56 to 52, 52 to 48, 48 to 44, 44 to 40) and uses 13px
   control text. Set it on `<html>` so portalled menus inherit it; a nested
-  `data-density="default"` restores regular sizes. A popup row (Menu, Select, Combobox) is a 36px plate (`size-menu-row`, which is
-  `size-control-lg`) in a 40px hit area, and a command menu row a 40px plate in a 44px hit area; compact steps the plates to 32
-  and 36; on touch a hit area is at least 44px, and a combobox's text entry is 16px. All shared control targets stay at least 44px on
+  `data-density="default"` restores regular sizes. A popup row (Menu, ContextMenu, a Menubar's menus, Select, Combobox, and the command menu and
+  list: one popup row, DECISIONS 497) is a 32px plate (`size-menu-row`, which is `size-control-md`) in a 36px hit area, radius 8, its text and glyph
+  `space-2` from the plate's edge and `space-2` apart; compact steps the plate to 28; on touch a hit area is at least 44px, and a combobox's text entry is 16px. All shared control targets stay at least 44px on
   touch, and in any window under 720 whatever the pointer (the phone's layout is the touch layout: a phone-width window with a mouse draws the same 44px
   controls, rows and link boxes; text entry alone stays 16px only on a coarse pointer, since it is there to stop iOS zooming), regardless of density, except a chart's day, which is reached by drag and by the keys (a press lands on the nearest day, the keys reach every day, and "View as table" holds every value, so the day is not a target of its own); the phase lane's marks keep 44px. A notification entry is at least 44 tall on touch, its line centred (a one-line entry is 40 otherwise
   and its plate stays 40; a two-line entry is 58 already). A `Link` on a line of its own has a 44px hit box on touch with no change
@@ -1805,30 +1818,30 @@ use space, type and the content. A static picture of a floating surface in docum
 that surface. `data-level` is written only to re-base a subtree (a page, a portal, a specimen frame),
 never to promote a panel.
 
-The command menu is a modal panel at level 1 (`#0a0a0a` in dark). Its input row is a full-bleed band one level above
-the panel (level 2, `#111111`, in dark; white in light, set by the band's own `data-level`, not a fixed surface),
-48px, with a divider below and no rim or radius of its own. Its rows are popup rows with a taller plate: 40px (36 when
-compact) in a 44px hit area, radius 8, 4px in from each side of the list, 12px between the glyph and the label; the plate stays
+The command menu is a modal panel at level 1 (`#0a0a0a` in dark). Its search is a well (DECISIONS 497): `surface-sunken-strong`, 32px at
+radius 6 (44 at radius 8 on touch and under 720, with 16px text on a coarse pointer), `space-1-5` in from the panel's edges, `border-field` drawn
+round it under more contrast; there is no band and no divider. Its rows are the one popup row: a 32px plate (28 when compact) in a 36px hit area,
+radius 8, 4px in from each side of the list, 8px between the glyph and the label, plain keys; the plate stays
 lit when the pointer leaves a row, as cmdk does everywhere. Menu, Select and Combobox clear it, as Base UI does, but their rows
 touch (the 4px gap between plates is drawn inside the rows, 2px above and below each plate), so a pointer crossing the gap never
 leaves one. A panel's padding is 4px inline and 2px block, so a plate is 4px from the rim on every side. It is summoned from the
 keyboard many times a day, so it neither opens nor closes with motion, its backdrop included.
 
-**Status:** decided by the council (DECISIONS 103); the implementation has not been reviewed. A three-member round (DECISIONS 93).
+**Status:** decided by the council (DECISIONS 103); the well, the row and the opt-in foot by the look port (DECISIONS 497); the implementation has
+not been reviewed. A three-member round (DECISIONS 93).
 
 ### The command list in the page
 
-`CommandList` is the command panel set in the page, not a new surface: the same cmdk body, band, rows and plate, in a level-1 panel
-in the flow (its parent plus one) with its rim and no scrim or shadow. The band is the modal's: 48px (`size-command-input`), a divider
-below, one level up, no rim or radius of its own.
+`CommandList` is the command panel set in the page, not a new surface: the same cmdk body, well, rows and plate, in a level-1 panel
+in the flow (its parent plus one) with its rim and no scrim or shadow.
 
 - **Focus lives in the field**: a combobox with `aria-activedescendant` on a `listbox` of `option`s in labelled groups. ↑ and ↓ move
   with wrap and snap the plate; ↵ runs the row; Tab leaves (the list is one stop in the page's order); Esc clears the query and does
   nothing when it is empty, and never blurs or closes anything. **No autofocus on load**: it would steal a screen reader's start and
   raise a phone's keyboard.
-- **The field takes the flush-field −2 ring**, because in the page it is one stop among many. The modal's field is its only stop and
-  stays ringless, except while the empty block (below) holds a tab stop: then it is one stop among two, and its band takes the same −2
-  ring while the field has focus.
+- **The field's well takes the control ring at +2**, because in the page it is one stop among many (the well is `space-1-5` in from the panel's
+  edge, so the ring is never cut). The modal's field is its only stop and stays ringless, except while the empty block (below) holds a tab stop:
+  then it is one stop among two, and its well takes the same ring while the field has focus.
 - **The plate shows only while the list is in use**: while the field has focus or the pointer is over the list. It fades, as Menu's
   does, when neither is true, and while the field has focus it stays when the pointer leaves, because it marks what ↵ will run. A page
   at rest with one row lit reads as a selection that isn't there, except the opening list, whose cursor row is lit at rest because the cursor is its state. (The modal's plate is always lit: the modal exists only while it is used.)
@@ -1837,12 +1850,13 @@ below, one level up, no rim or radius of its own.
   card, a panel, a dialog or any other surface the list holds no room: the surface ends under what it shows, and what follows inside
   it moves with the list (`reserve={false}`, `data-reserve="off"` in the skill, says the same for an app's own painted box). Beside a
   preview, the list and the pane share the row's height.
-- **A foot band** shows the count at the start ("9 commands", "3 of 9") and the key legend at the end (`data-kbd-hint`, hidden on touch). The
-  count is shown at once and spoken once, through a polite, atomic live region after 400ms of stillness (`FilterResult`'s rule), never on
-  opening. `noun` names what is counted (singular) and `count` replaces the line (a server's own total, a noun that does not take an s). With
-  `filter={false}` every row given is shown, so the line is the total whatever is typed. **The modal has the same foot** (cimip-gaps-3 t6):
-  always mounted and at least `size-kbd` plus `space-2` above and below (36px), so it never comes and goes, and inside its 480px cap the list
-  gives up the room; its `hints` show "↵ Run" and "Esc Close" at the foot's end.
+- **The foot is opt-in** (`hints`, DECISIONS 497), in the list and the modal alike, drawn as shipped: a band with the count at the start ("9
+  commands", "3 of 9") and the key legend at the end as chips (`data-kbd-hint`, hidden on touch); the modal's legend is "↵ Run" and "Esc Close".
+  Without it nothing is drawn under the rows, and the count is still the one line that is spoken, unseen. The count is spoken once, through a
+  polite, atomic live region after 400ms of stillness (`FilterResult`'s rule), never on opening. `noun` names what is counted (singular) and
+  `count` replaces the line (a server's own total, a noun that does not take an s). With `filter={false}` every row given is shown, so the line is
+  the total whatever is typed. The modal's foot, when shown, is at least `size-kbd` plus `space-2` above and below (36px), and inside its 480px
+  cap the list gives up the room. The field carries `aria-describedby` for the legend only while it shows.
 - **No row shown** is one centred stack (`space-6` by `space-4`, `space-3` between, 13/18 secondary) in the panel's flow, with its own
   padding, outside the listbox, so a button or a link is valid there: with words typed, "Nothing matches “zzz”." and a ghost `sm` "Clear
   search" (which empties the search and focuses the field); with no words and no rows, "Nothing to show." and no button. `empty` (a node, or
@@ -1904,10 +1918,8 @@ The padding is the one-line row's, so a two-line plate is the one-line plate plu
 
 | | one line: row / plate | two lines: row / plate |
 |---|---|---|
-| Menu, Select, Combobox | 40 / 36 | 58 / 54 |
-| Command menu and list | 44 / 40 | 62 / 58 |
-| Menu, compact | 36 / 32 | 52 / 48 |
-| Command, compact | 40 / 36 | 56 / 52 |
+| Menu, ContextMenu, Menubar, Select, Combobox, command menu and list | 36 / 32 | 54 / 50 |
+| The same, compact | 32 / 28 | 48 / 44 |
 
 - **Type and ink.** The title is 14/20 at 400, secondary at rest and primary when lit. The description is 13/18 at 400, tertiary at rest
   and secondary when lit (in light tertiary on the plate falls under 4.5:1; in dark the step is kept as a rule, DECISIONS 166), with no weight change; compact is 13/18 over 12/16. The 20 and 18
@@ -1932,7 +1944,7 @@ The padding is the one-line row's, so a two-line plate is the one-line plate plu
   nothing; focus and the light stay, and the reason is spoken at once through a polite line inside the surface, again on every press. The
   title and glyph are `text-disabled` at rest and lit; the reason is the second line in the description's inks (tertiary at rest,
   secondary lit). **Its reason wraps where a description cuts**: it is the only statement of why, so the row grows by the description's
-  line for each line it takes (62/58, then 18 a line; compact 56/52, then 16), as a Menu's description does. No key chip, no
+  line for each line it takes (54/50, then 18 a line; compact 48/44, then 16), as a Menu's description does. No key chip, no
   `aria-keyshortcuts`; `aria-disabled="true"`, named title then reason. Unavailable wins over danger; a description stays a search
   keyword. Beside a preview the pane shows the reason in its empty form and ↵ presses nothing; the push pushes nothing. In forced colours,
   at rest the title and glyph are `GrayText` and the reason `CanvasText`; lit, all of it is `HighlightText` on `Highlight`.
@@ -2009,6 +2021,28 @@ principle decides every case: **text is cut only where a plate can answer; anywh
   top in what is seen (8px from the edge) wraps in place (`data-whole`), every seat and its first line on their pixels and its start brought clear of the
   fade only when the fade hides it: in the bell until it closes, anywhere until that entry is drawn again with other words. The 44px floor holds.
 - **The limit:** this is the popup path only. It is not a promise that every string survives 200% text everywhere.
+
+### ContextMenu, Menubar, and the Combobox's groups and chips
+
+From the look port (DECISIONS 492, 497, 498 and 500); the implementation hasn't been reviewed.
+
+- **ContextMenu** is Menu's own panel and rows opened where the reader asks: a right click, a long press on touch, or the context-menu key or
+  Shift+F10 on a focused element inside its area. It is its opener's level plus one, with the rim, `shadow-overlay` and radius 12, and takes every
+  Menu part (items, checkbox and radio rows, groups and their labels, `MenuText`, separators, submenus). Its area draws nothing and holds off the
+  system's own long-press callout. What it offers is reachable another way too: a long press is not every reader's gesture.
+- **Menubar** is a toolbar, not a panel: a 1px `border-hairline` drawn inside the strip (a real border, so more contrast and forced colours keep
+  it), no fill, no rim and no shadow, radius 8, `space-1` of padding. Its triggers are ghost `sm` Buttons (28, radius 6), `space-0-5` apart; an
+  open one is the latched fill with primary ink (`Highlight` in forced colours), never an outline, and a dropdown's opener takes no press step. On
+  touch and under 720 the triggers are 44 (radius 8) and the strip grows to hold them (radius 12). The arrows move between triggers; once one menu is
+  open, hovering or arrowing to another opens that one instead. Its menus are Menu's.
+- **The Combobox's groups.** An option may name its `group`: options are listed under their group's heading (12/16 at 500, tertiary, the
+  heading starting where the option text does), in the order each group first appears, ungrouped options first under no heading. The chosen
+  value's check is at the row's end, in a 16px seat every row keeps.
+- **The Combobox's chips** (`multiple`). The chosen values are chips in a field's frame: the field's own fill and boundary (`border-field`), at
+  least 36 tall at radius 8, growing a row at a time, the control ring round the frame while its text has focus. A chip is 24 tall
+  (`size-control-xs`), radius 6, the level's plate, 12/16 at 500 in primary ink; its remove is a 24 target holding the 16px close glyph, named
+  "Remove" and the option's label. Clear is a ghost `xs` Button at the frame's end. On touch and under 720 a chip is one remove button with a 44
+  hit box (at least 44 wide; each chip row sits in a 44 band, so rows are 44 apart) and Clear is 44, filling the first band. Text entry is 16px on a coarse pointer. `MultiSelect` stays the toolbar's filter.
 
 ### Overlays and search
 
@@ -3690,7 +3724,7 @@ never change; the key glyphs and service marks are never replaced. A diagram's s
   request for where it is going does nothing, a request for where it came from runs it back, and a
   request for another member of its group turns on; anything else swaps at once. They run at
   `slow` on `ease-out`. Under reduced motion a change swaps at once, except in a pressed toggle's seat, where it crossfades over `duration-fast` on `ease-out` (DECISIONS 361). Status: Basalt's controls draw their core glyphs through the morph (engineering restoring DECISIONS 38 and 55); the implementation hasn't been reviewed.
-- **Sizes.** Glyphs are drawn at 16, 20 and 24, and at 12 only as a mark inside a box: a choice box's check or dash (the core's) and a key chip's ⌘ ⌥ ⌃ (Phosphor Bold's, which the core does not draw), the chip drawn at its real height, `size-kbd`. Status: decided by the council and approved by the owner (DECISIONS 138 and 139); the implementation hasn't been reviewed.
+- **Sizes.** Glyphs are drawn at 16, 20 and 24, and at 12 only as a mark inside a box: a choice box's check or dash (the core's) and a key chip's ⌘ ⌥ ⌃ (Phosphor Bold's, which the core does not draw), the chip drawn at its real height, `size-kbd`, and ⌘ ⌥ ⌃ in a shortcut, with or without its fill (DECISIONS 497). Status: decided by the council and approved by the owner (DECISIONS 138 and 139); the implementation hasn't been reviewed.
 - **The inventory** gains `send` (the fifth richer action) and `keyboard` (an object glyph: a case wider than `more-nav`'s box, three keys
   and a spacebar, open at the top right corner; selected closes it, fills the case and cuts the keys out). Once they ship no component
   draws Phosphor's paper plane or keyboard (cimip-gaps-3 t6).

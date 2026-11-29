@@ -1170,8 +1170,8 @@ extension Basalt {
     public static let control5xl: Double = 56
     /// The least height of a button whose label is two lines (DECISIONS 154). Compact steps it down to 5xl.
     public static let control6xl: Double = 64
-    /// The plate of a Menu, Select or Combobox row (the command menu's is size-control-xl, 40). The row is 4px taller: each row carries 2px above and below its plate, so the 4px gap between plates is drawn inside the rows and neighbouring hit areas touch. Compact steps it down to 32.
-    public static let menuRow: Double = 36
+    /// The plate of every popup row: Menu, Context Menu, a Menubar's menus, Select, Combobox and the command menu and list (DECISIONS 497, the look port's one popup row). The row is 4px taller: each row carries 2px above and below its plate, so the 4px gap between plates is drawn inside the rows and neighbouring hit areas touch. Compact steps it down to 28; on touch the row is at least size-menu-row-touch (44).
+    public static let menuRow: Double = 32
     /// The least height of a row's hit area on a coarse pointer.
     public static let menuRowTouch: Double = 44
     public static let tapMin: Double = 44

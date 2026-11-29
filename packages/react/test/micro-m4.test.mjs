@@ -329,11 +329,11 @@ for (const theme of ["dark", "light"]) {
       assert.ok(Math.abs(widths[1] - 480) <= 1, String(widths[1]));
       await page.close();
     });
-    test("at rest every row is main's height (40 and 58, 44 and 62 in the command menu; 36 and 52 compact, a compact row with a key chip 36; 44 on touch)", async () => {
+    test("at rest every row is the one popup row's height (36 and 54; 32 and 48 compact, a compact row with keys 48; 44 on touch; DECISIONS 497)", async () => {
       const rows = (compact) => `<div data-density="${compact ? "compact" : "default"}"><B.Menu defaultOpen><B.MenuTrigger>Open</B.MenuTrigger><B.MenuContent>
         <B.MenuItem id="${compact ? "c" : "d"}-one">Sow</B.MenuItem><B.MenuItem id="${compact ? "c" : "d"}-two" description="In trays">Start</B.MenuItem><B.MenuItem id="${compact ? "c" : "d"}-chip" shortcut="Mod+D" description="Copy it">Duplicate</B.MenuItem>
       </B.MenuContent></B.Menu></div>`;
-      const want = { "d-one": 40, "d-two": 58, "d-chip": 58, "c-one": 36, "c-two": 52, "c-chip": 52 };
+      const want = { "d-one": 36, "d-two": 54, "d-chip": 54, "c-one": 32, "c-two": 48, "c-chip": 48 };
       for (const compact of [false, true]) {
         const { page } = await open(render(rows(compact)), DESKTOP, theme);
         for (const [id, h] of Object.entries(want).filter(([k]) => k.startsWith(compact ? "c" : "d"))) {

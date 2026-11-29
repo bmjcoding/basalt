@@ -19,6 +19,11 @@ export interface KbdProps extends React.ComponentProps<"kbd"> {
    * documentation: it always shows and is drawn as written (only `Mod` adapts).
    */
   shortcut?: boolean;
+  /**
+   * The keys without the fill (DECISIONS 497): Geist Mono at 12/16, 2px apart, tertiary, lifting to secondary on a lit row. For a shortcut in a popup
+   * row (Menu and command rows draw theirs this way) or a tooltip; a key on its own, in text, a legend or a trigger, stays a chip.
+   */
+  plain?: boolean;
 }
 
 /**
@@ -27,9 +32,10 @@ export interface KbdProps extends React.ComponentProps<"kbd"> {
  * the shortcut itself. Show real shortcuts only, one per row, never on the primary fill. Pass `shortcut`
  * when the chip stands for a key the app binds, so touch devices without a keyboard don't show it.
  */
-export function Kbd({ className, children, shortcut, ...props }: KbdProps) {
-  if (shortcut) return <ShortcutChip {...props} className={className}>{children}</ShortcutChip>;
-  return <Chip {...props} className={className}>{children}</Chip>;
+export function Kbd({ className, children, shortcut, plain = false, ...props }: KbdProps) {
+  const form = plain ? { "data-plain": "" } : null;
+  if (shortcut) return <ShortcutChip {...props} {...form} className={className}>{children}</ShortcutChip>;
+  return <Chip {...props} {...form} className={className}>{children}</Chip>;
 }
 
 // A separate component, so a bare Kbd never installs the reveal listener. A shortcut chip is bound (m3 X2): it names this machine's keys.
