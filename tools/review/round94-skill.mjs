@@ -12,15 +12,15 @@ const static_ = `<style>.r94-static { position: static !important; inset: auto !
 
 const BODY = `<main class="page" style="padding-block: 16px">
 <div class="stack" style="--gap: var(--basalt-space-8)">
-  <section class="stack"><p class="r94-label">Badges: a bakery and a tide gauge</p>
-    <div class="cluster"><span class="badge" data-status="success">88 loaves</span><span class="badge" data-status="warning">14 of 19 proofed</span><span class="badge" data-status="pending">Queued</span><span class="badge">12 trays</span><span class="status" data-status="neutral">Gauge 11, plain</span></div>
+  <section class="stack" style="--gap: var(--basalt-space-0)"><p class="r94-label">Badges: a bakery and a tide gauge</p>
+    <div class="cluster" style="--gap: var(--basalt-space-2)"><span class="badge" data-status="success">88 loaves</span><span class="badge" data-status="warning">14 of 19 proofed</span><span class="badge" data-status="pending">Queued</span><span class="badge">12 trays</span><span class="status" data-status="neutral">Gauge 11, plain</span></div>
   </section>
   <section><p class="r94-label">Tabs (the panel's own top, no inline padding)</p>
     <div data-tabs><div class="tabs-scroll"><div class="tabs" role="tablist" aria-label="Readings">
       <button class="tab" role="tab" id="r94-t1" aria-controls="r94-p1" aria-selected="true">Today</button><button class="tab" role="tab" id="r94-t2" aria-controls="r94-p2" aria-selected="false">This week</button><button class="tab" role="tab" id="r94-t3" aria-controls="r94-p3" aria-selected="false">This year</button>
     </div></div><div class="tabpanel" id="r94-p1" role="tabpanel" aria-labelledby="r94-t1"><p>Twelve readings, the last at 6:42 AM.</p></div><div class="tabpanel" id="r94-p2" role="tabpanel" aria-labelledby="r94-t2" hidden><p>Seven days.</p></div><div class="tabpanel" id="r94-p3" role="tabpanel" aria-labelledby="r94-t3" hidden><p>Twelve months.</p></div></div>
   </section>
-  <section class="stack"><p class="r94-label">A segmented control in a column</p>
+  <section class="stack" style="--gap: var(--basalt-space-0)"><p class="r94-label">A segmented control in a column</p>
     <div class="segment" role="group" aria-label="Range"><button type="button" aria-pressed="true">Day</button><button type="button" aria-pressed="false">Week</button><button type="button" aria-pressed="false">Month</button></div>
   </section>
   <section><p class="r94-label">A popover: title over a body, and description over Close</p>

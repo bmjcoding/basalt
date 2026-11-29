@@ -206,7 +206,7 @@ function Frame({ page, title, height: initial = 600 }: { page: string; title: st
   return (
     // sink: a page compose.mjs built at review-build time from this round's synthetic body (round94-skill.mjs), with the shot's theme in its placeholder; the frame runs the page's own script
     // oxlint-disable-next-line react/iframe-missing-sandbox -- a page compose.mjs built at review-build time from a synthetic body; the frame runs the page's own script
-    <iframe title={title} srcDoc={source} className="r94-frame" onLoad={(event) => { const doc = event.currentTarget.contentDocument; if (doc) setHeight(doc.documentElement.scrollHeight); }} style={{ height }} />
+    <iframe title={title} srcDoc={source} className="r94-frame" onLoad={(event) => { const doc = event.currentTarget.contentDocument; if (!doc?.body) return; const fit = () => setHeight(doc.body.scrollHeight + 16); fit(); new ResizeObserver(fit).observe(doc.body); }} style={{ height }} />
   );
 }
 
@@ -219,8 +219,8 @@ function SkillTabsPage() {
   return (
     <div className="r94-pair">
       <Css />
-      <div style={stack}><p style={label}>Before (main): Seed library straight under Reading 12</p><Frame page="94-tabs-before" title="Round 90's tabs page, before" height={1600} /></div>
-      <div style={stack}><p style={label}>After: the panel's own 16, and Seed library 32 under Reading 12</p><Frame page="94-tabs-after" title="Round 90's tabs page, after" height={1600} /></div>
+      <div style={stack}><p style={label}>Before (main): Seed library straight under Reading 12</p><Frame page="94-tabs-before" title="Round 90's tabs page, before" height={200} /></div>
+      <div style={stack}><p style={label}>After: the panel's own 16, and Seed library 32 under Reading 12</p><Frame page="94-tabs-after" title="Round 90's tabs page, after" height={200} /></div>
     </div>
   );
 }
@@ -380,17 +380,18 @@ function Dialogs({ state }: { state: string }) {
 
 function SkillPair() {
   return (
-    <div className="r94-pair">
+    // Stacked, not side by side: each frame is the page's full width, so at 1440 the skill draws its desktop layout (a half-width frame is under 720).
+    <div style={stack}>
       <Css />
-      <div style={stack}><p style={label}>Before (main's values put back)</p><Frame page="94-skill-before" title="The HTML skill's parts, before" height={1500} /></div>
-      <div style={stack}><p style={label}>After (this build)</p><Frame page="94-skill-after" title="The HTML skill's parts, after" height={1500} /></div>
+      <div style={stack}><p style={label}>Before (main's values put back)</p><Frame page="94-skill-before" title="The HTML skill's parts, before" height={200} /></div>
+      <div style={stack}><p style={label}>After (this build)</p><Frame page="94-skill-after" title="The HTML skill's parts, after" height={200} /></div>
     </div>
   );
 }
 
 function CodeHeads() {
   return (
-    <div className="r94-pair">
+    <div style={stack}>
       <Css />
       <div style={stack}><p style={label}>React's CodeBlock (unchanged)</p><CodeBlock title="loaves.json" code={'{ "loaves": 88, "proofed": 14 }'} language="json" /></div>
       <div style={stack}>
@@ -438,6 +439,7 @@ export const ROUND_94: Round = {
       states: ["consumers"],
       widths: [1440, 390],
       height: 420,
+      heights: { "consumers@1440": 640, "consumers@390": 1000 },
       demo: ({ state }) => <TabsStep state={state} />,
     },
     {
@@ -469,6 +471,7 @@ export const ROUND_94: Round = {
       states: ["bell", "stage", "names"],
       widths: [1440, 390],
       height: 360,
+      heights: { "bell@390": 520, "stage@390": 480, "names@390": 480 },
       demo: ({ state }) => <Popovers state={state} />,
     },
     {
@@ -480,6 +483,7 @@ export const ROUND_94: Round = {
       states: ["consumers"],
       widths: [1440, 390],
       height: 420,
+      heights: { "consumers@390": 560 },
       demo: ({ state }) => (state === "consumers" ? <SegmentsConsumers /> : <Segments />),
     },
     {
@@ -501,7 +505,7 @@ export const ROUND_94: Round = {
       decisions: [NOT_REVIEWED],
       tryIt: ["Compare each pair of rows."],
       widths: [1440, 390],
-      height: 1500,
+      height: 2800,
       touch: true,
       demo: () => <SkillPair />,
     },

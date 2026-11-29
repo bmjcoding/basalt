@@ -45,9 +45,9 @@ async function listPage({ id, noun, label, page, pages, act }) {
 const filler = (word, n) => Array.from({ length: n }, (_, i) => `<p>${word} ${i + 1}: the reading held steady through the hour.</p>`).join("");
 export const TABS = `<main class="page" style="padding-block: 16px">
   <div class="stack" style="--gap: var(--basalt-space-8)">
-  <div class="stack">
-  <h1>Harbour gauge</h1>
-  <p>Jump to <a id="to-notes" href="#surge-notes">the surge notes</a>, in This year.</p>
+  <div class="stack" style="--gap: var(--basalt-space-4)">
+  <div><h1>Harbour gauge</h1>
+  <p>Jump to <a id="to-notes" href="#surge-notes">the surge notes</a>, in This year.</p></div>
   <div data-tabs>
     <div class="tabs-scroll"><div class="tabs" role="tablist" aria-label="Readings">
       <button class="tab" role="tab" id="t-today" aria-controls="p-today" aria-selected="true">Today</button>
@@ -59,7 +59,7 @@ export const TABS = `<main class="page" style="padding-block: 16px">
     <div class="tabpanel" id="p-year" role="tabpanel" aria-labelledby="t-year" hidden>${filler("Month", 12)}<h2 id="surge-notes">Surge notes</h2><p>Two surges in March, one in October; the north breakwater read low after each.</p></div>
   </div>
   </div>
-  <section class="stack" aria-labelledby="seed-library">
+  <section class="stack" style="--gap: var(--basalt-space-4)" aria-labelledby="seed-library">
   <h2 id="seed-library">Seed library</h2>
   <div data-tabs>
     <div class="tabs-scroll"><div class="tabs" role="tablist" aria-label="Seeds">
