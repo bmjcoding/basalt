@@ -203,6 +203,67 @@ describe("A′ PR 3, Astra's review: the frame takes its text's state", () => {
     assert.ok(tag.includes(await colour(page, "var(--basalt-border-field)")), `the disabled Input's own boundary (${tag})`);
   });
 
+  // Astra's second review of PR 3: what the frame shows as disabled sends nothing. Send and Enter follow the text's effective disabled state (the
+  // composer's own prop, a disabled Field, a disabled fieldset), and the same draft sends once it is enabled again.
+  test("a disabled Field's composer with a draft sends nothing (Send disabled, a press and Enter do nothing, the draft kept); enabled again, the same draft sends", async () => {
+    const { page } = await fixturePage(browser, `
+window.sends = [];
+function App() {
+  const [off, setOff] = React.useState(true);
+  window.setOff = setOff;
+  return <B.Field label="Reply" disabled={off}><B.Composer id="c" label="Reply" defaultValue="Draft words" onSend={(text) => { window.sends.push(text); }} /></B.Field>;
+}
+createRoot(document.getElementById("root")).render(<App />);`, DESKTOP);
+    await settle(page);
+    const send = page.locator("#c .basalt-composer-send");
+    assert.equal(await send.evaluate((el) => el.disabled || el.getAttribute("aria-disabled") === "true"), true, "Send is disabled with the text");
+    await send.evaluate((el) => el.click());
+    const enter = await page.locator(FIELD).evaluate((el) => {
+      const key = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+      el.dispatchEvent(key);
+      return key.defaultPrevented;
+    });
+    await settle(page);
+    assert.equal(enter, false, "Enter on a disabled text is left alone");
+    assert.deepEqual(await page.evaluate(() => window.sends), [], "nothing sent");
+    assert.equal(await page.locator(FIELD).inputValue(), "Draft words", "the draft kept");
+    await page.evaluate(() => window.setOff(false));
+    await settle(page);
+    assert.equal(await send.evaluate((el) => el.disabled || el.getAttribute("aria-disabled") === "true"), false, "enabled again, Send is too");
+    await page.locator(FIELD).focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.sends.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.sends), ["Draft words"], "the same draft, once");
+    await page.waitForFunction(() => document.querySelector("#c .basalt-composer-field").value === "");
+    await page.close();
+  });
+
+  test("a native disabled fieldset: Enter dispatched on the text and a press on Send send nothing, and the draft is kept", async () => {
+    const { page } = await open(`<fieldset disabled style={{ border: 0, padding: 0, margin: 0 }}><B.Composer id="c" label="Reply" defaultValue="Draft words" onSend={(text) => { (window.sends ??= []).push(text); }} /></fieldset>`);
+    await page.locator(FIELD).evaluate((el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+    await page.locator("#c .basalt-composer-send").evaluate((el) => el.click());
+    await settle(page);
+    assert.deepEqual(await page.evaluate(() => window.sends ?? []), [], "nothing sent");
+    assert.equal(await page.locator(FIELD).inputValue(), "Draft words");
+    await page.close();
+  });
+
+  // A primary press on a disabled frame's padding does nothing, not even cancel the browser's default (the text's `disabled` property is false under a
+  // native fieldset; it matches :disabled). Read on the bubbling mousedown at the document, after the frame's handler: checking only which element is
+  // focused would pass with the faulty guard too.
+  for (const [name, wrap] of [["a native disabled fieldset", (c) => `<fieldset disabled style={{ border: 0, padding: 0, margin: 0 }}>${c}</fieldset>`], ["a disabled Field", (c) => `<B.Field label="Reply" disabled>${c}</B.Field>`], ["its own disabled", (c) => c.replace("<B.Composer ", "<B.Composer disabled ")]]) {
+    test(`disabled by ${name}: a primary press on the frame's padding leaves the browser's default alone and focus where it was`, async () => {
+      const { page } = await open(`<button id="away">Away</button>${wrap(`<B.Composer id="c" label="Reply" defaultValue="Draft words" onSend={() => {}} />`)}`);
+      await page.evaluate(() => { window.cancelled = []; document.addEventListener("mousedown", (e) => { window.cancelled.push(e.defaultPrevented); }); });
+      await page.locator("#away").focus();
+      const r = await read(page);
+      await page.mouse.click(r.frame.left + 4, r.frame.top + 4);
+      assert.deepEqual(await page.evaluate(() => window.cancelled), [false], "the press was not cancelled");
+      assert.equal(await page.evaluate(() => document.activeElement?.id), "away", "focus where it was");
+      await page.close();
+    });
+  }
+
   test("forced colours: a focused frame's ring is Highlight and its border ButtonText, each its own colour", async () => {
     const { page } = await open(COMPOSER());
     await page.emulateMedia({ forcedColors: "active" });

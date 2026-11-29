@@ -640,10 +640,11 @@ describe("fix pass 1", () => {
     await page.close();
   });
 
-  test("the typing line stays one line at 390 with three long names: cut with an ellipsis, the whole text in the live region", async () => {
+  test("the typing line at 390 with three long names: its own one-line row under Attach (4 of gap and a 16px line), cut with an ellipsis, Send on the first row, the whole text in the live region", async () => {
     const page = await open(COMPOSER(), { width: 390 });
     await page.locator("#c").evaluate((el) => { el.parentElement.style.width = "358px"; el.parentElement.style.padding = "16px"; el.parentElement.style.boxSizing = "border-box"; });
     const below = await box(page, "#after");
+    const rest = { attach: await box(page, "#attach"), send: await box(page, "#c .basalt-composer-send"), row: await box(page, "#c .basalt-composer-actions") };
     await page.evaluate(() => window.setTyping(["Maximiliana Okonkwo-Fairweather", "Bartholomew Alessandrini", "Genevieve Castellanos-Ruiz"]));
     await until(page, () => document.querySelector("#c .basalt-composer-status").textContent.endsWith("are typing"));
     const got = await page.locator("#c .basalt-composer-status").evaluate((el) => ({ h: el.getBoundingClientRect().height, cut: el.scrollWidth > el.clientWidth, overflow: getComputedStyle(el).textOverflow, text: el.textContent, live: el.getAttribute("aria-live") }));
@@ -653,7 +654,21 @@ describe("fix pass 1", () => {
     assert.equal(got.text, "Maximiliana Okonkwo-Fairweather, Bartholomew Alessandrini, and Genevieve Castellanos-Ruiz are typing");
     // The status is spoken while the field has focus (statusLive "focus", the default; gaps3-e2): here no field has focus, so it is off.
     assert.equal(got.live, "off");
-    assert.equal((await box(page, "#after")).y, below.y, "nothing under it moved");
+    // The approved layout (DECISIONS 336, Q4; Astra's second review of PR 3): a status too long to sit beside the actions takes a row of its own under
+    // them. Under 720 the buttons are 44, so the row grows from 44 to 64 (space-1 of gap and the 16px line) and what follows moves by those 20; Send
+    // stays on the first row at the end. The wide, short status above moves nothing.
+    const status = await box(page, "#c .basalt-composer-status");
+    const attach = await box(page, "#attach");
+    const send = await box(page, "#c .basalt-composer-send");
+    const row = await box(page, "#c .basalt-composer-actions");
+    assert.equal(rest.row.h, 44, "the row at rest is the 44px buttons");
+    assert.deepEqual([attach.y, send.y], [rest.attach.y, rest.send.y], "Attach and Send keep the first row");
+    assert.ok(Math.abs(send.x + send.w - (row.x + row.w)) < 0.5, "Send at the row's end");
+    assert.ok(Math.abs(status.y - (attach.y + attach.h + 4)) < 0.5, `the status under Attach, space-1 below it: ${status.y} against ${attach.y + attach.h}`);
+    assert.ok(Math.abs(status.x - attach.x) < 0.5, "on the start edge, with Attach");
+    assert.ok(status.x + status.w <= send.x + send.w + 0.5, "inside the row");
+    assert.equal(row.h, 64, "the row grows by the status row: 44 + 4 + 16");
+    assert.equal((await box(page, "#after")).y - below.y, 20, "what follows moves by the added row, no more");
     await page.close();
   });
 

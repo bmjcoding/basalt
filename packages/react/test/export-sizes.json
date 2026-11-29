@@ -73,7 +73,7 @@
   "CommandBlock": 5333,
   "CommandList": 39245,
   "CommandMenu": 90982,
-  "Composer": 57949,
+  "Composer": 58196,
   "ConnectionBar": 19494,
   "CopyButton": 20316,
   "CopyGlyph": 2884,
@@ -498,8 +498,8 @@
   }
  },
  "package": {
-  "bytes": 1211761,
-  "gzip": 404092
+  "bytes": 1211895,
+  "gzip": 404135
  },
  "styles": {
   "bytes": 682951,
