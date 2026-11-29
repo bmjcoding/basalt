@@ -167,7 +167,7 @@
   @media (width >= %bp-md%) { .tabpanel .section { margin-top: var(--basalt-space-10); } }
   .section .section { margin-top: var(--basalt-space-8); }
   .section-description { max-width: var(--basalt-size-prose-width); margin: var(--basalt-space-1) 0 0; color: var(--basalt-text-secondary); font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); text-wrap: pretty; }
-  /* A head's last ghost .btn is hung at its end by itself (DECISIONS 336, Q10): a .panel-head into its own space-4, a page's own section head into the
+  /* A head's last ghost .btn is hung at its end by itself (DECISIONS 336, Q10): a .panel-head into its own space-5, a page's own section head into the
      gutter. A section head in a column, a grid or a card declares no room, and its button stays on the line with its edge. */
   .page > .section > .section-head { --basalt-edge-room: var(--basalt-gutter); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
 
@@ -241,9 +241,12 @@
     .segment.segment { --pill-fill: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-top)) var(--_dkp), var(--basalt-surface-top)); }
     select.input.input { --_pop-plate: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--_pop-next)) var(--_dkp), var(--basalt-state-selected)); }
   }
-  .panel-pad, .card { padding: var(--basalt-space-4); }
-  @media (width >= %bp-md%) { .panel-pad.lg, .card.lg { padding: var(--basalt-space-6); } }
-  .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2); padding: var(--basalt-space-3) var(--basalt-space-4); --basalt-edge-room: var(--basalt-space-4); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; border-bottom: var(--basalt-size-hairline) solid var(--basalt-border-divider); font-weight: var(--basalt-font-weight-medium); }
+  /* A panel's inset is space-5 (20), as React's card (take A′, the a2 council's item 2), through one private property its readers follow (a panel head's
+     inline padding, framed art's corner, an icon-only link row's edge room). */
+  .panel-pad, .card { --_panel-inset: var(--basalt-space-5); padding: var(--_panel-inset); }
+  @media (width >= %bp-md%) { .panel-pad.lg, .card.lg { --_panel-inset: var(--basalt-space-6); } }
+  /* A panel head keeps its band's space-3 above and below, and the panel's inset (space-5) at its sides, so its words stand on the body's line (take A′, item 2). */
+  .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2); padding: var(--basalt-space-3) var(--basalt-space-5); --basalt-edge-room: var(--basalt-space-5); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; border-bottom: var(--basalt-size-hairline) solid var(--basalt-border-divider); font-weight: var(--basalt-font-weight-medium); }
 
   /* Only a surface that leaves the flow floats: a menu, popover, dialog or palette (with a shadow). A popup is its opener plus one with a
      floor of 1: from the page it is level 1, and inside a panel the nesting rules above make it the next level. A modal (dialog, palette)
@@ -300,7 +303,10 @@
   }
   .btn[data-size="sm"] { --_h: var(--basalt-size-control-sm); --_px: var(--basalt-space-2-5); font-size: var(--basalt-text-sm-size); }
   .btn[data-size="lg"] { --_h: var(--basalt-size-control-lg); --_px: var(--basalt-space-3-5); border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); }
-  .btn[data-icon-only] { width: var(--_h); padding: 0; }
+  /* An icon-only .btn keeps its square: it never shrinks in a row whose words wrap (take A′, item 2). */
+  .btn[data-icon-only] { flex: none; width: var(--_h); padding: 0; }
+  /* A form in a card is one step up (take A′, item 2): a .btn with no data-size in a .field or a form in a .card is the lg step (36, radius 8). Touch keeps 44. */
+  .card :is(.field, form) .btn:not([data-size]) { --_h: var(--basalt-size-control-lg); --_px: var(--basalt-space-3-5); border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); }
   .btn[data-variant="primary"] { background: var(--basalt-button-primary-fill, var(--basalt-action-primary)); color: var(--basalt-button-primary-ink, var(--basalt-action-primary-text)); box-shadow: none; --basalt-selection-fill: var(--basalt-selection-fill-inverse); --basalt-selection-ink: var(--basalt-action-primary-text); }
   .btn[data-variant="ghost"] { background: transparent; color: var(--basalt-button-ghost-ink, var(--basalt-text-secondary)); box-shadow: none; }
   /* Danger is red text on a red hairline. No red fill: the destructive control stays quieter than the primary. */
