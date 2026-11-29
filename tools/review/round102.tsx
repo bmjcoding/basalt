@@ -376,14 +376,16 @@ function Lane640() {
 function FailedQuote({ state }: { state: string }) {
   if (state === "sm") {
     return (
-      <After note="sm, for the decider: the control rests 6 from the top on an 18px line, so on a fine pointer it reaches 4px into the second line's end (the decision's one short line), and a leading quote clears it at 22 (30 decided for md; 32 at touch)">
+      <After note="sm (the decider's answer on #193): every line the control's box reaches wraps short of it, two lines in sm; a one-line failed bubble is as tall as an unfailed one; a leading quote starts at the control's bottom edge">
         <div style={{ maxWidth: 360 }}>
           <Messenger label="Dispatch" size="sm">
+            <ActedMessage own author={YOU} time="8:27 AM" status="Sent" text="Holding the gate.">Holding the gate.</ActedMessage>
+            <ActedMessage own author={YOU} time="8:28 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} text="Holding the gate.">Holding the gate.</ActedMessage>
             <ActedMessage own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} text="Holding the north gate.">
               <StreamQuote cite="Maren Solberg" time="8:14 AM">Kestrel is ten minutes out.</StreamQuote>
               <p>Holding the north gate.</p>
             </ActedMessage>
-            <ActedMessage own author={YOU} time="8:30 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} text="Holding the north gate open for the crew until half past nine tonight.">Holding the north gate open for the crew until half past nine tonight.</ActedMessage>
+            <ActedMessage own author={YOU} time="8:30 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} text="Holding the north gate open for the crew until half past nine, per the gate log, and the stern swings clear of the fuel dock at the turn.">Holding the north gate open for the crew until half past nine, per the <a href="#gate-log">gate log</a>, and the stern swings clear of the fuel dock at the turn.</ActedMessage>
           </Messenger>
         </div>
       </After>

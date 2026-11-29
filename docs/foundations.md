@@ -4181,9 +4181,10 @@ named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldes
 - **A message that was not sent** (`failed`: the reason, the app's actions): its own fill, the rim in `status-danger` at 45% over that fill on every side
   (full danger under more contrast, 5.15:1 or better on the plate; `CanvasText` in forced colours), "Not sent" at 500 in `status-danger` in the foot, and
   a ghost `xs` IconButton with XCircle at 16 inside the top end corner, named "Not sent: {reason}". Its room is a seat: a float at the end of the first line,
-  6 from the top and the end, so only that line wraps short; a block that begins the words (a quote, an image, a file, code) clears it and starts under
-  its line (20px above it). At touch size the control is 44 by 44, reaching 4px outside the corner, and its seat grows so the first two lines end before
-  it. Hover or focus opens its `Tooltip` ("Not sent · {reason}"); a press opens a `Popover` (above, end-aligned, its opener's level plus one: 3 from a
+  the control 6 from the top and the end, and every line the control's box reaches wraps short of it, so no word or link lies under it: one line in `md`
+  on a fine pointer, two in `sm` and at touch size (the decider's answer on #193). A failed bubble is as tall as its unfailed twin at every line count. A
+  block that begins the words (a quote, an image, a file, code) starts at the bottom edge of the control's box: 30 below the bubble's inner top edge, 40 at
+  touch size. At touch size the control is 44 by 44, reaching 4px outside the corner. Hover or focus opens its `Tooltip` ("Not sent · {reason}"); a press opens a `Popover` (above, end-aligned, its opener's level plus one: 3 from a
   bubble in a card) with XCircle and "Not sent" as its title, the reason at 12 in secondary and the app's actions (a primary `sm` Retry, on purpose, and an
   outline `sm` Edit). While it is open its own tooltip is closed and its description cleared (`Tooltip`'s `disabled`); no other tooltip is touched. Esc
   returns focus to the control. The outcome of a retry is the app's.
@@ -4202,11 +4203,11 @@ named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldes
   earlier bubble with no actions still draws More everywhere else, holding its time. (Fix pass 2: Basalt's `Link` in a bubble draws the bubble's line as a
   plain link does; only a leading block, never an inline link, clears the corner control; a press on the control while its popups load is kept and replayed;
   `useFollowEnd` finds the tail again after a removal and gives a `ref` for a port a child mounts later; a note's and a quote's time are a `bdi`.) A supplied avatar takes the thread's size. A `MessageImage` with no
-  `onOpen` is a still picture (no button, no cue, no zoom cursor); with one, its target is 44 on its short side at touch size, as hit area. In yours a link's
-  underline steps to secondary on the arrival's wash (the input boundary there is 2.97:1 on dark's plates 2 and 3); theirs keeps the input boundary.
-  Authored prose takes its direction from its own words (`unicode-bidi: plaintext`), and the bubble keeps the thread's. The corner control's seat ends
-  with the first line on a fine pointer and just past it at touch size, so a one-line failed bubble keeps its height; a block that begins the words clears
-  the control. Its tooltip and popover load when a failed message mounts (Base UI inlined in their own module), so a plain `Message` carries neither.
+  `onOpen` is a still picture (no button, no cue, no zoom cursor); with one, its target is 44 on its short side at touch size, as hit area. In your bubble a link's
+  underline is secondary ink while the message is marked as arrived (the decider confirmed it on #193; the input boundary there is 2.97:1 on dark's plates
+  2 and 3); theirs keeps the input boundary.
+  Authored prose takes its direction from its own words (`unicode-bidi: plaintext`), and the bubble keeps the thread's. The corner control's seat is
+  as above. Its tooltip and popover load when a failed message mounts (Base UI inlined in their own module), so a plain `Message` carries neither.
 
 ## Versions and release notes
 

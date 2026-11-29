@@ -316,9 +316,11 @@ describe("a message that was not sent", () => {
     await page.close();
   });
 
-  test("the seat shortens the first line only (md, fine pointer), and two lines at touch size", async () => {
-    for (const [options, short] of [[WIDE, 1], [PHONE, 2]]) {
-      const page = await open(render(FAILED("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five twenty-six twenty-seven twenty-eight twenty-nine thirty")), options);
+  // The decider's answer on #193: every line the control's box reaches wraps short of it. One line in md on a fine pointer; two in sm and at touch size.
+  for (const [name, size, options, short] of [["md, a fine pointer", "md", WIDE, 1], ["sm, a fine pointer", "sm", WIDE, 2], ["md at touch size", "md", PHONE, 2], ["sm at touch size", "sm", PHONE, 2]]) {
+    test(`${name}: the first ${short === 1 ? "line" : "two lines"} wrap short of the control, and the next runs the full width`, async () => {
+      const words = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five twenty-six twenty-seven twenty-eight twenty-nine thirty";
+      const page = await open(render(FAILED(words).replace('<B.Messenger label="x">', `<B.Messenger label="x" size="${size}">`)), options);
       const rows = new Map();
       for (const r of await textRects(page, "#f .basalt-message-text")) { const key = Math.round(r.top); rows.set(key, Math.max(rows.get(key) ?? 0, r.right)); }
       const lines = { ends: [...rows.values()], seatLeft: (await box(page, "#f .basalt-message-seat")).left };
@@ -326,16 +328,38 @@ describe("a message that was not sent", () => {
       for (let i = 0; i < short; i++) assert.ok(lines.ends[i] <= lines.seatLeft, `line ${i + 1} wraps short of the seat`);
       assert.ok(lines.ends[short] > lines.seatLeft, `line ${short + 1} runs the full width`);
       await page.close();
+    });
+  }
+
+  test("sm, a fine pointer: no line box and no link meets the control's box, and its +2 ring meets no line box", async () => {
+    const page = await open(render(`<div style={{ maxWidth: 360 }}><B.Messenger label="x" size="sm"><B.Message id="f" own author="Theo Vance" time="8:30 AM" failed={{ reason: "The relay timed out." }}>Holding the north gate open for the crew until half past nine, per the <a id="log" href="#log">gate log</a>, and the stern swings clear of the fuel dock at the turn.</B.Message></B.Messenger></div>`));
+    const control = await box(page, "#f .basalt-message-failed-control");
+    const ring = { x: control.x - 4, right: control.right + 4, y: control.y - 4, bottom: control.bottom + 4 };
+    for (const line of await textRects(page, "#f .basalt-message-text")) {
+      assert.equal(overlap(control, line), 0, "no word under the control");
+      assert.equal(overlap(ring, line), 0, "the ring crosses no word");
     }
+    for (const part of await page.evaluate(() => [...document.querySelector("#log").getClientRects()].map((r) => ({ x: r.x, right: r.right, y: r.y, bottom: r.bottom })))) assert.equal(overlap(control, part), 0, "no link under the control");
+    await page.close();
   });
 
-  test("a block that begins a failed message starts under the seat's line at its full width", async () => {
-    const page = await open(render(FAILED(`<B.StreamQuote id="q" cite="Maren Solberg">Kestrel is ten minutes out.</B.StreamQuote>`)));
-    const r = await page.evaluate(() => ({ quote: document.querySelector("#q").getBoundingClientRect(), text: document.querySelector("#f .basalt-message-text").getBoundingClientRect(), seat: document.querySelector("#f .basalt-message-seat").getBoundingClientRect(), control: document.querySelector("#f .basalt-message-failed-control").getBoundingClientRect() }));
-    assert.equal(r.quote.width, r.text.width, "the quote is the words' full width");
-    assert.ok(r.quote.top >= r.control.bottom - 0.5, "it starts under the control's line");
-    assert.equal(Math.round(r.quote.top - r.text.top), 20, "20px above it in md");
-    await page.close();
+  for (const [size, options] of [["sm", WIDE], ["md", WIDE], ["sm", PHONE]]) {
+    test(`${size}${options === PHONE ? " at touch size" : ""}: a one-line failed bubble is as tall as an unfailed one`, async () => {
+      const page = await open(render(`<B.Messenger label="x" size="${size}"><B.Message id="ok" own author="Theo Vance" time="8:27 AM" status="Sent">Holding the gate.</B.Message><B.Message id="f" own author="Theo Vance" time="8:28 AM" failed={{ reason: "The relay timed out." }}>Holding the gate.</B.Message></B.Messenger>`), options);
+      assert.equal((await box(page, "#f .basalt-message-bubble")).height, (await box(page, "#ok .basalt-message-bubble")).height);
+      await page.close();
+    });
+  }
+
+  test("a block that begins a failed message starts at the bottom edge of the control's box, at its full width (30 below the bubble's inner top edge)", async () => {
+    for (const [size, options, below] of [["md", WIDE, 30], ["sm", WIDE, 30], ["md", PHONE, 40], ["sm", PHONE, 40]]) {
+      const page = await open(render(FAILED(`<B.StreamQuote id="q" cite="Maren Solberg">Kestrel is ten minutes out.</B.StreamQuote>`).replace('<B.Messenger label="x">', `<B.Messenger label="x" size="${size}">`)), options);
+      const r = await page.evaluate(() => ({ quote: document.querySelector("#q").getBoundingClientRect(), text: document.querySelector("#f .basalt-message-text").getBoundingClientRect(), bubble: document.querySelector("#f .basalt-message-bubble").getBoundingClientRect(), rim: parseFloat(getComputedStyle(document.querySelector("#f .basalt-message-bubble")).borderTopWidth), control: document.querySelector("#f .basalt-message-failed-control").getBoundingClientRect() }));
+      assert.equal(r.quote.width, r.text.width, "the quote is the words' full width");
+      assert.ok(r.quote.top >= r.control.bottom - 0.5, "it starts under the control's box");
+      assert.equal(Math.round(r.quote.top - (r.bubble.top + r.rim)), below, `${size}: ${below} below the bubble's inner top edge`);
+      await page.close();
+    }
   });
 
   test("its tooltip opens on hover; a press opens the popover at level 3 in a card; only its own tooltip closes; Esc returns focus", async () => {

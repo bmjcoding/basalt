@@ -11268,13 +11268,20 @@
      and XCircle in its top end corner. Never a red fill. ---- */
   .basalt-message[data-failed] .basalt-message-bubble { border-color: color-mix(in srgb, var(--basalt-status-danger) 45%, var(--_fill)); }
   /* The corner control's seat: a float at the end of the first line, 24 wide with space-2 before it, pulled toward the corner so the control rests 6 from
-     the top and the end. Its box ends with the first line, so only that line wraps short and a one-line bubble keeps its height. A block that begins the
-     words clears it and starts under the control (20px above the block in md: the seat is then the control's height). */
+     the top and the end. Every line the control's box reaches wraps short of it, so no word or link lies under it (the decider's answer on #193): in md on a
+     fine pointer the box ends with the first line (6 + 24 = 10 + 20), so only that line is short; in sm (18px lines) it reaches the second, so two are, as at
+     touch size. A block that begins the words starts at the bottom edge of the control's box (30 below the bubble's inner top edge, 40 at touch size). */
   .basalt-message-seat { float: inline-end; display: block; width: var(--basalt-size-control-xs); height: calc(var(--_line) - var(--basalt-space-1-5) + var(--_pad-block)); margin-inline-start: var(--basalt-space-2); margin-inline-end: calc(var(--basalt-space-1-5) - var(--_pad-inline)); margin-block-start: calc(var(--basalt-space-1-5) - var(--_pad-block)); }
   /* A leading block: an element that lays out as a block (a quote's figure, an image, a file, code, an app's block), never an inline element that follows
      words on the first line (a link, a mention), which takes the seat's line like any word (Astra's second review of #193). */
   .basalt-message-seat:has(+ :is(figure, div, pre, blockquote, table, section, details, hr)) { height: var(--basalt-size-control-xs); }
   .basalt-message-seat + :is(figure, div, pre, blockquote, table, section, details, hr) { clear: both; }
+  .basalt-messenger[data-size="sm"] .basalt-message-seat { height: calc(var(--_line) + var(--basalt-size-hairline) - var(--basalt-space-1-5) + var(--_pad-block)); }
+  .basalt-messenger[data-size="sm"] .basalt-message-seat:has(+ :is(figure, div, pre, blockquote, table, section, details, hr)) { height: var(--basalt-size-control-xs); }
+  /* Where the seat passes the last line by a hairline (sm, and at touch size), the words' block would grow by it: a hairline block at its foot holds the float,
+     and the same hairline is taken back as the block's end margin, so a failed bubble is as tall as its unfailed twin at every line count. */
+  .basalt-message[data-failed] .basalt-message-text { margin-block-end: calc(-1 * var(--basalt-size-hairline)); }
+  .basalt-message[data-failed] .basalt-message-text::after { content: ""; display: block; height: var(--basalt-size-hairline); }
   .basalt-message-seat > .basalt-button { display: flex; }
   .basalt-message-failed-control.basalt-button[data-variant="ghost"] { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); }
   @media (hover: hover) { .basalt-message-failed-control.basalt-button[data-variant="ghost"]:hover:not([data-disabled]) { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); } }
@@ -11337,6 +11344,8 @@
        centred; a block that begins the words clears the whole box (30px above it in md). */
     .basalt-message-seat { width: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-inline)); height: calc(var(--_line) + var(--basalt-size-hairline)); margin-inline-end: 0; margin-block-start: 0; }
     .basalt-message-seat:has(+ :is(figure, div, pre, blockquote, table, section, details, hr)) { height: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-block)); }
+    .basalt-messenger[data-size="sm"] .basalt-message-seat { height: calc(var(--_line) + var(--basalt-size-hairline)); }
+    .basalt-messenger[data-size="sm"] .basalt-message-seat:has(+ :is(figure, div, pre, blockquote, table, section, details, hr)) { height: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-block)); }
     /* An image's 44px target on its short side, as hit area with no change to layout. */
     .basalt-message-image-open:not([data-static])::before { content: ""; position: absolute; inset-block: min(var(--basalt-space-0), calc((100% - var(--basalt-size-tap-min)) / 2)); inset-inline: min(var(--basalt-space-0), calc((100% - var(--basalt-size-tap-min)) / 2)); }
     .basalt-message-seat > .basalt-button { position: absolute; inset-block-start: calc(-1 * (var(--basalt-space-1) + var(--basalt-size-hairline))); inset-inline-end: calc(-1 * (var(--basalt-space-1) + var(--basalt-size-hairline))); }
