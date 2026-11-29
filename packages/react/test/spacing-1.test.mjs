@@ -288,9 +288,13 @@ describe("S4: the ordinary dialog's first block sits 16 under its head", () => {
     const form = await page.$eval(".basalt-search-form", (el) => getComputedStyle(el).marginTop);
     assert.equal(form, "0px", "the search form's top margin");
     await page.close();
-    const alert = await open(`<B.AlertDialog defaultOpen><B.AlertDialogContent><B.DialogTitle id="t">Delete the lot?</B.DialogTitle><B.DialogDescription id="d">This cannot be undone.</B.DialogDescription><p id="p">Twelve trays go with it.</p><B.DialogActions><B.AlertDialogCancel>Cancel</B.AlertDialogCancel></B.DialogActions></B.AlertDialogContent></B.AlertDialog>`);
+    // An unstyled div is the sentinel, so the measure is the rule alone (a p would bring the browser's own margin): 0 in the alert dialog, 16 in the ordinary one.
+    const alert = await open(`<B.AlertDialog defaultOpen><B.AlertDialogContent><B.DialogTitle id="t">Delete the lot?</B.DialogTitle><B.DialogDescription id="d">This cannot be undone.</B.DialogDescription><div id="sentinel">Twelve trays go with it.</div><B.DialogActions><B.AlertDialogCancel>Cancel</B.AlertDialogCancel></B.DialogActions></B.AlertDialogContent></B.AlertDialog>`);
     assert.equal(await alert.page.$eval(".basalt-dialog", (el) => el.getAttribute("role")), "alertdialog");
-    assert.equal(await alert.page.$eval("#p", (el) => getComputedStyle(el).marginTop), "0px", "the alert dialog's block after its description");
+    assert.equal(await alert.page.$eval("#sentinel", (el) => getComputedStyle(el).marginTop), "0px", "the alert dialog's block after its description");
     await alert.page.close();
+    const ordinary = await open(DIALOG(`<B.DialogTitle>Delete the lot?</B.DialogTitle><B.DialogDescription>This cannot be undone.</B.DialogDescription><div id="sentinel">Twelve trays go with it.</div>`));
+    assert.equal(await ordinary.page.$eval("#sentinel", (el) => getComputedStyle(el).marginTop), "16px", "the ordinary dialog's block after its description");
+    await ordinary.page.close();
   });
 });

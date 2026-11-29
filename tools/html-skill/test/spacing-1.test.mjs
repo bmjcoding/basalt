@@ -95,17 +95,25 @@ describe("S1: the popover", () => {
     await context.close();
   });
 
-  test("the notification head's count stays centred on its title, and an explainer's gaps are unchanged", async () => {
-    const { page: p, context } = await page(`<div data-notifications id="n" data-label="Notifications"><template><article data-id="a"><h3>Proof finished</h3><time>now</time></article></template></div>
-      <table><thead><tr><th scope="col"><button class="th-sort">Yield</button><div class="explainer"><p class="explainer-title" id="et">Yield</p><p id="e1">Grams a tray.</p><p id="e2">Weighed dry.</p></div></th></tr></thead><tbody><tr><td>12</td></tr></tbody></table>`);
-    const head = await p.$(".notifications-head");
-    if (head) {
-      await p.evaluate(() => document.querySelector("[popovertarget]")?.click());
-      await p.evaluate(() => new Promise((res) => setTimeout(res, 300)));
-      const title = await box(p, ".notifications-head .popover-title");
-      const count = await box(p, ".notifications-count");
-      near((count.top + count.bottom) / 2, (title.top + title.bottom) / 2, "count centre against title centre");
-    }
+  test("the notification centre's head: its count stays centred on its title, with no top margin (the rule is for direct children only)", async () => {
+    const { page: p, context } = await page(`<div class="cluster" style="justify-content: flex-end"><span id="bell"></span></div>
+<script>window.centre = Basalt.notifications("#bell", { entries: [
+  { id: "a", title: "Proof finished", description: "Walk-in room, rack two", time: "4:41\u00a0AM", status: "success", unread: true },
+  { id: "b", title: "North gauge read low", description: "Outer harbour", time: "3:10\u00a0AM", status: "warning", unread: true }
+], onMarkAllRead: function () {} });</script>`);
+    await p.locator("#bell button").first().click();
+    await p.waitForSelector(".notifications-head .popover-title", { state: "visible" });
+    await p.waitForFunction(() => /unread/.test(document.querySelector(".notifications-count")?.textContent ?? ""));
+    await p.evaluate(() => new Promise((res) => setTimeout(res, 300)));
+    const title = await box(p, ".notifications-head .popover-title");
+    const count = await box(p, ".notifications-count");
+    near((count.top + count.bottom) / 2, (title.top + title.bottom) / 2, "count centre against title centre");
+    assert.equal(await p.$eval(".notifications-count", (el) => getComputedStyle(el).marginTop), "0px", "the count takes no top margin");
+    await context.close();
+  });
+
+  test("an explainer's own gaps are unchanged: 4 under its title, 8 between its lines", async () => {
+    const { page: p, context } = await page(`<table><thead><tr><th scope="col"><button class="th-sort">Yield</button><div class="explainer"><p class="explainer-title" id="et">Yield</p><p id="e1">Grams a tray.</p><p id="e2">Weighed dry.</p></div></th></tr></thead><tbody><tr><td>12</td></tr></tbody></table>`);
     assert.equal(await p.$eval("#e2", (el) => getComputedStyle(el).marginBlockStart), "8px", "the explainer's body gap");
     assert.equal(await p.$eval("#e1", (el) => getComputedStyle(el).marginBlockStart), "4px", "the explainer's title gap");
     await context.close();
@@ -187,14 +195,23 @@ describe("The code head: React's band", () => {
     });
   }
 
-  test("a terminal's head measures as on main: size-control-sm's band with 4 above and below", async () => {
-    const { page: p, context } = await page(`<div class="code terminal" data-title="Build"><pre class="code-body"><code>$ make
-done</code></pre></div>`);
-    const head = await p.$(".terminal .code-head");
-    if (head) {
-      const style = await head.evaluate((el) => [getComputedStyle(el).minHeight, getComputedStyle(el).paddingTop, getComputedStyle(el).borderBottomWidth]);
-      assert.deepEqual(style, ["28px", "4px", "0px"], "the terminal's band, padding and no border");
-    }
-    await context.close();
-  });
+  // terminal.css is untouched by this round and its head sets its own band (size-control-sm, 4 above and below, the inset divider, border 0): the head is its
+  // padding plus its actions' row, 36 on a fine pointer (28px buttons) and 52 on touch (44px buttons), as on main.
+  for (const [label, width, touch, expected] of [["1440 with a fine pointer", 1440, false, 36], ["390 on touch", 390, true, 52]]) {
+    test(`a terminal's head measures as on main at ${label}: ${expected}`, async () => {
+      const { page: p, context } = await page(`<figure class="code terminal" data-prompt="$">
+  <figcaption>Proof the rye</figcaption>
+  <pre class="code-body" tabindex="0"><code>
+<span data-kind="command">bake --proof rye</span>
+<span data-kind="output">rack two, twelve loaves</span>
+<span data-kind="done">Proofed in 14 h</span></code></pre>
+</figure>`, { width, touch });
+      await p.waitForSelector(".terminal .code-head .terminal-actions");
+      const head = await box(p, ".terminal .code-head");
+      near(head.height, expected, "the terminal's head");
+      const style = await p.$eval(".terminal .code-head", (el) => [getComputedStyle(el).paddingTop, getComputedStyle(el).paddingBottom, getComputedStyle(el).borderBottomWidth]);
+      assert.deepEqual(style, ["4px", "4px", "0px"], "the terminal's padding and no border");
+      await context.close();
+    });
+  }
 });
