@@ -74,7 +74,7 @@ export function CommandRowContent({ command, spokenId, chevron = false }: { comm
       ) : null}
       {shortcut ? (
         <>
-          <Kbd shortcut aria-hidden="true" className="basalt-menu-item-shortcut">{shortcut}</Kbd>
+          <Kbd shortcut plain aria-hidden="true" className="basalt-menu-item-shortcut">{shortcut}</Kbd>
           <span id={spokenId} hidden>{spokenShortcut(keys, apple)}</span>
         </>
       ) : null}

@@ -215,13 +215,13 @@ const MIXED = [{ label: "Builds", commands: [
 });
 
 describe("the modal's foot, count and empty slot", () => {
-  test("the count at rest, while filtering, at zero and with filter={false}; `count` replaces it; the foot is always there and 36px or taller", async () => {
+  test("the count at rest, while filtering, at zero and with filter={false}; `count` replaces it; with `hints` the foot is there and 36px or taller", async () => {
     const { page } = await open(`${RECIPES}
 function App() {
   const [search, setSearch] = React.useState("");
   const [mode, setMode] = React.useState("own");
   window.mode = setMode;
-  return <B.CommandMenu open onOpenChange={() => {}} groups={RECIPES} search={search} onSearchChange={setSearch} filter={mode === "app" ? false : undefined} count={mode === "count" ? "About 40 recipes" : undefined} noun="recipe" />;
+  return <B.CommandMenu hints open onOpenChange={() => {}} groups={RECIPES} search={search} onSearchChange={setSearch} filter={mode === "app" ? false : undefined} count={mode === "count" ? "About 40 recipes" : undefined} noun="recipe" />;
 }
 ${render("<App />")}`);
     await page.waitForSelector("[cmdk-item]");

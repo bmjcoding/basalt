@@ -219,7 +219,7 @@ export function MenuItem({ icon, shortcut, danger, description, className, child
       {description ? <span className="basalt-menu-item-description">{description}</span> : null}
       {shortcut ? (
         <>
-          <Kbd shortcut aria-hidden="true" className="basalt-menu-item-shortcut">{shortcut}</Kbd>
+          <Kbd shortcut plain aria-hidden="true" className="basalt-menu-item-shortcut">{shortcut}</Kbd>
           <span id={spoken} hidden>{spokenShortcut(keys, apple)}</span>
         </>
       ) : null}
@@ -235,11 +235,11 @@ export function MenuSeparator({ className, ...props }: MenuSeparatorProps) {
   return <BaseMenu.Separator {...props} className={withClass("basalt-menu-separator", className)} />;
 }
 
-/** Where a `MenuText` registers its id: the group it sits in, or the menu itself. */
-const MenuTextHost = /* @__PURE__ */ React.createContext<((id: string) => () => void) | null>(null);
+/** Where a `MenuText` registers its id: the group it sits in, or the menu itself. Shared with `ContextMenuContent`; not exported from the package. */
+export const MenuTextHost = /* @__PURE__ */ React.createContext<((id: string) => () => void) | null>(null);
 
 /** The ids of the `MenuText` lines inside a group or a menu, for its `aria-describedby`, and the way they register. */
-function useDescribedBy(): [string | undefined, (id: string) => () => void] {
+export function useDescribedBy(): [string | undefined, (id: string) => () => void] {
   const [ids, setIds] = React.useState<readonly string[]>([]);
   const register = React.useCallback((id: string) => {
     setIds((now) => (now.includes(id) ? now : [...now, id]));

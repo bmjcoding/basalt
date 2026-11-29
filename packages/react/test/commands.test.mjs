@@ -206,12 +206,12 @@ describe("the command list in the page", () => {
     await page.close();
   });
 
-  test("the field takes the flush-field −2 ring; the modal's field stays ringless", async () => {
+  test("the field's well takes the control ring at +2 (DECISIONS 497); the modal's field stays ringless", async () => {
     const { page } = await open(listFixture());
     await ready(page);
     await page.focus(".basalt-command-input");
     const ring = await style(page.locator(".basalt-command-search").first(), "outlineStyle", "outlineWidth", "outlineOffset");
-    assert.deepEqual(ring, { outlineStyle: "solid", outlineWidth: "2px", outlineOffset: "-2px" });
+    assert.deepEqual(ring, { outlineStyle: "solid", outlineWidth: "2px", outlineOffset: "2px" });
     await page.close();
     const modal = await open(`${DATA} ${render("<B.CommandMenu open onOpenChange={() => {}} groups={GROUPS} />")}`);
     await modal.page.waitForSelector("[cmdk-item]");
@@ -249,8 +249,8 @@ describe("the command list in the page", () => {
     await short.page.close();
   });
 
-  test("the foot shows the count and is spoken once after 400ms of stillness; the legend is a hint that touch hides", async () => {
-    const { page } = await open(listFixture());
+  test("with `hints` the foot shows the count and is spoken once after 400ms of stillness; the legend is a hint that touch hides", async () => {
+    const { page } = await open(listFixture("hints"));
     await ready(page);
     const shown = () => page.locator(".basalt-command-count > span[aria-hidden]").textContent();
     const spoken = () => page.locator(".basalt-command-count [role=status]").textContent();
@@ -270,7 +270,7 @@ describe("the command list in the page", () => {
     assert.notEqual(await page.locator(".basalt-command-hints").getAttribute("data-kbd-hint"), null);
     await page.close();
     // on touch the legend is gone until a hardware key is pressed; the count stays
-    const phone = await open(listFixture(), PHONE);
+    const phone = await open(listFixture("hints"), PHONE);
     await ready(phone.page);
     assert.equal(await phone.page.locator(".basalt-command-hints").evaluate((el) => getComputedStyle(el).display), "none");
     assert.equal(await phone.page.locator(".basalt-command-count").isVisible(), true);
@@ -657,7 +657,7 @@ describe("two-line rows", () => {
     combobox: { body: `${ICONS} ${render(`<div style={{ padding: 40, width: 220 }}><B.Combobox defaultOpen aria-label="Visibility" options={${OPTIONS}} /></div>`)}`, rows: ".basalt-menu-item" },
   };
   // [one-line row, one-line plate, two-line row, two-line plate]: the one-line plate plus text-sm's line height
-  const EXPECTED = { default: { menu: [40, 36, 58, 54], command: [44, 40, 62, 58] }, compact: { menu: [36, 32, 52, 48], command: [40, 36, 56, 52] } };
+  const EXPECTED = { default: { menu: [36, 32, 54, 50], command: [36, 32, 54, 50] }, compact: { menu: [32, 28, 48, 44], command: [32, 28, 48, 44] } };
 
   for (const [name, surface] of Object.entries(SURFACES)) {
     for (const density of ["default", "compact"]) {

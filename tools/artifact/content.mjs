@@ -118,7 +118,7 @@ A menu of actions on a trigger, opened by click or keyboard and dismissed by Esc
 
 Use MenuCheckboxItem for independent settings, MenuRadioGroup/MenuRadioItem for one choice, and MenuSubmenu/MenuSubmenuTrigger with a nested MenuContent for secondary actions. State marks accompany the wash. Choice changes keep the menu open by default; ArrowRight opens a submenu and Escape returns to its parent.
 
-A row is a 36px plate (\`basalt-size-menu-row\`) in a 40px hit area, in 14/20 text (13 when compact): the 4px gap between plates is drawn inside the rows. The popup takes its opener's level plus one, with a floor of 1 (\`#0a0a0a\` from the page in dark), \`shadow-overlay\`, radius \`basalt-radius-lg\`; rows have radius \`basalt-radius-md\`. The active row is a plate in the selected wash plus a lift from secondary ink to primary: no bar, no weight change.
+A row is a 32px plate (\`basalt-size-menu-row\`) in a 36px hit area, in 14/20 text (13 when compact): the 4px gap between plates is drawn inside the rows. The popup takes its opener's level plus one, with a floor of 1 (\`#0a0a0a\` from the page in dark), \`shadow-overlay\`, radius \`basalt-radius-lg\`; rows have radius \`basalt-radius-md\`. The active row is a plate in the selected wash plus a lift from secondary ink to primary: no bar, no weight change.
 
 - Do put destructive items last, after a separator.
 - Don't hide the only way to do something in a menu.

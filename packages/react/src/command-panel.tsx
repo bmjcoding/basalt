@@ -401,11 +401,16 @@ export function CommandPanel({ groups, placeholder, label, listLabel, filter, hi
         ))}
       </Command.List>
       {shown === 0 ? <NoneBlock search={search} clear={clear} empty={empty} /> : null}
-      <div className="basalt-command-foot">
-        <FilterResult className="basalt-command-count">{countLine(shown, total, noun, search.trim() !== "" && filter !== false, count)}</FilterResult>
-        {/* The legend keeps its id while hidden from assistive technology, so the field's description still resolves. */}
-        {hints ? <CommandHints id={hintId} preview={false} modal /> : null}
-      </div>
+      {/* The foot is opt-in (`hints`, DECISIONS 497): the count and the keys. Without it the count is still the one line that is spoken, unseen. The legend
+          keeps its id while hidden from assistive technology, so the field's description still resolves. */}
+      {hints ? (
+        <div className="basalt-command-foot">
+          <FilterResult className="basalt-command-count">{countLine(shown, total, noun, search.trim() !== "" && filter !== false, count)}</FilterResult>
+          <CommandHints id={hintId} preview={false} modal />
+        </div>
+      ) : (
+        <FilterResult className="basalt-command-count basalt-visually-hidden">{countLine(shown, total, noun, search.trim() !== "" && filter !== false, count)}</FilterResult>
+      )}
       {lit.status}
     </Command>
   );
@@ -434,6 +439,8 @@ export interface CommandListPanelProps {
    * over, and clears it, so typing and the arrows go on where they were. Left alone (null) when focus was somewhere else.
    */
   focusHandoff?: React.MutableRefObject<{ text: string; start: number; end: number; direction: "forward" | "backward" | "none" } | null>;
+  /** Draw the foot: the count and the keys. */
+  hints?: boolean;
 }
 
 type InputKind = "key" | "touch" | "pointer";
@@ -459,7 +466,7 @@ const tokenPx = (el: HTMLElement, name: string, fallback: number) => {
   return Number.isFinite(value) ? value : fallback;
 };
 
-export function CommandListPanel({ groups, label, placeholder, noun, count, empty, level, bandLevel, onSelect, detail, className, initialSearch = "", focusHandoff }: CommandListPanelProps) {
+export function CommandListPanel({ groups, label, placeholder, noun, count, empty, level, bandLevel, onSelect, detail, className, initialSearch = "", focusHandoff, hints = false }: CommandListPanelProps) {
   const ids = { hint: React.useId(), pane: React.useId(), heading: React.useId(), list: React.useId() };
   const apple = useApplePlatform();
   const [search, setSearch] = React.useState("");
@@ -740,10 +747,15 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
             mounted twice: it is measured where it shows (below). */}
         {empty === undefined ? <NoneBlock className="basalt-command-none-sizer" aria-hidden="true" inert search="?" clear={() => {}} /> : null}
       </div>
-      <div className="basalt-command-foot">
-        <FilterResult className="basalt-command-count">{countLine(shown, total, noun, search.trim() !== "", count)}</FilterResult>
-        <CommandHints id={ids.hint} preview={Boolean(detail)} />
-      </div>
+      {/* The foot is opt-in (`hints`, DECISIONS 497); without it the count is still the one line that is spoken, unseen. */}
+      {hints ? (
+        <div className="basalt-command-foot">
+          <FilterResult className="basalt-command-count">{countLine(shown, total, noun, search.trim() !== "", count)}</FilterResult>
+          <CommandHints id={ids.hint} preview={Boolean(detail)} />
+        </div>
+      ) : (
+        <FilterResult className="basalt-command-count basalt-visually-hidden">{countLine(shown, total, noun, search.trim() !== "", count)}</FilterResult>
+      )}
       {lit.status}
     </Command>
   );

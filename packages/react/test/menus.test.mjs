@@ -284,7 +284,7 @@ describe("the lift: rest rows are secondary, the active row goes to primary, wit
   });
 });
 
-describe("geometry: a 36px plate in a 40px hit area, and the gap drawn inside the row", () => {
+describe("geometry: the one popup row, a 32px plate in a 36px hit area, and the gap drawn inside the row (DECISIONS 497)", () => {
   const measure = (page, popup) => page.evaluate((popupSelector) => {
     const panel = document.querySelector(popupSelector);
     const rows = [...panel.querySelectorAll(".basalt-menu-item, [cmdk-item]")].slice(0, 3);
@@ -305,13 +305,13 @@ describe("geometry: a 36px plate in a 40px hit area, and the gap drawn inside th
     };
   }, popup);
 
-  test("Menu: rows 40, plates 36, 4px between plates with the hit areas touching, panel padding 4 and 2, radius 12 over 8", async () => {
+  test("Menu: rows 36, plates 32, 4px between plates with the hit areas touching, panel padding 4 and 2, radius 12 over 8", async () => {
     const { page } = await fixturePage(browser, render(menu(`<B.MenuItem>One</B.MenuItem><B.MenuItem>Two</B.MenuItem><B.MenuItem>Three</B.MenuItem>`)), { theme: "dark" });
     await settle(page);
     const m = await measure(page, ".basalt-menu");
-    assert.deepEqual(m.rowHeights, [40, 40, 40]);
+    assert.deepEqual(m.rowHeights, [36, 36, 36]);
     assert.deepEqual(m.touching, [0, 0], "neighbouring hit areas touch");
-    assert.deepEqual(m.plateHeights, [36, 36, 36]);
+    assert.deepEqual(m.plateHeights, [32, 32, 32]);
     assert.deepEqual(m.plateGaps, [4, 4], "the gap is between plates, and drawn inside the rows");
     assert.deepEqual(m.panelPadding, ["2px", "4px", "2px", "4px"]);
     assert.equal(m.panelRadius, "12px");
@@ -319,48 +319,48 @@ describe("geometry: a 36px plate in a 40px hit area, and the gap drawn inside th
     assert.equal(m.plateFromRim, 4, "a plate is 4px from the rim above");
     assert.equal(m.plateLeft, 4, "and 4px from the rim at its side");
     assert.equal(m.plateWidth, m.rowWidth, "the plate spans the row");
-    assert.equal(m.textStart, 16, "text starts 16px from the rim");
+    assert.equal(m.textStart, 12, "text starts 12px from the rim: the row's space-2 inside the panel's space-1");
     assert.deepEqual(m.font, ["14px", "20px"]);
     await page.close();
   });
 
-  test("Select and Combobox rows are the same: 40 and 36", async () => {
+  test("Select and Combobox rows are the same: 36 and 32", async () => {
     for (const [fixture, popup] of [[select, ".basalt-select-popup"], [combobox, ".basalt-combobox-popup"]]) {
       const { page } = await fixturePage(browser, render(fixture), { theme: "dark" });
       await settle(page);
       const m = await measure(page, popup);
-      assert.deepEqual([m.rowHeights[0], m.plateHeights[0], m.plateRadius], [40, 36, "8px"], popup);
+      assert.deepEqual([m.rowHeights[0], m.plateHeights[0], m.plateRadius], [36, 32, "8px"], popup);
       await page.close();
     }
   });
 
-  test("the command menu: rows 44, plates 40, the list padded 2 and 4", async () => {
+  test("the command menu: the one popup row, rows 36, plates 32, the list padded 2 and 4", async () => {
     const { page } = await fixturePage(browser, commands, { theme: "dark" });
     await page.getByRole("combobox").waitFor();
     await settle(page);
     const m = await measure(page, ".basalt-command-list");
-    assert.deepEqual(m.rowHeights, [44, 44, 44]);
-    assert.deepEqual(m.plateHeights, [40, 40, 40]);
+    assert.deepEqual(m.rowHeights, [36, 36, 36]);
+    assert.deepEqual(m.plateHeights, [32, 32, 32]);
     assert.deepEqual(m.plateGaps, [4, 4]);
     assert.deepEqual(m.panelPadding, ["2px", "4px", "2px", "4px"]);
     assert.deepEqual(m.font, ["14px", "20px"]);
     const gap = await page.evaluate(() => { const r = document.querySelector("[cmdk-item]"); return parseFloat(getComputedStyle(r).columnGap); });
-    assert.equal(gap, 12, "12px between the glyph and the label in the command menu");
+    assert.equal(gap, 8, "8px between the glyph and the label, as in every popup row");
     await page.close();
   });
 
-  test("compact density: plates 32 and 36, type 13/18; the hit areas are 36 and 40", async () => {
+  test("compact density: plates 28 for every popup row, type 13/18; the hit areas are 32", async () => {
     const compact = (jsx) => `document.documentElement.dataset.density = "compact"; ${render(jsx)}`;
     let page = (await fixturePage(browser, compact(menu(`<B.MenuItem>One</B.MenuItem><B.MenuItem>Two</B.MenuItem>`)), { theme: "dark" })).page;
     await settle(page);
     let m = await measure(page, ".basalt-menu");
-    assert.deepEqual([m.rowHeights[0], m.plateHeights[0], ...m.font], [36, 32, "13px", "18px"]);
+    assert.deepEqual([m.rowHeights[0], m.plateHeights[0], ...m.font], [32, 28, "13px", "18px"]);
     await page.close();
     page = (await fixturePage(browser, `document.documentElement.dataset.density = "compact"; ${commands}`, { theme: "dark" })).page;
     await page.getByRole("combobox").waitFor();
     await settle(page);
     m = await measure(page, ".basalt-command-list");
-    assert.deepEqual([m.rowHeights[0], m.plateHeights[0]], [40, 36]);
+    assert.deepEqual([m.rowHeights[0], m.plateHeights[0]], [32, 28]);
     await page.close();
   });
 

@@ -143,7 +143,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   selection that touches it or an overlay opened from it. Depth is indent only, two levels below the turn, with no guide line. The mark seat, the end seat
   and the timer's seat are there from a row's first frame. Under 340 of its own width the result and time go under the sentence, and 44 is a row's
   minimum, not its height. A link row's new-tab cue comes from `target="_blank"`. One `RunAnnouncer` a thread; a `Terminal` inside a trace is never a log.
-- **Danger is text plus a hairline in the danger colour,** never a red fill. A message that was not sent keeps its fill and takes the hairline, "Not sent" and XCircle.
+- **Danger is text plus a hairline in the danger colour,** never a red fill, except a lit danger row in a popup (a menu, Combobox or command row):
+  its red word and glyph on the danger colour at 12% mixed over the popup's level (the owner's Option B, DECISIONS 498). A message that was not sent keeps its fill and takes the hairline, "Not sent" and XCircle.
 - **Dialogs:** titles are `text-md` 600 (Dialog, Alert Dialog, Sheet); a sheet's Close is 28 on a fine pointer from 720 and 44 on touch or
   under 720; a sheet's head and foot rules are opt-in (`divided`).
 - **The button ladder:** primary, secondary, outline, ghost. Secondary is its level's plate with no edge, its hover and press the plate under the two washes
@@ -171,7 +172,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   vertical lines are allowed, each named and never a selection, sort, active or status mark: the 1px divider at a pinned table
   column's edge while the table is scrolled, the app sidebar's 1px edge, a meter's labelled target tick, a time scale's tick lines and its labelled today line, the vertical
   `Separator` between groups of controls, the edges between a `NumberField`'s value and its steppers, the seam between joined members (1px `border-divider` or `action-primary-text`, or two outline edges overlapped by `size-hairline`), a diagram's connector, a sequence diagram's lifeline with its activation bar, a frame's sides, and a stage list's or run timeline's connector (1px between two marks, never
-  filled and never a state). The active row in a menu, select, combobox or command menu is a rounded plate
+  filled and never a state). The active row in a menu, context menu, menubar menu, select, combobox or command menu or list is the one popup row
+  (DECISIONS 497): a 32px plate (`size-menu-row`, 28 compact, 44 on touch), its text `space-2` in, a rounded plate
   (radius 8, one solid fill per level) plus a lift from secondary ink to primary, with no
   weight change: it is the row the keyboard is on, and it changes with every arrow key (WCAG 1.4.1). A selected table row is the wash band, and its checked box
   carries the state. A wash over an opaque fill (a pinned cell) is one colour from `color-mix`, never a gradient, an image or a
@@ -207,7 +209,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   rest (at once in the grace; the first Esc closes only the plate). Without hover, on a row the keys pass over and in the native picker rows wrap at
   rest; a row too long for any plate is shown whole in place, and PageDown and PageUp page it. See foundations, "Popup rows".
 - **Keyboard keys are chips:** a fill with no border, 20px tall (`size-kbd`), one per key, 2px apart; ⌘ ⌥ ⌃ are
-  Phosphor icons at 12 inside the chip. A bound shortcut names this machine's keys (Ctrl Alt Shift off Apple's systems) and a key in text is drawn as written (foundations, "Keyboard keys"). Only real shortcuts, one per row, never on the primary fill; the chip is
+  Phosphor icons at 12 inside the chip. In a popup row and in a tooltip a shortcut is the keys without the fill: Geist Mono 400 at `text-xs`,
+  `space-0-5` apart, tertiary at rest and secondary on a lit row; in a tooltip the tooltip's ink at `opacity-amount`. A key on its own (in text, a
+  legend, a trigger) stays a chip (DECISIONS 497). A bound shortcut names this machine's keys (Ctrl Alt Shift off Apple's systems) and a key in text is drawn as written (foundations, "Keyboard keys"). Only real shortcuts, one per row, never on the primary fill; the chip is
   `aria-hidden` and the item carries `aria-keyshortcuts`. An icon-only control's shortcut is in its tooltip (`Tooltip shortcut`), never chips beside it
   (the composer's Send). Shortcut chips (`data-shortcut`) and hint legends
   (`data-kbd-hint`) hide on touch until a hardware key is pressed; a bare `Kbd` in text stays. **One modifier across platforms** (DECISIONS 244): write
@@ -290,7 +294,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   and selected, within a rotation group, and the six drawn pairs: menu/close, play/pause, copy/check, chevron-down/download, plus/check and chevron-right/check), and Phosphor Bold at 16, 20
   and 24 for what the core set does not draw (a component never draws Phosphor's version of a core glyph: check, close, the
   chevrons, copy, plus, minus and search are the core's; the key glyphs ⌘ ⌥ ⌃ stay Phosphor's; glyphs are drawn at 16, 20 and 24,
-  and at 12 only as a mark inside a box: a choice box's check or dash and a key chip's ⌘ ⌥ ⌃); Fill only on a selected glyph
+  and at 12 only as a mark inside a box: a choice box's check or dash and a key chip's ⌘ ⌥ ⌃, and ⌘ ⌥ ⌃ in a shortcut, with or without its fill); Fill only on a selected glyph
   marked `fillSafe`. A glyph that swaps crossfades over `duration-fast`, with or without reduced motion. Danger is XCircle.
   Navigation glyphs in a sidebar or rail are primary at rest; every other icon is secondary at
   rest. Don't redraw a glyph in code: change `packages/react/glyphs/source.mjs` and run

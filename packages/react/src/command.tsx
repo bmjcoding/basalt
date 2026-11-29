@@ -99,7 +99,10 @@ export interface CommandMenuProps {
    * app's own order (rows from a server, already ranked), or a function that scores a row (`CommandFilter`).
    */
   filter?: CommandFilter;
-  /** Show the keys (↵ Run, Esc Close) at the end of the foot. Off by default: they're universal. The foot and its count are always drawn. */
+  /**
+   * Draw the foot (DECISIONS 497): the count, and the keys (↵ Run, Esc Close) as chips at its end. Off by default. Without it the count is still the one
+   * line a screen reader is told, unseen, and the field is described by the keys only while they show.
+   */
   hints?: boolean;
   /** What the foot counts, singular: "7 commands", "2 of 7". "command" by default. */
   noun?: string;
@@ -350,6 +353,11 @@ export interface CommandListProps {
    * painted box. Default true.
    */
   reserve?: boolean;
+  /**
+   * Draw the foot (DECISIONS 497): the count, and the keys (↑↓ Move, ↵ Run, Esc Clear) as chips at its end. Off by default; without it the count is still
+   * the one line a screen reader is told, unseen.
+   */
+  hints?: boolean;
   className?: string;
 }
 
@@ -359,7 +367,7 @@ export interface CommandListProps {
  * "Nothing matches" heights is kept as page under it, so filtering never moves what follows. Until cmdk
  * arrives (the first mount, as `CommandMenu`'s first opening), the rows are drawn as they will be and what is typed is kept.
  */
-export function CommandList({ groups, label, placeholder = "Search commands", noun = "command", count, empty, onSelect, detail, bindShortcut = false, reserve = true, className }: CommandListProps) {
+export function CommandList({ groups, label, placeholder = "Search commands", noun = "command", count, empty, onSelect, detail, bindShortcut = false, reserve = true, hints = false, className }: CommandListProps) {
   const level = usePanelLevel();
   const bandLevel = Math.min(level + 1, 3);
   const { state, retry } = usePanel(true);
@@ -403,7 +411,7 @@ export function CommandList({ groups, label, placeholder = "Search commands", no
     const ListPanel = state.ListPanel;
     return (
       <div ref={host} className="basalt-command-host" data-pane={detail ? "" : undefined} data-reserve={reserve && level === 1 ? "" : undefined}>
-        <ListPanel groups={groups} label={label} placeholder={placeholder} noun={noun} count={count} empty={empty} level={level} bandLevel={bandLevel} onSelect={onSelect} detail={paneOf} className={className} initialSearch={early} focusHandoff={handoff} />
+        <ListPanel groups={groups} label={label} placeholder={placeholder} noun={noun} count={count} empty={empty} level={level} bandLevel={bandLevel} onSelect={onSelect} detail={paneOf} className={className} initialSearch={early} focusHandoff={handoff} hints={hints} />
       </div>
     );
   }
@@ -454,10 +462,12 @@ export function CommandList({ groups, label, placeholder = "Search commands", no
               </div>
             )}
           </div>
-          <div className="basalt-command-foot">
-            <p className="basalt-filter-result basalt-command-count">{count ?? `${total} ${total === 1 ? noun : `${noun}s`}`}</p>
-            <CommandHints preview={Boolean(detail)} />
-          </div>
+          {hints ? (
+            <div className="basalt-command-foot">
+              <p className="basalt-filter-result basalt-command-count">{count ?? `${total} ${total === 1 ? noun : `${noun}s`}`}</p>
+              <CommandHints preview={Boolean(detail)} />
+            </div>
+          ) : null}
         </div>
         {detail ? <div className="basalt-command-pane" data-level={level} aria-hidden="true" /> : null}
       </div>

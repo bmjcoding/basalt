@@ -634,10 +634,10 @@
     "menu-row": {
       "$type": "dimension",
       "$value": {
-        "value": 36,
+        "value": 32,
         "unit": "px"
       },
-      "$description": "The plate of a Menu, Select or Combobox row (the command menu's is size-control-xl, 40). The row is 4px taller: each row carries 2px above and below its plate, so the 4px gap between plates is drawn inside the rows and neighbouring hit areas touch. Compact steps it down to 32."
+      "$description": "The plate of every popup row: Menu, Context Menu, a Menubar's menus, Select, Combobox and the command menu and list (DECISIONS 497, the look port's one popup row). The row is 4px taller: each row carries 2px above and below its plate, so the 4px gap between plates is drawn inside the rows and neighbouring hit areas touch. Compact steps it down to 28; on touch the row is at least size-menu-row-touch (44)."
     },
     "menu-row-touch": {
       "$type": "dimension",

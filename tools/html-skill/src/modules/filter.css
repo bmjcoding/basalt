@@ -96,7 +96,8 @@
   /* stylelint-disable-next-line unit-disallowed-list -- the fallback when the popup's available room is not known: the window itself (a viewport unit) */
   .filter-popup { min-width: min(var(--basalt-size-select-min), var(--available-width, var(--basalt-size-select-min))); max-width: min(var(--basalt-size-popover-max), var(--available-width, var(--basalt-size-popover-max))); max-height: var(--available-height, 100vh); overflow-y: auto; overscroll-behavior: contain; padding: var(--basalt-space-0-5) var(--basalt-space-1); }
   .filter-row {
-    --_h: var(--basalt-size-menu-row);
+    /* 36, the skill's shipped row: size-menu-row went to 32 for React's one popup row (DECISIONS 497), and the skill keeps its rows until its own port */
+    --_h: var(--basalt-size-control-lg);
     --_inset: var(--basalt-space-0-5);
     box-sizing: border-box;
     position: relative;
