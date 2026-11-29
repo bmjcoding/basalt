@@ -69,11 +69,17 @@
     var sizes = new ResizeObserver(function () { measure(); });
     function measure() {
       var all = buttons();
+      var box = root.getBoundingClientRect();
+      // Not laid out (display: none here or above): every rect is 0 and the padding alone would read as too wide. It is measured once laid out (the observer).
+      if (!all.length || !root.getClientRects().length || box.width <= 0) { root.removeAttribute('data-overflow'); fade.refresh(); return; }
       var lo = Infinity, hi = -Infinity;
       all.forEach(function (b) { var r = b.getBoundingClientRect(); lo = Math.min(lo, r.left); hi = Math.max(hi, r.right); });
+      // Rects are in the page's pixels, the padding in the control's own: under an ancestor's zoom or scale they differ, so both are compared in the control's.
+      var ratio = root.offsetWidth > 0 ? box.width / root.offsetWidth : 1;
+      var scale = Math.abs(ratio - 1) < 0.01 ? 1 : ratio;
       var st = getComputedStyle(port);
-      var need = all.length ? hi - lo + (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0) : 0;
-      var over = need > root.getBoundingClientRect().width + 0.5;
+      var need = (hi - lo) / scale + (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0);
+      var over = need > box.width / scale + 0.5;
       root.toggleAttribute('data-overflow', over);
       if (over) reveal(chosen());
       else fade.refresh();
