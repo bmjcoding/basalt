@@ -216,7 +216,48 @@ describe("OtpField", () => {
     });
   }
 
-  test("a paste fills every slot, keeps digits only and stops at the length", async () => {
+  test("a pasted whole code replaces a partial one: every slot filled, digits only (Neon's review of #216, blocking 1)", async () => {
+    const { page } = await fixturePage(browser, OTP, { viewport: { width: 1000, height: 600 } });
+    try {
+      const changes = await page.evaluate(() => { window.__changes = 0; document.getElementById("otp").addEventListener("input", () => { window.__changes += 1; }); return 0; });
+      await page.focus("#otp");
+      await page.evaluate(() => {
+        const data = new DataTransfer();
+        data.setData("text/plain", "123 456");
+        document.getElementById("otp").dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+      });
+      const out = await page.evaluate(() => ({ value: document.getElementById("otp").value, slots: [...document.querySelectorAll("#otp ~ .basalt-otp-slot")].map((s) => s.textContent).join(""), caret: document.getElementById("otp").selectionStart, changes: window.__changes }));
+      assert.deepEqual(out, { value: "123456", slots: "123456", caret: 6, changes: changes + 1 });
+    } finally { await page.close(); }
+  });
+
+  test("select-all is kept: Backspace clears the code, a pasted code replaces it, a copy carries it (Neon's review of #216, blocking 1)", async () => {
+    const { page } = await fixturePage(browser, OTP, { viewport: { width: 1000, height: 600 } });
+    try {
+      await page.focus("#bad-otp");
+      await page.keyboard.press("ControlOrMeta+a");
+      const selected = await page.evaluate(() => { const el = document.getElementById("bad-otp"); return [el.selectionStart, el.selectionEnd, el.value.slice(el.selectionStart, el.selectionEnd)]; });
+      assert.deepEqual(selected, [0, 6, "902114"], "the whole code stays selected, so a copy carries it");
+      await page.keyboard.press("Backspace");
+      assert.equal(await page.locator("#bad-otp").inputValue(), "");
+      await page.keyboard.insertText("9021");
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.insertText("55");
+      assert.equal(await page.locator("#bad-otp").inputValue(), "55", "typing over a selection replaces it");
+    } finally { await page.close(); }
+  });
+
+  test("a caret put in the middle goes back after the last digit", async () => {
+    const { page } = await fixturePage(browser, OTP, { viewport: { width: 1000, height: 600 } });
+    try {
+      await page.focus("#otp");
+      await page.evaluate(() => document.getElementById("otp").setSelectionRange(1, 1));
+      await settle(page);
+      assert.deepEqual(await page.evaluate(() => [document.getElementById("otp").selectionStart, document.getElementById("otp").selectionEnd]), [2, 2]);
+    } finally { await page.close(); }
+  });
+
+  test("typing keeps digits only and stops at the length", async () => {
     const { page } = await fixturePage(browser, OTP, { viewport: { width: 1000, height: 600 } });
     try {
       await page.focus("#otp");
@@ -323,6 +364,38 @@ describe("NativeSelect", () => {
       assert.deepEqual(lit, [false, true, false], "one lit row, the pointer's");
     } finally { await page.close(); }
   });
+});
+
+test("NativeSelect Form B in forced colours: the row the reset puts out keeps the system's colours and a visible check (Neon's review of #216, blocking 2)", async () => {
+  const { page } = await fixturePage(browser, SELECTS, { viewport: { width: 1000, height: 600 } });
+  try {
+    await page.emulateMedia({ forcedColors: "active" });
+    const supported = await page.evaluate(() => CSS.supports("appearance", "base-select") && matchMedia("(pointer: fine)").matches);
+    if (!supported) return;
+    await page.click("#mech");
+    await page.waitForTimeout(300);
+    // The pointer rests on the chosen row; then the keys move to the next one, so the pointer's row is the one put out.
+    await page.hover("#mech option:nth-child(1)");
+    await page.keyboard.press("ArrowDown");
+    const out = await page.evaluate(() => {
+      const [chosen, next] = document.querySelectorAll("#mech option");
+      const probe = (colour) => { const el = document.createElement("span"); el.style.color = colour; document.body.append(el); const value = getComputedStyle(el).color; el.remove(); return value; };
+      return {
+        input: document.getElementById("mech").getAttribute("data-input"),
+        adjust: getComputedStyle(chosen).forcedColorAdjust,
+        background: getComputedStyle(chosen).backgroundColor,
+        check: getComputedStyle(chosen, "::checkmark").backgroundColor,
+        litBackground: getComputedStyle(next).backgroundColor,
+        canvasText: probe("CanvasText"),
+        highlight: probe("Highlight"),
+      };
+    });
+    assert.equal(out.input, "key");
+    assert.equal(out.adjust, "auto", "the put-out row goes back to the system's colours");
+    assert.notEqual(out.background, out.highlight);
+    assert.equal(out.check, out.canvasText, "its check is CanvasText, never HighlightText on Canvas");
+    assert.equal(out.litBackground, out.highlight, "the keys' row is the lit one");
+  } finally { await page.close(); }
 });
 
 describe("Label", () => {

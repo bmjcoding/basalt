@@ -30,7 +30,7 @@ const digitsOf = (text: string, length: number) => text.replace(/\D/g, "").slice
  * focus. Invalid (from its `Field`), every slot's edge is the danger colour, beside the field's error sentence. There is no drawn caret. Put it in a
  * `Field`, which gives it its label, description and error.
  */
-export function OtpField({ length = 6, groups, value, defaultValue, onValueChange, onComplete, className, required, ref, onSelect, onFocus, onBlur, ...props }: OtpFieldProps) {
+export function OtpField({ length = 6, groups, value, defaultValue, onValueChange, onComplete, className, required, ref, onSelect, onFocus, onBlur, onPaste, ...props }: OtpFieldProps) {
   const inRequiredField = useInRequiredField();
   const [own, setOwn] = React.useState(() => digitsOf(defaultValue ?? "", length));
   const digits = value !== undefined ? digitsOf(value, length) : own;
@@ -40,10 +40,23 @@ export function OtpField({ length = 6, groups, value, defaultValue, onValueChang
   const starts = new Set<number>();
   sizes.reduce((at, size) => { if (at > 0 && at < length) starts.add(at); return at + size; }, 0);
   const next = Math.min(digits.length, length - 1);
-  // The caret is always after the last digit, so a key adds to the end and Backspace takes the last.
+  // A caret is always after the last digit, so a key adds to the end and Backspace takes the last. A selection of more than nothing (select-all) is
+  // left as it is, so a paste, Backspace, Delete or a copy acts on what was selected.
   const toEnd = (field: HTMLInputElement) => {
     const end = field.value.length;
-    if (field.selectionStart !== end || field.selectionEnd !== end) field.setSelectionRange(end, end);
+    if (field.selectionStart === field.selectionEnd && field.selectionEnd !== end) field.setSelectionRange(end, end);
+  };
+  // A pasted whole code replaces what is there, whatever was selected: it is written as the input's own value and announced as an input, so the field,
+  // its form and the app hear one change, as they do for a key.
+  const pasteCode = (event: React.ClipboardEvent<HTMLInputElement>) => {
+    const code = digitsOf(event.clipboardData.getData("text"), length);
+    if (code.length !== length) return;
+    event.preventDefault();
+    const field = event.currentTarget;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setValue?.call(field, code);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.setSelectionRange(code.length, code.length);
   };
   return (
     <div
@@ -72,6 +85,7 @@ export function OtpField({ length = 6, groups, value, defaultValue, onValueChang
           onValueChange?.(clean);
           if (clean.length === length && clean !== digits) onComplete?.(clean);
         }}
+        onPaste={(event) => { onPaste?.(event); if (!event.defaultPrevented) pasteCode(event); }}
         onSelect={(event) => { onSelect?.(event); toEnd(event.currentTarget); }}
         onFocus={(event) => { onFocus?.(event); setFocused(true); toEnd(event.currentTarget); }}
         onBlur={(event) => { onBlur?.(event); setFocused(false); }}

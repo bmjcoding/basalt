@@ -13687,6 +13687,14 @@
           .basalt-input.basalt-native-select option:hover:not(:disabled)::checkmark { background: HighlightText; }
         }
         .basalt-input.basalt-native-select option::checkmark { forced-color-adjust: none; background: CanvasText; }
+        /* One lit row here too: the row the reset above puts out (the keys' while the pointer moved last, the pointer's while the keys did) goes back to the
+           system's colours, its check CanvasText on Canvas. The same selectors as the reset, later, so they win over the lit rows' Highlight. */
+        @media (hover: hover) {
+          .basalt-input.basalt-native-select:not([data-input="key"]):has(option:hover) option:focus-visible:not(:hover),
+          .basalt-input.basalt-native-select[data-input="key"] option:hover:not(:focus-visible) { forced-color-adjust: auto; background: transparent; color: inherit; }
+          .basalt-input.basalt-native-select:not([data-input="key"]):has(option:hover) option:focus-visible:not(:hover)::checkmark,
+          .basalt-input.basalt-native-select[data-input="key"] option:hover:not(:focus-visible)::checkmark { background: CanvasText; }
+        }
       }
     }
   }
