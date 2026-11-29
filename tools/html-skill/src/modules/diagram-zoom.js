@@ -37,11 +37,6 @@ import { attachZoom, drawnSize, measureViewerFigure, revealIn, VIEWER_KEYS, view
     // The viewer is built outside its figure, so it keeps the figure's palette scope (cimip-gaps-3 T9).
     var scope = (opener || page).closest && (opener || page).closest('[data-palette]');
     if (scope && scope !== document.documentElement) d.setAttribute('data-palette', scope.getAttribute('data-palette'));
-    /* basalt:palettes */
-    // On a page composed with palettes it keeps the figure's theme too (cimip-gaps-3 T10); a plain page's script is as before.
-    var themed = (opener || page).closest && (opener || page).closest('[data-theme]');
-    if (themed && themed !== document.documentElement) d.setAttribute('data-theme', themed.getAttribute('data-theme'));
-    /* /basalt:palettes */
     d.innerHTML =
       '<header class="sheet-head"><div class="sheet-head-text"><h2 class="dialog-title" id="' + id + '-title" tabindex="-1">' + esc(model.title) + '</h2>' +
         (spec.source ? '<p class="dialog-description diagram-viewer-source">' + esc(spec.source) + '</p>' : '') + '</div>' +

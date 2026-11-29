@@ -32,7 +32,9 @@ test("every plain part carries no palette hook, the art part included; the wrapp
     assert.ok(!text.includes("--basalt-palette-"), `${file} reads a token hook`);
     assert.ok(!text.includes("_basalt-palette-on-ink"), `${file} reads the on-ink`);
   }
-  for (const twin of ["core.css", "art.css", "tooltip.js", "diagram-zoom.js"]) assert.ok(fs.existsSync(path.join(parts, "palettes", twin)), `parts/palettes/${twin}`);
+  for (const twin of ["core.css", "art.css", "diagram-export.js"]) assert.ok(fs.existsSync(path.join(parts, "palettes", twin)), `parts/palettes/${twin}`);
+  // The decider withdrew the theme copy (build answer 3): the tooltip and the diagram viewer copy their opener's palette only, as on main.
+  for (const gone of ["tooltip.js", "diagram-zoom.js"]) assert.ok(!fs.existsSync(path.join(parts, "palettes", gone)), `parts/palettes/${gone} is gone`);
   assert.equal(withoutPaletteLines("a;\n  /* basalt:palettes */\n  b;\n  /* /basalt:palettes */\nc;"), "a;\nc;");
 });
 

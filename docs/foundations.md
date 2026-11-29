@@ -1101,7 +1101,9 @@ blue, warm tint and haze with an accent) that are never exported.
   lightness that would pass. **Focus follows the palette's secondary ink** (there is no focus hook), proved at 3:1 on every ground it can lie over.
 - **A scope stands on its own ground:** `PaletteScope` paints the fill of the level it sits in, with its palette's ink, and its inks are proved on
   its own surfaces only (in the HTML skill, `<div class="palette-scope" data-palette="…">`; compose refuses a named palette without the class). A
-  raw `data-palette` on an app's own element is not a scope.
+  raw `data-palette` on an app's own element is not a scope. A popup the skill's script builds (a tooltip, the diagram viewer) copies its opener's
+  palette only, as before. One stated limit: a primary Button that a disabled fieldset turns off, in a tint inside a `basalt` scope inside a tint
+  (three scopes deep), draws as Basalt's own, without the palette's disabled pair.
 - **Selected text on a palette's primary fills** takes whichever band holds there: the inverse band when it shows 1.5:1 from each fill and the
   palette's ink reads 4.5:1 on it, else the ordinary band, else the palette fails.
 - **Deriving:** `derivePalette({ id, ground: { hue, strength }, accent, pin, correct })` turns a ground hue and strength (0 to 100) and an optional
@@ -1109,7 +1111,9 @@ blue, warm tint and haze with an accent) that are never exported.
   same verifier; an invalid input throws, a definition that fails returns `ok: false`. `basalt-palette --derive --id haze --hue 245 --strength 50
   --out src/palettes/haze` writes `haze.css` and `haze.palette.json` (with `--swift`, `haze.swift`); the app reads the option's `ground` from the
   JSON, renders `<html data-palette={palettes.default}>`, and puts `paletteBootstrap(palettes)` after the theme's script, so the browser's chrome and
-  the first frame are the palette's with or without script. The skill: `compose.mjs --derive-palette id=haze,hue=245,strength=50`.
+  the first frame are the palette's with or without script. At run time (a tenant's hue) load the engine on demand, as any heavy dependency:
+  `const { derivePalette, paletteCss } = await import("@srasyndicate/basalt-tokens/palettes")`; the app mounts the CSS itself. The skill:
+  `compose.mjs --derive-palette id=haze,hue=245,strength=50`.
 - **The offline diagram exporters keep Basalt's fixed theme colours** (`paletteFor(theme)`): an exported file is shared output, as for an accent.
 - React: `definePalettes`, `paletteBootstrap` (or the file
   `head/palette.js` with `paletteMetas`), `PaletteProvider`, `usePalette`, `PaletteScope`, `PaletteChoiceControl` (the theme choice's contract,

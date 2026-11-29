@@ -584,7 +584,10 @@
      (cimip-gaps-3 T9, fix pass 3), what it holds beside its label in the same ink; each falls back to what such a button draws today, so Basalt's own
      and a palette with no disabled pair are as they were. Never in forced colours. */
   @media (forced-colors: none) {
-    :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="primary"]:disabled:not([data-disabled]) {
+    /* Not inside a basalt scope that lies under a tint (T10, the decider's ruling): its hooks are unset there and the fallback would hold the rest fill
+       under the pointer. :where keeps (0,4,0). The stated limit: a tint inside a basalt scope inside a tint does not match either, so a fieldset-disabled
+       primary three scopes deep draws as Basalt's own (no default pixel); @scope makes it exact once the floor reaches Firefox 146. */
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="primary"]:disabled:not([data-disabled]):not(:where([data-palette]:not([data-palette="basalt"]) [data-palette="basalt"] *)) {
       background: var(--basalt-button-primary-fill-disabled, var(--basalt-button-primary-fill, var(--basalt-action-primary)));
       color: var(--basalt-button-primary-ink-disabled, var(--basalt-button-primary-ink, var(--basalt-action-primary-text)));
       --_on-ink: var(--basalt-button-primary-ink-disabled, var(--_basalt-palette-on-ink));

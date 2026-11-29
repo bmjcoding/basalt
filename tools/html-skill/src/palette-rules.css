@@ -13,7 +13,8 @@
     :where([data-palette]:not([data-palette="basalt"])) .btn.btn[data-variant="primary"]:not(:disabled, [aria-disabled="true"]:not(:where([aria-busy="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-primary-edge); }
     /* A primary a disabled fieldset turns off (:disabled with no disabled attribute of its own) takes a palette's disabled pair where the palette names one
        (fix pass 3); each falls back to what such a button draws today. The doubled class outranks the hover rule. */
-    :where([data-palette]:not([data-palette="basalt"])) .btn.btn[data-variant="primary"]:disabled:not([disabled]) {
+    /* Not inside a basalt scope under a tint (T10): see components.css; the same three-deep limit. */
+    :where([data-palette]:not([data-palette="basalt"])) .btn.btn[data-variant="primary"]:disabled:not([disabled]):not(:where([data-palette]:not([data-palette="basalt"]) [data-palette="basalt"] *)) {
       background: var(--basalt-button-primary-fill-disabled, var(--basalt-button-primary-fill, var(--basalt-action-primary)));
       color: var(--basalt-button-primary-ink-disabled, var(--basalt-button-primary-ink, var(--basalt-action-primary-text)));
     }

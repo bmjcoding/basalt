@@ -152,6 +152,19 @@ describe("a scope is a surface (test 8)", () => {
   });
 });
 
+describe("the fieldset-disabled primary inside a basalt scope (the decider's build answer 2)", () => {
+  test("hovered inside basalt inside a tint it paints the default page's hover fill; a tint under a basalt root keeps the palette's disabled pair", async () => {
+    const button = `<fieldset disabled><B.Button variant="primary" id="d">Held</B.Button></fieldset>`;
+    const { page } = await palettePage(`<B.PaletteScope palette="basalt">${button}</B.PaletteScope>`, { palette: accented.id });
+    const { page: plain } = await palettePage(button);
+    for (const p of [page, plain]) await p.hover("#d", { force: true });
+    assert.equal(await style(page, "#d", "background-color"), await style(plain, "#d", "background-color"));
+    const { page: under } = await palettePage(`<B.PaletteScope palette="ochre">${button}</B.PaletteScope>`, { palette: "basalt" });
+    assert.equal(await style(under, "#d", "background-color"), rgb(ochre.button.primary.fillDisabled.light), "a tint under a basalt root still takes the rule");
+    await page.close(); await plain.close(); await under.close();
+  });
+});
+
 describe("more contrast and forced colours (test 9)", () => {
   test("under more contrast tertiary ink is the palette's secondary and lines are Basalt's input boundary over the palette's ground", async () => {
     const { page } = await palettePage(`<div id="x" />`, { palette: accented.id, contrast: "more" });

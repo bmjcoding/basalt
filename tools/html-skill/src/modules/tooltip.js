@@ -45,11 +45,6 @@
     // A tip built outside its opener keeps the opener's palette scope (cimip-gaps-3 T9).
     var scope = el.closest('[data-palette]');
     if (scope && scope !== document.documentElement) t.setAttribute('data-palette', scope.getAttribute('data-palette')); else t.removeAttribute('data-palette');
-    /* basalt:palettes */
-    // On a page composed with palettes it keeps the opener's theme too (cimip-gaps-3 T10); a plain page's script is as before.
-    var themed = el.closest('[data-theme]');
-    if (themed && themed !== document.documentElement) t.setAttribute('data-theme', themed.getAttribute('data-theme')); else t.removeAttribute('data-theme');
-    /* /basalt:palettes */
     var keys = el.getAttribute('data-tooltip-keys');
     var parts = keys && _.kbd ? keys.trim().split(/\s+/) : null;
     t.innerHTML = _.esc(el.getAttribute('data-tooltip')) + (parts ? _.kbd.kbdGroup(parts) + '<span class="visually-hidden"> (' + _.esc(_.kbd.keywords(parts)) + ')</span>' : '');
