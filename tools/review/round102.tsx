@@ -17,6 +17,11 @@ import {
   CardTitle,
   CodeBlock,
   CopyGlyph,
+  Dialog,
+  DialogActions,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
   DisclosureRow,
   EditGlyph,
   EmptyState,
@@ -56,20 +61,45 @@ const PORTRAIT = svg(850, 1600, "Bow line");
 
 // ---- The actions: Basalt's example row, Edit, Copy and Copy link, each with a name that says whose message it is ----
 
-function Actions({ who, text, own, four }: { who: string; text: string; own?: boolean; four?: boolean }) {
-  const copy = useCopyResult();
-  const link = useCopyResult();
+type CopyResult = ReturnType<typeof useCopyResult>;
+
+/** The row itself. The copy results belong to the message (`Entry`, `Acts`), so More closing on a press loses neither, and one line says the result. */
+function Actions({ who, own, four, copy, link, text, id }: { who: string; own?: boolean; four?: boolean; copy: CopyResult; link: CopyResult; text: string; id?: string }) {
   const whose = own ? "your message" : `the message from ${who}`;
   return (
     <>
       {own ? <Tooltip content="Edit"><IconButton icon={EditGlyph} label={`Edit ${whose}`} size="xs" /></Tooltip> : null}
-      <Tooltip content={copy.status || "Copy"}><IconButton icon={CopyGlyph} label={`Copy ${whose}`} size="xs" done={copy.done} doneIcon={copy.doneIcon} onClick={() => { if (text) void copy.copy(text); }} /></Tooltip>
-      <Tooltip content={link.status || "Copy link"}><IconButton icon={LinkIcon} label={`Copy a link to ${whose}`} size="xs" done={link.done} doneIcon={link.doneIcon} onClick={() => void link.copy(`${location.href.split("#")[0]}#m`)} /></Tooltip>
+      <Tooltip content="Copy"><IconButton icon={CopyGlyph} label={`Copy ${whose}`} size="xs" done={copy.done} doneIcon={copy.doneIcon} onClick={() => void copy.copy(text)} /></Tooltip>
+      <Tooltip content="Copy link"><IconButton icon={LinkIcon} label={`Copy a link to ${whose}`} size="xs" done={link.done} doneIcon={link.doneIcon} onClick={() => void link.copy(`${location.href.split("#")[0]}#${id ?? "thread"}`)} /></Tooltip>
       {four ? <Tooltip content="Edit"><IconButton icon={EditGlyph} label={`Edit ${whose}`} size="xs" /></Tooltip> : null}
-      {four && !own ? <Tooltip content="Copy"><IconButton icon={CopyGlyph} label={`Copy ${whose}, again`} size="xs" /></Tooltip> : null}
-      <StatusLine className="basalt-visually-hidden">{copy.status || link.status}</StatusLine>
+      {four && !own ? <Tooltip content="Report"><IconButton icon={EditGlyph} label={`Report ${whose}`} size="xs" /></Tooltip> : null}
     </>
   );
+}
+
+/** One line for the whole thread that says a copy's result once, outside every action and every popover. */
+const SaidContext = React.createContext<(words: string) => void>(() => {});
+
+/** A message's copy results, said through the thread's line. */
+function useCopies() {
+  const copy = useCopyResult();
+  const link = useCopyResult();
+  const say = React.useContext(SaidContext);
+  const words = copy.status || link.status;
+  React.useEffect(() => { if (words) say(words); }, [words, say]);
+  return { copy, link };
+}
+
+/** The action row for a message written straight into a demo. */
+function Acts(props: { who: string; text: string; own?: boolean; four?: boolean; id?: string }) {
+  const { copy, link } = useCopies();
+  return <Actions {...props} copy={copy} link={link} />;
+}
+
+/** The thread's one status line, outside the list (a polite live region the app owns). */
+function Said({ children }: { children: React.ReactNode }) {
+  const [words, setWords] = React.useState("");
+  return <SaidContext.Provider value={setWords}>{children}<StatusLine className="basalt-visually-hidden">{words}</StatusLine></SaidContext.Provider>;
 }
 
 const RETRY = (
@@ -104,14 +134,14 @@ function lines(): (Line | { note: string; time: string; mark?: boolean } | { rul
     { id: "m1", author: "Maren Solberg", time: "4:42 PM", meta: onWatch, text: "Osprey cleared slip B-14 early ahead of the front. We can move Kestrel in at slack water tomorrow morning if the 50 A pedestal passes load check." },
     { note: "Slip B-14 reassigned from Osprey to Kestrel for Nov 28.", time: "4:45 PM", mark: true },
     { rule: "Today, Nov 28" },
-    { id: "m2", author: "Maren Solberg", time: "8:14 AM", join: "first", meta: onWatch, text: "Morning watch is logged in.", body: <>Morning watch is logged in. <Mention>Kenji Sato</Mention> and <Mention you>Theo Vance</Mention>, Kestrel is ten minutes past the outer breakwater on VHF channel 16. Updated berth order is in the <a href="#berth-log">North Pier berth log</a>.</> },
-    { id: "m3", author: "Maren Solberg", time: "8:15 AM", join: "last", status: "Edited", text: "Hoist slot 09:00 is confirmed.", body: <><p>Hoist slot 09:00 is confirmed on the 35 ton travel lift. Attached the depth survey and morning tide sheet for Dock B.</p><MessageFile name="berth-b14-survey.pdf" size="420 KB" kind="PDF" onDownload={() => {}} /><MessageFile name="north-pier-tide-nov28.csv" size="18 KB" kind="CSV" onDownload={() => {}} /></> },
-    { id: "o1", own: true, author: YOU, time: "8:16 AM", join: "first", status: "Sent", text: "Copy, Maren.", body: <><StreamQuote cite="Maren Solberg" time="8:14 AM">Kestrel is ten minutes past the outer breakwater on VHF channel 16.</StreamQuote><p>Copy, <Mention>Maren Solberg</Mention>. Cleats 4 and 6 are clear on B-14 and I marked the <a href="#shore-power">shore power checklist</a> ready for inspection.</p></> },
-    { id: "o2", own: true, author: YOU, time: "8:17 AM", join: "last", status: "Sent", text: "Staged the spring line layout.", body: <><p>Staged the spring line layout below so Kestrel can come straight in on port tie.</p><MessageImage src={APPROACH} alt="A grey placeholder for the slip B-14 approach diagram." width={1600} height={850} name="slip-b14-approach.svg" facts="4.2 KB · 1600 × 850" /></> },
-    { id: "m4", author: "Kenji Sato", time: "8:19 AM", join: "first", meta: onWatch, text: "Pedestal NP-B14 tripped once.", body: <><p>Pedestal NP-B14 tripped once on moisture during the overnight squall, then held steady at 240 V after drying the seal. Current breaker readout:</p><CodeBlock title="slip-b14-pedestal.json" language="json" code={`{\n  "pedestalId": "NP-B14-240V",\n  "circuitRatingAmps": 50,\n  "groundFaultTripMilliamps": 28.4\n}`} /></> },
+    { id: "m2", author: "Maren Solberg", time: "8:14 AM", join: "first", meta: onWatch, text: "Morning watch is logged in. @Kenji Sato and @Theo Vance, Kestrel is ten minutes past the outer breakwater on VHF channel 16. Updated berth order is in the North Pier berth log.", body: <>Morning watch is logged in. <Mention>Kenji Sato</Mention> and <Mention you>Theo Vance</Mention>, Kestrel is ten minutes past the outer breakwater on VHF channel 16. Updated berth order is in the <a href="#berth-log">North Pier berth log</a>.</> },
+    { id: "m3", author: "Maren Solberg", time: "8:15 AM", join: "last", status: "Edited", text: "Hoist slot 09:00 is confirmed on the 35 ton travel lift. Attached the depth survey and morning tide sheet for Dock B.", body: <><p>Hoist slot 09:00 is confirmed on the 35 ton travel lift. Attached the depth survey and morning tide sheet for Dock B.</p><MessageFile name="berth-b14-survey.pdf" size="420 KB" kind="PDF" onDownload={() => {}} /><MessageFile name="north-pier-tide-nov28.csv" size="18 KB" kind="CSV" onDownload={() => {}} /></> },
+    { id: "o1", own: true, author: YOU, time: "8:16 AM", join: "first", status: "Sent", text: "Copy, @Maren Solberg. Cleats 4 and 6 are clear on B-14 and I marked the shore power checklist ready for inspection.", body: <><StreamQuote cite="Maren Solberg" time="8:14 AM">Kestrel is ten minutes past the outer breakwater on VHF channel 16.</StreamQuote><p>Copy, <Mention>Maren Solberg</Mention>. Cleats 4 and 6 are clear on B-14 and I marked the <a href="#shore-power">shore power checklist</a> ready for inspection.</p></> },
+    { id: "o2", own: true, author: YOU, time: "8:17 AM", join: "last", status: "Sent", text: "Staged the spring line layout below so Kestrel can come straight in on port tie.", body: <><p>Staged the spring line layout below so Kestrel can come straight in on port tie.</p><Picture src={APPROACH} alt="A grey placeholder for the slip B-14 approach diagram." width={1600} height={850} name="slip-b14-approach.svg" facts="4.2 KB · 1600 × 850" /></> },
+    { id: "m4", author: "Kenji Sato", time: "8:19 AM", join: "first", meta: onWatch, text: "Pedestal NP-B14 tripped once on moisture during the overnight squall, then held steady at 240 V after drying the seal. Current breaker readout:", body: <><p>Pedestal NP-B14 tripped once on moisture during the overnight squall, then held steady at 240 V after drying the seal. Current breaker readout:</p><CodeBlock title="slip-b14-pedestal.json" language="json" code={`{\n  "pedestalId": "NP-B14-240V",\n  "circuitRatingAmps": 50,\n  "groundFaultTripMilliamps": 28.4\n}`} /></> },
     { id: "m5", author: "Kenji Sato", time: "8:20 AM", join: "last", text: "Phase load is balanced and ground-fault leakage is back below 30 mA. Safe to plug Kestrel in as soon as lines are fast." },
     { note: "Travel lift hydraulic lock verified for 09:00 haul-out.", time: "8:26 AM", mark: true },
-    { id: "m6", author: "Nadia Osei", time: "8:28 AM", meta: onWatch, text: "Slings are spaced for Kestrel.", body: <><p>Slings are spaced for Kestrel’s 11.2 m beam. Ran the pre-haul check on the north apron:</p><MessageBlock><DisclosureRow title="Travel lift pre-haul check" meta="3 steps · 1.4 s"><ActivityList><ActivityStep status="done" meta="0.4 s">Verified sling rating at 35 ton and checked strap wear</ActivityStep><ActivityStep status="done" meta="0.6 s">Confirmed north apron drainage and wheel chocks</ActivityStep><ActivityStep status="done" meta="0.4 s">Logged tide height +1.4 ft above mean lower low water</ActivityStep></ActivityList></DisclosureRow></MessageBlock></> },
+    { id: "m6", author: "Nadia Osei", time: "8:28 AM", meta: onWatch, text: "Slings are spaced for Kestrel’s 11.2 m beam. Ran the pre-haul check on the north apron:", body: <><p>Slings are spaced for Kestrel’s 11.2 m beam. Ran the pre-haul check on the north apron:</p><MessageBlock><DisclosureRow title="Travel lift pre-haul check" meta="3 steps · 1.4 s"><ActivityList><ActivityStep status="done" meta="0.4 s">Verified sling rating at 35 ton and checked strap wear</ActivityStep><ActivityStep status="done" meta="0.6 s">Confirmed north apron drainage and wheel chocks</ActivityStep><ActivityStep status="done" meta="0.4 s">Logged tide height +1.4 ft above mean lower low water</ActivityStep></ActivityList></DisclosureRow></MessageBlock></> },
     { id: "o3", own: true, author: YOU, time: "8:29 AM", failed: "The dock relay timed out.", text: "Holding the north gate open for Kestrel’s crew until 09:30 and setting secondary spring lines on B-14." },
   ];
 }
@@ -119,10 +149,15 @@ function lines(): (Line | { note: string; time: string; mark?: boolean } | { rul
 function Entry({ line }: { line: ReturnType<typeof lines>[number] }) {
   if ("rule" in line) return <EventLogRule>{line.rule}</EventLogRule>;
   if ("note" in line) return <StreamNote time={line.time} mark={line.mark ? <Icon icon={SettingsGlyph} size={16} /> : undefined}>{line.note}</StreamNote>;
+  return <MessageLine line={line} />;
+}
+
+function MessageLine({ line }: { line: Line }) {
+  const { copy, link } = useCopies();
   return (
     <Message id={line.id} own={line.own} author={line.author} time={line.time} join={line.join} status={line.status} meta={line.meta} arrived={line.arrived}
       failed={line.failed ? { reason: line.failed, actions: RETRY } : undefined}
-      actions={<Actions who={line.author} text={line.text} own={line.own} />}>
+      actions={<Actions who={line.author} text={line.text} own={line.own} id={line.id} copy={copy} link={link} />}>
       {line.body ?? line.text}
     </Message>
   );
@@ -133,32 +168,69 @@ interface ThreadProps {
   dir?: "ltr" | "rtl";
   /** The port's height. */
   height?: number | string;
-  /** Where the port opens: at the end (the default, as `useFollowEnd` opens it) or scrolled to the top. */
-  at?: "end" | "top";
+  /** Where the port opens: at the end (the default, as `useFollowEnd` opens it), scrolled to the top, or with a message's top at the port's top. */
+  at?: "end" | "top" | `#${string}`;
   children?: React.ReactNode;
   /** Which message has arrived by a link. */
   arrived?: string;
-  /** A count of new messages below, for the new-messages control. */
-  unreadBelow?: number;
+  /** Messages that arrive once the port is open and the reader is away from the end: real arrivals, which Jump to latest counts. */
+  arrivals?: Line[];
 }
 
+/** Two messages that arrive while the reader is scrolled up. */
+const LATER: Line[] = [
+  { id: "n1", author: "Maren Solberg", time: "8:31 AM", join: "first", text: "Kestrel just rounded the north dolphin. Bow line is ready on the port side." },
+  { id: "n2", author: "Maren Solberg", time: "8:33 AM", join: "last", text: "Apron is clear. Signaling Kestrel into the haul-out well now." },
+];
+
 /** The app's port round a `Messenger`: it scrolls, keeps `space-1-5` at its sides (the decision's rule for a port that holds a thread), and holds Jump to latest. */
-function Port({ size = "md", dir, height = 560, at = "end", children, arrived, unreadBelow }: ThreadProps) {
+function Port({ size = "md", dir, height = 560, at = "end", children, arrived, arrivals }: ThreadProps) {
   const port = React.useRef<HTMLDivElement>(null);
   const follow = useFollowEnd(port);
+  const [later, setLater] = React.useState<Line[]>([]);
   React.useEffect(() => {
     const box = port.current;
-    if (!box) return;
+    if (!box) return undefined;
     if (at === "top") box.scrollTop = 0;
-  }, [at]);
-  const shown = unreadBelow ? { ...follow, atEnd: false, unread: unreadBelow } : follow;
+    else if (at.startsWith("#")) box.scrollTop = (box.querySelector<HTMLElement>(at)?.offsetTop ?? 0) - box.offsetTop;
+    if (!arrivals) return undefined;
+    // Once the reader is away from the end, the messages arrive, as a socket would deliver them.
+    const timer = window.setTimeout(() => setLater(arrivals), 120);
+    return () => window.clearTimeout(timer);
+  }, [at, arrivals]);
   return (
-    <div ref={port} dir={dir} aria-label="Berth & Hoist Dispatch messages" style={{ height, overflowY: "auto", paddingInline: "var(--basalt-space-1-5)", paddingBlock: "var(--basalt-space-2)" }}>
-      <Messenger label="Berth & Hoist Dispatch" size={size}>
-        {children ?? lines().map((line, i) => <Entry key={i} line={"id" in line && line.id === arrived ? { ...line, arrived: true } : line} />)}
-      </Messenger>
-      <JumpToLatest follow={shown} />
-    </div>
+    <Said><Opener>
+      <div ref={port} dir={dir} aria-label="Berth & Hoist Dispatch messages" style={{ height, overflowY: "auto", paddingInline: "var(--basalt-space-1-5)", paddingBlock: "var(--basalt-space-2)" }}>
+        <Messenger label="Berth & Hoist Dispatch" size={size}>
+          {children ?? [...lines(), ...later].map((line, i) => <Entry key={"id" in line ? line.id : i} line={"id" in line && line.id === arrived ? { ...line, arrived: true } : line} />)}
+        </Messenger>
+        <JumpToLatest follow={follow} />
+      </div>
+    </Opener></Said>
+  );
+}
+
+/** An image in a message, opened by the example's opener. */
+function Picture(props: Omit<React.ComponentProps<typeof MessageImage>, "onOpen">) {
+  return <MessageImage {...props} onOpen={React.useContext(OpenContext)} />;
+}
+const OpenContext = React.createContext<(opener: HTMLButtonElement) => void>(() => {});
+
+/** An image's opener for the examples: the viewer is PR 3, so a plain dialog shows the image whole and gives focus back to the thumbnail. */
+function Opener({ children }: { children: React.ReactNode }) {
+  const [shown, setShown] = React.useState<{ src: string; alt: string } | null>(null);
+  const open = React.useCallback((opener: HTMLButtonElement) => { const img = opener.querySelector("img"); if (img) setShown({ src: img.src, alt: img.alt }); }, []);
+  return (
+    <>
+      <OpenContext.Provider value={open}>{children}</OpenContext.Provider>
+      <Dialog open={shown !== null} onOpenChange={(next) => { if (!next) setShown(null); }}>
+        <DialogContent>
+          <DialogTitle>Image</DialogTitle>
+          {shown ? <img src={shown.src} alt={shown.alt} style={{ display: "block", maxWidth: "100%", height: "auto" }} /> : null}
+          <DialogActions><DialogClose render={<Button>Close</Button>} /></DialogActions>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -226,9 +298,9 @@ function Rtl({ state }: { state: string }) {
 
 const GROUP = (
   <>
-    <Message author="Maren Solberg" time="8:14 AM" join="first" meta={onWatch} actions={<Actions who="Maren Solberg" text="Kestrel is past the outer breakwater." />}>Kestrel is past the outer breakwater.</Message>
-    <Message id="middle" author="Maren Solberg" time="8:15 AM" join="middle" actions={<Actions who="Maren Solberg" text="Slack water at 9." />}>Slack water at 09:10 by the tide table, so the haul-out can start on time.</Message>
-    <Message id="last" author="Maren Solberg" time="8:15 AM" join="last" actions={<Actions who="Maren Solberg" text="Bow line ready." />}>Bow line ready on port side.</Message>
+    <Message author="Maren Solberg" time="8:14 AM" join="first" meta={onWatch} actions={<Acts who="Maren Solberg" text="Kestrel is past the outer breakwater." />}>Kestrel is past the outer breakwater.</Message>
+    <Message id="middle" author="Maren Solberg" time="8:15 AM" join="middle" actions={<Acts who="Maren Solberg" text="Slack water at 09:10 by the tide table, so the haul-out can start on time." />}>Slack water at 09:10 by the tide table, so the haul-out can start on time.</Message>
+    <Message id="last" author="Maren Solberg" time="8:15 AM" join="last" actions={<Acts who="Maren Solberg" text="Bow line ready on port side." />}>Bow line ready on port side.</Message>
   </>
 );
 
@@ -243,17 +315,17 @@ function GroupHover({ state }: { state: string }) {
 
 function PhoneActions({ state }: { state: string }) {
   if (state === "before") return <Before name="touch-actions" note="the row of 44px icons under each group" />;
-  return <After note="one More beside every bubble, a foot of words"><Port height={720} /></After>;
+  return <After note="one More beside every bubble, a foot of words; the same messages as the before"><Port height={720} at="#m3" /></After>;
 }
 
 const SHORT = (
   <>
-    <Message author="Maren Solberg" time="8:14 AM" join="first" actions={<Actions who="Maren Solberg" text="Clear." />}>Clear.</Message>
-    <Message author="Maren Solberg" time="8:14 AM" join="middle" actions={<Actions who="Maren Solberg" text="Lines fast." />}>Lines fast.</Message>
-    <Message author="Maren Solberg" time="8:15 AM" join="last" actions={<Actions who="Maren Solberg" text="OK?" />}>OK?</Message>
-    <Message own author={YOU} time="8:15 AM" join="first" status="Sent" actions={<Actions who={YOU} text="Yes." own />}>Yes.</Message>
-    <Message own author={YOU} time="8:16 AM" join="middle" status="Sent" actions={<Actions who={YOU} text="Go." own />}>Go.</Message>
-    <Message own author={YOU} time="8:16 AM" join="last" status="Sent" actions={<Actions who={YOU} text="Thanks." own />}>Thanks.</Message>
+    <Message author="Maren Solberg" time="8:14 AM" join="first" actions={<Acts who="Maren Solberg" text="Clear." />}>Clear.</Message>
+    <Message author="Maren Solberg" time="8:14 AM" join="middle" actions={<Acts who="Maren Solberg" text="Lines fast." />}>Lines fast.</Message>
+    <Message author="Maren Solberg" time="8:15 AM" join="last" actions={<Acts who="Maren Solberg" text="OK?" />}>OK?</Message>
+    <Message own author={YOU} time="8:15 AM" join="first" status="Sent" actions={<Acts who={YOU} text="Yes." own />}>Yes.</Message>
+    <Message own author={YOU} time="8:16 AM" join="middle" status="Sent" actions={<Acts who={YOU} text="Go." own />}>Go.</Message>
+    <Message own author={YOU} time="8:16 AM" join="last" status="Sent" actions={<Acts who={YOU} text="Thanks." own />}>Thanks.</Message>
   </>
 );
 
@@ -270,9 +342,9 @@ function TallMiddle({ state }: { state: string }) {
       <After note="the middle bubble hovered: the lane on its last line">
         <div style={{ maxWidth: 900 }}>
           <Messenger label="Dispatch">
-            <Message author="Kenji Sato" time="8:19 AM" join="first" actions={<Actions who="Kenji Sato" text="Pedestal." />}>Pedestal NP-B14 tripped once on moisture.</Message>
-            <Message id="tall" author="Kenji Sato" time="8:20 AM" join="middle" actions={<Actions who="Kenji Sato" text="Load." />}>Phase load is balanced and ground-fault leakage is back below 30 mA after drying the seal. The breaker held through the morning test at 240 V, the relay answered every poll, and the meter's log shows no trip since 05:40. Safe to plug Kestrel in as soon as lines are fast.</Message>
-            <Message author="Kenji Sato" time="8:21 AM" join="last" actions={<Actions who="Kenji Sato" text="Done." />}>Logging it now.</Message>
+            <Message author="Kenji Sato" time="8:19 AM" join="first" actions={<Acts who="Kenji Sato" text="Pedestal NP-B14 tripped once on moisture." />}>Pedestal NP-B14 tripped once on moisture.</Message>
+            <Message id="tall" author="Kenji Sato" time="8:20 AM" join="middle" actions={<Acts who="Kenji Sato" text="Phase load is balanced and ground-fault leakage is back below 30 mA after drying the seal. The breaker held through the morning test at 240 V, the relay answered every poll, and the meter's log shows no trip since 05:40. Safe to plug Kestrel in as soon as lines are fast." />}>Phase load is balanced and ground-fault leakage is back below 30 mA after drying the seal. The breaker held through the morning test at 240 V, the relay answered every poll, and the meter's log shows no trip since 05:40. Safe to plug Kestrel in as soon as lines are fast.</Message>
+            <Message author="Kenji Sato" time="8:21 AM" join="last" actions={<Acts who="Kenji Sato" text="Logging it now." />}>Logging it now.</Message>
           </Messenger>
         </div>
       </After>
@@ -286,8 +358,8 @@ function Lane640() {
       <After note="a container of exactly 640, four actions and 12:59 PM, hovered">
         <div style={{ width: 640, outline: "1px dashed var(--basalt-border-hairline)" }}>
           <Messenger label="Dispatch">
-            <Message id="lane" author="Maren Solberg" time="12:59 PM" join="first" actions={<Actions who="Maren Solberg" text="x" four />}>Kestrel is past the outer breakwater and Osprey has cleared B-14, so the north crane can start the lift as soon as the slings are spaced for the beam.</Message>
-            <Message author="Maren Solberg" time="12:59 PM" join="last" actions={<Actions who="Maren Solberg" text="x" four />}>Go when ready.</Message>
+            <Message id="lane" author="Maren Solberg" time="12:59 PM" join="first" actions={<Acts who="Maren Solberg" text="Kestrel is past the outer breakwater and Osprey has cleared B-14, so the north crane can start the lift as soon as the slings are spaced for the beam." four />}>Kestrel is past the outer breakwater and Osprey has cleared B-14, so the north crane can start the lift as soon as the slings are spaced for the beam.</Message>
+            <Message author="Maren Solberg" time="12:59 PM" join="last" actions={<Acts who="Maren Solberg" text="Go when ready." four />}>Go when ready.</Message>
           </Messenger>
         </div>
       </After>
@@ -300,7 +372,7 @@ function FailedQuote() {
     <After note="a failed message that begins with a quote: the quote starts under the control's line">
       <div style={{ maxWidth: 720 }}>
         <Messenger label="Dispatch">
-          <Message own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Actions who={YOU} text="x" own />}>
+          <Message own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Acts who={YOU} text="Holding the north gate open for Kestrel’s crew until 09:30." own />}>
             <StreamQuote cite="Maren Solberg" time="8:14 AM">Kestrel is ten minutes past the outer breakwater on VHF channel 16.</StreamQuote>
             <p>Holding the north gate open for Kestrel’s crew until 09:30.</p>
           </Message>
@@ -324,14 +396,14 @@ function Pane360({ state }: { state: string }) {
 function Portrait({ state }: { state: string }) {
   if (state === "before") return <Before name="portrait" note="an image's size set to 850 by 1600 in place" />;
   return (
-    <After note="850 by 1600, capped at 360 on its longer side">
+    <After note="850 by 1600, capped at 360 on its longer side"><Opener>
       <Messenger label="Dispatch">
-        <Message author="Nadia Osei" time="8:31 AM" actions={<Actions who="Nadia Osei" text="x" />}>
+        <Message author="Nadia Osei" time="8:31 AM" actions={<Acts who="Nadia Osei" text="Bow line on the port cleat." />}>
           <p>Bow line on the port cleat.</p>
-          <MessageImage src={PORTRAIT} alt="A grey placeholder for a portrait photo of the bow line." width={850} height={1600} name="bow-line.jpg" facts="3.9 KB · 850 × 1600" />
+          <Picture src={PORTRAIT} alt="A grey placeholder for a portrait photo of the bow line." width={850} height={1600} name="bow-line.jpg" facts="3.9 KB · 850 × 1600" />
         </Message>
       </Messenger>
-    </After>
+    </Opener></After>
   );
 }
 
@@ -349,8 +421,8 @@ function NoteMark({ state }: { state: string }) {
   );
 }
 
-const FAILED_ONE = <Message own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Actions who={YOU} text="x" own />}>Holding the gate.</Message>;
-const FAILED_THREE = <Message id="three" own author={YOU} time="8:30 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Actions who={YOU} text="x" own />}>Holding the north gate open for Kestrel’s crew until 09:30 and setting secondary spring lines on B-14 so the stern can swing clear of the fuel dock when the tide turns.</Message>;
+const FAILED_ONE = <Message own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Acts who={YOU} text="Holding the gate." own />}>Holding the gate.</Message>;
+const FAILED_THREE = <Message id="three" own author={YOU} time="8:30 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Acts who={YOU} text="Holding the north gate open for Kestrel’s crew until 09:30 and setting secondary spring lines on B-14 so the stern can swing clear of the fuel dock when the tide turns." own />}>Holding the north gate open for Kestrel’s crew until 09:30 and setting secondary spring lines on B-14 so the stern can swing clear of the fuel dock when the tide turns.</Message>;
 
 function Failed({ state }: { state: string }) {
   if (state === "before-tooltip") return <Before name="failed-tooltip" />;
@@ -368,32 +440,37 @@ function Linked() {
 
 function Jump({ state }: { state: string }) {
   if (state === "before") return <Before name="jump" note="2 new messages" />;
-  return <After note="2 new messages below"><Dispatch height={560} at="top" unreadBelow={2} /></After>;
+  return <After note="scrolled up; two messages then arrived below (real arrivals: press the control to go to the first)"><Dispatch height={560} at="top" arrivals={LATER} /></After>;
 }
 
+/** Loading, empty and the thread are one example in one port of one height (section 9.4): only what the port holds changes. */
 function LoadingEmpty({ state }: { state: string }) {
-  if (state === "empty") {
-    return (
-      <After note="empty">
-        <Card style={{ maxWidth: 720 }}><CardContent>
-          <EmptyState title="No messages yet" description="Ask about slip assignments, VHF channel 16 or hoist times." actions={<><Button size="sm">Shore power on B-14</Button><Button size="sm">Log Kestrel’s arrival</Button><Button size="sm">Book the 09:00 lift</Button></>} />
-        </CardContent></Card>
-      </After>
-    );
-  }
+  const held = { height: 480, overflowY: "auto", paddingInline: "var(--basalt-space-1-5)", paddingBlock: "var(--basalt-space-2)" } as const;
+  const inner = state === "empty" ? (
+    <div style={{ ...held, display: "grid", alignContent: "center" }}>
+      <EmptyState title="No messages yet" description="Ask about slip assignments, VHF channel 16 or hoist times." actions={<><Button size="sm">Shore power on B-14</Button><Button size="sm">Log Kestrel’s arrival</Button><Button size="sm">Book the 09:00 lift</Button></>} />
+    </div>
+  ) : state === "content" ? (
+    <Port height={480} />
+  ) : (
+    <div style={held}>
+      <LoadingShape loading showAfter={0} shape={() => (
+        <Messenger label="Loading">
+          <Message author="Maren Solberg" time="8:14 AM" join="first">Checking slip assignments and shore power readiness for the morning arrivals on Dock B.</Message>
+          <Message author="Maren Solberg" time="8:15 AM" join="last">Tide survey and travel lift slots are posted for the 09:00 watch.</Message>
+          <Message own author={YOU} time="8:16 AM" status="Sent">Copy, cleats 4 and 6 are clear on B-14 and ready for Kestrel.</Message>
+          <StreamNote time="8:17 AM">Slip B-14 reassigned for morning arrival.</StreamNote>
+          <Message author="Kenji Sato" time="8:20 AM">Pedestal load test completed at 240 V with zero ground fault alarms.</Message>
+        </Messenger>
+      )}>{null}</LoadingShape>
+    </div>
+  );
   return (
-    <After note="loading, the shape taken from a Messenger of the thread's own size">
-      <Card style={{ maxWidth: 720 }}><CardContent>
-        <LoadingShape loading showAfter={0} shape={() => (
-          <Messenger label="Loading">
-            <Message author="Maren Solberg" time="8:14 AM" join="first">Checking slip assignments and shore power readiness for the morning arrivals on Dock B.</Message>
-            <Message author="Maren Solberg" time="8:15 AM" join="last">Tide survey and travel lift slots are posted for the 09:00 watch.</Message>
-            <Message own author={YOU} time="8:16 AM" status="Sent">Copy, cleats 4 and 6 are clear on B-14 and ready for Kestrel.</Message>
-            <StreamNote time="8:17 AM">Slip B-14 reassigned for morning arrival.</StreamNote>
-            <Message author="Kenji Sato" time="8:20 AM">Pedestal load test completed at 240 V with zero ground fault alarms.</Message>
-          </Messenger>
-        )}>{null}</LoadingShape>
-      </CardContent></Card>
+    <After note={state === "empty" ? "empty, in the thread's own port" : state === "content" ? "the thread, in the same port" : "loading, the shape taken from a Messenger of the thread's own size, in the same port"}>
+      <Card style={{ maxWidth: 720 }}>
+        <CardHeader><CardTitle>Berth & Hoist Dispatch</CardTitle></CardHeader>
+        <CardContent>{inner}</CardContent>
+      </Card>
     </After>
   );
 }
@@ -406,9 +483,9 @@ function CardSm({ state }: { state: string }) {
         <CardHeader><CardTitle>Harbormaster desk</CardTitle></CardHeader>
         <CardContent>
           <Port size="sm" height={300}>
-            <Message author="Maren Solberg" time="8:10 AM" actions={<Actions who="Maren Solberg" text="x" />}>Slip B-14 is open after 08:30. Fuel dock closes at 19:00.</Message>
-            <Message own author={YOU} time="8:12 AM" join="first" status="Sent" actions={<Actions who={YOU} text="x" own />}>Logged Kestrel for B-14 and requested the 09:00 lift.</Message>
-            <Message own author={YOU} time="8:12 AM" join="last" status="Sent" actions={<Actions who={YOU} text="x" own />}>Standing by on VHF 16.</Message>
+            <Message author="Maren Solberg" time="8:10 AM" actions={<Acts who="Maren Solberg" text="Slip B-14 is open after 08:30. Fuel dock closes at 19:00." />}>Slip B-14 is open after 08:30. Fuel dock closes at 19:00.</Message>
+            <Message own author={YOU} time="8:12 AM" join="first" status="Sent" actions={<Acts who={YOU} text="Logged Kestrel for B-14 and requested the 09:00 lift." own />}>Logged Kestrel for B-14 and requested the 09:00 lift.</Message>
+            <Message own author={YOU} time="8:12 AM" join="last" status="Sent" actions={<Acts who={YOU} text="Standing by on VHF 16." own />}>Standing by on VHF 16.</Message>
           </Port>
         </CardContent>
       </Card>
@@ -623,7 +700,7 @@ export const ROUND_102: Round = {
       intro: "LoadingShape draws the bubbles' own outlines from a Messenger of the thread's size; EmptyState is as shipped, with the app's suggestions.",
       decisions: [NOT_REVIEWED],
       tryIt: ["Compare the two at 390."],
-      states: ["empty"],
+      states: ["empty", "content"],
       widths: [1440, 390],
       touch: true,
       fit: true,

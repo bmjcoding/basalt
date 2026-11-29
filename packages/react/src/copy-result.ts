@@ -34,7 +34,10 @@ export function copyStatus(state: CopyState): string {
   return state.shown === "copied" ? "Copied" : state.shown === "failed" ? "Copy failed" : "";
 }
 
-/** A copy's state and its write: `copy(text)` writes, shows the outcome for CONFIRM_MS and keeps its glyph as it leaves. */
+/**
+ * A copy's state and its write: `copy(text)` writes, shows the outcome for CONFIRM_MS and keeps its glyph as it leaves. Empty text is not copied: `copy("")`
+ * writes nothing and shows nothing (no check, no words), so a control over nothing never says it copied.
+ */
 export function useCopyResult() {
   const [state, setState] = React.useState<CopyState>(COPY_REST);
   React.useEffect(() => {
@@ -43,6 +46,7 @@ export function useCopyResult() {
     return () => clearTimeout(t);
   }, [state]);
   const copy = React.useCallback(async (text: string) => {
+    if (!text) return;
     let outcome: CopyOutcome = "copied";
     try {
       await navigator.clipboard.writeText(text);

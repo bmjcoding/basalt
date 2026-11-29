@@ -7,13 +7,11 @@ import { useArrival } from "./arrival";
 import type { ArrivalProps } from "./arrival";
 import { Button, IconButton } from "./button";
 import { Avatar, Text } from "./composition";
-import { Tooltip } from "./display";
 import { DotSep } from "./dot-sep";
-import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "./feedback";
 import { ArrowDownGlyph } from "./glyphs/arrow-down";
 import { DownloadGlyph } from "./glyphs/download";
 import { Icon } from "./icon";
-import { inLevel, usePanelLevel } from "./layers";
+import { inLevel, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
 import { watchScrollFade } from "./scroll-fade";
 import { holdsFocusable } from "./scroll-stop";
 import { QuietMore } from "./stream";
@@ -109,6 +107,13 @@ const DEFAULT_ARRIVED = "Linked";
 /** The avatar's size is the thread's (32, 28 in a narrow container, 24 in sm): the stylesheet's, so a container query can change it. */
 const FACE = { width: "var(--_avatar)", height: "var(--_avatar)" } as React.CSSProperties;
 
+/** The face beside theirs at the thread's size: Basalt's `Avatar` of the author, or the app's own element (an `Avatar` with a photo), given the same size. */
+function face(avatar: React.ReactNode, author: string) {
+  if (avatar == null) return <Avatar name={author} size={32} style={FACE} />;
+  if (!React.isValidElement<{ style?: React.CSSProperties }>(avatar)) return avatar;
+  return React.cloneElement(avatar, { style: { ...avatar.props.style, ...FACE } });
+}
+
 /** A message bubble. See the module note. */
 export function Message({ own = false, author, avatar, time, dateTime, join, meta, status, failed, actions, actionsLabel, arrived, arrivedLabel = DEFAULT_ARRIVED, onArrivedEnd, className, children, ...props }: MessageProps) {
   const { you } = React.useContext(MessengerContext);
@@ -136,10 +141,10 @@ export function Message({ own = false, author, avatar, time, dateTime, join, met
         </div>
       ) : word ? <div className="basalt-message-word">{word}</div> : null}
       <div className="basalt-message-row">
-        {own ? null : <span className="basalt-message-avatar" aria-hidden="true">{closes ? (avatar ?? <Avatar name={author} size={32} style={FACE} />) : null}</span>}
+        {own ? null : <span className="basalt-message-avatar" aria-hidden="true">{closes ? face(avatar, author) : null}</span>}
         <div className="basalt-message-track">
           <div {...arrival.attrs} data-level={level} className="basalt-message-bubble">
-            <span className="basalt-visually-hidden">{own ? you : author}, {timeEl}{said ? <>, {said}</> : null}. </span>
+            <span className="basalt-visually-hidden"><bdi>{own ? you : author}</bdi>, <bdi>{timeEl}</bdi>{said ? <>, {said}</> : null}. </span>
             {/* The corner control's seat floats at the end of the words' first line, so it is the words' first child. */}
             <div className="basalt-message-text">{inLevel(level, <>{failed ? <FailedCorner failure={failed} word={failedWord} /> : null}{children}</>)}</div>
           </div>
@@ -151,9 +156,10 @@ export function Message({ own = false, author, avatar, time, dateTime, join, met
                 {actions ? <span className="basalt-message-actions">{actions}</span> : null}
               </span>
             )}
-            {actions ? (
+            {/* An earlier bubble's time is in its lane, which only the wide thread draws: everywhere else More holds it, with or without actions. */}
+            {actions || !closes ? (
               <span className="basalt-message-more">
-                <QuietMore label={name}>{closes ? null : <bdi className="basalt-message-time" aria-hidden="true">{time}</bdi>}{actions}</QuietMore>
+                <QuietMore label={name}>{closes ? null : <bdi className="basalt-message-time">{time}</bdi>}{actions}</QuietMore>
               </span>
             ) : null}
           </div>
@@ -172,32 +178,38 @@ export function Message({ own = false, author, avatar, time, dateTime, join, met
   );
 }
 
+// The corner control's tooltip and popover load when a failed message mounts (message-failed.tsx, built on its own with Base UI inlined), so a thread
+// with no failed message carries none of them. Assigned on first use, so loading this module does nothing.
+type FailedModule = typeof import("./message-failed");
+let failedLoading: Promise<FailedModule> | undefined;
+const loadFailed = () => (failedLoading ??= import("./message-failed").catch((error) => { failedLoading = undefined; throw error; }));
+
 /**
- * The corner control of a message that was not sent: a ghost `xs` IconButton with XCircle at 16, in a seat at the end of the words' first line. Hover
- * or focus opens its `Tooltip`; a press opens a `Popover` (its opener's level plus one) with the state, the reason and the app's actions. While the
- * popover is open its own tooltip is closed and its description cleared; no other tooltip is touched. Esc returns focus to the control.
+ * The corner control of a message that was not sent: a ghost `xs` IconButton with XCircle at 16, in a seat at the end of the words' first line, drawn at
+ * once with its name. Hover or focus opens its `Tooltip`; a press opens a `Popover` (its opener's level plus one) with the state, the reason and the app's
+ * actions. While the popover is open its own tooltip is closed and its description cleared; no other tooltip is touched. Esc returns focus to the
+ * control. Until the two popups have loaded the control is the same button, and a focus it holds when they arrive stays on it.
  */
 function FailedCorner({ failure, word }: { failure: MessageFailure; word: string }) {
-  const [open, setOpen] = React.useState(false);
-  const press = (event: React.MouseEvent) => {
-    const control = (event.target as Element).closest("button, a[href]");
-    if (control && !control.hasAttribute("aria-haspopup")) setOpen(false);
-  };
+  const level = usePopupLevel();
+  const layer = useFloatingLayer();
+  const [Popup, setPopup] = React.useState<FailedModule["FailedPopup"] | null>(null);
+  const button = React.useRef<HTMLButtonElement>(null);
+  const focused = React.useRef(false);
+  React.useEffect(() => {
+    let live = true;
+    loadFailed().then((module) => {
+      if (!live) return;
+      focused.current = document.activeElement === button.current;
+      setPopup(() => module.FailedPopup);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  React.useLayoutEffect(() => { if (Popup && focused.current) button.current?.focus({ preventScroll: true }); }, [Popup]);
+  const trigger = <IconButton ref={button} icon={XCircleIcon} iconSlot="status-danger" label={`${word}: ${failure.reason}`} variant="ghost" size="xs" className="basalt-message-failed-control" />;
   return (
     <span className="basalt-message-seat">
-      <Popover open={open} onOpenChange={setOpen}>
-        <Tooltip content={`${word} · ${failure.reason}`} disabled={open}>
-          <PopoverTrigger render={<IconButton icon={XCircleIcon} iconSlot="status-danger" label={`${word}: ${failure.reason}`} variant="ghost" size="xs" className="basalt-message-failed-control" />} />
-        </Tooltip>
-        <PopoverContent side="top" align="end" className="basalt-message-failed-popover">
-          <div className="basalt-message-failed-head">
-            <Icon icon={XCircleIcon} slot="status-danger" size={16} />
-            <PopoverTitle className="basalt-message-failed-title">{word}</PopoverTitle>
-          </div>
-          <PopoverDescription className="basalt-message-failed-reason">{failure.reason}</PopoverDescription>
-          {failure.actions ? <div className="basalt-message-failed-actions" onClick={press}>{failure.actions}</div> : null}
-        </PopoverContent>
-      </Popover>
+      {Popup ? <Popup trigger={trigger} level={level} layer={layer} tip={`${word} · ${failure.reason}`} mark={<Icon icon={XCircleIcon} slot="status-danger" size={16} />} title={word} reason={failure.reason} actions={failure.actions} /> : trigger}
     </span>
   );
 }
@@ -273,7 +285,10 @@ export interface MessageImageProps extends Omit<React.ComponentProps<"figure">, 
   name?: string;
   /** Its facts, in the caption after the name ("3.9 KB · 850 × 1600"). */
   facts?: string;
-  /** The press: the app opens its viewer. The button is passed, so focus can return to it. */
+  /**
+   * The press: the app opens its viewer. The button is passed, so focus can return to it. Without it the image is not a control: a still picture with no
+   * button, no expand cue and no zoom cursor, so nothing offers an action that does nothing.
+   */
   onOpen?: (opener: HTMLButtonElement) => void;
   /** The button's name. Default "Open image {name}" (or "Open image" with no name). */
   openLabel?: string;
@@ -289,12 +304,20 @@ export function MessageImage({ src, alt, width, height, name, facts, onOpen, ope
   const ratio = width > 0 && height > 0 ? width / height : 1;
   return (
     <figure {...props} className={classes("basalt-message-image", className)} style={{ "--_ratio": ratio, ...style } as React.CSSProperties}>
-      <button type="button" className="basalt-message-image-open" aria-label={openLabel ?? (name ? `Open image ${name}` : "Open image")} onClick={(event) => onOpen?.(event.currentTarget)}>
-        <span className="basalt-message-image-frame" data-level={level}>
-          <img src={src} alt={alt} width={width} height={height} decoding="async" className="basalt-message-image-img" />
-          <span className="basalt-message-image-cue" aria-hidden="true"><Icon icon={ArrowsOutSimpleIcon} size={16} /></span>
+      {onOpen ? (
+        <button type="button" className="basalt-message-image-open" aria-label={openLabel ?? (name ? `Open image ${name}` : "Open image")} onClick={(event) => onOpen(event.currentTarget)}>
+          <span className="basalt-message-image-frame" data-level={level}>
+            <img src={src} alt={alt} width={width} height={height} decoding="async" className="basalt-message-image-img" />
+            <span className="basalt-message-image-cue" aria-hidden="true"><Icon icon={ArrowsOutSimpleIcon} size={16} /></span>
+          </span>
+        </button>
+      ) : (
+        <span className="basalt-message-image-open" data-static="">
+          <span className="basalt-message-image-frame" data-level={level}>
+            <img src={src} alt={alt} width={width} height={height} decoding="async" className="basalt-message-image-img" />
+          </span>
         </span>
-      </button>
+      )}
       {name || facts ? (
         <figcaption className="basalt-message-image-caption">
           {name ? <bdi className="basalt-message-image-name">{name}</bdi> : null}
@@ -328,12 +351,22 @@ const NEAR = 2;
 export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowEnd {
   const [atEnd, setAtEnd] = React.useState(true);
   const [unread, setUnread] = React.useState(0);
+  // The port as mounted: a ref object stays the same when the element it holds mounts later (after the thread loads), so the element itself is the
+  // effect's dependency, read after every render.
+  const [box, setBox] = React.useState<HTMLElement | null>(null);
+  React.useLayoutEffect(() => { if (port.current !== box) setBox(port.current); });
   const state = React.useRef({ atEnd: true, top: 0, first: null as HTMLElement | null, count: 0 });
   React.useLayoutEffect(() => {
-    const box = port.current;
     if (!box) return undefined;
     const s = state.current;
+    s.first = null;
+    s.count = 0;
     const end = () => { box.scrollTop = box.scrollHeight; s.top = box.scrollTop; };
+    const messages = () => [...box.querySelectorAll<HTMLElement>(".basalt-message")];
+    // The messages already counted or shown, so a message the app moves, or older ones it puts above while the reader is away, are never new. A set built
+    // here, inside the effect: nothing is allocated when the module loads.
+    const known = new WeakSet<HTMLElement>(messages());
+    let last: HTMLElement | null = messages().pop() ?? null;
     // Only the reader leaves the end, by scrolling back: content that grows (a late font, a code block's hint) or a port that shrinks while they follow
     // it is followed, even when a scroll's read lands between the growth and the observer that sees it.
     const read = () => {
@@ -353,57 +386,60 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
     let frame = 0;
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; read(); }); };
     box.addEventListener("scroll", onScroll, { passive: true });
-    // What grows while the reader is at the end is followed; what arrives while they are not is counted.
-    const grow = new ResizeObserver(read);
-    const watch = () => { grow.disconnect(); grow.observe(box); for (const child of box.children) grow.observe(child); };
-    watch();
-    const arrivals = new MutationObserver((records) => {
-      watch();
-      const added: HTMLElement[] = [];
-      for (const record of records) for (const node of record.addedNodes) if (node instanceof HTMLElement && node.matches(".basalt-message")) added.push(node);
-      if (!added.length) return;
-      if (s.atEnd) { end(); return; }
-      s.first ??= added[0] ?? null;
-      s.count += added.length;
-      setUnread(s.count);
-    });
-    arrivals.observe(box, { childList: true, subtree: true });
-    // The tab stop: while it overflows and holds nothing focusable (WCAG 2.1.1), as `useScrollStop` measures it.
+    // The tab stop: while it overflows and holds nothing focusable (WCAG 2.1.1), measured as `useScrollStop` measures it: on the port's size and its
+    // children's, and on every change that can make something focusable or not.
     const stop = () => {
-      const on = box.scrollHeight > box.clientHeight && !holdsFocusable(box);
+      const on = (box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth + 1) && !holdsFocusable(box);
       if (on && !box.hasAttribute("tabindex")) { box.setAttribute("tabindex", "0"); box.setAttribute("data-follow-stop", ""); }
       else if (!on && box.hasAttribute("data-follow-stop")) { box.removeAttribute("tabindex"); box.removeAttribute("data-follow-stop"); }
     };
+    // What grows while the reader is at the end is followed.
+    const grow = new ResizeObserver(() => { read(); stop(); });
+    const watch = () => { grow.disconnect(); grow.observe(box); for (const child of box.children) grow.observe(child); };
+    watch();
+    // What arrives at the tail while the reader is away is counted, once.
+    const arrivals = new MutationObserver((records) => {
+      watch();
+      stop();
+      if (!records.some((record) => record.type === "childList" && record.addedNodes.length)) return;
+      const all = messages();
+      const at = last?.isConnected ? all.indexOf(last) : -1;
+      const fresh = all.filter((node, index) => index > at && !known.has(node));
+      for (const node of all) known.add(node);
+      last = all.at(-1) ?? null;
+      if (!fresh.length) return;
+      if (s.atEnd) { end(); return; }
+      s.first ??= fresh[0] ?? null;
+      s.count += fresh.length;
+      setUnread(s.count);
+    });
+    arrivals.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["tabindex", "disabled", "href", "inert", "hidden", "class", "style", "open"] });
     stop();
-    const stops = new ResizeObserver(stop);
-    stops.observe(box);
-    const stopMutations = new MutationObserver(stop);
-    stopMutations.observe(box, { childList: true, subtree: true });
     const fade = watchScrollFade(box, { axis: "block", ring: 4 });
     return () => {
       if (frame) cancelAnimationFrame(frame);
       box.removeEventListener("scroll", onScroll);
       grow.disconnect();
       arrivals.disconnect();
-      stops.disconnect();
-      stopMutations.disconnect();
       fade.stop();
       if (box.hasAttribute("data-follow-stop")) { box.removeAttribute("tabindex"); box.removeAttribute("data-follow-stop"); }
     };
-  }, [port]);
+  }, [box]);
   const jump = React.useCallback(() => {
-    const box = port.current;
     if (!box) return;
     const s = state.current;
     const target = (s.first?.isConnected ? s.first : null) ?? [...box.querySelectorAll<HTMLElement>(".basalt-message")].pop() ?? null;
     box.scrollTop = box.scrollHeight;
     const bubble = target?.querySelector<HTMLElement>(".basalt-message-bubble");
     if (bubble) {
-      // A message it lands on may never have arrived by a link, so the control makes it a destination itself.
+      // A message it lands on may never have arrived by a link, so the control makes it a destination itself. A focus that came from a key would have the
+      // fade bring the bubble whole into view (scroll-fade.ts): the jump is to the end, so the end is put back after it.
       bubble.setAttribute("tabindex", "-1");
       bubble.focus({ preventScroll: true });
+      box.scrollTop = box.scrollHeight;
     }
-  }, [port]);
+    s.top = box.scrollTop;
+  }, [box]);
   return { atEnd, unread, jump };
 }
 

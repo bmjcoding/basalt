@@ -11112,6 +11112,7 @@
   .basalt-messenger > .basalt-stream-note > .basalt-stream-gutter:empty { display: none; }
   .basalt-messenger > .basalt-stream-note > .basalt-stream-note-line { display: inline; }
   .basalt-messenger > .basalt-stream-note .basalt-stream-time { margin-inline-start: var(--basalt-space-1-5); unicode-bidi: plaintext; }
+  .basalt-messenger > .basalt-stream-note .basalt-stream-note-text { unicode-bidi: plaintext; }
   .basalt-messenger > .basalt-stream-note .basalt-stream-word { margin-inline-start: var(--basalt-space-1-5); }
 
   /* ---- A message. The layout everywhere else by default: a bubble at most min(100% - space-12, measure) of its track, the 48px More seat beside it. ---- */
@@ -11145,7 +11146,8 @@
     --_ink: var(--basalt-text-primary);
     --_ink-muted: var(--basalt-text-secondary);
     --_link-line: var(--basalt-border-input);
-    --_well: var(--basalt-message-their-well, light-dark(var(--basalt-surface-sunken-strong), var(--_next)));
+    /* The bubble's well (a quote, a you-mention in yours): a name of its own, since every [data-level] writes --_well and a quote has its own level. */
+    --_message-well: var(--basalt-message-their-well, light-dark(var(--basalt-surface-sunken-strong), var(--_next)));
     grid-area: bubble;
     position: relative;
     box-sizing: border-box;
@@ -11169,7 +11171,7 @@
     --_ink: var(--basalt-message-own-ink, var(--basalt-text-primary));
     --_ink-muted: var(--basalt-message-own-ink-muted, var(--basalt-text-secondary));
     --_link-line: var(--basalt-message-own-line, var(--basalt-border-input));
-    --_well: var(--basalt-message-own-well, light-dark(var(--basalt-surface-raised), var(--_next)));
+    --_message-well: var(--basalt-message-own-well, light-dark(var(--basalt-surface-raised), var(--_next)));
   }
   /* The join: radius-2xs on the sender's side (the end for yours, the start for theirs); first its block-end corner, last its block-start, middle both. */
   .basalt-message[data-own]:is([data-join="first"], [data-join="middle"]) .basalt-message-bubble { border-end-end-radius: var(--basalt-radius-2xs); }
@@ -11184,10 +11186,18 @@
     transition-duration: var(--basalt-duration-instant);
   }
   .basalt-message-bubble[data-arrived] :is(.basalt-stream-time, .basalt-stream-meta, .basalt-stream-quote-cite, .basalt-text[data-tone="tertiary"], .basalt-disclosure-meta, .basalt-activity-meta) { color: var(--basalt-text-secondary); }
+  /* In yours, a link's underline steps up on the wash as tertiary words do: the input boundary over a washed plate in dark is 2.97:1 at levels 2 and 3
+     (Astra's review of #193), and secondary ink holds 5.46:1 or better on every washed plate. Theirs keeps the input boundary (3.18:1 or better washed). A
+     tint's own line (PR 4) keeps its hook. */
+  .basalt-message[data-own] .basalt-message-bubble[data-arrived] { --_link-line: var(--basalt-message-own-line, var(--basalt-text-secondary)); }
 
   /* The words: block flow, so a link or a mention stays in its sentence; blocks inside stand space-2 apart. No tertiary ink inside your bubble: it is
      drawn as the bubble's muted ink (secondary on the plate), by the arrival rule's own selector list. */
-  .basalt-message-text { display: flow-root; min-width: 0; }
+  /* Authored prose takes its direction from its own words, so an English sentence in a right-to-left thread keeps its full stop; the bubble, its sides
+     and the corner control's seat keep the thread's direction. */
+  .basalt-message-text { display: flow-root; min-width: 0; unicode-bidi: plaintext; }
+  .basalt-message-text :where(p, li, blockquote, figcaption, .basalt-stream-quote-text > p) { unicode-bidi: plaintext; }
+  .basalt-message-text .basalt-stream-quote-cite time { unicode-bidi: plaintext; }
   .basalt-message-text > :where(p, ul, ol) { margin-block: 0; }
   .basalt-message-text > :where(p, ul, ol, pre, figure, div, blockquote, table, section, details, h2, h3, h4, h5, h6, hr) + :where(p, ul, ol, pre, figure, div, blockquote, table, section, details, h2, h3, h4, h5, h6, hr) { margin-block-start: var(--basalt-space-2); }
   .basalt-message[data-own] .basalt-message-text :is(.basalt-stream-time, .basalt-stream-meta, .basalt-stream-quote-cite, .basalt-text[data-tone="tertiary"]) { color: var(--_ink-muted); }
@@ -11204,16 +11214,18 @@
   .basalt-message-text :where(a[href]:not([class])):focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-message[data-own] .basalt-message-text .basalt-mention { color: var(--_ink); }
   /* A you-mention in your bubble sits on the bubble's well: the plate on the plate would be nothing. */
-  .basalt-message[data-own] .basalt-message-text .basalt-mention[data-you] { background-color: var(--_well); }
+  .basalt-message[data-own] .basalt-message-text .basalt-mention[data-you] { background-color: var(--_message-well); }
   /* Selected text: what is drawn bare on your fill reads the messenger's own band (set only on a filled tint) and your ink; a panel in a bubble restates
      the standard pair, so a fill that re-declares the public pair never reaches it. */
+  .basalt-message[data-own] .basalt-message-text::selection,
   .basalt-message[data-own] .basalt-message-text ::selection { background-color: var(--basalt-message-own-selection, var(--basalt-selection-fill)); color: var(--_ink); }
-  .basalt-message-text :is(.basalt-code, .basalt-message-file, .basalt-message-image-frame, .basalt-message-block) ::selection,
-  .basalt-message-text :is(.basalt-message-file, .basalt-message-block)::selection { background-color: var(--basalt-selection-fill); color: var(--basalt-selection-ink); }
+  /* Two more selectors than the rule above, so a panel's reset wins over yours wherever both reach. */
+  .basalt-message .basalt-message-bubble .basalt-message-text :is(.basalt-code, .basalt-message-file, .basalt-message-image-frame, .basalt-message-block) ::selection,
+  .basalt-message .basalt-message-bubble .basalt-message-text :is(.basalt-code, .basalt-message-file, .basalt-message-block)::selection { background-color: var(--basalt-selection-fill); color: var(--basalt-selection-ink); }
 
   /* The quote, quieter by context: the cite at 12 and 500, the words at 13, both in the muted ink, space-2 by space-2-5, radius 8, no rim in any mode.
      Its fill is the bubble's well: in theirs the shipped quote's; in yours the level above in dark and surface-raised in light. */
-  .basalt-message-text .basalt-stream-quote { padding: var(--basalt-space-2) var(--basalt-space-2-5); background: var(--_well); }
+  .basalt-message-text .basalt-stream-quote { padding: var(--basalt-space-2) var(--basalt-space-2-5); background: var(--_message-well); }
   .basalt-message-text .basalt-stream-quote-cite { color: var(--_ink-muted); font-weight: var(--basalt-font-weight-medium); }
   .basalt-message-text .basalt-stream-quote-text { color: var(--_ink-muted); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
 
@@ -11231,6 +11243,7 @@
   :where(.basalt-message-image) { margin: 0; }
   .basalt-message-image { display: grid; justify-items: start; gap: var(--basalt-space-1-5); min-width: 0; }
   .basalt-message-image-open { position: relative; display: block; box-sizing: border-box; width: calc(var(--basalt-size-message-image-width) * min(1, var(--_ratio))); max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--basalt-radius-md); background: none; color: inherit; font: inherit; cursor: zoom-in; }
+  .basalt-message-image-open[data-static] { cursor: auto; }
   .basalt-message-image-open:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-message-image-frame { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: var(--_ratio); overflow: hidden; border-radius: var(--basalt-radius-md); background: var(--_surface); }
   @media (hover: hover) { .basalt-message-image-open:hover .basalt-message-image-frame { border-color: var(--basalt-border-hover); } }
@@ -11246,8 +11259,10 @@
      and XCircle in its top end corner. Never a red fill. ---- */
   .basalt-message[data-failed] .basalt-message-bubble { border-color: color-mix(in srgb, var(--basalt-status-danger) 45%, var(--_fill)); }
   /* The corner control's seat: a float at the end of the first line, 24 wide with space-2 before it, pulled toward the corner so the control rests 6 from
-     the top and the end; only the line beside it wraps short. A block that begins the words clears it (20px above the block in md). */
-  .basalt-message-seat { float: inline-end; display: block; width: var(--basalt-size-control-xs); height: var(--basalt-size-control-xs); margin-inline-start: var(--basalt-space-2); margin-inline-end: calc(var(--basalt-space-1-5) - var(--_pad-inline)); margin-block-start: calc(var(--basalt-space-1-5) - var(--_pad-block)); }
+     the top and the end. Its box ends with the first line, so only that line wraps short and a one-line bubble keeps its height. A block that begins the
+     words clears it and starts under the control (20px above the block in md: the seat is then the control's height). */
+  .basalt-message-seat { float: inline-end; display: block; width: var(--basalt-size-control-xs); height: calc(var(--_line) - var(--basalt-space-1-5) + var(--_pad-block)); margin-inline-start: var(--basalt-space-2); margin-inline-end: calc(var(--basalt-space-1-5) - var(--_pad-inline)); margin-block-start: calc(var(--basalt-space-1-5) - var(--_pad-block)); }
+  .basalt-message-seat:has(+ :not(p, ul, ol, h1, h2, h3, h4, h5, h6)) { height: var(--basalt-size-control-xs); }
   .basalt-message-seat + :not(p, ul, ol, h1, h2, h3, h4, h5, h6) { clear: both; }
   .basalt-message-seat > .basalt-button { display: flex; }
   .basalt-message-failed-control.basalt-button[data-variant="ghost"] { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); }
@@ -11279,18 +11294,24 @@
   .basalt-message-more > .basalt-stream-more::before { content: none; }
   @media (hover: hover) { .basalt-message-more > .basalt-stream-more:hover { color: var(--basalt-text-primary); } }
   .basalt-stream-more-popup .basalt-message-time { align-self: center; padding-inline: var(--basalt-space-2); }
-  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; from it, with a fine pointer that hovers (the stream's pointer form), More is 24 and shown as the actions are */
-  @media (width >= 720px) and (hover: hover) and (pointer: fine) {
-    .basalt-message-more > .basalt-stream-more { opacity: 0; pointer-events: none; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
-    .basalt-message:is(:hover, :focus-within, :has([aria-expanded="true"])) .basalt-message-more > .basalt-stream-more { opacity: 1; pointer-events: auto; transition-duration: var(--basalt-duration-instant); }
+  /* The layout follows the pointer and the widths (section 9.1): from 720 with a fine pointer More is 24, and in a container of 640 or more (md) the
+     thread is wide. Hiding at rest is the hover's alone: with a pointer that hovers, the lane, the foot's actions and More are unseen until the message is
+     hovered, holds focus or holds an open popup; a fine pointer that cannot hover (a pen) sees them at rest. */
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; from it, with a fine pointer, More is 24 and the wide thread can be laid out */
+  @media (width >= 720px) and (pointer: fine) {
     /* The wide thread. The lane is always laid out and as wide as what it holds; the bubble gives way to it (a max-content track beside it). */
     /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container-lg (640px); a container query cannot read a custom property */
     @container basalt-messenger (width >= 640px) {
       .basalt-messenger:not([data-size="sm"]) > .basalt-message { --_max: min(75%, var(--_measure)); --_side: max-content; --_side-gap: var(--basalt-space-1-5); }
       .basalt-messenger:not([data-size="sm"]) .basalt-message-more { display: none; }
       .basalt-messenger:not([data-size="sm"]) .basalt-message-lane,
-      .basalt-messenger:not([data-size="sm"]) .basalt-message-foot > .basalt-message-actions { display: inline-flex; opacity: 0; pointer-events: none; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
-      .basalt-messenger:not([data-size="sm"]) .basalt-message:is(:hover, :focus-within, :has([aria-expanded="true"])) :is(.basalt-message-lane, .basalt-message-foot > .basalt-message-actions) { opacity: 1; pointer-events: auto; transition-duration: var(--basalt-duration-instant); }
+      .basalt-messenger:not([data-size="sm"]) .basalt-message-foot > .basalt-message-actions { display: inline-flex; }
+    }
+    @media (hover: hover) {
+      .basalt-message-more > .basalt-stream-more,
+      .basalt-message-lane,
+      .basalt-message-foot > .basalt-message-actions { opacity: 0; pointer-events: none; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
+      .basalt-message:is(:hover, :focus-within, :has([aria-expanded="true"])) :is(.basalt-message-more > .basalt-stream-more, .basalt-message-lane, .basalt-message-foot > .basalt-message-actions) { opacity: 1; pointer-events: auto; transition-duration: var(--basalt-duration-instant); }
     }
   }
   /* Touch size: a bubble is at least 44 tall (its words centred, the seam kept), More is 44 by 44 and always shown, its box's bottom on the bubble's
@@ -11301,7 +11322,12 @@
     .basalt-message-bubble { min-height: var(--basalt-size-tap-min); }
     .basalt-message-more > .basalt-stream-more { width: var(--basalt-size-tap-min); height: var(--basalt-size-tap-min); margin-block-end: 0; margin-inline-start: var(--basalt-space-1); border-radius: var(--basalt-radius-md); }
     .basalt-message[data-own] .basalt-message-more > .basalt-stream-more { margin-inline: 0 var(--basalt-space-1); }
-    .basalt-message-seat { width: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-inline)); height: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-block)); margin-inline-end: 0; margin-block-start: 0; }
+    /* The seat reaches just past the first line, so the second line wraps short of the 44 box too and a one-line bubble stays 44 tall with its words
+       centred; a block that begins the words clears the whole box (30px above it in md). */
+    .basalt-message-seat { width: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-inline)); height: calc(var(--_line) + var(--basalt-size-hairline)); margin-inline-end: 0; margin-block-start: 0; }
+    .basalt-message-seat:has(+ :not(p, ul, ol, h1, h2, h3, h4, h5, h6)) { height: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-block)); }
+    /* An image's 44px target on its short side, as hit area with no change to layout. */
+    .basalt-message-image-open:not([data-static])::before { content: ""; position: absolute; inset-block: min(var(--basalt-space-0), calc((100% - var(--basalt-size-tap-min)) / 2)); inset-inline: min(var(--basalt-space-0), calc((100% - var(--basalt-size-tap-min)) / 2)); }
     .basalt-message-seat > .basalt-button { position: absolute; inset-block-start: calc(-1 * (var(--basalt-space-1) + var(--basalt-size-hairline))); inset-inline-end: calc(-1 * (var(--basalt-space-1) + var(--basalt-size-hairline))); }
   }
   /* The avatar follows the thread's container, not the window: 28 in md under 480. */
@@ -11316,9 +11342,10 @@
   @media (forced-colors: active) {
     .basalt-message-bubble,
     .basalt-message[data-failed] .basalt-message-bubble { background-color: Canvas; color: CanvasText; border-color: CanvasText; }
-    .basalt-message-lane,
-    .basalt-message-actions,
-    .basalt-message-more > .basalt-stream-more { opacity: 1; pointer-events: auto; }
+    /* Always shown in forced colours, whichever layout is drawn: these outrank every rule that hides them at rest. */
+    .basalt-messenger .basalt-message :is(.basalt-message-lane, .basalt-message-foot > .basalt-message-actions, .basalt-message-more > .basalt-stream-more) { opacity: 1; pointer-events: auto; }
+    /* A you-mention keeps the shipped Mark over the bubble's well. */
+    .basalt-message[data-own] .basalt-message-text .basalt-mention[data-you] { background-color: Mark; color: MarkText; }
     .basalt-message-image-cue { border-color: ButtonText; }
   }
 

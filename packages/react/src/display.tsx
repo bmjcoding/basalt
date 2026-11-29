@@ -693,6 +693,8 @@ export function Tooltip({ content, children, side = "top", defaultOpen, shortcut
   const portalScope = usePortalScope();
   const [opened, setOpen] = React.useState(defaultOpen ?? false);
   const open = opened && !disabled;
+  // Disabling closes it for good: it opens again only from a new hover or focus once enabled, never because it was open when it was disabled.
+  React.useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
   const id = React.useId();
   const trigger = children as React.ReactElement<{ "aria-describedby"?: string }>;
   // The pinned primitive supplies neither a tooltip role nor its trigger description.

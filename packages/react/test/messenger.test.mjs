@@ -187,13 +187,16 @@ describe("the join, the sides and the widths", () => {
       await settle(page);
       const r = await page.evaluate(() => {
         const lane = document.querySelector("#a .basalt-message-lane");
-        const kids = [...lane.children].flatMap((el) => el.matches(".basalt-message-actions") ? [...el.children].filter((c) => c.matches("button")) : [el]).map((el) => el.getBoundingClientRect());
+        const buttons = [...lane.querySelectorAll(".basalt-message-actions > button")];
+        const kids = [lane.querySelector(".basalt-message-time"), ...buttons].map((el) => el.getBoundingClientRect());
         const row = document.querySelector("#a .basalt-message-track").getBoundingClientRect();
         const bubble = document.querySelector("#a .basalt-message-bubble").getBoundingClientRect();
-        return { lane: lane.getBoundingClientRect(), kids: kids.map((k) => ({ x: k.x, right: k.right, y: k.y, bottom: k.bottom })), row: { x: row.x, right: row.right }, bubble: { right: bubble.right }, shown: getComputedStyle(lane).opacity };
+        return { buttons: buttons.length, lane: lane.getBoundingClientRect(), kids: kids.map((k) => ({ x: k.x, right: k.right, y: k.y, bottom: k.bottom, centre: (k.top + k.bottom) / 2 })), row: { x: row.x, right: row.right }, bubble: { right: bubble.right }, shown: getComputedStyle(lane).opacity };
       });
       assert.equal(r.shown, "1");
-      assert.equal(new Set(r.kids.map((k) => Math.round(k.y))).size, 1, "the lane is one line: nothing wraps");
+      assert.equal(r.buttons, 4, "four actions");
+      // The 16px time and the 24px buttons are centred on one line: one row has one centre (the tops differ on purpose).
+      for (const k of r.kids) assert.ok(Math.abs(k.centre - r.kids[0].centre) <= 0.5, "the lane is one row: nothing wraps");
       for (let i = 1; i < r.kids.length; i++) assert.ok(r.kids[i].x >= r.kids[i - 1].right - 0.5, "no two parts of the lane overlap");
       assert.ok(r.lane.right <= r.row.right + 0.5 && r.lane.x >= r.row.x - 0.5, "the lane is inside the row");
       assert.ok(r.lane.x >= r.bubble.right, "the lane is beside the bubble, never over it");
@@ -201,7 +204,7 @@ describe("the join, the sides and the widths", () => {
     }
   });
 
-  test("a window of 700 with a fine pointer draws More at 24 and no lane; under 720 every bubble keeps a 44px More box (touch size)", async () => {
+  test("a window of 700 with a fine pointer is touch size: More at 44 beside every bubble, no lane, a foot of words", async () => {
     const page = await open(render(THREAD()), NARROW_FINE);
     assert.equal(await style(page, "#t2 .basalt-message-lane", "display"), "none");
     const more = await boxes(page, ".basalt-message-more .basalt-stream-more");
@@ -364,7 +367,7 @@ describe("semantics", () => {
       labels: [...document.querySelectorAll(".basalt-message-bubble")].map((b) => b.getAttribute("aria-label")),
       tabs: [...document.querySelectorAll(".basalt-message-bubble")].map((b) => b.getAttribute("tabindex")),
       bdi: [...document.querySelectorAll(".basalt-message-foot bdi.basalt-message-time, .basalt-message-lane bdi.basalt-message-time, bdi.basalt-message-author")].length,
-      names: [...document.querySelectorAll("#y1 .basalt-message-foot .basalt-message-actions button")].map((b) => b.getAttribute("aria-label")),
+      names: [...document.querySelectorAll("#y2 .basalt-message-foot .basalt-message-actions button")].map((b) => b.getAttribute("aria-label")),
       more: document.querySelector("#t2 .basalt-stream-more")?.getAttribute("aria-label"),
       list: document.querySelector("#thread").getAttribute("role"),
     }));
@@ -401,9 +404,12 @@ describe("semantics", () => {
     assert.notEqual(r.fill, r.rest, "the wash is on its fill");
     assert.equal(r.rim, r.restRim, "inside its rim: the rim is unchanged");
     assert.equal(r.word, "Linked");
-    await page.mouse.click(5, 5);
+    // A key that does not read around the entry ends the mark and leaves focus where it is.
+    await page.keyboard.press("x");
     await settle(page);
-    const after = await page.evaluate(() => ({ tab: document.querySelector("#b .basalt-message-bubble").getAttribute("tabindex"), row: document.querySelector("#b .basalt-message-sender, #b .basalt-message-word").getBoundingClientRect().height }));
+    const after = await page.evaluate(() => ({ focused: document.activeElement === document.querySelector("#b .basalt-message-bubble"), arrived: document.querySelector("#b .basalt-message-bubble").hasAttribute("data-arrived"), tab: document.querySelector("#b .basalt-message-bubble").getAttribute("tabindex"), row: document.querySelector("#b .basalt-message-sender, #b .basalt-message-word").getBoundingClientRect().height }));
+    assert.equal(after.arrived, false, "the mark has cleared");
+    assert.equal(after.focused, true, "the bubble still holds focus");
     assert.equal(after.tab, "-1");
     assert.equal(after.row, r.row, "the word's room is kept");
     await page.close();
@@ -433,17 +439,48 @@ describe("semantics", () => {
     await page.close();
   });
 
-  test("copy: the check and Copied after a write, the close and Copy failed after a refusal, said once in the line", async () => {
-    for (const allowed of [true, false]) {
-      const page = await open(render(`<B.Messenger label="x"><B.Message id="m" author="Maren Solberg" time="8:14 AM" actions={<Acts who="Maren Solberg" text="Hoist three is clear." />}>Hoist three is clear.</B.Message></B.Messenger>`));
-      await page.evaluate((ok) => { Object.defineProperty(navigator, "clipboard", { value: { writeText: () => (ok ? Promise.resolve() : Promise.reject(new Error("refused"))) } }); }, allowed);
-      await page.hover("#m .basalt-message-bubble");
-      await page.click("#m .basalt-message-foot .act-copy");
-      await page.waitForFunction(() => document.querySelector("#m .basalt-message-foot .said")?.textContent !== "");
-      assert.equal(await page.textContent("#m .basalt-message-foot .said"), allowed ? "Copied" : "Copy failed");
-      assert.equal(await page.getAttribute("#m .basalt-message-foot .act-copy", "data-done"), "");
-      await page.close();
+  test("copy: one result and one status line outside the actions, through the foot and through More: Copied after a write, Copy failed after a refusal", async () => {
+    // The app keeps the copy's result per message and one status line outside the actions, so More closing on the press loses nothing.
+    const body = `<><B.Messenger label="x"><B.Message id="m" author="Maren Solberg" time="8:14 AM" actions={<B.Tooltip content="Copy"><B.IconButton icon={B.CopyGlyph} label="Copy the message from Maren Solberg" size="xs" className="act-copy" done={copy.done} doneIcon={copy.doneIcon} onClick={() => copy.copy("Hoist three is clear.")} /></B.Tooltip>}>Hoist three is clear.</B.Message></B.Messenger><B.StatusLine id="said">{copy.status}</B.StatusLine></>`;
+    for (const options of [WIDE, PHONE]) {
+      for (const allowed of [true, false]) {
+        const page = await open(render(body, "const copy = B.useCopyResult();"), options);
+        await page.evaluate((ok) => { Object.defineProperty(navigator, "clipboard", { value: { writeText: () => (ok ? Promise.resolve() : Promise.reject(new Error("refused"))) } }); }, allowed);
+        if (options === WIDE) {
+          await page.hover("#m .basalt-message-bubble");
+          await page.click("#m .basalt-message-foot .act-copy");
+        } else {
+          await page.tap("#m .basalt-stream-more");
+          await page.waitForSelector(".basalt-stream-more-popup .act-copy");
+          await page.tap(".basalt-stream-more-popup .act-copy");
+        }
+        await page.waitForFunction(() => document.querySelector("#said")?.textContent !== "");
+        assert.equal(await page.textContent("#said"), allowed ? "Copied" : "Copy failed", "said once, in the line that stays mounted");
+        if (options === WIDE) assert.equal(await page.getAttribute("#m .basalt-message-foot .act-copy", "data-done"), "");
+        await page.close();
+      }
     }
+  });
+
+  test("copy of empty text writes nothing and shows nothing", async () => {
+    const page = await open(render(`<><B.IconButton icon={B.CopyGlyph} label="Copy" id="c" done={copy.done} onClick={() => copy.copy("")} /><B.StatusLine id="said">{copy.status}</B.StatusLine></>`, "const copy = B.useCopyResult();"));
+    await page.evaluate(() => { window.writes = 0; Object.defineProperty(navigator, "clipboard", { value: { writeText: () => { window.writes += 1; return Promise.resolve(); } } }); });
+    await page.click("#c");
+    await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => window.writes), 0);
+    assert.equal(await page.textContent("#said"), "");
+    assert.equal(await page.getAttribute("#c", "data-done"), null);
+    await page.close();
+  });
+
+  test("an earlier bubble with no actions keeps its time reachable everywhere else: More holds it", async () => {
+    const page = await open(render(`<B.Messenger label="x"><B.Message id="a" author="Rosa Lindqvist" time="6:02 AM" join="first">Rye is up.</B.Message><B.Message id="b" author="Rosa Lindqvist" time="6:03 AM" join="last">Done?</B.Message></B.Messenger>`), PHONE);
+    assert.equal(await page.locator("#a .basalt-stream-more").count(), 1, "the earlier bubble draws More for its time");
+    assert.equal(await page.locator("#b .basalt-stream-more").count(), 0, "the last one's time is in its foot");
+    await page.tap("#a .basalt-stream-more");
+    await page.waitForSelector(".basalt-stream-more-popup");
+    assert.match(await page.textContent(".basalt-stream-more-popup"), /6:02 AM/);
+    await page.close();
   });
 });
 
@@ -461,7 +498,8 @@ describe("what a thread and a bubble hold", () => {
       const n = note.getBoundingClientRect();
       return { markTop: mark.top, firstTop: first.top, firstBottom: first.bottom, center: Math.abs((n.left + n.right) / 2 - (list.left + list.right) / 2), ink: getComputedStyle(note.querySelector(".basalt-stream-gutter")).color, secondary: getComputedStyle(note).color, bidi: getComputedStyle(note.querySelector(".basalt-stream-time")).unicodeBidi };
     });
-    assert.ok(r.markTop >= r.firstTop - 1 && r.markTop < r.firstBottom, "the mark is on the sentence's first line");
+    // The mark's box and the first line's glyph box differ by the line's leading: compare against the line box (13/18), not the glyph box.
+    assert.ok(r.markTop >= r.firstTop - 4 && r.markTop < r.firstBottom, "the mark is on the sentence's first line");
     assert.ok(r.center < 1, "centred");
     assert.equal(r.ink, r.secondary);
     assert.equal(r.bidi, "plaintext", "isolated, its direction from its own words, as a bdi is");
@@ -470,8 +508,8 @@ describe("what a thread and a bubble hold", () => {
 
   test("an image is at most 360 on its longer side, keeps its ratio before it loads, and has a name at every width", async () => {
     const page = await open(render(`<B.Messenger label="x"><B.Message id="m" author="Nadia Osei" time="8:31 AM">
-      <B.MessageImage id="tall" src="data:," alt="A bow line" width={850} height={1600} name="bow-line.jpg" facts="3.9 KB · 850 × 1600" />
-      <B.MessageImage id="wide" src="data:," alt="An approach" width={1600} height={850} name="approach.svg" facts="4.2 KB · 1600 × 850" />
+      <B.MessageImage id="tall" src="data:," alt="A bow line" width={850} height={1600} name="bow-line.jpg" facts="3.9 KB · 850 × 1600" onOpen={() => {}} />
+      <B.MessageImage id="wide" src="data:," alt="An approach" width={1600} height={850} name="approach.svg" facts="4.2 KB · 1600 × 850" onOpen={() => {}} />
       <B.MessageFile id="file" name="berth-b14-survey-november-morning-watch.pdf" size="420 KB" kind="PDF" onDownload={() => {}} />
     </B.Message></B.Messenger>`), PHONE);
     const r = await page.evaluate(() => ({ tall: document.querySelector("#tall .basalt-message-image-frame").getBoundingClientRect(), wide: document.querySelector("#wide .basalt-message-image-frame").getBoundingClientRect(), name: document.querySelector("#tall .basalt-message-image-open").getAttribute("aria-label"), download: document.querySelector("#file button")?.getAttribute("aria-label"), fileLevel: document.querySelector("#file").getAttribute("data-level"), bubbleLevel: document.querySelector("#m .basalt-message-bubble").getAttribute("data-level") }));
@@ -494,6 +532,179 @@ describe("what a thread and a bubble hold", () => {
       return { cite: getComputedStyle(document.querySelector("#q .basalt-stream-quote-cite")).color, secondary };
     });
     assert.equal(r.cite, r.secondary);
+    await page.close();
+  });
+});
+
+// ---- Astra's review of #193 (fix pass 1) ----
+describe("fix pass 1", () => {
+  test("forced colours: the wide thread's actions (foot and lane) are shown and take a pointer at rest; a you-mention in yours is Mark", async () => {
+    const page = await open(render(`${THREAD().replace("Ready now.", "Ready now, <B.Mention you id=\"you\">Theo Vance</B.Mention>.")}`), { ...WIDE, forcedColors: "active" });
+    await page.mouse.move(2, 2);
+    const r = await page.evaluate(() => ({
+      foot: [getComputedStyle(document.querySelector("#t3 .basalt-message-foot > .basalt-message-actions")).opacity, getComputedStyle(document.querySelector("#t3 .basalt-message-foot > .basalt-message-actions")).pointerEvents],
+      lane: [getComputedStyle(document.querySelector("#t2 .basalt-message-lane")).opacity, getComputedStyle(document.querySelector("#t2 .basalt-message-lane")).pointerEvents],
+      mention: getComputedStyle(document.querySelector("#you")).backgroundColor,
+      mark: (() => { const probe = document.createElement("span"); probe.style.backgroundColor = "Mark"; document.body.append(probe); const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c; })(),
+    }));
+    assert.deepEqual(r.foot, ["1", "auto"]);
+    assert.deepEqual(r.lane, ["1", "auto"]);
+    assert.equal(r.mention, r.mark);
+    await page.close();
+  });
+
+  test("light: your quote is on surface-raised (white) and theirs on the shipped quote's surface-sunken-strong", async () => {
+    const page = await open(render(`<B.Messenger label="x"><B.Message id="t" author="Maren Solberg" time="8:14 AM"><B.StreamQuote id="tq" cite="Theo Vance">Ready.</B.StreamQuote><p>Copy.</p></B.Message><B.Message id="y" own author="Theo Vance" time="8:15 AM"><B.StreamQuote id="yq" cite="Maren Solberg">Clear.</B.StreamQuote><p>Go.</p></B.Message></B.Messenger>`), WIDE, "light");
+    const r = await page.evaluate(() => {
+      const probe = (v) => { const p = document.createElement("span"); p.style.backgroundColor = v; document.body.append(p); const c = getComputedStyle(p).backgroundColor; p.remove(); return c; };
+      return { yours: getComputedStyle(document.querySelector("#yq")).backgroundColor, theirs: getComputedStyle(document.querySelector("#tq")).backgroundColor, raised: probe("var(--basalt-surface-raised)"), strong: probe("var(--basalt-surface-sunken-strong)") };
+    });
+    assert.equal(r.yours, r.raised);
+    assert.equal(r.theirs, r.strong);
+    await page.close();
+  });
+
+  test("selected text: words bare on your fill and in a quote read the messenger's band; a file's name and code (panels) keep the standard pair", async () => {
+    const page = await open(render(`<B.Messenger label="x" style={{ "--basalt-message-own-selection": "rgb(1, 2, 3)" }}><B.Message id="y" own author="Theo Vance" time="8:15 AM">Direct words.<B.StreamQuote id="q" cite="Maren Solberg">Quoted.</B.StreamQuote><B.MessageFile id="f" name="manifest.pdf" /><B.CodeBlock code="let a = 1;" /></B.Message></B.Messenger>`));
+    const r = await page.evaluate(() => {
+      const sel = (el) => getComputedStyle(el, "::selection").backgroundColor;
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--basalt-selection-fill)";
+      document.body.append(probe);
+      const standard = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { direct: sel(document.querySelector("#y .basalt-message-text")), quote: sel(document.querySelector("#q .basalt-stream-quote-text")), file: sel(document.querySelector("#f .basalt-message-file-name")), code: sel(document.querySelector("#y .basalt-code code, #y .basalt-code pre")), standard };
+    });
+    assert.equal(r.direct, "rgb(1, 2, 3)", "direct words of the text");
+    assert.equal(r.quote, "rgb(1, 2, 3)", "a quote is bare on the fill");
+    assert.equal(r.file, r.standard, "a file is a panel");
+    assert.equal(r.code, r.standard, "code is a panel");
+    await page.close();
+  });
+
+  test("unread: only messages added after the last one count; older ones put above and a moved message never count; a port mounted later is followed", async () => {
+    const page = await open(render(`<div>{shown ? <div ref={port} id="port" style={{ height: 200, overflowY: "auto" }}>
+      <B.Messenger label="x">{items.map((n) => <B.Message key={n} id={"m" + n} author="Rosa Lindqvist" time={"6:" + String(Math.abs(n)).padStart(2, "0") + " AM"}>Loaf {n} is out of oven two and cooling on the rack by the door.</B.Message>)}</B.Messenger>
+      <B.JumpToLatest follow={follow} />
+    </div> : <p>Loading</p>}</div>`, `const port = React.useRef(null); const follow = B.useFollowEnd(port); const [shown, setShown] = React.useState(false); const [items, setItems] = React.useState([1, 2, 3, 4, 5, 6]);
+      React.useEffect(() => { const t = setTimeout(() => setShown(true), 50); return () => clearTimeout(t); }, []);
+      window.older = () => setItems((now) => [now[0] - 1, ...now]); window.move = () => setItems((now) => [...now.slice(1, -1), now[0], now.at(-1)]); window.add = () => setItems((now) => [...now, Math.max(...now) + 1]);`));
+    await page.waitForSelector("#port");
+    await settle(page);
+    const gap = () => page.evaluate(() => { const p = document.querySelector("#port"); return p.scrollHeight - p.clientHeight - p.scrollTop; });
+    assert.ok((await gap()) <= 2, "a port that mounts after the first render opens at the end");
+    await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
+    await settle(page);
+    await page.evaluate(() => window.older());
+    await settle(page);
+    await page.evaluate(() => window.move());
+    await settle(page);
+    assert.equal(await page.textContent(".basalt-jump-to-latest"), "Jump to latest", "history and a move are not new");
+    await page.evaluate(() => window.add());
+    await settle(page);
+    assert.equal(await page.textContent(".basalt-jump-to-latest"), "1 new message");
+    await page.close();
+  });
+
+  test("the port is a tab stop while it overflows and holds nothing focusable, and becomes one when its last control is disabled", async () => {
+    const page = await open(render(`<div ref={port} id="port" style={{ height: 120, overflowY: "auto" }}>
+      <B.Messenger label="x">{[1, 2, 3, 4, 5].map((n) => <B.Message key={n} own author="Rosa" time="6:00 AM" status="Sent">Loaf {n} is out of oven two and cooling on the rack by the door.</B.Message>)}</B.Messenger>
+      <button id="only" disabled={off}>Only control</button>
+    </div>`, `const port = React.useRef(null); B.useFollowEnd(port); const [off, setOff] = React.useState(false); window.off = () => setOff(true);`));
+    assert.equal(await page.getAttribute("#port", "tabindex"), null, "it holds a control");
+    await page.evaluate(() => window.off());
+    await settle(page);
+    assert.equal(await page.getAttribute("#port", "tabindex"), "0", "with nothing focusable left it is a stop");
+    await page.close();
+  });
+
+  test("Jump by the keyboard with the first new message off screen: the port ends at the end and the first new message holds focus", async () => {
+    const page = await open(render(`<div ref={port} id="port" style={{ height: 200, overflowY: "auto" }}>
+      <B.Messenger label="x">{items.map((n) => <B.Message key={n} id={"m" + n} author="Rosa Lindqvist" time="6:00 AM">Loaf {n} is out of oven two and cooling on the rack by the door, under the window.</B.Message>)}</B.Messenger>
+      <B.JumpToLatest follow={follow} />
+    </div>`, `const port = React.useRef(null); const follow = B.useFollowEnd(port); const [items, setItems] = React.useState([1, 2, 3]); window.add = (k) => setItems((now) => [...now, ...Array.from({ length: k }, (_, i) => now.length + i + 1)]);`));
+    await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
+    await settle(page);
+    await page.evaluate(() => window.add(8));
+    await settle(page);
+    await page.focus(".basalt-jump-to-latest");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const r = await page.evaluate(() => { const p = document.querySelector("#port"); const b = document.querySelector("#m4 .basalt-message-bubble"); return { gap: p.scrollHeight - p.clientHeight - p.scrollTop, focused: document.activeElement === b, offscreen: b.getBoundingClientRect().bottom < p.getBoundingClientRect().top }; });
+    assert.equal(r.focused, true);
+    assert.ok(r.gap <= 2, `the port is ${r.gap}px from its end`);
+    assert.equal(r.offscreen, true, "the first new message is above what is shown");
+    await page.close();
+  });
+
+  test("Tooltip disabled: an open tooltip closes, and stays closed when enabled again until a new hover", async () => {
+    const page = await open(render(`<B.Tooltip content="Copy" defaultOpen disabled={off}><B.IconButton icon={B.CopyGlyph} label="Copy" id="c" /></B.Tooltip>`, `const [off, setOff] = React.useState(false); window.set = setOff;`));
+    assert.equal(await page.locator(".basalt-tooltip").count(), 1);
+    await page.evaluate(() => window.set(true));
+    await settle(page);
+    assert.equal(await page.locator(".basalt-tooltip").count(), 0);
+    assert.equal(await page.getAttribute("#c", "aria-describedby"), null);
+    await page.mouse.move(2, 2);
+    await page.evaluate(() => window.set(false));
+    await settle(page);
+    assert.equal(await page.locator(".basalt-tooltip").count(), 0, "re-enabled, it does not reopen by itself");
+    await page.close();
+  });
+
+  for (const [size, options, want] of [["md", { viewport: { width: 1440, height: 900 } }, 28], ["sm", WIDE, 24]]) {
+    test(`a supplied avatar (a photo) takes the thread's size: ${want} in ${size}${size === "md" ? " in a 360px container" : ""}`, async () => {
+      const page = await open(render(`<div style={{ width: 360 }}><B.Messenger label="x" size="${size}"><B.Message id="m" author="Maren Solberg" time="8:14 AM" avatar={<B.Avatar name="Maren Solberg" src="data:," />}>Clear.</B.Message></B.Messenger></div>`), options);
+      const r = await page.evaluate(() => ({ face: document.querySelector("#m .basalt-avatar").getBoundingClientRect(), gutter: document.querySelector("#m .basalt-message-avatar").getBoundingClientRect() }));
+      assert.equal(r.face.width, want);
+      assert.equal(r.face.height, want);
+      assert.ok(r.face.right <= r.gutter.right + 0.5, "it stays in its gutter");
+      await page.close();
+    });
+  }
+
+  test("an image with no opener is a still picture (no button, no cue); with one it is a button that calls it", async () => {
+    const page = await open(render(`<B.Messenger label="x"><B.Message id="m" author="Nadia Osei" time="8:31 AM"><B.MessageImage id="still" src="data:," alt="A bow line" width={850} height={1600} /><B.MessageImage id="open" src="data:," alt="A bow line" width={850} height={1600} name="bow.jpg" onOpen={() => { window.opened = true; }} /></B.Message></B.Messenger>`));
+    assert.equal(await page.locator("#still button").count(), 0);
+    assert.equal(await page.locator("#still .basalt-message-image-cue").count(), 0);
+    await page.click("#open button");
+    assert.equal(await page.evaluate(() => window.opened), true);
+    await page.close();
+  });
+
+  test("a failed message's control is drawn at once with its name, and keeps a focus it holds when its popups load", async () => {
+    const page = await open(render(`<B.Messenger label="x"><B.Message id="f" own author="Theo Vance" time="8:29 AM" failed={{ reason: "The relay timed out." }}>Holding the gate.</B.Message></B.Messenger>`));
+    assert.equal(await page.getAttribute("#f .basalt-message-failed-control", "aria-label"), "Not sent: The relay timed out.");
+    await page.focus("#f .basalt-message-failed-control");
+    await settle(page);
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-message-failed-control")), true);
+    await page.close();
+  });
+
+  test("at touch size a one-line failed message is 44 tall with its words centred", async () => {
+    const page = await open(render(`<B.Messenger label="x"><B.Message id="f" own author="Theo Vance" time="8:29 AM" failed={{ reason: "The relay timed out." }}>Holding the gate.</B.Message></B.Messenger>`), PHONE);
+    const bubble = await box(page, "#f .basalt-message-bubble");
+    const words = (await textRects(page, "#f .basalt-message-text"))[0];
+    assert.equal(bubble.height, 44);
+    assert.ok(Math.abs((words.top - bubble.top) - (bubble.bottom - words.bottom)) <= 2, "the words are centred");
+    await page.close();
+  });
+
+  test("right to left: an English sentence keeps its full stop at its end, and the bubble stays on its side", async () => {
+    const page = await open(render(`<div dir="rtl"><B.Messenger label="x"><B.Message id="m" author="Maren Solberg" time="8:14 AM"><p id="p">Attached the survey for Dock B.</p></B.Message></B.Messenger></div>`));
+    const r = await page.evaluate(() => {
+      const p = document.querySelector("#p");
+      const text = p.firstChild;
+      const range = document.createRange();
+      range.setStart(text, text.length - 1); range.setEnd(text, text.length);
+      const stop = range.getBoundingClientRect();
+      range.setStart(text, text.length - 2); range.setEnd(text, text.length - 1);
+      const b = range.getBoundingClientRect();
+      const bubble = document.querySelector("#m .basalt-message-bubble").getBoundingClientRect();
+      const list = document.querySelector(".basalt-messenger").getBoundingClientRect();
+      return { stopLeft: stop.left, lastLetterRight: b.right, bubbleRight: bubble.right, listRight: list.right };
+    });
+    assert.ok(r.stopLeft >= r.lastLetterRight - 0.5, "the full stop follows its last word");
+    assert.ok(r.bubbleRight > r.listRight - 80, "theirs stays on the start side, the right in right to left");
     await page.close();
   });
 });
