@@ -107,5 +107,6 @@ test("the shipped dist carries Basalt's block and the choice's first-frame rules
 test("fix pass 3: a NumberField group whose input a disabled fieldset turns off takes no palette edge; a :disabled primary reads the disabled pair under a palette only", () => {
   assert.match(components, /\.basalt-number-group:not\(\[data-disabled\], :has\(\.basalt-number-input:disabled\)\)/);
   assert.equal((components.match(/:is\(\.basalt-select-trigger, \.basalt-number-group\):[^{]*:has\(\.basalt-number-input:disabled\)\)/g) ?? []).length, 2, "the hover and the active edge");
-  assert.match(components, /:where\(\[data-palette\]:not\(\[data-palette="basalt"\]\)\) \.basalt-button\[data-variant="primary"\]:disabled:not\(\[data-disabled\]\) \{\s*background: var\(--basalt-button-primary-fill-disabled, var\(--basalt-button-primary-fill, var\(--basalt-action-primary\)\)\)/);
+  // T10 build answer 2: not inside a basalt scope under a tint (the exclusion sits before the brace).
+  assert.match(components, /:where\(\[data-palette\]:not\(\[data-palette="basalt"\]\)\) \.basalt-button\[data-variant="primary"\]:disabled:not\(\[data-disabled\]\):not\(:where\(\[data-palette\]:not\(\[data-palette="basalt"\]\) \[data-palette="basalt"\] \*\)\) \{\s*background: var\(--basalt-button-primary-fill-disabled, var\(--basalt-button-primary-fill, var\(--basalt-action-primary\)\)\)/);
 });

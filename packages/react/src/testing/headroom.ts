@@ -168,7 +168,21 @@ export async function measureHeadroom(page: HeadroomPage, theme: HeadroomTheme, 
         return [a[0], a[1], a[2]] as const;
       };
       const element = document.querySelector(input.stage)!;
-      const css = input.limit ?? getComputedStyle(element).getPropertyValue("--basalt-art-quiet-limit").trim();
+      // Under a palette (cimip-gaps-3 T10) the token's text is a light-dark() pair, which an offscreen canvas (no colour scheme) would read as its light side:
+      // resolve it through a real property on a probe child, removed at once. With no palette the text is the token's own, as before.
+      const quietLimit = () => {
+        const text = getComputedStyle(element).getPropertyValue("--basalt-art-quiet-limit").trim();
+        if (!text.includes("light-dark(")) return text;
+        const probe = document.createElement("span");
+        probe.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;color:var(--basalt-art-quiet-limit)";
+        element.appendChild(probe);
+        try {
+          return getComputedStyle(probe).color;
+        } finally {
+          probe.remove();
+        }
+      };
+      const css = input.limit ?? quietLimit();
       if (!css) throw new Error("headroom check: the page has no --basalt-art-quiet-limit; load Basalt's styles");
       const limit = toRgb(css);
       const bytes = Uint8Array.from(atob(input.png), (character) => character.charCodeAt(0));
