@@ -8249,12 +8249,58 @@
   .basalt-file-input:has(> .basalt-file-input-native[data-invalid]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-status-danger); }
   .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) { color: var(--basalt-text-disabled); background: var(--basalt-surface-sunken); cursor: not-allowed; }
   .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) :is(.basalt-file-input-line, .basalt-file-input-choose, .basalt-file-input-size, .basalt-icon) { color: var(--basalt-text-disabled); }
+  /* A drag that carries files (the owner's pick, 29 Nov: V1, the quiet dash; one look on FileInput, FileDrop and the skill's file field): the wash over the
+     raised fill, and in place of the hairline a 1px edge dashed 4 on 3 off (size-drop-dash, -gap) in the resting edge's own ink, drawn by the box's
+     DropRing (an SVG rect: a dashed border cannot set its dash), its corner the box's own radius less half a hairline. An invalid box's danger hairline fades
+     out with the rest and the dash is drawn over it. In over duration-base on ease-out; out at 0.75 of it on ease-in; at once under reduced motion. The box's
+     fill and hairline take these timings for its hover and press too. In forced colours the ring is not drawn: the real ButtonText border turns dashed, 2px. */
+  .basalt-file-input {
+    --_drop-radius: var(--_field-corner);
+    --_drop-ink: var(--_field-edge, var(--basalt-border-field));
+  }
+  .basalt-file-input[data-size="lg"] { --_drop-radius: var(--_field-corner-large); }
+  .basalt-file-input:is([data-size="xl"], [data-size="2xl"], [data-size="3xl"], [data-size="4xl"], [data-size="5xl"]) { --_drop-radius: var(--_field-corner-lg); }
+  .basalt-input.basalt-file-input {
+    transition: background-color calc(var(--basalt-duration-base) * 0.75) var(--basalt-ease-in), box-shadow calc(var(--basalt-duration-base) * 0.75) var(--basalt-ease-in);
+  }
+  .basalt-input.basalt-file-input[data-drag] {
+    transition: background-color var(--basalt-duration-base) var(--basalt-ease-out), box-shadow var(--basalt-duration-base) var(--basalt-ease-out);
+  }
   .basalt-file-input[data-drag] {
     background: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--basalt-surface-raised)), color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--basalt-surface-raised)));
-    box-shadow: inset 0 0 0 var(--basalt-size-indicator) var(--basalt-text-primary);
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) transparent;
   }
-  /* An invalid box keeps its danger hairline at rest; a drag draws the drag edge over it, one look for the drag in every state (blocks H3). */
-  .basalt-file-input[data-drag]:has(> .basalt-file-input-native[data-invalid]) { box-shadow: inset 0 0 0 var(--basalt-size-indicator) var(--basalt-text-primary); }
+  .basalt-file-input[data-drag]:has(> .basalt-file-input-native[data-invalid]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) transparent; }
+  .basalt-drop-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity calc(var(--basalt-duration-base) * 0.75) var(--basalt-ease-in);
+  }
+  .basalt-drop-ring-edge {
+    x: calc(var(--basalt-size-hairline) / 2);
+    y: calc(var(--basalt-size-hairline) / 2);
+    width: calc(100% - var(--basalt-size-hairline));
+    height: calc(100% - var(--basalt-size-hairline));
+    rx: calc(var(--_drop-radius) - var(--basalt-size-hairline) / 2);
+    ry: calc(var(--_drop-radius) - var(--basalt-size-hairline) / 2);
+    fill: none;
+    stroke: var(--_drop-ink);
+    stroke-width: var(--basalt-size-hairline);
+    stroke-dasharray: var(--basalt-size-drop-dash) var(--basalt-size-drop-dash-gap);
+  }
+  .basalt-file-input[data-drag] > .basalt-drop-ring { opacity: 1; transition: opacity var(--basalt-duration-base) var(--basalt-ease-out); }
+  /* More contrast: the resting edge is already secondary ink there and hover is primary, so the dash is primary. */
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    .basalt-input.basalt-file-input { --_drop-ink: var(--basalt-text-primary); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .basalt-input.basalt-file-input, .basalt-input.basalt-file-input[data-drag], .basalt-drop-ring, .basalt-file-input[data-drag] > .basalt-drop-ring { transition: none; }
+  }
   @supports not (color: light-dark(white, black)) {
     .basalt-file-input[data-drag] { background: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--basalt-surface-raised)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--basalt-surface-raised))); }
   }
@@ -8271,13 +8317,16 @@
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
     .basalt-file-input .basalt-button.basalt-file-input-clear { min-width: 0; min-height: 0; }
+    /* The box is drawn at 44 here, radius 8: the ring's corner follows. */
+    .basalt-file-input, .basalt-file-input[data-size] { --_drop-radius: var(--_field-corner-lg); }
     .basalt-file-input .basalt-file-input-clear::before { content: ""; position: absolute; inset: calc((var(--basalt-size-control-xs) - var(--basalt-size-tap-min)) / 2 - var(--basalt-size-hairline)); }
   }
   @media (forced-colors: active) {
     .basalt-file-input:has(> .basalt-file-input-native:focus-visible) { outline-color: Highlight; }
-    /* No box shadow is drawn here, so a drag is a real 2px ButtonText border (blocks H3). The box is a fixed border-box height with no block padding, so its
-       centred content stays put; the inline padding gives up the hairline the border takes. */
-    .basalt-input.basalt-file-input:not(.basalt-file-drop)[data-drag] { border-width: var(--basalt-size-indicator); padding-inline: calc(var(--basalt-space-2-5) - var(--basalt-size-hairline)); }
+    /* No box shadow or ring is drawn here, so a drag is the real ButtonText border dashed and 2px. The box is a fixed border-box height with no block
+       padding, so its centred content stays put; the inline padding gives up the hairline the border takes. */
+    .basalt-drop-ring { display: none; }
+    .basalt-input.basalt-file-input:not(.basalt-file-drop)[data-drag] { border-style: dashed; border-width: var(--basalt-size-indicator); padding-inline: calc(var(--basalt-space-2-5) - var(--basalt-size-hairline)); }
     /* An SVG with a colour of its own keeps it here: the icon inherits the text's system colour beside it, and GrayText when the field is disabled. */
     .basalt-file-input-face > .basalt-icon { color: inherit; }
     .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) .basalt-file-input-face > .basalt-icon { color: GrayText; }
@@ -8529,39 +8578,45 @@
     .basalt-calendar-row[data-chosen]:focus-visible { outline-color: CanvasText; }
   }
 
-  /* ---- FileDrop and FileRows (blocks H3, Fable's decision): the file field's box drawn tall as a drop surface, and one band a file under it ----
-     The surface is FileInput's box (the same fill, field edge, focus ring, press, drag wash, invalid and disabled looks, from the classes it carries), with
-     space-4 of padding, radius 8 (field-radius-lg) and its height by its content (66 with today's line heights: 16, 18, 16, 16), at least size-tap-min. Inside, space-3 apart and start-aligned: Paperclip
-     at 20 in secondary ink and two lines, "Choose photos" (text-sm, 500, primary) over "or drop them here" (text-xs, 400, secondary). Each line is one grid cell
-     holding its rest, release and full words with one shown, so the box is one height in every state, wrapped or not. The edge ladder: the field's hairline at
-     rest, secondary ink at 1px on hover (drawn with no palette, as SwitchRow's and OptionChip's edges lift; a palette's field-edge-hover replaces it), 2px of
-     primary ink under a drag (the box's own boundary, inset, not an outline: it moves nothing, and the ring stays outside at +2). Full, it stops answering a
-     pointer (no hover, no press, not-allowed) and its ink stays live. Nothing dashed. */
+  /* ---- FileDrop and FileRows (blocks H3, Fable's decision; the owner's picks, 29 Nov): the file field's box drawn tall as a drop surface, and one band a
+     file under it ----
+     The surface is FileInput's box (the same fill, field edge, focus ring, press, drag wash and dash, invalid and disabled looks, from the classes it carries),
+     with space-5 block and space-4 inline of padding, radius 8 (field-radius-lg). Inside, one centred cell holds three things, one shown: the core plus at 24
+     in secondary ink at rest (primary on hover); under a drag two centred lines, "Drop to add them" (text-sm, 500, primary) over "They join the list below"
+     (text-xs, 400, secondary); when full, "12 files added" over "Remove one to add another". The cell is as tall as its tallest content, so the box is one
+     height in every state (74 with today's line heights: 20, the cell's 34, 20), a wrapped translation growing every state alike. No words at rest: the
+     field's hint says what the surface takes. The face crossfades by opacity alone, in over duration-base on ease-out, out at 0.75 of it on ease-in, at once
+     under reduced motion. The edge ladder: the field's hairline at rest, secondary ink at 1px on hover (drawn with no palette, as SwitchRow's and
+     OptionChip's edges lift; a palette's field-edge-hover replaces it), the quiet dash under a drag. Full, it stops answering a pointer (no hover, no press,
+     not-allowed) and its ink stays live. */
   .basalt-input.basalt-file-input.basalt-file-drop {
     height: auto;
     min-height: var(--basalt-size-tap-min);
-    padding: var(--basalt-space-4);
+    padding: var(--basalt-space-5) var(--basalt-space-4);
     border-radius: var(--_field-corner-lg);
-    transition: box-shadow var(--basalt-duration-fast) var(--basalt-ease-out), background-color var(--basalt-duration-fast) var(--basalt-ease-out);
     --_drop-hover: var(--basalt-text-secondary);
+    --_drop-radius: var(--_field-corner-lg);
   }
-  .basalt-file-drop-face { display: flex; flex: 1 1 auto; align-items: center; gap: var(--basalt-space-3); min-width: 0; pointer-events: none; }
-  .basalt-file-drop-face > .basalt-icon { flex: none; color: var(--basalt-text-secondary); }
-  .basalt-file-drop-words { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
-  .basalt-file-drop-line { display: grid; }
-  .basalt-file-drop-line > * { grid-area: 1 / 1; visibility: hidden; }
+  .basalt-file-drop-face { display: grid; flex: 1 1 auto; place-items: center; min-width: 0; text-align: center; pointer-events: none; }
+  .basalt-file-drop-face > * {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity calc(var(--basalt-duration-base) * 0.75) var(--basalt-ease-in), visibility var(--basalt-duration-instant) linear calc(var(--basalt-duration-base) * 0.75);
+  }
+  .basalt-file-drop:not([data-drag], [data-full]) .basalt-file-drop-face > [data-for="rest"],
+  .basalt-file-drop[data-drag] .basalt-file-drop-face > [data-for="release"],
+  .basalt-file-drop[data-full]:not([data-drag]) .basalt-file-drop-face > [data-for="full"] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity var(--basalt-duration-base) var(--basalt-ease-out), visibility var(--basalt-duration-instant) linear var(--basalt-duration-instant);
+  }
+  .basalt-file-drop-plus { display: flex; color: var(--basalt-text-secondary); }
+  .basalt-file-drop-words { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; overflow-wrap: break-word; }
   .basalt-file-drop-line[data-line="1"] { color: var(--basalt-text-primary); font: var(--basalt-font-weight-medium) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); }
   .basalt-file-drop-line[data-line="2"] { color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans); }
-  .basalt-file-drop:not([data-drag], [data-full]) .basalt-file-drop-line > [data-for="rest"],
-  .basalt-file-drop[data-drag] .basalt-file-drop-line > [data-for="release"],
-  .basalt-file-drop[data-full]:not([data-drag]) .basalt-file-drop-line > [data-for="full"] { visibility: visible; }
-  /* The glyph's lift to primary ink (a drag, below a hover) is an author colour: never in forced colours, where it keeps the words' system colour. */
-  @media (forced-colors: none) {
-    .basalt-file-drop[data-drag] .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
-  }
-  /* A refused surface keeps Input's danger hairline; a new drag draws the drag edge over it (FileInput's own rule, above). */
   .basalt-file-drop[data-full] { cursor: not-allowed; }
-  .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-face > .basalt-icon) { color: var(--basalt-text-disabled); }
+  .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-plus) { color: var(--basalt-text-disabled); }
   /* A disabled input takes no pointer, so a drag over it reaches the surface, which answers it with no drop effect, and the page guard. */
   .basalt-file-drop > .basalt-file-input-native:disabled { pointer-events: none; }
   @media (hover: hover) {
@@ -8569,25 +8624,32 @@
     .basalt-file-input.basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:is([data-disabled], [data-invalid], :disabled, :active))) {
       box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge-hover, var(--_drop-hover));
     }
+    /* The plus's lift to primary ink is an author colour: never in forced colours, where it keeps the face's system colour. */
     @media (forced-colors: none) {
-      .basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:disabled)) .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+      .basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:disabled)) .basalt-file-drop-plus { color: var(--basalt-text-primary); }
     }
   }
   /* More contrast: the resting edge is already secondary ink (the field alias), so hover steps to primary at 1px, and the press edge is primary too, so a
-     press never steps back from the hover it follows. The drag stays 2px. */
+     press never steps back from the hover it follows. The dash is primary (FileInput's rule, above). */
   @media (prefers-contrast: more) and (forced-colors: none) {
     .basalt-input.basalt-file-input.basalt-file-drop { --_drop-hover: var(--basalt-text-primary); }
     .basalt-file-input.basalt-file-drop:not([data-full]):has(> .basalt-file-input-native:active:not([data-disabled], :disabled, [data-invalid])) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-primary); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .basalt-input.basalt-file-input.basalt-file-drop { transition: none; }
+    .basalt-file-drop-face > *,
+    .basalt-file-drop:not([data-drag], [data-full]) .basalt-file-drop-face > [data-for="rest"],
+    .basalt-file-drop[data-drag] .basalt-file-drop-face > [data-for="release"],
+    .basalt-file-drop[data-full]:not([data-drag]) .basalt-file-drop-face > [data-for="full"] { transition: none; }
   }
   @media (forced-colors: active) {
-    /* The box keeps its 1px ButtonText border; a drag makes it 2px, with the padding a hairline less on every side, so nothing moves. Not Highlight: that is focus and chosen. */
-    .basalt-input.basalt-file-input.basalt-file-drop[data-drag] { border-width: var(--basalt-size-indicator); padding: calc(var(--basalt-space-4) - var(--basalt-size-hairline)); }
-    /* The paperclip inherits the words' system colour, as FileInput's (an SVG with a colour of its own would keep it), and GrayText when disabled. */
-    .basalt-file-drop-face > .basalt-icon { color: inherit; }
-    .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-face > .basalt-icon) { color: GrayText; }
+    /* The box keeps its 1px ButtonText border; a drag makes it dashed and 2px, with the padding a hairline less on every side, so nothing moves. Not
+       Highlight: that is focus and chosen. */
+    .basalt-input.basalt-file-input.basalt-file-drop[data-drag] { border-style: dashed; border-width: var(--basalt-size-indicator); padding: calc(var(--basalt-space-5) - var(--basalt-size-hairline)) calc(var(--basalt-space-4) - var(--basalt-size-hairline)); }
+    /* The plus inherits the face's system colour, and GrayText when disabled. */
+    .basalt-file-drop-plus, .basalt-file-drop-plus > .basalt-icon { color: inherit; }
+    /* The SVG itself is named here: FileInput's disabled rule colours every .basalt-icon in the box at (0,4,0), and an SVG keeps an author colour in this mode. */
+    .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) .basalt-file-drop-plus > .basalt-icon,
+    .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-plus) { color: GrayText; }
   }
 
   /* The rows: frameless bands divided by hairlines (a 1px divider above each, none under the last), never a panel inside the card. At least size-row (56):

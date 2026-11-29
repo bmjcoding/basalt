@@ -566,7 +566,7 @@ function statusGuards(def, options) {
       // The smallest step that holds: one step nearer zero must fail a pair on the palette's ground.
       const nearer = structuredClone(def);
       nearer.status[path.split(".")[1]][theme] = steps - Math.sign(steps);
-      const needed = measurePalette(nearer, options).some((r) => !r.pass && r.theme === theme && r.fg.sources.includes(path) && onGround(r));
+      const needed = measurePalette(nearer, options).some((r) => !r.pass && r.advisory !== "held" && r.theme === theme && r.fg.sources.includes(path) && onGround(r));
       if (!needed) out.push({ kind: "guard", theme, mode: "rest", reader: "status-step", subject: path, on: "one step nearer zero", ratio: steps, floor: steps - Math.sign(steps), fg: { layers: [token], hex }, bg: { layers: [], hex: "" } });
     }
   }
@@ -617,7 +617,9 @@ export function verifyPalette(def, options = {}) {
   const advisories = [];
   for (const r of results) {
     if (r.pass) continue;
-    if (r.advisory === "accent" && !(options.own || options.accentClass === r.accent)) advisories.push(strip(r));
+    // A held row (T10 build answer 7) is measured and reported under a palette, never a failure; on Basalt's own base (verifyBasalt) it gates.
+    if (r.advisory === "held") advisories.push(strip(r));
+    else if (r.advisory === "accent" && !(options.own || options.accentClass === r.accent)) advisories.push(strip(r));
     else failures.push(strip(r));
   }
   failures.push(...statusGuards(def, options));

@@ -14,7 +14,8 @@
 //   order  seqs(theme) → [{ on, pairs: [pair, …] }]; each pair's ratio strictly above the one before it.
 //   equal  equals(theme) → [{ on, a: stack, b: stack }]; the same colour as painted (8-bit sRGB).
 // modes: "rest" and "more" (prefers-contrast: more). when(ctx): the row applies (a palette's hook rows). gate: "palette" rows gate a named palette
-// and are only reported on Basalt's own base. advisory: an accent class's rows (a failure only when the caller names the class or verifies Basalt's own).
+// and are only reported on Basalt's own base. advisory: an accent class's rows (a failure only when the caller names the class or verifies Basalt's own);
+// "held" (T10 build answer 7): a row that gates Basalt's own base and is only reported under a palette, never corrected.
 //
 // Nothing here runs at import beyond defining constants and functions.
 
@@ -420,13 +421,29 @@ export function contrastRows() {
       ]),
       ...[1, 2, 3].flatMap((level) => many(["border-input", "border-focus"], [[`surface-${level}`, [`surface-${level}`]], [`state-selected over surface-${level}`, ["state-selected", `surface-${level}`]]])),
     ]),
-    // Held for a ruling (T10 build question 7): #193's selected text in a bubble (primary on the selection band over the plate, the arrived plate, the well
-    // and the surface) as a row refuses 17 of the 480 swept tinted grounds and moves dark primary ink up to 6 steps (arrived plates fall to 4.15 to 4.42 on
-    // tinted dark grounds), which changes the decision's recorded outcomes. Until it is ruled, the messenger's selected text is not verified under a palette.
+    // Held (T10 build answer 7): selected text in a bubble. It gates Basalt's own base; under a palette it is measured and reported as an advisory with its
+    // number, never a failure, and it moves nothing (outside the derivation's failing set and every guard). In dark, your own arrived bubble falls to 4.19:1
+    // at worst on the swept grounds; chat PR 4 makes it a gate.
+    floor("messenger-selection", 4.5, REST, (theme) => {
+      const well = (level) => (theme === "light" ? ["surface-raised"] : [`surface-${Math.min(3, level + 1)}`]);
+      return [0, 1, 2, 3].flatMap((level) => {
+        /** @type {{ name: string, stack: string[] }[]} */
+        const grounds = [{ name: `plate-${level}`, stack: [`plate-${level}`] }, { name: `plate-${level} arrived`, stack: latchedOf(level) }, { name: `the well over plate-${level}`, stack: well(level + 1) }];
+        if (level > 0) grounds.push({ name: `surface-${level}`, stack: [`surface-${level}`] }, { name: `surface-${level} arrived`, stack: ["state-selected", `surface-${level}`] });
+        return grounds.map(({ name, stack }) => ({ on: `the selection band over ${name}`, fg: ["text-primary"], bg: ["selection-fill", ...stack] }));
+      });
+    }, { advisory: "held" }),
     floor("messenger-quote", 4.5, REST, (theme) => [1, 2, 3].flatMap((level) => on("text-secondary", [
       ["your well", theme === "light" ? ["surface-raised"] : [`surface-${Math.min(3, level + 1)}`]],
       ["their well", theme === "light" ? ["surface-sunken-strong"] : [`surface-${Math.min(3, level + 1)}`]],
     ]))),
+
+    // ---- The quiet dash (#197; the owner's picks, 29 Nov, Build A): under a drag the file targets' edge is a 1px dash in the resting edge's ink over the box's
+    // own fill, on the drag wash over surface-raised (FileDrop, FileInput) and over surface-1 (the skill's file field); primary ink under more contrast ----
+    // Held for a ruling (T10 build question 8): the resting dash (border-field over the box's fill, on the drag wash) as a row is 2.949:1 against 3 in dark
+    // on every ground at strength 100, which refuses all 120 of them, the strong blue example and all 24 accents on the strong ground; the correction
+    // cannot move it. Until it is ruled, the resting dash is not verified under a palette. Basalt's own holds at 3.069:1.
+    floor("file-drop-dash-more", 3, ["more"], (theme) => on("text-primary", ["surface-raised", "surface-1"].map((ground) => [`the drag wash over ${ground}`, [theme === "dark" ? "neutral-100@0.06" : "neutral-0@0.04", ground]]))),
 
     // ---- Blocks H1, the calendar (#188; its contrast tests, merged into T10): the grid on levels 0 to 3, the chosen day on the level's plate ----
     floor("calendar-texts", 4.5, BOTH, () => [0, 1, 2, 3].flatMap((level) => [

@@ -254,3 +254,22 @@ test("build answer 6: the palette selector inventory accepts a selector only whe
   const sheet = (name) => fs.readFileSync(path.join(here, "..", "dist", "css", name), "utf8");
   assert.deepEqual(paletteSelectorFaults(`${sheet("tokens.css")}\n${sheet("shadcn.css")}\n${sheet("palette-base.css")}`, MAIN_PALETTE_SELECTORS).faults, []);
 });
+
+test("T10 build answer 7: selected text in an arrived bubble is a held row: it gates Basalt's own base, and under a palette it is an advisory that moves nothing", async () => {
+  const { verifyBasalt } = await import("../dist/js/palettes.js");
+  const held = (r) => r.advisories.filter((a) => a.reader === "messenger-selection");
+  // Basalt's own base holds it (4.690 at worst) and gates it.
+  assert.ok(verifyBasalt().ok);
+  assert.ok(measurePalette(null).filter((m) => m.reader === "messenger-selection").every((m) => m.pass));
+  // Under a palette it is never a failure; the ruling's numbers: strong blue three advisories, warm two, haze none, every one in dark on an arrived plate.
+  const derived = await import("./palettes/derived.mjs");
+  for (const [input, count] of [[derived.strong, 3], [derived.warm, 2], [haze, 0]]) {
+    const r = derivePalette(input);
+    assert.equal(r.ok, true, input.id);
+    assert.ok(!r.failures.some((f) => f.reader === "messenger-selection"), `${input.id}: never a failure`);
+    assert.equal(held(r).length, count, `${input.id}: ${held(r).map((a) => `${a.on} ${a.ratio}`).join("; ")}`);
+    for (const a of held(r)) assert.ok(a.theme === "dark" && /arrived/.test(a.on), `${input.id}: ${a.theme} ${a.on}`);
+  }
+  // It moves nothing: no move clears it, and the moves are the build's (the recorded outcomes in derive.test.mjs are unchanged).
+  assert.ok(!derivePalette(derived.strong).moves.some((m) => m.cleared.some((c) => c.reader === "messenger-selection")));
+});

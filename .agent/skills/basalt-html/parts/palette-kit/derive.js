@@ -274,7 +274,8 @@ function correctPalette(def, seeds, pinned, policy, moves, exhausted) {
       }
     } else get(target, path)[theme] = valueAt(theme, path, k);
   };
-  const failingOf = (results) => results.filter((r) => !r.pass && !(r.advisory === "accent" && !(policy.own || policy.accentClass === r.accent)));
+  // A held row (T10 build answer 7) is reported, never corrected: it owns no move and is in no guard.
+  const failingOf = (results) => results.filter((r) => !r.pass && r.advisory !== "held" && !(r.advisory === "accent" && !(policy.own || policy.accentClass === r.accent)));
   let results = measurePalette(def, options);
   const reasons = new Map();
   for (let sweep = 0; sweep < SWEEPS; sweep++) {
@@ -291,7 +292,7 @@ function correctPalette(def, seeds, pinned, policy, moves, exhausted) {
           continue;
         }
         const dir = [...dirs][0];
-        const passed = new Set(results.filter((r) => r.pass).map((r) => r.key));
+        const passed = new Set(results.filter((r) => r.pass && r.advisory !== "held").map((r) => r.key));
         const reach = path.startsWith("status.") ? STATUS_REACH : REACH;
         const before = mine.map(([r]) => r);
         let found = null;

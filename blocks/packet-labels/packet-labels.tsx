@@ -42,7 +42,7 @@ export function PacketLabels({ upload: given }: { upload?: Upload }) {
         <CardDescription>Photograph each packet’s label so the catalog shows it.</CardDescription>
       </CardHeader>
       <CardContent className="packet-labels">
-        <Field label="Label photos" description="JPEG or PNG, up to 10 MB each, 12 at most." invalid={Boolean(queue.refusal)} error={queue.refusal}>
+        <Field label="Label photos" description="Choose or drop label photos. JPEG or PNG, up to 10 MB each, 12 at most." invalid={Boolean(queue.refusal)} error={queue.refusal}>
           <FileDrop queue={queue} accept="image/jpeg,image/png" />
         </Field>
         <FileRows queue={queue} label="Label photos" onRetry={send} />

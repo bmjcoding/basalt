@@ -45,7 +45,7 @@ export function ReportIncident({ onReport }: { onReport?: (report: FormData) => 
             <Field column={1} row={1} rows={2} name="what" label="What happened" required>
               <Textarea name="what" rows={4} defaultValue="Water is coming through the ceiling beside breaker panel B. The catch pan is half full." />
             </Field>
-            <Field column={2} row={1} label="Photographs" optional description="Up to 6, 20 MB each." invalid={Boolean(photos.refusal)} error={photos.refusal}>
+            <Field column={2} row={1} label="Photographs" optional description="Choose or drop photographs. Up to 6, 20 MB each." invalid={Boolean(photos.refusal)} error={photos.refusal}>
               <FileDrop queue={photos} name="photos" accept="image/*" />
             </Field>
             {photos.entries.length ? <FormGridItem column={2} row={2}><FileRows queue={photos} label="Photographs" className="report-incident-rows" /></FormGridItem> : null}
