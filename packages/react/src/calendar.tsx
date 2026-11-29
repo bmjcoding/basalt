@@ -195,7 +195,15 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   // The month is held to the months that can be shown whenever the bounds or the app's month change (an app that moves min past the month shown).
   const month = holdMonth(given, min, max);
   const held = month.year !== given.year || month.month !== given.month;
-  React.useEffect(() => { if (held) onMonth(month); });
+  // The correction is asked for once per month asked and month shown: an uncontrolled calendar keeps it, and a controlled one is told once, not on every render.
+  const told = React.useRef("");
+  const correction = held ? `${given.year}-${given.month}>${month.year}-${month.month}` : "";
+  React.useEffect(() => {
+    if (!correction || told.current === correction) return;
+    told.current = correction;
+    onMonth(month);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the correction is the only cause
+  }, [correction]);
   const ids = React.useId();
   const labelId = `${ids}l`;
   const captionId = `${ids}c`;

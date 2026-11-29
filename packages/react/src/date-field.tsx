@@ -200,15 +200,16 @@ function DateFieldBody({
     for (let set = element.closest("fieldset"); set; set = set.parentElement?.closest("fieldset") ?? null) watch.observe(set, { attributes: true, attributeFilter: ["disabled"] });
     // A fieldset disabled (or enabled) in the same task as a submit is seen by FormData at once, before the observer runs: the form's submit is heard at the form
     // itself, before the page's handlers, and the twin's registration is brought in line synchronously, so the callback lists the field exactly when FormData does.
-    const target = element.form;
+    // Both forms are heard: the one the box belongs to (`form="…"` may name another) and the one it sits in, whose Basalt Form lists it by the React tree.
+    const targets = [...new Set([element.form, element.closest("form")].filter((target): target is HTMLFormElement => target !== null))];
     const beforeSubmit = () => {
       const now = element.matches(":disabled");
       if (now !== disabledNow.current) flushSync(() => setPageDisabled(now));
     };
-    target?.addEventListener("submit", beforeSubmit, true);
+    for (const target of targets) target.addEventListener("submit", beforeSubmit, true);
     return () => {
       watch.disconnect();
-      target?.removeEventListener("submit", beforeSubmit, true);
+      for (const target of targets) target.removeEventListener("submit", beforeSubmit, true);
     };
   }, [form]);
   const boxDisabled = disabled || Boolean(root.disabled);
@@ -234,20 +235,34 @@ function DateFieldBody({
   const shown = Boolean(draft?.said) || appRefusal !== null;
 
   // Both inputs carry the words as custom validity at once (set as NumberField does, on both), so Enter and a submit are refused.
+  // Only the date field's own words are ever cleared: a Field's `validate` puts its refusal on the twin too, and that stays until Base UI takes it away.
+  const owned = React.useRef("");
   const setValidity = React.useCallback((message: string) => {
-    box.current?.setCustomValidity(message);
-    twin.current?.setCustomValidity(message);
+    for (const input of [box.current, twin.current]) {
+      if (!input) continue;
+      if (message) input.setCustomValidity(message);
+      else if (owned.current && input.validationMessage === owned.current) input.setCustomValidity("");
+    }
+    owned.current = message;
   }, []);
+  // What the twin refuses that the box does not (a required value white space left empty, a Field validator's words) is carried on the box, so a native
+  // submit is refused on the control a person sees, in the same words; it goes when the twin's refusal goes.
+  const mirrored = React.useRef("");
   React.useLayoutEffect(() => {
     if (refusal) {
       setValidity(refusal);
       return;
     }
     setValidity("");
-    // White space alone is empty: the twin is empty and, when required, misses its value; the box holds the spaces, so it carries the twin's own words.
     const shadow = twin.current;
     const element = box.current;
-    if (shadow && element && !shadow.validity.valid && element.validity.valid) element.setCustomValidity(shadow.validationMessage);
+    if (!shadow || !element) return;
+    if (mirrored.current && element.validationMessage === mirrored.current) element.setCustomValidity("");
+    mirrored.current = "";
+    if (!shadow.validity.valid && element.validity.valid) {
+      mirrored.current = shadow.validationMessage;
+      element.setCustomValidity(mirrored.current);
+    }
   });
 
   // The words reach the Field this field sits in, and whether they show; the hint is the pattern while empty and the date in the medium form once set.
@@ -257,9 +272,17 @@ function DateFieldBody({
   React.useEffect(() => { field?.hint(hint); }, [field, hint]);
   React.useEffect(() => () => field?.hint(null), [field]);
 
-  // validationMode onBlur and onChange act on the box's blur and change, after the change has been committed (the twin holds the new value).
+  // validationMode onBlur and onChange act on the box's blur and change, after the change has been committed (the twin holds the new value and the
+  // date field's own words are what the committed state says), so validation never reads an obsolete refusal.
   const validatePending = React.useRef(false);
+  const reconcileAfter = React.useRef(false);
+  const [, bump] = React.useState(0);
   React.useLayoutEffect(() => {
+    if (reconcileAfter.current) {
+      reconcileAfter.current = false;
+      reconcile();
+      return;
+    }
     if (!validatePending.current) return;
     validatePending.current = false;
     validateNow();
@@ -475,12 +498,18 @@ function DateFieldBody({
           onBlur={(event) => {
             boxProps.onBlur?.(event);
             root.setTouched(true);
-            // The app changed the value while the box had focus: its value wins now, and a draft typed meanwhile ends.
-            if (appChanged.current) reconcile();
-            else if (draftNow.current) setDraft((was) => (was ? { ...was, said: true } : was));
+            const validating = root.validationMode === "onBlur";
+            // The app changed the value while the box had focus: its value wins now, and a draft typed meanwhile ends; validation waits for that render.
+            if (appChanged.current) {
+              if (validating) validatePending.current = true;
+              reconcile();
+              bump((n) => n + 1);
+              return;
+            }
+            if (draftNow.current) setDraft((was) => (was ? { ...was, said: true } : was));
             // A date, or white space alone (which is empty), is written back in the locale's form.
             else setText(valueRef.current ? formatNumeric(valueRef.current, locale) : "");
-            if (root.validationMode === "onBlur") validateNow();
+            if (validating) validateNow();
           }}
         />
         <span id={openId} className="basalt-visually-hidden">{words.open}</span>
@@ -546,10 +575,11 @@ function DateFieldBody({
                   setOpen(false);
                   return;
                 }
-                setText(formatNumeric(date, locale));
-                endDraft();
-                setValidity("");
+                // The box is not written ahead of the owner: the choice is offered, and once it has been committed (or cancelled, or kept out by a controlled
+                // value) the box shows the date actually accepted, which is what a submit sends.
                 commit(date, event, "day-press");
+                reconcileAfter.current = true;
+                bump((n) => n + 1);
                 setOpen(false);
               },
               month,

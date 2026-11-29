@@ -338,7 +338,15 @@ describe("the blocks (section 5), mounted as delivered", () => {
     assert.equal(await page.locator('[role="radio"][aria-checked="true"]').count(), 0, "the lost time is not kept on the day that lost it");
     await page.getByRole("button", { name: "Book the repair" }).click();
     assert.equal(await page.getByText(/^Booked for/).count(), 0, "nothing is booked");
-    await page.getByText("Choose a drop-off time.").waitFor();
+    // Back on the day that lost it, the block says which time was lost (the specific words), not the generic missing-time line.
+    await page.getByText("10:00 AM was taken while you were choosing.").waitFor();
+    assert.equal(await page.getByText("Choose a drop-off time.").count(), 0);
+    // Another day's booked 10:00 AM is plainly "Taken", never this visitor's loss.
+    await type(page, "12/08/2026");
+    assert.equal(await page.getByRole("radio", { name: /^10:00 AM/ }).getAttribute("aria-disabled"), "true");
+    const chip = page.locator(".basalt-option-chip", { hasText: "10:00 AM" });
+    assert.match(await chip.textContent(), /Taken/);
+    assert.doesNotMatch(await chip.textContent(), /while you were choosing/);
     await page.close();
   });
 
@@ -530,19 +538,114 @@ describe("pass 1 (Astra's review of PR 188): what is seen, what is valid and wha
     await page.close();
   });
 
-  test("Alt+Down and a day chosen by a key run no transition (the popover's data-input is key)", async () => {
-    const page = await open(field("defaultValue={{ year: 2026, month: 12, day: 10 }}"));
+  test("Alt+Down and a day chosen by a key run no transition (the popover's data-input is key as each transition begins)", async () => {
+    const page = await open(`createRoot(document.getElementById("root")).render(${field("defaultValue={{ year: 2026, month: 12, day: 10 }}")});`);
+    // Record the popover's data-input at the frame each transition starts (the mark is cleared when the transition completes).
+    await page.evaluate(() => {
+      window.marks = [];
+      new MutationObserver((records) => {
+        for (const record of records) {
+          const el = record.target;
+          if (el instanceof HTMLElement && el.classList.contains("basalt-calendar-popover") && (el.hasAttribute("data-starting-style") || el.hasAttribute("data-ending-style"))) window.marks.push(`${el.hasAttribute("data-ending-style") ? "end" : "start"}:${el.getAttribute("data-input")}`);
+        }
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-starting-style", "data-ending-style", "data-input"] });
+    });
     await box(page).focus();
     await page.keyboard.press("Alt+ArrowDown");
-    const popup = page.locator(".basalt-calendar-popover");
-    await popup.waitFor();
-    assert.equal(await popup.getAttribute("data-input"), "key");
+    await page.locator(".basalt-calendar-popover").waitFor();
     await settle(page);
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
-    // Closing by a key runs no transition either: the popover is gone at once, or still marked for the key while it leaves.
-    const left = await page.evaluate(() => { const pop = document.querySelector(".basalt-calendar-popover"); return pop === null || pop.getAttribute("data-input") === "key"; });
-    assert.ok(left);
+    await settle(page);
+    const marks = await page.evaluate(() => window.marks);
+    assert.ok(marks.some((mark) => mark === "start:key"), `opening by a key: ${marks.join(", ")}`);
+    assert.ok(!marks.some((mark) => mark.startsWith("end:") && mark !== "end:key"), `closing by a key: ${marks.join(", ")}`);
     await page.close();
   });
+
+  test("a picker choice the owner cancels, or a controlled value it keeps, leaves the box on the date a submit sends", async () => {
+    for (const [label, props] of [["cancelled", "defaultValue={{ year: 2026, month: 12, day: 10 }} onValueChange={(v, details) => details.cancel()}"], ["kept by a controlled value", "value={{ year: 2026, month: 12, day: 10 }}"]]) {
+      const page = await open(formPage(`<B.Field label="Day" name="day"><B.DateField today={${TODAY}} ${props} /></B.Field>`));
+      await page.locator(".basalt-date-field-open").click();
+      await page.locator('.basalt-calendar-popover [data-date="2026-12-11"]').click();
+      await settle(page);
+      assert.equal(await box(page).inputValue(), "12/10/2026", `${label}: the box shows the accepted date`);
+      assert.deepEqual(await page.evaluate(() => new FormData(document.getElementById("f")).getAll("day")), ["2026-12-10"]);
+      await page.close();
+    }
+  });
+
+  test("validationMode onBlur: a controlled change while a draft has focus is validated after the reconciled render (the Field is valid, nothing is aria-invalid)", async () => {
+    const page = await open(`
+      function App() {
+        const [value, setValue] = React.useState({ year: 2026, month: 12, day: 10 });
+        window.set = setValue;
+        return <B.Form validationMode="onBlur"><B.Field label="Day" name="day"><B.DateField today={${TODAY}} value={value} /></B.Field></B.Form>;
+      }
+      createRoot(document.getElementById("root")).render(<App />);`);
+    await box(page).fill("02/30/2027");
+    await page.evaluate(() => window.set({ year: 2026, month: 12, day: 20 }));
+    await box(page).blur();
+    await page.waitForTimeout(50);
+    assert.equal(await box(page).inputValue(), "12/20/2026");
+    assert.equal(await page.locator(".basalt-field").getAttribute("data-invalid"), null);
+    assert.equal(await box(page).getAttribute("aria-invalid"), null);
+    await page.close();
+  });
+
+  test("a native form honours a Field validator's refusal: it is carried on the box, and the submit is refused", async () => {
+    const page = await open(formPage(`<B.Field label="Day" name="day" validationMode="onBlur" validate={(value) => (String(value).startsWith("2027-01") ? "January is closed." : null)}><B.DateField today={${TODAY}} /></B.Field>`, { native: true }));
+    await type(page, "01/12/2027");
+    await page.waitForTimeout(50);
+    assert.equal(await box(page).evaluate((el) => el.validationMessage), "January is closed.");
+    await page.locator("#go").click();
+    await page.waitForTimeout(50);
+    assert.deepEqual((await sent(page)).data, [], "the native submit is refused");
+    await page.close();
+  });
+
+  for (const to of [true, false]) {
+    test(`a field naming another form, in a Basalt Form: a fieldset ${to ? "disabled" : "enabled"} in the same task as the containing form's requestSubmit() leaves it out of (or in) the callback`, async () => {
+      const page = await open(`
+        createRoot(document.getElementById("root")).render(<>
+          <form id="other" />
+          <B.Form id="f" onSubmit={(event) => event.preventDefault()} onFormSubmit={(values) => { window.sent = [...(window.sent ?? []), values]; }}>
+            <fieldset id="set" disabled={${!to}}><B.Field label="Day" name="day"><B.DateField form="other" today={${TODAY}} defaultValue={{ year: 2026, month: 12, day: 10 }} /></B.Field></fieldset>
+          </B.Form>
+        </>);`);
+      await page.evaluate((disable) => { document.getElementById("set").disabled = disable; document.getElementById("f").requestSubmit(); }, to);
+      await page.waitForTimeout(50);
+      assert.equal(keyOf((await sent(page)).sent.at(-1)) !== undefined, !to);
+      await page.close();
+    });
+  }
+
+  test("a right-to-left field wider than its popover: the popover's right edge meets the field's", async () => {
+    const page = await open(`createRoot(document.getElementById("root")).render(<div dir="rtl" lang="he" style={{ width: 600, margin: "0 auto" }}><B.Field label="יום"><B.DateField locale="he-IL" today={${TODAY}} /></B.Field></div>);`);
+    await page.locator(".basalt-date-field-open").click();
+    await page.locator(".basalt-calendar-popover").waitFor();
+    await settle(page);
+    const [field, popup] = await page.evaluate(() => [document.querySelector(".basalt-date-field").getBoundingClientRect().right, document.querySelector(".basalt-calendar-popover").getBoundingClientRect().right]);
+    assert.equal(Math.round(popup), Math.round(field));
+    await page.close();
+  });
+
+  for (const [locale, said] of [
+    ["en-GB", { format: "Enter a date as DD/MM/YYYY.", typed: ["03/12", "03/12/26", "03/13/2026", "30/02/2027"] }],
+    ["de-DE", { format: "Enter a date as DD.MM.YYYY.", typed: ["03.12", "03.12.26", "03.13.2026", "30.02.2027"] }],
+    ["ja-JP", { format: "Enter a date as YYYY/MM/DD.", typed: ["2026/12", "26/12/03", "2026/13/03", "2027/02/30"] }],
+  ]) {
+    test(`${locale}: the words shown in the field for each refusal (the rendered table)`, async () => {
+      const page = await open(`createRoot(document.getElementById("root")).render(<B.Field label="Day" reserveError><B.DateField locale="${locale}" today={${TODAY}} /></B.Field>);`);
+      const pattern = said.format.replace("Enter a date as ", "").replace(".", "");
+      const expected = [said.format, `Enter the year in full, as ${pattern}.`, `There is no month 13. Enter a date as ${pattern}.`, null];
+      for (const [at, text] of said.typed.entries()) {
+        await type(page, text);
+        const shown = (await page.locator(".basalt-field-error").textContent()).trim();
+        if (expected[at]) assert.equal(shown, expected[at], `${locale}: ${text}`);
+        else assert.match(shown, /has 28 days\.$/, `${locale}: ${text}`);
+      }
+      await page.close();
+    });
+  }
 });

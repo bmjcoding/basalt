@@ -65,7 +65,7 @@ export function BookARepair() {
   const iso = day ? civilDateToISO(day) : null;
   const offered = offeredOn(day);
   const taken = takenOn(day);
-  const options = offered.map((time) => ({ value: time, label: time, unavailable: taken.includes(time) ? (lost?.slot === time ? "Taken while you were choosing" : "Taken") : undefined }));
+  const options = offered.map((time) => ({ value: time, label: time, unavailable: taken.includes(time) ? (lost?.slot === time && lost.day === iso ? "Taken while you were choosing" : "Taken") : undefined }));
   return (
     <Card>
       <CardHeader>

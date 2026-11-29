@@ -89,7 +89,7 @@ function Popup({ open, onOpenChange, mode, anchor, opener, label, closeLabel, le
       onOpenChangeComplete={(next) => { mark.complete(next); setSettled(cause); }}
     >
       <BasePopover.Portal {...portalScope}>
-        <BasePopover.Positioner anchor={anchor} side="bottom" align="start" sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">
+        <BasePopover.Positioner dir={dir} anchor={anchor} side="bottom" align="start" sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">
           <BasePopover.Popup ref={popup} dir={dir} lang={lang} aria-label={label} initialFocus={() => rovingDay(popup.current)} finalFocus={opener} data-level={level} data-input={input} className="basalt-popover basalt-calendar-popover">
             {inLevel(level, <CalendarView {...view} place="popover" />)}
           </BasePopover.Popup>

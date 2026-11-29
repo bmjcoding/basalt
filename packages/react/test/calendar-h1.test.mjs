@@ -152,6 +152,31 @@ describe("the grid's keys (2.1)", () => {
   });
 });
 
+describe("the month and its bounds (section 2.1)", () => {
+  test("a controlled month outside the bounds shows the held month and asks for it once, however many times the owner renders", async () => {
+    const page = await fixturePage(browser, `
+      function App() {
+        const [asked, setAsked] = React.useState([]);
+        window.asked = asked;
+        return <B.Calendar label="Held" today={{ year: 2026, month: 12, day: 3 }} month={{ year: 2026, month: 11 }} min={{ year: 2026, month: 12, day: 1 }} onMonthChange={(m) => setAsked((was) => [...was, m])} />;
+      }
+      createRoot(document.getElementById("root")).render(<App />);`, DESKTOP);
+    await settle(page.page);
+    await page.page.waitForTimeout(100);
+    assert.equal(await caption(page.page), "December 2026");
+    assert.equal(await page.page.evaluate(() => window.asked.length), 1);
+    await page.page.close();
+  });
+
+  test("an uncontrolled calendar keeps its clamp when min moves past the month shown", async () => {
+    const page = await open(`<B.Calendar label="Held" today={{ year: 2026, month: 12, day: 3 }} defaultMonth={{ year: 2026, month: 12 }} min={{ year: 2027, month: 2, day: 1 }} />`);
+    assert.equal(await caption(page), "February 2027");
+    assert.equal(await page.getByRole("button", { name: "Previous month" }).getAttribute("aria-disabled"), "true");
+    assert.equal(await page.getByRole("button", { name: "Next month" }).getAttribute("aria-disabled"), null);
+    await page.close();
+  });
+});
+
 describe("focus (section 7)", () => {
   test("a month turned by keys keeps focus in the grid; the head's buttons keep focus at the bounds", async () => {
     const page = await open(cal("min={{ year: 2026, month: 11, day: 1 }} max={{ year: 2027, month: 1, day: 31 }}"));
@@ -283,18 +308,34 @@ describe("the delivered blocks (section 5)", () => {
 
   for (const spacing of [false, true]) {
     test(`block 16 (the real block): its agenda follows the chosen day and its heading moves 0px across the month${spacing ? ", at WCAG 1.4.12 spacing" : ""}`, async () => {
-      const page = await openBlock("BerthCalendar");
+      // The shipped block with its own stylesheet, in a stacked card (a phone's width), the agenda under the month.
+      const page = await openBlock("BerthCalendar", PHONE(390));
+      await page.addStyleTag({ content: fs.readFileSync(path.join(pkg, "..", "..", "blocks", "berth-calendar", "berth-calendar.css"), "utf8") });
       if (spacing) await page.addStyleTag({ content: "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }" });
+      await settle(page);
       const heading = page.locator(".berth-calendar-heading");
+      const line = page.locator(".basalt-calendar-line-shown");
       assert.equal(await heading.textContent(), "Thursday, December 3, 2026");
       const top = await heading.evaluate((el) => el.getBoundingClientRect().top);
+      // Hover lights each day in turn (nothing is focused), and the day line follows while the agenda holds still.
+      const seen = new Set();
+      for (const day of await page.locator(".basalt-calendar-day").all()) {
+        await day.hover();
+        seen.add(await line.textContent());
+        assert.equal(await heading.evaluate((el) => el.getBoundingClientRect().top), top);
+      }
+      assert.ok(seen.size > 1, "hover changes the line");
+      // Then the keys: the day line follows the keyboard's day, and the agenda holds still.
+      await page.mouse.move(0, 0);
+      await page.locator('[data-date="2026-12-03"]').focus();
+      for (let at = 0; at < 20; at++) {
+        await page.keyboard.press("ArrowRight");
+        assert.equal(await heading.evaluate((el) => el.getBoundingClientRect().top), top);
+      }
+      assert.match(await line.textContent(), /Dec 23/);
       await page.locator('[data-date="2026-12-10"]').click();
       assert.equal(await heading.textContent(), "Thursday, December 10, 2026");
       assert.match(await page.locator(".berth-calendar-agenda").textContent(), /Lantern Rock arrives at berth 3/);
-      for (const day of await page.locator(".basalt-calendar-day").all()) {
-        await day.hover();
-        assert.equal(await heading.evaluate((el) => el.getBoundingClientRect().top), top);
-      }
       await page.locator('[data-date="2026-12-11"]').click();
       assert.equal(await page.locator(".berth-calendar-empty").textContent(), "Nothing is scheduled for this day.");
       await page.close();
@@ -351,11 +392,14 @@ describe("targets (2.5)", () => {
 
   for (const [label, width, inset, expected] of [["308 of content", 348, 0, "grid"], ["307 of content", 347, 0, "inset"], ["a safe width of 307 (a 320 window with 13 of side inset)", 320, 13, "list"], ["a 300 window", 300, 0, "list"]]) {
     test(`the sheet's body at ${label}: ${expected}`, async () => {
-      const page = await open(`${inset ? `<style>{":root { --_inset-left: ${inset / 2}px !important; --_inset-right: ${inset - inset / 2}px !important; }"}</style>` : ""}<B.Field label="Day"><B.DateField today={{ year: 2026, month: 12, day: 3 }} /></B.Field>`, PHONE(width, 700));
+      const page = await open(`${inset ? `<style>{":root { --_inset-left: ${inset / 2}px !important; --_inset-right: ${inset - inset / 2}px !important; }"}</style>` : ""}<B.Field label="Day"><B.DateField today={{ year: 2026, month: 12, day: 3 }} defaultValue={{ year: 2026, month: 12, day: 17 }} /></B.Field>`, PHONE(width, 700));
       await page.locator(".basalt-date-field-open").click();
       await page.locator(".basalt-calendar-sheet").waitFor();
       await settle(page);
       assert.equal(await page.locator(".basalt-calendar-sheet .basalt-calendar").getAttribute("data-form"), expected);
+      // First focus, read before anything else is focused: the chosen day (mid-month), in view.
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-date")), "2026-12-17");
+      assert.ok(await page.evaluate(() => { const row = document.activeElement.getBoundingClientRect(); const body = document.querySelector(".basalt-sheet-body").getBoundingClientRect(); return row.top >= body.top && row.bottom <= body.bottom; }), "the first focus is in view");
       const targets = await page.locator(".basalt-calendar-sheet :is(.basalt-calendar-day, .basalt-calendar-row, .basalt-button)").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
       assert.ok(targets.length >= (expected === "list" ? 28 : 42) + 3, `${targets.length} targets`);
       for (const [w, h] of targets) assert.ok(w >= 44 && h >= 44, `a target is ${w} by ${h}`);
@@ -367,7 +411,7 @@ describe("targets (2.5)", () => {
         assert.ok(box.x >= 0 && box.x + box.width <= width, `${which}: the focused target is whole inside the window`);
       }
       if (expected === "list") {
-        // The list's first focus is the roving day, brought into view; Up and Down move a day, Home and End to the month's ends; Left and Right do nothing.
+        // Up and Down move a day, Home and End to the month's ends; Left and Right do nothing.
         await page.locator('.basalt-calendar-row[tabindex="0"]').focus();
         const start = await page.evaluate(() => document.activeElement.getAttribute("data-date"));
         await page.keyboard.press("ArrowRight");
@@ -465,10 +509,17 @@ describe("states and names (sections 3 and 4)", () => {
       assert.match(await page.locator(".basalt-calendar-line-shown").textContent(), new RegExp(reason));
       await page.mouse.move(0, 0);
       assert.doesNotMatch(await page.locator(".basalt-calendar-line-shown").textContent(), new RegExp(reason), "before the press the line reads the chosen day");
-      // A real press that does not wait for an enabled control (the key is aria-disabled): the pointer goes down and up on it.
-      const box = await key.boundingBox();
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      assert.match(await page.locator(".basalt-calendar-line-shown").textContent(), new RegExp(reason), "after a press, until another day is lit");
+      await page.close();
+      // A tap with a finger (no hover, and Safari's tap gives no focus): the reason stays in the line with neither, until another day is lit.
+      page = await open(`<B.Calendar label="Range" defaultValue={{ year: 2026, month: ${props.includes("max") ? 9 : 12}, day: 15 }} ${props} />`, { ...DESKTOP, hasTouch: true });
+      const tapped = page.locator(".basalt-calendar-today .basalt-text-button");
+      const box = await tapped.boundingBox();
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.evaluate(() => document.activeElement?.blur?.());
+      await page.mouse.move(0, 0);
+      assert.match(await page.locator(".basalt-calendar-line-shown").textContent(), new RegExp(reason), "after a tap, with no hover and no focus");
+      await page.locator('[data-date$="-16"]').first().focus();
+      assert.doesNotMatch(await page.locator(".basalt-calendar-line-shown").textContent(), new RegExp(reason), "another day lit replaces it");
       await page.close();
     }
   });
@@ -524,6 +575,33 @@ describe("axe, forced colours, more contrast, reduced motion", () => {
     assert.equal((await paint("2026-12-11")).colour, system.CanvasText);
     assert.equal((await paint("2027-01-01")).colour, system.CanvasText, "a neighbouring day is CanvasText");
     assert.equal((await paint("2026-12-19")).colour, system.GrayText);
+    // The ring is a system colour: Highlight round a day, CanvasText round the chosen one (its plate is Highlight).
+    await page.locator('[data-date="2026-12-11"]').focus();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.locator('[data-date="2026-12-11"]').evaluate((el) => getComputedStyle(el, "::before").outlineColor), system.Highlight);
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageUp");
+    await page.locator('[data-date="2026-12-18"]').focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await page.locator('[data-date="2026-12-18"]').evaluate((el) => getComputedStyle(el, "::before").outlineColor), system.CanvasText);
+    await page.close();
+  });
+
+  test("forced colours, a system palette opposite the page's theme, the 280 day list: a chosen row's reason is HighlightText, its ring a system colour", async () => {
+    const page = await open(`<B.Field label="Day"><B.DateField today={{ year: 2026, month: 12, day: 3 }} value={{ year: 2026, month: 12, day: 18 }} day={(d) => (d.day === 18 ? { unavailable: "Berths closed for dredging" } : undefined)} /></B.Field>`, { ...PHONE(280, 700), theme: "light", colorScheme: "dark", forcedColors: "active" });
+    await page.locator(".basalt-date-field-open").click();
+    await page.locator(".basalt-calendar-sheet").waitFor();
+    await settle(page);
+    const row = page.locator('.basalt-calendar-row[data-date="2026-12-18"]');
+    const [words, ring, system] = await row.evaluate((el) => {
+      el.focus();
+      const read = (c) => { const i = document.createElement("i"); i.style.color = c; document.body.append(i); const v = getComputedStyle(i).color; i.remove(); return v; };
+      return [getComputedStyle(el.querySelector(".basalt-calendar-row-words")).color, getComputedStyle(el).outlineColor, { HighlightText: read("HighlightText"), CanvasText: read("CanvasText") }];
+    });
+    assert.equal(words, system.HighlightText);
+    assert.equal(ring, system.CanvasText);
     await page.close();
   });
 
@@ -553,10 +631,11 @@ describe("the bundle (section 7)", () => {
     return result;
   };
 
-  test("an app importing neither component pays nothing for them", async () => {
+  test("an app importing neither component pays nothing for them (no byte of theirs in the emitted file)", async () => {
     const result = await measure(`import { Button } from "./dist/index.js"; console.log(Button);`);
-    const inputs = Object.keys(result.metafile.inputs);
-    assert.ok(!inputs.some((file) => /dist\/(calendar|date-field|date-popup|civil-date|calendar-parts|lazy-date-popup)\.js$/.test(file)), inputs.filter((f) => /calendar|date/.test(f)).join(", "));
+    const [output] = Object.values(result.metafile.outputs);
+    const contributed = Object.entries(output.inputs).filter(([, input]) => input.bytesInOutput > 0).map(([file]) => file);
+    assert.ok(!contributed.some((file) => /dist\/(calendar|date-field|date-popup|civil-date|calendar-parts|lazy-date-popup)\.js$/.test(file)), contributed.filter((f) => /calendar|date/.test(f)).join(", "));
   });
 
   test("an inline calendar loads no popup code: Base UI's popover and dialog arrive only with the popup", async () => {
