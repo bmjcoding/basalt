@@ -12,6 +12,8 @@ import { DownloadGlyph } from "./glyphs/download";
 import { MinusGlyph } from "./glyphs/minus";
 import { PlusGlyph } from "./glyphs/plus";
 import type { ImageViewerImage } from "./image-viewer";
+import { Icon } from "./icon";
+import { useShortcutsVisible } from "./keyboard";
 import { inPopupLevel } from "./layers";
 import { usePortalScope } from "./palette-scope";
 import { safeHref } from "./safe-href";
@@ -39,6 +41,8 @@ export interface ImageViewerDialogProps {
   onClose: () => void;
   onDownload?: (image: ImageViewerImage, index: number) => void;
   opener?: React.RefObject<HTMLElement | null>;
+  /** What held focus when the viewer was asked to open (read by `ImageViewer` at the request, before the dialog's chunk had loaded): focus returns there without an opener. */
+  returnTo?: HTMLElement | null;
   /** The popup of the Basalt modal the opener sits in (layers.ts, ModalHost), read by `ImageViewer` in the static graph and handed over. */
   host?: React.RefObject<HTMLElement | null> | null;
 }
@@ -46,17 +50,38 @@ export interface ImageViewerDialogProps {
 /** A key chip as `Kbd` draws a chip whose child is not a string: the hint is `aria-hidden`, so no spoken words go with it. */
 const Key = ({ k }: { k: string }) => <kbd className="basalt-kbd"><kbd className="basalt-kbd-key" translate="no">{k}</kbd></kbd>;
 
+/**
+ * Download's destination: a file at a relative, `http` or `https` address. `safeHref` also passes `mailto:` and `tel:`, which are not files; under a
+ * Download label they would open a mail or phone handler, so they draw no link.
+ */
+function fileHref(value: unknown): string | null {
+  const href = safeHref(value);
+  if (href === null) return null;
+  try {
+    return /^https?:$/.test(new URL(href, "https://basalt.invalid/").protocol) ? href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The level as the readout writes it: whole per cent, and "<1%" for a very long image whose Fit is under 1%. */
+const levelText = (state: ZoomState) => (state.zoom < 0.01 ? "<1%" : `${state.level}%`);
+/** The level as it is said. */
+const levelWords = (state: ZoomState) => (state.zoom < 0.01 ? "under 1%" : `${state.level}%`);
+
 /** A whole number of CSS pixels at least 1, from the app's width or height. */
 const px = (n: number) => (Number.isFinite(n) && n >= 1 ? Math.round(n) : 1);
 
-export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDownload, opener, host }: ImageViewerDialogProps) {
+export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDownload, opener, returnTo, host }: ImageViewerDialogProps) {
   const portalScope = usePortalScope();
   const image = images[index]!;
   const count = images.length;
   const many = count > 1;
   const width = px(image.width), height = px(image.height);
   const base = React.useId();
-  const titleId = `${base}-title`, descId = `${base}-facts`, keysId = `${base}-keys`;
+  const titleId = `${base}-title`, descId = `${base}-facts`, keysId = `${base}-keys`, levelId = `${base}-level`;
+  // The key hint is a legend (data-kbd-hint): on touch it shows once a hardware key is pressed, which this installs the listener for.
+  useShortcutsVisible();
 
   const dialogRef = React.useRef<HTMLDialogElement>(null);
   const stageRef = React.useRef<HTMLDivElement>(null);
@@ -65,13 +90,15 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
   const statusRef = React.useRef<HTMLSpanElement>(null);
   const zoomRef = React.useRef<ZoomController | null>(null);
   const [zoom, setZoom] = React.useState<ZoomState>(EMPTY);
-  // The direction the opener reads in: the dialog is written at the end of the body (or a modal's popup), so it takes it from there.
+  // The direction the opener reads in, either way: the dialog is written at the end of the body (or a modal's popup), whose direction may be the other.
   const [dir] = React.useState<"rtl" | "ltr" | undefined>(() => {
-    const from = opener?.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    return from && getComputedStyle(from).direction === "rtl" ? "rtl" : undefined;
+    const from = opener?.current ?? returnTo ?? null;
+    return from ? (getComputedStyle(from).direction === "rtl" ? "rtl" : "ltr") : undefined;
   });
-  // Where focus returns: the opener, else what held focus as the viewer opened (read before the stage takes it).
-  const [prior] = React.useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null));
+  // Where focus returns: the opener, else what held focus when the viewer was asked to open. Held in refs, so a new ref object changes nothing.
+  const openerRef = React.useRef(opener);
+  openerRef.current = opener;
+  const returnRef = React.useRef(returnTo ?? null);
   const [into] = React.useState<HTMLElement | null>(() => host?.current ?? null);
 
   // ---- The zoom: the stage, the sizer and the layer, wired once the dialog's content exists ----
@@ -84,15 +111,20 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
     return () => { z.destroy(); zoomRef.current = null; };
   }, []);
 
-  // A new image opens at Fit from its start, whatever the last one was zoomed to; its name and place are said once.
+  // A new image (another index, or another address at this one) opens at Fit from its start, whatever the last one was zoomed to, and its name, place and
+  // level are said once; the last image's pending level is dropped (`fresh`). A change elsewhere in the gallery (an image added) keeps the reader's zoom.
+  const said = React.useRef({ name: image.name, at: index + 1, of: count });
+  said.current = { name: image.name, at: index + 1, of: count };
   const first = React.useRef(true);
   React.useLayoutEffect(() => {
-    zoomRef.current?.size(width, height, true);
+    const z = zoomRef.current;
+    z?.size(width, height, true);
     if (first.current) { first.current = false; return; }
-    if (statusRef.current) statusRef.current.textContent = `${image.name}, ${index + 1} of ${count}`;
-  }, [index, width, height, image.name, count]);
+    const { name, at, of } = said.current;
+    if (statusRef.current) statusRef.current.textContent = `${name}, ${at} of ${of}, zoom ${z ? levelWords(z.state()) : ""}`;
+  }, [index, image.src, width, height]);
 
-  const hasEnd = many || Boolean(onDownload) || (image.href !== false && safeHref(image.href ?? image.src) !== null);
+  const hasEnd = many || Boolean(onDownload) || (image.href !== false && fileHref(image.href ?? image.src) !== null);
   // Whether the end group is on a row of its own (a phone): its first glyph then hangs on Zoom out's line (the stylesheet's data-wrapped).
   const zoomGroupRef = React.useRef<HTMLDivElement>(null);
   const endRef = React.useRef<HTMLDivElement>(null);
@@ -157,15 +189,21 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
   React.useLayoutEffect(() => {
     const d = dialogRef.current;
     if (!d) return undefined;
+    closing.current = false;
     if (!d.open) d.showModal();
     stageRef.current?.focus({ preventScroll: true });
-    let timer = 0;
+    let live = true;
+    const back = () => openerRef.current?.current ?? returnRef.current;
+    const restore = () => { const to = back(); if (to?.isConnected) to.focus({ preventScroll: true }); };
     const onClosed = () => {
+      // A close event queued by an earlier cleanup (Strict Mode's second setup, a remount) arrives after the dialog has opened again: it is not this close.
+      if (d.open || !live) return;
       closing.current = true;
-      const back = opener?.current ?? prior;
-      if (back?.isConnected) back.focus({ preventScroll: true });
-      const out = Number.parseFloat(getComputedStyle(d).getPropertyValue("--_out")) || 0;
-      timer = window.setTimeout(() => onCloseRef.current(), out);
+      restore();
+      // The app is told once the dialog's own exit has run: its transitions (the box, and the scrim on ::backdrop), or at once where there are none.
+      const exits = d.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.target === d);
+      const done = () => { if (live && !d.open) onCloseRef.current(); };
+      if (!exits.length) done(); else void Promise.all(exits.map((a) => a.finished.catch(() => {}))).then(done);
     };
     let down = false;
     const outside = (e: MouseEvent) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
@@ -186,20 +224,34 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
     // In a modal, the viewer closes as the modal starts to close (Base UI marks its popup `data-closed`), so the two leave together.
     const parent = into ? new MutationObserver(() => { if (into.hasAttribute("data-closed")) close(); }) : null;
     if (into) parent?.observe(into, { attributes: true, attributeFilter: ["data-closed"] });
-    return () => { parent?.disconnect(); clearTimeout(timer); d.removeEventListener("close", onClosed); d.removeEventListener("pointerdown", onDown); d.removeEventListener("click", onScrim); d.removeEventListener("keydown", onTab); if (d.open) d.close(); };
-  }, [opener, prior, close, into]);
+    return () => {
+      live = false;
+      parent?.disconnect();
+      d.removeEventListener("close", onClosed);
+      d.removeEventListener("pointerdown", onDown);
+      d.removeEventListener("click", onScrim);
+      d.removeEventListener("keydown", onTab);
+      // Closed by its parent (the app set `index` to null): focus goes back to the opener here too, not wherever the browser would put it.
+      if (d.open) { d.close(); restore(); }
+    };
+  }, [close, into]);
 
   const z = () => zoomRef.current;
-  const href = image.href === false ? null : safeHref(image.href ?? image.src);
+  const href = image.href === false ? null : fileHref(image.href ?? image.src);
   const download = onDownload ? (
     <Button variant="secondary" size="sm" icon={DownloadGlyph} aria-label={`Download ${image.name}`} onClick={() => onDownload(image, index)}>Download</Button>
   ) : href ? (
-    // The link's address passed safeHref (relative, http or https); `download` names the file, and a cross-origin address opens as the browser chooses.
-    <Button variant="secondary" size="sm" icon={DownloadGlyph} aria-label={`Download ${image.name}`} nativeButton={false} render={<a href={href} download={image.name} />}>Download</Button>
+    // A link, with a link's role and keys, drawn as a secondary Button (the markup Button draws for words and a glyph). Its address passed fileHref (relative,
+    // http or https); `download` names the file, and a cross-origin address opens as its server says.
+    <a className="basalt-button" data-variant="secondary" data-size="sm" href={href} download={image.name} aria-label={`Download ${image.name}`}>
+      <Icon icon={DownloadGlyph} size={16} />
+      <span className="basalt-button-label">Download</span>
+    </a>
   ) : null;
+  // Said in the direction the arrows go: right to left, the left arrow is the next image.
   const keys = many
-    ? "Plus and minus zoom, zero fits the image, and at Fit the left and right arrows go to the previous and next image. Escape closes the viewer."
-    : "Plus and minus zoom, zero fits the image. Escape closes the viewer.";
+    ? `Plus and minus zoom, zero fits the image, and at Fit the ${dir === "rtl" ? "right and left" : "left and right"} arrows go to the previous and next image; zoomed, the arrows scroll. Escape closes the viewer.`
+    : "Plus and minus zoom, zero fits the image, and zoomed, the arrows scroll. Escape closes the viewer.";
 
   return createPortal(
     // In a modal, Esc closes the viewer alone (the browser's cancel): the key goes no further, so the modal's own dismissal never sees it.
@@ -215,13 +267,18 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
           </div>
           <IconButton icon={CloseGlyph} label="Close" edge="end" className="basalt-sheet-close" onClick={close} />
         </header>
-        <div ref={stageRef} className={`${P}-stage`} tabIndex={0} role="group" aria-label="Zoomed image" aria-describedby={keysId} data-level={2}>
-          <div ref={sizerRef} className={`${P}-sizer`}>
-            <div ref={layerRef} className={`${P}-layer`}>
-              <img key={index} className={`${P}-img`} src={image.src} alt={image.alt} width={width} height={height} draggable={false} decoding="async" />
+        {/* The port holds the stage and draws its focus ring above it (::after), so a zoomed image never covers the ring. */}
+        <div className={`${P}-port`}>
+          <div ref={stageRef} className={`${P}-stage`} tabIndex={0} role="group" aria-label="Zoomed image" aria-describedby={`${levelId} ${keysId}`} data-level={2}>
+            <div ref={sizerRef} className={`${P}-sizer`}>
+              <div ref={layerRef} className={`${P}-layer`}>
+                <img key={`${index} ${image.src}`} className={`${P}-img`} src={image.src} alt={image.alt} width={width} height={height} draggable={false} decoding="async" />
+              </div>
             </div>
           </div>
         </div>
+        {/* The level a screen reader reads with the stage: the drawn readout is hidden from it, and the status line speaks only a change. */}
+        <span id={levelId} hidden>{`Zoom ${levelWords(zoom)}`}</span>
         <span id={keysId} hidden>{keys}</span>
         <footer className={`basalt-sheet-foot ${P}-foot`}>
           <div className={`${P}-row`}>
@@ -229,7 +286,7 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
               {/* At a limit a control is disabled as Basalt's are: it stays mounted and focusable, loses its ink and takes no hover or press. Fit and Actual
                   size are actions, never drawn pressed; the level is the only number. */}
               <IconButton icon={MinusGlyph} size="sm" edge="start" label="Zoom out" disabled={zoom.atMin} focusableWhenDisabled onClick={() => { if (!zoom.atMin) z()?.zoomOut(); }} />
-              <span className={`${P}-level`} aria-hidden="true" data-reserve="400%"><span>{`${zoom.level}%`}</span></span>
+              <span className={`${P}-level`} aria-hidden="true" data-reserve="400%"><span>{levelText(zoom)}</span></span>
               <IconButton icon={PlusGlyph} size="sm" label="Zoom in" disabled={zoom.atMax} focusableWhenDisabled onClick={() => { if (!zoom.atMax) z()?.zoomIn(); }} />
               <Button variant="secondary" size="sm" disabled={zoom.atFit} focusableWhenDisabled onClick={() => { if (!zoom.atFit) z()?.fit(); }}>Fit</Button>
               <Button variant="secondary" size="sm" disabled={zoom.atActual} focusableWhenDisabled onClick={() => { if (!zoom.atActual) z()?.actual(); }}>Actual size</Button>
@@ -237,7 +294,8 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
             <p className={`${P}-hint`} data-kbd-hint="" aria-hidden="true">
               <span><Key k="+" /> <Key k="−" /> zoom</span>
               <span><Key k="0" /> fit</span>
-              {many ? <span><Key k="←" /> <Key k="→" /> previous, next</span> : null}
+              {/* The arrows change the image only at Fit: zoomed they scroll, and the entry keeps its room unseen, so nothing in the row moves. */}
+              {many ? <span data-off={zoom.atFit ? undefined : ""}><Key k="←" /> <Key k="→" /> previous, next</span> : null}
               <span><Key k="Esc" /> close</span>
             </p>
             {many || download ? (

@@ -136,7 +136,7 @@
   "Icon": 745,
   "IconButton": 17573,
   "IconProvider": 259,
-  "ImageViewer": 662,
+  "ImageViewer": 871,
   "InlineCode": 248,
   "InlineField": 25894,
   "InlineFields": 210,
@@ -500,11 +500,11 @@
   }
  },
  "package": {
-  "bytes": 1212254,
-  "gzip": 404362
+  "bytes": 1212464,
+  "gzip": 404447
  },
  "styles": {
-  "bytes": 682758,
-  "gzip": 85546
+  "bytes": 683282,
+  "gzip": 85602
  }
 }

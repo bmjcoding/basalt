@@ -106,8 +106,10 @@ export function attachZoom(host: ZoomHost): ZoomController {
     const cw = stage.clientWidth - 2 * p, ch = stage.clientHeight - 2 * p;
     if (cw <= 0 || ch <= 0) return Math.min(1, fitCap);
     // The largest whole per cent at which the whole content shows inside the padding, the host's cap at most (200% for a drawing, 100% for an image).
+    // Under 1% (a very long image) the whole per cent is 0, which would draw nothing: the fraction itself is Fit there.
     const raw = Math.min(cw / W, ch / H);
-    return Math.min(fitCap, Math.floor(raw * 100 + 1e-6) / 100);
+    const whole = Math.floor(raw * 100 + 1e-6) / 100;
+    return Math.min(fitCap, whole > 0 ? whole : raw);
   }
 
   function state(): ZoomState {
@@ -123,7 +125,7 @@ export function attachZoom(host: ZoomHost): ZoomController {
   }
   function speak() {
     clearTimeout(speakTimer);
-    const words = `Zoom ${Math.round(zoom * 100)}%`;
+    const words = zoom < 0.01 ? "Zoom under 1%" : `Zoom ${Math.round(zoom * 100)}%`;
     // Once the level has not changed for duration-slower, so a pinch is spoken once.
     speakTimer = window.setTimeout(() => { if (words !== spoken) { spoken = words; status.textContent = words; } }, host.rest);
   }
@@ -181,7 +183,8 @@ export function attachZoom(host: ZoomHost): ZoomController {
 
   function size(width: number, height: number, fresh = false) {
     if (!width || !height) return;
-    if (fresh) touched = false;
+    // New content: the last content's pending level is not said, and the next level is said even if it is the same words.
+    if (fresh) { touched = false; clearTimeout(speakTimer); spoken = ""; }
     const keep = touched && W && H ? contentAt(middle()) : null;
     W = width;
     H = height;

@@ -7214,10 +7214,27 @@
      name wraps anywhere, since a file's name is one long word; Previous and Next point the way they go right to left. Decided by the council; the
      implementation has not been reviewed. */
   .basalt-image-viewer-stage { background: var(--_surface, var(--basalt-surface-2)); }
+  /* The port holds the stage, and its ring: the stage's own −2 outline is painted under its transformed layer, so a zoomed image would cover it. The ring
+     is drawn on a layer over the stage instead, fixed to what is seen, the flush field's −2 inset as before. */
+  .basalt-image-viewer-port { position: relative; flex: 1 1 auto; display: flex; min-height: 0; }
+  .basalt-image-viewer-stage:focus-visible { outline: none; }
+  .basalt-image-viewer-port:has(> .basalt-image-viewer-stage:focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus);
+    outline-offset: calc(-1 * var(--basalt-size-focus-width));
+  }
+  /* The sizer is the image's box at the zoom: the layer is the image at 100%, so past a scaled-down image's box it is clipped and adds no scroll extent. */
+  .basalt-image-viewer-sizer { overflow: clip; }
   .basalt-image-viewer-img { display: block; max-width: none; max-height: none; }
+  /* The arrows' hint entry while zoomed (they scroll there): unseen, its room kept, so the row does not move. */
+  .basalt-image-viewer-hint > [data-off] { visibility: hidden; }
   .basalt-image-viewer-title { overflow-wrap: anywhere; }
   .basalt-image-viewer-step:dir(rtl) svg { transform: scaleX(-1); }
-  /* On a row of its own (under the zoom controls, on a phone), the end group's first glyph (Previous) is on the line Zoom out's glyph is hung on: the group
+  /* On a row of its own (under the zoom controls, in a narrow window), the end group's first glyph (Previous) is on the line Zoom out's glyph is hung on: the group
      is moved toward the start by Previous's inset, never past the room the foot declares. Moved by relative position, not a margin, so it changes no
      layout and cannot change whether the row wraps. The script marks the row's wrap (data-wrapped). */
   .basalt-image-viewer-end[data-wrapped][data-steps] {
@@ -7225,7 +7242,8 @@
     position: relative;
     inset-inline-start: calc(-1 * var(--_hang));
   }
-  @media (pointer: coarse) {
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; the touch sizes' own condition */
+  @media (pointer: coarse), (width < 720px) {
     .basalt-image-viewer-end[data-wrapped][data-steps] { --_hang: min(calc((var(--basalt-size-tap-min) - var(--basalt-size-icon-sm)) / 2), var(--basalt-edge-room-start, var(--basalt-space-0))); }
   }
   @media (forced-colors: active) {

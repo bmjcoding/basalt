@@ -1,6 +1,8 @@
 // Round 103: the chat round's PR 3, the image viewer (Fable's decision, final with its revisions after the final positions; sections 2.8, 4.2 and 6.2 B1).
-// `ImageViewer` is the diagram viewer's dialog with an image in it, on the shared zoom controller. "Before" is the approved prototype's own capture (chat-a2,
-// v2 at Fit and v3 zoomed), copied into assets/round-103 and drawn at the width it was taken at; "after" is the build, over a plain page. Built by Opus; the
+// `ImageViewer` is the diagram viewer's dialog with an image in it, on the shared zoom controller. "Before" is the approved prototype (chat-a2's own built page,
+// its final build of 28 Nov), captured again for fix pass 1 at Fit and at 200% in both themes at 1440 and 390, so before and after are at one magnification
+// (Astra's review of PR 192, item 10: the first "zoomed" captures were the prototype at 100%). They are in assets/round-103, drawn at the width they were taken at;
+// "after" is the build, over a plain page. Built by Opus; the
 // implementation has not been reviewed; the tests are written and not run (DECISIONS 359). Synthetic data only: the two images are the prototype's own
 // synthetic SVG drawings.
 
@@ -112,7 +114,7 @@ export const ROUND_103: Round = {
     {
       id: "fit",
       name: "At Fit, before and after",
-      intro: "The viewer as it opens: the whole image in the stage, at most 100%. Before: the prototype's head of three rows of controls at 390, and \"100% · Fit · ✓ 100%\" saying one thing twice. After: the diagram viewer's head and foot.",
+      intro: "The viewer as it opens: the whole image in the stage, at most 100%. Before: the prototype's head of three rows of controls at 390, and a level, a pressed Fit and \"100%\" saying one thing more than once; the prototype opens at 52% at every width (it measures its stage before the stage exists), so at 390 its Fit does not fit. After: the diagram viewer's head and foot.",
       decisions: ["B1: Basalt has one viewer. Its head holds the name, the facts, the count and Close; its foot the zoom controls at the start, the key hint, and Previous, Next and Download at the end. At 390 the controls are under the thumb.", "A4: Fit and Actual size are actions, never drawn pressed; the level is the only number. Each is disabled where it would do nothing (Fit at Fit, Actual size at 100%), and stays focusable.", "The image is bare in the stage: no radius and no edge, which the stage would cut square once zoomed. The stage is level 2 inside the level-1 dialog.", UNSEEN, NOT_REVIEWED],
       tryIt: ["Press a drawing's name, then +, − and 0 with focus on the image.", "At Fit, press the left and right arrows: the other drawing.", "Double-click the image: Actual size about the pointer; again: Fit."],
       states: ["before"],
@@ -126,7 +128,7 @@ export const ROUND_103: Round = {
     {
       id: "zoomed",
       name: "Zoomed to 200%, before and after",
-      intro: "Zoom in, pressed until 200% on the shared ladder (… 100, 125, 150, 200). The stage scrolls both ways: the wheel, the keys, a scrollbar and a drag all pan.",
+      intro: "Zoom in, pressed until 200% on the shared ladder (… 100, 125, 150, 200), with focus kept on the image: its ring is drawn above the image, so the zoomed image never covers it. Before: the prototype at 200% (its own Ctrl and wheel zoom). The stage scrolls both ways: the wheel, the keys, a scrollbar and a drag all pan.",
       decisions: ["The zoom is one transform on the image at its own pixels, in a sizer as large as the zoomed image: a pan is a scroll, with no momentum and no rubber band.", "+, − and 0 work only while focus is in the stage, and never with Ctrl or ⌘ (the browser's own zoom).", NOT_REVIEWED],
       tryIt: ["Scroll the stage, or drag it: the image pans.", "Ctrl or ⌘ with the wheel zooms about the pointer."],
       states: ["before"],
@@ -140,7 +142,7 @@ export const ROUND_103: Round = {
     {
       id: "phone",
       name: "The phone's controls",
-      intro: "At 390 on touch: every control 44 by 44 (Fit and Actual size 44 tall), the zoom controls on the foot's first row and Previous, Next and Download on a row of their own, starting on the start edge. The key hint is not drawn on touch until a hardware key is pressed. Shown at Actual size on the second drawing, so every control is live.",
+      intro: "At 390 on touch: every control 44 by 44 (Fit and Actual size 44 tall), the zoom controls on the foot's first row and Previous, Next and Download on a row of their own, starting on the start edge. The key hint is not drawn on touch until a hardware key is pressed. Shown at Actual size on the second drawing: Fit is live, and Actual size is disabled there, as it is wherever it would do nothing.",
       decisions: ["Download is named with the file (\"Download north-apron-hoist-bay.svg\") at every width; its words stay.", "Each row of actions takes 52px from the stage, as the diagram viewer's does.", NOT_REVIEWED],
       tryIt: ["Pinch the image, or double-tap it."],
       widths: [390],
@@ -149,6 +151,18 @@ export const ROUND_103: Round = {
       pages: true,
       bleed: true,
       demo: () => <Thread images={IMAGES} level={100} start={1} />,
+    },
+    {
+      id: "narrow",
+      name: "A narrow window with a fine pointer",
+      intro: "At 390 with a mouse the controls are 44 as on touch (the phone's layout is the touch layout, whatever the pointer), and Previous's glyph still sits on Zoom out's line. The key hint shows, since the pointer is fine.",
+      decisions: [NOT_REVIEWED],
+      tryIt: ["Narrow the window under 720."],
+      widths: [390],
+      height: 844,
+      pages: true,
+      bleed: true,
+      demo: () => <Thread images={IMAGES} />,
     },
     {
       id: "rtl",

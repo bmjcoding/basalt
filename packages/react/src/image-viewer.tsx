@@ -71,6 +71,13 @@ export function ImageViewer({ images, index, onIndexChange, onClose, onDownload,
   const open = valid(images, index);
   // The nearest Basalt modal's popup, when the thread is in one: the viewer is written into it, as the diagram viewer is (layers.ts, ModalHost).
   const host = React.useContext(ModalHost);
+  // What held focus when the viewer was asked to open: read once at the request (closed to open), before the dialog's chunk has loaded and the stage
+  // has taken focus, so a focus that moved while the chunk loaded does not become the place focus returns to.
+  const asked = React.useRef<{ open: boolean; to: HTMLElement | null }>({ open: false, to: null });
+  if (open !== asked.current.open) {
+    const at = typeof document === "undefined" ? null : document.activeElement;
+    asked.current = { open, to: open && at instanceof HTMLElement && at !== document.body ? at : null };
+  }
   const onCloseRef = React.useRef(onClose);
   onCloseRef.current = onClose;
   React.useEffect(() => {
@@ -83,5 +90,5 @@ export function ImageViewer({ images, index, onIndexChange, onClose, onDownload,
     return () => { live = false; };
   }, [open, mod]);
   if (!open || !mod) return null;
-  return <mod.ImageViewerDialog images={images} index={index} onIndexChange={onIndexChange} onClose={onClose} onDownload={onDownload} opener={opener} host={host} />;
+  return <mod.ImageViewerDialog images={images} index={index} onIndexChange={onIndexChange} onClose={onClose} onDownload={onDownload} opener={opener} returnTo={asked.current.to} host={host} />;
 }

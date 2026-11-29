@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, pkg } from "./support.mjs";
+import { fixturePage, launch, pixels, pkg } from "./support.mjs";
 
 const P = "basalt-image-viewer";
 const LADDER = [25, 33, 50, 67, 75, 100, 125, 150, 200, 300, 400];
@@ -17,8 +17,9 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 // The host: three images (a wide one, a small one and a tall one, each an SVG of known size), three thumbnails that open the viewer, and
-// `window.__set(props)` for the viewer's other props. `window.__log` records what the viewer asked for.
-const HOST = `
+// `window.__set(props)` for the viewer's other props, `window.__close()` for a close the app makes itself. `window.__log` records what the viewer asked for,
+// with the time. `host(true)` renders it under React's Strict Mode (its effects set up, clean up and set up again).
+const host = (strict = false) => `
 const svg = (w, h, fill) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><rect width="' + w + '" height="' + h + '" fill="' + fill + '"/><rect x="10" y="10" width="20" height="20" fill="#fff"/></svg>');
 const IMAGES = [
   { src: svg(1600, 850, "#123"), width: 1600, height: 850, alt: "A wide drawing", name: "wide-drawing.svg", facts: ["1600 × 850", "4.2 KB"], href: "/files/wide-drawing.svg" },
@@ -26,6 +27,7 @@ const IMAGES = [
   { src: svg(850, 1600, "#231"), width: 850, height: 1600, alt: "A tall drawing", name: "tall-drawing.svg", facts: ["850 × 1600"], href: "/files/tall-drawing.svg" },
 ];
 window.__log = [];
+window.__IMAGES = IMAGES;
 function Host() {
   const [index, setIndex] = React.useState(null);
   const [extra, setExtra] = React.useState({});
@@ -34,21 +36,23 @@ function Host() {
   const [from, setFrom] = React.useState(0);
   window.__set = (next) => flushSync(() => { if ("dir" in next) setDir(next.dir); const { dir: _d, ...rest } = next; setExtra((e) => ({ ...e, ...rest })); });
   window.__index = () => index;
+  window.__close = () => flushSync(() => setIndex(null));
   const images = extra.images ?? IMAGES;
   return (
-    <div dir={dir} style={{ padding: 24 }}>
+    <div dir={dir ?? extra.threadDir} style={{ padding: 24 }}>
       {images.map((image, i) => <button key={image.name} id={"thumb-" + i} ref={openers[i]} type="button" onClick={() => { setFrom(i); setIndex(i); }}>{image.name}</button>)}
       <button id="elsewhere" type="button">Elsewhere</button>
-      <B.ImageViewer images={images} index={index} onIndexChange={(i) => { window.__log.push(["index", i]); setIndex(i); }} onClose={() => { window.__log.push(["close"]); setIndex(null); }} opener={extra.noOpener ? undefined : openers[from]} onDownload={extra.withDownload ? (image, i) => window.__log.push(["download", image.name, i]) : undefined} />
+      <B.ImageViewer images={images} index={index} onIndexChange={(i) => { window.__log.push(["index", i]); setIndex(i); }} onClose={() => { window.__log.push(["close", performance.now()]); setIndex(null); }} opener={extra.noOpener ? undefined : openers[from]} onDownload={extra.withDownload ? (image, i) => window.__log.push(["download", image.name, i]) : undefined} />
     </div>
   );
 }
-createRoot(document.getElementById("root")).render(<Host />);`;
+createRoot(document.getElementById("root")).render(${strict ? "<React.StrictMode><Host /></React.StrictMode>" : "<Host />"});`;
+const HOST = host();
 
 const frames = (page, n = 3) => page.evaluate((n) => new Promise((resolve) => { let k = 0; const step = () => (++k >= n ? resolve() : requestAnimationFrame(step)); requestAnimationFrame(step); }), n);
 
-async function viewerPage({ theme = "dark", width = 1440, height = 900, touch = false } = {}) {
-  const { page, errors } = await fixturePage(browser, HOST, { theme, standards: true, viewport: { width, height }, hasTouch: touch, isMobile: touch });
+async function viewerPage({ theme = "dark", width = 1440, height = 900, touch = false, strict = false } = {}) {
+  const { page, errors } = await fixturePage(browser, strict ? host(true) : HOST, { theme, standards: true, viewport: { width, height }, hasTouch: touch, isMobile: touch });
   if (touch) await page.evaluate(() => { const meta = document.createElement("meta"); meta.name = "viewport"; meta.content = "width=device-width, initial-scale=1"; document.head.append(meta); });
   await frames(page, 4);
   return { page, errors };
@@ -173,23 +177,38 @@ describe("Fit and the steps", () => {
 });
 
 describe("keys", () => {
-  test("+, − and 0 zoom only while focus is in the stage, and never with Ctrl, ⌘ or Alt", async () => {
+  test("+, − and 0 zoom only while focus is in the stage, and never with Ctrl, ⌘ or Alt: each key is checked alone, its default and the level after it", async () => {
     const { page } = await viewerPage();
     await open(page, 0);
     const fit = await level(page);
-    for (const mod of ["Control", "Meta", "Alt"]) {
-      await page.keyboard.press(`${mod}+=`);
-      await page.keyboard.press(`${mod}+-`);
-      assert.equal(await level(page), fit, mod);
+    // One key, dispatched on the stage: whether the viewer took it (its default prevented) and the level after it.
+    const key = (k, mods = {}) => page.evaluate(({ P, k, mods }) => {
+      const stage = document.querySelector(`.${P}-stage`);
+      const event = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...mods });
+      stage.dispatchEvent(event);
+      return { taken: event.defaultPrevented, level: document.querySelector(`.${P}-level > span`).textContent };
+    }, { P, k, mods });
+    for (const mods of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      for (const k of ["+", "=", "-", "−"]) {
+        const r = await key(k, mods);
+        assert.equal(r.taken, false, `${JSON.stringify(mods)} ${k}`);
+        assert.equal(r.level, `${fit}%`, `${JSON.stringify(mods)} ${k}`);
+      }
     }
-    await page.keyboard.press("+");
-    const up = await level(page);
-    assert.ok(up > fit);
-    await page.keyboard.press("-");
-    assert.equal(await level(page), fit);
-    await page.keyboard.press("+");
-    await page.keyboard.press("0");
-    assert.equal(await level(page), fit);
+    // A modified zero, away from Fit: the browser's, and the level stays.
+    await button(page, "Actual size").click();
+    for (const mods of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      const r = await key("0", mods);
+      assert.deepEqual([r.taken, r.level], [false, "100%"], JSON.stringify(mods));
+    }
+    // Unmodified, each key alone does its one thing.
+    let r = await key("+");
+    assert.equal(r.taken, true);
+    assert.equal(r.level, "125%");
+    r = await key("-");
+    assert.deepEqual([r.taken, r.level], [true, "100%"]);
+    r = await key("0");
+    assert.deepEqual([r.taken, r.level], [true, `${fit}%`]);
     // Focus on a control: the keys are the control's, not the zoom's.
     await button(page, "Actual size").focus();
     await page.keyboard.press("+");
@@ -299,6 +318,8 @@ describe("Download", () => {
     const link = page.getByRole("link", { name: "Download wide-drawing.svg", exact: true });
     assert.equal(await link.getAttribute("href"), "/files/wide-drawing.svg");
     assert.equal(await link.getAttribute("download"), "wide-drawing.svg");
+    // A link's own role and keys: a native anchor, no role="button", and it is in the links a screen reader lists.
+    assert.deepEqual(await link.evaluate((a) => [a.tagName, a.getAttribute("role")]), ["A", null]);
     await button(page, "Next image").click();
     await page.waitForFunction(() => window.__index() === 1);
     // The small image's only address is a data: address: no link.
@@ -340,5 +361,164 @@ describe("the diagram viewer, unchanged by the shared controller", () => {
     assert.match(dialog, /attachZoom\(\{[^}]*fitCap: 1/);
     const diagram = fs.readFileSync(path.join(pkg, "src", "diagram-viewer.tsx"), "utf8");
     assert.ok(!/fitCap/.test(diagram), "the diagram viewer sets no cap of its own");
+  });
+});
+
+describe("fix pass 1 (Astra's review of PR 192)", () => {
+  test("under Strict Mode the viewer opens and stays open: a close event queued by an earlier cleanup is not this close", async () => {
+    const { page, errors } = await viewerPage({ strict: true });
+    await open(page, 0);
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator(`dialog.${P}[open]`).count(), 1);
+    assert.deepEqual(await page.evaluate(() => window.__log.filter((e) => e[0] === "close")), []);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => window.__log.filter((e) => e[0] === "close").length === 1);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "thumb-0");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+  test("closed by the app (index set to null), focus returns to the thumbnail, not where the browser would put it", async () => {
+    const { page } = await viewerPage();
+    await open(page, 1);
+    await button(page, "Fit").focus();
+    await page.evaluate(() => window.__close());
+    await frames(page);
+    assert.equal(await page.locator(`dialog.${P}`).count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "thumb-1");
+    await page.close();
+  });
+  test("the app is told once the dialog's exit has run, not before", async () => {
+    const { page } = await viewerPage();
+    await open(page, 0);
+    // The exit's length, resolved from the dialog's own --_out (a calc) on a probe.
+    const out = await page.locator(`dialog.${P}`).evaluate((d) => {
+      const probe = document.createElement("span");
+      probe.style.transitionDuration = getComputedStyle(d).getPropertyValue("--_out");
+      d.append(probe);
+      const ms = parseFloat(getComputedStyle(probe).transitionDuration) * 1000;
+      probe.remove();
+      return ms;
+    });
+    const t0 = await page.evaluate(() => performance.now());
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => window.__log.some((e) => e[0] === "close"));
+    const told = await page.evaluate(() => window.__log.find((e) => e[0] === "close")[1]);
+    assert.ok(out > 0, `the exit lasts ${out}ms`);
+    assert.ok(told - t0 >= out * 0.9, `told after ${told - t0}ms; the exit lasts ${out}ms`);
+    await page.close();
+  });
+  for (const theme of ["dark", "light"]) {
+    test(`${theme}: at 200% the stage's ring is drawn above the image, at the stage's edge`, async () => {
+      const { page } = await viewerPage({ theme });
+      // Opened from the keyboard, so the stage's focus is a keyboard focus and shows its ring.
+      await page.locator("#thumb-0").focus();
+      await page.keyboard.press("Enter");
+      await page.waitForSelector(`dialog.${P}[open] .${P}-img`);
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+      for (let i = 0; i < 12 && (await level(page)) < 200; i++) await page.keyboard.press("+");
+      assert.equal(await level(page), 200);
+      const { box, ring } = await page.evaluate((P) => {
+        const port = document.querySelector(`.${P}-port`);
+        const r = port.getBoundingClientRect();
+        const probe = document.createElement("span");
+        probe.style.color = getComputedStyle(port, "::after").outlineColor;
+        document.body.append(probe);
+        const rgb = getComputedStyle(probe).color.match(/\d+/g).slice(0, 3).map(Number);
+        probe.remove();
+        return { box: { x: r.x, y: r.y, width: r.width, height: r.height }, ring: rgb };
+      }, P);
+      // The middle of the stage's top and start edges, one pixel in: the ring's colour, not the image's.
+      for (const clip of [{ x: box.x + box.width / 2, y: box.y + 1, width: 1, height: 1 }, { x: box.x + 1, y: box.y + box.height / 2, width: 1, height: 1 }]) {
+        const [[r, g, b]] = await pixels(page, clip);
+        assert.ok(Math.abs(r - ring[0]) <= 8 && Math.abs(g - ring[1]) <= 8 && Math.abs(b - ring[2]) <= 8, `${[r, g, b]} against the ring ${ring}`);
+      }
+      await page.close();
+    });
+  }
+  test("Download refuses a mail or phone address: it is not a file", async () => {
+    const { page } = await viewerPage();
+    await page.evaluate(() => window.__set({ images: [
+      { src: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", width: 10, height: 10, alt: "", name: "a.gif", href: "mailto:someone@example.com" },
+      { src: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", width: 10, height: 10, alt: "", name: "b.gif", href: "tel:+15555550100" },
+    ] }));
+    await open(page, 0);
+    assert.equal(await page.locator(`dialog.${P} a`).count(), 0);
+    await button(page, "Next image").click();
+    await page.waitForFunction(() => window.__index() === 1);
+    assert.equal(await page.locator(`dialog.${P} a`).count(), 0);
+    await page.close();
+  });
+  test("a thumbnail reading left to right on a right-to-left page opens a left-to-right viewer: Right is the next image, the chevrons are not mirrored", async () => {
+    const { page } = await viewerPage();
+    await page.evaluate(() => { document.documentElement.dir = "rtl"; window.__set({ threadDir: "ltr" }); });
+    await open(page, 0);
+    assert.equal(await page.locator(`dialog.${P}`).evaluate((d) => getComputedStyle(d).direction), "ltr");
+    assert.equal(await button(page, "Previous image").evaluate((b) => getComputedStyle(b.querySelector("svg")).transform), "none");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => window.__index() === 1);
+    await page.close();
+  });
+  test("at 390 with a fine pointer, the wrapped Previous's glyph is on Zoom out's line, as on touch", async () => {
+    const { page } = await viewerPage({ width: 390, height: 844 });
+    await open(page, 0);
+    const [zoomOut, prev] = await page.evaluate((P) => [".basalt-button[aria-label='Zoom out'] svg", `.${P}-end .basalt-button svg`].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().left)), P);
+    assert.equal(prev, zoomOut);
+    await page.close();
+  });
+  test("a very long image fits under 1%: drawn, read as <1%, zoomable, and adding no scroll extent at Fit", async () => {
+    const { page } = await viewerPage({ width: 390, height: 844, touch: true });
+    await page.evaluate(() => window.__set({ images: [{ src: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", width: 40000, height: 100, alt: "A long strip", name: "strip.gif" }] }));
+    await open(page, 0, { tap: true });
+    assert.equal(await page.locator(`.${P}-level > span`).textContent(), "<1%");
+    const z = await zoomOf(page);
+    assert.ok(z > 0 && z < 0.01, `${z}`);
+    const extents = await page.locator(`.${P}-stage`).evaluate((s) => [s.scrollWidth - s.clientWidth, s.scrollHeight - s.clientHeight]);
+    assert.deepEqual(extents, [0, 0]);
+    await button(page, "Zoom in").tap();
+    assert.equal(await level(page), 25);
+    await page.close();
+  });
+  test("an image added to the gallery keeps the reader's zoom; another address at the same index opens at Fit", async () => {
+    const { page } = await viewerPage();
+    await open(page, 0);
+    const fit = await level(page);
+    await button(page, "Actual size").click();
+    // Append one image to the three the host draws.
+    await page.evaluate(() => {
+      const svg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"/>');
+      window.__extra = { src: svg, width: 300, height: 300, alt: "", name: "added.svg" };
+    });
+    await page.evaluate(() => window.__set({ images: [...window.__IMAGES, window.__extra] }));
+    await frames(page);
+    assert.equal(await level(page), 100);
+    assert.equal(await page.locator(`.${P}-facts`).textContent().then((t) => t.includes("1 of 4")), true);
+    await page.evaluate(() => window.__set({ images: [{ ...window.__IMAGES[0], src: window.__IMAGES[2].src }, ...window.__IMAGES.slice(1)] }));
+    await frames(page);
+    assert.equal(await level(page), fit);
+    await page.close();
+  });
+  test("a change of image is said once, with its level, and the last image's pending level never overwrites it", async () => {
+    const { page } = await viewerPage();
+    await open(page, 0);
+    await button(page, "Actual size").click();
+    await button(page, "Next image").click();
+    await page.waitForTimeout(800);
+    assert.equal(await page.locator(`.${P}-foot [role=status]`).textContent(), "small-drawing.svg, 2 of 3, zoom 100%");
+    await page.close();
+  });
+  test("the stage carries the current level for a screen reader; zoomed, the arrows' hint keeps its room unseen", async () => {
+    const { page } = await viewerPage();
+    await open(page, 0);
+    const fit = await level(page);
+    const described = () => page.locator(`.${P}-stage`).evaluate((s) => s.getAttribute("aria-describedby").split(" ").map((id) => document.getElementById(id).textContent).join(" "));
+    assert.ok((await described()).startsWith(`Zoom ${fit}%`));
+    const hint = page.locator(`.${P}-hint > span`).nth(2);
+    const w0 = await hint.evaluate((e) => e.getBoundingClientRect().width);
+    assert.equal(await hint.evaluate((e) => getComputedStyle(e).visibility), "visible");
+    await button(page, "Actual size").click();
+    assert.ok((await described()).startsWith("Zoom 100%"));
+    assert.equal(await hint.evaluate((e) => getComputedStyle(e).visibility), "hidden");
+    assert.equal(await hint.evaluate((e) => e.getBoundingClientRect().width), w0);
+    await page.close();
   });
 });
