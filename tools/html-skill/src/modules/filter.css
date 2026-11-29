@@ -182,7 +182,7 @@
     .chip { color: ButtonText; }
     /* stylelint-disable-next-line basalt/hover-gate -- pins a checked chip's Highlight through hover and press; it adds no hover paint */
     .chip:has(> .chip-input:checked), .chip:has(> .chip-input:checked):is(:hover, :active):not(:has(> .chip-input:disabled)) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
-    /* The hover and press selector is as specific as the press rule it follows, so the press never paints its wash here, and it leaves a disabled chip to
+    /* The hover and press selector outranks the hover rule (and once the press rule DECISIONS 496 removed), so no wash paints here, and it leaves a disabled chip to
        its GrayText (below). The checked chip opts out of colour adjustment, so its ring is named: the system's, as a chosen segment's is. */
     .chip:has(> .chip-input:checked):has(> .chip-input:focus-visible) { outline-color: Highlight; }
     .chip:has(> .chip-input:checked) :is(.chip-label, .chip-seat, svg) { color: HighlightText; }

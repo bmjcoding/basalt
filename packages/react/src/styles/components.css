@@ -3875,8 +3875,8 @@
   .basalt-option-chip[data-unavailable], .basalt-option-chip[data-disabled] { color: var(--basalt-text-disabled); border-color: var(--basalt-border-divider); cursor: not-allowed; }
   .basalt-option-chip[data-unavailable] .basalt-option-chip-seat, .basalt-option-chip[data-disabled] .basalt-option-chip-seat { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-divider); }
   .basalt-option-chip[data-disabled][data-checked] { background: transparent; }
-  /* A chip's count (cimip-gaps-3 t4, item 7): after the label at the chip's gap, 13/18 at 400 in tabular figures, tertiary at rest and secondary on hover, on a press
-     and when chosen; the disabled ink on an unavailable or disabled chip. No pill. Its seat holds the group's widest figure (an unseen sizer in the same cell), the
+  /* A chip's count (cimip-gaps-3 t4, item 7): after the label at the chip's gap, 13/18 at 400 in tabular figures, tertiary at rest and secondary on hover
+     and when chosen (no press step, DECISIONS 496); the disabled ink on an unavailable or disabled chip. No pill. Its seat holds the group's widest figure (an unseen sizer in the same cell), the
      figure at the seat's end, so the end padding stays 12 and a count that changes moves no chip. The figure is replaced, never animated. */
   .basalt-option-chip-figure {
     display: inline-grid;
@@ -11260,7 +11260,7 @@
     .basalt-switch-row[data-checked]:is(:hover, :active):not([data-disabled]),
     .basalt-option-chip[data-checked],
     .basalt-option-chip[data-checked]:is(:hover, :active):not([data-unavailable]):not([data-disabled]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
-    /* The hover and press selectors above are as specific as the hover and press rules they follow, so those never paint their edge or wash here, and
+    /* The hover and press selectors above outrank the hover rules (and once outranked the press rules DECISIONS 496 removed), so no edge or wash paints here, and
        they leave a disabled one to its GrayText (below). Both opt
        out of colour adjustment, so the ring is named: the system's, as a chosen segment's is. */
     .basalt-switch-row[data-checked]:focus-visible,

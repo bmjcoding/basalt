@@ -43,8 +43,22 @@ function styleRules(cssText) {
   return rules;
 }
 
-// The choices that latch on release, React's and the skill's chip. `(?![\w-])` keeps a part (`.basalt-chip-seat`) out.
-const LATCHING = /^(?:\.basalt-(?:choice-card|option-chip|chip|switch-row|calendar-day|calendar-row)|\.chip)(?![\w-])/;
+// The choices that latch on release, React's and the skill's chip, named anywhere in a compound (after a tag, an attribute or inside :is() or :where():
+// Neon's review of #213). `(?![\w-])` keeps a part (`.basalt-chip-seat`) out.
+const LATCHING = /\.(?:basalt-(?:choice-card|option-chip|chip|switch-row|calendar-day|calendar-row)|chip)(?![\w-])/;
+
+/** A compound with its :not() and :has() arguments taken out (balanced, nested): what they name is not the subject, and :not(:active) is no press. */
+const withoutNotHas = (compound) => {
+  let out = "";
+  for (let i = 0; i < compound.length;) {
+    const m = /^:(?:not|has)\(/.exec(compound.slice(i));
+    if (!m) { out += compound[i++]; continue; }
+    let depth = 0; let j = i + m[0].length - 1;
+    for (; j < compound.length; j++) { if (compound[j] === "(") depth++; else if (compound[j] === ")" && --depth === 0) break; }
+    i = j + 1;
+  }
+  return out;
+};
 
 /** A selector's compounds, split at its combinators outside parentheses (a `>` inside :has() stays in its compound). */
 const compoundsOf = (selector) => {
@@ -65,7 +79,7 @@ function faults(cssText) {
     if (rule.at.some((p) => /forced-colors:\s*active/.test(p))) continue;
     for (const selector of rule.selectors) {
       const compounds = compoundsOf(selector);
-      if (compounds.some((c) => LATCHING.test(c) && /:active|\[data-pressing\]/.test(c.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, "")))) found.push(selector);
+      if (compounds.some((c) => { const own = withoutNotHas(c); return LATCHING.test(own) && /:active|\[data-pressing\]/.test(own); })) found.push(selector);
     }
   }
   return found;
@@ -84,7 +98,13 @@ describe("the stylesheet guard (DECISIONS 496)", () => {
     assert.deepEqual(faults(".basalt-choice-card:active:not(:has(> input:checked))::before { opacity: 1; }"), [".basalt-choice-card:active:not(:has(> input:checked))::before"]);
     assert.deepEqual(faults(".basalt-option-chip[data-checked]:active { background: red; }"), [".basalt-option-chip[data-checked]:active"]);
     assert.deepEqual(faults(".chip:has(> .chip-input:checked):active { background: red; }"), [".chip:has(> .chip-input:checked):active"]);
+    assert.deepEqual(faults(":is(.basalt-calendar-day, .basalt-calendar-row):active::before { background: red; }"), [":is(.basalt-calendar-day, .basalt-calendar-row):active::before"]);
+    assert.deepEqual(faults("button.basalt-chip:active { background: red; }"), ["button.basalt-chip:active"]);
+    assert.deepEqual(faults("[data-checked].basalt-option-chip:active { background: red; }"), ["[data-checked].basalt-option-chip:active"]);
+    assert.deepEqual(faults(":where(.basalt-switch-row)[data-pressing] { background: red; }"), [":where(.basalt-switch-row)[data-pressing]"]);
     assert.deepEqual(faults(".basalt-chip-seat:active { color: red; }"), []);
+    assert.deepEqual(faults(".basalt-chip:not(:active) { color: red; }"), [], "a :not(:active) is no press");
+    assert.deepEqual(faults(".basalt-table tr:active:not(:has(.basalt-chip:active)) { background: red; }"), [], "a choice named only inside :has() is not the subject");
     assert.deepEqual(faults("@media (forced-colors: active) { .basalt-chip[data-checked]:is(:hover, :active) { background: Highlight; } }"), []);
   });
 });

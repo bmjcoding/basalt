@@ -582,8 +582,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   inside a 44px target on touch, radius 6 (8 at 36), 13/18 at 500 (14 on touch), 8px apart. Off is a hairline and a
   tertiary plus in the chip's 16px seat; on is the selected wash, primary ink and the check in the same seat, so turning
   one on moves nothing, and it is never colour alone: the glyph changes shape. The plus morphs to the check over `duration-slow` on
-  `ease-out` (a drawn pair, DECISIONS 468); under reduced motion the two crossfade over 100ms (`duration-fast`), which is opacity only and so kept. Hover brightens the label and the line a step; a press is
-  a colour step and never a scale (nothing scales on press). The semantics are checkboxes in a labelled group:
+  `ease-out` (a drawn pair, DECISIONS 468); under reduced motion the two crossfade over 100ms (`duration-fast`), which is opacity only and so kept. Hover brightens the label and the line a step; a press takes
+  no step of its own (the chip latches on release, DECISIONS 496) and never a scale. The semantics are checkboxes in a labelled group:
   Tab reaches each chip and Space toggles it, and the visible "2 of 4" (or "Any") is the group's description, not live.
   **Seven or more values, or any use in a toolbar, are a trigger and a checklist**: a non-modal popup of popup rows, with
   the same checkbox group, a count and Clear in its footer. The switch depends on the count and the `toolbar` prop, never
@@ -984,7 +984,8 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
   not apply to a non-replaced inline box (Pointer Events 3), so a link inside a sentence gets no promise and keeps its wrap. Never on a
   field, a scrollport, a table cell, a static row or the page.
 - **A press.** Every pressable and content link computes `-webkit-tap-highlight-color: transparent`, in both themes, never a themed
-  tint, and the highlight is removed only where a press is visible, or where the control is a dropdown's opener, whose popup is the response.
+  tint, and the highlight is removed only where a press is visible, or where the control is a dropdown's opener, whose popup is the response, or a choice
+  that latches on release (a choice card, an option chip, a multi-select chip, a switch row, a calendar day), whose new state is the response.
   A press is the next rung on the control's own ladder (never on a dropdown's opener, which takes none): where hover is
   a wash, the selected wash; where the control is words only, its hover step (a tab, a segment, a link, TextButton, the disclosures),
   so a finger sees what a pointer sees. A page link presses to primary on the selected wash. An unchecked choice box presses to the
@@ -4382,8 +4383,8 @@ characters), the full name the head's `abbr`. Digits are the locale's own in the
   stack, so numerals share a line. Today, marked and chosen shows numeral, bar and dot.
 - **Neighbouring days** are tertiary; **unavailable days** are the disabled ink with a 1px line through the numeral and `not-allowed`, no hover; an
   unavailable chosen day keeps the plate and the line.
-- **Hover** (only where a pointer hovers) is the plate in `state-hover` over `duration-fast`, a tertiary numeral stepping to secondary; a press is
-  `state-selected` at once; no scale; a chosen day does not change on hover. **Focus** is the 2px ring round the plate at offset 0, on the cell's edge.
+- **Hover** (only where a pointer hovers) is the plate in `state-hover` over `duration-fast`, a tertiary numeral stepping to secondary; a press
+  takes no step of its own (choosing on release is the response, DECISIONS 496); no scale; a chosen day does not change on hover. **Focus** is the 2px ring round the plate at offset 0, on the cell's edge.
 - **Surfaces:** an inline calendar draws no box of its own; the popover is `.basalt-popover` with `space-3` padding; the sheet is the shipped bottom
   sheet. Nothing in the calendar moves: a month change replaces the numerals at once.
 - **Contrast** (worst case on levels 0 to 3, dark / light): the chosen numeral on its plate 12.68 / 14.70; tertiary heads and neighbouring days 6.11 /
