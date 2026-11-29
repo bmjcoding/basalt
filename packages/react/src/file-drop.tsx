@@ -1,0 +1,231 @@
+import { Input as BaseInput } from "@base-ui/react/input";
+import { PaperclipIcon } from "@phosphor-icons/react/dist/csr/Paperclip";
+import * as React from "react";
+
+import { useInRequiredField } from "./field-group";
+import { carriesFiles, useInputOff } from "./file-field";
+import type { FileInputProps } from "./file-input";
+import { fullWords, viewOf } from "./file-queue";
+import type { FileQueue } from "./file-queue";
+import { StatusLine } from "./filter-result";
+import { Icon } from "./icon";
+import { join } from "./utils";
+import { useJoinedRef } from "./wait";
+
+export interface FileDropProps extends Omit<FileInputProps, "multiple" | "controlSize" | "onValueChange" | "chooseLabel" | "emptyLabel" | "clearLabel" | "filesLabel" | "formatSize"> {
+  /** The set this surface writes into its input: `useFileQueue`'s. One surface a queue; a second is ignored (development warns). */
+  queue: FileQueue;
+  /** The first line at rest. Default "Choose photos", from the queue's noun ("Choose photo" with `maxFiles: 1`). */
+  chooseLabel?: string;
+  /** The second line at rest. Default "or drop them here". */
+  dropLabel?: string;
+  /** The first line while a drag that carries files is over the surface. Default "Drop to add them". */
+  releaseLabel?: string;
+  /** The second line under a drag. Default "They join the list below". */
+  releaseHint?: string;
+  /** The first line while the set is full. Default (n) => "12 photos added". */
+  fullLabel?: (count: number) => string;
+  /** The second line while full. Default "Remove one to add another". */
+  fullHint?: string;
+  /** While the surface is mounted, a file dropped beside it on the page is refused, so it never opens in the tab and loses the form. Default true. */
+  guardPage?: boolean;
+}
+
+declare const process: { env: { NODE_ENV?: string } };
+
+// The page guard, counted across surfaces: added with the first guarded surface and removed with the last. Declared here, run only from an effect.
+let guards = 0;
+
+/** A file dropped beside every drop target: refused, so the page keeps the form. Only a drag that carries files, that nobody has handled, and that is not over an enabled file input (the browser's own drop target, ours or anyone's). */
+function guardMiss(event: DragEvent) {
+  if (event.defaultPrevented || !carriesFiles(event)) return;
+  const target = event.target;
+  if (target instanceof HTMLInputElement && target.type === "file" && !target.disabled) return;
+  event.preventDefault();
+  // Canceling alone would make the whole page look like a target: the cursor says the page takes no drop.
+  if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+}
+
+function useGuard(on: boolean) {
+  React.useEffect(() => {
+    if (!on) return undefined;
+    guards += 1;
+    if (guards === 1) {
+      document.addEventListener("dragover", guardMiss);
+      document.addEventListener("drop", guardMiss);
+    }
+    return () => {
+      guards -= 1;
+      if (guards === 0) {
+        document.removeEventListener("dragover", guardMiss);
+        document.removeEventListener("drop", guardMiss);
+      }
+    };
+  }, [on]);
+}
+
+/**
+ * A drop surface (blocks H3): `FileInput`'s box drawn tall, start-aligned, a paperclip and two lines of words. Its native input covers the surface unseen and
+ * stays the control: the one tab stop, the label's target, the keyboard path (Enter or Space opens the chooser) and the drop target, always `multiple`. It
+ * is the one part that writes `input.files`: a pick or a drop is read as an addition at the input's own `input` event (in the capture phase, on this root),
+ * checked, and the whole set written back before any bubbling listener for `input` or `change` runs, so every handler and the form see the set and never a
+ * refused file. A capture-phase listener for either event on an ancestor (React's `onInputCapture`, `onChangeCapture`) runs first and sees the browser's
+ * batch. Full, it stays in the tab order and opens nothing; disabled, it takes nothing. No Clear: the rows remove.
+ */
+export function FileDrop({
+  queue,
+  chooseLabel,
+  dropLabel,
+  releaseLabel,
+  releaseHint,
+  fullLabel,
+  fullHint = "Remove one to add another",
+  guardPage = true,
+  className,
+  style,
+  required,
+  disabled,
+  accept,
+  onClick,
+  ref,
+  ...props
+}: FileDropProps) {
+  const view = viewOf(queue);
+  const inRequiredField = useInRequiredField();
+  const root = React.useRef<HTMLSpanElement | null>(null);
+  const input = React.useRef<HTMLInputElement | null>(null);
+  const [drag, setDrag] = React.useState(false);
+  const [ignored, setIgnored] = React.useState(false);
+  const token = React.useRef({});
+  const fullId = React.useId();
+  const binding = view?.binding;
+  const inputOff = useInputOff(input);
+  const joinedRef = useJoinedRef(ref, input);
+  const off = Boolean(disabled) || inputOff;
+  const full = Boolean(view?.full);
+  useGuard(guardPage && !ignored);
+
+  // The binding: this surface's input is the one the set is written into, read at `input` (the browser's order is `input`, then `change`) and at a
+  // `change` with no `input` before it; files it already holds (a pick before hydration, a restored page) join through the same checks.
+  React.useLayoutEffect(() => {
+    const element = input.current;
+    const host = root.current;
+    if (!binding || !element || !host || ignored) return undefined;
+    if (!binding.claim(token.current)) {
+      if (process.env.NODE_ENV !== "production") console.warn("Basalt FileDrop: this queue is already bound to another FileDrop; this one is ignored (one surface a queue)");
+      setIgnored(true);
+      return undefined;
+    }
+    binding.input = element;
+    binding.accept = accept;
+    const onInput = (event: Event) => { if (event.target === element) binding.reconcile("input"); };
+    const onChange = (event: Event) => { if (event.target === element) binding.reconcile("change"); };
+    host.addEventListener("input", onInput, true);
+    host.addEventListener("change", onChange, true);
+    binding.reconcile("mount");
+    const form = element.form;
+    const onReset = (event: Event) => binding.resetStarted(event);
+    const onSubmit = () => binding.submitted();
+    form?.addEventListener("reset", onReset);
+    form?.addEventListener("submit", onSubmit);
+    return () => {
+      host.removeEventListener("input", onInput, true);
+      host.removeEventListener("change", onChange, true);
+      form?.removeEventListener("reset", onReset);
+      form?.removeEventListener("submit", onSubmit);
+      binding.release(token.current);
+    };
+    // `accept` is kept current by the effect below, so the binding is not made again when it changes.
+  }, [binding, ignored]);
+  React.useLayoutEffect(() => {
+    if (binding && !ignored) binding.accept = accept;
+  }, [binding, accept, ignored]);
+  // The rows' actions follow the input's own disabled state, whatever made it so.
+  React.useLayoutEffect(() => {
+    if (binding && !ignored) binding.setOff(off);
+  }, [binding, off, ignored]);
+
+  if (!view) {
+    if (process.env.NODE_ENV !== "production") console.warn("Basalt FileDrop: `queue` is not a queue from useFileQueue");
+    return null;
+  }
+  if (ignored) return null;
+
+  const one = view.maxFiles === 1;
+  const [singular, plural] = view.noun;
+  const noun = one ? singular : plural;
+  const rest = [chooseLabel ?? `Choose ${noun}`, dropLabel ?? (one ? "or drop it here" : "or drop them here")];
+  const release = [releaseLabel ?? (one ? "Drop to add it" : "Drop to add them"), releaseHint ?? (one ? "It joins the list below" : "They join the list below")];
+  const fullWordsNow = [fullLabel ? fullLabel(queue.entries.length) : fullWords(queue.entries.length, view.noun), fullHint];
+  // A surface that is off or full answers a drag with no drop effect and takes no drop.
+  const blocked = off || full;
+  const dragIn = (event: React.DragEvent<HTMLSpanElement>) => {
+    if (!carriesFiles(event)) return;
+    if (blocked) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "none";
+      return;
+    }
+    setDrag(true);
+  };
+  const describedBy = join(props["aria-describedby"], full ? fullId : undefined) || undefined;
+  const line = (n: 0 | 1) => (
+    <span className="basalt-file-drop-line" data-line={n + 1}>
+      <span data-for="rest">{rest[n]}</span>
+      <span data-for="release">{release[n]}</span>
+      <span data-for="full">{fullWordsNow[n]}</span>
+    </span>
+  );
+  return (
+    <span
+      ref={root}
+      className={join("basalt-input basalt-file-input basalt-file-drop", typeof className === "string" ? className : undefined)}
+      style={typeof style === "object" ? style : undefined}
+      data-drag={drag && !blocked ? "" : undefined}
+      data-full={full ? "" : undefined}
+      data-disabled={off ? "" : undefined}
+      onDragEnter={dragIn}
+      onDragOver={dragIn}
+      onDragLeave={() => setDrag(false)}
+      // After a drop the browser sends no dragleave, so the look is reset here. The drop itself is the browser's: it puts the batch in the input and fires
+      // `input`, which the binding reads. Only a blocked surface cancels it.
+      onDrop={(event: React.DragEvent<HTMLSpanElement>) => {
+        if (blocked && carriesFiles(event)) event.preventDefault();
+        setDrag(false);
+      }}
+    >
+      <BaseInput
+        {...props}
+        ref={joinedRef}
+        type="file"
+        multiple
+        accept={accept}
+        disabled={disabled}
+        required={required ?? (inRequiredField || undefined)}
+        aria-disabled={full ? true : props["aria-disabled"]}
+        aria-describedby={describedBy}
+        className={typeof className === "function" ? (state) => join("basalt-file-input-native", className(state)) : "basalt-file-input-native"}
+        style={typeof style === "function" ? style : undefined}
+        // While full a press, Enter, Space and the label open no chooser: the click is canceled, and the input keeps its place in the tab order.
+        onClick={(event: React.MouseEvent<HTMLInputElement>) => {
+          if (full) event.preventDefault();
+          onClick?.(event);
+        }}
+        onBlur={(event: React.FocusEvent<HTMLInputElement>) => {
+          props.onBlur?.(event);
+          setDrag(false);
+        }}
+      />
+      <span className="basalt-file-drop-face" aria-hidden="true">
+        <Icon icon={PaperclipIcon} slot="attachment" size={20} />
+        <span className="basalt-file-drop-words">
+          {line(0)}
+          {line(1)}
+        </span>
+      </span>
+      {/* The face is hidden from assistive technology, so the full words describe the input, ahead of the field's hint or error. */}
+      <span id={fullId} hidden>{`${fullWordsNow[0]}. ${fullWordsNow[1]}.`}</span>
+      <StatusLine sendId={view.said.id}>{view.said.text}</StatusLine>
+    </span>
+  );
+}
