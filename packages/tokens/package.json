@@ -25,6 +25,14 @@
       "types": "./dist/js/palettes.d.ts",
       "default": "./dist/js/palettes.js"
     },
+    "./message-tint": {
+      "types": "./dist/js/message-tint.d.ts",
+      "default": "./dist/js/message-tint.js"
+    },
+    "./message-tint-style": {
+      "types": "./dist/js/message-tint-style.d.ts",
+      "default": "./dist/js/message-tint-style.js"
+    },
     ".": {
       "types": "./dist/js/tokens.d.ts",
       "default": "./dist/js/tokens.js"
