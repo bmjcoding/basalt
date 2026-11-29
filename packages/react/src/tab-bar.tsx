@@ -1,3 +1,4 @@
+import { breakpoint } from "@srasyndicate/basalt-tokens/breakpoints";
 import * as React from "react";
 
 import { ControlIcon } from "./control-icon";
@@ -8,7 +9,7 @@ import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "./ove
 import { Nav } from "./nav";
 import type { IconComponent } from "./types";
 import { useScreenKeyboardLayout } from "./screen-keyboard";
-import { useKeysMark } from "./use-media";
+import { useKeysMark, useMediaQuery } from "./use-media";
 import { join } from "./utils";
 import { FootnoteContext, VersionContext, VersionPlaceContext } from "./version-place";
 
@@ -109,6 +110,33 @@ export interface TabBarMoreProps {
   before?: React.ReactNode;
 }
 
+/** Whether an element is drawn: `display: none` on it or an ancestor (the tab bar from 720) leaves it no boxes. */
+const shown = (element: Element | null): element is HTMLElement => Boolean(element?.isConnected && element.getClientRects().length > 0);
+
+/**
+ * Where focus goes when More's sheet closes and More is not shown (the window is 720 or wider): the current page's link in the app shell's sidebar, which
+ * holds every destination there, then the shell's brand link. Neither, outside an `AppShell`: Base UI's own return.
+ */
+function wideTarget(more: HTMLElement | null): HTMLElement | null {
+  const shell = more?.closest(".basalt-app-shell");
+  if (!shell) return null;
+  const current = [...shell.querySelectorAll<HTMLElement>('a[aria-current="page"]')].find((link) => !link.closest(".basalt-tabbar") && shown(link));
+  if (current) return current;
+  const brand = shell.querySelector<HTMLElement>(".basalt-app-brand a");
+  return shown(brand) ? brand : null;
+}
+
+/**
+ * Where focus goes when the sheet closes while the window is wide: the wide target, or Base UI's own return when there is none, but only while focus is
+ * still in the sheet or nowhere (the body), as Base UI's own check does. Focus the app has moved elsewhere stays there (`false`: no return).
+ */
+function wideReturn(more: HTMLElement | null): HTMLElement | boolean {
+  const doc = more?.ownerDocument ?? document;
+  const active = doc.activeElement;
+  if (active && active !== doc.body && !active.closest(".basalt-tabbar-sheet")) return false;
+  return wideTarget(more) ?? true;
+}
+
 /**
  * The last cell when there are more than five destinations: a button that opens the rest in a bottom `Sheet`. Inside `AppShell` with a `version`,
  * the sheet's last row is that version, under a divider (DECISIONS 320, 1.2).
@@ -117,16 +145,27 @@ export function TabBarMore({ icon = MoreNavGlyph, label = "More", current, dot, 
   const [open, setOpen] = React.useState(false);
   const version = React.useContext(VersionContext);
   const footnote = React.useContext(FootnoteContext);
+  const wide = useMediaQuery(`(width >= ${breakpoint.md}px)`);
+  const trigger = React.useRef<HTMLButtonElement>(null);
   const closeOnLink = (event: React.MouseEvent) => { if ((event.target as Element).closest("a")) setOpen(false); };
-  const name = current ? `${label}, ${current}, current page` : label;
+  // The explicit name replaces the content's, so the dot's words are in it too (the hidden ", {dot}" under it was never read).
+  const name = [label, ...(current ? [current, "current page"] : []), ...(dot ? [dot] : [])].join(", ");
+  // Widening past 720 closes the sheet, as SiteMenu does: the bar and its More are gone (CSS), and the sheet is portalled, so nothing else would close it.
+  React.useEffect(() => {
+    if (wide && open) setOpen(false);
+  }, [wide, open]);
   return (
     <li className="basalt-tabbar-entry">
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger aria-label={name} data-current={current ? "" : undefined} className="basalt-tabbar-item basalt-tabbar-more">
+        <SheetTrigger ref={trigger} aria-label={name} data-current={current ? "" : undefined} className="basalt-tabbar-item basalt-tabbar-more">
           <Cell icon={icon} label={label} current={Boolean(current)} dot={dot} dotKind={dotKind} />
-          {dot ? <span className="basalt-visually-hidden">, {dot}</span> : null}
         </SheetTrigger>
-        <SheetContent side="bottom" className="basalt-tabbar-sheet">
+        {/*
+          Closed by widening (or by Esc once wide), focus cannot go back to More, which CSS has hidden: it goes to the shell's own copy of where the reader
+          is. Only then: Base UI treats any `finalFocus` function as an explicit target and skips its own check that focus is still in the sheet, so under
+          720 the prop is left unset and a page heading a router focused after a link in the sheet keeps focus. The wide target makes the same check itself.
+        */}
+        <SheetContent side="bottom" className="basalt-tabbar-sheet" finalFocus={wide ? () => wideReturn(trigger.current) : undefined}>
           <div className="basalt-tabbar-sheet-head">
             <SheetTitle>{label}</SheetTitle>
             <SheetClose render={<IconButton icon={CloseGlyph} label={`Close ${label.toLowerCase()}`} edge="end" />} />
