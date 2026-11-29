@@ -2,10 +2,12 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import * as React from "react";
 
 import { CheckGlyph } from "./glyphs/check";
-import { ControlIcon, useGlyphSlot } from "./control-icon";
+import { ControlIcon, useGlyphSlot, willMorph } from "./control-icon";
 import { useIcon } from "./icon-set";
 import type { SystemIconSlot } from "./icon-set";
 import { changes, glyphOf } from "./control-seat";
+import type { Shown } from "./control-seat";
+import { isConfirmCheck, useConfirmPhase } from "./confirm-ink";
 import { Icon, IconDrawing } from "./icon";
 import { NewTabGlyph, NewTabWords, newTabRender, newTabWords } from "./new-tab";
 import { Reserve } from "./reserve";
@@ -87,7 +89,8 @@ export type ButtonProps = BaseProps &
     /**
      * The "done" state of a button with `icon` and words: the words hold and the glyph is replaced by `doneIcon` (the core check), through the
      * same seat as `IconButton`'s `done`, so Copy and Check morph and any other pair crossfades over 100ms. Say what happened in a polite line
-     * outside the button. Hold it for `CONFIRM_MS` (DECISIONS 336).
+     * outside the button. Hold it for `CONFIRM_MS` (DECISIONS 336). On a secondary, outline or ghost button the core check lands in the confirmation ink
+     * and goes back to the button's ink as it leaves (DECISIONS 468); any other `doneIcon` keeps the button's ink.
      */
     done?: boolean;
     /** The glyph shown while `done`. Default: the core check. */
@@ -153,6 +156,8 @@ export function Button({ variant = "secondary", size: ownSize, fullWidth, edge, 
   const own = data ? changes(data) : Boolean(fillSafe);
   const wait = usePressWait(handler, { loading: loadingProp, waitForAnswer, submits: props.type === "submit", form: props.form });
   const loading = wait.shown;
+  // The confirmation ink (DECISIONS 468): while the done seat shows the core check, and as it leaves; a check that becomes a close unlights at once.
+  const confirm = useConfirmPhase(Boolean(icon && done && !toggles && isConfirmCheck(doneIcon)), !done);
   return (
     <BaseButton
       {...props}
@@ -169,6 +174,7 @@ export function Button({ variant = "secondary", size: ownSize, fullWidth, edge, 
       data-full-width={fullWidth ? "" : undefined}
       data-edge={edgeOf(edge, variant)}
       data-done={icon && done ? "" : undefined}
+      data-confirm={confirm}
       data-lines={note ? "" : undefined}
       className={withClass("basalt-button", className)}
       onClick={wait.press}
@@ -223,7 +229,8 @@ export type IconButtonProps = BaseProps &
      */
     icon: IconComponent | React.ReactElement;
     /**
-     * The "done" state: the glyph is replaced by `doneIcon` (the core check) in the button's own ink. A core pair the morphs allow (Copy and
+     * The "done" state: the glyph is replaced by `doneIcon` (the core check). On a secondary, outline or ghost button the core check lands in the
+     * confirmation ink and goes back to the button's ink as it leaves (DECISIONS 468); any other `doneIcon` keeps the button's ink. A core pair the morphs allow (Copy and
      * Check) morphs; any other pair crossfades over 100ms, which stays under reduced motion. No fill, no
      * plate and no change of name: say what happened in a polite line outside the button (a `StatusLine`). Hold it for `CONFIRM_MS`
      * with `useConfirm`. Both glyphs share one seat, so nothing moves.
@@ -262,12 +269,28 @@ function DoneSeat({ icon: given, doneIcon: givenDone, done, size, selected, fill
   const looked = useIcon(resolved ? undefined : given, slot);
   const icon = resolved || !looked ? given : looked;
   const doneIcon = useIcon(givenDone);
-  const [Morph, from] = useGlyphSlot(done ? { icon: doneIcon, selected: false } : { icon, selected }, Boolean(glyphOf(icon) && glyphOf(doneIcon)));
+  const shown: Shown = done ? { icon: doneIcon, selected: false } : { icon, selected };
+  const [Morph, from] = useGlyphSlot(shown, Boolean(glyphOf(icon) && glyphOf(doneIcon)));
+  // The last change of what the seat shows, seen while rendering: the drawings it ran between, and, when the done glyph changed while `done` stayed on (a
+  // refused copy, then a write that succeeded within its 1500ms), the glyph that left, which crossfades out of the done slot as the new one fades in.
+  const [step, setStep] = React.useState<{ from: Shown; to: Shown; done: boolean; leaving?: IconComponent; n: number }>(() => ({ from: shown, to: shown, done, n: 0 }));
+  let at = step;
+  if (step.to.icon !== shown.icon || step.to.selected !== shown.selected) {
+    const inPlace = step.done && done;
+    at = { from: step.to, to: shown, done, leaving: inPlace ? step.to.icon : undefined, n: inPlace ? step.n + 1 : step.n };
+    setStep(at);
+  }
+  // Whether that change morphs (the engine in hand, the pair allowed), decided from the two drawings shown, while rendering, so the confirmation ink's colour
+  // takes the morph's duration-slow from the same commit as data-confirm, and the crossfade's 100ms where the glyphs crossfade: a close that becomes a check
+  // is no drawn pair (DECISIONS 468; Neon's and Astra's reviews of #200).
+  const morph = willMorph(at.from, at.to);
   return (
-    <span className="basalt-button-swap" aria-hidden="true">
+    <span className="basalt-button-swap" aria-hidden="true" data-morph={morph ? "" : undefined}>
       <IconDrawing icon={icon} size={size} selected={selected} fillSafe={fillSafe} />
-      <IconDrawing icon={doneIcon} size={size} />
+      {/* Keyed by the in-place changes, so a done glyph that replaced another while done stayed on fades in over 100ms as the old one fades out. */}
+      <IconDrawing key={at.n} icon={doneIcon} size={size} className={at.n ? "basalt-button-swap-arriving" : undefined} />
       {Morph ? <Morph overlay icon={done ? doneIcon : icon} selected={done ? false : selected} size={size} from={from} /> : null}
+      {at.leaving ? <IconDrawing key={`leaving-${at.n}`} icon={at.leaving} size={size} className="basalt-button-swap-leaving" /> : null}
     </span>
   );
 }
@@ -282,6 +305,9 @@ export function IconButton({ variant = "ghost", size: ownSize, fullWidth, edge, 
   const isPressed = toggles && (pressed ?? (props["aria-pressed"] === true || props["aria-pressed"] === "true"));
   const wait = usePressWait(handler, { loading: loadingProp, waitForAnswer, submits: props.type === "submit", form: props.form });
   const loading = wait.shown;
+  // The confirmation ink (DECISIONS 468), as on Button: the core check in the done seat, never a node in the glyph's place, and never on a toggle (pressed
+  // or not, by `pressed` or by `aria-pressed`): a pressed toggle keeps its own ink (Astra's review of #200).
+  const confirm = useConfirmPhase(Boolean(done && !toggles && !React.isValidElement(icon) && isConfirmCheck(doneIcon)), !done);
   return (
     <BaseButton
       {...props}
@@ -300,6 +326,7 @@ export function IconButton({ variant = "ghost", size: ownSize, fullWidth, edge, 
       data-full-width={fullWidth ? "" : undefined}
       data-edge={edgeOf(edge, variant)}
       data-done={done ? "" : undefined}
+      data-confirm={confirm}
       className={withClass("basalt-button", className)}
       onClick={wait.press}
     >

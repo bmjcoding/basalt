@@ -6,7 +6,7 @@ import type { ComposerBand } from "./composer-context";
 import type { ComposerTrayImage, ComposerTrayWords } from "./composer-tray";
 import type { TooltipProps } from "./display";
 import { EARLY_ATTRIBUTE, readEarlyTextarea, restoreSelection } from "./early-text";
-import { Textarea, useFitToText } from "./feedback";
+import { TextareaControl, useFitToText } from "./feedback";
 import { FieldGroupContext } from "./field-group";
 import { carriesFiles, useInputOff } from "./file-field";
 import type { FileEntry, FileQueue } from "./file-queue";
@@ -356,12 +356,15 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
     >
       {context ? <ComposerBandContext.Provider value={bandValue}>{context}</ComposerBandContext.Provider> : null}
       {tray && view && Tray ? <Tray queue={tray} view={view} label={trayLabel ?? `Attached ${view.noun[1]}`} words={trayWords} onPreview={onPreview} onRetry={onRetry} fallback={firstAction} /> : null}
-      <Textarea
+      <TextareaControl
         {...textareaProps}
         {...{ [EARLY_ATTRIBUTE]: earlyId }}
         ref={joined}
         value={text}
         rows={min}
+        maxRows={max}
+        // Its height is its text's, and the frame's bottom end corner is Send's: the bare field, its frame's own child, with no resize and no grip (DECISIONS 463).
+        resizable={false}
         placeholder={placeholder}
         disabled={disabled}
         aria-label={label}

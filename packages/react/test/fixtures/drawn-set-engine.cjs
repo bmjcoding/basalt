@@ -4,8 +4,9 @@
    A drawing is eight cubic slots [x0, y0, x1, y1, x2, y2, x3, y3, on] on the 24 grid, plus an angle and a fill amount f.
    - Rest <-> selected of one glyph interpolates every number; the fill rises with f, the holes open with it.
    - Two glyphs of one rotation group spin.
-   - A drawn pair (menu <-> close, play <-> pause, copy -> check, chevron -> download) interpolates slot to slot through the
-     pair's own slot map; a straight stroke travels to the nearer end of its partner; a stroke that leaves shrinks into
+   - A drawn pair (menu <-> close, play <-> pause, copy -> check, chevron -> download, plus -> check, chevron-right -> check)
+     interpolates slot to slot through the pair's own slot map; a straight stroke travels to the nearer end of its partner,
+     unless the pair flips it (its `flip` slots are reversed by force, DECISIONS 468); a stroke that leaves shrinks into
      its own middle, and one that arrives grows from its own middle.
    - Anything else swaps at once: there are no neighbour morphs.
    - An interrupted morph is judged against the flight it is in, not the drawing on screen: it carries on, runs back
@@ -56,7 +57,7 @@ var BasaltGlyph = (function () {
   }
 
   /** Pair the slots of two different drawings: through the pair's map, nearer ends first, arrivals and departures from their middles. */
-  function pairUp(from, to, map) {
+  function pairUp(from, to, map, flip) {
     var target = map ? map.map(function (j) { return to[j]; }) : to.slice();
     var a = [], b = [];
     for (var i = 0; i < from.length; i++) {
@@ -64,7 +65,7 @@ var BasaltGlyph = (function () {
       if (p[8] > 0 && q[8] > 0) {
         var d1 = Math.hypot(p[0] - q[0], p[1] - q[1]) + Math.hypot(p[6] - q[6], p[7] - q[7]);
         var d2 = Math.hypot(p[0] - q[6], p[1] - q[7]) + Math.hypot(p[6] - q[0], p[7] - q[1]);
-        if (d2 < d1 - 1e-6) q = rev(q);
+        if ((flip && flip.indexOf(i) >= 0) || d2 < d1 - 1e-6) q = rev(q);
       } else if (p[8] > 0) q = mid(p);
       else if (q[8] > 0) p = mid(q);
       a.push(p); b.push(q);
@@ -72,7 +73,7 @@ var BasaltGlyph = (function () {
     return { a: a, b: b };
   }
 
-  /** The drawing between two states at eased progress e. `pair` is { map } for a drawn pair, or null. */
+  /** The drawing between two states at eased progress e. `pair` is { map, flip } for a drawn pair, or null. */
   function between(a, b, e, pair) {
     if (a.name === b.name) {
       return { slots: a.slots.map(function (s, i) { return lerpSlot(s, b.slots[i], e); }), angle: b.angle, f: lerp(a.f, b.f, e), loops: b.loops, knock: b.knock, cut: b.cut, eo: b.eo };
@@ -83,7 +84,7 @@ var BasaltGlyph = (function () {
     }
     var from = a.slots.map(function (s) { return rot(s, a.angle); });
     var to = b.slots.map(function (s) { return rot(s, b.angle); });
-    var p = pairUp(from, to, pair && pair.map);
+    var p = pairUp(from, to, pair && pair.map, pair && pair.flip);
     return { slots: p.a.map(function (s, i) { return lerpSlot(s, p.b[i], e); }), angle: 0, f: lerp(a.f, b.f, e), loops: [], knock: [] };
   }
 
@@ -155,7 +156,7 @@ var BasaltGlyph = (function () {
     var back = pairs[target.name + ">" + from.name];
     var src = from.slots.map(function (s) { return rot(s, from.angle); });
     var perm = back.map ? back.map.map(function (j) { return src[j]; }) : src;
-    return { kind: k, from: { slots: perm, angle: 0, f: from.f, loops: [], knock: [], group: null, name: from.name }, pair: null };
+    return { kind: k, from: { slots: perm, angle: 0, f: from.f, loops: [], knock: [], group: null, name: from.name }, pair: back.flip ? { flip: back.flip } : null };
   }
   var CLOCK = {
     now: function () { return performance.now(); },

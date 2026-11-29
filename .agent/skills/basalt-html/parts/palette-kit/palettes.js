@@ -67,7 +67,14 @@ export const COLOR_HOOKS = [
   ["field.edge", "--basalt-field-edge"],
   ["field.edgeHover", "--basalt-field-edge-hover"],
   ["field.edgeActive", "--basalt-field-edge-active"],
+  // The confirmation (DECISIONS 468): a glyph at 3:1, never a word (every .ink hook is text at 4.5:1). Unset in a palette, it is currentColor, not initial.
+  ["confirm.mark", "--basalt-confirm-mark"],
 ];
+/** The confirmation's hook: a palette that leaves it unset writes currentColor, so its check keeps its own ink and Basalt's blue is never drawn on a palette's
+ * grounds it was not proved on. Basalt's own block writes initial, which is Basalt's confirmation ink. */
+const CONFIRM_MARK = "--basalt-confirm-mark";
+/** The colour hooks Swift's palette does not carry: nothing in the Swift package draws a done state (DECISIONS 468). */
+export const WEB_ONLY_HOOKS = [CONFIRM_MARK];
 /** The corner hooks. (`button.press` is deprecated and emits nothing: Basalt no longer scales a press.) */
 export const SHAPE_HOOKS = ["--basalt-button-radius", "--basalt-button-radius-lg", "--basalt-field-radius", "--basalt-field-radius-lg"];
 /** The private duration of a field's edge transition: set in a palette that sets a field's hover or active edge, `initial` in every other block. */
@@ -77,8 +84,8 @@ export const TOKEN_HOOKS = [...NEUTRAL_HOOKS, ...STATUS_HOOKS].map(([, token]) =
 /** The derived properties no author sets: the plates and the chrome, from the palette's surfaces. */
 export const DERIVED_HOOKS = DERIVED_TOKENS.map(hookName);
 export { SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER };
-/** Every property a palette block declares: T9's 36 (#183 added the Secondary's hover fill; #190 took the press scale), the 28 token hooks, the 5 derived, the 2 computed for the
- * primary Button and the Secondary's hover pill edge (72; the press scale hook is gone, DECISIONS 456). */
+/** Every property a palette block declares: T9's 37 (#183 added the Secondary's hover fill; #190 took the press scale; DECISIONS 468 the confirmation mark), the 28
+ * token hooks, the 5 derived, the 3 computed for the primary Button and the Secondary's hover pill edge (73; the press scale hook is gone, DECISIONS 456). */
 export const HOOKS = [...COLOR_HOOKS.map(([, name]) => name), ...SHAPE_HOOKS, EDGE_DURATION, ...TOKEN_HOOKS, ...DERIVED_HOOKS, SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER];
 /** The hooks that stand in for a line that steps under more contrast: reset to Basalt's there. Outline's two edges are decorative (no 3:1 floor, take A′
  * PR 1), so a palette may set a quiet one, and it must still step in the mode. */
@@ -102,6 +109,7 @@ const SHAPE = {
     press: "press",
   },
   field: { edge: "pair", edgeHover: "pair", edgeActive: "pair", radius: "field-radius" },
+  confirm: { mark: "pair" },
   neutral: neutralShape,
   status: { danger: "steps", warning: "steps", success: "steps" },
 };
@@ -407,7 +415,8 @@ function measure(value, pair) {
  */
 function runTable(def, theme, mode, options) {
   const value = resolver(def, theme, mode, options);
-  const ctx = { has: (path) => Boolean(def) && has(def, path), accentClasses: ACCENT_CLASSES };
+  // `basalt`: the run is on Basalt's own base (no definition), for a row whose paint a palette never shows (the confirmation ink, DECISIONS 468).
+  const ctx = { has: (path) => Boolean(def) && has(def, path), accentClasses: ACCENT_CLASSES, basalt: !def };
   const out = [];
   for (const { row, items } of table()[theme]) {
     if (!row.modes.includes(mode)) continue;
@@ -637,11 +646,14 @@ const rgbAlpha = (hex, alpha) => {
   return `rgb(${r} ${g} ${b} / ${alpha})`;
 };
 
-/** The declarations of one palette block: every hook (72), `initial` for those the palette leaves unset. `def` undefined is Basalt's own block. */
+/** The declarations of one palette block: every hook (73), `initial` for those the palette leaves unset (the one exception: an unset confirmation mark is
+ * `currentColor`). `def` undefined is Basalt's own block, every hook `initial`. */
 export function paletteDeclarations(def) {
   const lines = COLOR_HOOKS.map(([path, name]) => {
     const pair = def && get(def, path);
-    return [name, pair ? pairCss(pair) : "initial"];
+    // A palette that sets no confirmation mark keeps the check's own ink (currentColor in `color` is the inherited ink); Basalt's own block is initial.
+    const unset = def && name === CONFIRM_MARK ? "currentColor" : "initial";
+    return [name, pair ? pairCss(pair) : unset];
   });
   const [button, buttonLg] = corners(def?.button?.radius);
   const [field, fieldLg] = corners(def?.field?.radius);
@@ -769,8 +781,8 @@ const swiftRGBA = (hex) => {
 };
 const swiftCorner = (c) => (c === "full" ? "Basalt.Radius.full" : `${c}`);
 
-/** The Swift property for each T9 colour hook, in `Basalt.Palette`'s order. */
-export const SWIFT_COLOR_NAMES = COLOR_HOOKS.map(([, name]) => swiftCamel(name));
+/** The Swift property for each T9 colour hook, in `Basalt.Palette`'s order (not the web-only confirmation mark). */
+export const SWIFT_COLOR_NAMES = COLOR_HOOKS.filter(([, name]) => !WEB_ONLY_HOOKS.includes(name)).map(([, name]) => swiftCamel(name));
 /** The Swift property for each T10 token hook and plate (`surface0`, `textPrimary`, `statusDanger`, `plate0`). */
 export const SWIFT_TOKEN_NAMES = [...TOKEN_HOOKS, ...DERIVED_HOOKS.filter((n) => !n.endsWith("chrome"))].map(swiftCamel);
 
@@ -780,6 +792,7 @@ export function paletteSwift(def, options = {}) {
   const args = [`id: ${JSON.stringify(def.id)}`];
   for (const [path, name] of COLOR_HOOKS) {
     const pair = get(def, path);
+    if (WEB_ONLY_HOOKS.includes(name)) continue;
     // Qualified names, so the expression compiles in an app after `import BasaltTokens` as well as inside the package.
     if (pair) args.push(`${swiftCamel(name)}: Basalt.ThemedColor(light: ${swiftRGBA(pair.light)}, dark: ${swiftRGBA(pair.dark)})`);
   }

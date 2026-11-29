@@ -7,7 +7,8 @@ and change the reason here.
 Basalt is one system for every SRA Syndicate product: Blacksand, srasyndicate.io,
 baileymjones.com, N1 and what comes after. It's monochrome. A product adds colour through one
 of Basalt's accent classes, in its named roles, and nowhere else; under a palette (below), a product's own colours take the palette's
-named roles too, and in a messenger thread a reader's chosen tint paints the two bubble fills ([The message tint](#the-message-tint)).
+named roles too, and in a messenger thread a reader's chosen tint paints the two bubble fills ([The message tint](#the-message-tint)). One colour of
+Basalt's own marks a finished action's check as it lands ([Confirmation](#confirmation)).
 
 ## Principles
 
@@ -358,8 +359,11 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   0.75× on `ease-in`, and on a fine pointer the indicator fades in over `duration-fast` once the label has cleared its seat. Under
   reduced motion the label does not move: it keeps its place beside the seat, as on touch. Column widths, alignment, the header's
   height and every other column never move. Hover and focus lift the label from secondary to primary and show a tertiary up-down
-  caret in the seat (always, on touch); sorted, the direction arrow takes the seat in primary and the label stays primary. There is
-  no weight change. `aria-sort` is on the `th`, only on the sorted column. **A press cycles three states:** the column's first
+  caret in the seat (always, on touch); sorted, the direction arrow takes the seat in primary and the label stays primary. The arrow is
+  one drawing that turns (DECISIONS 468): half a turn between ascending and descending over `duration-slow` on `ease-out`, clockwise from up to
+  down and back the other way, on touch as anywhere and at once under reduced motion. While a header is unsorted its hidden arrow already points
+  the way its first sort goes (`TableHead` writes `data-first-sort` on the `th`), so a first sort never spins, and an arrow that leaves drops at
+  once. Under an icon set that replaces either arrow, the two swap. Nothing else in the header moves. There is no weight change. `aria-sort` is on the `th`, only on the sorted column. **A press cycles three states:** the column's first
   direction, then the reverse, then the table's own order (the order it loaded in) with no column lit and no `aria-sort` anywhere.
   Text starts ascending; a numeric column, or one with `firstSort="descending"` (a time), starts descending. Rows always sort from
   the table's own order, never from the order on screen, so ties keep it and the third press gives it back row for row (`sortRows`,
@@ -571,8 +575,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   (`OptionChips`, below; DECISIONS 154, A4); any of many is a check with no track. Up to six values are independent chips: 32px, or 36
   inside a 44px target on touch, radius 6 (8 at 36), 13/18 at 500 (14 on touch), 8px apart. Off is a hairline and a
   tertiary plus in the chip's 16px seat; on is the selected wash, primary ink and the check in the same seat, so turning
-  one on moves nothing, and it is never colour alone: the glyph changes shape. The swap is a 100ms crossfade
-  (`duration-fast`), not a morph, with or without reduced motion: it is opacity only, which reduced motion keeps. Hover brightens the label and the line a step; a press is
+  one on moves nothing, and it is never colour alone: the glyph changes shape. The plus morphs to the check over `duration-slow` on
+  `ease-out` (a drawn pair, DECISIONS 468); under reduced motion the two crossfade over 100ms (`duration-fast`), which is opacity only and so kept. Hover brightens the label and the line a step; a press is
   a colour step and never a scale (nothing scales on press). The semantics are checkboxes in a labelled group:
   Tab reaches each chip and Space toggles it, and the visible "2 of 4" (or "Any") is the group's description, not live.
   **Seven or more values, or any use in a toolbar, are a trigger and a checklist**: a non-modal popup of popup rows, with
@@ -1051,6 +1055,45 @@ Basalt ships one class today, **cobalt**: `accent.cobalt` is `oklch(0.72 0.14 26
   plus its tests, after the council approves it and a product's role for it.
 - The council converged on the mechanism (8 Nov 2026) and the owner approved cobalt only for now.
 - A palette, not an accent, is what colours a link, a chosen mark, a checked control and the primary Button ([Palettes](#palettes)).
+- **An accent near the confirmation ink mutes it** ([Confirmation](#confirmation)): a class nearer it than danger is to warning, in either theme, also
+  writes `--basalt-confirm-mute: currentColor`, so a finished action's check keeps its own ink inside that product. Cobalt is one (ΔEok 0.063 in dark,
+  0.037 in light); `none` and unknown names write `initial`.
+
+### Confirmation
+
+**Confirmation** is the check that lands when the reader's own action finishes, on the control or row they acted on, for the moment it lands: a copy
+that succeeded, a file row that reaches Sent. It takes one colour of Basalt's own, deep cobalt, and goes back to its ink. (DECISIONS 468: the owner's
+pick, "in the middle of the cobalt and the royal that still passes the contrast"; the council's round on the icon details.)
+
+- **The token:** `confirm.glyph` (`--basalt-confirm-glyph`), `oklch(0.66 0.16 265)` in dark and `oklch(0.435 0.185 265)` in light, the midpoint of cobalt and a
+  royal blue in OKLCH, each theme on its own, inside sRGB. As a glyph it holds 3:1 on every level and well, each under the hover and selected washes, and
+  on every Secondary plate at rest, hovered and pressed; its lowest is 3.31:1 in dark (a pressed Secondary at level 2) and 5.82:1 in light (one at level 0).
+- **A glyph only, and the check only.** Never a word, an edge, a fill, a selection, a status or any glyph but the check: as a word it would fail 4.5:1 in
+  dark, and a refusal's close keeps its control's ink. Swift has the generated colour and no reader.
+- **The readers, the whole list:** `Button` and `IconButton` (secondary, outline and ghost) while `done` shows the core check, so `CodeBlock`'s and
+  `Terminal`'s copy on success; a `FileRows` row's `CheckCircle` when the row reaches Sent while on screen; the HTML skill's copy and terminal copy on success.
+  Not readers: a primary or danger Button (the ink fails on an inverse fill, and danger stays danger), chips, `SwitchRow`, a pressed toggle, choice boxes,
+  checked rows, and every morph that is not a finished action. `packages/tokens/test/confirm.test.mjs` fails on any other reader.
+- **Arrive and settle.** The colour arrives with the glyph (over `duration-slow` beside a morph, over the 100ms crossfade otherwise) and leaves the same
+  way. On a button, `data-confirm` is `in` while the check shows and `out` for `duration-slow` as it leaves, and the colour's transition exists only then,
+  so a hover never lags; a check that becomes a close unlights at once, and a close that becomes a check while `done` stays on (a refused copy
+  retried) crossfades with it over 100ms, the colour with them. An `IconButton` that is a toggle (`pressed` or `aria-pressed`) never takes the ink, as a
+  text toggle never draws a done seat. A file row's check circle fades in over `duration-slow` in the ink, holds for
+  `duration-confirm` and eases to secondary; a row mounted already sent never lights. The check is decided by the glyph's name before the icon set's
+  lookup, so a set that replaces it keeps the ink.
+- **Green and blue.** Blue is the moment the reader's own action lands, on the thing they acted on, and it never stays. Green is a status that stays, in a
+  message about the system (a callout, toast, notification, badge, stage mark), beside its word. Shape does not tell them apart (Sent is a check circle);
+  time and place do.
+- **The chain:** a reader's colour is `var(--basalt-confirm-mute, var(--basalt-confirm-mark, var(--basalt-confirm-glyph)))`. The mute is first: an accent
+  class too near the ink ([Accent classes](#accent-classes)) shows no confirmation colour, whatever its palette says. In N1, the check stays grey wherever
+  N1 writes `data-accent="cobalt"`.
+- **A palette's hook** is `confirm.mark` (`--basalt-confirm-mark`), proved as a glyph at 3:1 on the palette's levels, wells and washes and on the Secondary's
+  three fills (the palette's own where it sets them), with the status distance. A palette that sets none writes `currentColor`, so its check keeps its own
+  ink and Basalt's blue is never drawn on grounds it was not proved on; a `basalt` scope writes `initial` and gets the blue. It is not reset under more contrast.
+- **Modes:** none in forced colours; no step under more contrast; under reduced motion the colour stays and rides the 100ms crossfade; the hold of loops
+  (`data-loops="held"`) does not stop it; nothing to do in print.
+- **Beside keyword blue** (a copy in a code block) the two are ΔEok 0.158 apart in dark and 0.096 in light; confinement keeps them apart, as it keeps cobalt
+  and the keyword apart.
 
 ### Palettes
 
@@ -1074,14 +1117,16 @@ blue, warm tint and haze with an accent) that are never exported.
 | Buttons | `button-primary-…` (fill and its hover and press, ink, edge, the disabled pair), `button-secondary-…` (fill, hover fill, press, ink, edge, hover edge), `button-outline-…` (ink, edge, hover edge), `button-ghost-…` (ink, hover ink) | each variant's own paints | today's tokens; danger has no hook |
 | Fields | `field-edge`, `-edge-hover`, `-edge-active` | Input, Textarea, Select, Combobox, NumberField, FileInput, FileDrop, SearchTrigger, SearchField's host | `border-field`, then the resting edge |
 | Shape | `button-radius`, `-radius-lg`, `field-radius`, `-radius-lg` | where Basalt draws `radius-sm` (the first step) and `radius-md` (the second) | Basalt's |
+| Confirmation | `confirm-mark` | the check of a finished action as it lands ([Confirmation](#confirmation)); a glyph at 3:1, never a word | unset in a palette, the check's own ink (`currentColor`); in `basalt`, `confirm-glyph` |
 
 - **Paints Basalt does not draw today** (a primary's edge, a checked edge, a field's hover and active edge, the current page's own hover and
   press, a primary Button's note and count in its ink) exist only under a palette and never in forced colours, and an edge from them is never
   drawn on a disabled control. Every value they read falls back to today's paint, so an explicit `basalt` scope inside a palette that sets no `neutral` group is Basalt. One
   exception (blocks H3): `FileDrop`'s hover edge is drawn with no palette (secondary ink at 1px, primary under more contrast), as the pressable
   box it is, the way `SwitchRow`'s and `OptionChip`'s edges lift; a palette's `field-edge-hover` replaces it.
-- **A scope is whole:** every palette block declares every hook (`initial` for those it leaves), so nothing leaks in from the palette outside
-  it, and a popup opened from inside a scope keeps its palette and its theme.
+- **A scope is whole:** every palette block declares every hook (`initial` for those it leaves, with one exception: an unset `confirm-mark` is
+  `currentColor`, so a palette's check keeps its own ink), so nothing leaks in from the palette outside it, and a popup opened from inside a scope keeps
+  its palette and its theme.
 - **Corners:** a palette sets both steps or neither, each one of 0, 2, 4, 6, 8 or 12, the first not above the second; Buttons may be `full` (a
   capsule), fields never. A two-line Button caps at `radius-lg`. A large Button or field takes the first step under compact density. A Button that
   is part of a field follows its field.
@@ -3472,7 +3517,7 @@ Basalt has a core set of its own, drawn by the design council (decisions 38 to 4
 core actions, navigation and Blacksand's product nouns. Each glyph is a module of
 `@srasyndicate/basalt` (`HomeGlyph`), and the long tail is Phosphor (MIT), Bold at 16, 20 and 24.
 A product's own logo is its own; the social marks are Phosphor's (below). **Icon sets** (`IconProvider`, a palette's `icons`): core glyphs are
-replaced by name and system marks by slot (the select and sort carets, the eight status marks, the attachment, a file and an image file (`file`, `file-image`, the file rows' kind glyphs), the two theme marks, email); the
+replaced by name and system marks by slot (the select and sort carets, the eight status marks, the attachment, a file and an image file (`file`, `file-image`, the file rows' kind glyphs), the two theme marks, email, and a text area's grip, `resize`); the
 nearest provider is the whole set, `{}` is Basalt's own, and a part with no entry draws its own glyph. A `defineGlyph` drawing morphs only
 between its own rest and selected and turns only in its own group; a change in one of the core set's drawn pairs swaps. Seats, sizes and ink
 never change; the key glyphs and service marks are never replaced. A diagram's service marks are not icons: they are their owners' files, in their owners' colours, with rules of their own
@@ -3494,8 +3539,9 @@ never change; the key glyphs and service marks are never replaced. A diagram's s
   it, fills every closed loop and turns the strokes inside a loop into holes. Actions keep their
   drawing, except pause: its two bars fill when selected, because it is the glyph of a held toggle (DECISIONS 361).
 - **Morphs.** Only rest and selected, a rotation group (the four arrows, the four chevrons, plus
-  and close), and the drawn pairs menu and close, play and pause, copy and check, chevron-down and
-  download, both ways. Every other change swaps at once. A morph in flight keeps its identity: a
+  and close), and the six drawn pairs menu and close, play and pause, copy and check, chevron-down and
+  download, plus and check, and chevron-right and check, both ways (the last two DECISIONS 468: the plus's bar end and upright foot travel to the
+  check's corner; the chevron's point lands on the corner on both strokes, so it turns a quarter as one joined shape). Every other change swaps at once. A morph in flight keeps its identity: a
   request for where it is going does nothing, a request for where it came from runs it back, and a
   request for another member of its group turns on; anything else swaps at once. They run at
   `slow` on `ease-out`. Under reduced motion a change swaps at once, except in a pressed toggle's seat, where it crossfades over `duration-fast` on `ease-out` (DECISIONS 361). Status: Basalt's controls draw their core glyphs through the morph (engineering restoring DECISIONS 38 and 55); the implementation hasn't been reviewed.
@@ -3566,8 +3612,9 @@ broke a rule, and each change is named.
   count and note are its ink (the zero count and the note at `opacity-amount`); see [Palettes](#palettes).
 - **Two lines (D11b).** `note` on a `Button`: the label (14/20, a `<code>` in it is mono) over a note (13/18, secondary), start-aligned, at least 64
   (`size-control-6xl`); in a container 340 to 480 wide they share one line at 48, 12px apart. A disabled one keeps the label's ink on the note.
-- **Done (D11c, A9, A10).** `IconButton` `done`: the plus becomes the core check in the button's own ink, in one shared seat, with a 100ms crossfade
-  that stays under reduced motion (DECISIONS 138, C10). No fill, no selected plate, and the name does not change: a `StatusLine` outside says what
+- **Done (D11c, A9, A10).** `IconButton` `done`: the plus becomes the core check, in the confirmation ink as it lands on a ghost, secondary or outline button
+  and then the button's own ink ([Confirmation](#confirmation), DECISIONS 468), in one shared seat. Plus and check are a drawn pair, so it morphs over
+  `duration-slow` (DECISIONS 468); under reduced motion, and for a pair the morphs do not allow, it is a 100ms crossfade (DECISIONS 138, C10). No fill, no selected plate, and the name does not change: a `StatusLine` outside says what
   happened. `useConfirm` holds it for `CONFIRM_MS`, the `duration-confirm` token (1500ms, which the copy buttons now share).
 - **Full width (X12).** `Button` `fullWidth`: as wide as its space, label centred, nothing else changes.
 - **The text button (D5d, A1).** `TextButton`: no box and no control height, the surrounding text's font, primary ink, a 1px `border-input` underline
@@ -3575,7 +3622,7 @@ broke a rule, and each change is named.
   has no pressed state: a choice between two is a `SegmentedControl`. On touch one on a line of its own has a 44px hit box that changes no layout; one
   in a sentence keeps its line. It takes no `Button` box.
 - **The switch row (D9a, A2, A3).** `SwitchRow` in a `SwitchRowGroup`: one checkbox drawn as a row, an optional tile, a name and a kind, and a 16px
-  seat where a plus and a check cross over in 100ms (kept under reduced motion). A tile is nested 8 from the row's start, top and bottom; with no tile the words start `space-3` in, as the seat ends (`space-2` under 720). The edge is `border-field` at rest and checked (`border-input` outside more contrast); hover lifts the ink to
+  seat where the plus morphs to the check over `duration-slow` (DECISIONS 468), and the two crossfade over 100ms under reduced motion. A tile is nested 8 from the row's start, top and bottom; with no tile the words start `space-3` in, as the seat ends (`space-2` under 720). The edge is `border-field` at rest and checked (`border-input` outside more contrast); hover lifts the ink to
   primary and the edge to `text-secondary` (not `border-hover`, which is fainter than the boundary and would drop it under 3:1). On is the selected
   wash and primary ink. It is 52 tall from 720 wide with a 36px tile and a 14/20 name, and 48 under 720 with a 32px tile and a 13/18 name: the
   council could not draw the ballot's 48 (a 36px tile, 12px of padding and two edges make 50) and kept the approved prototype's values. The row is not
@@ -3801,7 +3848,7 @@ round 2). React's alone: the HTML skill's `forms`, `segment` and `dialog-form` m
 - **The form grid** (`FormGrid`, `FormGridItem`, and `column`, `row` and `rows` on `Field`). Fields in columns that line up. Every cell takes four tracks a row: label, control, hint and error, and is a subgrid on them, so the cells beside
   each other share every track: a label, a control's top and bottom, a hint and an error on one row sit on the same pixel across the columns (measured 0px at 1440, 1024 and 720, with errors showing). The spaces are Basalt's and each is held by its
   track as a margin: the field gap (`space-1-5`) inside a field, the form gap (`space-4`) above a label that is not in the first row, `space-8` between columns. A ratio sets the columns (`columns="3-2"`). A field that spans rows keeps its label on the
-  first row's label track and its hint and error on the last row's; its control (a `Textarea`) fills what is between, so its bottom is the bottom of the control beside it. Every control is `size-control-md` (32) tall: the input, the combobox, the
+  first row's label track and its hint and error on the last row's; its control (a `Textarea`) fills what is between, so its bottom is the bottom of the control beside it, until a reader drags it: then it only grows, up to its cap, and the room opens below the cells beside it (the last hint track takes it, with the field's own hint and error after), never between a neighbour's label, control and hint ([the grip](#a-text-areas-grip)). Every control is `size-control-md` (32) tall: the input, the combobox, the
   segmented control (28 segments in a 2px track), and a `Switch`'s row (its 18px switch centred in the 32); in a card it is `size-control-lg` (36) throughout (32 segments in the
   36 track, the switch centred in 36), as [a form in a card](#cards-the-inset-the-head-the-foot-and-a-form) is. Every edge is straight: a field's label, control and hint start at its column's edge, and a control ends at it. **It answers the
   width it is given, not the window:** it is the columns where its own width is at least `size-breakpoint-container-lg` (640) and the window at least `size-breakpoint-md` (720), and
@@ -3893,7 +3940,8 @@ app's forms, toolbars and filters. No new tokens.
   first (tertiary, tabular, in a `<bdi>`); then "Waiting"; or "Sending" and the shipped `Progress` laid on the line (the track at least `space-16` and at most
   `size-slider-length`, the value in its reserved width; where the track cannot keep `space-16` beside the word, the track and the value drop together to
   a second line; the bar's name, "Sending" and the file, is its own label, read and not drawn); or the outline `CheckCircle` and "Sent" in secondary
-  (no success colour); or `XCircle` and "Not sent:" as one phrase at 500 in `status-danger`, its colon inside (with no reason there is no colon), then the reason in secondary,
+  (no success colour: when a row finishes sending in view, the check circle arrives in the confirmation ink, holds for `duration-confirm` and eases to secondary;
+  the word stays secondary, [Confirmation](#confirmation)); or `XCircle` and "Not sent:" as one phrase at 500 in `status-danger`, its colon inside (with no reason there is no colon), then the reason in secondary,
   wrapping under "Not sent:", never cut (the size gives up its place). Remove is a ghost `IconButton` `sm` with the core close and a "Remove" tooltip, hung at the end into the
   row's own padding (`edge="end"`), so its glyph is `space-4` from the row's end at 28 and at 44; Retry is a ghost `IconButton` `sm` with Phosphor Bold `ArrowClockwise` at 16
   and a "Retry" tooltip, `space-1-5` before it, only on a failed row with `onRetry`, its name the word and the file ("Retry scarlet-runner-bean.jpg"); both are 44 on touch and
@@ -3965,6 +4013,34 @@ Across a paged list of 214 rows (every size, Next to the end and back at each si
 (every size, every page, every sort), and a second, unlike list in a pane that scrolls on its own (`packages/react/test/agnostic.test.mjs`), the band, Previous, Next, the count's seat, the page size, each page slot, the search and both filter triggers and the table's columns moved 0px at 1440, 1024, 720 and 390
 (`packages/react/test/lists-modals.test.mjs`). Not checked: a real phone (on iOS the held foot sits under the keyboard while typing, as in any web form), WebKit, Firefox, a screen reader and a
 Windows contrast theme.
+
+### A text area's grip
+
+**Status:** the owner asked for it (DECISIONS 460: "one of those little symbols in the bottom right to drag to resize (with limitations for how far it resizes)"); Fable's spec decided the
+form (`picks-29nov/decision.md`, section 2, DECISIONS 463), and none of it was prototyped: the owner has not seen it. The implementation hasn't been reviewed, and tests are paused
+(DECISIONS 359): every test is written and none was run. No new tokens.
+
+- **The textarea's grip** (`Textarea`). The browser's own vertical resize is the engine; Basalt bounds it and draws its mark, and never drags anything itself. **Bounds:** never under
+  `rows` lines (the floor of a drag, as it is `autosize`'s start), never over `maxRows` (16 by default, a field 336px tall; `autosize` keeps 8), then the text scrolls. `maxRows`
+  equal to `rows`, or `resizable={false}`: fixed at `rows`, no resize and no grip. `autosize` has none, since its height is its text's, and neither has `Composer`, whose bottom end
+  corner is Send's. A form's reset keeps the height: it is the reader's view, not the form's data. Disabled, read-only and `writing` fields still resize, since a reader may need to see
+  more of what is there. **The mark:** Phosphor Bold `Notches` at 16 (the system icon slot `resize`; the core set draws no grip), in `text-secondary`, as every icon at rest; it does
+  not answer hover, the resize cursor does. Its box is `space-0-5` inside the bottom end corner and touches no hairline at radius 6 or 8. `text-disabled` when disabled; `ButtonText`,
+  and `GrayText` disabled, in forced colours; unchanged under more contrast. It is paint only: `aria-hidden`, no pointer events, so a press on it reaches the handle under it. The
+  browser's own mark is cleared (`::-webkit-resizer`) and only there is Basalt's drawn: Firefox keeps its own handle, with the same bounds. **No resize at all** on touch (`pointer: coarse`:
+  phone browsers offer none, so neither mark is drawn, and the field is `rows` tall and scrolls) or in print. **Not drawn** right to left, where the browser keeps its own handle at the bottom left: under Chromium's
+  Aura overlay scrollbars (ChromeOS's) a styled handle on a borderless field cannot be dragged right to left, and CSS can tell neither the engine nor the scrollbar theme (measured 29 Nov
+  2026; the Mac's overlay and classic scrollbars, and WebKit, drag it). Under those same scrollbars a styled handle left to right answers a press only within about 4px of the
+  corner (14px elsewhere), under a 16px glyph; it is not fixed here. Text can pass under the glyph at the end of a full last line, as under any browser's handle: nothing is
+  reserved, since an inset would change where every line wraps. **Keyboard and WCAG:** no key resizes the field and the grip is not a stop. Nothing is behind the drag: at any height
+  every line can be read and written, since the field scrolls and keeps the caret in view (2.1.1); a field that should follow its text uses `autosize`. The resize is the user agent's,
+  and Basalt changes only its paint and its limits, so 2.5.7 asks for no other way. **Structure:** `Textarea` always renders a box (`basalt-textarea-box`) round the field, so changing
+  `autosize`, `resizable` or `maxRows` never remounts it (its text, focus and caret stay); a drag's height is let go when the field stops being resizable, so a fixed field is its rows and an autosized one its text's (an app's own `style` height is kept). When it can resize the box holds the glyph (`data-grip`) and draws and clips nothing, and the field fills it, so beside a taller control the field is as tall as its row, as before, and the glyph is on its own corner,
+  and the field keeps its classes, `style`, edge and ring; when it cannot, the box is `display: contents` and the field lays out as the parent's own child. **In a `FormGrid`'s spanning cell** it fills until it is dragged, then only grows ([the form grid](#form-gaps-columns-a-choice-in-a-field-and-a-labels-action)):
+  its box asks the tracks for its rows and no more (size containment), the field is at least the box, and the overflow is written to the cell and taken by its last hint track (measured
+  0px for every neighbour's label, control and hint in block 8 at 1440 and 1024, dragged to the cap, with no photographs and with three). `InlineTextarea` keeps the browser's
+  handle (it has no box to hold a mark). The HTML skill's `textarea.input` keeps the browser's handle and takes the bounds. Swift: none (`BasaltTextEditor` keeps its 100 minimum;
+  Apple's platforms have no drag-to-resize for a text view).
 
 ## Text entry
 
@@ -4816,9 +4892,14 @@ as if it were known, which Basalt can't detect.
 works in a page composed offline: `calendar` (the grid) after React merges, then `date-field` (the picker). Until `date-field` ships the skill's `forms`
 keeps native date and time pickers; time pickers stay native after it.
 
-The log slots, the status bar, the command block, the event log, the source stamp, the inline-label rows, the filter toolbar, the notice bar, the listbox, the open list, the drawer and `Reflow` are React's alone: the HTML skill has no module for them (DECISIONS 167, Q8). So are `Pagination` and `ListBand` (DECISIONS 222: the skill has no pagination module and none is added). The skill's modules draw the rest (DECISIONS 230, the owner approved the caps): `select` has `data-numeric` (the width of its widest option, measured once fonts are ready; cap 9,000), `filter` has a toolbar trigger that holds its widest value (cap 17,450), and the form dialog is a module of its own, `dialog-form` (`data-form`: the 480 box, the held head and foot, the scrolling body, full screen under 720, the top held as it opens and first focus by the input that opened it; cap 2,200), so the plain and alert dialog keep `dialog`'s 5,150. React's alone: `FormGrid` and the rest of the form gaps (DECISIONS 242: the form grid, a segmented control's `fullWidth`, `required`, `invalid` and its tab stop on the chosen value, a `Switch` description, `TextButton` keeping focus and underlining a `Reserve`), the held top's re-measure on a window resize, and the scrim closing a form only while nothing has been entered (the skill's scrim closes it), a list's `scroller`, and an explainer on a header that does not sort. React's alone too: `LoadingShape` and its parts (DECISIONS 258; the skill's loading shape is a follow-up batch). React's alone too: `Composer`, `Mention` and `MentionPicker` (cimip-gaps-2, B3; see [Writing to someone](#writing-to-someone-the-composer-the-mention-and-the-picker)). So are the conversation stream's parts (`Stream` and its entries, `StreamQuote`, the arrived mark, `DisclosureRow`, `ActivityList` and `Presence`; round 56, a follow-up batch). So is the messenger (chat round, PR 1): `Messenger`, `Message`, `MessageBlock`, `MessageFile`, `MessageImage`, `useFollowEnd` and `JumpToLatest`; the skill has no chat module (`BACKLOG`, its own round). React's alone as well: `NotificationList` (the center's page form), a group's reveal track (the skill's group opens at once), and the search over a server (`SearchField`, `SearchPassages`, `SearchPassage`, `markMatches`); the skill's `notifications` module draws the pending ring and groups (cimip-gaps-2, B7). The app shell's gaps (cimip-gaps-2, B4) are in the skill: `data-capped` on `.app-shell` (the `app-shell` module, cap 4,300 from 3,250, the skip link on the brand's start edge included), `.app-heading` and `.app-facts` under the title, the primary kept under 720, `data-size="sm"` on a `.nav` (the `nav` module, cap 5,350 from 4,800), and the `pane` module (`.pane-layout`, cap 1,700), whose script makes an overflowing pane a tab stop, including when its content arrives or grows after the page. React's alone too: the parts of [Lists and facts](#lists-and-facts) (`PanelList`, `SelectableList`, `DescriptionList narrow`, `CodeBlock wrap` and `Select toolbar`); a later batch may bring them to the skill. The form dialog body's stack is in the skill's `dialog-form` since spacing round 1. The stages and runs (DECISIONS 316) are in the skill as states, not machinery: the `runs` module draws the seven marks (`.run-mark`), a stage list and a rail (`.run-stages`, `.run-rail`, `.run-stage`) and a timeline's full rows (`.run-steps`, `.run-step`), and `terminal` takes `data-stages` (a replay that is never a `log`), stage lines and no scrollbar on a replay's window. React's alone: the counter, a ticking `RunTimer`, `StageBadge`'s swap (the skill's `status` badge is swapped at once), `RunAnnouncer`, the held room and the focus rules. Whether the skill gets the links and the charts is not decided. React's alone too (micro-details m3): `usePageAutoFocus`, `useUnsavedChanges` and the early-text handoffs; the skill has `data-autofocus`, `data-submit-key`, `Basalt.waitForm` and the number field's text form. React's alone too: `pressedShortcut` and `isComposingKey` as exports (the skill's palette and command list run the same matcher inside them, and its core has the composition and platform tests). React's alone too (cimip-gaps-3 t6): the match marks in a command row (the skill's palette has no app matcher) and `SingleKeysMenuItem` (the skill has no single-key shortcuts). The skill does draw the palette's and the command list's foot, count, empty block (a `<template data-empty>`) and a row that cannot run, the loop hold as a menu's checkbox row, `.menu-text`, a code block's `data-line-numbers` and its sideways line, and `rich-text`. From cimip-gaps-3 T2 the skill's `stats` draws a stat that links, a value not observed and a hint, `runs` the warning state and the static `.run-place`, `terminal` the warning stage line, and `sparkline` the side scale, `times` and `marks`; React's alone: the share bar's new forms, `StaleNote`, the stage disclosure, `Heatmap` (an interactive heatmap in the skill is its own batch), the newest-first event log and `CountNames`. React's alone too (blocks H3): `useFileQueue`, `FileDrop` and `FileRows`; the skill's `files` module waits in `BACKLOG.md` until a composed page proves a pick, a drop, a refusal, Remove and Retry with focus, a reset and a submit of exactly the listed files. React's alone too (cimip-gaps-3 t4): `FormPreview`, `Reserve block`, the filter toolbar's fold and the stepper's gate; the skill draws the field's one seat (`.field-message`) and the file field in `forms` (cap 10,300 from 3,550; 10,349 since cimip-gaps-3 t8, for the search placeholder's ellipsis), the segment's dot and scrolling track (`segment`, cap 8,500 from 5,500), the chip count (`option-chips`, cap 7,850 from 6,900) and the result line's held width and spoken form (`filter`, cap 18,150 from 17,700), and the tab row's undrawn scrollbar, `space-6` reveal and clip at the column's edge (`tabs`, cap 5,400 from 4,600).
+The log slots, the status bar, the command block, the event log, the source stamp, the inline-label rows, the filter toolbar, the notice bar, the listbox, the open list, the drawer and `Reflow` are React's alone: the HTML skill has no module for them (DECISIONS 167, Q8). So are `Pagination` and `ListBand` (DECISIONS 222: the skill has no pagination module and none is added). The skill's modules draw the rest (DECISIONS 230, the owner approved the caps): `select` has `data-numeric` (the width of its widest option, measured once fonts are ready; cap 9,000), `filter` has a toolbar trigger that holds its widest value (cap 17,450), and the form dialog is a module of its own, `dialog-form` (`data-form`: the 480 box, the held head and foot, the scrolling body, full screen under 720, the top held as it opens and first focus by the input that opened it; cap 2,200), so the plain and alert dialog keep `dialog`'s 5,150. React's alone: `FormGrid` and the rest of the form gaps (DECISIONS 242: the form grid, a segmented control's `fullWidth`, `required`, `invalid` and its tab stop on the chosen value, a `Switch` description, `TextButton` keeping focus and underlining a `Reserve`), the held top's re-measure on a window resize, and the scrim closing a form only while nothing has been entered (the skill's scrim closes it), a list's `scroller`, and an explainer on a header that does not sort. React's alone too: `LoadingShape` and its parts (DECISIONS 258; the skill's loading shape is a follow-up batch). React's alone too: `Composer`, `Mention` and `MentionPicker` (cimip-gaps-2, B3; see [Writing to someone](#writing-to-someone-the-composer-the-mention-and-the-picker)). So are the conversation stream's parts (`Stream` and its entries, `StreamQuote`, the arrived mark, `DisclosureRow`, `ActivityList` and `Presence`; round 56, a follow-up batch). So is the messenger (chat round, PR 1): `Messenger`, `Message`, `MessageBlock`, `MessageFile`, `MessageImage`, `useFollowEnd` and `JumpToLatest`; the skill has no chat module (`BACKLOG`, its own round). React's alone as well: `NotificationList` (the center's page form), a group's reveal track (the skill's group opens at once), and the search over a server (`SearchField`, `SearchPassages`, `SearchPassage`, `markMatches`); the skill's `notifications` module draws the pending ring and groups (cimip-gaps-2, B7). The app shell's gaps (cimip-gaps-2, B4) are in the skill: `data-capped` on `.app-shell` (the `app-shell` module, cap 4,300 from 3,250, the skip link on the brand's start edge included), `.app-heading` and `.app-facts` under the title, the primary kept under 720, `data-size="sm"` on a `.nav` (the `nav` module, cap 5,350 from 4,800), and the `pane` module (`.pane-layout`, cap 1,700), whose script makes an overflowing pane a tab stop, including when its content arrives or grows after the page. React's alone too: the parts of [Lists and facts](#lists-and-facts) (`PanelList`, `SelectableList`, `DescriptionList narrow`, `CodeBlock wrap` and `Select toolbar`); a later batch may bring them to the skill. The form dialog body's stack is in the skill's `dialog-form` since spacing round 1. The stages and runs (DECISIONS 316) are in the skill as states, not machinery: the `runs` module draws the seven marks (`.run-mark`), a stage list and a rail (`.run-stages`, `.run-rail`, `.run-stage`) and a timeline's full rows (`.run-steps`, `.run-step`), and `terminal` takes `data-stages` (a replay that is never a `log`), stage lines and no scrollbar on a replay's window. React's alone: the counter, a ticking `RunTimer`, `StageBadge`'s swap (the skill's `status` badge is swapped at once), `RunAnnouncer`, the held room and the focus rules. Whether the skill gets the links and the charts is not decided. React's alone too (micro-details m3): `usePageAutoFocus`, `useUnsavedChanges` and the early-text handoffs; the skill has `data-autofocus`, `data-submit-key`, `Basalt.waitForm` and the number field's text form. React's alone too: `pressedShortcut` and `isComposingKey` as exports (the skill's palette and command list run the same matcher inside them, and its core has the composition and platform tests). React's alone too (cimip-gaps-3 t6): the match marks in a command row (the skill's palette has no app matcher) and `SingleKeysMenuItem` (the skill has no single-key shortcuts). The skill does draw the palette's and the command list's foot, count, empty block (a `<template data-empty>`) and a row that cannot run, the loop hold as a menu's checkbox row, `.menu-text`, a code block's `data-line-numbers` and its sideways line, and `rich-text`. From cimip-gaps-3 T2 the skill's `stats` draws a stat that links, a value not observed and a hint, `runs` the warning state and the static `.run-place`, `terminal` the warning stage line, and `sparkline` the side scale, `times` and `marks`; React's alone: the share bar's new forms, `StaleNote`, the stage disclosure, `Heatmap` (an interactive heatmap in the skill is its own batch), the newest-first event log and `CountNames`. React's alone too (DECISIONS 463): a text area's grip, Basalt's glyph over the browser's handle; the skill's `textarea.input` keeps the browser's own handle and takes the bounds (`forms` copies its `rows`, and `data-max-rows`, else 16, is the cap). React's alone too (blocks H3): `useFileQueue`, `FileDrop` and `FileRows`; the skill's `files` module waits in `BACKLOG.md` until a composed page proves a pick, a drop, a refusal, Remove and Retry with focus, a reset and a submit of exactly the listed files. React's alone too (cimip-gaps-3 t4): `FormPreview`, `Reserve block`, the filter toolbar's fold and the stepper's gate; the skill draws the field's one seat (`.field-message`) and the file field in `forms` (cap 10,300 from 3,550; 10,349 since cimip-gaps-3 t8, for the search placeholder's ellipsis), the segment's dot and scrolling track (`segment`, cap 8,500 from 5,500), the chip count (`option-chips`, cap 7,850 from 6,900) and the result line's held width and spoken form (`filter`, cap 18,150 from 17,700), and the tab row's undrawn scrollbar, `space-6` reveal and clip at the column's edge (`tabs`, cap 5,400 from 4,600).
 
 The HTML skill audit (owner, 29 Nov 2026) adds the parts that only make sense in a running app: the notification centre (`NotificationCentre`), toasts, `Basalt.wait` and `waitForm` (a press or form that waits on a promise; a static `aria-busy` stays), the in-page command list (`CommandList`), the shop search dialog (`SearchResults`), table row selection (the checkbox column and select-all), option chips (`OptionChips`), choice cards, the number field with steppers (`NumberField`; a bare `type="number"` input stays), and two site parts never used in a page, `AppTile` and `CaptionedColumns`. The rule: a component gets a skill module only when a static page (a report, explanation, mockup, dashboard or small offline tool) needs it; what needs an app's state, a server, a stream or a session is React's alone. Sentences elsewhere in this document that describe these parts in the skill record what it drew before the audit.
+
+The skill runs no glyph morph (DECISIONS 468; a morph engine for the skill is backlog, for when a static page needs it). Where React morphs, the skill
+crossfades over `duration-fast`: copy and terminal copy (the glyph and the check in one seat), the filter chips' plus and check, and the site header's menu
+and close (two buttons). The sort arrow's turn and the disclosure chevrons' turns are CSS and the same as React's: `duration-slow` on `ease-out`, at once under
+reduced motion; the prose disclosure turns its one chevron. The notifications module has left the skill (the audit above), so it has no group chevron.
 
 cimip-gaps-3 T3 adds to this list: `PanelRow`'s `wrap`, `actions` and static form, `DisclosureList`, the `FilterToolbar` sort and its `sortLabel`, `ListBand`'s one-page
 form, `onePage` and the held foot, and the notification centre's loading shape (the skill's centre shows no count and no empty words until the first `setEntries`).

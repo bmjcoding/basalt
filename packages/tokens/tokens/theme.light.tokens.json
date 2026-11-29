@@ -30,6 +30,12 @@
         "$description": "Cobalt, hue 264. The one accent class Basalt ships; N1 uses it for \"needs you\". Never a fill, wash, border, link, focus ring, selection, checked control, status or code colour; syntax-keyword blue is at hue 255."
       }
     },
+    "confirm": {
+      "glyph": {
+        "$value": { "colorSpace": "oklch", "components": [0.435, 0.185, 265] },
+        "$description": "Confirmation (DECISIONS 468): deep cobalt, the owner's pick between cobalt and royal. The check that lands when the reader's own action finishes, on the control or row they acted on, for the moment it lands, then back to its ink. Glyph only, the check only: never a word, an edge, a fill, a selection, a status, a primary or danger button, or any other glyph. 3:1 as a glyph on every level, well, wash and Secondary plate; lowest 3.31:1 in dark (a pressed Secondary on plate-2) and 5.82:1 in light (one on plate-0). Read through --basalt-confirm-mute (an accent class too near it) and --basalt-confirm-mark (a palette's hook)."
+      }
+    },
     "surface": {
       "$description": "The page sits below white so white surfaces lift without a shadow; sunken areas step darker.",
       "0": {

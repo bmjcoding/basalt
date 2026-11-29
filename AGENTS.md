@@ -49,8 +49,10 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 
 - **Monochrome.** Colour appears only in named roles: a product's accent, status, syntax inside code, a service's own mark on a
   diagram's card, and under a palette the palette's roles (a link, the chosen mark, a checked control, the Button variants, a field's edge, an
-  opted-in brand mark), and a reader's message tint on a messenger's two bubble fills (neutral by default; not an accent and not a palette; proved
-  and emitted only by `messageTint` and `messageTintStyle`); Basalt's default stays monochrome. Never decorative. Colour never carries meaning alone: pair it with
+  opted-in brand mark), confirmation (the check of a finished action as it lands: deep cobalt, glyph only, then back to ink; never a selection, a
+  word or a primary or danger button; its own ink under a cobalt accent), and a reader's message tint on a messenger's two bubble fills (neutral by
+  default; not an accent and not a palette; proved and emitted only by `messageTint` and `messageTintStyle`); Basalt's default stays monochrome otherwise.
+  Never decorative. Colour never carries meaning alone: pair it with
   a word, icon or shape. Syntax colours never carry status (diff colours are a deferred
   exception).
 - **Palettes** (`data-palette`, DECISIONS 403): a closed list of hooks, each read with today's declaration as its fallback, so no palette moves no
@@ -120,7 +122,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   persistent; never past the viewport); after Esc the cell shows its own −2 ring. A column of one fixed form (a date, a time, a status)
   is sized for its longest form under WCAG 1.4.12 spacing, and so is a header's label for its column (a sortable header is its own
   button and opens no plate).
-- **The multi-select filter:** any-of-many is chips with no track (a check on, a plus off, a 100ms crossfade, kept under reduced motion), checkboxes
+- **The multi-select filter:** any-of-many is chips with no track (a check on, a plus off; the plus morphs to the check; a 100ms crossfade under reduced motion), checkboxes
   in a labelled group; seven or more values, or a toolbar, are a trigger and a checklist, by count and never viewport. A trigger with values chosen is its Secondary one rung up: the press fill, with no edge.
   Clear stays mounted and `aria-disabled` at zero, keeping focus. One debounced polite result line is what is spoken.
 - **The skip link and the required mark:** a focused skip link hangs under a sticky bar, `space-2` below its line, on the brand's start
@@ -197,6 +199,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   (`data-kbd-hint`) hide on touch until a hardware key is pressed; a bare `Kbd` in text stays. **One modifier across platforms** (DECISIONS 244): write
   a shortcut with `Mod` ("Mod+Enter"), Command on Apple's systems (⌘, `Meta` in `aria-keyshortcuts`) and Control on Windows, Linux and ChromeOS ("Ctrl", `Control`); bind it with
   `pressedShortcut(event, shortcuts)` or `isModKey(event)`, from the same `isApplePlatform()`, so the hint and the binding agree. A client render is right on its first frame; a server-rendered page's `Mod` chips settle at hydration (the server's answer is Control).
+- **A text area's grip:** the browser's own vertical resize, bounded from `rows` to `maxRows` (16; `autosize` keeps 8), under Phosphor's
+  Notches at 16 in secondary ink, `space-0-5` inside the bottom end corner, paint only. No resize at all on touch or in print; right to left and in Firefox
+  the browser's own handle stays; none with `autosize` or in `Composer`. A spanning `FormGrid` cell fills until dragged, then grows below its neighbours. No key resizes it.
 - **Dates** (blocks H1): a date field submits exactly one `YYYY-MM-DD`, or `""` when empty, under its name, from one named ISO twin (the box a person
   types in is unnamed; outside a `Field` it draws its own field root). A month is always six weeks tall. Today is a 2px bar under its numeral and the
   Today key, the word alone, under the grid. The field's calendar opens in a popover from 720, as wide as the field (columns up to 56), and a bottom
@@ -266,7 +271,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **Icons:** the core set on the web (`@srasyndicate/basalt`, one module per glyph: 2.25 units
   on 24 at every size, an opening at rest that selected closes and fills (actions keep their drawing, except pause, whose bars fill
   when held), morphs only between rest
-  and selected, within a rotation group, and the four drawn pairs), and Phosphor Bold at 16, 20
+  and selected, within a rotation group, and the six drawn pairs: menu/close, play/pause, copy/check, chevron-down/download, plus/check and chevron-right/check), and Phosphor Bold at 16, 20
   and 24 for what the core set does not draw (a component never draws Phosphor's version of a core glyph: check, close, the
   chevrons, copy, plus, minus and search are the core's; the key glyphs ⌘ ⌥ ⌃ stay Phosphor's; glyphs are drawn at 16, 20 and 24,
   and at 12 only as a mark inside a box: a choice box's check or dash and a key chip's ⌘ ⌥ ⌃); Fill only on a selected glyph

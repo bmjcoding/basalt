@@ -175,7 +175,7 @@ describe("the sort control: the whole header cell is the button", () => {
         const b = th.querySelector("button");
         const label = th.querySelector(".basalt-sort-label");
         const op = (sel) => Number(getComputedStyle(th.querySelector(sel)).opacity);
-        return { ink: getComputedStyle(label).color, weight: getComputedStyle(label).fontWeight, bg: getComputedStyle(b).backgroundColor, thBg: getComputedStyle(th).backgroundColor, caret: op(".basalt-sort-caret"), up: op(".basalt-sort-up"), down: op(".basalt-sort-down"), seat: th.querySelector(".basalt-sort-seat").getBoundingClientRect().width };
+        return { ink: getComputedStyle(label).color, weight: getComputedStyle(label).fontWeight, bg: getComputedStyle(b).backgroundColor, thBg: getComputedStyle(th).backgroundColor, caret: op(".basalt-sort-caret"), arrow: op(".basalt-sort-arrow"), turn: getComputedStyle(th.querySelector(".basalt-sort-arrow")).rotate, seat: th.querySelector(".basalt-sort-seat").getBoundingClientRect().width };
       });
       const probe = (token) => page.evaluate((t) => { const d = document.createElement("div"); d.style.color = `var(--basalt-${t})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, token);
       const [secondary, primary] = [await probe("text-secondary"), await probe("text-primary")];
@@ -197,12 +197,14 @@ describe("the sort control: the whole header cell is the button", () => {
       await settle(page);
       const sorted = await read("Region");
       assert.equal(sorted.ink, primary);
-      assert.equal(sorted.up, 1);
-      assert.equal(sorted.down, 0);
+      assert.equal(sorted.arrow, 1);
+      assert.equal(sorted.turn, "0deg", "ascending: the arrow points up");
       assert.equal(sorted.caret, 0, "the arrow replaces the caret");
       assert.equal(sorted.weight, rest.weight, "no weight change on the sorted header");
       await pressCell(page, "Region");
-      assert.equal((await read("Region")).down, 1);
+      await settle(page);
+      const turned = await read("Region");
+      assert.deepEqual([turned.arrow, turned.turn], [1, "180deg"], "descending: the same arrow, turned half a turn (DECISIONS 468)");
     });
 
     test(`keyboard focus: the flush-field -2 inset ring on the cell, the caret shows, Enter and Space sort (${theme})`, async () => {

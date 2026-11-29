@@ -13,7 +13,7 @@
 //   step   steps(theme) → [{ on, num: pair, den: pair }]; ratio(num) / ratio(den) ≥ floor. The numerator's ink is the stronger.
 //   order  seqs(theme) → [{ on, pairs: [pair, …] }]; each pair's ratio strictly above the one before it.
 //   equal  equals(theme) → [{ on, a: stack, b: stack }]; the same colour as painted (8-bit sRGB).
-// modes: "rest" and "more" (prefers-contrast: more). when(ctx): the row applies (a palette's hook rows). gate: "palette" rows gate a named palette
+// modes: "rest" and "more" (prefers-contrast: more). when(ctx): the row applies (a palette's hook rows; `ctx.basalt` on Basalt's own base alone). gate: "palette" rows gate a named palette
 // and are only reported on Basalt's own base. advisory: an accent class's rows (a failure only when the caller names the class or verifies Basalt's own);
 // "held" (T10 build answer 7): a row that gates Basalt's own base and is only reported under a palette, never corrected. No row carries it since chat PR 4
 // made the bubble's selected text a gate; the tag stays so a later held row has its machinery.
@@ -475,6 +475,11 @@ export function contrastRows() {
     floor("primary-selection", 4.5, BOTH, () => ["hook:button.primary.fill", "hook:button.primary.fillHover", "hook:button.primary.fillPress"].map((fill) => ({ on: `the chosen band over ${fill.slice(5)}`, fg: ["hook:button.primary.ink"], bg: ["primary-band", fill] })), { when: (ctx) => ctx.has("button.primary.fill") }),
     floor("primary-selection-band", 1.5, BOTH, () => ["hook:button.primary.fill", "hook:button.primary.fillHover", "hook:button.primary.fillPress"].map((fill) => ({ on: fill.slice(5), fg: ["primary-band", fill], bg: [fill] })), { when: (ctx) => ctx.has("button.primary.fill") }),
 
+    // ---- The confirmation ink (DECISIONS 468): a glyph at 3:1 on every level and well, each under the two washes, and every Secondary plate at rest,
+    // hovered and pressed (ghost and outline press to the washes over a level, already in the list) ----
+    // Basalt's own base only: under a palette the check is the palette's mark (its hook row) or its own ink (currentColor), never Basalt's blue.
+    floor("confirm-glyph", 3, REST, () => on("confirm-glyph", withWashes(g([...SURFACES, ...LEVELS, "plate-0", "plate-1", "plate-2", "plate-3"]))), { when: (ctx) => Boolean(ctx.basalt) }),
+
     // ---- accents.test.mjs: each accent class Basalt ships, on every surface and wash ----
     floor("accent-class", 4.5, REST, (theme, ctx) => (ctx?.accentClasses ?? []).flatMap((name) => on(`accent-${name}`, withWashes(g([...LEVELS, ...SURFACES])))), { advisory: "accent" }),
 
@@ -567,6 +572,11 @@ function hookRows() {
     })),
     row("field.edgeHover", 3, has("field.edgeHover"), () => on(hook("field.edgeHover"), S.all)),
     row("field.edgeActive", 3, has("field.edgeActive"), () => on(hook("field.edgeActive"), S.all)),
+    // The confirmation mark (DECISIONS 468, question 8): a glyph at 3:1 (never text) on every level, well and wash, and on the Secondary's three fills at rest,
+    // hovered and pressed: the palette's own where it sets a fill, else each plate and it under the two washes. Ghost and outline are transparent, so their
+    // hover and press are the washes over a level, already in S.all.
+    row("confirm.mark", 3, both((c) => c.has("confirm.mark") && !c.has("button.secondary.fill")), () => on(hook("confirm.mark"), [...S.all, ...secondaryPlates])),
+    row("confirm.mark on the secondary fills", 3, both((c) => c.has("confirm.mark") && c.has("button.secondary.fill")), () => on(hook("confirm.mark"), [...S.all, ...secondaryFills])),
   ];
 }
 

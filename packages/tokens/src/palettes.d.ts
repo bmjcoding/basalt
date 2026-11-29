@@ -38,6 +38,12 @@ export interface PaletteDefinition {
     press?: "scale" | "none";
   };
   field?: { edge?: Pair; edgeHover?: Pair; edgeActive?: Pair; radius?: readonly [Corner, Corner] };
+  /**
+   * The confirmation (DECISIONS 468): `mark` is the ink of the check that lands when the reader's own action finishes (a copy's check, a file row's Sent
+   * mark), then settles to its own ink. A glyph only, proved at 3:1, never a word. Unset, a palette's check keeps its own ink (no blue); Basalt's own look
+   * draws Basalt's confirmation ink. Web only: nothing in the Swift package draws a done state.
+   */
+  confirm?: { mark?: Pair };
   /** The neutral surfaces, inks, action set, chart marks and art tones (T10). */
   neutral?: PaletteNeutrals;
   /** A status's lightness correction for a tinted ground: steps only, never a colour. A step other than zero needs `neutral.surface`. */
@@ -163,6 +169,8 @@ export declare const SWIFT_TOKEN_NAMES: readonly string[];
 export declare const ENGINE: string;
 export declare const STEP: number;
 export declare const STATUS_REACH: number;
+/** The colour hooks the Swift palette does not carry (the confirmation mark: nothing in the Swift package draws a done state). */
+export declare const WEB_ONLY_HOOKS: readonly string[];
 
 /** Checks a definition's shape and returns it frozen; throws on a bad id, a non-hex colour, an unknown key, a bad corner, a set that must come together, a partial neutral group or a bad status step. */
 export declare function definePalette<T extends PaletteDefinition>(def: T): Readonly<T>;
@@ -178,7 +186,7 @@ export declare function assertPalette(def: PaletteDefinition, options?: VerifyOp
 export declare function describePair(pair: PaletteFinding): string;
 /** Which selected-text band a palette's primary fills take in one theme, and each band's worst numbers. */
 export declare function primarySelectionBand(def: PaletteDefinition | null, theme: "light" | "dark", options?: VerifyOptions & { visibleOnly?: boolean }): { band: "inverse" | "ordinary" | null; worst: { inverse: { show: number; ink: number }; ordinary: { show: number; ink: number } } | null };
-/** Every property a palette block declares (72), with its value or `initial`. */
+/** Every property a palette block declares (73), with its value or `initial` (`currentColor` for `--basalt-confirm-mark` in a palette that leaves it unset). */
 export declare function paletteDeclarations(def: PaletteDefinition | undefined): [string, string][];
 /** The palette choice's three first-frame rules for one id. */
 export declare function chosenWordCss(id: string, names?: ChosenWordNames): string;

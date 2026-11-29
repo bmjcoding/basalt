@@ -31,7 +31,8 @@ window.sync = (fn) => flushSync(fn);
 window.mount = (kind, props, children) => flushSync(() => root.render(React.createElement(kindOf(kind), resolve(props), children)));
 window.ssr = (kind, props, children) => renderToStaticMarkup(React.createElement(kindOf(kind), resolve(props), children));
 // What IconButton drew for \`done\` before the morphs: two glyphs in one cell.
-window.legacySeat = (props) => renderToStaticMarkup(React.createElement("span", { className: "basalt-button-swap", "aria-hidden": "true" }, React.createElement(B.Icon, { icon: pick(props.icon), size: props.size, selected: props.selected }), React.createElement(B.Icon, { icon: pick(props.doneIcon), size: props.size })));
+// \`morph\`: the seat says its pair morphs (data-morph, DECISIONS 468), which it does once the engine is in hand.
+window.legacySeat = (props) => renderToStaticMarkup(React.createElement("span", { className: "basalt-button-swap", "aria-hidden": "true", ...(props.morph ? { "data-morph": "" } : {}) }, React.createElement(B.Icon, { icon: pick(props.icon), size: props.size, selected: props.selected }), React.createElement(B.Icon, { icon: pick(props.doneIcon), size: props.size })));
 window.seatOf = (html) => /<span class="basalt-button-swap".*?<\\/span>/s.exec(html)[0];
 // The opacity of every glyph of a seat, with its running transitions held at ms: what a crossfade looks like part-way, without a clock.
 window.opacityAt = (selector, ms) => {
@@ -262,7 +263,7 @@ describe("IconButton done", () => {
     assert.notEqual(got[1], got[2]);
     await run(page, 400);
     assert.equal(await page.locator(".basalt-glyph-frame").count(), 0, "settled, the frame is gone");
-    assert.equal(await outer(page, ".basalt-button-swap"), await page.evaluate((p) => window.norm(window.legacySeat({ ...p, doneIcon: "CheckGlyph", size: 16 })), props(true)), "settled it is the seat it was, in its done state");
+    assert.equal(await outer(page, ".basalt-button-swap"), await page.evaluate((p) => window.norm(window.legacySeat({ ...p, doneIcon: "CheckGlyph", size: 16, morph: true })), props(true)), "settled it is the seat it was, in its done state, saying its pair morphs");
     assert.equal(await page.locator(".basalt-button").getAttribute("data-done"), "");
     assert.equal(await page.locator(".basalt-button").getAttribute("aria-label"), "Copy address", "the name does not change");
     assert.deepEqual(await page.locator(".basalt-button").boundingBox(), box);
@@ -280,7 +281,7 @@ describe("IconButton done", () => {
     await page.close();
   });
 
-  for (const [name, icon] of [["a core pair the engine does not allow (Plus and Check)", "PlusGlyph"], ["a long-tail icon and the core Check (Warning and Check)", "WarningIcon"]]) {
+  for (const [name, icon] of [["a core pair the engine does not allow (Download and Check; Plus and Check became a drawn pair in DECISIONS 468)", "DownloadGlyph"], ["a long-tail icon and the core Check (Warning and Check)", "WarningIcon"]]) {
     test(`${name}: the seat stays mounted and its 100ms crossfade runs, part-way in both directions`, async () => {
       const { page, errors } = await open();
       await page.evaluate(() => window.loadFlight());

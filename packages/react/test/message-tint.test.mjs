@@ -96,9 +96,9 @@ describe("Messenger's tint", () => {
     const code = [...graph].map((f) => fs.readFileSync(path.join(dist, f), "utf8")).join("\n");
     assert.doesNotMatch(code, /@base-ui\/react\/(tooltip|popover|dialog|slider)/);
     assert.match(code, /import\("\.\/message-tint-popup\.js"\)/);
-    // Measured on the PR's head: MessageTintPicker 20,362 bytes in the size table (236,223 with the popup up front); its limit the measurement rounded up to the next 50.
+    // Measured on the PR's head (merged with origin/main fef726f0): MessageTintPicker 21,188 bytes in the size table (236,223 with the popup up front, before the merge); its limit the measurement rounded up to the next 50.
     const sizes = JSON.parse(fs.readFileSync(path.join(pkg, "test", "export-sizes.json"), "utf8")).exports;
-    assert.ok(sizes.MessageTintPicker <= 20_400, `MessageTintPicker ${sizes.MessageTintPicker}`);
+    assert.ok(sizes.MessageTintPicker <= 21_200, `MessageTintPicker ${sizes.MessageTintPicker}`);
   });
 
   test("selected text: bare words read the bubble's band (white at 18% in dark, the hook's black at 24% on a filled tint); every panel restates the standard pair", async () => {
