@@ -38,8 +38,11 @@ declare const process: { env: { NODE_ENV?: string } };
 // What opens by itself, the reader's rules, the turn's head (`Trace`), kept-mounted lists, the `Terminal` context and an arriving row's fade are PR 2.
 // Nothing here runs at import.
 
-/** The word said, visually hidden, before a passed step's sentence. One constant, no prop: the words review (site-words, PR 1) may change it here. */
-const PASSED_WORD = STAGE_WORDS.success;
+/**
+ * The word said, visually hidden, before a passed step's sentence: "Done" (the owner, DECISIONS 494, from the words review), since "Passed: Thought about…"
+ * reads oddly for a thought or a read. One constant, no prop; an app's `word` still replaces it. The rest of the run family keeps `STAGE_WORDS.success`.
+ */
+const PASSED_WORD = "Done";
 
 /** Drawn before the sentence: every state's word but running's and passed's (their tense carries them), and any word the app gives. */
 const DRAWN: Record<StageState, boolean> = { idle: true, queued: true, running: false, success: false, failed: true, skipped: true, canceled: true, retrying: true, warning: true };

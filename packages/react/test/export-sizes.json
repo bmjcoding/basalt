@@ -404,16 +404,16 @@
   "ToolbarSeparator": 21471,
   "Tooltip": 110586,
   "TooltipProvider": 97772,
-  "TraceDiff": 668,
+  "TraceDiff": 482,
   "TraceKindCommand": 3038,
   "TraceKindRead": 2874,
   "TraceKindSubtask": 4330,
   "TraceKindThought": 6007,
   "TraceKindTool": 4307,
   "TraceKindWeb": 5715,
-  "TraceList": 1060,
-  "TraceStep": 60905,
-  "TraceThought": 434,
+  "TraceList": 874,
+  "TraceStep": 60901,
+  "TraceThought": 248,
   "TrashGlyph": 2942,
   "TravelSpinner": 2100,
   "Tray": 106065,
@@ -534,8 +534,8 @@
   }
  },
  "package": {
-  "bytes": 1308732,
-  "gzip": 439237
+  "bytes": 1308728,
+  "gzip": 439228
  },
  "styles": {
   "bytes": 766533,

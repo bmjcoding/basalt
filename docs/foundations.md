@@ -4756,7 +4756,7 @@ draws an agent's turn on the same marks, words and timer. Nothing new is named `
   A state is said once: where the word is drawn the mark is `aria-hidden`; where it is not, the mark is a named image (the log) or a visually
   hidden word stands with the name. A passed stage is its outline check and its duration. **In a trace a passed step's seat holds its kind glyph instead**
   (the owner, DECISIONS 482; the council, agent-trace): what the step did is what a reader scans for, and a column of checks says nothing. Passed is then
-  shown by the ring's leaving, the sentence's past tense and the stopped time, and said by the hidden word "Passed" at the start of the row's name. Every
+  shown by the ring's leaving, the sentence's past tense and the stopped time, and said by the hidden word "Done" at the start of the row's name (the owner, DECISIONS 494: "Passed: Thought about…" read oddly). Every
   other state in a trace draws its `StageMark` and every other ending draws its word, so only a passed row has a kind glyph and no word. A passed step with
   no kind keeps the check, and the turn's head always does.
 - **Nine states** (cimip-gaps-3 T2, DECISIONS 385; the implementation hasn't been reviewed). t1 adds `idle` ("Not started") as the eighth; `warning` is the ninth, default word "Warning", the app giving its own
@@ -4912,7 +4912,7 @@ are; nothing migrates.
 - **The nine states.** The word, when drawn, comes before the sentence and ends in a colon ("Failed: Query the error rate", "Retrying, 2 of 3: Querying
   the error rate"); one utterance, `{word}: {sentence}, {result}, {time}`. Not started: `CircleDashed`, the word and sentence tertiary at 400. Queued:
   the breathing circle, the word primary at 500, the sentence primary. Running: the ring, said, the sentence primary. Retrying: the ring, the word drawn.
-  Passed: the kind glyph in secondary (the check with no kind), said, the sentence secondary. Warning: the triangle in `status-warning`, the word primary at
+  Passed: the kind glyph in secondary (the check with no kind), said as "Done" (DECISIONS 494), the sentence secondary. Warning: the triangle in `status-warning`, the word primary at
   500. Failed: `XCircle` in `status-danger`, the word in `status-danger` at 500. Skipped and canceled: their marks, the word and sentence tertiary. An app's
   `word` is always drawn, in its state's ink. The ring fades straight to the kind glyph: the kind is a face in `StageMark`'s own stack, crossfading over
   `duration-fast` on `ease-out`, kept under reduced motion, at once under the hold. `StageMark`'s own props take no passed face.

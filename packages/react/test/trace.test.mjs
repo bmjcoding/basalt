@@ -68,7 +68,8 @@ describe("the nine states", () => {
     assert.equal(by(3).word, "Retrying, 2 of 3:", "an app's word is drawn with its colon");
     assert.equal(by(4).word, null, "passed's word is said, not drawn");
     assert.ok(by(4).kind, "a passed step with an icon shows its kind");
-    assert.ok(by(4).text.startsWith("Passed: Searched deploys, 3 deploys, 1.3"), `the name with its pauses: ${by(4).text}`);
+    assert.ok(by(4).text.startsWith("Done: Searched deploys, 3 deploys, 1.3"), `the name with its pauses, the passed word "Done" (DECISIONS 494): ${by(4).text}`);
+    assert.ok(by(5).text.startsWith("Done: Checked the alert rules"), "a passed step with no kind says Done too");
     assert.ok(!by(5).kind && by(5).faceState === "success", "a passed step with no icon keeps the check");
     assert.equal(by(6).word, "Warning:");
     assert.equal(by(7).word, "Failed:");
