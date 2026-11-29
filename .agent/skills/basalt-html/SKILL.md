@@ -28,14 +28,12 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **kbd** `data-kbd`, `.kbd`: only a real shortcut the page binds, never on the primary fill; `data-doc` for keys in prose.
 - **segment** `.segment`: `button[aria-pressed]`, one true; a click doesn't switch it, your script does.
 - **forms** `.field`, `.input`, `<input>`, `<select>`, `<textarea>`: wrap a select in `.select`; errors are `aria-invalid`.
-- **number** `.number-field`: wraps `input.input.num`; a bare number input has no steppers.
 - **range** `type="range"`: styled bare; no wrapper, no class.
 - **select** `<select>`: wrap in `.select`, class `input`; a second line is `.option-description`; options wrap, never cut.
 - **choice** `type="checkbox"`, `role="switch"`: inputs in a `label.choice` (never a bare `label`); radios in `.radio-group`.
-- **choice-card** `.choice-card`: a `label.panel` around a hidden radio or checkbox; words only, no link or control inside.
 - **toggle** `aria-pressed`: secondary or ghost `.btn` only; your script flips it; its glyph's `.btn-check` seat comes first.
 - **rows** `.rows`, `.row`: `.input-row` is a panel's first child; `data-active` is the lit row's fill, never a bar.
-- **glide** `.plate`: the palette's, a menu's and the centre's shared plate; never write one.
+- **glide** `.plate`: the palette's, a menu's and the combobox's shared plate; never write one.
 - **fade** `data-fades`: a scrolling part fades at an edge that hides more; never draw a fade; `data-fades="off"` on `<html>` stops all.
 - **links** `.links`, `target="_blank"`: a glyph then the name, none for a service without a mark; never write the arrow.
 - **link-rows** `.dir`: a named `ul`; no wash.
@@ -44,11 +42,9 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **disclosure** `data-disclosure`, `<details>`: the controlled element starts `hidden`.
 - **peek** `data-lines`: cut text is read whole on hover or focus; `data-peek="off"` only where a press shows it all.
 - **table** `.table-wrap`, `<table>`: a labelled region; never name it like its section.
-- **selection** `data-select-all`: the header box of a `td.select-col` column; label each box "Select NAME".
 - **still-table** `data-fixed`, `data-sortable`: a `<col>` for each column, one with no width; never size a column from content.
 - **explainer** `.explainer`: inside a sortable `th`, after its words; only for a column a reader could misread.
 - **filter** `.filter`: write only labelled checkboxes, the script builds the control; one `.filter-result` for each list; a cut row reads on its plate.
-- **option-chips** `.option-chips`: native radios, eight at most; an unavailable one is `aria-disabled`, not `disabled`.
 - **code** `.code`: `tabindex="0"` goes on `pre.code-body` (it scrolls), with `<code>` inside; `.tok-k` and kin only in it.
 - **rich-text** `.rich-text`: round a renderer's elements; no width of its own; never a pasted string of markup.
 - **callout** `.callout`: the icon, then one `<div>` holding `.callout-title` and `.callout-body`.
@@ -62,8 +58,6 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **progress** `.progress`: `role="progressbar"`, a label, `--value`, and an empty `<span>` that paints the fill.
 - **meter** `.meter`: not `.progress`; `--value` and `--target` are percentages; write `aria-valuetext`.
 - **dlist** `.dlist`: a `dl` of `div` rows, never in a panel; no value writes `Not observed`.
-- **captioned** `.captioned`: a `dl` of `div`s (`dt` head, `dd` sentence); `data-size` always; the page counts `data-columns`.
-- **app-tile** `.app-tile`: `aria-hidden`, the company's name beside it in words; never ship a company's icon file.
 - **period** `.period`: two ghost icon buttons round `.period-label`; at an end `aria-disabled`, never `disabled`.
 - **terminal** `.terminal`: with `.code`; lines are `span[data-kind]`; the script draws the gutter.
 - **runs** `.run-stages`, `.run-rail`, `.run-steps`, `.run-mark`: write every state's word; no counter.
@@ -82,11 +76,9 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **diagram-deployment** `"type": "deployment"`: added for you; `environment` is required, artifacts are rows.
 - **sparkline** `.sparkline`: JSON in `script[data-sparkline]`; one line, no axes or series (that is a `chart`).
 - **palette** `data-open-palette`, `Basalt.init({ palette })`: `keys` is an array, `['⌘', 'S']`: ⌘, ⌃ or ⌥ plus one key.
-- **command-list** `.command-list`: the script builds it; items are the palette's; ⌘K goes to the palette when the page has one.
 - **spinner** `.spinner`: ring for a wait; `aria-hidden` beside a word; a long wait needs `loops`.
 - **braille** `<braille-spinner>`: inside `.status` beside a word; never in a button.
 - **loops** `data-loops-toggle`: a page that spins past five seconds needs it; the control's name stays fixed.
-- **wait** `Basalt.wait`: a press that waits on a promise; a quick answer shows no ring.
 - **ambient** `data-ambient`: one loop a page, in art only, opacity only; the page then needs the `loops` toggle.
 - **copy** `data-copy`: a button with an icon and a `<span>` label.
 - **theme** `.theme-choice`, `data-theme-menu`: the footer's three words, or an icon and a menu.
@@ -97,10 +89,7 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **dialog** `data-dialog-open`: a `<dialog>` with a `.dialog-title`; an alert dialog marks its safe button `data-cancel`.
 - **sheet** `.sheet`: a dialog with `data-side`; the top one opens with a `.sheet-band`.
 - **dialog-form** `data-form`: a dialog with the sheet's parts, in the center.
-- **search** `.search`: link rows in a fixed-height `.search-results`; Enter in the field sends the query, never a row.
 - **tooltip** `data-tooltip`: only supplements a name the control already has; plain text; works inside a dialog.
-- **toast** `Basalt.toast`: no `home` means it stays until dismissed; never build your own.
-- **notifications** `Basalt.notifications`: the page owns the entries; call `setEntries` after a change; a cut title reads on its plate.
 - **nav** `.nav`: `a.nav-item` > `.nav-pill`; `aria-current` marks the page; never write a bar or a wash.
 - **topbar-nav** `.topbar-links`: five links at most, one `.topbar-action`; the script builds the narrow menu, never write it.
 - **app-shell** `.app-shell`: the document scrolls; one smoked bar; every sidebar item has a glyph.
@@ -115,6 +104,7 @@ Your CSS goes in a body `<style>` (moved after Basalt's), with `--basalt-*` toke
 - **Monochrome.** Colour only in named roles: status (a dot or icon beside its word), a product's accent, syntax in code. Never decorative or the only carrier of meaning.
 - **Type:** Geist and Geist Mono, weights 400, 500 and 600 only. Mono for identifiers, code, numbers in logs.
 - **Levels, rim, nesting.** A panel (`.panel`, `.card`, `.callout`, `.code`, `.table-wrap`) is its holder's level plus one (cap 3), with a 1px rim and no shadow. Level is position, not importance: a hero is level 1. Group by space and dividers first; a panel is for a distinct object; at most one panel deep. Only what leaves the flow (menu, popover, dialog) takes `.float` and a shadow.
+- **Live-app parts are React's alone** (toasts, a notification centre, a waiting button, a shop search, row selection, option chips, choice cards, a number stepper): don't build them by hand in a page.
 - **Keys.** No single-character shortcuts on the page (WCAG 2.1.4): a shortcut needs ⌘, ⌃ or ⌥.
 - **Edges.** A ghost `.btn` starting or ending a head takes `data-edge="start"` or `"end"`, never a hand margin.
 - **Selected** is a shape or weight, never a wash alone: a segment or tab label at 600 (400 at rest) on its pill or underline, a row's filled background, a checked box. No vertical bar; an outline never marks a state.

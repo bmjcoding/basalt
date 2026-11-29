@@ -151,8 +151,8 @@ const THEME_COLOR = [
 ];
 
 // A page with the loops module sets a stored hold before first paint (React's loopsBootstrap), beside the theme's line.
-// The modules that draw a loop (their own held rules travel with them), and the toggle's. `wait` draws the core's busy ring (its held rule is in the core).
-const LOOPING = new Set(["loops", "spinner", "braille", "sparkline", "ambient", "wait"]);
+// The modules that draw a loop (their own held rules travel with them), and the toggle's.
+const LOOPING = new Set(["loops", "spinner", "braille", "sparkline", "ambient"]);
 const LOOPS_INIT = `(function(){try{if(localStorage.getItem("basalt-loops")==="held")document.documentElement.setAttribute("data-loops","held")}catch(e){}})();`;
 
 const read = (dir, name) => fs.readFileSync(path.join(dir, name), "utf8");
@@ -643,6 +643,19 @@ function externalReferences(held, markup) {
 // the element round it carries the name. A body marks a pasted file with `data-brand` on its `svg`; compose finishes it. sites/build.mjs calls it for every `brand/` svg it includes.
 const BRAND_ROOT = /^(\s*(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*)<svg((?:"[^"]*"|'[^']*'|[^>"'])*)>/i;
 const BRAND_TITLE = /<title\b[^>]*>[\s\S]*?<\/title\s*>|<title\b[^>]*\/>/gi;
+/**
+ * The removed modules a body still uses, read the way detect() reads a module's classes, attributes and text: [{ name, instead }], in the manifest's
+ * order. Nothing is added for them; the page is written and the warning says what to write instead.
+ */
+export function removedIn(text, manifest) {
+  const classes = classesIn(text);
+  return Object.entries(manifest.removed ?? {}).filter(([, m]) =>
+    (m.classes ?? []).some((c) => classes.has(c)) ||
+    (m.attrs ?? []).some((a) => new RegExp(`(?<![\\w-])${escapeRegExp(a)}(?![\\w-])`).test(text)) ||
+    (m.text ?? []).some((re) => new RegExp(re).test(text))
+  ).map(([name, m]) => ({ name, instead: m.instead }));
+}
+
 export function brandSvg(text) {
   const root = BRAND_ROOT.exec(text);
   if (!root) throw new Error("brandSvg takes the text of one SVG file: <svg …>…</svg>");
@@ -767,7 +780,10 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
     use.push(...directive[1].split(/[\s,]+/).filter(Boolean));
     return ws;
   });
-  for (const name of use) if (!(name in manifest.modules)) throw new Error(`basalt:use names "${name}", which is not a module (modules: ${Object.keys(manifest.modules).join(", ")})`);
+  for (const name of use) {
+    if (Object.hasOwn(manifest.removed ?? {}, name)) throw new Error(`basalt:use names "${name}", which was taken out of the skill (live-app parts are React's alone); use ${manifest.removed[name].instead}`);
+    if (!Object.hasOwn(manifest.modules, name)) throw new Error(`basalt:use names "${name}", which is not a module (modules: ${Object.keys(manifest.modules).join(", ")})`);
+  }
   // A palette scope (cimip-gaps-3 T10) is any element with class="palette-scope" and a named palette: an element that names a palette by value without the
   // class would inherit the outer palette's surfaces and paint no ground of its own. An attribute with no value (the command menu's
   // <script type="application/json" data-palette>) names none. A basalt scope on a page composed with a palette that tints the ground (a neutral group)
@@ -785,6 +801,8 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
   // Detection reads markup and code, never comments: a word written about in a comment (an HTML one, or one inside a script or a style) brings nothing in.
   const code = `${held.restore(markup, true)}\n${styles.map((style) => stripCssComments(style.css)).join("\n")}`;
   let chosen = detect(code, manifest, Object.keys(iconFile.icons), { all, use, glyphNames: Object.keys(glyphFile) });
+  // A module taken out of the skill (HTML skill audit, 29 Nov 2026): its markup is no longer styled or run, so the body is told, by name, what to write instead.
+  const removed = removedIn(code, manifest);
   // The diagram viewer (DECISIONS 310): a page with a figure has "Expand" and its dialog, unless every figure on it says "zoom": false. A figure drawn from
   // script (Basalt.diagram) may want it, so it counts.
   if (chosen.modules.includes("diagram") && !chosen.modules.includes("diagram-zoom") && "diagram-zoom" in manifest.modules && zoomWanted(held, code)) {
@@ -844,7 +862,7 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
     "</html>",
     "",
   ].join("\n");
-  return { html, modules: chosen.modules, icons: chosen.icons, glyphs: chosen.glyphs, built, external: externalReferences(held, markup), diagrams: diagramNotes, mono, bytes: Buffer.byteLength(html) };
+  return { html, modules: chosen.modules, icons: chosen.icons, glyphs: chosen.glyphs, built, removed, external: externalReferences(held, markup), diagrams: diagramNotes, mono, bytes: Buffer.byteLength(html) };
 }
 
 /**
@@ -1110,7 +1128,10 @@ function triggers(manifest, name) {
 export function usageText(names, { parts = path.join(here, "parts") } = {}) {
   const manifest = JSON.parse(read(parts, "manifest.json"));
   const known = ["core", ...Object.keys(manifest.modules)];
-  for (const name of names) if (!known.includes(name)) throw Object.assign(new Error(`"${name}" is not a module (core or: ${known.slice(1).join(", ")})`), { unknownName: name });
+  for (const name of names) {
+    if (Object.hasOwn(manifest.removed ?? {}, name)) throw Object.assign(new Error(`"${name}" was taken out of the skill (live-app parts are React's alone); use ${manifest.removed[name].instead}`), { unknownName: name });
+    if (!known.includes(name)) throw Object.assign(new Error(`"${name}" is not a module (core or: ${known.slice(1).join(", ")})`), { unknownName: name });
+  }
   const out = [];
   const done = new Set();
   const section = (name, by) => {
@@ -1227,6 +1248,7 @@ if (isMain) {
         const say = (l) => (l.name in result.built ? `  ${l.name}: built by the ${result.built[l.name]}; nothing to check.` : `  ${l.name}: ${l.warning}`);
         if (warnings.length) console.log(`Check before you hand it over (the full text of one: --usage NAME):\n${warnings.map(say).join("\n")}`);
       }
+      for (const { name, instead } of result.removed) console.log(`Warning: the body uses ${name}, which was taken out of the skill (live-app parts are React's alone), so it is not styled or run; use ${instead}.`);
       for (const note of result.diagrams) console.log(`Diagram: ${note}`);
       // After the page and the modules' lines: what the body references that is not in the file. The page is written; the warning is for the one who handed it over.
       if (result.external.length) console.log(`Warning: ${result.external.length} reference${result.external.length === 1 ? "" : "s"} leave${result.external.length === 1 ? "s" : ""} the file, and a page is one file with no network (nothing loads offline; a link is the reader's to follow):\n${result.external.map((line) => `  ${line}`).join("\n")}`);

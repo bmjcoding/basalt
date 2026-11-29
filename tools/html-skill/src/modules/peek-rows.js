@@ -1,5 +1,5 @@
 /* Basalt HTML script, peek-rows module: the row plate of a popup's rows (React's peek-popup.ts; micro-details m4, G4): the menu's, the combobox's, the filter
-   checklist's, the palette's and the command list's. A cut row opens whole on the row plate, the row itself raised to level 3: after the pointer's 600ms rest, or
+   checklist's and the palette's. A cut row opens whole on the row plate, the row itself raised to level 3: after the pointer's 600ms rest, or
    the keys' (the row they rest on, with no further key; a popup a key opened starts that wait at once), at once within the 400ms grace. Any key restarts the wait;
    typing or a filtered list ends the grace. The first Esc closes only the plate. A row whose text does not fit opens none and is shown whole (data-whole), its
    start brought into view once and its popup placed again; PageDown and PageUp step its port by 90% while it is taller than the port. Without hover there is
@@ -62,7 +62,7 @@
     // The foot never ends inside a line below it (the next row's title, a wrapping description, a heading): it runs on to that line's end.
     p.style.top = top + 'px';
     p.style.paddingBottom = '';
-    var foot = p.getBoundingClientRect().bottom, extra = 0, list = row.closest('[popover], .command-results') || row.parentElement;
+    var foot = p.getBoundingClientRect().bottom, extra = 0, list = row.closest('[popover]') || row.parentElement;
     Array.prototype.forEach.call(list.querySelectorAll(LINES), function (el) {
       if (row.contains(el)) return;
       var b = el.getBoundingClientRect(), s = getComputedStyle(el), lh = parseFloat(s.lineHeight) || b.height;

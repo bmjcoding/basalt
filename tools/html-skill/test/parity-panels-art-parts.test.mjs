@@ -1,5 +1,6 @@
-// The panels, art and parts port (DECISIONS 162): the skill's flat table and two-line cell, closing block, captioned columns, app tile and period stepper rendered beside React's
-// in Chromium in both themes and compared by computed style, and the app tile by pixels; then the skill's own behaviour (the stepper's room and ends, the row under 640, forced colours, axe).
+// The panels, art and parts port (DECISIONS 162): the skill's flat table and two-line cell, closing block and period stepper rendered beside React's in Chromium
+// in both themes and compared by computed style; then the skill's own behaviour (the stepper's room and ends, the row under 640, forced colours, axe). The captioned
+// columns and the app tile left with their modules (the HTML skill audit, 29 Nov 2026).
 // Nothing waits a wall-clock time inside a transition.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -122,85 +123,6 @@ describe("the closing block keeps its art out of its quiet zones, the skill's as
   });
 });
 
-// ---- captioned columns ----
-const ITEMS = [["First", "A synthetic sentence that says what follows."], ["Second", "Another one."], ["Third", "A third, a little longer than the others are."], ["Fourth", "The last."]];
-describe("captioned columns, against React's", () => {
-  for (const theme of THEMES) {
-    for (const [size, columns] of [["large", 3], ["small", 2]]) {
-      test(`${size} with ${columns} columns matches in ${theme}`, async () => {
-        const react = await reactPage(`createRoot(document.getElementById("root")).render(<div style={{ width: 960 }}><B.CaptionedColumns size="${size}" columns={${columns}}>{${JSON.stringify(ITEMS)}.map(([h, b]) => <B.CaptionedColumn key={h} head={h}>{b}</B.CaptionedColumn>)}</B.CaptionedColumns></div>);`, { theme, viewport: { width: 1000, height: 600 } });
-        const skill = await openHtml(browser, page(`<div style="width: 960px"><dl class="captioned" data-size="${size}" data-columns="${columns}">${ITEMS.map(([h, b]) => `<div><dt>${h}</dt><dd>${b}</dd></div>`).join("")}</dl></div>`), { scheme: theme, width: 1000 });
-        await compare(react.page, skill.page, [".basalt-captioned", ".captioned"], ["gridTemplateColumns", "columnGap", "rowGap", "borderTopWidth", "borderTopColor", "paddingTop", "height"], "list");
-        await compare(react.page, skill.page, [".basalt-captioned-item", ".captioned > div"], ["paddingTop", "paddingBottom", "borderTopWidth", "borderTopColor", "height", "width"], "item");
-        await compare(react.page, skill.page, [".basalt-captioned-head", ".captioned dt"], [...TYPE, "marginBottom", "height"], "head");
-        await compare(react.page, skill.page, [".basalt-captioned-body", ".captioned dd"], [...TYPE, "height"], "body");
-        assert.deepEqual(skill.errors, []);
-      });
-    }
-  }
-});
-
-// ---- the app tile ----
-const STAND_IN = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#c33"/></svg>`)}`;
-/** The tile's own pixels: a screenshot of its box and a pixel's margin, as rows of [r, g, b, a] read through a canvas. */
-async function tilePixels(p, selector, scale) {
-  const shot = await p.locator(selector).screenshot({ animations: "disabled" });
-  return p.evaluate(async (data) => {
-    const img = new Image();
-    img.src = data;
-    await img.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = img.width; canvas.height = img.height;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0);
-    return { width: img.width, height: img.height, data: [...ctx.getImageData(0, 0, img.width, img.height).data] };
-  }, `data:image/png;base64,${shot.toString("base64")}`).then((r) => ({ ...r, scale }));
-}
-
-describe("the app tile, against React's", () => {
-  for (const theme of THEMES) {
-    test(`the box, the clip and the hairline match by pixel at every size in ${theme}`, async () => {
-      for (const size of [20, 32, 36, 40, 44, 48, 52]) {
-        const react = await reactPage(`createRoot(document.getElementById("root")).render(<div style={{ padding: 8 }}><B.AppTile size={${size}} src={${JSON.stringify(STAND_IN)}} /></div>);`, { theme, viewport: { width: 200, height: 200 } });
-        const skill = await openHtml(browser, page(`<div style="padding: 8px"><span class="app-tile" data-size="${size}" aria-hidden="true" id="t"><img src="${STAND_IN}" alt="" draggable="false"></span></div>`), { scheme: theme, width: 200 });
-        for (const p of [react.page, skill.page]) await p.waitForFunction(() => document.querySelector(".basalt-app-tile img, .app-tile img").complete);
-        await compare(react.page, skill.page, [".basalt-app-tile", ".app-tile"], ["width", "height", "boxShadow", "userSelect", "display"], `box at ${size}`);
-        const a = await tilePixels(react.page, ".basalt-app-tile");
-        const b = await tilePixels(skill.page, ".app-tile");
-        assert.deepEqual([b.width, b.height], [a.width, a.height]);
-        // The clip is the same polygon and the hairline the same outline: a pixel may differ by anti-aliasing at the edge, and only there.
-        let differing = 0;
-        let worst = 0;
-        for (let i = 0; i < a.data.length; i += 4) {
-          const d = Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2]), Math.abs(a.data[i + 3] - b.data[i + 3]));
-          if (d > 24) differing += 1;
-          worst = Math.max(worst, d);
-        }
-        const edge = Math.ceil(size * 4 * 0.5);
-        assert.ok(differing <= edge, `${size}px in ${theme}: ${differing} pixels differ by more than 24 levels (worst ${worst}); the shape's edge is about ${edge} pixels long`);
-        await react.page.close();
-        await skill.context.close();
-      }
-    });
-  }
-
-  test("forced colours: not drawn", async () => {
-    const skill = await openHtml(browser, page(`<span class="app-tile" data-size="40" aria-hidden="true" id="t"><img src="${STAND_IN}" alt=""></span> Name`), { scheme: "dark", width: 400 });
-    await skill.page.emulateMedia({ forcedColors: "active" });
-    assert.equal(await skill.page.evaluate(() => getComputedStyle(document.getElementById("t")).display), "none");
-  });
-
-  test("with no size it is as wide as its box and square; its box does not move when the picture fails (0px)", async () => {
-    const skill = await openHtml(browser, page(`<div style="display: flex; gap: 8px; align-items: center"><span class="app-tile" data-size="48" aria-hidden="true" id="t"><img src="data:image/png;base64,AAAA" alt=""></span><span id="name">Name</span></div><div style="width: 44px"><span class="app-tile" id="u"><img src="${STAND_IN}" alt=""></span></div>`), { scheme: "dark", width: 400 });
-    const rects = () => skill.page.evaluate(() => ["t", "name", "u"].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
-    const first = await rects();
-    await skill.page.waitForFunction(() => document.querySelector("#t img").complete);
-    assert.deepEqual(await rects(), first);
-    assert.deepEqual(first[0].slice(2), [48, 48]);
-    assert.deepEqual(first[2].slice(2), [44, 44]);
-  });
-});
-
 // ---- the period stepper ----
 const REACT_STEPPER = (props = "") => `createRoot(document.getElementById("root")).render(<div style={{ padding: 8 }}><B.PeriodStepper label="28 Sept to 4 Oct" spokenPrefix="Week 8, build, " previousLabel="The week before" nextLabel="The week after" ${props} /></div>);`;
 const SKILL_STEPPER = (attrs = "", end = "") => `<div style="padding: 8px"><div class="period" role="group" aria-label="Week" ${attrs}><button class="btn" type="button" data-variant="ghost" data-icon-only aria-label="The week before"><span data-glyph="chevron-left"></span></button><p class="period-label" aria-live="polite"><span class="visually-hidden">Week 8, build, </span>28 Sept to 4 Oct</p><button class="btn" type="button" data-variant="ghost" data-icon-only aria-label="The week after" ${end}><span data-glyph="chevron-right"></span></button></div></div>`;
@@ -241,8 +163,8 @@ describe("the period stepper, against React's", () => {
 
 describe("axe finds nothing in the new parts", () => {
   for (const theme of THEMES) {
-    test(`the five parts on one page (${theme})`, async () => {
-      const body = `<div style="width: 700px">${SKILL_STEPPER()}${SKILL_TABLE}<div style="display: flex; gap: 8px; align-items: center"><span class="app-tile" data-size="32" aria-hidden="true"><img src="${STAND_IN}" alt=""></span><span>Company</span></div><dl class="captioned" data-size="small" data-columns="2">${ITEMS.map(([h, b]) => `<div><dt>${h}</dt><dd>${b}</dd></div>`).join("")}</dl>${SKILL_CLOSING}</div>`;
+    test(`the three parts on one page (${theme})`, async () => {
+      const body = `<div style="width: 700px">${SKILL_STEPPER()}${SKILL_TABLE}${SKILL_CLOSING}</div>`;
       const skill = await openHtml(browser, page(body), { scheme: theme, width: 800 });
       assert.deepEqual(await audit(skill.page), []);
     });

@@ -1,6 +1,6 @@
 // The fourth audit fix batch's HTML-skill half (stream components-nov14): compose.mjs on the bodies it got wrong (A5-03, A5-09), the head a body can carry
-// (A5-07), both Geist faces retained on every page, the notification list's escaped status and every module's hostile fields (A5-10), the toast's F6
-// route (A3-09), the labelled profile list (A3-13), a Tab into the top bar not scrolling the page (row 11), the stage's art after its content (A1-09) and what a
+// (A5-07), both Geist faces retained on every page, every module's hostile fields (A5-10), the palette in and beside a modal host (from A3-09; the
+// notification list's status and the toast's F6 route left with their modules, the HTML skill audit, 29 Nov 2026), the labelled profile list (A3-13), a Tab into the top bar not scrolling the page (row 11), the stage's art after its content (A1-09) and what a
 // composed page needs from a Content-Security-Policy (A5-17). Each test fails on the commit before the fix. The React half is
 // packages/react/test/audit-fixes-c2.test.mjs. Synthetic data only.
 import assert from "node:assert/strict";
@@ -13,8 +13,7 @@ import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
 import { compose, headTag, readBody } from "../../../.agent/skills/basalt-html/compose.mjs";
-import { fixturePage, freezeAnimations, launch as launchReact, settle } from "../../../packages/react/test/support.mjs";
-import { assertToastRegionFocus } from "../../../packages/react/test/support-toast-focus.mjs";
+import { fixturePage, launch as launchReact, settle } from "../../../packages/react/test/support.mjs";
 import { hostileBody } from "./support-hostile.mjs";
 import { C2_ACCEPTED, C2_REFUSALS } from "./support-c2-cases.mjs";
 import { EXAMPLES, here, launch, openHtml, read, skillDir } from "./support.mjs";
@@ -318,18 +317,7 @@ describe("Geist is inlined on every page and Geist Mono where the page can draw 
 // ---- A5-10: a hostile value in any field of any script-built module ----
 
 describe("no field a module writes into markup can run script (A5-10)", () => {
-  test("the notification list escapes its status into the attribute it writes it to", async () => {
-    const { page: p, context } = await openHtml(browser, compose(`<title>n</title><span id="bell"></span><script>Basalt.init(); window.__x = function () { window.hit = true; };
-      Basalt.notifications('#bell', { entries: [{ id: 'a', title: 'A', time: 'now', status: 'success" onfocus="__x()" x="' }, { id: 'b', title: 'B', time: 'now', status: '"><img src=x onerror=__x()>' }] });</script>`, { fonts: false }).html);
-    await p.locator("#bell button").first().click();
-    await frames(p);
-    assert.equal(await p.evaluate(() => document.querySelectorAll('img[src="x"]').length), 0, "no element came out of the status");
-    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".notification")].map((n) => [n.getAttribute("data-status"), n.attributes.length])), [['success" onfocus="__x()" x="', 5], ['"><img src=x onerror=__x()>', 5]].map(([s, n]) => [s, n]), "the whole value is the attribute's, and the row has no extra attribute (type, class, data-index, data-id and data-status)");
-    assert.equal(await p.evaluate(() => window.hit ?? false), false);
-    await context.close();
-  });
-
-  test("65 hostile values across the chart, sparkline, notifications, toast, palette, command list, combobox, filter, terminal, tooltip, kbd, icon and framed art: none runs and none makes an element", async () => {
+  test("hostile values across the chart, sparkline, palette, combobox, filter, terminal, tooltip, kbd, icon and framed art: none runs and none makes an element", async () => {
     const { page: p, context, errors } = await openHtml(browser, compose(hostileBody(), { fonts: false }).html, { scheme: "dark" });
     const hits = () => p.evaluate(() => [...new Set(window.__hits)].sort((a, b) => a - b));
     // Each path is driven for real (a control that can't be driven fails the test), and what each step produced is asserted, so a path whose handler never ran fails too.
@@ -345,13 +333,6 @@ describe("no field a module writes into markup can run script (A5-10)", () => {
       for (const t of toggles) await t.click({ timeout: 1500 });
       assert.equal(await p.locator(".chart-table:not([hidden])").count(), 2, "and both are open");
     });
-    await step("the bell", async () => {
-      await p.locator("#bell button").first().click({ timeout: 1500 });
-      await p.locator(".notification").first().waitFor({ timeout: 1500 });
-      assert.equal(await p.locator(".notification").count(), 2, "both entries are drawn");
-      await p.keyboard.press("Escape");
-    });
-    await step("toasts", async () => { await p.evaluate(() => window.__toast()); await p.locator(".toast").first().waitFor({ timeout: 1500 }); assert.ok(await p.locator(".toast").count() >= 2); });
     await step("the palette", async () => {
       await p.locator("[data-open-palette]").click({ timeout: 1500 });
       await p.locator(".palette .row").first().waitFor({ timeout: 1500 });
@@ -364,19 +345,6 @@ describe("no field a module writes into markup can run script (A5-10)", () => {
       await p.waitForFunction(() => document.querySelectorAll(".palette .row").length === 0, null, { timeout: 3000 });
       assert.equal((await p.locator(".palette .command-none p").textContent()).trim(), "Nothing matches “zzzz”.", "and nothing matching shows the empty block (cimip-gaps-3 t6)");
       await p.keyboard.press("Escape");
-    });
-    await step("the command list", async () => {
-      const f = p.locator(".command-list input").first();
-      await f.click({ timeout: 1500 });
-      await p.locator(".command-results .row:not([hidden])").first().waitFor({ timeout: 1500 });
-      assert.equal(await p.locator(".command-results .row:not([hidden])").count(), 2, "both commands are listed");
-      await f.fill("ren");
-      await p.waitForFunction(() => document.querySelector(".command-results .row:not([hidden])")?.textContent.trim().startsWith("Ren"), null, { timeout: 3000 });
-      await f.fill("new");
-      await p.waitForFunction(() => document.querySelector(".command-results .row:not([hidden])")?.textContent.trim().startsWith("New"), null, { timeout: 3000 });
-      await f.fill("zzzz");
-      await p.waitForFunction(() => document.querySelectorAll(".command-results .row:not([hidden])").length === 0, null, { timeout: 3000 });
-      assert.match(await p.locator(".command-list").innerText(), /matches “zzzz”/, "and nothing matching says so");
     });
     await step("the combobox", async () => {
       const f = p.locator("#region");
@@ -416,194 +384,9 @@ describe("no field a module writes into markup can run script (A5-10)", () => {
   });
 });
 
-// ---- A3-09: the toast's F6 route ----
+// ---- A3-09 left with the toast module (the HTML skill audit, 29 Nov 2026); the palette in and beside a modal host stays ----
 
-describe("F6 reaches the notifications region (A3-09)", () => {
-  for (const scheme of ["dark", "light"]) for (const width of [1440, 390]) for (const forced of [false, true]) test(`DECISIONS 156: the region's ring follows the front toast and Tab moves 0px (${scheme}, ${width}, forced ${forced})`, async () => {
-    const { page: p, context } = await openHtml(browser, page('<!-- basalt:use toast --><button class="btn" id="origin">Origin</button>').html, { scheme, width });
-    if (forced) await p.emulateMedia({ forcedColors: "active" });
-    await assertToastRegionFocus(p, { toast: ".toast", viewport: ".toast-viewport",
-      show: (title) => p.evaluate((title) => { window.focusToasts ||= {}; window.focusToasts[title] = Basalt.toast({ title }); }, title),
-      close: (title) => p.evaluate((title) => Basalt.toast.close(window.focusToasts[title]), title),
-    });
-    await context.close();
-  });
-  const BODY = `<title>Toast</title><!-- basalt:use toast --><main class="page stack"><h1>Toast</h1><button class="btn" id="open">Open</button><button class="btn" id="after">After</button></main><script>Basalt.init();</script>`;
-  const open = (scheme = "dark") => openHtml(browser, compose(BODY, { fonts: false }).html + "", { scheme });
-  const show = (p) => p.evaluate(() => { Basalt.toast({ title: "Saved", description: "to disk", action: { label: "Undo", onClick() {} } }); });
-  const active = (p) => p.evaluate(() => { const a = document.activeElement; return { cls: a.className, role: a.getAttribute("role"), name: a.getAttribute("aria-label"), tab: a.tabIndex }; });
-
-  for (const hosted of [false, true]) for (const [action, count] of [["Dismiss", 1], ["Dismiss", 2], ["Undo", 1], ["body then Escape", 1]]) test(`return 2: removing the focused toast resumes palette keys (${hosted ? "dialog" : "page"}, ${action}, ${count} toast${count === 1 ? "" : "s"})${action === "Dismiss" ? ", beside React" : ""}`, async () => {
-    for (const react of action === "Dismiss" ? [false, true] : [false]) {
-      const menu = '<B.CommandMenu open={open} onOpenChange={setOpen} groups={[{label:"Commands",commands:[{id:"a",label:"Alpha"},{id:"b",label:"Beta"}]}]}/>';
-      const jsx = `function App(){const t=B.useToast();const [open,setOpen]=React.useState(false);React.useEffect(()=>{window.openMenu=()=>setOpen(true);window.show=(n)=>{if(n===2)t.show({title:"Older"});t.show({title:"Saved"})}},[t]);return ${hosted ? `<B.Dialog defaultOpen><B.DialogContent><B.DialogTitle>Host</B.DialogTitle><B.DialogDescription>d</B.DialogDescription><B.Input id="host-input" aria-label="Host input"/>${menu}</B.DialogContent></B.Dialog>` : menu}}
-        createRoot(document.getElementById("root")).render(<B.ToastProvider><App/></B.ToastProvider>);`;
-      const opened = react ? await fixturePage(reactBrowser, jsx, { theme: "dark" }) : await openHtml(browser, page(`<!-- basalt:use palette toast dialog --><button id="open">Open</button>${hosted ? '<dialog class="panel float modal dialog" id="host" aria-label="Host"><input class="input" aria-label="Host input"></dialog>' : ""}`).html);
-      const p = opened.page;
-      p.setDefaultTimeout(5000);
-      if (hosted && !react) await p.evaluate(() => Basalt.openDialog("#host"));
-      await settle(p);
-      await p.evaluate((r) => { if (r) window.openMenu(); else Basalt.openPalette({ groups: [{ label: "Commands", items: [{ label: "Alpha" }, { label: "Beta" }] }] }); }, react);
-      await p.waitForFunction((sel) => document.querySelector(sel)?.hasAttribute("aria-activedescendant"), react ? ".basalt-command-input" : ".palette input");
-      await p.evaluate(({ r, n }) => { if (r) window.show(n); else { if (n === 2) Basalt.toast({ title: "Older" }); window.toastId = Basalt.toast({ title: "Saved", action: { label: "Undo", onClick: () => Basalt.toast.close(window.toastId) } }); } }, { r: react, n: count });
-      const toast = p.locator(react ? ".basalt-toast" : ".toast").filter({ hasText: "Saved" });
-      await toast.waitFor(); await settle(p);
-      if (action === "body then Escape") {
-        const box = await toast.boundingBox();
-        await p.mouse.click(box.x + 8, box.y + 8);
-        assert.equal(await toast.evaluate((el) => el.contains(document.activeElement)), true, "pointer focus starts in the toast");
-        await p.keyboard.press("Escape");
-      } else {
-        await toast.hover(); await settle(p);
-        await (react ? toast.locator(".basalt-toast-close") : toast.getByRole("button", { name: action, exact: true })).click();
-      }
-      await toast.waitFor({ state: "detached" }); await settle(p);
-      assert.equal(await p.locator(react ? ".basalt-toast" : ".toast").count(), count - 1, "only the dismissed toast leaves");
-      if (!react) assert.equal(await p.locator(".palette input").evaluate((el) => el === document.activeElement), true, "removal returns focus to the palette input");
-      await p.keyboard.press("ArrowDown");
-      if (!react) assert.match(await p.locator('.palette [aria-selected="true"]').innerText(), /Beta/, "palette navigation resumes");
-      // React's arrow target can differ after dismissal; both must close only the palette on Escape.
-      await p.keyboard.press("Escape"); await settle(p);
-      assert.equal(await p.locator(react ? ".basalt-command" : ".palette").count(), 0, "Escape closes the palette");
-      if (hosted) assert.equal(await p.locator(react ? ".basalt-dialog:not(.basalt-command)" : "#host").isVisible(), true, "the dialog host stays open");
-      if (opened.context) await opened.context.close(); else await p.close();
-    }
-  });
-
-  test("return 3: pointer dismissal returns to the origin even when another toast is live", async () => {
-    const { page: p, context } = await open();
-    await p.evaluate(() => { Basalt.toast({ title: "First" }); Basalt.toast({ title: "Second" }); });
-    await settle(p);
-    await p.locator("#open").focus();
-    await p.keyboard.press("F6"); await p.keyboard.press("Tab");
-    const front = p.locator(".toast").first();
-    await front.getByRole("button", { name: "Dismiss", exact: true }).click();
-    await p.waitForFunction(() => document.querySelectorAll(".toast").length === 1);
-    assert.equal(await p.evaluate(() => document.activeElement.id), "open", "a pointer dismissal leaves the toast stack");
-    await p.locator(".toast").getByRole("button", { name: "Dismiss", exact: true }).click();
-    await p.locator(".toast").waitFor({ state: "detached" });
-    assert.equal(await p.evaluate(() => document.activeElement.id), "open", "the final dismissal returns to the F6 origin");
-    await context.close();
-  });
-
-  for (const key of ["Enter", "Space", "Escape", "action Enter", "action Space"]) test(`return 3: keyboard dismissal keeps focus in the live stack (${key})`, async () => {
-    const { page: p, context } = await open();
-    await p.evaluate(() => { Basalt.toast({ title: "First" }); window.lastToast = Basalt.toast({ title: "Second", action: { label: "Undo", onClick: () => Basalt.toast.close(window.lastToast) } }); });
-    await settle(p); await p.locator("#open").focus();
-    await p.keyboard.press("F6"); await p.keyboard.press("Tab");
-    if (key !== "Escape") {
-      await p.keyboard.press("Tab"); // the action
-      if (!key.startsWith("action ")) await p.keyboard.press("Tab"); // Dismiss
-    }
-    await p.keyboard.press(key.replace("action ", ""));
-    await p.waitForFunction(() => document.querySelectorAll(".toast").length === 1);
-    assert.equal(await p.locator(".toast").evaluate((el) => el === document.activeElement), true, "keyboard dismissal moves to the remaining toast");
-    await p.keyboard.press("Escape");
-    await p.locator(".toast").waitFor({ state: "detached" });
-    assert.equal(await p.evaluate(() => document.activeElement.id), "open", "the empty stack returns to its F6 origin");
-    await context.close();
-  });
-
-  test("return 2: Escape stays in the toast region without an F6 return target", async () => {
-    const { page: p, context } = await openHtml(browser, page('<!-- basalt:use toast dialog --><dialog class="panel float modal dialog" id="host"><button id="last">Last</button></dialog>').html);
-    await p.evaluate(() => { Basalt.openDialog("#host"); Basalt.toast({ title: "Saved" }); });
-    await settle(p); await p.locator("#last").focus();
-    await p.keyboard.press("Tab");
-    assert.equal(await p.locator(".toast").evaluate((el) => el === document.activeElement), true);
-    await p.keyboard.press("F6");
-    assert.equal(await p.evaluate(() => document.activeElement.className), "toast-viewport");
-    await p.keyboard.press("Escape"); await settle(p);
-    assert.equal(await p.locator("#host").evaluate((el) => el.open), true, "Escape cannot close the host");
-    assert.equal(await p.evaluate(() => document.activeElement.className), "toast-viewport", "without an origin, focus stays in the region");
-    await context.close();
-  });
-
-  test("return 2: a window-blur focusout preserves the F6 return target", async () => {
-    const { page: p, context } = await open();
-    await show(p); await settle(p); await p.locator("#open").focus();
-    await p.keyboard.press("F6");
-    await p.evaluate(() => {
-      // Headless cannot reliably switch OS windows. Model its null-relatedTarget event with document focus lost.
-      Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
-      try { document.querySelector(".toast-viewport").dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null })); }
-      finally { delete document.hasFocus; }
-    });
-    await p.keyboard.press("Shift+Tab");
-    assert.equal(await p.evaluate(() => document.activeElement.id), "open", "window blur did not discard the origin");
-    await context.close();
-  });
-
-  for (const host of [false, true]) test(`return 1: ordinary Tab into a toast reverses beside React; the skill also clears stale F6 returns (${host ? "dialog" : "page"})`, async () => {
-    for (const react of [false, true]) {
-      const controls = '<button class="btn" id="first">First</button><button class="btn" id="last">Last</button>';
-      const opened = react
-        ? await fixturePage(reactBrowser, `function App(){const t=B.useToast();React.useEffect(()=>{window.show=()=>t.show({title:"Saved"})},[t]);return ${host ? '<B.Dialog defaultOpen><B.DialogContent><B.DialogTitle>Host</B.DialogTitle><B.DialogDescription>d</B.DialogDescription><button id="first">First</button><button id="last">Last</button></B.DialogContent></B.Dialog>' : '<><button id="first">First</button><button id="last">Last</button></>'}}
-          createRoot(document.getElementById("root")).render(<B.ToastProvider><App/></B.ToastProvider>);`, { theme: "dark" })
-        : await openHtml(browser, page(`<!-- basalt:use toast dialog -->${host ? `<dialog class="panel float modal dialog" id="host" aria-label="Host">${controls}</dialog>` : controls}`).html);
-      const p = opened.page;
-      p.setDefaultTimeout(5000);
-      if (host && !react) await p.evaluate(() => Basalt.openDialog("#host"));
-      await p.locator("#last").waitFor();
-      await p.locator("#last").focus();
-      await p.evaluate((r) => { if (r) window.show(); else Basalt.toast({ title: "Saved" }); }, react);
-      await settle(p);
-      await p.locator("#last").focus();
-      const toast = react ? ".basalt-toast" : ".toast";
-      for (const afterF6 of react ? [false] : [false, true]) {
-        if (afterF6) {
-          await p.locator("#first").focus();
-          await p.keyboard.press("F6");
-          assert.equal(await p.evaluate(() => document.activeElement.getAttribute("role")), "region");
-          await p.locator("#last").focus(); // leaving the stack must discard the F6 return target
-        }
-        await p.keyboard.press("Tab");
-        await settle(p); // Base UI's focus guards hand focus on after the key's default move
-        if (react && host) {
-          assert.equal(await p.evaluate(() => document.activeElement.id), "first", "React's modal trap currently wraps before its portaled toast; ordinary dialog entry parity is not claimed");
-          await p.locator("#last").focus();
-          await p.locator(".basalt-toast-viewport").focus(); // compare its reverse route without ever invoking F6
-          await p.keyboard.press("Tab");
-          await settle(p);
-        }
-        assert.equal(await p.locator(toast).first().evaluate((el) => document.activeElement === el), true, `${react ? "React" : "skill"}, after F6 ${afterF6}: ordinary Tab reaches the toast (active ${await p.evaluate(() => document.activeElement.outerHTML.slice(0, 150))})`);
-        await p.keyboard.press("Shift+Tab");
-        await settle(p);
-        assert.equal(await p.evaluate(() => document.activeElement.id), react && host ? "first" : "last", react && host ? "React's portaled reverse route returns through the modal trap to its first control" : "reverse Tab follows document order, never a stale F6 target");
-      }
-      if (opened.context) await opened.context.close(); else await p.close();
-    }
-  });
-
-  test("return 1: toast placement observes document mutations only while hosted in a modal", async () => {
-    const context = await browser.newContext();
-    await context.addInitScript(() => {
-      window.documentMutations = 0;
-      const Original = window.MutationObserver;
-      window.MutationObserver = class extends Original {
-        constructor(callback) { super((records, observer) => { if (this.documentWide) window.documentMutations++; callback(records, observer); }); }
-        observe(target, options) { this.documentWide = target === document.documentElement; return super.observe(target, options); }
-      };
-    });
-    const p = await context.newPage();
-    await context.route("https://basalt.test/", (route) => route.fulfill({ contentType: "text/html", body: page('<!-- basalt:use toast dialog --><button id="outside">Outside</button><div id="writes"></div><dialog id="host"><input aria-label="Name"></dialog>').html }));
-    await p.goto("https://basalt.test/");
-    const mutate = async () => {
-      await p.evaluate(() => { window.documentMutations = 0; document.querySelector("#writes").appendChild(document.createElement("span")); });
-      await frames(p);
-      return p.evaluate(() => window.documentMutations);
-    };
-    assert.equal(await mutate(), 0, "no observer callbacks on a page with no toast or modal");
-    await p.evaluate(() => Basalt.toast({ title: "Saved" })); await settle(p);
-    assert.equal(await mutate(), 0, "a page toast still needs no document observer");
-    await p.evaluate(() => Basalt.openDialog("#host")); await settle(p);
-    assert.ok(await mutate() > 0, "a hosted region observes host removal");
-    await p.evaluate(() => document.querySelector("#host").remove());
-    await p.waitForFunction(() => document.querySelector(".toast-viewport").parentElement === document.body);
-    await settle(p);
-    assert.equal(await mutate(), 0, "host removal releases the region and disconnects the observer");
-    await context.close();
-  });
-
+describe("a palette in and beside a modal host (from A3-09)", () => {
   test("return 1: a non-modal open dialog is not a palette host", async () => {
     const { page: p, context } = await openHtml(browser, page('<!-- basalt:use palette dialog --><button id="outside">Outside</button><dialog open id="host"><button id="inside">Inside</button></dialog>').html);
     await p.locator("#inside").focus();
@@ -656,86 +439,8 @@ describe("F6 reaches the notifications region (A3-09)", () => {
     }
   });
 
-  for (const scheme of ["dark", "light"]) {
-    test(`F6 puts focus on the region, a Tab goes to the first toast, and Shift+Tab from the region goes back to where focus was (${scheme})`, async () => {
-      const { page: p, context } = await open(scheme);
-      assert.ok(await p.evaluate(() => typeof Basalt.toast === "function"));
-      await show(p);
-      await p.locator(".toast").waitFor();
-      await p.locator("#open").focus();
-      await p.keyboard.press("F6");
-      assert.deepEqual(await active(p), { cls: "toast-viewport", role: "region", name: "Notifications", tab: -1 }, "the region, named, out of the tab order");
-      await p.keyboard.press("Tab");
-      assert.equal(await p.evaluate(() => document.activeElement.classList.contains("toast")), true, "Tab goes to the toast");
-      await p.keyboard.press("Tab");
-      assert.equal(await p.evaluate(() => document.activeElement.textContent.trim()), "Undo");
-      await p.locator("#open").focus();
-      await p.keyboard.press("F6");
-      await p.keyboard.press("Shift+Tab");
-      assert.equal(await p.evaluate(() => document.activeElement.id), "open", "back to where it was");
-      await p.keyboard.press("F6");
-      await p.keyboard.press("F6");
-      assert.equal(await p.evaluate(() => document.activeElement.className), "toast-viewport", "F6 on the region stays on it");
-      await context.close();
-    });
-  }
 
-  test("with no toast F6 is left to the browser, and the timers are held while focus is in the stack", async () => {
-    const { page: p, context } = await open();
-    const clock = await freezeAnimations(p);
-    const f6 = () => p.evaluate(() => { const e = new KeyboardEvent("keydown", { key: "F6", bubbles: true, cancelable: true }); document.body.dispatchEvent(e); return e.defaultPrevented; });
-    assert.equal(await f6(), false, "no toast, nothing taken");
-    await p.evaluate(() => { Basalt.toast({ title: "Echo", home: "page", timeout: 500 }); });
-    await p.locator(".toast").waitFor();
-    assert.equal(await f6(), true, "with one, F6 is the page's");
-    await p.locator("#open").focus();
-    await p.keyboard.press("F6");
-    await clock.advance(900);
-    assert.equal(await p.locator(".toast").count(), 1, "focus in the stack holds its clock, as hover does");
-    await context.close();
-  });
-
-  test("inside an open dialog, F6 then Shift+Tab from the toast region returns to the dialog's first input, not the trap's wrap to its last control, as in React", async () => {
-    const DIALOG = `<title>Dialog</title><!-- basalt:use toast dialog --><main class="page"><button class="btn" id="open" data-dialog-open="#d">Open</button></main>
-      <dialog class="panel float modal dialog" id="d" aria-label="Rename"><h2 class="dialog-title">Rename</h2><input class="input" id="first" aria-label="Name"><div class="dialog-actions"><button class="btn" id="close" data-dialog-close>Close</button></div></dialog><script>Basalt.init();</script>`;
-    const { page: s, context } = await openHtml(browser, compose(DIALOG, { fonts: false }).html);
-    await s.locator("#open").click();
-    await s.locator("#first").focus();
-    await s.evaluate(() => { Basalt.toast({ title: "Saved", description: "to disk" }); });
-    await s.locator(".toast").waitFor();
-    await s.keyboard.press("F6");
-    const skillRegion = await s.evaluate(() => document.activeElement.className);
-    await s.keyboard.press("Shift+Tab");
-    const skill = await s.evaluate(() => document.activeElement.id || document.activeElement.className);
-    await context.close();
-    const { page: r } = await fixturePage(reactBrowser, `function Probe(){const t=B.useToast();React.useEffect(()=>{window.t=t},[t]);return null}
-      createRoot(document.getElementById("root")).render(<B.ToastProvider><Probe/><B.Dialog defaultOpen><B.DialogContent><B.DialogTitle>Rename</B.DialogTitle><B.DialogDescription>Where it shows.</B.DialogDescription><B.Input id="first" aria-label="Name" /><B.DialogActions><B.DialogClose>Close</B.DialogClose></B.DialogActions></B.DialogContent></B.Dialog></B.ToastProvider>);`, { theme: "dark" });
-    await r.locator("#first").waitFor();
-    await r.locator("#first").focus();
-    await r.evaluate(() => window.t.show({ title: "Saved", description: "to disk" }));
-    await r.locator(".basalt-toast").first().waitFor();
-    await r.keyboard.press("F6");
-    const reactRegion = await r.evaluate(() => document.activeElement.className);
-    await r.keyboard.press("Shift+Tab");
-    const react = await r.evaluate(() => document.activeElement.id || document.activeElement.className);
-    await r.close();
-    assert.equal(skillRegion, "toast-viewport", "F6 reaches the region in the dialog");
-    assert.equal(skill, "first", "Shift+Tab goes back to the input");
-    assert.equal(reactRegion, "basalt-toast-viewport");
-    assert.equal(react, skill, `React's Shift+Tab lands on ${react}`);
-  });
-
-  // The toast follows the live native modal, including the palette, and retains that host while document focus is lost.
-  // Each sequence runs in the skill and in React, and both must reach the region with F6, go back with Shift+Tab, and paint the toast above the top modal's backdrop.
-  const MODALS = `<dialog class="panel float modal dialog" id="d1" aria-label="One"><h2 class="dialog-title">One</h2><input class="input" id="i1" aria-label="One"></dialog><dialog class="panel float modal dialog" id="d2" aria-label="Two"><h2 class="dialog-title">Two</h2><input class="input" id="i2" aria-label="Two"></dialog>
-    <dialog class="panel float modal dialog" id="d3" aria-label="Three"><h2 class="dialog-title">Three</h2><input class="input" id="i3" aria-label="Three"></dialog><dialog class="panel float modal sheet" id="s" data-side="right" aria-label="Sheet"><h2 class="dialog-title">Sheet</h2><input class="input" id="si" aria-label="Sheet"></dialog>`;
-  const SKILL_OPS = {
-    toast: () => Basalt.toast({ title: "Saved", description: "to disk", action: { label: "Undo", onClick() {} } }),
-    d1: () => Basalt.openDialog("#d1"), d2: () => Basalt.openDialog("#d2"), d3: () => Basalt.openDialog("#d3"), s: () => Basalt.openDialog("#s"),
-    p: () => Basalt.openPalette({ groups: [{ label: "G", items: [{ label: "Alpha" }, { label: "Beta" }] }] }),
-    reopen1: () => { document.querySelector("#d1").close(); Basalt.openDialog("#d1"); },
-    blur: () => document.activeElement.blur(),
-  };
+  // The React side keeps its ToastProvider: React's toasts are unchanged; only the skill's module left.
   const REACT_APP = `function Overlays() {
     const [o1, s1] = React.useState(false), [o2, s2] = React.useState(false), [o3, s3] = React.useState(false), [os, ss] = React.useState(false), [op, sp] = React.useState(false);
     const t = B.useToast();
@@ -745,138 +450,12 @@ describe("F6 reaches the notifications region (A3-09)", () => {
       <B.Sheet open={os} onOpenChange={ss}><B.SheetContent side="right"><B.SheetTitle>Sheet</B.SheetTitle><B.SheetDescription>d</B.SheetDescription><B.Input id="si" aria-label="Sheet" /></B.SheetContent></B.Sheet></>;
   }
   createRoot(document.getElementById("root")).render(<B.ToastProvider><Overlays /></B.ToastProvider>);`;
-  const SEQUENCES = {
-    "the first toast raised after two modals are open": { ops: ["d2", "d1", "toast"], target: "#i1" },
-    "the first toast raised after three modals are open": { ops: ["d3", "d2", "d1", "toast"], target: "#i1" },
-    "a modal closed and reopened in one task": { ops: ["toast", "d1", "d2", "reopen1"], target: "#i1", reactTarget: "#i2" }, // React keeps the one it opened last under its own stack; a native dialog reopened is on top
-    "a sheet over a palette over a dialog": { ops: ["toast", "d1", "p", "s"], target: "#si" },
-    "a palette over a sheet over a dialog": { ops: ["toast", "d1", "s", "p"], target: ".palette input, .basalt-command-input" },
-    "a palette over two dialogs": { ops: ["toast", "d1", "d2", "p"], target: ".palette input, .basalt-command-input" },
-    "a palette over two dialogs, the toast raised after it": { ops: ["d1", "d2", "p", "toast"], target: ".palette input, .basalt-command-input" },
-    "two siblings opened in the other order than they stand": { ops: ["toast", "d2", "d1"], target: "#i1" },
-    "Sol build: lost focus in a modal": { ops: ["d2", "d1", "blur", "toast"], target: "#i1", lost: true },
-    "Sol build: lost focus with a palette over dialogs and a sheet": { ops: ["d1", "d2", "s", "p", "blur", "toast"], target: ".palette input, .basalt-command-input", lost: true },
-    "Sol build: a sheet over a dialog over a palette": { ops: ["toast", "p", "d1", "s"], target: "#si" },
-    "Sol build: a dialog opened over an open palette": { ops: ["toast", "p", "d1"], target: "#i1" },
-  };
-  for (const [name, c] of Object.entries(SEQUENCES)) {
-    test(`F6 reaches the toast, Shift+Tab goes back, and the toast is above the backdrop, with ${name}, as in React`, async () => {
-      const BODY = `<title>Overlays</title><!-- basalt:use toast dialog sheet palette --><main class="page"><h1>Overlays</h1></main>${MODALS}<script>Basalt.init();</script>`;
-      const { page: s, context } = await openHtml(browser, compose(BODY, { fonts: false }).html);
-      for (const op of c.ops) { await s.evaluate(`(${SKILL_OPS[op]})()`); await frames(s, 2); }
-      await settle(s);
-      const aboveS = await s.evaluate(() => { const r = document.querySelector(".toast").getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".toast"); });
-      if (!c.lost) await s.locator(c.target).first().focus();
-      await s.keyboard.press("F6");
-      const skillRegion = await s.evaluate(() => document.activeElement.className);
-      await s.keyboard.press("Shift+Tab");
-      const skillBack = await s.evaluate((sel) => document.activeElement.matches(sel), c.target);
-      await context.close();
-      const { page: r } = await fixturePage(reactBrowser, `import { flushSync } from "react-dom";\n${REACT_APP}`, { theme: "dark" });
-      for (const op of c.ops) { await r.evaluate((o) => window.ops[o](), op); await settle(r); }
-      const reactTarget = c.reactTarget ?? c.target;
-      await r.locator(reactTarget).first().waitFor();
-      const aboveR = await r.evaluate(() => { const r = document.querySelector(".basalt-toast").getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".basalt-toast"); });
-      if (c.lost) {
-        await r.keyboard.press("F6");
-        assert.equal(await r.evaluate(() => document.activeElement.className), "basalt-toast-viewport", "React reaches its region even after focus is lost");
-      }
-      // React remembers BODY after blur; the skill keeps its last modal control. Compare the ordinary return route from the control.
-      await r.locator(reactTarget).first().focus();
-      await r.keyboard.press("F6");
-      const reactRegion = await r.evaluate(() => document.activeElement.className);
-      await r.keyboard.press("Shift+Tab");
-      const reactBack = await r.evaluate((sel) => document.activeElement.matches(sel), reactTarget);
-      await r.close();
-      assert.equal(reactRegion, "basalt-toast-viewport", "React reaches its region");
-      assert.equal(reactBack, true, "and returns to the top input");
-      assert.equal(aboveR, true, "and paints the toast above the backdrop");
-      assert.equal(skillRegion, "toast-viewport", "the skill's F6 reaches the region");
-      assert.equal(skillBack, true, "Shift+Tab goes back to the top input");
-      assert.equal(aboveS, true, "and the toast is painted above the top modal's backdrop");
-    });
-  }
-
-  test("with a palette open, F6, Tab and Shift+Tab agree with React; Escape returns to the skill input and records React's menu closure", async () => {
-    const BODY = `<title>Palette</title><!-- basalt:use toast palette --><main class="page"><h1>Palette</h1><button class="btn" id="open">Open</button></main><script>Basalt.init();</script>`;
-    const names = (page, viewportClass) => page.evaluate((vp) => { const a = document.activeElement; return a.className === vp ? "region" : a.classList.contains(vp.replace("viewport", "")) || /toast$/.test(a.className.split(" ")[0]) ? "toast" : a.tagName === "BUTTON" && /Undo/.test(a.textContent) ? "action" : a.tagName === "INPUT" ? "input" : `${a.tagName}.${a.className}`; }, viewportClass);
-    const walk = async (page, vp, press) => {
-      const seen = [];
-      await press("F6"); seen.push(await names(page, vp));
-      await press("Tab"); seen.push(await names(page, vp));
-      await press("Tab"); seen.push(await names(page, vp));
-      await press("Shift+Tab"); seen.push(await names(page, vp));
-      await press("Shift+Tab"); seen.push(await names(page, vp));
-      await press("Tab"); seen.push(await names(page, vp)); // from the input: stays in the palette
-      await press("Tab"); seen.push(await names(page, vp));
-      return seen;
-    };
-    const { page: s, context } = await openHtml(browser, compose(BODY, { fonts: false }).html);
-    await s.evaluate(() => { Basalt.toast({ title: "Saved", description: "to disk", action: { label: "Undo", onClick() {} } }); });
-    await s.locator(".toast").waitFor();
-    await s.evaluate(() => { Basalt.openPalette({ groups: [{ label: "G", items: [{ label: "Alpha" }, { label: "Beta" }] }] }); });
-    await s.locator(".palette input").waitFor();
-    const skill = await walk(s, "toast-viewport", (k) => s.keyboard.press(k));
-    // Escape from the region goes back to the input, and the palette stays open
-    await s.keyboard.press("F6");
-    const regionThenEscape = await s.evaluate(() => document.activeElement.className);
-    await s.keyboard.press("Escape");
-    assert.equal(regionThenEscape, "toast-viewport");
-    const skillEscape = await s.evaluate(() => [document.activeElement.tagName, !!document.querySelector(".palette")]);
-    await s.keyboard.press("F6"); await s.keyboard.press("Tab"); await s.keyboard.press("Tab");
-    await s.keyboard.press("Escape");
-    await s.locator(".toast").waitFor({ state: "detached" });
-    assert.deepEqual(await s.evaluate(() => [document.activeElement.tagName, !!document.querySelector(".palette")]), ["INPUT", true], "Escape from a toast action dismisses the toast and returns to the palette without closing the palette or its modal host");
-    await context.close();
-    const { page: r } = await fixturePage(reactBrowser, REACT_APP.replace("flushSync", "flushSync"), { theme: "dark" });
-    await r.evaluate(() => window.ops.toast());
-    await r.locator(".basalt-toast").first().waitFor();
-    await r.evaluate(() => window.ops.p());
-    await r.locator(".basalt-command-input").waitFor();
-    await settle(r);
-    const react = await walk(r, "basalt-toast-viewport", (k) => r.keyboard.press(k));
-    await r.keyboard.press("F6"); await r.keyboard.press("Escape"); await settle(r);
-    await r.locator(".basalt-command").waitFor({ state: "detached" });
-    assert.equal(await r.locator(".basalt-command").count(), 0, "React currently closes its menu from the region's Escape: recorded in Known limits");
-    await r.evaluate(() => window.ops.p()); await settle(r);
-    await r.keyboard.press("F6"); await r.keyboard.press("Tab"); await r.keyboard.press("Tab");
-    await r.keyboard.press("Escape"); await settle(r);
-    await r.locator(".basalt-command").waitFor({ state: "detached" });
-    assert.equal(await r.locator(".basalt-command").count(), 0, "React currently closes its menu from an action's Escape: a recorded difference, not the region's return route");
-    await r.close();
-    assert.deepEqual(skill.slice(0, 3), ["region", "toast", "action"], "F6, Tab, Tab: the region, the toast, its action");
-    assert.deepEqual(react.slice(0, 3), ["region", "toast", "action"], "React's: the same");
-    assert.deepEqual(skill.slice(3, 5), ["toast", "input"], "Shift+Tab from the action is the toast, and from the first toast goes back to the palette's input");
-    assert.equal(react[4], "input", "as React's does");
-    assert.deepEqual(skill.slice(5), ["input", "input"], "an ordinary Tab from the input never leaves the palette");
-    assert.deepEqual(skillEscape, ["INPUT", true], "Escape from the region goes back to the input and the palette stays");
-  });
-
-  test("Sol build: toast keys retain their real isComposing value for app listeners, as in React", async () => {
-    for (const react of [false, true]) {
-      const opened = react
-        ? await fixturePage(reactBrowser, `import { flushSync } from "react-dom";\n${REACT_APP}`, { theme: "dark" })
-        : await openHtml(browser, page(`<title>Events</title><!-- basalt:use toast palette --><button>Open</button>`).html);
-      const p = opened.page;
-      await p.evaluate((r) => { if (r) { window.ops.p(); window.ops.toast(); } else { Basalt.openPalette({ groups: [{ items: [{ label: "Alpha" }, { label: "Beta" }] }] }); Basalt.toast({ title: "Saved" }); } }, react);
-      await settle(p);
-      await p.keyboard.press("F6");
-      await p.evaluate(() => {
-        window.keys = [];
-        for (const capture of [true, false]) document.addEventListener("keydown", (e) => window.keys.push([capture, e.key, e.isComposing, Object.hasOwn(e, "isComposing")]), capture);
-      });
-      await p.keyboard.press("ArrowDown");
-      assert.deepEqual(await p.evaluate(() => window.keys), [[true, "ArrowDown", false, false], [false, "ArrowDown", false, false]], react ? "React" : "skill");
-      assert.equal(await p.evaluate(() => document.activeElement.getAttribute("role")), "region", "palette navigation does not steal a toast key");
-      if (opened.context) await opened.context.close(); else await p.close();
-    }
-  });
 
   test("Sol build: a dialog above a palette owns its keys, and closing it resumes the palette, as in React", async () => {
     for (const react of [false, true]) {
       const opened = react
         ? await fixturePage(reactBrowser, REACT_APP, { theme: "dark" })
-        : await openHtml(browser, page(`<title>Stack</title><!-- basalt:use palette dialog toast --><button>Open</button>${MODALS}`).html);
+        : await openHtml(browser, page(`<title>Stack</title><!-- basalt:use palette dialog --><button>Open</button>${MODALS}`).html);
       const p = opened.page;
       await p.evaluate((r) => { if (r) window.ops.p(); else Basalt.openPalette({ groups: [{ items: [{ label: "Alpha" }, { label: "Beta" }] }] }); }, react);
       const input = react ? ".basalt-command-input" : ".palette input";
@@ -902,8 +481,9 @@ describe("F6 reaches the notifications region (A3-09)", () => {
   });
 
   for (const scheme of ["dark", "light"]) for (const width of [1440, 390]) for (const host of ["dialog", "sheet"]) {
+
     test(`Sol build: a palette from a ${host} resets its depth, escapes clipping, and closes with its host (${scheme}, ${width}), beside React`, async () => {
-      const BODY = `<title>Hosted palette</title><!-- basalt:use palette toast dialog sheet --><button class="btn" id="open">Open</button><dialog class="panel float modal ${host}" data-side="right" id="host" aria-label="Host"><h2 class="dialog-title">Host</h2><input class="input" id="host-input" aria-label="Host input"></dialog>`;
+      const BODY = `<title>Hosted palette</title><!-- basalt:use palette dialog sheet --><button class="btn" id="open">Open</button><dialog class="panel float modal ${host}" data-side="right" id="host" aria-label="Host"><h2 class="dialog-title">Host</h2><input class="input" id="host-input" aria-label="Host input"></dialog>`;
       const { page: s, context } = await openHtml(browser, page(BODY).html, { scheme, width, deviceScaleFactor: 2 });
       s.setDefaultTimeout(5000);
       const probe = (p, palette, band) => p.evaluate(([sel, child]) => {
@@ -919,12 +499,9 @@ describe("F6 reaches the notifications region (A3-09)", () => {
       await settle(s);
       await openPalette();
       assert.deepEqual(await probe(s, ".palette", ".palette .input-row"), standalone, "hosting changes neither depth nor viewport position and does not clip the panel");
-      await s.evaluate(() => { Basalt.toast({ title: "Saved" }); });
-      await s.keyboard.press("F6");
       await s.evaluate(() => { document.querySelector("#host").close(); });
       await s.locator(".palette").waitFor({ state: "detached" });
       await s.waitForFunction(() => document.activeElement.id === "open");
-      assert.equal(await s.locator(".toast-viewport").evaluate((v) => v.matches(":popover-open") && v.parentElement === document.body), true, "the toast survives removal of its modal host");
       await s.keyboard.press("Tab");
       assert.equal(await s.locator(".palette").count(), 0, "the palette has no remaining focus trap");
       await context.close();
@@ -945,38 +522,12 @@ describe("F6 reaches the notifications region (A3-09)", () => {
       await r.evaluate(() => window.ops.host()); await settle(r);
       await r.evaluate(() => window.ops.palette()); await settle(r);
       assert.deepEqual(await probe(r, ".basalt-command", ".basalt-command-search"), base, "React also resets depth and escapes its host's clipping");
-      await r.evaluate(() => window.ops.toast()); await settle(r);
-      await r.keyboard.press("F6");
       await r.evaluate(() => window.ops.close()); await settle(r);
       assert.equal(await r.locator(".basalt-command").count(), 0, "React's hosted menu unmounts with its host");
-      await r.keyboard.press("F6");
-      assert.equal(await r.evaluate(() => document.activeElement.className), "basalt-toast-viewport", "React's toast also survives the host closing");
       await r.close();
     });
   }
 
-  test("it is what React does: F6 on the region, and Shift+Tab back (a parity entry beside parity-4's overlay behaviour)", async () => {
-    const { page: r } = await fixturePage(reactBrowser, `function Probe(){const t=B.useToast();React.useEffect(()=>{window.t=t},[t]);return null}
-      createRoot(document.getElementById("root")).render(<B.ToastProvider><Probe/><button id="open">Open</button></B.ToastProvider>);`, { theme: "dark" });
-    await r.evaluate(() => window.t.show({ title: "Saved", description: "to disk" }));
-    await r.locator(".basalt-toast").first().waitFor();
-    await r.locator("#open").focus();
-    await r.keyboard.press("F6");
-    const react = await r.evaluate(() => { const a = document.activeElement; return { role: a.getAttribute("role"), name: a.getAttribute("aria-label"), tab: a.tabIndex }; });
-    await r.keyboard.press("Shift+Tab");
-    const back = await r.evaluate(() => document.activeElement.id);
-    await r.close();
-    const { page: s, context } = await open();
-    await show(s);
-    await s.locator(".toast").waitFor();
-    await s.locator("#open").focus();
-    await s.keyboard.press("F6");
-    const skill = await s.evaluate(() => { const a = document.activeElement; return { role: a.getAttribute("role"), name: a.getAttribute("aria-label"), tab: a.tabIndex }; });
-    await s.keyboard.press("Shift+Tab");
-    const skillBack = await s.evaluate(() => document.activeElement.id);
-    await context.close();
-    assert.deepEqual([skill, skillBack], [react, back]);
-  });
 });
 
 // ---- A3-13: the profile list has a role ----

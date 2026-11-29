@@ -40,7 +40,8 @@ test("every plain part carries no palette hook, the art part included; the wrapp
 });
 
 test("a plain page composes with no palette rule, a page with art and one with the command menu's <script data-palette> among them", () => {
-  for (const name of ["art", "commands", "kitchen-sink", "rest"]) {
+  // #195 took the command list out of the skill and its fixture with it; the kitchen sink still holds a <script data-palette>.
+  for (const name of ["art", "kitchen-sink", "rest"]) {
     const { html } = compose(fixture(name), { fonts: false });
     assert.ok(!html.includes("--basalt-palette-") && !html.includes("palette-scope"), `${name}: a palette rule on a plain page`);
   }
