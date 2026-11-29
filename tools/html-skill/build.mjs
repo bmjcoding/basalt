@@ -506,7 +506,8 @@ export function withoutPaletteHooks(css) {
 
 /**
  * A palette scope's panel aliases (cimip-gaps-3 T10, DECISIONS 422, section 2.4): for every rule that sets --panel-bg, --panel-next, --panel-well or
- * --panel-plate on a selector S, the rule `S .palette-scope:not(%panel%)` with the same declarations, in source order and inside the same at-rules. A scope
+ * --panel-plate on a selector S, the rule `S .palette-scope:not(%panel%, [data-palette="basalt"])` with the same declarations and its basalt twin (each
+ * value read through --_basalt-tinted, so it holds only where the nearest palette is a tint), in source order and inside the same at-rules. A scope
  * then holds the aliases of the surface it sits in, resolved in its own palette, and a panel that is itself a scope keeps its own level. Never hand-listed.
  */
 export function scopeAliasRules(sheets) {
@@ -546,10 +547,15 @@ export function scopeAliasRules(sheets) {
       else {
         const decls = body.split(";").map((d) => d.trim()).filter((d) => ALIAS.test(d.split(":")[0].trim()));
         if (decls.length) {
-          const selector = splitTop(prelude).map((sel) => `${sel} .palette-scope:not(%panel%)`).join(", ");
-          let rule = `${selector} { ${decls.join("; ")}; }`;
-          for (const w of [...wrappers].reverse()) rule = `${w} { ${rule} }`;
-          out.push(rule);
+          // A tinted scope takes the aliases; a basalt scope takes them only where its nearest palette is a tint (fix pass 2), read through
+          // --_basalt-tinted (palette-rules.css), so elsewhere each is invalid, unset and inherited, as on main.
+          const tinted = splitTop(prelude).map((sel) => `${sel} .palette-scope:not(%panel%, [data-palette="basalt"])`).join(", ");
+          const basalt = splitTop(prelude).map((sel) => `${sel} .palette-scope[data-palette="basalt"]:not(%panel%)`).join(", ");
+          const gated = decls.map((d) => { const at = d.indexOf(":"); return `${d.slice(0, at).trim()}: var(--_basalt-tinted) ${d.slice(at + 1).trim()}`; });
+          for (let rule of [`${tinted} { ${decls.join("; ")}; }`, `${basalt} { ${gated.join("; ")}; }`]) {
+            for (const w of [...wrappers].reverse()) rule = `${w} { ${rule} }`;
+            out.push(rule);
+          }
         }
       }
       i = j;

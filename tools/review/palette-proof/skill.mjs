@@ -1,5 +1,5 @@
-// The palette proof's HTML skill case (T10 fix pass 1, Astra's finding 2): an existing caller's markup on a palette-enabled page, a basalt-only
-// `.palette-scope` inside a well painted surface-sunken in secondary ink, composed by a checkout's own compose.mjs with `--palettes basalt,<Ochre>` and
+// The palette proof's HTML skill case (T10 fix pass 1 and 2, Astra's findings 2): an existing caller's markup on a palette-enabled page, a basalt-only
+// `.palette-scope` inside a well painted surface-sunken in secondary ink and themed basalt scopes in cards (dark and light, at two levels), composed by a checkout's own compose.mjs with `--palettes basalt,<Ochre>` and
 // shot in both themes at 1440 and 390, at 2x, at rest and hovered. Compare two checkouts' shots with `pixel-proof.mjs compare`.
 //
 //   node tools/review/palette-proof/skill.mjs <repo> <outDir>
@@ -28,7 +28,9 @@ const palettes = await loadPalettes(["basalt", path.join(root, "packages", "toke
 const body = `<h1>A well</h1>
 <div style="background: var(--basalt-surface-sunken); color: var(--basalt-text-secondary); padding: 16px; border-radius: 8px" id="well">
   <div class="palette-scope" data-palette="basalt"><p>Words in a basalt scope inside a well</p><button class="btn" data-variant="secondary" id="b">Inside the well</button></div>
-</div>`;
+</div>
+${["dark", "light"].map((theme) => `<div class="card"><div class="palette-scope" data-palette="basalt" data-theme="${theme}"><p>A ${theme} basalt scope in a card</p><button class="btn" data-variant="secondary">Save</button> <button class="btn" data-variant="ghost" aria-pressed="true">Held</button></div></div>
+<div data-level="1"><div class="card"><div class="palette-scope" data-palette="basalt" data-theme="${theme}"><button class="btn" data-variant="secondary">Save</button></div></div></div>`).join("\n")}`;
 const html = compose(body, { fonts: true, palettes }).html;
 const browser = await chromium.launch(launchOptions());
 let shots = 0;

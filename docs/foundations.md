@@ -1113,9 +1113,10 @@ blue, warm tint and haze with an accent) that are never exported.
   lightness that would pass. **Focus follows the palette's secondary ink** (there is no focus hook), proved at 3:1 on every ground it can lie over.
 - **A scope stands on its own ground:** `PaletteScope` paints the fill of the level it sits in, with its palette's ink, and its inks are proved on
   its own surfaces only (in the HTML skill, `<div class="palette-scope" data-palette="…">`; compose refuses a named palette without the class). A
-  `basalt` scope with no tint above it is no boundary and paints nothing, as before. A raw `data-palette` on an app's own element is not a scope. A popup the skill's script builds (a tooltip, the diagram viewer) copies its opener's
-  palette only, as before. One stated limit: a primary Button that a disabled fieldset turns off, in a tint inside a `basalt` scope inside a tint
-  (three scopes deep), draws as Basalt's own, without the palette's disabled pair.
+  `basalt` scope is a boundary only where the nearest palette above it is a tint, at any depth; elsewhere it paints nothing and keeps the level it
+  inherits (a themed one keeps its plate-0), as before. A raw `data-palette` on an app's own element is not a scope. A popup the skill's script builds (a tooltip, the diagram viewer) copies its opener's
+  palette only, as before. One stated limit, the fieldset's alone: a primary Button that a disabled fieldset turns off, in a tint inside a `basalt`
+  scope inside a tint (three scopes deep), draws as Basalt's own, without the palette's disabled pair.
 - **Selected text on a palette's primary fills** takes whichever band holds there: the inverse band when it shows 1.5:1 from each fill and the
   palette's ink reads 4.5:1 on it, else the ordinary band, else the palette fails.
 - **Deriving:** `derivePalette({ id, ground: { hue, strength }, accent, pin, correct })` turns a ground hue and strength (0 to 100) and an optional

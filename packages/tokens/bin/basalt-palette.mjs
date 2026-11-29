@@ -28,7 +28,14 @@ const VALUED = new Set(["--out", "--id", "--hue", "--strength", "--accent", "--p
 const FLAGS = new Set(["--derive", "--no-correct", "--own", "--swift", "--json"]);
 const positional = [];
 for (let i = 0; i < args.length; i++) {
-  if (VALUED.has(args[i])) i++;
+  if (VALUED.has(args[i])) {
+    // A valued option needs its operand (fix pass 2): a dangling `--hue` is an invalid input, never an option left out.
+    if (i + 1 >= args.length || args[i + 1].startsWith("--")) {
+      console.error(`basalt-palette: ${args[i]} needs a value\n${USAGE}`);
+      process.exit(2);
+    }
+    i++;
+  }
   else if (FLAGS.has(args[i])) continue;
   else if (args[i].startsWith("--")) {
     console.error(`basalt-palette: unknown option ${args[i]}\n${USAGE}`);
@@ -117,6 +124,18 @@ if (flag("--derive")) {
     if (!result.ok) failed = true;
   }
   if (failed) process.exit(1);
+  // Two palettes whose ids give one Swift member (`blue` and `blue-`) would redeclare it in one extension (fix pass 2): diagnosed before anything is written.
+  if (flag("--swift")) {
+    const seen = new Map();
+    for (const def of defs) {
+      const name = camel(def.id);
+      if (seen.has(name)) {
+        console.error(`basalt-palette: ${seen.get(name)} and ${def.id} both become Swift's Basalt.Palette.${name}; rename one`);
+        process.exit(2);
+      }
+      seen.set(name, def.id);
+    }
+  }
   const out = option("--out");
   const css = paletteCss(defs, policy);
   const extra = {};

@@ -4,6 +4,7 @@
 // under a palette. Written by the builder; not run under the pause (DECISIONS 359).
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -54,8 +55,10 @@ test("compose refuses an element that names a palette without the scope class; a
 
 test("the scope alias rules are generated from every rule that sets a panel alias, inside the same at-rules", () => {
   const rules = scopeAliasRules(['@layer basalt { %panel% %panel% { --panel-bg: var(--basalt-surface-2); background: red; } .float.modal { --panel-well: var(--basalt-surface-sunken); } @supports not (color: light-dark(white, black)) { %panel% { --panel-plate: x; } } }']);
-  assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope:not\(%panel%\) \{ --panel-bg: var\(--basalt-surface-2\); \} \}/);
-  assert.match(rules, /\.float\.modal \.palette-scope:not\(%panel%\)/);
+  // A tinted scope takes the aliases as written; a basalt scope's twin reads each through --_basalt-tinted (fix pass 2).
+  assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope:not\(%panel%, \[data-palette="basalt"\]\) \{ --panel-bg: var\(--basalt-surface-2\); \} \}/);
+  assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope\[data-palette="basalt"\]:not\(%panel%\) \{ --panel-bg: var\(--_basalt-tinted\) var\(--basalt-surface-2\); \} \}/);
+  assert.match(rules, /\.float\.modal \.palette-scope:not\(%panel%, \[data-palette="basalt"\]\)/);
   assert.match(rules, /@supports not \(color: light-dark\(white, black\)\) \{ %panel% \.palette-scope/);
   assert.ok(!rules.includes("background: red"), "only the alias declarations");
 });
@@ -72,15 +75,15 @@ test("--derive-palette: the spec is parsed, a failing one fails composition, and
 });
 
 test("a scope inside [data-level=\"1\"] .card is level 2, inside .float is level 1, inside .float.modal .card level 2, each in its own palette", async () => {
-  const both = await loadPalettes(["basalt"], { derive: ["id=haze,hue=245,strength=50"] });
+  // A real tinted root (fix pass 2): haze is the only palette compose lists, so it is the default the head script resolves and writes on <html>; basalt
+  // scopes still compose (Basalt's own block is always there). The live root is read after the scripts run.
+  const hazeOnly = await loadPalettes([], { derive: ["id=haze,hue=245,strength=50"] });
   const body = `<div data-level="1"><div class="card" id="c2"><div class="palette-scope" data-palette="basalt" id="s2">Two</div></div></div>
 <div class="panel float" id="f"><div class="palette-scope" data-palette="basalt" id="s1">One</div></div>
 <dialog class="panel float modal" open id="m"><div class="card"><div class="palette-scope" data-palette="basalt" id="sm">Two</div></div></dialog>`;
   const page = await (await browser.newContext({ colorScheme: "dark" })).newPage();
-  // A real tinted root (fix pass 1): the page is haze, so each basalt scope is a boundary, and its fill must differ from the tint's own level.
-  const html = compose(body, { fonts: false, palettes: both }).html.replace(/<html lang="en" data-palette="basalt">/, '<html lang="en" data-palette="haze" data-theme="dark">');
-  assert.match(html, /<html lang="en" data-palette="haze" data-theme="dark">/);
-  await page.setContent(html);
+  await page.setContent(compose(body, { fonts: false, palettes: hazeOnly }).html);
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-palette")), "haze", "the live root is haze after the head script");
   const tintSurface = (level) => page.evaluate((l) => { const i = document.createElement("i"); i.style.color = `var(--basalt-surface-${l})`; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, level);
   const fill = (id) => page.evaluate((i) => getComputedStyle(document.getElementById(i)).backgroundColor, id);
   const basaltSurface = (level) => page.evaluate((l) => { const i = document.createElement("i"); i.style.color = `var(--basalt-surface-${l})`; document.getElementById("s1").append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, level);
@@ -88,13 +91,40 @@ test("a scope inside [data-level=\"1\"] .card is level 2, inside .float is level
   assert.equal(await fill("s1"), await basaltSurface(1), "inside .float: level 1");
   assert.equal(await fill("sm"), await basaltSurface(2), "inside .float.modal .card: level 2");
   for (const [id, level] of [["s2", 2], ["s1", 1], ["sm", 2]]) assert.notEqual(await fill(id), await tintSurface(level), `${id}: Basalt's own level, not the tint's`);
+  await page.close();
+  // Basalt, then haze, then basalt under the haze root (fix pass 2): the nearest palette decides, so the innermost basalt scope is a boundary again.
+  const both = await loadPalettes(["basalt"], { derive: ["id=haze,hue=245,strength=50"] });
+  const nested = await (await browser.newContext({ colorScheme: "dark" })).newPage();
+  await nested.setContent(compose('<div class="palette-scope" data-palette="basalt" id="o"><div class="palette-scope" data-palette="haze" id="h"><div class="palette-scope" data-palette="basalt" id="i"><p>Words</p></div></div></div>', { fonts: false, palettes: hazeOnly }).html);
+  const css = (id, prop) => nested.evaluate(([i, p]) => getComputedStyle(document.getElementById(i))[p], [id, prop]);
+  assert.notEqual(await css("i", "backgroundColor"), "rgba(0, 0, 0, 0)", "the innermost basalt scope paints: its nearest palette is haze");
+  assert.equal(await css("i", "backgroundColor"), await css("o", "backgroundColor"));
+  assert.equal(await css("i", "color"), await css("o", "color"));
+  assert.notEqual(await css("i", "color"), await css("h", "color"));
+  await nested.close();
   // A basalt scope with no tint above it is no boundary: it paints nothing (fix pass 1, finding 2).
   const plain = await (await browser.newContext({ colorScheme: "dark" })).newPage();
   await plain.setContent(compose('<div style="background: var(--basalt-surface-sunken); color: var(--basalt-text-secondary)" id="w"><div class="palette-scope" data-palette="basalt" id="b"><p id="t">Words</p></div></div>', { fonts: false, palettes: both }).html);
+  assert.equal(await plain.evaluate(() => document.documentElement.getAttribute("data-palette")), "basalt");
   assert.equal(await plain.evaluate(() => getComputedStyle(document.getElementById("b")).backgroundColor), "rgba(0, 0, 0, 0)");
   assert.equal(await plain.evaluate(() => getComputedStyle(document.getElementById("t")).color), await plain.evaluate(() => getComputedStyle(document.getElementById("w")).color));
   await plain.close();
+});
+
+test("a groundless default palette named constructor (fix pass 2): no static theme-color pair is read from an inherited property", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "t10-constructor-"));
+  fs.writeFileSync(path.join(dir, "constructor.mjs"), "export default { id: \"constructor\" };\n");
+  const palettes = await loadPalettes([path.join(dir, "constructor.mjs")], { derive: ["id=haze,hue=245,strength=50"] });
+  assert.equal(palettes.default, "constructor");
+  assert.equal(palettes.themeColor, null, "the default has no ground, so compose writes no static pair");
+  const { html } = compose("<p>Plain</p>", { fonts: false, palettes });
+  assert.ok(!html.includes('content="undefined"'));
+  const page = await browser.newPage({ colorScheme: "dark" });
+  await page.setContent(html);
+  const content = await page.evaluate(() => document.querySelector('meta[data-basalt-theme-color="live"]')?.content ?? null);
+  assert.ok(content === null || content !== "undefined", `the live colour is ${content}`);
   await page.close();
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test("print under a palette: a nested explicit dark scope prints dark, as the skill's print path does today", async () => {

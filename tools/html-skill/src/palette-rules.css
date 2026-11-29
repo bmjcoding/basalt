@@ -5,9 +5,14 @@
 @layer basalt {
   /* A palette scope (cimip-gaps-3 T10): <div class="palette-scope" data-palette="…">. A scope is a surface: it paints the fill of the level it sits in
      (--panel-bg, which the generated rules after this sheet restate on it in its own palette) and sets its palette's ink, as React's PaletteScope does. */
-  /* Only at a real palette boundary (fix pass 1): a tinted scope, or a basalt scope under a tint; a basalt scope with no tint above it paints nothing. */
-  .palette-scope:not([data-palette="basalt"]),
-  :where([data-palette]:not([data-palette="basalt"])) .palette-scope[data-palette="basalt"]:not(:where([data-palette]:not([data-palette="basalt"]) [data-palette="basalt"] *)) { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
+  /* Only at a real palette boundary (fix pass 1 and 2): a tinted scope, or a basalt scope whose nearest palette is a tint; a basalt scope with no tint
+     above it paints nothing and keeps the aliases it inherits. --_basalt-tinted and --_basalt-untinted say whether the nearest palette is a tint: every
+     tint sets them and every basalt element sets them back for what it holds, so the nearest one decides at any depth (React's components.css, the same). */
+  :root { --_basalt-untinted: ; }
+  [data-palette]:not([data-palette="basalt"]) { --_basalt-tinted: ; --_basalt-untinted: initial; }
+  [data-palette="basalt"] > * { --_basalt-tinted: initial; --_basalt-untinted: ; }
+  .palette-scope:not([data-palette="basalt"]) { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
+  .palette-scope[data-palette="basalt"] { background-color: var(--_basalt-tinted) var(--panel-bg, var(--basalt-surface-page)); color: var(--_basalt-tinted) var(--basalt-text-primary); accent-color: var(--_basalt-tinted) var(--basalt-action-primary); }
   /* From core.css. */
   /* A palette's primary edge (cimip-gaps-3 T9, rule 4): only under a palette, never in forced colours, only while the button is enabled; after the hover
      rule it outranks (the doubled class). With the hook unset it is a transparent hairline: no pixel. */

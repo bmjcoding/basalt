@@ -290,7 +290,9 @@ export interface PaletteScopeProps extends React.ComponentProps<"div"> {
  * the subtree takes the scope's palette's icons from the provider's config (Basalt's own for `basalt`, an id the config does not list, or no provider).
  *
  * A scope is a surface (cimip-gaps-3 T10): it stands on its own ground. It writes the level it sits in as `data-level` (the same level, not one more: a
- * scope is not a panel), so the level's aliases are recomputed in its own palette, and paints that level's fill with its palette's ink. A raw
+ * scope is not a panel), so the level's aliases are recomputed in its own palette, and paints that level's fill with its palette's ink. A `basalt` scope
+ * writes it as `data-scope-level` instead, which takes effect only where the nearest palette above is a tint: elsewhere it paints nothing and keeps the
+ * level it inherits, as on main (fix pass 2). A raw
  * `data-palette` on an app's own element is not a scope and is unsupported.
  */
 export function PaletteScope({ palette, theme, children, className, ...props }: PaletteScopeProps): React.JSX.Element {
@@ -303,7 +305,7 @@ export function PaletteScope({ palette, theme, children, className, ...props }: 
   const Scope = paletteScopeContext();
   const level = React.useContext(SurfaceLevelContext);
   return (
-    <div {...props} className={className ? `basalt-palette-scope ${className}` : "basalt-palette-scope"} data-level={level} data-palette={palette} data-theme={theme}>
+    <div {...props} className={className ? `basalt-palette-scope ${className}` : "basalt-palette-scope"} data-level={palette === "basalt" ? undefined : level} data-scope-level={palette === "basalt" ? level : undefined} data-palette={palette} data-theme={theme}>
       <Scope.Provider value={scope}>
         <IconProvider icons={icons}>{children}</IconProvider>
       </Scope.Provider>

@@ -68,7 +68,7 @@ const RESOLVE =
   'if(!p){try{p=localStorage.getItem("basalt-palette")}catch(e){}if(k(p))s="stored";else p=null}' +
   'if(!p)p=d;r.setAttribute("data-palette",p);r.setAttribute("data-palette-source",s);' +
   // The browser's chrome (T10): with grounds, the live theme-color tag the theme's script made takes the palette's ground, or Basalt's for one with none.
-  'var m=g&&document.querySelector("meta[data-basalt-theme-color=live]");if(m){var x=g[p];if(x){m.setAttribute("data-light",x[0]);m.setAttribute("data-dark",x[1])}else{m.removeAttribute("data-light");m.removeAttribute("data-dark")}' +
+  'var m=g&&document.querySelector("meta[data-basalt-theme-color=live]");if(m){var x=Object.prototype.hasOwnProperty.call(g,p)?g[p]:null;if(x){m.setAttribute("data-light",x[0]);m.setAttribute("data-dark",x[1])}else{m.removeAttribute("data-light");m.removeAttribute("data-dark")}' +
   'var t=r.getAttribute("data-theme"),w=t==="dark"||t!=="light"&&(r.classList.contains("dark")||!r.classList.contains("light")&&matchMedia("(prefers-color-scheme: dark)").matches);' +
   'm.content=w?m.getAttribute("data-dark")||"#000000":m.getAttribute("data-light")||"#fafafa"}}';
 

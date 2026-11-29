@@ -199,6 +199,18 @@ function Files() {
   );
 }
 
+function ThemedScopes() {
+  const inner = <><Button variant="secondary">Save</Button><Button variant="secondary" count={3}>Replies</Button><Button variant="ghost" pressed icon={PlusGlyph}>Held</Button></>;
+  const wrap = (level: number, child: React.ReactNode): React.ReactNode => (level === 0 ? child : <Card>{wrap(level - 1, child)}</Card>);
+  return (
+    <div id="t10-themed-scopes" style={{ display: "grid", gap: 12 }}>
+      {(["dark", "light"] as const).flatMap((theme) => [0, 1, 2, 3].map((level) => (
+        <div key={`${theme}-${level}`}>{wrap(level, <PaletteScope palette="basalt" theme={theme}><div style={row}>{inner}</div></PaletteScope>)}</div>
+      )))}
+    </div>
+  );
+}
+
 function T10Readers() {
   return (
     <div style={{ display: "grid", gap: 24, marginTop: 24 }}>
@@ -236,6 +248,9 @@ function T10Readers() {
         <PaletteScope palette="basalt"><p style={{ margin: 0 }}>Words in a basalt scope inside a well</p><Button variant="secondary" count={2}>Inside the well</Button></PaletteScope>
       </div>
       <Files />
+      {/* Fix pass 2 (Astra's second review, finding 2): an existing caller's themed basalt scope inside cards, dark and light, at levels 0 to 3. On main a
+          scope's data-theme reset its plate to plate-0; off a tint it still does, and it paints nothing of its own. */}
+      <ThemedScopes />
       <div id="t10-table">
         <TableContainer label="Gauges">
           <Table columns={[{}, { width: 120 }, { width: 120 }, { width: 120 }, { width: 160 }]} minWidth={880} pinned={1}>

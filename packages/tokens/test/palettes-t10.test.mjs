@@ -7,11 +7,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import ochre from "./palettes/ochre.mjs";
 import { haze, hazeAccent, strong } from "./palettes/derived.mjs";
-import { HOOKS, ON_INK, SELECTION_FILL, assertPalette, basaltPaletteCss, definePalette, derivePalette, paletteCss, paletteDeclarations, paletteGround, paletteJson, paletteSwift, primarySelectionBand, stripPaletteHooks, verifyPalette } from "../dist/js/palettes.js";
+import { HOOKS, ON_INK, SELECTION_FILL, assertPalette, basaltPaletteCss, definePalette, derivePalette, measurePalette, paletteCss, paletteDeclarations, paletteGround, paletteJson, paletteSwift, primarySelectionBand, stripPaletteHooks, verifyPalette } from "../dist/js/palettes.js";
 import { NEUTRAL_HOOKS, STATUS_HOOKS, FOLLOWERS, DERIVED_TOKENS, hookName } from "../dist/js/palette-hooks.js";
 import { scope } from "../dist/js/palette-base.js";
 
@@ -149,7 +149,39 @@ test("the CLI: --derive writes the three files, exits 1 and writes nothing on a 
   assert.ok(!fs.existsSync(path.join(dir, "bad.css")), "a failing palette writes nothing");
   assert.equal(run(["--derive", "--id", "bad", "--hue", "245", "--strength", "500", "--out", path.join(dir, "x")]), 2);
   assert.equal(run(["--derive", "--id", "Bad", "--out", path.join(dir, "x")]), 2);
+  // Fix pass 2 (Astra's second review, finding 5): a valued option with no operand is an invalid input, and nothing is written.
+  assert.equal(run(["--derive", "--id", "x", "--out", path.join(dir, "dangling"), "--hue"]), 2);
+  assert.ok(!fs.existsSync(path.join(dir, "dangling.css")), "a dangling option writes nothing");
+  // Two ids that give one Swift member (blue and blue-) are diagnosed before any file is written.
+  const two = path.join(dir, "two.mjs");
+  fs.writeFileSync(two, `import { derivePalette } from ${JSON.stringify(pathToFileURL(path.join(here, "..", "dist", "js", "palettes.js")).href)};
+import { haze } from ${JSON.stringify(pathToFileURL(path.join(here, "palettes", "derived.mjs")).href)};
+const p = derivePalette(haze).palette;
+export default [{ ...p, id: "blue" }, { ...p, id: "blue-" }];
+`);
+  assert.equal(run([two, "--swift", "--out", path.join(dir, "two.css")]), 2);
+  for (const f of ["two.css", "blue.swift", "blue-.swift"]) assert.ok(!fs.existsSync(path.join(dir, f)), `${f}: nothing written on a Swift name collision`);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("fix pass 2: the ink step reads the resting Ghost's ink as painted, and advice on a pinned value searches the whole lightness range", () => {
+  // A Ghost whose authored ink is the palette's primary ink has no ink step: 1.000, refused, with a suggestion for the pinned ink.
+  const accented = derivePalette(hazeAccent).palette;
+  const r = derivePalette({ ...hazeAccent, id: "flat-ghost", pin: { button: { ghost: { ink: accented.neutral.text.primary } } } });
+  assert.equal(r.ok, false);
+  const steps = r.failures.filter((f) => f.reader === "toggle-step");
+  assert.ok(steps.length > 0, "the ink step fails");
+  for (const f of steps) {
+    assert.ok(Math.abs(f.ratio - 1) < 1e-9, `${f.theme} ${f.on}: ${f.ratio}`);
+    assert.equal(f.suggestion?.path, "button.ghost.ink", "the suggestion is for the pinned resting ink");
+  }
+  // Ochre authors its Ghost ink, and its ink step still holds.
+  assert.ok(!measurePalette(ochre, { own: true }).some((m) => m.reader === "toggle-step" && !m.pass));
+  // A white underline pinned on white: the nearest passing lightness lies past the 60 steps a correction may take, and the advice still finds it.
+  const u = derivePalette({ id: "white-underline", pin: { link: { underline: { light: "#ffffff", dark: "#ffffff" } } } });
+  const light = u.failures.filter((f) => f.theme === "light" && f.suggestion?.path === "link.underline");
+  assert.ok(light.length > 0, "the light underline's failures carry a suggestion");
+  assert.ok(light.some((f) => f.suggestion.lightness < 1 - 60 * 0.005), "at least one suggestion lies past the correction's reach");
 });
 
 test("the shipped verifier carries no row descriptions and reads the colour table's leaves only (the trims after #183's merge)", () => {

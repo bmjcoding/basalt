@@ -238,11 +238,12 @@ export function contrastRows() {
     floor("page-plate-step", 1.1, REST, (theme) => [{ on: "the page", fg: solidOf(theme, 0), bg: ["surface-page"] }]),
     floor("not-observed", 4.5, REST, () => [...on("text-tertiary", g(LEVELS)), ...on("text-secondary", washed(g(LEVELS)))]),
     floor("toggle-inks", 4.5, REST, () => [0, 1, 2, 3].flatMap((level) => many(["text-primary", "text-secondary"], [[`the latched fill at level ${level}`, latchedOf(level)]]))),
-    // The ink step (T10 build answer 5): the latched label's primary ink against the resting label's secondary ink, written on the level so the ground cancels.
-    // It was 1.29 on the plate (DECISIONS 166), a fill no toggle has painted since #183; no fill one rung above the plate can hold that in dark.
+    // The ink step (T10 build answer 5): the latched label's primary ink against the resting label's ink, written on the level so the ground cancels.
+    // It was 1.29 on the plate (DECISIONS 166), a fill no toggle has painted since #183; no fill one rung above the plate can hold that in dark. The
+    // resting ink is the one a resting Ghost paints (fix pass 2): a palette's `button.ghost.ink` where it sets one, else secondary ink.
     {
       id: "toggle-step", kind: "step", floor: 1.5, modes: REST,
-      steps: () => [0, 1, 2, 3].map((level) => ({ on: `level ${level}`, num: { fg: ["text-primary"], bg: [`surface-${level}`] }, den: { fg: ["text-secondary"], bg: [`surface-${level}`] } })),
+      steps: () => [0, 1, 2, 3].map((level) => ({ on: `level ${level}`, num: { fg: ["text-primary"], bg: [`surface-${level}`] }, den: { fg: ["ghost-ink"], bg: [`surface-${level}`] } })),
     },
     floor("toggle-plate-step", 1.1, REST, () => [0, 1, 2, 3].flatMap((level) => [
       { on: `level ${level}`, fg: latchedOf(level), bg: [`surface-${level}`] },

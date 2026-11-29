@@ -337,6 +337,8 @@ function resolver(def, theme, mode, options) {
       const ink = value("on-ink");
       return { c: withAlpha(ink.c, base.amount), src: ink.src, alpha: base.amount };
     }
+    // A resting Ghost's ink as painted (fix pass 2): the palette's where it sets one, else secondary ink, as components.css reads it.
+    if (name === "ghost-ink") return has(def, "button.ghost.ink") ? hookValue("button.ghost.ink") : value("text-secondary");
     if (name === "primary-fill") return has(def, "button.primary.fill") ? hookValue("button.primary.fill") : value("action-primary");
     if (name === "primary-fill-hover") return has(def, "button.primary.fillHover") ? hookValue("button.primary.fillHover") : value("action-primary-hover");
     if (name === "primary-fill-press") return has(def, "button.primary.fillPress") ? hookValue("button.primary.fillPress") : value("action-primary-press");
@@ -436,7 +438,7 @@ const subjectOf = (stack, layers, named) => {
   const v = layers[0];
   // What a primary Button holds beside its label: the palette's ink, or (on Basalt's own base) today's primary and secondary inks.
   const onInk = (quiet) => v.src ?? (named ? "action-primary-text" : quiet ? "the note (text-secondary)" : "the count (text-primary)");
-  const path = name.startsWith("hook:") ? name.slice(5) : name === "on-ink" ? onInk(false) : name === "on-ink-quiet" ? onInk(true) : name;
+  const path = name.startsWith("hook:") ? name.slice(5) : name === "on-ink" ? onInk(false) : name === "on-ink-quiet" ? onInk(true) : name === "ghost-ink" ? (v.src ?? "text-secondary") : name;
   const alpha = top.includes("@") ? top.split("@")[1] : name === "on-ink-quiet" && named && v.alpha ? String(v.alpha) : null;
   return alpha ? `${path} at ${alpha === "amount" ? BASALT.amount : alpha}` : path;
 };

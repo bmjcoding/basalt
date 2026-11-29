@@ -377,10 +377,13 @@ function suggestAll(findings, palette, pinned, policy) {
   return findings.map((f) => {
     const r = failing.get(id(f));
     if (!r) return f;
-    const path = [...r.fg.sources, ...r.bg.sources].find((p) => pinned.has(p) && get(palette, p)?.[r.theme]);
+    // A step's denominator counts too (fix pass 2): a pinned resting Ghost ink that removes the ink step is the pinned value to advise on.
+    const den = r.den ? [...(r.den.fg.sources ?? []), ...(r.den.bg.sources ?? [])] : [];
+    const path = [...r.fg.sources, ...r.bg.sources, ...den].find((p) => pinned.has(p) && get(palette, p)?.[r.theme]);
     if (!path) return f;
     const [L, C, h] = toOklch(fromHex(get(palette, path)[r.theme]));
-    for (let k = 1; k <= REACH; k++) {
+    // Advice searches the whole lightness range (fix pass 2, Astra's finding 4): REACH caps only what the derivation changes on its own.
+    for (let k = 1; k <= Math.ceil(1 / STEP); k++) {
       for (const dir of [1, -1]) {
         const next = L + dir * k * STEP;
         if (next < 0 || next > 1) continue;

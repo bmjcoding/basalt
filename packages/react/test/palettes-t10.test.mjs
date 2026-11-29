@@ -24,7 +24,7 @@ const index = await import(path.join(pkg, "dist", "index.js"));
 const rgb = (hex) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
 
 /** A page on a real origin with the built styles, the palettes' CSS and the fixture; the root's palette and theme set. */
-async function palettePage(jsx, { palette = null, theme = "light", head = "", root = "", body, url = "http://basalt.test/", javaScriptEnabled = true, ...options } = {}) {
+async function palettePage(jsx, { palette = null, theme = "light", head = "", root = "", body, url = "http://basalt.test/", javaScriptEnabled = true, bare = false, ...options } = {}) {
   const page = await browser.newPage({ javaScriptEnabled, ...options });
   page.setDefaultTimeout(5000);
   const errors = [];
@@ -32,7 +32,7 @@ async function palettePage(jsx, { palette = null, theme = "light", head = "", ro
   const css = fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8");
   const script = await bundleFixture(body ?? `createRoot(document.getElementById("root")).render(<>${jsx}</>);`);
   const attrs = `data-theme="${theme}"${palette ? ` data-palette="${palette}"` : ""} ${root}`;
-  await page.route("http://basalt.test/**", (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><html ${attrs}><head>${head}<style>${css}</style><style>${PALETTES}</style><style>body{margin:0;background:var(--basalt-surface-page);color:var(--basalt-text-primary)}</style></head><body><div id="root"></div><script>${script.replace(/<\/script/gi, "<\\/script")}</script></body></html>` }));
+  await page.route("http://basalt.test/**", (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><html ${attrs}><head>${head}<style>${css}</style>${bare ? "" : `<style>${PALETTES}</style>`}<style>body{margin:0;background:var(--basalt-surface-page);color:var(--basalt-text-primary)}</style></head><body><div id="root"></div><script>${script.replace(/<\/script/gi, "<\\/script")}</script></body></html>` }));
   await page.goto(url);
   if (javaScriptEnabled) await settle(page);
   return { page, errors };
@@ -119,12 +119,24 @@ window.__export = async () => {
     assert.equal(tinted.corner, rgb(accented.neutral.surface["0"].dark), "the PNG's ground is the dark ground");
     const plain = await exportOf(null);
     assert.ok(!plain.token.includes("light-dark("));
-    assert.ok(plain.svg.includes(`fill="${plain.token}"`), "with no palette the ground is the token's own text, the bytes main writes");
+    assert.ok(plain.svg.includes(`fill="${plain.token}"`), "with no palette the ground is the token's own text");
+    // Byte for byte (fix pass 2, Astra's second review): the no-palette export is the export of a page with no palette CSS at all (the page main draws)
+    // and of an explicit basalt root. main's own export of this figure is compared with the branch's by tools/review/palette-proof/export.mjs.
+    const exportOn = async (options) => {
+      const { page } = await palettePage("", { theme: "dark", body, ...options });
+      await page.locator(".basalt-diagram").waitFor();
+      const out = await page.evaluate(() => window.__export());
+      await page.close();
+      return out;
+    };
+    assert.equal(plain.svg, (await exportOn({ bare: true })).svg, "the no-palette SVG is the bare page's, byte for byte");
+    assert.equal(plain.svg, (await exportOn({ palette: "basalt" })).svg, "an explicit basalt root exports the same bytes");
   });
 
   test("measureHeadroom reads the quiet limit under a tint in a dark theme as the dark tone", async () => {
     const { measureHeadroom } = await import(path.join(pkg, "dist", "testing", "headroom.js"));
-    const { page } = await palettePage(`<div className="basalt-stage" style={{ height: 240 }}><div data-quiet="headline" style={{ height: 120 }} /></div>`, { palette: accented.id, theme: "dark" });
+    // A closing block (fix pass 2): measureHeadroom needs a headroom marker or data-closing before it reads a zone; this one has its quiet zone.
+    const { page } = await palettePage(`<div className="basalt-stage" data-closing="" style={{ height: 240 }}><div data-quiet="headline" style={{ height: 120 }} /></div>`, { palette: accented.id, theme: "dark" });
     const readings = await measureHeadroom(page, "dark");
     assert.ok(readings.length > 0, "the stage was read");
     assert.equal(readings[0].limit, accented.neutral.art.tone2.dark, "the limit is the tint's dark tone 2, resolved through the probe");
@@ -158,7 +170,14 @@ window.__export = async () => {
         });
         assert.equal(fill[3], 255, `level ${level}: the latched fill is opaque`);
         predicted(level).forEach((channel, i) => assert.ok(Math.abs(fill[i] - channel) <= 1, `level ${level}: channel ${i} painted ${fill[i]}, the row's stack gives ${channel}`));
-        assert.equal(await style(page, `#g${level}`, "color"), rgb(ink), `level ${level}: primary ink`);
+        // The ink as painted too (fix pass 2): Basalt's inks are oklch(), which a computed colour keeps, so compare 8-bit channels.
+        const painted = await page.locator(`#g${level}`).evaluate((node) => {
+          const c = document.createElement("canvas").getContext("2d");
+          c.fillStyle = getComputedStyle(node).color;
+          c.fillRect(0, 0, 1, 1);
+          return [...c.getImageData(0, 0, 1, 1).data];
+        });
+        [1, 3, 5].forEach((at, i) => assert.ok(Math.abs(painted[i] - parseInt(ink.slice(at, at + 2), 16)) <= 1, `level ${level}: ink channel ${i} painted ${painted[i]}, primary ink is ${ink}`));
       }
       await page.close();
     });
@@ -171,7 +190,9 @@ describe("a scope is a surface (test 8)", () => {
       const wrap = (inner) => Array.from({ length: level }).reduce((acc) => `<B.Card>${acc}</B.Card>`, inner);
       for (const [outer, inner, def] of [[null, accented.id, accented], [accented.id, "basalt", null]]) {
         const { page } = await palettePage(wrap(`<B.PaletteScope palette="${inner}" id="scope"><B.Button variant="secondary" id="b">Go</B.Button></B.PaletteScope>`), { palette: outer });
-        assert.equal(await page.getAttribute("#scope", "data-level"), String(level));
+        // A tinted scope writes data-level; a basalt scope writes data-scope-level, which holds only where its nearest palette is a tint (fix pass 2).
+        assert.equal(await page.getAttribute("#scope", inner === "basalt" ? "data-scope-level" : "data-level"), String(level));
+        assert.equal(await page.getAttribute("#scope", inner === "basalt" ? "data-level" : "data-scope-level"), null);
         assert.match(await page.getAttribute("#scope", "class"), /basalt-palette-scope/);
         const want = def ? rgb(get(def, `neutral.surface.${level || 0}`).light) : await page.evaluate(() => null);
         if (want) assert.equal(await style(page, "#scope", "background-color"), want);
@@ -217,6 +238,29 @@ describe("a basalt scope with no tint above it is no boundary (fix pass 1, Astra
     // At a real boundary it paints: a basalt scope under a tint stands on Basalt's ground.
     const { page } = await palettePage(well(`<B.PaletteScope palette="basalt" id="s"><p id="t">Words</p></B.PaletteScope>`), { palette: accented.id });
     assert.notEqual(await style(page, "#s", "background-color"), "rgba(0, 0, 0, 0)");
+    await page.close();
+  });
+});
+
+describe("a basalt scope off a tint keeps main's paint, and the nearest palette decides a boundary (fix pass 2, Astra's second review)", () => {
+  // main's PaletteScope was a bare div with data-palette and data-theme; the same markup is the reference, so this compares with main's paint.
+  for (const theme of ["dark", "light"]) for (const level of [0, 1, 2, 3]) {
+    test(`a Secondary in a ${theme} basalt scope inside ${level} card${level === 1 ? "" : "s"}, on a page with no palette, paints what main's scope paints`, async () => {
+      const wrap = (inner) => Array.from({ length: level }).reduce((acc) => `<B.Card>${acc}</B.Card>`, inner);
+      const button = `<B.Button variant="secondary" id="b">Save</B.Button><B.Button variant="ghost" pressed id="g" icon={B.PauseGlyph}>Pause</B.Button>`;
+      const { page } = await palettePage(wrap(`<B.PaletteScope palette="basalt" theme="${theme}" id="s">${button}</B.PaletteScope>`), { theme: theme === "dark" ? "light" : "dark" });
+      const { page: main } = await palettePage(wrap(`<div data-palette="basalt" data-theme="${theme}" id="s">${button}</div>`), { theme: theme === "dark" ? "light" : "dark", bare: true });
+      for (const sel of ["#s", "#b", "#g"]) for (const prop of ["background-color", "color"]) assert.equal(await style(page, sel, prop), await style(main, sel, prop), `${sel} ${prop}`);
+      await page.close(); await main.close();
+    });
+  }
+  test("basalt inside haze inside basalt inside a tinted root: the innermost basalt scope stands on Basalt's ground with Basalt's ink, as the outer one does", async () => {
+    const jsx = `<B.PaletteScope palette="basalt" id="outer"><B.PaletteScope palette="${haze.id}" id="mid"><B.PaletteScope palette="basalt" id="inner"><p>Words</p></B.PaletteScope></B.PaletteScope></B.PaletteScope>`;
+    const { page } = await palettePage(jsx, { palette: accented.id, theme: "dark" });
+    assert.notEqual(await style(page, "#inner", "background-color"), "rgba(0, 0, 0, 0)", "the innermost basalt scope is a boundary: its nearest palette is haze");
+    assert.equal(await style(page, "#inner", "background-color"), await style(page, "#outer", "background-color"), "Basalt's ground, as the outer scope's");
+    assert.equal(await style(page, "#inner", "color"), await painted(page, "text-primary", "#outer"), "Basalt's ink, not haze's");
+    assert.notEqual(await style(page, "#inner", "color"), await painted(page, "text-primary", "#mid"));
     await page.close();
   });
 });
@@ -325,6 +369,18 @@ describe("first paint and the browser's chrome (test 10)", () => {
       else assert.equal(live[0], null, "a palette with no ground clears the pair");
       await page.close();
     }
+  });
+
+  test("a groundless palette named constructor (fix pass 2): the head script reads only an own ground entry, so the live tag keeps Basalt's colour, never \"undefined\"", async () => {
+    const c = index.definePalettes({ palettes: [{ id: "constructor", label: "Plain" }, { id: accented.id, label: "Haze", ground: paletteGround(accented) }], default: "constructor" });
+    const page = await browser.newPage({ colorScheme: "dark" });
+    await page.route("http://basalt.test/**", (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><html><head>${head(c)}</head><body></body></html>` }));
+    await page.goto("http://basalt.test/");
+    assert.equal(await page.getAttribute("html", "data-palette"), "constructor");
+    const live = await page.evaluate(() => { const m = document.querySelector('meta[data-basalt-theme-color="live"]'); return [m?.getAttribute("data-light"), m?.getAttribute("data-dark"), m?.content]; });
+    assert.deepEqual(live.slice(0, 2), [null, null], "no inherited property is read as a ground");
+    assert.ok(live[2] && live[2] !== "undefined", `the live colour is ${live[2]}`);
+    await page.close();
   });
 
   test("an app-owned theme-color wins; a bad ground is refused; the inline script, the static file and the skill's line agree", async () => {

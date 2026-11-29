@@ -373,7 +373,7 @@ const floats = (value) => {
 const bare = (token) => varName(token.path).slice(PREFIX.length + 3);
 const colourTokens = Object.fromEntries(THEMES.map((theme) => [theme, Object.fromEntries(resolved[theme].filter((t) => t.$type === "color").map((t) => [bare(t), t]))]));
 const accentNames = accentClasses.map((c) => c.name);
-const SPECIAL = /^(white|black|pill|on-ink|on-ink-quiet|primary-fill|primary-fill-hover|primary-fill-press|primary-band|secondary-hover|secondary-press)$/;
+const SPECIAL = /^(white|black|pill|on-ink|on-ink-quiet|primary-fill|primary-fill-hover|primary-fill-press|primary-band|secondary-hover|secondary-press|ghost-ink)$/;
 const wanted = new Set([...HOOKED, ...DERIVED, ...Object.keys(FOLLOWERS.light), ...Object.keys(FOLLOWERS.dark), "surface-page", "surface-raised", "surface-overlay", "surface-top", "surface-well-2", "surface-well-3",
   "state-hover", "state-selected", "selection-fill", "selection-fill-inverse", "neutral-100", "neutral-0", "border-input", "border-focus", "border-field", "border-hairline"]);
 for (const [token, alias] of Object.entries(MORE_CONTRAST)) wanted.add(token).add(alias);

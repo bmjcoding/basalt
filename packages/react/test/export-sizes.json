@@ -217,7 +217,7 @@
   "PaletteChoiceControl": 4710,
   "PaletteMenuGroup": 183510,
   "PaletteProvider": 4131,
-  "PaletteScope": 995,
+  "PaletteScope": 1056,
   "PaneLayout": 7599,
   "PanelList": 773,
   "PanelRow": 5938,
@@ -408,7 +408,7 @@
   "createPopoverHandle": 118735,
   "createTravellers": 285,
   "defineGlyph": 2794,
-  "definePalettes": 2831,
+  "definePalettes": 2878,
   "entranceKey": 101,
   "entranceSeen": 182,
   "entranceStep": 67,
@@ -441,9 +441,9 @@
   "markMatches": 781,
   "markPageChange": 58,
   "markPageStart": 383,
-  "paletteBootstrap": 1865,
-  "paletteMetas": 2026,
-  "paletteThemeColorMeta": 1883,
+  "paletteBootstrap": 1912,
+  "paletteMetas": 2073,
+  "paletteThemeColorMeta": 1930,
   "preloadCodeLanguages": 2143,
   "pressedShortcut": 2189,
   "rememberCount": 352,
@@ -499,11 +499,11 @@
   }
  },
  "package": {
-  "bytes": 1213901,
-  "gzip": 404813
+  "bytes": 1214009,
+  "gzip": 404853
  },
  "styles": {
-  "bytes": 695022,
-  "gzip": 86586
+  "bytes": 698346,
+  "gzip": 86800
  }
 }
