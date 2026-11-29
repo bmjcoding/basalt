@@ -16,7 +16,8 @@ import { launchOptions } from "../../../scripts/chromium-launch.mjs";
 import { build, moduleNames, skillDir } from "../build.mjs";
 import { iconData } from "../icons.mjs";
 import { freezeAnimations, settle } from "../../../packages/react/test/support.mjs";
-import { EXAMPLES, examplePage } from "./support.mjs";
+import { compose } from "../../../.agent/skills/basalt-html/compose.mjs";
+import { EXAMPLES, examplePage, openHtml } from "./support.mjs";
 
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const files = build();
@@ -1249,7 +1250,7 @@ describe("the smoked header (.topbar)", () => {
   });
 });
 
-describe("the press scale", () => {
+describe("the press: a colour step, and nothing moves (DECISIONS 454)", () => {
   const press = async (page, selector) => {
     const box = await page.locator(selector).boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -1257,23 +1258,26 @@ describe("the press scale", () => {
     await settle(page); // the press is a 100ms transition: read it once it has ended, not after a fixed wait
   };
   const transform = (page, selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).transform);
+  const rectOf = (page, selector) => page.locator(selector).evaluate((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
   const probes = '<div id="press" style="display:flex;gap:16px;padding:16px"><button class="btn" id="b-ok">Save</button><button class="btn" id="b-aria" aria-disabled="true">Off</button><button class="btn" id="b-busy" aria-busy="true"><span>Busy</span></button><button class="btn" data-variant="primary" id="b-primary">Primary</button><div class="row" id="r" style="width:120px">Row</div><button class="tab" role="tab" id="t">Tab</button><button class="disclosure" id="d" style="width:120px">More</button></div>';
   const setup = (page) => page.evaluate((html) => document.querySelector("main").insertAdjacentHTML("afterbegin", html), probes);
 
-  test("a pressed button scales to .98 over 100ms on ease-out, and goes back on release", async () => {
+  test("a pressed button keeps its rest box and takes its colour step, every variant, and goes back on release; transform is not transitioned", async () => {
     const { page, context } = await open("template-static.html");
     await setup(page);
-    assert.equal(await transform(page, "#b-ok"), "none");
-    await press(page, "#b-ok");
-    assert.equal(await transform(page, "#b-ok"), "matrix(0.98, 0, 0, 0.98, 0, 0)");
-    await page.mouse.up();
-    await settle(page);
-    assert.equal(await transform(page, "#b-ok"), "none");
-    await press(page, "#b-primary");
-    assert.equal(await transform(page, "#b-primary"), "matrix(0.98, 0, 0, 0.98, 0, 0)", "every variant");
-    await page.mouse.up();
+    for (const sel of ["#b-ok", "#b-primary"]) {
+      const rest = await rectOf(page, sel);
+      const restFill = await page.locator(sel).evaluate((el) => getComputedStyle(el).backgroundColor);
+      await press(page, sel);
+      assert.equal(await transform(page, sel), "none", `${sel} does not scale`);
+      assert.deepEqual(await rectOf(page, sel), rest, `${sel} keeps its rest box`);
+      assert.notEqual(await page.locator(sel).evaluate((el) => getComputedStyle(el).backgroundColor), restFill, `${sel} steps its fill`);
+      await page.mouse.up();
+      await settle(page);
+      assert.deepEqual(await rectOf(page, sel), rest);
+    }
     const t = await page.locator("#b-ok").evaluate((el) => { const s = getComputedStyle(el); return [s.transitionProperty, s.transitionDuration, s.transitionTimingFunction]; });
-    assert.deepEqual(t, ["background-color, color, box-shadow, transform", "0.1s", await resolveCss(page, "var(--basalt-ease-out)", "transition-timing-function")]);
+    assert.deepEqual(t, ["background-color, color, box-shadow", "0.1s", await resolveCss(page, "var(--basalt-ease-out)", "transition-timing-function")]);
     await context.close();
   });
 
@@ -1288,21 +1292,40 @@ describe("the press scale", () => {
     await context.close();
   });
 
-  test("the pressed hit box is extended so the scale can't lose the click at the edge", async () => {
+  test("no .btn :active rule sets a transform, and a pressed .btn draws no ::after extension", async () => {
     const { page, context } = await open("template-static.html");
     await setup(page);
+    const found = await page.evaluate(() => {
+      const out = [];
+      const walk = (list, parent) => {
+        for (const rule of list) {
+          const selector = rule.selectorText ? (parent ? `${parent} ${rule.selectorText}` : rule.selectorText) : parent;
+          if (rule.style && /:active/.test(selector)) {
+            if (rule.style.transform && rule.style.transform !== "none") out.push(`transform: ${selector}`);
+            if (rule.style.scale && rule.style.scale !== "none") out.push(`scale: ${selector}`);
+            if (/::after/.test(selector) && /-1\.03%/.test(rule.style.inset)) out.push(`extension: ${selector}`);
+          }
+          if (rule.cssRules) walk(rule.cssRules, selector);
+        }
+      };
+      for (const sheet of document.styleSheets) walk(sheet.cssRules, "");
+      return out;
+    });
+    assert.deepEqual(found, [], `a press rule moves or extends a button: ${found}`);
     await press(page, "#b-ok");
-    assert.deepEqual(await page.locator("#b-ok").evaluate((el) => { const s = getComputedStyle(el, "::after"); return [s.content, s.position]; }), ['""', "absolute"]);
+    assert.equal(await page.locator("#b-ok").evaluate((el) => getComputedStyle(el, "::after").content), "none", "no pressed ::after");
     await page.mouse.up();
     await context.close();
   });
 
-  test("reduced motion: a press keeps its colour step and its scale is 1, and transform leaves the transition list", async () => {
+  test("reduced motion: a press keeps its colour step, and nothing moves", async () => {
     const { page, context } = await open("template-static.html", { reducedMotion: "reduce" });
     await setup(page);
     const rest = await page.locator("#b-primary").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const box = await rectOf(page, "#b-primary");
     await press(page, "#b-primary");
     assert.equal(await transform(page, "#b-primary"), "none");
+    assert.deepEqual(await rectOf(page, "#b-primary"), box);
     const s = await page.locator("#b-primary").evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).transitionProperty]);
     assert.notEqual(s[0], rest, "the colour step stays");
     assert.equal(s[1], "background-color, color, box-shadow");
@@ -1310,12 +1333,70 @@ describe("the press scale", () => {
     await context.close();
   });
 
-  test("the Rules no longer ban press-shrink, and say what the press is", () => {
+  test("the rules say a press is a colour step, and no prose gives a press a .98", () => {
     assert.doesNotMatch(skill, /press-shrink/);
-    assert.match(usageOf("core"), /`\.btn` also scales to \.98 \(100ms, ease-out\) while pressed, never when disabled or busy and never under reduced motion/);
+    assert.match(usageOf("core"), /a press is a colour step \(100ms, ease-out\), never when disabled, busy or showing its ring; nothing scales on press/);
     assert.doesNotMatch(usageOf("core"), /press-shrink/);
-    assert.match(skill, /A press is a colour step; only `\.btn` scales/);
+    assert.match(skill, /A press is a colour step; nothing scales on press/);
+    for (const [where, text] of [["SKILL.md", skill], ["usage/core.md", usageOf("core")]]) {
+      assert.doesNotMatch(text, /\.98[^\n]{0,40}press|press[^\n]{0,40}\.98/, `${where} gives a press a .98`);
+    }
   });
+
+  // DECISIONS 454, section 2 (a fix): ghost and danger press to the selected wash with the pointer still over them, as React does and foundations says.
+  for (const scheme of ["light", "dark"]) {
+    test(`${scheme}: hovered, then pressed, a ghost, a ghost icon-only and a danger .btn take the selected wash, not the hover wash, and release returns to hover`, async () => {
+      const body = `<main style="display:flex;gap:16px;padding:24px">
+        <button class="btn" data-variant="ghost" id="g">Preview</button>
+        <button class="btn" data-variant="ghost" data-icon-only id="gi" aria-label="Download"><i data-icon="Download"></i></button>
+        <button class="btn" data-variant="danger" id="dg">Delete</button>
+        <button class="btn" data-variant="ghost" aria-pressed="true" id="latched"><span class="btn-check"></span>Loop</button>
+        <button class="btn" aria-busy="true" id="busy"><span>Saving</span></button>
+        <button class="btn" data-loading id="ringed"><span>Saving</span></button>
+      </main>`;
+      const { page, context } = await openHtml(browser, compose(`<title>t</title>${body}`, { fonts: false }).html, { scheme });
+      const selected = await token(page, "state-selected", "background-color");
+      const hover = await token(page, "state-hover", "background-color");
+      const fill = (sel) => page.locator(sel).evaluate((el) => getComputedStyle(el).backgroundColor);
+      const over = async (sel) => { const b = await page.locator(sel).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await settle(page); };
+      for (const sel of ["#g", "#gi", "#dg"]) {
+        await over(sel);
+        assert.equal(await fill(sel), hover, `${sel} hovered is the hover wash`);
+        const rest = await rectOf(page, sel);
+        await page.mouse.down();
+        await settle(page);
+        assert.equal(await fill(sel), selected, `${sel} held is the selected wash`);
+        assert.notEqual(await fill(sel), hover, `${sel} held is not the hover wash`);
+        assert.deepEqual(await rectOf(page, sel), rest, `${sel} keeps its rest box`);
+        await page.mouse.up();
+        await settle(page);
+        assert.equal(await fill(sel), hover, `${sel} released returns to the hover wash`);
+        await page.mouse.move(0, 0);
+        await settle(page);
+      }
+      // A latched ghost toggle keeps its press fill through a hold: the change on release is the response.
+      await over("#latched");
+      const latched = await fill("#latched");
+      await page.mouse.down();
+      await settle(page);
+      assert.equal(await fill("#latched"), latched, "a latched ghost keeps its fill while held");
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+      await settle(page);
+      // A busy or ringed button keeps its resting fill.
+      for (const sel of ["#busy", "#ringed"]) {
+        const restFill = await fill(sel);
+        await over(sel);
+        await page.mouse.down();
+        await settle(page);
+        assert.equal(await fill(sel), restFill, `${sel} keeps its resting fill while held`);
+        await page.mouse.move(0, 0);
+        await page.mouse.up();
+        await settle(page);
+      }
+      await context.close();
+    });
+  }
 });
 
 describe("standalone links on touch", () => {

@@ -7,7 +7,8 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { declarations, stripComments } from "../../tokens/test/accent-readers.mjs";
-import { COLOR_HOOKS, HOOKS, SHAPE_HOOKS } from "../../tokens/dist/js/palettes.js";
+import { COLOR_HOOKS, HOOKS, SHAPE_HOOKS, definePalette, paletteCss } from "../../tokens/dist/js/palettes.js";
+import beryl from "../../tokens/test/palettes/beryl.mjs";
 import { pkg, sourceStyles } from "./support.mjs";
 
 const GATE = ':where([data-palette]:not([data-palette="basalt"]))';
@@ -21,7 +22,7 @@ test("no hook is given a value in components.css: they are read only, each with 
     // A private carrier (--_on-ink) reads the hook with no fallback on purpose: invalid while unset, so its readers keep their own fallbacks.
     if (d.property.startsWith("--_")) continue;
     // A rule-4 edge (the primary's, a checked control's) reads its hook with no fallback on purpose: unset (an explicit basalt scope), the declaration is
-    // invalid and the control has no box-shadow, as today; a transparent shadow would still change how a scaled button's text is drawn (fix pass 1's proof).
+    // invalid and the control has no box-shadow, as today; a transparent shadow would still change how the button's text is drawn (fix pass 1's proof).
     if (d.selector.includes(GATE) && /var\(--basalt-(button-primary-edge|checked-edge)\)/.test(d.value)) continue;
     for (const hook of [...COLOR_HOOKS.map(([, name]) => name), ...SHAPE_HOOKS]) {
       for (const at of [...d.value.matchAll(new RegExp(`var\\(${hook}(?![\\w-])([^)]*)`, "g"))]) assert.ok(at[1].startsWith(","), `${d.selector} reads ${hook} with no fallback`);
@@ -82,8 +83,13 @@ test("every reader of a hook falls back to the paint the reader drew before (spo
   for (const [selector, property, value] of expect) assert.ok(decls.some((d) => d.selector === selector && d.property === property && d.value === value), `${selector} { ${property}: ${value} }`);
 });
 
-test("the press is clamped between .98 and 1; a two-line Button caps its corner at radius-lg", () => {
-  assert.match(components, /transform: scale\(clamp\(0\.98, var\(--basalt-button-press-scale, 0\.98\), 1\)\)/);
+test("no press scale and no press hook (DECISIONS 454); button.press: none still emits a whole scope; a two-line Button caps its corner at radius-lg", () => {
+  assert.ok(!components.includes("--basalt-button-press-scale"), "components.css reads no press hook");
+  assert.ok(!/transform:\s*scale\(clamp/.test(components), "no press scale");
+  const css = paletteCss([definePalette({ ...beryl, id: "still", button: { ...beryl.button, press: "none" } })]);
+  assert.ok(!css.includes("--basalt-button-press-scale"), "the emitted CSS has no press hook");
+  const block = css.slice(css.indexOf('[data-palette="still"] {'), css.indexOf("}", css.indexOf('[data-palette="still"] {')));
+  for (const hook of HOOKS) assert.ok(block.includes(`${hook}:`), `the scope is whole: it names ${hook}`);
   assert.match(components, /border-radius: min\(var\(--_radius\), var\(--basalt-radius-lg\)\)/);
 });
 

@@ -1,5 +1,6 @@
 // The owner's two decisions after council round 2, driven in Chromium against the built package:
-//   - Press: Button and IconButton scale to .98 while pressed (100ms, ease-out, with the colour step), and nothing else does.
+//   - Press: a colour step and nothing moves (DECISIONS 454, 29 Nov 2026, which removed the .98 scale of 7 Nov): a held Button or
+//     IconButton keeps its rest box and takes its variant's press fill, and nothing in the stylesheet scales on :active.
 //   - Glass: the sticky header bar (`basalt-chrome`) is the one smoked surface; every overlay stays solid, so a viewport
 //     holds at most one backdrop-filter.
 import assert from "node:assert/strict";
@@ -71,7 +72,32 @@ function tertiaryInk() {
 }
 
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
-const PRESSED = "matrix(0.98, 0, 0, 0.98, 0, 0)";
+/** An element's box, as four numbers, so a held box and a rest box compare exactly. */
+const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+
+/** Hold the element at `selector` in `:active` by Chromium's forced pseudo-state (no pointer, so no hover); returns the release. */
+async function forceActive(page, selector) {
+  const client = await page.context().newCDPSession(page);
+  await client.send("DOM.enable");
+  await client.send("CSS.enable");
+  const { root } = await client.send("DOM.getDocument", { depth: -1 });
+  const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+  await client.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["active"] });
+  return async () => { await client.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] }); await client.detach(); };
+}
+
+/** The fill a variant documents for a press: primary action-primary-press; secondary its opaque plate under the selected wash
+    (the button's own --_sec-press, read through a child probe so it resolves where the button is); the rest the selected wash. */
+const pressFill = (page, selector, name) => name === "primary" ? resolve(page, "action-primary-press")
+  : name === "secondary" ? page.locator(selector).evaluate((el) => {
+    const probe = document.createElement("span");
+    probe.style.cssText = "position:absolute;background:var(--_sec-press)";
+    el.append(probe);
+    const value = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return value;
+  })
+  : resolve(page, "state-selected");
 
 /** What the browser resolves a colour token to, as getComputedStyle writes it, so two colours compare as strings. */
 const resolve = (page, token, property = "backgroundColor") => page.evaluate(([token, property]) => {
@@ -99,6 +125,7 @@ const buttons = `<div style={{ display: "flex", gap: 24, padding: 24 }}>
   <B.Button data-name="secondary">Cancel</B.Button>
   <B.Button variant="ghost" data-name="ghost">Preview</B.Button>
   <B.Button variant="danger" data-name="danger">Delete</B.Button>
+  <B.Button variant="outline" data-name="outline">Review</B.Button>
   <B.IconButton icon={B.Icon} label="Copy" data-name="icon" />
   <B.Button variant="primary" disabled data-name="disabled">Disabled</B.Button>
   <B.Button variant="primary" loading data-name="loading">Saving</B.Button>
@@ -110,51 +137,81 @@ ${render(buttons.replace("icon={B.Icon}", "icon={Dot}"))}`;
 
 for (const theme of ["dark", "light"]) {
   describe(`press (${theme})`, () => {
-    test("Button and IconButton scale to .98 while pressed, in every variant, with the colour step kept", async () => {
+    test("a held Button and IconButton keep their rest box exactly and take their variant's press fill, in every variant (DECISIONS 454)", async () => {
       const { page } = await fixturePage(browser, fixture, { theme });
       await settle(page);
-      for (const name of ["primary", "secondary", "ghost", "danger", "icon"]) {
-        const button = page.locator(`[data-name="${name}"]`);
-        assert.equal(await button.evaluate((el) => getComputedStyle(el).transform), "none", `${name} rests at scale 1`);
-        const style = await pressed(page, button, "transform", "backgroundColor");
-        assert.equal(style.transform, PRESSED, `${name} is scaled to .98 while pressed`);
-        const step = await resolve(page, name === "primary" ? "action-primary-press" : "state-selected");
-        assert.equal(style.backgroundColor, step, `${name} also takes its colour step`);
+      for (const name of ["primary", "secondary", "ghost", "danger", "outline", "icon"]) {
+        const selector = `[data-name="${name}"]`;
+        const button = page.locator(selector);
+        const rest = await button.evaluate(rect);
+        const release = await forceActive(page, selector);
         await settle(page);
-        assert.equal(await button.evaluate((el) => getComputedStyle(el).transform), "none", `${name} returns to scale 1`);
+        const held = await button.evaluate((el) => ({ transform: getComputedStyle(el).transform, after: getComputedStyle(el, "::after").content, fill: getComputedStyle(el).backgroundColor }));
+        const box = await button.evaluate(rect);
+        const expected = await pressFill(page, selector, name);
+        await release();
+        assert.deepEqual(box, rest, `${name}: the held box is the rest box`);
+        assert.equal(held.transform, "none", `${name} has no transform while held`);
+        assert.equal(held.after, "none", `${name} draws no pressed ::after (no hit-area extension)`);
+        assert.equal(held.fill, expected, `${name} takes its documented press fill`);
       }
       await page.close();
     });
 
-    test("the scale is 100ms on Basalt's ease-out, and it is part of the button's own transition", async () => {
+    test("a real press (pointer down) takes the press fill and moves nothing, and release returns the rest box", async () => {
+      const { page } = await fixturePage(browser, fixture, { theme });
+      await settle(page);
+      for (const name of ["primary", "secondary", "ghost", "danger", "outline", "icon"]) {
+        const selector = `[data-name="${name}"]`;
+        const button = page.locator(selector);
+        const rest = await button.evaluate(rect);
+        const expected = await pressFill(page, selector, name);
+        const style = await pressed(page, button, "transform", "backgroundColor");
+        assert.equal(style.transform, "none", `${name} does not scale while pressed`);
+        assert.equal(style.backgroundColor, expected, `${name} takes its colour step`);
+        await settle(page);
+        assert.deepEqual(await button.evaluate(rect), rest, `${name} is where it rested`);
+      }
+      await page.close();
+    });
+
+    test("the press is a 100ms colour step on Basalt's ease-out, and transform is not in the button's transition", async () => {
       const { page } = await fixturePage(browser, fixture, { theme });
       const t = await page.locator('[data-name="primary"]').evaluate((el) => {
         const s = getComputedStyle(el);
         return { properties: s.transitionProperty.split(", "), duration: s.transitionDuration, timing: s.transitionTimingFunction };
       });
-      assert.ok(t.properties.includes("transform"), `transform is transitioned (${t.properties})`);
+      assert.deepEqual(t.properties, ["background-color", "color", "box-shadow"], `the transitioned properties (${t.properties})`);
       assert.equal(t.duration, "0.1s", "duration-fast");
       assert.equal(t.timing, await page.evaluate(() => { const p = document.createElement("div"); p.style.transitionTimingFunction = "var(--basalt-ease-out)"; document.body.append(p); const v = getComputedStyle(p).transitionTimingFunction; p.remove(); return v; }));
       assert.equal(t.timing, "cubic-bezier(0.16, 1, 0.3, 1)");
       await page.close();
     });
 
-    test("reduced motion keeps the colour step and drops the scale", async () => {
+    test("reduced motion keeps the colour step, and a held button never moves", async () => {
       const { page } = await fixturePage(browser, fixture, { theme });
       await page.emulateMedia({ reducedMotion: "reduce" });
+      await settle(page);
       for (const name of ["primary", "secondary", "icon"]) {
-        const style = await pressed(page, page.locator(`[data-name="${name}"]`), "transform", "backgroundColor");
+        const button = page.locator(`[data-name="${name}"]`);
+        const rest = await button.evaluate(rect);
+        const style = await pressed(page, button, "transform", "backgroundColor");
         assert.equal(style.transform, "none", `${name} does not scale under reduced motion`);
-        assert.equal(style.backgroundColor, await resolve(page, name === "primary" ? "action-primary-press" : "state-selected"), `${name} keeps its colour step`);
+        assert.equal(style.backgroundColor, await pressFill(page, `[data-name="${name}"]`, name), `${name} keeps its colour step`);
+        assert.deepEqual(await button.evaluate(rect), rest, `${name} is where it rested`);
       }
       await page.close();
     });
 
-    test("a disabled button and a loading button never scale", async () => {
+    test("a disabled button and a loading button never take the press and never move", async () => {
       const { page } = await fixturePage(browser, fixture, { theme });
+      await settle(page);
       for (const name of ["disabled", "loading"]) {
-        const style = await pressed(page, page.locator(`[data-name="${name}"]`), "transform");
+        const button = page.locator(`[data-name="${name}"]`);
+        const rest = await button.evaluate(rect);
+        const style = await pressed(page, button, "transform");
         assert.equal(style.transform, "none", `${name} stays at scale 1 when pressed`);
+        assert.deepEqual(await button.evaluate(rect), rest, `${name} is where it rested`);
       }
       await page.close();
     });
@@ -178,8 +235,7 @@ for (const theme of ["dark", "light"]) {
       await command.page.close();
     });
 
-    test("the parts of a field (NumberField steppers, the Combobox trigger) keep the colour step, never scale, and have no pressed hit-area extension", async () => {
-      // Council, 4-0. A plain IconButton is the control: it scales and has the extension.
+    test("the parts of a field (NumberField steppers, the Combobox trigger) keep the colour step and move nothing, as every IconButton does", async () => {
       const { page } = await fixturePage(browser, `const Dot = () => <svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="4" fill="currentColor" /></svg>;
         ${render(`<div style={{ display: "flex", gap: 24, padding: 24 }}>
           <B.NumberField aria-label="Count" defaultValue={3} decrementLabel="Fewer" incrementLabel="More" />
@@ -187,30 +243,23 @@ for (const theme of ["dark", "light"]) {
           <B.IconButton icon={Dot} label="Plain" data-name="plain" />
         </div>`)}`, { theme });
       await settle(page);
-      const parts = { Fewer: page.getByRole("button", { name: "Fewer" }), More: page.getByRole("button", { name: "More" }), "Show options": page.locator(".basalt-combobox-trigger") };
+      const parts = { Fewer: page.getByRole("button", { name: "Fewer" }), More: page.getByRole("button", { name: "More" }), "Show options": page.locator(".basalt-combobox-trigger"), Plain: page.locator('[data-name="plain"]') };
       const step = await resolve(page, "state-selected");
-      const after = (el) => getComputedStyle(el, "::after").content;
       for (const [name, button] of Object.entries(parts)) {
-        const held = await pressed(page, button, "transform", "backgroundColor");
-        assert.equal(held.transform, "none", `${name} does not scale while pressed`);
-        assert.equal(held.backgroundColor, step, `${name} keeps its colour step`);
-        // The pseudo-element is read while the button is held, since the extension exists only on :active.
+        const rest = await button.evaluate(rect);
         const box = await button.boundingBox();
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
         await settle(page);
-        assert.equal(await button.evaluate(after), "none", `${name} has no pressed hit-area extension`);
+        const held = await button.evaluate((el) => ({ transform: getComputedStyle(el).transform, fill: getComputedStyle(el).backgroundColor, after: getComputedStyle(el, "::after").content }));
+        const heldBox = await button.evaluate(rect);
         await page.mouse.up();
         await settle(page);
+        assert.equal(held.transform, "none", `${name} does not scale while pressed`);
+        assert.equal(held.fill, step, `${name} keeps its colour step`);
+        assert.equal(held.after, "none", `${name} has no pressed hit-area extension`);
+        assert.deepEqual(heldBox, rest, `${name} keeps its rest box`);
       }
-      const plain = page.locator('[data-name="plain"]');
-      assert.equal((await pressed(page, plain, "transform")).transform, PRESSED, "the control: a plain IconButton still scales");
-      const box = await plain.boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      await settle(page);
-      assert.equal(await plain.evaluate(after), '""', "and still has the extension");
-      await page.mouse.up();
       await page.close();
     });
 
@@ -248,11 +297,14 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
 
-    test("nothing else in the stylesheet scales on :active, and there is no basalt-press utility", async () => {
+    test("nothing in the stylesheet scales on :active, and there is no basalt-press utility (DECISIONS 454)", async () => {
       const css = fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8");
       assert.ok(!/basalt-press/.test(css), "a basalt-press utility exists");
+      assert.ok(!/inset:\s*-1\.03%/.test(css), "the pressed hit-area extension is gone");
       const { page } = await fixturePage(browser, fixture, { theme });
-      assert.deepEqual(await page.evaluate(scalingOnActive), [".basalt-button:active:not([data-disabled]):not([data-busy])"], "the one :active rule that scales (busy covers loading: a button waiting for its answer, from the press, DECISIONS 260)");
+      const found = await page.evaluate(scalingOnActive);
+      assert.deepEqual(found, [], `a rule sets a transform or scale under :active: ${found}`);
+      assert.deepEqual(found.filter((s) => /basalt-button/.test(s)), [], "no .basalt-button rule transforms under :active");
       await page.close();
     });
 
@@ -260,10 +312,12 @@ for (const theme of ["dark", "light"]) {
       const { page } = await fixturePage(browser, fixture, { theme });
       await page.addStyleTag({ content: ".basalt-card:active { scale: .98; }" });
       await page.addStyleTag({ content: ".basalt-menu-item { &:active { transform: scale(.98); } }" });
+      await page.addStyleTag({ content: ".basalt-button:active { transform: scale(.98); }" });
       const found = await page.evaluate(scalingOnActive);
       assert.ok(found.includes(".basalt-card:active"), `scale on a card slipped past the guard: ${found}`);
       assert.ok(found.includes(".basalt-menu-item &:active"), `a nested :active transform slipped past the guard: ${found}`);
-      assert.notDeepEqual(found, [".basalt-button:active:not([data-disabled]):not([data-loading])"]);
+      assert.ok(found.includes(".basalt-button:active"), `a re-added button press scale slipped past the guard: ${found}`);
+      assert.notDeepEqual(found, []);
       // and the mutation is real, not only visible to the walker: a card really shrinks
       const held = await pressed(page, page.locator('[data-name="card"]'), "scale");
       assert.equal(held.scale, "0.98", "the injected rule really scales the card");
@@ -286,7 +340,7 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
 
-    test("a loading button never takes the press colour or the scale, in all four variants", async () => {
+    test("a loading button never takes the press colour, in all four variants, and never moves", async () => {
       const { page } = await fixturePage(browser, render(`<div style={{ display: "flex", gap: 24, padding: 24 }}>
         <B.Button variant="primary" loading data-name="primary">Saving</B.Button>
         <B.Button variant="secondary" loading data-name="secondary">Saving</B.Button>
@@ -301,27 +355,31 @@ for (const theme of ["dark", "light"]) {
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await settle(page);
         const hovered = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
+        const rest = await button.evaluate(rect);
         const held = await pressed(page, button, "backgroundColor", "transform");
         assert.equal(held.backgroundColor, hovered, `a loading ${name} button keeps its hovered fill when pressed`);
         assert.equal(held.transform, "none", `a loading ${name} button does not scale`);
+        assert.deepEqual(await button.evaluate(rect), rest, `a loading ${name} button is where it rested`);
         const step = await resolve(page, name === "primary" ? "action-primary-press" : "state-selected");
         assert.notEqual(held.backgroundColor, step, `a loading ${name} button does not take the press colour`);
       }
       await page.close();
     });
 
-    test("a press keeps the button's full rest hit area: a press 1px inside the edge of a 342px button still clicks", async () => {
+    test("a press 1px inside the edge of a 342px button still clicks, and the held box is the rest box", async () => {
       const { page } = await fixturePage(browser, render(`<B.Button variant="primary" data-name="wide" style={{ width: 342 }} onClick={() => { window.clicks = (window.clicks || 0) + 1; }}>Continue</B.Button>`), { theme });
       await settle(page);
       const button = page.locator('[data-name="wide"]');
       const box = await button.boundingBox();
+      const rest = await button.evaluate(rect);
       assert.equal(box.width, 342);
       let expected = 0;
       for (const x of [box.x + 1, box.x + box.width - 1]) {
         await page.mouse.move(x, box.y + box.height / 2);
         await page.mouse.down();
         await settle(page);
-        assert.equal(await button.evaluate((el) => getComputedStyle(el).transform), PRESSED, "the button is scaled while held");
+        assert.equal(await button.evaluate((el) => getComputedStyle(el).transform), "none", "the button is not scaled while held");
+        assert.deepEqual(await button.evaluate(rect), rest, "the held box is the rest box");
         await page.mouse.up();
         expected += 1;
         assert.equal(await page.evaluate(() => window.clicks), expected, `a press ${x === box.x + 1 ? "1px inside the left edge" : "1px inside the right edge"} fires its click`);
@@ -339,12 +397,13 @@ for (const theme of ["dark", "light"]) {
         assert.equal(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), true, "the pointer is coarse");
         for (const name of ["primary", "icon"]) {
           const button = page.locator(`[data-name="${name}"]`);
-          const rest = await button.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+          const rest = await button.evaluate(rect);
           assert.ok(rest.width >= 44 && rest.height >= 44, `${name} rests at ${rest.width}x${rest.height}`);
           await page.mouse.move(rest.x + rest.width / 2, rest.y + rest.height / 2);
           await page.mouse.down();
           await settle(page);
-          assert.equal(await button.evaluate((el) => getComputedStyle(el).transform), PRESSED, `${name} is scaled while held`);
+          assert.equal(await button.evaluate((el) => getComputedStyle(el).transform), "none", `${name} is not scaled while held`);
+          assert.deepEqual(await button.evaluate(rect), rest, `${name} keeps its rest box while held`);
           // Every corner and edge midpoint of the rest box, a tenth of a pixel inside, must still hit the pressed button.
           const inset = 0.1;
           const points = [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0], [0.5, 1], [0, 0.5], [1, 0.5]].map(([fx, fy]) => [rest.x + inset + fx * (rest.width - 2 * inset), rest.y + inset + fy * (rest.height - 2 * inset)]);
@@ -357,7 +416,7 @@ for (const theme of ["dark", "light"]) {
       });
     }
 
-    test("a live switch to reduced motion while a button is held does not animate the scale back", async () => {
+    test("a live switch to reduced motion while a button is held changes nothing: no transform, none in the transition list, the fill kept", async () => {
       const { page } = await fixturePage(browser, fixture, { theme });
       await settle(page);
       const button = page.locator('[data-name="primary"]');
@@ -365,15 +424,19 @@ for (const theme of ["dark", "light"]) {
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       await settle(page);
-      assert.equal(await button.evaluate((el) => getComputedStyle(el).transform), PRESSED);
+      const before = await button.evaluate((el) => ({ transform: getComputedStyle(el).transform, fill: getComputedStyle(el).backgroundColor }));
+      assert.equal(before.transform, "none");
       await page.emulateMedia({ reducedMotion: "reduce" });
       const after = await button.evaluate((el) => ({
         transform: getComputedStyle(el).transform,
+        fill: getComputedStyle(el).backgroundColor,
         properties: getComputedStyle(el).transitionProperty.split(", "),
         running: el.getAnimations().filter((a) => a.transitionProperty === "transform").length,
       }));
       await page.mouse.up();
-      assert.equal(after.transform, "none", "the scale is gone at once");
+      assert.equal(after.transform, "none", "nothing scales");
+      assert.equal(after.fill, await resolve(page, "action-primary-press"), "the press fill holds");
+      assert.equal(after.fill, before.fill);
       assert.ok(!after.properties.includes("transform"), `transform is out of the transition list (${after.properties})`);
       assert.equal(after.running, 0, "no transform transition runs");
       await page.close();

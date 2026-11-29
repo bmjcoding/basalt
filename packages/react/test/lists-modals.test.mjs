@@ -793,6 +793,38 @@ describe("Back to top", () => {
     });
   }
 
+  test("its transition lists have five entries each, at rest and shown, and none is transform (DECISIONS 454); a held Back to top keeps its rest box", async () => {
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      const page = await open(LIST(), { width: 1440, height: 900 });
+      await page.emulateMedia({ reducedMotion });
+      const lists = () => page.locator(".basalt-back-to-top").evaluate((el) => { const s = getComputedStyle(el); return { property: s.transitionProperty.split(", "), duration: s.transitionDuration.split(", "), timing: s.transitionTimingFunction.split(/,\s*(?![^()]*\))/), delay: s.transitionDelay.split(", ") }; });
+      const rest = await lists();
+      assert.deepEqual(rest.property, ["opacity", "visibility", "background-color", "color", "box-shadow"], `${reducedMotion}: the properties at rest`);
+      for (const [name, list] of Object.entries(rest)) assert.equal(list.length, 5, `${reducedMotion}: ${name} at rest has five entries (${list})`);
+      await hundred(page);
+      await goto(page, (await threshold(page)) + 300);
+      assert.equal(await isShown(page), true);
+      const shown = await lists();
+      assert.deepEqual(shown.property, rest.property, `${reducedMotion}: the properties when shown`);
+      for (const [name, list] of Object.entries(shown)) assert.equal(list.length, 5, `${reducedMotion}: ${name} when shown has five entries (${list})`);
+      // The visibility delay and the opacity timings are kept: out after the fade, in at once.
+      assert.equal(rest.delay[1], "0.075s", "visibility leaves after the 75ms fade");
+      assert.deepEqual([rest.duration[0], shown.duration[0]], ["0.075s", "0.1s"], "the fade is 0.75x out, duration-fast in");
+      const button = page.locator(".basalt-back-to-top");
+      const box = await button.boundingBox();
+      const at = await button.evaluate((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await settle(page);
+      const held = await button.evaluate((el) => { const r = el.getBoundingClientRect(); return { transform: getComputedStyle(el).transform, at: [r.x, r.y, r.width, r.height] }; });
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+      assert.equal(held.transform, "none", `${reducedMotion}: a held Back to top does not scale`);
+      assert.deepEqual(held.at, at, `${reducedMotion}: a held Back to top keeps its rest box`);
+      await page.close();
+    }
+  });
+
   test("it is a secondary sm Button with the up arrow and its words: 28 tall on a pointer, 44 on touch, over the overlay shadow, solid", async () => {
     for (const [width, height, options, h, radius] of [[1440, 900, {}, 28, "6px"], [390, 844, COARSE, 44, "8px"]]) {
       const page = await open(LIST(), { width, height, ...options });

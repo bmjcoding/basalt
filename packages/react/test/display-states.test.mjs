@@ -556,11 +556,13 @@ describe("the pressed toggle", () => {
       assert.ok(sec.shadow === "none" || /rgba\(0, 0, 0, 0\)/.test(sec.shadow), `a latched secondary has no visible edge: ${sec.shadow}`);
       assert.notEqual(sec.bg, secOff.bg, "latched is a rung above a resting secondary (its plate)");
       assert.notEqual(ghost.bg, ghostOff.bg, "a ghost gains its rectangle");
-      // the momentary press stays Button's: .98 while held, and the fill stays the press fill
+      // a press of a latched toggle keeps its fill and moves nothing (DECISIONS 454): the rect is unchanged and the fill stays the press fill
       await page.locator("#t-sec").hover();
+      const latchedRest = await rect(page, "#t-sec");
       await page.mouse.down();
       await settle(page);
-      assert.equal(await el(page, "#t-sec", (n) => getComputedStyle(n).transform), "matrix(0.98, 0, 0, 0.98, 0, 0)");
+      assert.equal(await el(page, "#t-sec", (n) => getComputedStyle(n).transform), "none");
+      assert.deepEqual(await rect(page, "#t-sec"), latchedRest, "a held latched toggle keeps its rest box");
       assert.equal((await paint("#t-sec")).bg, sec.plate);
       await page.mouse.up();
       await page.close();
@@ -628,14 +630,18 @@ describe("the pressed toggle", () => {
     await page.close();
   });
 
-  test("reduced motion: the check swaps with a 100ms crossfade and the .98 scale is gone", async () => {
+  test("reduced motion: the check swaps with a 100ms crossfade, and a press is the fill step with the rect unchanged", async () => {
     const { page } = await open(TOGGLES, { theme: "dark", ...DESKTOP });
     await page.emulateMedia({ reducedMotion: "reduce" });
     assert.equal(await page.locator("#t-sec .basalt-button-check .basalt-icon").evaluate((n) => getComputedStyle(n).transitionDuration), "0.1s");
     await page.locator("#t-sec").hover();
+    const rest = await rect(page, "#t-sec");
+    const hovered = await el(page, "#t-sec", (n) => getComputedStyle(n).backgroundColor);
     await page.mouse.down();
     await settle(page);
     assert.equal(await el(page, "#t-sec", (n) => getComputedStyle(n).transform), "none");
+    assert.deepEqual(await rect(page, "#t-sec"), rest, "the held box is the rest box");
+    assert.notEqual(await el(page, "#t-sec", (n) => getComputedStyle(n).backgroundColor), hovered, "the fill steps from hover to press");
     await page.mouse.up();
     await page.close();
   });

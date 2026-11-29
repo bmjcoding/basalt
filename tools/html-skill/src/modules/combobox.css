@@ -2,7 +2,7 @@
 
   /* ---- Combobox (React's Combobox) ----
      A text input with a ghost caret button inside its end, and a popup of options under it. The input is the page's .input; the button sits over the
-     input's end (40px of padding keep the text clear of it, 44 on touch where the caret is 44) and, as a part of a field, takes the colour step of a press and never the scale. The popup is a native popover (popover.css and popover.js place it) at its opener's level plus one: a menu's box (12 radius, 4
+     input's end (40px of padding keep the text clear of it, 44 on touch where the caret is 44) and, as a part of a field, takes the colour step of a press. The popup is a native popover (popover.css and popover.js place it) at its opener's level plus one: a menu's box (12 radius, 4
      inline and 2 block of padding), at least as wide as the input and no wider than the window. Its rows are the menu's rows (React's Combobox uses
      MenuItem's classes): a 40px hit area with a 36px plate inside it, secondary ink; the lit row (data-highlighted, the one the keys or the pointer are
      on) lifts its ink to primary and takes the plate, one solid fill per level. No weight change, no bar, no outline. The chosen option has a 16px check
@@ -13,8 +13,6 @@
   .combobox > .input { padding-inline-end: var(--basalt-space-10); }
   .combobox-trigger { position: absolute; inset-inline-end: 0; top: 0; }
   @media (pointer: coarse), (width < %bp-md%) { .combobox > .input { padding-inline-end: var(--basalt-size-tap-min); } }
-  .btn.combobox-trigger:active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]) { transform: none; }
-  .btn.combobox-trigger:active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading])::after { content: none; }
 
   /* At least the field's width, as wide as its content up to the wider of the field and size-popover-max, inside the room (micro-details m4, X5). */
   /* stylelint-disable-next-line unit-disallowed-list -- the fallback when the popup's available room is not known: the window itself (a viewport unit) */

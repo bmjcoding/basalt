@@ -420,12 +420,16 @@ describe("IconButton's icon as a node (G161)", () => {
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement?.id), "account");
     assert.deepEqual(await look("#account"), glyphRing, "the ring and the radius");
-    // The press: Button and IconButton scale to .98.
+    // The press: a colour step, and nothing moves (DECISIONS 454).
     const account = await box(page.locator("#account"));
     await page.mouse.move(account.x + 16, account.y + 16);
+    await page.waitForTimeout(200);
+    const hovered = await page.locator("#account").evaluate((el) => getComputedStyle(el).backgroundColor);
     await page.mouse.down();
     await page.waitForTimeout(200);
-    assert.match(await page.locator("#account").evaluate((el) => getComputedStyle(el).transform), /matrix\(0\.98/);
+    assert.equal(await page.locator("#account").evaluate((el) => getComputedStyle(el).transform), "none", "no press scale");
+    assert.deepEqual(await box(page.locator("#account")), account, "the held account keeps its rest box");
+    assert.notEqual(await page.locator("#account").evaluate((el) => getComputedStyle(el).backgroundColor), hovered, "the fill steps from hover to press");
     await page.mouse.up();
     // The hit area is the square: the middle of its start edge (outside the avatar, inside the 6px corner's reach) lands on the button, and so does the avatar
     // (the element is inert, so a press on it lands on the button).

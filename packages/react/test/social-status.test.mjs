@@ -415,7 +415,7 @@ ${render(`<div style={{ padding: 16 }}><SocialLinks id="marks" iconOnly aria-lab
   <SocialLink id="m-li" service="linkedin" href="https://example.test/li">LinkedIn</SocialLink>
 </SocialLinks></div>`)}`;
 
-  test("ghost IconButtons rendered as links, 32px, space-1 apart, each named for its service, keeping the .98 press; a new-tab mark skips the arrow and keeps the phrase", async () => {
+  test("ghost IconButtons rendered as links, 32px, space-1 apart, each named for its service, pressing as IconButton does (a colour step, nothing moves); a new-tab mark skips the arrow and keeps the phrase", async () => {
     const { page, errors } = await open(ICONS, { theme: "dark", ...DESKTOP });
     await page.evaluate(() => document.addEventListener("click", (e) => e.preventDefault(), true));
     const links = await page.locator("#marks a").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { tag: el.tagName, variant: el.dataset.variant, w: r.width, h: r.height, x: r.x, right: r.right, label: el.getAttribute("aria-label"), href: el.getAttribute("href"), arrows: el.querySelectorAll(".basalt-external").length }; }));
@@ -426,12 +426,21 @@ ${render(`<div style={{ padding: 16 }}><SocialLinks id="marks" iconOnly aria-lab
     assert.ok(links.every((l) => l.href), "real links");
     const target = page.locator("#marks a").first();
     const b = await target.boundingBox();
+    const rectOf = (el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; };
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await settle(page);
+    const rest = await target.evaluate(rectOf);
+    const hovered = await target.evaluate((el) => getComputedStyle(el).backgroundColor);
     await page.mouse.down();
     await settle(page);
-    const press = await target.evaluate((el) => getComputedStyle(el).transform);
-    assert.equal(press, "matrix(0.98, 0, 0, 0.98, 0, 0)", "IconButton's .98 press");
+    const press = await target.evaluate((el) => ({ transform: getComputedStyle(el).transform, fill: getComputedStyle(el).backgroundColor }));
+    const held = await target.evaluate(rectOf);
+    const wash = await page.evaluate(() => { const p = document.createElement("div"); p.style.backgroundColor = "var(--basalt-state-selected)"; document.body.append(p); const v = getComputedStyle(p).backgroundColor; p.remove(); return v; });
     await page.mouse.up();
+    assert.equal(press.transform, "none", "no press scale (DECISIONS 454)");
+    assert.deepEqual(held, rest, "the held mark keeps its rest box");
+    assert.equal(press.fill, wash, "the ghost press wash");
+    assert.notEqual(press.fill, hovered, "the fill steps from hover to press");
     assert.deepEqual(errors, []);
     assert.deepEqual(await axeViolations(page), []);
     await page.close();

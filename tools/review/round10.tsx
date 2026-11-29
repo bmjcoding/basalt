@@ -67,7 +67,7 @@ function PressFilm() {
   ];
   return (
     <div style={col}>
-      <Caption>The real press, paused at 0, 10, 20, 30, 50 and 100 ms of its own transition (the 100ms colour step and the .98 scale run on one clock)</Caption>
+      <Caption>Superseded 29 Nov 2026: the owner removed the .98 press (DECISIONS 454). The real press as it ships, paused at 0, 10, 20, 30, 50 and 100 ms of its 100ms colour step; each frame names its fill</Caption>
       <div className="wt-film">
         {rows.map((r) => (
           <div key={r.name} className="wt-film-row">
@@ -349,7 +349,7 @@ export const ROUND_10: Round = {
   title: "The press, and the smoked header",
   reviewed: false,
   summary:
-    "Two decisions the owner made after the design council's second round, built as decided: a .98 press scale on Button and IconButton, and one smoked surface, the sticky header bar. The design panel has not reviewed this implementation.",
+    "Superseded 29 Nov 2026: the owner removed the .98 press (DECISIONS 454). The strip now shows the colour step that ships. Two decisions the owner made after the design council's second round, built as decided: a .98 press scale on Button and IconButton, and one smoked surface, the sticky header bar. The design panel has not reviewed this implementation.",
   steps: [
     {
       id: "press",
