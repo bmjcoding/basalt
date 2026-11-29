@@ -3489,6 +3489,12 @@ never change; the key glyphs and service marks are never replaced. A diagram's s
   set's glyph; Phosphor Bold draws what the core set lacks (the status marks, the sort caret, the social
   marks), and the key glyphs ⌘ ⌥ ⌃ stay Phosphor's. A component never draws Phosphor's version of a core glyph. **Status:** decided by the
   council (DECISIONS 138) and approved by the owner (DECISIONS 139); the implementation has not been reviewed.
+- **A trace's kinds** (the agent-trace council; see [The trace](#the-trace)). A passed trace step shows what it did, at 16 in secondary, never Fill:
+  searched is the core `search`, edited or wrote a file the core `edit`, and the rest are Phosphor Bold, each its own module typed `IconComponent` so an
+  app that draws one loads one: ran a command `TerminalWindow` (`TraceKindCommand`), read a file `File` (`TraceKindRead`, through the `file` slot, so an
+  icon set that replaces the file rows' glyph replaces it too), fetched from the web `Globe` (`TraceKindWeb`), thought `Brain` (`TraceKindThought`), ran
+  a sub-task `TreeStructure` (`TraceKindSubtask`), called another tool `Wrench` (`TraceKindTool`). An app's own kinds are its own Phosphor Bold glyphs.
+  A row that opens a sheet or dialog ends in Phosphor Bold `ArrowsOutSimple`, Basalt's "opens a viewer" cue.
 - **Drawing.** Actions are exactly three straight lines (copy, edit, trash, download and send are the
   agreed exceptions, drawn richer, and pause is two closed bars; DECISIONS 361; send, cimip-gaps-3 t6: an arrowhead of straight lines with
   its notch and a fold, the same drawing at rest and selected, which does not mirror by itself: a component that seats it in a direction
@@ -4445,7 +4451,9 @@ at it, as a `Terminal` does, and says what must be heard through `StatusLine`. B
   while it waits. A failed or waiting step draws its word ("Failed", "Waiting", or the app's) at 500 in primary before its sentence, as a refused
   command's word is; a running or done step's word is said and not drawn, unless the app gives one ("Skipped"). The running, failed and waiting sentences
   are primary and done ones secondary: ink marks where the work is, and colour is only the danger dot beside its word. A step with detail is a
-  disclosure row; when any step has detail, every step keeps the chevron's seat, so the metas line up. It is not a live region.
+  disclosure row; when any step has detail, every step keeps the chevron's seat, so the metas line up. It is not a live region. Which to use:
+  `RunTimeline` is a run's own view (details always drawn, its own window); `ActivityList` is the light four-state list with no times or nesting; a
+  trace (`TraceList`, `TraceStep`) is an agent's turn in a conversation. New agent work uses the trace.
 - **Presence with a duration** (`Presence`): a `Badge`, plain beside a name or in its outline: the success dot while active, the hollow ring while
   away, the tertiary dot while offline, and always the state's word ("Active", "Away", "Offline", or the app's). With `since`, how long it has lasted
   follows the word in its ink ("Away 6 min"): nothing under a minute (the element is there, empty and hidden, so a server's render and the
@@ -4630,7 +4638,8 @@ buttons and prints a source line as text.
 
 Work that runs in stages and reports as it goes: a deploy pipeline, a CI job list, an agent's run. Seven parts carry it (`StageMark`,
 `StageList` and `StageRail` with their `RunStage` rows, `RunTimeline` with its `RunStep` rows, `RunTimer`, `StageBadge` and `RunAnnouncer`), and
-`Terminal` takes stage lines. Nothing new is named `stage` alone: `Stage` is the full-bleed art, and every class here begins `basalt-run-`
+`Terminal` takes stage lines. The trace family (`TraceList`, `TraceStep`, `TraceThought`, `TraceDiff` and the kind glyphs; see [The trace](#the-trace))
+draws an agent's turn on the same marks, words and timer. Nothing new is named `stage` alone: `Stage` is the full-bleed art, and every class here begins `basalt-run-`
 (the skill's `run-`, in its `runs` module).
 
 - **The nine states and their mark.** One mark a state at 16px (`size-icon-sm`; 20 and 24 by the status seat's rule), `aria-hidden`, in a seat
@@ -4638,7 +4647,7 @@ Work that runs in stages and reports as it goes: a deploy pipeline, a CI job lis
   animates, in any mode: a stage the sequence has not reached, which cannot start until something before it finishes, where queued is work
   that waits and could start at any moment; its dashed shape is what parts it from queued once motion stops and under more contrast
   (cimip-gaps-3 T1). Queued is Phosphor Bold `Circle` in `text-secondary`, breathing (see Motion); running is
-  the ring in `text-primary`; passed the outline `CheckCircle` in `text-secondary`; failed the outline `XCircle` in `status-danger`; skipped
+  the ring in `text-primary`; passed the outline `CheckCircle` in `text-secondary` (a trace's passed step shows its kind, see [The trace](#the-trace)); failed the outline `XCircle` in `status-danger`; skipped
   `MinusCircle` and canceled `Prohibit` in `text-tertiary`; retrying is the ring, as running; warning (an ending that is not a pass, cimip-gaps-3 T2) the outline
   `Warning` triangle in `status-warning`. No filled disc anywhere. The default words are
   Not started, Queued, Running, Passed, Failed, Skipped, Canceled, Retrying and Warning (US English); the app may change any of them ("Investigating", "Waiting for
@@ -4655,9 +4664,16 @@ Work that runs in stages and reports as it goes: a deploy pipeline, a CI job lis
   | `RunTimeline`, a tail row | Failed, skipped, canceled, warning, and the app's word | Passed | Not started, queued, running and retrying: they never roll |
   | `Terminal` stage line | Skipped, canceled, warning, and any word the app gives | Running, done, failed (the mark is a named image) | Not started, queued and retrying |
   | `StageBadge` | Always, all nine | | |
+  | `Trace`, the head | Always, all nine | | |
+  | `TraceStep` | Not started, queued, failed, skipped, canceled, retrying, warning, and any word the app gives; before the sentence, with a colon | Running, passed | |
 
+  Every state's word is always in the accessibility tree: after the name in a stage, before the sentence in a `RunTimeline` step and a trace step.
   A state is said once: where the word is drawn the mark is `aria-hidden`; where it is not, the mark is a named image (the log) or a visually
-  hidden word follows the name. A passed stage is its outline check and its duration.
+  hidden word stands with the name. A passed stage is its outline check and its duration. **In a trace a passed step's seat holds its kind glyph instead**
+  (the owner, DECISIONS 482; the council, agent-trace): what the step did is what a reader scans for, and a column of checks says nothing. Passed is then
+  shown by the ring's leaving, the sentence's past tense and the stopped time, and said by the hidden word "Passed" at the start of the row's name. Every
+  other state in a trace draws its `StageMark` and every other ending draws its word, so only a passed row has a kind glyph and no word. A passed step with
+  no kind keeps the check, and the turn's head always does.
 - **Nine states** (cimip-gaps-3 T2, DECISIONS 385; the implementation hasn't been reviewed). t1 adds `idle` ("Not started") as the eighth; `warning` is the ninth, default word "Warning", the app giving its own
   ("Expired", "Timed out", "Partial"): `… | "retrying" | "idle" | "warning"`, and every `Record<StageState, …>` has nine keys. **It is an ending:** the time freezes,
   it rolls into a timeline's tail, and a rail's link after it stays empty (only a pass fills); a stage that is late but still going keeps `running` with the app's
@@ -4774,6 +4790,73 @@ Work that runs in stages and reports as it goes: a deploy pipeline, a CI job lis
   hold. More contrast: no tail, every stepped-back line at the first step and a failed one full `status-danger`, and the window's top edge is a plain cut. Forced colours: marks and
   words are `currentColor`, nothing steps back, the queued mark is still and connectors are real borders, and the top edge is a plain cut. Print: as the hold, with the tail
   open.
+
+### The trace
+
+**Status.** Decided by the council (Neon and Opus drafted, Astra checked, Fable decided; `.review/council/agent-trace/decision.md`); the owner tried both
+drafts (DECISIONS 482). PR 1 builds the rows (`TraceList`, `TraceStep`, `TraceThought`, `TraceDiff`, the kind glyphs); the turn's head (`Trace`), what opens
+by itself, the reader's rules and the `Terminal` context are PR 2, and a trace in a bubble is PR 3. The implementation hasn't been reviewed.
+
+An agent's turn, as a list of sentence rows on `DisclosureRow`'s grid and the run family's marks, words, timer and announcer: no second status system. A
+small family of its own, not a mode of `RunTimeline` (two scroll models, two detail rules and a nesting rule behind one prop). Classes begin
+`basalt-trace-`. `TraceList` is the steps, an `ol` named by `label`: inside the turn it is drawn for you, inside a step it is a sub-task's steps, and on its
+own it is a flat record with no head (a run's record on a review page). `TraceStep` is one row in one of four forms: a fold, a link, an overlay opener or
+plain. `TraceThought` is reasoning in a step's detail; `TraceDiff` is "+18 −4" with its counts said in words. `ActivityList` and `RunTimeline` stay as they
+are; nothing migrates.
+
+- **The row.** `[mark seat 16] space-2 [sentence] [meta: result, then time] space-2 [end seat 16]`, one shared row shell for all four forms, so they cannot
+  drift. The mark seat is `size-icon-sm`, one line tall, `aria-hidden`, never changing size. The sentence is `text-sm` at 400, `code` in it Geist Mono at
+  the row's size with no box. A fold's sentence is one line cut with an ellipsis while closed and wraps open; a link, overlay or plain row always wraps,
+  since it cannot be opened. The meta is the result in tertiary at `text-xs`, tabular, sans, then `RunTimer` in its own `Reserve` seat `space-3` after it,
+  no dot; times form one column across the turn and its nested steps; a result too long for its room wraps inside the row and never leaves its surface.
+  The end seat is on every row: the core chevron (a fold, right to down by the morph), the core right arrow (a link in the same tab, mirrored right to
+  left), the core `external` glyph with the hidden words (`target="_blank"`, DECISIONS 95), Phosphor Bold `ArrowsOutSimple` (an overlay opener: Basalt's
+  "opens a viewer" cue), or nothing (plain). 28 tall with a fine pointer, 44 on touch and under 720; rows stand with no gap, divider, wash, rim or fill.
+  Hover lifts the sentence to primary and the meta to secondary, on interactive rows only. A visually hidden ", " stands between the sentence, the result
+  and the time, so the row is heard with its pauses.
+- **The four forms.** A fold is a button with `aria-expanded` and `aria-controls` (`DisclosureRow`). A link is an `a` checked with `safeHref`; one it refuses
+  is a plain row (no `a`, no arrow, no tab stop) and development warns; `rel` gains `noopener noreferrer` for a new tab. An overlay opener is a button
+  with `aria-haspopup="dialog"`, and `onPress` hands the app the row for its `Sheet`'s or `Dialog`'s `finalFocus`. A plain row is not a tab stop and its
+  words select. A step is one form: a link or overlay row with children warns and draws no detail.
+- **The detail.** Indented to the sentence (24) at every width. Output or a thought keeps `DisclosureRow`'s padding (`space-1` above, `space-3` below); a
+  detail holding a `TraceList` has `space-1-5` above and below, read from the rendered list, so the first and last row's ring is whole. Depth is indent
+  only: two levels below the turn at most (the turn, a step, a sub-task's step), any step opening to its output, and no guide line; a third nested list
+  warns in development. A thought is secondary at `text-sm`, paragraphs `space-2` apart, at most `size-prose-width`, with no caret while it streams. A
+  failure's reason is a secondary paragraph above the output, never danger ink.
+- **The nine states.** The word, when drawn, comes before the sentence and ends in a colon ("Failed: Query the error rate", "Retrying, 2 of 3: Querying
+  the error rate"); one utterance, `{word}: {sentence}, {result}, {time}`. Not started: `CircleDashed`, the word and sentence tertiary at 400. Queued:
+  the breathing circle, the word primary at 500, the sentence primary. Running: the ring, said, the sentence primary. Retrying: the ring, the word drawn.
+  Passed: the kind glyph in secondary (the check with no kind), said, the sentence secondary. Warning: the triangle in `status-warning`, the word primary at
+  500. Failed: `XCircle` in `status-danger`, the word in `status-danger` at 500. Skipped and canceled: their marks, the word and sentence tertiary. An app's
+  `word` is always drawn, in its state's ink. The ring fades straight to the kind glyph: the kind is a face in `StageMark`'s own stack, crossfading over
+  `duration-fast` on `ease-out`, kept under reduced motion, at once under the hold. `StageMark`'s own props take no passed face.
+- **The head** (PR 2). Its mark is always `StageMark`; it is the one place every state's word is drawn. Its lines: Not started, Queued, Working, Retrying,
+  "Worked for 19 s", "Finished with a warning in 19 s", "Failed after 19 s" ("Failed" in `status-danger` at 500), Skipped, "Canceled after 19 s"; with no
+  times an ended line is the words alone. The time comes from `formatRunTime`: tenths under a second ("0.4 s"), whole seconds cut to a minute (its whole
+  form, which the rail draws), then "12 min 34 s". A running head's timer reads "Started 2:41 PM" under the hold. With the app's `word` the head is the
+  word alone, in its state's ink; with the app's `head`, Basalt says `word ?? STAGE_WORDS[state]` before it. A head's count is the turn's direct rows.
+- **Running, with no shimmer.** The ring, the sentence in primary and a ticking `RunTimer`, nothing else: a sweep across words is not a loop the motion
+  rules list, cannot promise 4.5:1 on every frame, and would be a second running signal. Text that streams grows at its end with no caret. A row that
+  arrives fades in over `duration-base`, opacity only (PR 2).
+- **Streaming** (PR 2). The turn opens while queued, running or retrying and folds when it ends success; a thought or sub-task opens while it runs; output
+  is closed by default and opens once on a failure or warning; a retried failure is one row. A part opens or closes by itself only while the reader has not
+  touched it, never over their focus or a selection that touches it, and never moves what they are reading: above the end a close waits, and so does an
+  opening that is not wholly below what they see. A panel holding a `TraceList` stays mounted while closed (`hidden="until-found"`); one holding output is
+  unmounted. The trace has no scroller of its own; steps are appended at the end; the mark, end and timer seats are there from a row's first frame.
+- **One announcer** (PR 2). One `RunAnnouncer` for the thread's agent, never one per trace; the trace is never a live region, and a `Terminal` inside it is
+  never a `log`.
+- **Narrow.** The root list is its own inline-size container. From 340 (`size-breakpoint-container-sm`) a row is one line. Under 340 the result and time go
+  under the sentence, start-aligned on its edge, a middle dot between them; the end seat stays on the first line. Heights there are minimums: on touch a
+  stacked row is `space-1` above and below, so one sentence line and one facts line are exactly 44; with a fine pointer 46; more lines grow the row. A
+  trace in a `StreamMessage` at 390 is about 290 wide, so it is the narrow form.
+- **Output** keeps its own component's rule: a `CodeBlock` in a trace is `wrap`; a `Terminal` scrolls a long line inside its own window. Neither is restyled.
+- **Modes.** Tokens only; no new token and no new contrast pair. More contrast: tertiary steps to secondary, so not started, skipped and canceled rows share
+  ended rows' ink and their marks and words part them. Forced colours: marks are `currentColor`, words keep their weight and take `CanvasText` (the danger
+  ink drops; the word and `XCircle` stay), a link row is `LinkText`, nothing steps back, the queued mark is still. Reduced motion: the ring fades; the
+  seat's crossfade stays; folds land at once. The hold: the ring and queued mark stand still, a step's running time hides with its seat kept. Print: as the
+  hold.
+- **Where it sits.** A `StreamMessage`, above the answer, `space-2` apart; a page, as a flat `TraceList`; a side column or pane. In a `Message` bubble from
+  PR 3; until then development warns. The HTML skill draws none.
 
 ## Loading in the page's own shape
 

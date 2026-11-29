@@ -180,8 +180,8 @@ export function RunTimer({ start, end, carried = 0, since, scale: own = "seconds
   const draw = (at: number) => {
     const g = atGrain(at);
     if (format) return format(g, grain);
-    if (grain === "exact" && whole && g < 60_000) return `${Math.floor(g / 1000)}\u00a0s`;
-    return formatRunTime(g, grain).text;
+    // A rail at the minutes scale writes whole seconds under a minute (`formatRunTime`'s whole form, shared with a trace's head); `dateTime` stays to the tenth.
+    return formatRunTime(g, grain, { whole }).text;
   };
   const text = from === undefined ? "\u00a0" : draw(ms);
   // What the tick compares: the drawn figure and, when given, the spoken words, so neither goes stale while the other holds; at the minute grain also
