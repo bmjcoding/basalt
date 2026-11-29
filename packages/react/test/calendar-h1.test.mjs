@@ -14,12 +14,16 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const DESKTOP = { viewport: { width: 1280, height: 900 } };
-const PHONE = (width = 390, height = 844) => ({ viewport: { width, height }, hasTouch: true, isMobile: true });
+// A phone as an app has it: mobile emulation and the device-width viewport tag, so the page lays out at the phone's own width (asserted in open()).
+const PHONE = (width = 390, height = 844) => ({ viewport: { width, height }, hasTouch: true, isMobile: true, viewportMeta: true });
 const render = (jsx) => `createRoot(document.getElementById("root")).render(<>${jsx}</>);`;
 const open = async (jsx, options = {}) => {
   const { page, errors } = await fixturePage(browser, render(jsx), { ...DESKTOP, ...options });
   await settle(page);
   page.errors = errors;
+  // The layout width is the window's: a phone under 720 is laid out as one (the media queries the calendar reads say so).
+  if (options.viewport) assert.equal(await page.evaluate(() => document.documentElement.clientWidth), options.viewport.width, "the page lays out at the window's width");
+  if (options.isMobile && options.viewport.width < 720) assert.ok(await page.evaluate(() => window.matchMedia("(width < 720px)").matches));
   return page;
 };
 const axeSource = fs.readFileSync(path.join(pkg, "..", "..", "node_modules", "axe-core", "axe.min.js"), "utf8");
@@ -235,7 +239,7 @@ describe("stillness (section 7; the assertion matches the recorded limit)", () =
       assert.deepEqual(await boxes(page), start, `month ${at + 1}`);
     }
     await page.close();
-    page = await open(`<div style={{ width: 252 }}>${cal(`day={(d) => (d.month === 1 && d.day === 5 ? { unavailable: "Closed for the long winter survey of every berth on the north wall and the south quay" } : undefined)}`)}</div>`);
+    page = await open(`<div style={{ width: 252 }}>${cal(`defaultValue={{ year: 2026, month: 12, day: 2 }} day={(d) => (d.month === 1 && d.day === 20 ? { unavailable: "Closed for the long winter survey of every berth on the north wall and the south quay" } : undefined)}`)}</div>`);
     const december = await boxes(page);
     await page.getByRole("button", { name: "Next month" }).click();
     const january = await boxes(page);
@@ -243,6 +247,16 @@ describe("stillness (section 7; the assertion matches the recorded limit)", () =
     for (const day of await page.locator(".basalt-calendar-day").all()) {
       await day.hover();
       assert.deepEqual(await boxes(page), january, "and never inside the month");
+    }
+    await page.close();
+  });
+
+  test("a chosen day in another month with a long reason: its line is reserved, so hovering a short day inside the month shown moves nothing", async () => {
+    const page = await open(`<div style={{ width: 252 }}><B.Calendar label="Berths" today={{ year: 2026, month: 12, day: 3 }} value={{ year: 2027, month: 3, day: 10 }} month={{ year: 2026, month: 12 }} day={(d) => (d.year === 2027 && d.month === 3 && d.day === 10 ? { unavailable: "Closed for the long spring survey of every berth on the north wall and the south quay" } : d.day === 8 ? { fact: "1 arrival" } : undefined)} /></div>`);
+    const start = await boxes(page);
+    for (const day of await page.locator(".basalt-calendar-day").all()) {
+      await day.hover();
+      assert.deepEqual(await boxes(page), start);
     }
     await page.close();
   });
@@ -256,6 +270,46 @@ describe("stillness (section 7; the assertion matches the recorded limit)", () =
     }
     await page.close();
   });
+});
+
+describe("the delivered blocks (section 5)", () => {
+  const blocks = (name) => `import { BerthCalendar } from "../../blocks/berth-calendar/berth-calendar"; import { BookARepair } from "../../blocks/book-a-repair/book-a-repair"; import { ReserveSeed } from "../../blocks/reserve-seed/reserve-seed"; createRoot(document.getElementById("root")).render(<${name} />);`;
+  const openBlock = async (name, options = {}) => {
+    const { page, errors } = await fixturePage(browser, blocks(name), { ...DESKTOP, ...options });
+    await settle(page);
+    page.errors = errors;
+    return page;
+  };
+
+  for (const spacing of [false, true]) {
+    test(`block 16 (the real block): its agenda follows the chosen day and its heading moves 0px across the month${spacing ? ", at WCAG 1.4.12 spacing" : ""}`, async () => {
+      const page = await openBlock("BerthCalendar");
+      if (spacing) await page.addStyleTag({ content: "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }" });
+      const heading = page.locator(".berth-calendar-heading");
+      assert.equal(await heading.textContent(), "Thursday, December 3, 2026");
+      const top = await heading.evaluate((el) => el.getBoundingClientRect().top);
+      await page.locator('[data-date="2026-12-10"]').click();
+      assert.equal(await heading.textContent(), "Thursday, December 10, 2026");
+      assert.match(await page.locator(".berth-calendar-agenda").textContent(), /Lantern Rock arrives at berth 3/);
+      for (const day of await page.locator(".basalt-calendar-day").all()) {
+        await day.hover();
+        assert.equal(await heading.evaluate((el) => el.getBoundingClientRect().top), top);
+      }
+      await page.locator('[data-date="2026-12-11"]').click();
+      assert.equal(await page.locator(".berth-calendar-empty").textContent(), "Nothing is scheduled for this day.");
+      await page.close();
+    });
+  }
+
+  for (const theme of ["dark", "light"]) {
+    test(`${theme}: axe finds nothing on the three blocks`, async () => {
+      for (const name of ["BerthCalendar", "BookARepair", "ReserveSeed"]) {
+        const page = await openBlock(name, { theme });
+        assert.deepEqual(await axe(page), [], name);
+        await page.close();
+      }
+    });
+  }
 });
 
 describe("targets (2.5)", () => {
@@ -272,8 +326,8 @@ describe("targets (2.5)", () => {
     });
   }
 
-  test("the container at 308 fits; at 307 it takes the inset back (in a card) or folds (bare)", async () => {
-    for (const [wrap, width, expected] of [["bare", 308, "grid"], ["bare", 307, "fold"], ["card", 307, "inset"]]) {
+  test("the container at 308 fits; at 307 and at 307.75 it takes the inset back (in a card) or folds (bare): no fraction of a pixel is granted", async () => {
+    for (const [wrap, width, expected] of [["bare", 308, "grid"], ["bare", 307, "fold"], ["bare", 307.75, "fold"], ["card", 307, "inset"]]) {
       const inner = wrap === "card" ? `<B.Card style={{ width: ${width + 32 + 2} }}><B.CardContent>${cal()}</B.CardContent></B.Card>` : `<div style={{ width: ${width} }}>${cal()}</div>`;
       const page = await open(inner, PHONE(600));
       assert.equal(await page.locator(".basalt-calendar").getAttribute("data-form"), expected, `${wrap} at ${width}`);
@@ -287,6 +341,7 @@ describe("targets (2.5)", () => {
     await page.locator(".basalt-calendar-sheet").waitFor();
     await settle(page);
     const rows = await dayBoxes(page, ".basalt-calendar-sheet");
+    assert.equal(rows.length, 42, "the sheet's grid draws six weeks of day buttons");
     for (const [w, h, left, right] of rows) {
       assert.ok(w >= 44 && h >= 44, `a day is ${w} by ${h}`);
       assert.ok(left >= 0 && right <= 320, "the cell (plate and ring) is whole inside the window");
@@ -302,8 +357,29 @@ describe("targets (2.5)", () => {
       await settle(page);
       assert.equal(await page.locator(".basalt-calendar-sheet .basalt-calendar").getAttribute("data-form"), expected);
       const targets = await page.locator(".basalt-calendar-sheet :is(.basalt-calendar-day, .basalt-calendar-row, .basalt-button)").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
-      for (const [w, h] of targets) assert.ok(Math.min(w, h) >= 44 || w >= 44, `a target is ${w} by ${h}`);
-      if (expected === "list") for (const [, h] of await page.locator(".basalt-calendar-row").evaluateAll((els) => els.map((e) => [0, e.getBoundingClientRect().height]))) assert.ok(h >= 44);
+      assert.ok(targets.length >= (expected === "list" ? 28 : 42) + 3, `${targets.length} targets`);
+      for (const [w, h] of targets) assert.ok(w >= 44 && h >= 44, `a target is ${w} by ${h}`);
+      // Each edge's ring is whole: focus the first and the last target of the grid or list and read the ring's box against the window.
+      for (const which of ["first", "last"]) {
+        const target = page.locator(".basalt-calendar-sheet :is(.basalt-calendar-day, .basalt-calendar-row)")[which]();
+        await target.focus();
+        const box = await target.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width, `${which}: the focused target is whole inside the window`);
+      }
+      if (expected === "list") {
+        // The list's first focus is the roving day, brought into view; Up and Down move a day, Home and End to the month's ends; Left and Right do nothing.
+        await page.locator('.basalt-calendar-row[tabindex="0"]').focus();
+        const start = await page.evaluate(() => document.activeElement.getAttribute("data-date"));
+        await page.keyboard.press("ArrowRight");
+        assert.equal(await page.evaluate(() => document.activeElement.getAttribute("data-date")), start);
+        await page.keyboard.press("End");
+        assert.match(await page.evaluate(() => document.activeElement.getAttribute("data-date")), /-12-31$/);
+        await page.keyboard.press("Home");
+        assert.match(await page.evaluate(() => document.activeElement.getAttribute("data-date")), /-12-01$/);
+        await page.keyboard.press("ArrowDown");
+        assert.match(await page.evaluate(() => document.activeElement.getAttribute("data-date")), /-12-02$/);
+        assert.ok(await page.evaluate(() => { const row = document.activeElement.getBoundingClientRect(); const body = document.querySelector(".basalt-sheet-body").getBoundingClientRect(); return row.top >= body.top && row.bottom <= body.bottom; }), "the focused row is in view");
+      }
       await page.close();
     });
   }
@@ -377,7 +453,7 @@ describe("states and names (sections 3 and 4)", () => {
       ["today={{ year: 2026, month: 10, day: 20 }} min={{ year: 2026, month: 12, day: 1 }}", "Today, unavailable, Earliest day is Dec 1, 2026"],
       ["today={{ year: 2026, month: 12, day: 20 }} max={{ year: 2026, month: 9, day: 30 }}", "Today, unavailable, Latest day is Sep 30, 2026"],
     ]) {
-      page = await open(`<B.Calendar label="Range" ${props} />`);
+      page = await open(`<B.Calendar label="Range" defaultValue={{ year: 2026, month: ${props.includes("max") ? 9 : 12}, day: 15 }} ${props} />`);
       const key = page.locator(".basalt-calendar-today .basalt-text-button");
       assert.equal(await key.getAttribute("aria-label"), words);
       assert.equal(await key.getAttribute("aria-disabled"), "true");
@@ -388,7 +464,10 @@ describe("states and names (sections 3 and 4)", () => {
       await key.hover();
       assert.match(await page.locator(".basalt-calendar-line-shown").textContent(), new RegExp(reason));
       await page.mouse.move(0, 0);
-      await key.click();
+      assert.doesNotMatch(await page.locator(".basalt-calendar-line-shown").textContent(), new RegExp(reason), "before the press the line reads the chosen day");
+      // A real press that does not wait for an enabled control (the key is aria-disabled): the pointer goes down and up on it.
+      const box = await key.boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       assert.match(await page.locator(".basalt-calendar-line-shown").textContent(), new RegExp(reason), "after a press, until another day is lit");
       await page.close();
     }
@@ -483,8 +562,11 @@ describe("the bundle (section 7)", () => {
   test("an inline calendar loads no popup code: Base UI's popover and dialog arrive only with the popup", async () => {
     const result = await measure(`import { Calendar } from "./dist/index.js"; console.log(Calendar);`);
     const inputs = Object.keys(result.metafile.inputs);
-    assert.ok(!inputs.some((file) => /@base-ui\/react\/(esm\/)?(popover|dialog)/.test(file) || /dist\/date-popup\.js$/.test(file)), inputs.filter((f) => /popover|dialog|date-popup/.test(f)).join(", "));
-    assert.match(fs.readFileSync(path.join(pkg, "dist", "lazy-date-popup.js"), "utf8"), /import\(\s*"\.\/date-popup\.js"\s*\)/);
+    // What the one emitted file holds: its contributing inputs, read from the output (not from every input parsed), and its dynamic edges.
+    const [output] = Object.values(result.metafile.outputs);
+    const contributed = Object.keys(output.inputs);
+    assert.ok(!contributed.some((file) => /@base-ui\/react\/(esm\/)?(popover|dialog)/.test(file) || /dist\/date-popup\.js$/.test(file)), contributed.filter((f) => /popover|dialog|date-popup/.test(f)).join(", "));
+    assert.ok(output.imports.some((edge) => edge.kind === "dynamic-import" && /date-popup\.js$/.test(edge.path)), "the popup is a dynamic edge of the calendar's bundle");
   });
 
   test("the size table lists Calendar, DateField and the civil-date helpers", () => {

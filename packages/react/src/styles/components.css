@@ -8098,6 +8098,9 @@
     font-size: var(--basalt-text-base-size);
     line-height: var(--basalt-text-base-line-height);
   }
+  /* A month not yet known (no month, value or today from the app: the device's month is read after mount) keeps its six weeks' room unseen, so a server
+     and a client draw the same markup and no wrong month is painted. */
+  .basalt-calendar[data-pending] { visibility: hidden; }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
     .basalt-calendar { --_cell: var(--basalt-size-tap-min); --_plate: var(--basalt-size-control-xl); --_plate-radius: var(--basalt-radius-md); }
@@ -8298,6 +8301,12 @@
     :is(.basalt-calendar-bar-seat, .basalt-calendar-row-day)::after, .basalt-calendar-today-bar { border-top-color: CanvasText; }
     .basalt-calendar-dot[data-on] { border-color: CanvasText; }
     [data-chosen] :is(.basalt-calendar-bar-seat, .basalt-calendar-row-day)::after, [data-chosen] .basalt-calendar-dot[data-on] { border-color: HighlightText; }
+    /* A chosen row's second line is the row's ink on Highlight. */
+    .basalt-calendar-row[data-chosen] .basalt-calendar-row-words { color: HighlightText; }
+    /* The ring is the system's own colour, set where the chosen day's plate opts out of forced colours: Highlight round a day, and CanvasText round the
+       chosen one, whose plate is Highlight (a Highlight ring on it would merge with the plate). */
+    :is(.basalt-calendar-day:focus-visible::before, .basalt-calendar-row:focus-visible) { outline-color: Highlight; }
+    :is(.basalt-calendar-day[data-chosen]:focus-visible::before, .basalt-calendar-row[data-chosen]:focus-visible) { outline-color: CanvasText; }
   }
 
   /* ---- Forms and editable choices ---- */

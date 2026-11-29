@@ -8,6 +8,7 @@ import type { SurfaceLevel } from "./layers";
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from "./overlays";
 import { usePortalScope } from "./palette-scope";
 import { EDGE_PADDING, KEEP_AXIS, usePopupInput } from "./popup-input";
+import type { PopupCause } from "./popup-input";
 
 // The date popup (blocks H1, 2.4; decided by the council, the implementation hasn't been reviewed), loaded the first time a date field or a folded calendar
 // opens one (lazy-date-popup.ts). From 720 a popover on any pointer: non-modal, anchored to the box, 6 below it, start edges together, kept on its axis, its
@@ -32,6 +33,11 @@ export interface DatePopupProps {
   depth: number;
   host: React.RefObject<HTMLElement | null> | null;
   view: Omit<CalendarViewProps, "place" | "root">;
+  /** What caused the part's own last change to `open` (a key on the box or the button, a key that chose a day): a key's runs no transition. */
+  cause?: PopupCause;
+  /** The opener's reading direction and language: the portalled calendar keeps them, so its arrows and names follow the opener's subtree. */
+  dir?: "ltr" | "rtl";
+  lang?: string;
 }
 
 /** The roving day (or the day list's row): where focus goes when the popup opens. */
@@ -47,14 +53,17 @@ export default function DatePopup({ depth, host, ...props }: DatePopupProps) {
   );
 }
 
-function Popup({ open, onOpenChange, mode, anchor, opener, label, closeLabel, level, layer, view }: Omit<DatePopupProps, "depth" | "host">) {
+function Popup({ open, onOpenChange, mode, anchor, opener, label, closeLabel, level, layer, view, cause, dir, lang }: Omit<DatePopupProps, "depth" | "host">) {
   const portalScope = usePortalScope();
   const mark = usePopupInput<{ event?: Event; reason?: string }>();
+  // A change the part made to `open` (Alt+Down, a key on the button, a day chosen by a key) is marked by its cause until that transition has finished.
+  const [settled, setSettled] = React.useState<PopupCause | undefined>(undefined);
+  const input = mark.input ?? (cause && cause !== settled && cause.key ? "key" : undefined);
   const popup = React.useRef<HTMLDivElement | null>(null);
   if (mode === "sheet") {
     return (
       <Sheet open={open} onOpenChange={(next) => onOpenChange(next)}>
-        <SheetContent side="bottom" ref={popup} className="basalt-calendar-sheet" initialFocus={() => rovingDay(popup.current)} finalFocus={opener}>
+        <SheetContent side="bottom" ref={popup} dir={dir} lang={lang} className="basalt-calendar-sheet" initialFocus={() => rovingDay(popup.current)} finalFocus={opener}>
           <SheetHeader closeLabel={closeLabel}>
             <SheetTitle>{label}</SheetTitle>
           </SheetHeader>
@@ -77,11 +86,11 @@ function Popup({ open, onOpenChange, mode, anchor, opener, label, closeLabel, le
           onOpenChange(next);
         }
       }}
-      onOpenChangeComplete={(next) => mark.complete(next)}
+      onOpenChangeComplete={(next) => { mark.complete(next); setSettled(cause); }}
     >
       <BasePopover.Portal {...portalScope}>
         <BasePopover.Positioner anchor={anchor} side="bottom" align="start" sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">
-          <BasePopover.Popup ref={popup} aria-label={label} initialFocus={() => rovingDay(popup.current)} finalFocus={opener} data-level={level} data-input={mark.input} className="basalt-popover basalt-calendar-popover">
+          <BasePopover.Popup ref={popup} dir={dir} lang={lang} aria-label={label} initialFocus={() => rovingDay(popup.current)} finalFocus={opener} data-level={level} data-input={input} className="basalt-popover basalt-calendar-popover">
             {inLevel(level, <CalendarView {...view} place="popover" />)}
           </BasePopover.Popup>
         </BasePopover.Positioner>

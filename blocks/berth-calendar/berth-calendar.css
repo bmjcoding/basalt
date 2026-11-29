@@ -2,6 +2,8 @@
    space-6 apart with no divider (space alone separates them), and the month's track is exactly seven targets, so the agenda keeps the rest. */
 .berth-calendar { container-type: inline-size; }
 .berth-calendar-body { display: grid; gap: var(--basalt-space-4); }
+/* The grid's gap is the divider's room on both sides: the separator's own margin would add to it (32 either side), so it is taken off. */
+.berth-calendar-divider { margin-block: 0; }
 .berth-calendar-heading { margin: 0 0 var(--basalt-space-2); font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); font-weight: var(--basalt-font-weight-semibold); }
 .berth-calendar-empty { margin: 0; color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
 .berth-calendar-event { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-1) var(--basalt-space-2); }

@@ -47,14 +47,24 @@ const repairDay = (date: CivilDate): CalendarDay | undefined => {
   return reason ? { unavailable: reason } : undefined;
 };
 
+/** The times a day offers: eight on a weekday, four on a Saturday. */
+const offeredOn = (date: CivilDate | null) => (date && weekday(date) === 6 ? SATURDAY_SLOTS : WEEKDAY_SLOTS);
+
 export function BookARepair() {
   const [day, setDay] = React.useState<CivilDate | null>(null);
   const [slot, setSlot] = React.useState<string | null>(null);
   const [lost, setLost] = React.useState<{ day: string; slot: string } | null>(null);
   const [booked, setBooked] = React.useState<string | null>(null);
+  const [missing, setMissing] = React.useState(false);
+  // One account of what a day has taken (the booked times, and a time lost while choosing), read alike to draw the chips, to keep a time across a change of
+  // day and to accept a booking.
+  const takenOn = (date: CivilDate | null) => {
+    const at = date ? civilDateToISO(date) : null;
+    return [...(at ? TAKEN[at] ?? [] : []), ...(lost && lost.day === at ? [lost.slot] : [])];
+  };
   const iso = day ? civilDateToISO(day) : null;
-  const offered = day ? (weekday(day) === 6 ? SATURDAY_SLOTS : WEEKDAY_SLOTS) : WEEKDAY_SLOTS;
-  const taken = [...(iso ? TAKEN[iso] ?? [] : []), ...(lost && lost.day === iso ? [lost.slot] : [])];
+  const offered = offeredOn(day);
+  const taken = takenOn(day);
   const options = offered.map((time) => ({ value: time, label: time, unavailable: taken.includes(time) ? (lost?.slot === time ? "Taken while you were choosing" : "Taken") : undefined }));
   return (
     <Card>
@@ -66,13 +76,24 @@ export function BookARepair() {
         <Form
           reserveErrors
           onFormSubmit={() => {
+            // A time is required: the chips sit outside a Field, so the block says so in place and books nothing.
+            if (!day || !slot) {
+              setMissing(!slot);
+              return;
+            }
             if (iso === TAKEN_WHILE_CHOOSING.day && slot === TAKEN_WHILE_CHOOSING.slot && !lost) {
               // Someone else booked this time while the form was open: the chip says so, the time is cleared, every other field is kept.
               setLost({ day: iso, slot });
               setSlot(null);
               return;
             }
-            setBooked(day && slot ? `${formatCivilDate(day, { form: "medium" })} at ${slot}` : null);
+            // A time the day has taken (however it came to be chosen) is never booked.
+            if (taken.includes(slot) || !offered.includes(slot)) {
+              setSlot(null);
+              setMissing(true);
+              return;
+            }
+            setBooked(`${formatCivilDate(day, { form: "medium" })} at ${slot}`);
           }}
         >
           <FormGrid>
@@ -89,10 +110,8 @@ export function BookARepair() {
                 onValueChange={(next) => {
                   setDay(next);
                   setBooked(null);
-                  // A time the new day does not offer, or has taken, is cleared; every other field keeps what it holds.
-                  const nextIso = next ? civilDateToISO(next) : null;
-                  const nextOffered = next ? (weekday(next) === 6 ? SATURDAY_SLOTS : WEEKDAY_SLOTS) : WEEKDAY_SLOTS;
-                  if (slot && (!nextOffered.includes(slot) || (nextIso && TAKEN[nextIso]?.includes(slot)))) setSlot(null);
+                  // A time the new day does not offer, or has taken (a time lost while choosing included), is cleared; every other field keeps what it holds.
+                  if (slot && (!offeredOn(next).includes(slot) || takenOn(next).includes(slot))) setSlot(null);
                 }}
               />
             </Field>
@@ -104,7 +123,8 @@ export function BookARepair() {
           <Field name="problem" label="What needs fixing">
             <Textarea rows={3} />
           </Field>
-          <OptionChips legend="Drop-off time" name="time" required options={options} value={slot} onValueChange={(next) => { setSlot(next); setBooked(null); }} />
+          <OptionChips legend="Drop-off time" name="time" required options={options} value={slot} onValueChange={(next) => { setSlot(next); setBooked(null); setMissing(false); }} />
+          {missing && slot === null && !(lost && lost.day === iso) ? <Callout status="warning" title="Choose a drop-off time.">Every other field you entered is kept.</Callout> : null}
           {lost && lost.day === iso && slot === null ? (
             <Callout status="warning" title={`${lost.slot} was taken while you were choosing.`}>Choose another time. Everything else you entered is kept.</Callout>
           ) : null}

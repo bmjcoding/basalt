@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Button, IconButton } from "./button";
-import { CALENDAR_WORDS, canShowMonth, changeDetails, holdMonth, useToday } from "./calendar-parts";
+import { CALENDAR_WORDS, canShowMonth, changeDetails, holdMonth, settingOf, useToday } from "./calendar-parts";
 import type { CalendarDay, CalendarWords } from "./calendar-parts";
 
 export type { CalendarDay, CalendarWords } from "./calendar-parts";
@@ -20,6 +20,7 @@ import {
   fromDayNumber,
   isCivil,
   localeDigits,
+  localeNumber,
   monthOf,
   sameDay,
   sameMonth,
@@ -35,6 +36,8 @@ import { ChevronRightGlyph } from "./glyphs/chevron-right";
 import { ModalDepth, ModalHost, useFloatingLayer, usePopupLevel } from "./layers";
 import { lazyDatePopup } from "./lazy-date-popup";
 import { isComposingKey } from "./platform";
+import { causeOf } from "./popup-input";
+import type { PopupCause } from "./popup-input";
 import { TextButton } from "./text-button";
 import type { ChangeDetails } from "./types";
 import { join } from "./utils";
@@ -126,10 +129,10 @@ function useForm(root: React.RefObject<HTMLDivElement | null>, probe: React.RefO
       const box = element.getBoundingClientRect();
       const width = box.width;
       let next: { form: Form; room: Room | null };
-      if (width + 0.5 >= need) next = { form: "grid", room: null };
+      if (width >= need) next = { form: "grid", room: null };
       else {
         const room = roomOf(element, probe.current, box);
-        if (room && width + room.start + room.end + 0.5 >= need) next = { form: "inset", room };
+        if (room && width + room.start + room.end >= need) next = { form: "inset", room };
         else if (place === "sheet") next = { form: "list", room: null };
         else if (place === "inline") next = { form: "fold", room: null };
         else next = { form: room ? "inset" : "grid", room };
@@ -185,15 +188,19 @@ export interface CalendarViewProps {
 }
 
 /** The calendar itself: its head, its six weeks (or its day list, or its folded form) and its foot. */
-export function CalendarView({ label, value, onChoose, month, onMonth, locale, weekStart, today, min, max, day, marks, fill, words, place, root: rootProps }: CalendarViewProps) {
+export function CalendarView({ label, value, onChoose, month: given, onMonth, locale, weekStart, today, min, max, day, marks, fill, words, place, root: rootProps }: CalendarViewProps) {
   const root = React.useRef<HTMLDivElement | null>(null);
   const probe = React.useRef<HTMLSpanElement | null>(null);
   const { form, room } = useForm(root, probe, place);
+  // The month is held to the months that can be shown whenever the bounds or the app's month change (an app that moves min past the month shown).
+  const month = holdMonth(given, min, max);
+  const held = month.year !== given.year || month.month !== given.month;
+  React.useEffect(() => { if (held) onMonth(month); });
   const ids = React.useId();
   const labelId = `${ids}l`;
   const captionId = `${ids}c`;
   const digits = React.useMemo(() => localeDigits(locale), [locale]);
-  const numeral = (n: number) => String(n).replace(/\d/g, (d) => digits[Number(d)]!);
+  const numeral = (n: number) => localeNumber(n, digits);
   const formats = React.useMemo(() => ({
     long: dateFormat(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" }),
     short: dateFormat(locale, { weekday: "short", month: "short", day: "numeric" }),
@@ -307,6 +314,8 @@ export function CalendarView({ label, value, onChoose, month, onMonth, locale, w
     land(target);
   };
   const press = (state: DayState, event: React.MouseEvent<HTMLButtonElement>) => {
+    // A tap that does not focus its button (Safari on iOS) leaves real focus where it was: the day takes it, so the keys go on from it.
+    if (event.currentTarget.ownerDocument.activeElement !== event.currentTarget) event.currentTarget.focus({ preventScroll: true });
     setActive(state.date);
     setTodayLit((was) => (was.pressed ? { ...was, pressed: false } : was));
     if (state.reason) {
@@ -359,6 +368,8 @@ export function CalendarView({ label, value, onChoose, month, onMonth, locale, w
   if (open && !ever) setEver(true);
   const opener = React.useRef<HTMLButtonElement | null>(null);
   const [mode, setMode] = React.useState<"popover" | "sheet">("popover");
+  const [cause, setCause] = React.useState<PopupCause | undefined>(undefined);
+  const [setting, setSetting] = React.useState<{ dir: "ltr" | "rtl"; lang: string | undefined }>({ dir: "ltr", lang: undefined });
   const level = usePopupLevel();
   const layer = useFloatingLayer();
   const depth = React.useContext(ModalDepth);
@@ -386,7 +397,12 @@ export function CalendarView({ label, value, onChoose, month, onMonth, locale, w
           aria-label={`${label}, ${caption}, ${words.showMonth}`}
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() => { setMode(window.matchMedia("(width >= 720px)").matches ? "popover" : "sheet"); setOpen(true); }}
+          onClick={(event) => {
+            setMode(window.matchMedia("(width >= 720px)").matches ? "popover" : "sheet");
+            setSetting(settingOf(event.currentTarget));
+            setCause(causeOf(event.nativeEvent));
+            setOpen(true);
+          }}
         >
           {words.showMonth}
         </Button>
@@ -431,7 +447,8 @@ export function CalendarView({ label, value, onChoose, month, onMonth, locale, w
     const names = weekdayNames(locale, weekStart);
     const litState = lit ? stateOf(lit) : null;
     const copies = new Map<string, DayState>();
-    if (showsLine) for (const state of [...days, today ? stateOf(today) : null]) if (state) copies.set(lineKey(state), state);
+    // Every line the foot can show: the 42 days in view, today, and the chosen day (which the line reads when nothing is lit, though its month may be away).
+    if (showsLine) for (const state of [...days, today ? stateOf(today) : null, value ? stateOf(value) : null]) if (state) copies.set(lineKey(state), state);
     body = (
       <>
         {head}
@@ -532,6 +549,9 @@ export function CalendarView({ label, value, onChoose, month, onMonth, locale, w
           <Popup
             open={open}
             onOpenChange={setOpen}
+            cause={cause}
+            dir={setting.dir}
+            lang={setting.lang}
             mode={mode}
             anchor={opener}
             opener={opener}
@@ -541,7 +561,7 @@ export function CalendarView({ label, value, onChoose, month, onMonth, locale, w
             layer={layer}
             depth={depth}
             host={host}
-            view={{ label, value, onChoose: (date, event) => { onChoose(date, event); setOpen(false); }, month, onMonth, locale, weekStart, today, min, max, day, marks, fill: false, words }}
+            view={{ label, value, onChoose: (date, event) => { onChoose(date, event); setCause(causeOf(event)); setOpen(false); }, month, onMonth, locale, weekStart, today, min, max, day, marks, fill: false, words }}
           />
         </React.Suspense>
       ) : null}
@@ -585,8 +605,15 @@ export function Calendar({ label, value: valueProp, defaultValue = null, onValue
   const [own, setOwn] = React.useState<CivilDate | null>(defaultValue);
   const value = valueProp !== undefined ? valueProp : own;
   const today = useToday(todayProp);
-  const [ownMonth, setOwnMonth] = React.useState<CivilMonth>(() => holdMonth(defaultMonth ?? (value ? monthOf(value) : monthOf(todayProp ?? deviceToday())), min, max));
-  const month = monthProp ?? ownMonth;
+  // With no month, value or today of the app's, the default is the device's month, read after mount (as today is), so a server and a client render the same
+  // markup: until then the month is drawn unseen (it keeps its six weeks' room), on the first month the bounds allow.
+  const [ownMonth, setOwnMonth] = React.useState<CivilMonth | null>(() => {
+    const known = defaultMonth ?? (value ? monthOf(value) : todayProp ? monthOf(todayProp) : null);
+    return known ? holdMonth(known, min, max) : null;
+  });
+  React.useLayoutEffect(() => { if (ownMonth === null && monthProp === undefined) setOwnMonth(holdMonth(monthOf(deviceToday()), min, max)); });
+  const pending = monthProp === undefined && ownMonth === null;
+  const month = monthProp ?? ownMonth ?? holdMonth(min ? monthOf(min) : max ? monthOf(max) : { year: 2000, month: 1 }, min, max);
   const words = { ...CALENDAR_WORDS, ...wordsProp };
   return (
     <CalendarView
@@ -612,7 +639,7 @@ export function Calendar({ label, value: valueProp, defaultValue = null, onValue
       fill={fill}
       words={words}
       place="inline"
-      root={props}
+      root={pending ? { ...props, "data-pending": "" } as React.ComponentProps<"div"> : props}
     />
   );
 }

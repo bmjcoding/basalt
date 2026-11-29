@@ -159,23 +159,39 @@ export function formatMonth(month: CivilMonth, locale?: string | string[]): stri
 // Bidi and other format marks a locale puts round its parts (Arabic's RLM, the isolates): ignored when reading text back.
 const MARKS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 
-/** The locale's own ten digits, as its dates write them ("0123456789" for Latin digits). */
-export function localeDigits(locale?: string | string[]): string {
+/**
+ * The locale's own ten digits, as its dates write them, each its own string (a digit may be two UTF-16 units: `en-u-nu-mathbold` writes 𝟏), so a
+ * digit is never read by its offset in one joined string.
+ */
+export function localeDigits(locale?: string | string[]): string[] {
   const numberingSystem = dateFormat(locale, { day: "numeric" }).resolvedOptions().numberingSystem;
   const format = new Intl.NumberFormat(locale ?? "en-US", { numberingSystem, useGrouping: false });
-  return Array.from({ length: 10 }, (_, digit) => format.format(digit)).join("");
+  return Array.from({ length: 10 }, (_, digit) => format.format(digit));
 }
 
-/** The numeric form's parts in the locale's order, and the literal between them (bidi marks taken off). */
-function numericParts(locale?: string | string[]): { order: ("year" | "month" | "day")[]; literals: string[] } {
+/** A whole number in the locale's own digits. */
+export function localeNumber(value: number, digits: readonly string[]): string {
+  return String(value).replace(/\d/g, (digit) => digits[Number(digit)]!);
+}
+
+/**
+ * The numeric form's parts in the locale's order, the literals between them, and a literal after the last part, if the locale writes one (Korean's
+ * "2026. 12. 03."); bidi marks taken off.
+ */
+function numericParts(locale?: string | string[]): { order: ("year" | "month" | "day")[]; between: string[]; suffix: string } {
   const parts = dateFormat(locale, { year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(intlDate({ year: 2026, month: 12, day: 3 }));
   const order: ("year" | "month" | "day")[] = [];
-  const literals: string[] = [];
-  for (const part of parts) {
+  const between: string[] = [];
+  let suffix = "";
+  parts.forEach((part, at) => {
     if (part.type === "year" || part.type === "month" || part.type === "day") order.push(part.type);
-    else if (part.type === "literal") literals.push(part.value.replace(MARKS, ""));
-  }
-  return { order, literals };
+    else if (part.type === "literal") {
+      const literal = part.value.replace(MARKS, "");
+      if (at === parts.length - 1) suffix = literal.trim();
+      else if (order.length > 0) between.push(literal);
+    }
+  });
+  return { order, between, suffix };
 }
 
 /** The pattern a person types: "MM/DD/YYYY" in en-US, "DD.MM.YYYY" in de-DE, "YYYY/MM/DD" in ja-JP. `letters` translate the letters. */
@@ -205,20 +221,20 @@ export type ReadText =
  */
 export function readDateText(text: string, locale?: string | string[]): ReadText {
   const digits = localeDigits(locale);
-  const plain = Array.from(text.replace(MARKS, "")).map((char) => {
-    const at = digits.indexOf(char);
-    return at >= 0 ? String(at) : char;
-  }).join("").trim();
+  let plain = text.replace(MARKS, "");
+  digits.forEach((digit, value) => { if (digit !== String(value)) plain = plain.split(digit).join(String(value)); });
+  plain = plain.trim();
   if (plain === "") return { kind: "empty" };
   const iso = /^(\d+)-(\d+)-(\d+)$/.exec(plain);
-  const { order, literals } = numericParts(locale);
+  const { order, between, suffix } = numericParts(locale);
   let fields: Record<"year" | "month" | "day", string> | null = null;
   if (iso && iso[1]!.length === 4) fields = { year: iso[1]!, month: iso[2]!, day: iso[3]! };
   else {
-    // The locale's own separators (a trailing one, as Korean's "2026. 12. 03.", is taken off), then any of / . - or white space.
-    const own = [...new Set(literals.map((literal) => literal.trim()).filter(Boolean))];
+    // The locale's own separators, then any of / . - or white space. Only a literal the locale writes after its last part (Korean's "2026. 12. 03.") is
+    // taken off the end: a separator typed after an accepted date ("12/03/2026/") leaves a fourth, empty piece, and is a draft.
+    const own = [...new Set(between.map((literal) => literal.trim()).filter(Boolean))];
     let body = plain;
-    for (const literal of own) if (body.endsWith(literal) && literals.at(-1)?.trim() === literal) body = body.slice(0, -literal.length).trim();
+    if (suffix && body.endsWith(suffix)) body = body.slice(0, -suffix.length).trim();
     const escaped = own.map((literal) => literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     const separator = new RegExp(`(?:${[...escaped, "[\\s/.\\-]"].join("|")})+`);
     const pieces = body.split(separator);

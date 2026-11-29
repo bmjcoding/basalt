@@ -1,11 +1,12 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import { useFieldRootContext } from "@base-ui/react/internals/field-root-context";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import { IconButton } from "./button";
 import type { ControlSize } from "./button";
 import type { CalendarProps } from "./calendar";
-import { CALENDAR_WORDS, changeDetails, holdMonth, useToday } from "./calendar-parts";
+import { CALENDAR_WORDS, changeDetails, holdMonth, settingOf, useToday } from "./calendar-parts";
 import type { CalendarWords } from "./calendar-parts";
 import {
   civilDateToISO,
@@ -30,6 +31,8 @@ import { CalendarGlyph } from "./glyphs/calendar";
 import { ModalDepth, ModalHost, useFloatingLayer, usePopupLevel } from "./layers";
 import { lazyDatePopup } from "./lazy-date-popup";
 import { isComposingKey } from "./platform";
+import { causeOf } from "./popup-input";
+import type { PopupCause } from "./popup-input";
 import type { ChangeDetails, ValidateActions } from "./types";
 import { join } from "./utils";
 import { useJoinedRef } from "./wait";
@@ -185,6 +188,8 @@ function DateFieldBody({
   // Whether the box is disabled now, whatever made it so (the prop, a disabled Field or Fieldset, a native fieldset): the twin follows, so Base UI unregisters
   // it exactly when FormData drops it (FileInput's watch; a fieldset the field is moved into after mount is not watched).
   const [pageDisabled, setPageDisabled] = React.useState(false);
+  const disabledNow = React.useRef(false);
+  disabledNow.current = pageDisabled;
   React.useLayoutEffect(() => {
     const element = box.current;
     if (!element) return undefined;
@@ -193,10 +198,23 @@ function DateFieldBody({
     const watch = new MutationObserver(read);
     watch.observe(element, { attributes: true, attributeFilter: ["disabled"] });
     for (let set = element.closest("fieldset"); set; set = set.parentElement?.closest("fieldset") ?? null) watch.observe(set, { attributes: true, attributeFilter: ["disabled"] });
-    return () => watch.disconnect();
-  }, []);
+    // A fieldset disabled (or enabled) in the same task as a submit is seen by FormData at once, before the observer runs: the form's submit is heard at the form
+    // itself, before the page's handlers, and the twin's registration is brought in line synchronously, so the callback lists the field exactly when FormData does.
+    const target = element.form;
+    const beforeSubmit = () => {
+      const now = element.matches(":disabled");
+      if (now !== disabledNow.current) flushSync(() => setPageDisabled(now));
+    };
+    target?.addEventListener("submit", beforeSubmit, true);
+    return () => {
+      watch.disconnect();
+      target?.removeEventListener("submit", beforeSubmit, true);
+    };
+  }, [form]);
   const boxDisabled = disabled || Boolean(root.disabled);
   const off = boxDisabled || pageDisabled;
+  const stopped = React.useRef(false);
+  stopped.current = off || readOnly;
 
   // Why a date cannot be chosen, in the field's words: the range first, then the day's own reason.
   const judge = (date: CivilDate): string | null => {
@@ -220,7 +238,17 @@ function DateFieldBody({
     box.current?.setCustomValidity(message);
     twin.current?.setCustomValidity(message);
   }, []);
-  React.useLayoutEffect(() => { setValidity(refusal ?? ""); });
+  React.useLayoutEffect(() => {
+    if (refusal) {
+      setValidity(refusal);
+      return;
+    }
+    setValidity("");
+    // White space alone is empty: the twin is empty and, when required, misses its value; the box holds the spaces, so it carries the twin's own words.
+    const shadow = twin.current;
+    const element = box.current;
+    if (shadow && element && !shadow.validity.valid && element.validity.valid) element.setCustomValidity(shadow.validationMessage);
+  });
 
   // The words reach the Field this field sits in, and whether they show; the hint is the pattern while empty and the date in the medium form once set.
   React.useEffect(() => { field?.report(refusal, shown); }, [field, refusal, shown]);
@@ -253,6 +281,7 @@ function DateFieldBody({
     setDraft(null);
   };
   const readText = (next: string, event: Event) => {
+    appChanged.current = false;
     setText(next);
     const read = readDateText(next, locale);
     if (read.kind === "empty") {
@@ -273,14 +302,47 @@ function DateFieldBody({
 
   // A new controlled value while the box is not focused replaces the text and ends a draft; while it is focused the typed text stays until blur.
   const iso = value ? civilDateToISO(value) : "";
-  React.useEffect(() => {
-    const element = box.current;
-    if (element && focusedIn(element.ownerDocument) === element) return;
+  // The text a person sees is brought back to the accepted value: the box shows the value in the locale's form, and a draft ends.
+  const reconcile = () => {
+    appChanged.current = false;
     setText(valueRef.current ? formatNumeric(valueRef.current, locale) : "");
     endDraft();
+  };
+  const appChanged = React.useRef(false);
+  const firstIso = React.useRef(true);
+  React.useEffect(() => {
+    if (firstIso.current) {
+      firstIso.current = false;
+      return;
+    }
+    const element = box.current;
+    // While the box is focused the typed text stays; the app's value wins at blur (below), and a value the person typed in this change is already shown.
+    if (element && focusedIn(element.ownerDocument) === element) {
+      // A value the box's own text says is the person's change, not the app's.
+      const read = readDateText(element.value, locale);
+      const typed = read.kind === "date" ? sameDay(read.date, valueRef.current) : read.kind === "empty" && valueRef.current === null;
+      if (!typed) appChanged.current = true;
+      return;
+    }
+    reconcile();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new value from the app is the only cause
   }, [iso]);
-  React.useEffect(() => { if ((off || readOnly) && draftNow.current) endDraft(); }, [off, readOnly]);
+  // A new locale writes the value in its own form (and its own digits), and ends a draft read in the old one.
+  const localeKey = JSON.stringify(locale ?? null);
+  const firstLocale = React.useRef(localeKey);
+  React.useEffect(() => {
+    if (firstLocale.current === localeKey) return;
+    firstLocale.current = localeKey;
+    reconcile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the locale is the only cause
+  }, [localeKey]);
+  // Disabled or read-only ends a draft (the box shows the value again, so what is seen is what a submit sends) and closes an open picker.
+  React.useEffect(() => {
+    if (!off && !readOnly) return;
+    if (draftNow.current || (box.current && box.current.value !== (valueRef.current ? formatNumeric(valueRef.current, locale) : ""))) reconcile();
+    setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the two flags are the only cause
+  }, [off, readOnly]);
   // Reset (of the form the field belongs to): an uncontrolled field returns to its defaultValue; a controlled one keeps the app's value. A draft ends.
   const defaultRef = React.useRef(defaultValue);
   React.useEffect(() => {
@@ -307,10 +369,18 @@ function DateFieldBody({
   // A refused native submit fires `invalid` on the box: the words show.
   React.useEffect(() => {
     const inputs = [box.current, twin.current].filter((input): input is HTMLInputElement => input !== null);
-    const say = () => { if (draftNow.current) setDraft((was) => (was ? { ...was, said: true } : was)); };
+    // A refused native submit: a draft's words show; with no draft (an empty required field) the Field validates, so its own error shows and describes the box.
+    const say = () => {
+      if (draftNow.current) setDraft((was) => (was ? { ...was, said: true } : was));
+      else if (group) {
+        root.setTouched(true);
+        validateNow();
+      }
+    };
     for (const input of inputs) input.addEventListener("invalid", say);
     return () => { for (const input of inputs) input.removeEventListener("invalid", say); };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the listeners read the field through stable callbacks
+  }, [group !== null]);
   // Text typed before hydration is taken as typed.
   useEarlyInput(box, (early) => {
     const element = box.current;
@@ -326,15 +396,19 @@ function DateFieldBody({
   const opener = React.useRef<HTMLElement | null>(null);
   const [mode, setMode] = React.useState<"popover" | "sheet">("popover");
   const [title, setTitle] = React.useState("");
+  const [cause, setCause] = React.useState<PopupCause | undefined>(undefined);
+  const [setting, setSetting] = React.useState<{ dir: "ltr" | "rtl"; lang: string | undefined }>({ dir: "ltr", lang: undefined });
   const [month, setMonth] = React.useState<CivilMonth>(() => holdMonth(value ? monthOf(value) : monthOf(todayProp ?? deviceToday()), min, max));
   const level = usePopupLevel();
   const layer = useFloatingLayer();
   const depth = React.useContext(ModalDepth);
   const host = React.useContext(ModalHost);
   const Popup = ever ? lazyDatePopup() : null;
-  const openFrom = (from: HTMLElement | null) => {
+  const openFrom = (from: HTMLElement | null, event: Event) => {
     if (readOnly || off || !from) return;
     opener.current = from;
+    setCause(causeOf(event));
+    setSetting(settingOf(from));
     setMode(window.matchMedia("(width >= 720px)").matches ? "popover" : "sheet");
     setTitle(labelText());
     setMonth(holdMonth(value ? monthOf(value) : today ? monthOf(today) : min ? monthOf(min) : monthOf(deviceToday()), min, max));
@@ -342,7 +416,8 @@ function DateFieldBody({
   };
   // The popup's title is the field's label, read from the label as drawn (its "Required" taken off), else the field's own name.
   const labelText = () => {
-    const label = group ? box.current?.ownerDocument.getElementById(group.labelId) : null;
+    // The Field's label, else a native label of the box (its `id` and a <label for>), else the field's own name.
+    const label = group ? box.current?.ownerDocument.getElementById(group.labelId) : box.current?.labels?.[0] ?? null;
     if (label) {
       const copy = label.cloneNode(true) as HTMLElement;
       for (const necessity of copy.querySelectorAll(".basalt-field-necessity")) necessity.remove();
@@ -351,6 +426,13 @@ function DateFieldBody({
     }
     return ariaLabel ?? words.open;
   };
+  // Outside a Field, a native label names the button too ("Collection day, Choose date"): read after mount and when the box's labels change.
+  const [nativeLabel, setNativeLabel] = React.useState<string | null>(null);
+  React.useLayoutEffect(() => {
+    if (group) return;
+    const text = box.current?.labels?.[0]?.textContent?.trim() || null;
+    if (text !== nativeLabel) setNativeLabel(text);
+  });
 
   const ids = React.useId();
   const openId = `${ids}o`;
@@ -373,8 +455,8 @@ function DateFieldBody({
           required={required}
           disabled={boxDisabled}
           readOnly={readOnly}
-          aria-label={group ? boxProps["aria-label"] : (ariaLabel ?? boxProps["aria-label"])}
-          aria-labelledby={group && !ariaLabel ? group.labelId : boxProps["aria-labelledby"]}
+          aria-label={ariaLabel ?? boxProps["aria-label"]}
+          aria-labelledby={group ? group.labelId : boxProps["aria-labelledby"]}
           aria-describedby={describedBy ?? boxProps["aria-describedby"]}
           aria-invalid={invalid ? true : boxProps["aria-invalid"]}
           data-invalid={invalid ? "" : undefined}
@@ -387,14 +469,17 @@ function DateFieldBody({
             if (isComposingKey(event.nativeEvent) || event.defaultPrevented) return;
             if (event.altKey && event.key === "ArrowDown") {
               event.preventDefault();
-              openFrom(box.current);
+              openFrom(box.current, event.nativeEvent);
             }
           }}
           onBlur={(event) => {
             boxProps.onBlur?.(event);
             root.setTouched(true);
-            if (draftNow.current) setDraft((was) => (was ? { ...was, said: true } : was));
-            else if (valueRef.current) setText(formatNumeric(valueRef.current, locale));
+            // The app changed the value while the box had focus: its value wins now, and a draft typed meanwhile ends.
+            if (appChanged.current) reconcile();
+            else if (draftNow.current) setDraft((was) => (was ? { ...was, said: true } : was));
+            // A date, or white space alone (which is empty), is written back in the locale's form.
+            else setText(valueRef.current ? formatNumeric(valueRef.current, locale) : "");
             if (root.validationMode === "onBlur") validateNow();
           }}
         />
@@ -404,14 +489,14 @@ function DateFieldBody({
           className="basalt-date-field-open"
           size="xs"
           icon={CalendarGlyph}
-          label={ariaLabel ? `${ariaLabel}, ${words.open}` : words.open}
-          aria-labelledby={group && !ariaLabel ? `${group.labelId} ${openId}` : undefined}
+          label={(ariaLabel ?? nativeLabel) ? `${ariaLabel ?? nativeLabel}, ${words.open}` : words.open}
+          aria-labelledby={group ? `${group.labelId} ${openId}` : undefined}
           aria-describedby={group?.descriptionId}
           aria-haspopup="dialog"
           aria-expanded={open}
           disabled={off || readOnly}
           focusableWhenDisabled={readOnly && !off}
-          onClick={() => openFrom(button.current)}
+          onClick={(event) => openFrom(button.current, event.nativeEvent)}
         />
         {/* The twin: the one named input, the ISO date. Focus that reaches it (a Basalt Form's refused submit, the Field's label) goes to the box. */}
         <BaseField.Control
@@ -439,6 +524,9 @@ function DateFieldBody({
           <Popup
             open={open}
             onOpenChange={setOpen}
+            cause={cause}
+            dir={setting.dir}
+            lang={setting.lang}
             mode={mode}
             anchor={wrapper}
             opener={opener}
@@ -452,6 +540,12 @@ function DateFieldBody({
               label: title,
               value,
               onChoose: (date, event) => {
+                setCause(causeOf(event));
+                // A field disabled or made read-only while its picker was open takes no day from it (the picker is closing).
+                if (stopped.current || box.current?.matches(":disabled")) {
+                  setOpen(false);
+                  return;
+                }
                 setText(formatNumeric(date, locale));
                 endDraft();
                 setValidity("");

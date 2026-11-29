@@ -91,3 +91,8 @@ export function useToday(given: CivilDate | undefined): CivilDate | null {
   return given ?? device;
 }
 
+
+/** The opener's reading direction and language, so the portalled calendar keeps them (a right-to-left subtree on a left-to-right page). */
+export function settingOf(opener: HTMLElement): { dir: "ltr" | "rtl"; lang: string | undefined } {
+  return { dir: getComputedStyle(opener).direction === "rtl" ? "rtl" : "ltr", lang: opener.closest<HTMLElement>("[lang]")?.lang || undefined };
+}

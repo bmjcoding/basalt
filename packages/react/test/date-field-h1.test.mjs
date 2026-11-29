@@ -245,10 +245,12 @@ describe("what the form submits (section 1)", () => {
     await page.evaluate(() => window.set({ year: 2026, month: 12, day: 20 }));
     assert.equal(await box(page).inputValue(), "02/30/2027", "focused: the typed text stays");
     await box(page).blur();
+    await page.waitForTimeout(20);
+    assert.equal(await box(page).inputValue(), "12/20/2026", "at blur the app's value made while focused wins");
+    assert.equal(await box(page).getAttribute("aria-invalid"), null, "and the draft it replaced ends");
     await page.evaluate(() => window.set({ year: 2026, month: 12, day: 21 }));
     await page.waitForTimeout(20);
     assert.equal(await box(page).inputValue(), "12/21/2026", "not focused: the app's value replaces the text");
-    assert.equal(await box(page).getAttribute("aria-invalid"), null, "and the draft ends");
     await page.close();
   });
 
@@ -295,52 +297,252 @@ describe("what the form submits (section 1)", () => {
   }
 });
 
-describe("the blocks (section 5)", () => {
-  test("block 17: changing the day clears a slot the new day does not offer and keeps every other field; a slot taken while choosing says so in place with the other fields kept", async () => {
-    // The block's own module is bundled by the review build and the blocks project; here the same behaviour is driven through the review page's rule set.
-    const page = await open(`
-      const SAT = ["9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM"];
-      const WEEK = ["8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM"];
-      function App() {
-        const [day, setDay] = React.useState({ year: 2026, month: 12, day: 4 });
-        const [slot, setSlot] = React.useState("3:00 PM");
-        const [lost, setLost] = React.useState(null);
-        const offered = day && day.day === 5 ? SAT : WEEK;
-        return <B.Form onFormSubmit={() => { if (slot === "10:00 AM" && !lost) { setLost(slot); setSlot(null); } }}>
-          <B.Field label="Problem" name="problem"><B.Input defaultValue="Loose chain" /></B.Field>
-          <B.Field label="Day" name="day"><B.DateField today={${TODAY}} value={day} onValueChange={(next) => { setDay(next); if (next && next.day === 5 && !SAT.includes(slot)) setSlot(null); }} /></B.Field>
-          <B.OptionChips legend="Drop-off time" options={offered.map((t) => ({ value: t, label: t, unavailable: lost === t ? "Taken while you were choosing" : undefined }))} value={slot} onValueChange={setSlot} />
-          {lost ? <B.Callout status="warning" title={lost + " was taken while you were choosing."}>Choose another time.</B.Callout> : null}
-          <button id="go">Book</button>
-        </B.Form>;
-      }
-      createRoot(document.getElementById("root")).render(<App />);`);
-    await type(page, "12/05/2026");
-    assert.equal(await page.locator('.basalt-option-chip[aria-checked="true"], .basalt-option-chip[data-checked]').count(), 0, "3:00 PM is not offered on a Saturday: cleared");
-    assert.equal(await page.locator('input[value="Loose chain"]').count(), 1, "the other field is kept");
+describe("the blocks (section 5), mounted as delivered", () => {
+  const blocks = (name) => `import { BookARepair } from "../../blocks/book-a-repair/book-a-repair"; import { ReserveSeed } from "../../blocks/reserve-seed/reserve-seed"; createRoot(document.getElementById("root")).render(<${name} />);`;
+  const fill = async (page) => {
+    await page.getByRole("combobox", { name: /Bike/ }).click();
+    await page.getByRole("option", { name: "Green cargo bike" }).click();
+    await page.getByLabel("What needs fixing").fill("The chain slips under load");
+    await page.getByLabel("Text me when the bike is ready").check();
+  };
+  const kept = async (page) => {
+    assert.match(await page.getByRole("combobox", { name: /Bike/ }).textContent(), /Green cargo bike/);
+    assert.equal(await page.getByLabel("What needs fixing").inputValue(), "The chain slips under load");
+    assert.ok(await page.getByLabel("Text me when the bike is ready").isChecked());
+  };
+
+  test("block 17: changing the day clears a time the new day does not offer and keeps every other field", async () => {
+    const page = await open(blocks("BookARepair"));
+    await fill(page);
     await type(page, "12/04/2026");
-    await page.getByText("10:00 AM", { exact: true }).click();
-    await page.locator("#go").click();
+    await page.getByRole("radio", { name: /3:00 PM/ }).click();
+    await type(page, "12/05/2026");
+    assert.equal(await page.locator('[role="radio"][aria-checked="true"]').count(), 0, "3:00 PM is not offered on a Saturday: cleared");
+    await kept(page);
+    await page.close();
+  });
+
+  test("block 17: a time taken while choosing says so in place, keeps the other fields, and is never booked after a change of day and back", async () => {
+    const page = await open(blocks("BookARepair"));
+    await fill(page);
+    await type(page, "12/04/2026");
+    await page.getByRole("radio", { name: /^10:00 AM/ }).click();
+    await page.getByRole("button", { name: "Book the repair" }).click();
     await page.getByText("10:00 AM was taken while you were choosing.").waitFor();
-    assert.equal(await page.locator('input[value="Loose chain"]').count(), 1);
-    assert.equal(await box(page).inputValue(), "12/04/2026");
+    await kept(page);
+    assert.equal(await page.getByRole("radio", { name: /^10:00 AM/ }).getAttribute("aria-disabled"), "true");
+    // Saturday offers 10:00 AM; choosing it there and going back to Friday must clear it, since Friday has lost it.
+    await type(page, "12/05/2026");
+    await page.getByRole("radio", { name: /^10:00 AM/ }).click();
+    await type(page, "12/04/2026");
+    assert.equal(await page.locator('[role="radio"][aria-checked="true"]').count(), 0, "the lost time is not kept on the day that lost it");
+    await page.getByRole("button", { name: "Book the repair" }).click();
+    assert.equal(await page.getByText(/^Booked for/).count(), 0, "nothing is booked");
+    await page.getByText("Choose a drop-off time.").waitFor();
+    await page.close();
+  });
+
+  test("block 17: a submit with no time says so in place and books nothing", async () => {
+    const page = await open(blocks("BookARepair"));
+    await fill(page);
+    await type(page, "12/08/2026");
+    await page.getByRole("button", { name: "Book the repair" }).click();
+    await page.getByText("Choose a drop-off time.").waitFor();
+    assert.equal(await page.getByText(/^Booked for/).count(), 0);
+    await kept(page);
     await page.close();
   });
 
   test("block 18: the summary restates the day in words after a change and says No day chosen after a clear", async () => {
+    const page = await open(blocks("ReserveSeed"));
+    const said = () => page.locator(".basalt-form-preview-pane").textContent();
+    assert.match(await said(), /Wednesday, December 9, 2026/);
+    await type(page, "12/12/2026");
+    assert.match(await said(), /Saturday, December 12, 2026/);
+    await type(page, "");
+    assert.match(await said(), /No day chosen/);
+    await page.getByRole("radio", { name: /Lemon cucumber/ }).check();
+    assert.match(await said(), /Lemon cucumber/);
+    await page.close();
+  });
+});
+
+describe("pass 1 (Astra's review of PR 188): what is seen, what is valid and what is sent agree", () => {
+  const field = (props = "") => `<B.Field label="Day" name="day"><B.DateField today={${TODAY}} ${props} /></B.Field>`;
+
+  test("a draft, then disabled and enabled again: the box shows the accepted date, is valid, and a validated submit sends that date", async () => {
     const page = await open(`
       function App() {
-        const [day, setDay] = React.useState({ year: 2026, month: 12, day: 9 });
-        return <B.FormPreview preview={<p id="said">{day ? B.formatCivilDate(day) : "No day chosen"}</p>}>
-          <B.Field label="Collection day"><B.DateField today={${TODAY}} value={day} onValueChange={setDay} /></B.Field>
-        </B.FormPreview>;
+        const [off, setOff] = React.useState(false);
+        window.toggle = () => setOff((was) => !was);
+        return <B.Form id="f" onSubmit={(event) => event.preventDefault()} onFormSubmit={(values) => { window.sent = [...(window.sent ?? []), values]; }}>
+          <B.Field label="Day" name="day"><B.DateField disabled={off} today={${TODAY}} defaultValue={{ year: 2026, month: 12, day: 10 }} /></B.Field>
+          <button id="go">Send</button>
+        </B.Form>;
       }
       createRoot(document.getElementById("root")).render(<App />);`);
-    assert.equal(await page.locator("#said").textContent(), "Wednesday, December 9, 2026");
-    await type(page, "12/12/2026");
-    assert.equal(await page.locator("#said").textContent(), "Saturday, December 12, 2026");
-    await type(page, "");
-    assert.equal(await page.locator("#said").textContent(), "No day chosen");
+    await type(page, "02/30/2027");
+    await page.evaluate(() => window.toggle());
+    await page.evaluate(() => window.toggle());
+    await page.waitForTimeout(20);
+    assert.equal(await box(page).inputValue(), "12/10/2026", "the text is the date a submit sends");
+    assert.equal(await box(page).getAttribute("aria-invalid"), null);
+    await page.locator("#go").click();
+    await page.waitForTimeout(50);
+    assert.equal(keyOf((await sent(page)).sent[0]), "2026-12-10");
+    await page.close();
+  });
+
+  for (const [label, next, shown] of [["a date", "{ year: 2026, month: 12, day: 20 }", "12/20/2026"], ["null", "null", ""]]) {
+    test(`the app changes the value to ${label} while a draft has focus: at blur the app's value is shown and the field is valid`, async () => {
+      const page = await open(`
+        function App() {
+          const [value, setValue] = React.useState({ year: 2026, month: 12, day: 10 });
+          window.set = setValue;
+          return ${field("value={value}")};
+        }
+        createRoot(document.getElementById("root")).render(<App />);`);
+      await box(page).fill("02/30/2027");
+      await page.evaluate((v) => window.set(v), next === "null" ? null : { year: 2026, month: 12, day: 20 });
+      assert.equal(await box(page).inputValue(), "02/30/2027", "while focused the typed text stays");
+      await box(page).blur();
+      await page.waitForTimeout(20);
+      assert.equal(await box(page).inputValue(), shown);
+      assert.equal(await box(page).getAttribute("aria-invalid"), null, "and the old draft no longer refuses");
+      assert.equal(await page.locator(".basalt-field-error").count(), 0);
+      await page.close();
+    });
+  }
+
+  test("an ordinary blur keeps a draft", async () => {
+    const page = await open(`createRoot(document.getElementById("root")).render(${field("defaultValue={{ year: 2026, month: 12, day: 10 }}")});`);
+    await type(page, "02/30/2027");
+    assert.equal(await box(page).inputValue(), "02/30/2027");
+    assert.equal(await box(page).getAttribute("aria-invalid"), "true");
+    await page.close();
+  });
+
+  test("a new locale writes the value in its own form and ends a draft read in the old one", async () => {
+    const page = await open(`
+      function App() {
+        const [locale, setLocale] = React.useState("en-US");
+        window.locale = setLocale;
+        return ${field('locale={locale} defaultValue={{ year: 2026, month: 12, day: 10 }}')};
+      }
+      createRoot(document.getElementById("root")).render(<App />);`);
+    await type(page, "13/40/2026");
+    await page.evaluate(() => window.locale("de-DE"));
+    await page.waitForTimeout(20);
+    assert.equal(await box(page).inputValue(), "10.12.2026");
+    assert.equal(await page.locator(".basalt-field-description").textContent(), "Do., 10. Dez. 2026");
+    await page.close();
+  });
+
+  test("a required field holding only spaces: the refusal is on the box, and outside a Field a Basalt Form's refusal calls reportValidity on the box", async () => {
+    const page = await open(formPage(`<B.DateField aria-label="Day" name="day" required today={${TODAY}} />`));
+    await page.evaluate(() => {
+      window.reported = 0;
+      const box = document.querySelector("input.basalt-date-field-input");
+      const real = box.reportValidity.bind(box);
+      box.reportValidity = () => { window.reported += 1; return real(); };
+    });
+    await box(page).fill("   ");
+    assert.equal(await box(page).evaluate((el) => el.validity.valid), false, "spaces are empty, and the required box says so");
+    assert.ok((await box(page).evaluate((el) => el.validationMessage)).length > 0);
+    await page.locator("#go").click();
+    await page.waitForTimeout(50);
+    assert.equal((await sent(page)).sent.length, 0);
+    assert.ok(await box(page).evaluate((el) => el === document.activeElement));
+    assert.equal(await page.evaluate(() => window.reported), 1, "the browser was asked to show the box's message");
+    await page.close();
+  });
+
+  test("a native form refusing an empty required field inside a Field: the Field's own error shows and describes the box", async () => {
+    const page = await open(formPage(`<B.Field label="Day" name="day" required error="Choose a day."><B.DateField today={${TODAY}} /></B.Field>`, { native: true }));
+    await page.locator("#go").click();
+    await page.waitForTimeout(50);
+    const error = page.locator(".basalt-field-error");
+    assert.equal((await error.textContent()).trim(), "Choose a day.");
+    assert.equal(await box(page).getAttribute("aria-describedby"), await error.getAttribute("id"));
+    await page.close();
+  });
+
+  for (const how of ["a native fieldset disabled", "readOnly set"]) {
+    test(`an open picker: ${how} by the app closes it, and no day it held can change the field`, async () => {
+      const page = await open(`
+        function App() {
+          const [locked, setLocked] = React.useState(false);
+          window.lock = () => setLocked(true);
+          return <fieldset disabled={${how.startsWith("a native") ? "locked" : "false"}}>
+            <B.Field label="Day" name="day"><B.DateField readOnly={${how.startsWith("readOnly") ? "locked" : "false"}} today={${TODAY}} defaultValue={{ year: 2026, month: 12, day: 10 }} onValueChange={(v) => { window.changed = v; }} /></B.Field>
+          </fieldset>;
+        }
+        createRoot(document.getElementById("root")).render(<App />);`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true });
+      await page.locator(".basalt-date-field-open").click();
+      await page.locator(".basalt-calendar-sheet").waitFor();
+      const day = page.locator('.basalt-calendar-sheet [data-date="2026-12-11"]');
+      await page.evaluate(() => window.lock());
+      await day.evaluate((el) => el.click()).catch(() => {});
+      await settle(page);
+      assert.equal(await page.evaluate(() => window.changed), undefined, "no change reached the app");
+      assert.equal(await box(page).inputValue(), "12/10/2026");
+      assert.equal(await page.locator(".basalt-calendar-sheet[data-open]").count(), 0, "the picker closed");
+      await page.close();
+    });
+  }
+
+  for (const to of [true, false]) {
+    test(`a native fieldset ${to ? "disabled" : "enabled"} in the same task as requestSubmit(): the callback lists the field exactly when FormData has its entry`, async () => {
+      const page = await open(formPage(`<fieldset id="set" disabled={${!to}}><B.Field label="Day" name="day"><B.DateField today={${TODAY}} defaultValue={{ year: 2026, month: 12, day: 10 }} /></B.Field></fieldset>`));
+      await page.evaluate((disable) => { const set = document.getElementById("set"); set.disabled = disable; document.getElementById("f").requestSubmit(); }, to);
+      await page.waitForTimeout(50);
+      const { sent: values, data } = await sent(page);
+      const inData = (data.at(-1) ?? []).length > 0;
+      const inCallback = keyOf(values.at(-1)) !== undefined;
+      assert.equal(inData, !to);
+      assert.equal(inCallback, inData, "the same membership on both sides");
+      await page.close();
+    });
+  }
+
+  test("names: inside a Field with the public aria-label the box is still named by the Field's label; outside one a native label names the box, the button and the sheet", async () => {
+    let page = await open(`createRoot(document.getElementById("root")).render(<B.Field label="Drop-off day"><B.DateField aria-label="Day" today={${TODAY}} /></B.Field>);`);
+    assert.equal(await box(page).evaluate((el) => document.getElementById(el.getAttribute("aria-labelledby")).textContent.replace("Required", "").trim()), "Drop-off day");
+    await page.close();
+    page = await open(`createRoot(document.getElementById("root")).render(<><label htmlFor="collect">Collection day</label><B.DateField id="collect" today={${TODAY}} /></>);`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true });
+    assert.equal(await page.getByRole("textbox", { name: "Collection day" }).count(), 1);
+    assert.equal(await page.locator(".basalt-date-field-open").getAttribute("aria-label"), "Collection day, Choose date");
+    await page.locator(".basalt-date-field-open").click();
+    await page.locator(".basalt-calendar-sheet").waitFor();
+    assert.equal((await page.locator(".basalt-calendar-sheet .basalt-dialog-title").textContent()).trim(), "Collection day");
+    await page.close();
+  });
+
+  test("a right-to-left subtree on a left-to-right page: the portalled calendar takes the opener's direction and language, and its arrows mirror", async () => {
+    const page = await open(`createRoot(document.getElementById("root")).render(<div dir="rtl" lang="he"><B.Field label="יום"><B.DateField locale="he-IL" today={${TODAY}} defaultValue={{ year: 2026, month: 12, day: 10 }} /></B.Field></div>);`);
+    await page.locator(".basalt-date-field-open").click();
+    const popup = page.locator(".basalt-calendar-popover");
+    await popup.waitFor();
+    assert.equal(await popup.getAttribute("dir"), "rtl");
+    assert.equal(await popup.getAttribute("lang"), "he");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute("data-date")), "2026-12-11");
+    await page.close();
+  });
+
+  test("Alt+Down and a day chosen by a key run no transition (the popover's data-input is key)", async () => {
+    const page = await open(field("defaultValue={{ year: 2026, month: 12, day: 10 }}"));
+    await box(page).focus();
+    await page.keyboard.press("Alt+ArrowDown");
+    const popup = page.locator(".basalt-calendar-popover");
+    await popup.waitFor();
+    assert.equal(await popup.getAttribute("data-input"), "key");
+    await settle(page);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    // Closing by a key runs no transition either: the popover is gone at once, or still marked for the key while it leaves.
+    const left = await page.evaluate(() => { const pop = document.querySelector(".basalt-calendar-popover"); return pop === null || pop.getAttribute("data-input") === "key"; });
+    assert.ok(left);
     await page.close();
   });
 });

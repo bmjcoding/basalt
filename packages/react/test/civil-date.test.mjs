@@ -144,6 +144,23 @@ describe("reading typed text", () => {
     assert.deepEqual(read("02/29/2027"), { kind: "days", year: 2027, month: 2 });
   });
 
+  test("a separator typed after an accepted date makes a draft; only a literal the locale writes after its last part is taken off", () => {
+    assert.equal(read("12/03/2026/").kind, "format");
+    assert.equal(read("12/03/2026.").kind, "format");
+    assert.equal(read("/12/03/2026").kind, "format");
+    assert.equal(read("03.12.2026.", "de-DE").kind, "format");
+  });
+
+  test("digits outside the Basic Multilingual Plane round-trip (en-u-nu-mathbold: each digit is two UTF-16 units)", () => {
+    const locale = "en-u-nu-mathbold";
+    const digits = C.localeDigits(locale);
+    assert.equal(digits.length, 10);
+    assert.ok(digits.every((digit) => digit.length === 2), "each digit is its own string of two units");
+    const text = C.formatNumeric(D, locale);
+    assert.deepEqual(read(text, locale), { kind: "date", date: D }, JSON.stringify(text));
+    assert.equal(C.localeNumber(12, digits), `${digits[1]}${digits[2]}`);
+  });
+
   test("empty and white space alone are empty", () => {
     assert.equal(read("").kind, "empty");
     assert.equal(read("   ").kind, "empty");
