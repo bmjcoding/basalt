@@ -85,30 +85,34 @@
   :root { --_basalt-untinted: ; }
   [data-palette]:not([data-palette="basalt"]) { --_basalt-tinted: ; --_basalt-untinted: initial; }
   [data-palette="basalt"] > * { --_basalt-tinted: initial; --_basalt-untinted: ; }
-  /* A paint Basalt does not draw today, so never in forced colours (fix pass 2): there the scope paints nothing and the system colours hold. */
+  /* A paint Basalt does not draw today, so never in forced colours (fix pass 2): there the scope paints nothing and the system colours hold. At zero
+     specificity (fix pass 3): an element that paints itself (a card, a panel, a well, a field) and is also a scope keeps its own paint, which already reads
+     the scope's palette. */
   @media (forced-colors: none) {
-    .basalt-palette-scope:not([data-palette="basalt"]) { background-color: var(--_surface, var(--basalt-surface-page)); color: var(--basalt-text-primary); }
-    .basalt-palette-scope[data-palette="basalt"] { background-color: var(--_basalt-tinted) var(--_surface, var(--basalt-surface-page)); color: var(--_basalt-tinted) var(--basalt-text-primary); }
+    :where(.basalt-palette-scope:not([data-palette="basalt"])) { background-color: var(--_surface, var(--basalt-surface-page)); color: var(--basalt-text-primary); }
+    :where(.basalt-palette-scope[data-palette="basalt"]) { background-color: var(--_basalt-tinted) var(--_surface, var(--basalt-surface-page)); color: var(--_basalt-tinted) var(--basalt-text-primary); }
   }
   [data-level="0"] { --basalt-plate: var(--basalt-plate-0); }
   [data-level="1"] { --basalt-plate: var(--basalt-plate-1); }
   [data-level="2"] { --basalt-plate: var(--basalt-plate-2); }
   [data-level="3"] { --basalt-plate: var(--basalt-plate-3); }
-  /* A basalt scope's level (fix pass 2): the level rules above, chosen by the flags. Under a tint, the level's own values in Basalt's palette; off a tint,
-     the values its parent holds (stashed by the parent as --_*-up, since a custom property whose var() fails is invalid, not inherited), so it keeps the
-     level it inherits, as on main. A themed basalt scope off a tint keeps main's reset to plate-0 (the theme root rule). */
-  :has(> .basalt-palette-scope[data-palette="basalt"]) { --_surface-up: var(--_surface); --_well-up: var(--_well); --_plate-up: var(--_plate); --_basalt-plate-up: var(--basalt-plate); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="1"] { --_surface: var(--_basalt-untinted, var(--basalt-surface-1)) var(--_basalt-tinted, var(--_surface-up)); --_well: var(--_basalt-untinted, var(--basalt-surface-sunken)) var(--_basalt-tinted, var(--_well-up)); --_plate: var(--_basalt-untinted, light-dark(var(--basalt-state-selected), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-2)))) var(--_basalt-tinted, var(--_plate-up)); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="2"] { --_surface: var(--_basalt-untinted, var(--basalt-surface-2)) var(--_basalt-tinted, var(--_surface-up)); --_well: var(--_basalt-untinted, var(--basalt-surface-well-2)) var(--_basalt-tinted, var(--_well-up)); --_plate: var(--_basalt-untinted, light-dark(var(--basalt-state-selected), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-3)))) var(--_basalt-tinted, var(--_plate-up)); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="3"] { --_surface: var(--_basalt-untinted, var(--basalt-surface-3)) var(--_basalt-tinted, var(--_surface-up)); --_well: var(--_basalt-untinted, var(--basalt-surface-well-3)) var(--_basalt-tinted, var(--_well-up)); --_plate: var(--_basalt-untinted, light-dark(var(--basalt-state-selected), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-3)))) var(--_basalt-tinted, var(--_plate-up)); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="0"]:not([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-0)) var(--_basalt-tinted, var(--_basalt-plate-up)); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="0"]:is([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-0)) var(--_basalt-tinted, var(--basalt-plate-0)); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="1"]:not([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-1)) var(--_basalt-tinted, var(--_basalt-plate-up)); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="1"]:is([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-1)) var(--_basalt-tinted, var(--basalt-plate-0)); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="2"]:not([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-2)) var(--_basalt-tinted, var(--_basalt-plate-up)); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="2"]:is([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-2)) var(--_basalt-tinted, var(--basalt-plate-0)); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="3"]:not([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-3)) var(--_basalt-tinted, var(--_basalt-plate-up)); }
-  .basalt-palette-scope[data-palette="basalt"][data-scope-level="3"]:is([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-3)) var(--_basalt-tinted, var(--basalt-plate-0)); }
+  /* A basalt scope's level (fix pass 2 and 3): the level rules above, chosen by the flags. Under a tint, the level's own values in Basalt's palette; off a
+     tint, the values its parent holds (stashed by the parent as --_*-up, since a custom property whose var() fails is invalid, not inherited), so it keeps
+     the level it inherits, as on main. A themed basalt scope off a tint keeps main's reset to plate-0 (the theme root rule). A basalt scope whose parent
+     is a basalt element (another scope, a portal root) has a basalt nearest palette by definition, so it takes no rule here and inherits; and only an
+     element that is not a basalt element stashes. So no element both stashes and reads the stash: no cycle (fix pass 3, Astra's third review). */
+  :not([data-palette="basalt"]):has(> .basalt-palette-scope[data-palette="basalt"]) { --_surface-up: var(--_surface); --_well-up: var(--_well); --_plate-up: var(--_plate); --_basalt-plate-up: var(--basalt-plate); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="1"]:not([data-palette="basalt"] > *) { --_surface: var(--_basalt-untinted, var(--basalt-surface-1)) var(--_basalt-tinted, var(--_surface-up)); --_well: var(--_basalt-untinted, var(--basalt-surface-sunken)) var(--_basalt-tinted, var(--_well-up)); --_plate: var(--_basalt-untinted, light-dark(var(--basalt-state-selected), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-2)))) var(--_basalt-tinted, var(--_plate-up)); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="2"]:not([data-palette="basalt"] > *) { --_surface: var(--_basalt-untinted, var(--basalt-surface-2)) var(--_basalt-tinted, var(--_surface-up)); --_well: var(--_basalt-untinted, var(--basalt-surface-well-2)) var(--_basalt-tinted, var(--_well-up)); --_plate: var(--_basalt-untinted, light-dark(var(--basalt-state-selected), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-3)))) var(--_basalt-tinted, var(--_plate-up)); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="3"]:not([data-palette="basalt"] > *) { --_surface: var(--_basalt-untinted, var(--basalt-surface-3)) var(--_basalt-tinted, var(--_surface-up)); --_well: var(--_basalt-untinted, var(--basalt-surface-well-3)) var(--_basalt-tinted, var(--_well-up)); --_plate: var(--_basalt-untinted, light-dark(var(--basalt-state-selected), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-3)))) var(--_basalt-tinted, var(--_plate-up)); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="0"]:not([data-palette="basalt"] > *):not([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-0)) var(--_basalt-tinted, var(--_basalt-plate-up)); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="0"]:not([data-palette="basalt"] > *):is([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-0)) var(--_basalt-tinted, var(--basalt-plate-0)); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="1"]:not([data-palette="basalt"] > *):not([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-1)) var(--_basalt-tinted, var(--_basalt-plate-up)); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="1"]:not([data-palette="basalt"] > *):is([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-1)) var(--_basalt-tinted, var(--basalt-plate-0)); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="2"]:not([data-palette="basalt"] > *):not([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-2)) var(--_basalt-tinted, var(--_basalt-plate-up)); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="2"]:not([data-palette="basalt"] > *):is([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-2)) var(--_basalt-tinted, var(--basalt-plate-0)); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="3"]:not([data-palette="basalt"] > *):not([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-3)) var(--_basalt-tinted, var(--_basalt-plate-up)); }
+  .basalt-palette-scope[data-palette="basalt"][data-scope-level="3"]:not([data-palette="basalt"] > *):is([data-theme], .light, .dark) { --basalt-plate: var(--_basalt-untinted, var(--basalt-plate-3)) var(--_basalt-tinted, var(--basalt-plate-0)); }
 
   /* A browser without light-dark() (Safari before 17.5, Chrome before 123, Firefox before 120) would read each of the plate
      and pill variables above as an unknown function and paint nothing. There the same values are mixed instead of picked:
@@ -124,9 +128,9 @@
     [data-level="1"] { --_plate: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-2)) var(--_dkp), var(--basalt-state-selected)); }
     [data-level="2"] { --_plate: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-3)) var(--_dkp), var(--basalt-state-selected)); }
     [data-level="3"] { --_plate: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-3)) var(--_dkp), var(--basalt-state-selected)); }
-    .basalt-palette-scope[data-palette="basalt"][data-scope-level="1"] { --_plate: var(--_basalt-untinted, color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-2)) var(--_dkp), var(--basalt-state-selected))) var(--_basalt-tinted, var(--_plate-up)); }
-    .basalt-palette-scope[data-palette="basalt"][data-scope-level="2"] { --_plate: var(--_basalt-untinted, color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-3)) var(--_dkp), var(--basalt-state-selected))) var(--_basalt-tinted, var(--_plate-up)); }
-    .basalt-palette-scope[data-palette="basalt"][data-scope-level="3"] { --_plate: var(--_basalt-untinted, color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-3)) var(--_dkp), var(--basalt-state-selected))) var(--_basalt-tinted, var(--_plate-up)); }
+    .basalt-palette-scope[data-palette="basalt"][data-scope-level="1"]:not([data-palette="basalt"] > *) { --_plate: var(--_basalt-untinted, color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-2)) var(--_dkp), var(--basalt-state-selected))) var(--_basalt-tinted, var(--_plate-up)); }
+    .basalt-palette-scope[data-palette="basalt"][data-scope-level="2"]:not([data-palette="basalt"] > *) { --_plate: var(--_basalt-untinted, color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-3)) var(--_dkp), var(--basalt-state-selected))) var(--_basalt-tinted, var(--_plate-up)); }
+    .basalt-palette-scope[data-palette="basalt"][data-scope-level="3"]:not([data-palette="basalt"] > *) { --_plate: var(--_basalt-untinted, color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-3)) var(--_dkp), var(--basalt-state-selected))) var(--_basalt-tinted, var(--_plate-up)); }
   }
 
   /* Every panel has one rim: a real 1px border in two solid colours, the top lit in dark. Never on a

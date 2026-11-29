@@ -254,6 +254,30 @@ describe("a basalt scope off a tint keeps main's paint, and the nearest palette 
       await page.close(); await main.close();
     });
   }
+  // Fix pass 3 (Astra's third review, finding 1): two basalt scopes, the inner directly in the outer, inside cards. Off a tint neither recomputes its level, and
+  // no element both stashes and reads the stash, so a Secondary inside takes the card's plate, as main's two bare divs pass it through.
+  for (const theme of ["dark", "light"]) for (const level of [1, 2]) for (const [outerTheme, innerTheme] of [[null, null], [theme, null], [null, theme]]) {
+    test(`two directly nested basalt scopes in ${level} card${level === 1 ? "" : "s"} on a ${theme} page (outer ${outerTheme ?? "unthemed"}, inner ${innerTheme ?? "unthemed"}): main's paint`, async () => {
+      const wrap = (inner) => Array.from({ length: level }).reduce((acc) => `<B.Card>${acc}</B.Card>`, inner);
+      const t = (x) => (x ? ` theme="${x}"` : "");
+      const d = (x) => (x ? ` data-theme="${x}"` : "");
+      const button = `<B.Button variant="secondary" id="b">Save</B.Button><B.Button variant="ghost" pressed id="g" icon={B.PauseGlyph}>Pause</B.Button>`;
+      const { page } = await palettePage(wrap(`<B.PaletteScope palette="basalt"${t(outerTheme)} id="o"><B.PaletteScope palette="basalt"${t(innerTheme)} id="s">${button}</B.PaletteScope></B.PaletteScope>`), { theme });
+      const { page: main } = await palettePage(wrap(`<div data-palette="basalt"${d(outerTheme)} id="o"><div data-palette="basalt"${d(innerTheme)} id="s">${button}</div></div>`), { theme, bare: true });
+      for (const sel of ["#o", "#s", "#b", "#g"]) for (const prop of ["background-color", "color"]) assert.equal(await style(page, sel, prop), await style(main, sel, prop), `${sel} ${prop}`);
+      assert.notEqual(await style(page, "#b", "background-color"), "rgba(0, 0, 0, 0)", "the Secondary keeps an opaque plate");
+      await page.close(); await main.close();
+    });
+  }
+  test("two directly nested basalt scopes under a tinted root: the inner keeps the outer's Basalt level, no cycle", async () => {
+    const jsx = `<B.Card><B.PaletteScope palette="basalt" id="o"><B.PaletteScope palette="basalt" id="s"><B.Button variant="secondary" id="b">Save</B.Button></B.PaletteScope></B.PaletteScope></B.Card>`;
+    const { page } = await palettePage(jsx, { palette: accented.id, theme: "dark" });
+    assert.equal(await style(page, "#s", "background-color"), "rgba(0, 0, 0, 0)", "the inner scope's nearest palette is basalt: no paint of its own");
+    assert.equal(await page.locator("#b").evaluate((n) => getComputedStyle(n).getPropertyValue("--basalt-plate").trim() !== ""), true, "a plate, never invalid");
+    assert.notEqual(await style(page, "#b", "background-color"), "rgba(0, 0, 0, 0)");
+    await page.close();
+  });
+
   test("basalt inside haze inside basalt inside a tinted root: the innermost basalt scope stands on Basalt's ground with Basalt's ink, as the outer one does", async () => {
     const jsx = `<B.PaletteScope palette="basalt" id="outer"><B.PaletteScope palette="${haze.id}" id="mid"><B.PaletteScope palette="basalt" id="inner"><p>Words</p></B.PaletteScope></B.PaletteScope></B.PaletteScope>`;
     const { page } = await palettePage(jsx, { palette: accented.id, theme: "dark" });

@@ -175,6 +175,16 @@ test("fix pass 2: the ink step reads the resting Ghost's ink as painted, and adv
     assert.ok(Math.abs(f.ratio - 1) < 1e-9, `${f.theme} ${f.on}: ${f.ratio}`);
     assert.equal(f.suggestion?.path, "button.ghost.ink", "the suggestion is for the pinned resting ink");
   }
+  // Fix pass 3 (Astra's third review, finding 3): primary ink and the Ghost ink pinned to the same pair (black in light, white in dark, even as one object). The
+  // primary ink is already at the step's largest numerator, so the advice moves on to the other pinned value and proves it on the pair as painted.
+  const bw = { light: "#000000", dark: "#ffffff" };
+  const flat = derivePalette({ id: "flat-inks", pin: { neutral: { text: { ...derivePalette(haze).palette.neutral.text, primary: bw } }, button: { ghost: { ink: bw } } } });
+  const flatSteps = flat.failures.filter((f) => f.reader === "toggle-step");
+  assert.ok(flatSteps.length > 0);
+  for (const f of flatSteps) {
+    assert.equal(f.suggestion?.path, "button.ghost.ink", `${f.theme} ${f.on}: the reachable correction is the Ghost ink's`);
+    assert.notEqual(f.suggestion.hex, bw[f.theme]);
+  }
   // Ochre authors its Ghost ink, and its ink step still holds.
   assert.ok(!measurePalette(ochre, { own: true }).some((m) => m.reader === "toggle-step" && !m.pass));
   // A white underline pinned on white: the nearest passing lightness lies past the 60 steps a correction may take, and the advice still finds it.

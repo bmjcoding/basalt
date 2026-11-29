@@ -57,7 +57,7 @@ test("the scope alias rules are generated from every rule that sets a panel alia
   const rules = scopeAliasRules(['@layer basalt { %panel% %panel% { --panel-bg: var(--basalt-surface-2); background: red; } .float.modal { --panel-well: var(--basalt-surface-sunken); } @supports not (color: light-dark(white, black)) { %panel% { --panel-plate: x; } } }']);
   // A tinted scope takes the aliases as written; a basalt scope's twin takes its own where its nearest palette is a tint, else its parent's (fix pass 2).
   assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope:not\(%panel%, \[data-palette="basalt"\]\) \{ --panel-bg: var\(--basalt-surface-2\); \} \}/);
-  assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope\[data-palette="basalt"\]:not\(%panel%\) \{ --panel-bg: var\(--_basalt-untinted, var\(--basalt-surface-2\)\) var\(--_basalt-tinted, var\(--_panel-bg-up\)\); \} \}/);
+  assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope\[data-palette="basalt"\]:not\(%panel%, \[data-palette="basalt"\] > \*\) \{ --panel-bg: var\(--_basalt-untinted, var\(--basalt-surface-2\)\) var\(--_basalt-tinted, var\(--_panel-bg-up\)\); \} \}/);
   assert.match(rules, /\.float\.modal \.palette-scope:not\(%panel%, \[data-palette="basalt"\]\)/);
   assert.match(rules, /@supports not \(color: light-dark\(white, black\)\) \{ %panel% \.palette-scope/);
   assert.ok(!rules.includes("background: red"), "only the alias declarations");
@@ -109,6 +109,21 @@ test("a scope inside [data-level=\"1\"] .card is level 2, inside .float is level
   assert.equal(await plain.evaluate(() => getComputedStyle(document.getElementById("b")).backgroundColor), "rgba(0, 0, 0, 0)");
   assert.equal(await plain.evaluate(() => getComputedStyle(document.getElementById("t")).color), await plain.evaluate(() => getComputedStyle(document.getElementById("w")).color));
   await plain.close();
+});
+
+test("fix pass 3: a card that is itself a basalt scope keeps the card's paint; two directly nested basalt scopes in a card keep the card's plate", async () => {
+  const both = await loadPalettes(["basalt"], { derive: ["id=haze,hue=245,strength=50"] });
+  for (const scheme of ["dark", "light"]) {
+    const page = await (await browser.newContext({ colorScheme: scheme })).newPage();
+    await page.setContent(compose(`<div class="card" id="plain">Words</div><div class="card palette-scope" data-palette="basalt" id="scoped">Words</div>
+<div class="card"><button class="btn" data-variant="secondary" id="ref">Save</button></div>
+<div class="card"><div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="basalt"><button class="btn" data-variant="secondary" id="nested">Save</button></div></div></div>`, { fonts: false, palettes: both }).html);
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-palette")), "basalt");
+    const css = (id, prop) => page.evaluate(([i, p]) => getComputedStyle(document.getElementById(i))[p], [id, prop]);
+    for (const prop of ["backgroundColor", "color"]) assert.equal(await css("scoped", prop), await css("plain", prop), `${scheme}: a basalt card-scope keeps the card's ${prop}`);
+    assert.equal(await css("nested", "backgroundColor"), await css("ref", "backgroundColor"), `${scheme}: the nested scopes pass the card's plate through`);
+    await page.close();
+  }
 });
 
 test("a groundless default palette named constructor (fix pass 2): no static theme-color pair is read from an inherited property", async () => {

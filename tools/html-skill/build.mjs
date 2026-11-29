@@ -550,7 +550,8 @@ export function scopeAliasRules(sheets) {
           // A tinted scope takes the aliases; a basalt scope takes them only where its nearest palette is a tint (fix pass 2), read through
           // --_basalt-tinted (palette-rules.css), so elsewhere each is invalid, unset and inherited, as on main.
           const tinted = splitTop(prelude).map((sel) => `${sel} .palette-scope:not(%panel%, [data-palette="basalt"])`).join(", ");
-          const basalt = splitTop(prelude).map((sel) => `${sel} .palette-scope[data-palette="basalt"]:not(%panel%)`).join(", ");
+          // A basalt scope whose parent is a basalt element has a basalt nearest palette: it takes no twin and inherits (fix pass 3).
+          const basalt = splitTop(prelude).map((sel) => `${sel} .palette-scope[data-palette="basalt"]:not(%panel%, [data-palette="basalt"] > *)`).join(", ");
           // Off a tint a basalt scope takes its parent's value, stashed as --_<alias>-up (palette-rules.css): a custom property whose var() fails is
           // invalid, not inherited, so the off-tint branch names the parent's value outright.
           const gated = decls.map((d) => {

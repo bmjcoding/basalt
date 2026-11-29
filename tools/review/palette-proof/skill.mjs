@@ -1,5 +1,5 @@
 // The palette proof's HTML skill case (T10 fix pass 1 and 2, Astra's findings 2): an existing caller's markup on a palette-enabled page, a basalt-only
-// `.palette-scope` inside a well painted surface-sunken in secondary ink and themed basalt scopes in cards (dark and light, at two levels), composed by a checkout's own compose.mjs with `--palettes basalt,<Ochre>` and
+// `.palette-scope` inside a well painted surface-sunken in secondary ink and themed basalt scopes in cards (dark and light, at two levels), and (fix pass 3) cards, a panel and a well that are themselves basalt scopes and basalt scopes nested one to three deep in cards, composed by a checkout's own compose.mjs with `--palettes basalt,<Ochre>` and
 // shot in both themes at 1440 and 390, at 2x, at rest and hovered. Compare two checkouts' shots with `pixel-proof.mjs compare`.
 //
 //   node tools/review/palette-proof/skill.mjs <repo> <outDir>
@@ -30,7 +30,15 @@ const body = `<h1>A well</h1>
   <div class="palette-scope" data-palette="basalt"><p>Words in a basalt scope inside a well</p><button class="btn" data-variant="secondary" id="b">Inside the well</button></div>
 </div>
 ${["dark", "light"].map((theme) => `<div class="card"><div class="palette-scope" data-palette="basalt" data-theme="${theme}"><p>A ${theme} basalt scope in a card</p><button class="btn" data-variant="secondary">Save</button> <button class="btn" data-variant="ghost" aria-pressed="true">Held</button></div></div>
-<div data-level="1"><div class="card"><div class="palette-scope" data-palette="basalt" data-theme="${theme}"><button class="btn" data-variant="secondary">Save</button></div></div></div>`).join("\n")}`;
+<div data-level="1"><div class="card"><div class="palette-scope" data-palette="basalt" data-theme="${theme}"><button class="btn" data-variant="secondary">Save</button></div></div></div>
+<div class="card palette-scope" data-palette="basalt" data-theme="${theme}"><p>A ${theme} card that is a basalt scope</p><button class="btn" data-variant="secondary">Save</button></div>`).join("\n")}
+<div class="card palette-scope" data-palette="basalt"><p>A card that is a basalt scope</p><button class="btn" data-variant="secondary">Save</button></div>
+<div data-level="1"><div class="card palette-scope" data-palette="basalt"><button class="btn" data-variant="secondary">Save</button></div></div>
+<div class="panel palette-scope" data-palette="basalt"><p>A panel that is a basalt scope</p></div>
+<div class="code palette-scope" data-palette="basalt">a well that is a basalt scope</div>
+<div class="card"><div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="basalt"><button class="btn" data-variant="secondary">Nested</button> <input class="input" aria-label="Name" value="Rye"></div></div></div>
+<div class="card"><div class="palette-scope" data-palette="basalt"><div><div class="palette-scope" data-palette="basalt"><button class="btn" data-variant="secondary">Through a div</button></div></div></div></div>
+<div class="card"><div class="card"><div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="basalt"><button class="btn" data-variant="secondary">Three deep</button></div></div></div></div></div>`;
 const html = compose(body, { fonts: true, palettes }).html;
 const browser = await chromium.launch(launchOptions());
 let shots = 0;

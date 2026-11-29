@@ -199,6 +199,31 @@ function Files() {
   );
 }
 
+/** Fix pass 3: the scope shapes of the PR's matrix that a page with no palette can hold. Basalt scopes nested directly and through a div, one to three
+ * deep, unthemed and themed, inside cards at levels 1 and 2 and inside a well; a field and a well inside a scope. Off a tint each must paint what main's bare
+ * divs paint. */
+function ScopeShapes() {
+  const controls = <><Button variant="secondary">Save</Button><Button variant="ghost" pressed icon={PlusGlyph}>Held</Button><Input aria-label="Name" defaultValue="Rye" /></>;
+  const S = ({ theme, children }: { theme?: "light" | "dark"; children: React.ReactNode }) => <PaletteScope palette="basalt" theme={theme}><div style={row}>{children}</div></PaletteScope>;
+  const shapes: React.ReactNode[] = [
+    <S><S>{controls}</S></S>,
+    <S theme="dark"><S>{controls}</S></S>,
+    <S><S theme="light">{controls}</S></S>,
+    <S><div><S>{controls}</S></div></S>,
+    <S><S><S>{controls}</S></S></S>,
+    <S><div style={{ background: "var(--basalt-surface-sunken)", padding: 12 }}>{controls}</div></S>,
+  ];
+  return (
+    <div id="t10-scope-shapes" style={{ display: "grid", gap: 12 }}>
+      {[1, 2].flatMap((level) => shapes.map((shape, i) => {
+        const wrapped = level === 1 ? <Card>{shape}</Card> : <Card><Card>{shape}</Card></Card>;
+        return <div key={`${level}-${i}`}>{wrapped}</div>;
+      }))}
+      <div style={{ background: "var(--basalt-surface-sunken)", padding: 12 }}>{shapes[0]}</div>
+    </div>
+  );
+}
+
 function ThemedScopes() {
   const inner = <><Button variant="secondary">Save</Button><Button variant="secondary" count={3}>Replies</Button><Button variant="ghost" pressed icon={PlusGlyph}>Held</Button></>;
   const wrap = (level: number, child: React.ReactNode): React.ReactNode => (level === 0 ? child : <Card>{wrap(level - 1, child)}</Card>);
@@ -251,6 +276,7 @@ function T10Readers() {
       {/* Fix pass 2 (Astra's second review, finding 2): an existing caller's themed basalt scope inside cards, dark and light, at levels 0 to 3. On main a
           scope's data-theme reset its plate to plate-0; off a tint it still does, and it paints nothing of its own. */}
       <ThemedScopes />
+      <ScopeShapes />
       <div id="t10-table">
         <TableContainer label="Gauges">
           <Table columns={[{}, { width: 120 }, { width: 120 }, { width: 120 }, { width: 160 }]} minWidth={880} pinned={1}>
