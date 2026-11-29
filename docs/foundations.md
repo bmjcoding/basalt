@@ -216,7 +216,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   only where +2 would be cut or would cross a neighbour: a field or band flush with a clipping edge (the search dialog's
   band, a flush listbox, an inline-label row), a sortable header cell, a phone tab bar cell, a ghost control hung at an edge whose box ends less than 4 from the edge of its room, a segment of a track while it
   scrolls (a track that fits keeps +2; cimip-gaps-3 t4), a cut cell of a still table (a focus stop, which shows its own ring after Esc has closed its plate), and a
-  calendar's day (the cells abut: the ring is drawn round the day's plate, on the cell's edge; blocks H1).
+  calendar's day (the cells abut: the ring is drawn round the day's plate, on the cell's edge; blocks H1), and a joined member (a `ButtonGroup`'s or
+  `ToggleGroup`'s: at +2 it would cross its neighbour; on a primary member it is doubled, see [Joined controls](#lines-states-and-actions)).
   A focusable row (a link or button in a list, not a listbox option) takes the same control ring at +2, outside the
   row, and its list keeps at least `space-1-5` (6px) between a row and any clipping edge so the ring is never cut. A
   full-bleed band that holds its own control focuses that control. A band that is itself the link or button takes the
@@ -304,7 +305,7 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   action colour 85% toward the page: about `#bfbfbf` in dark, `#333333` in light) while pressed.
   Its text is 11.4:1 or better on the pressed fill. A secondary Button presses to its plate under the selected wash, as one colour; ghost,
   outline and danger buttons press to the selected wash. A press is a colour step and nothing moves (see
-  [Motion](#motion)). A latched toggle, a filter trigger with values chosen and the current page keep their fill through a press: the change on
+  [Motion](#motion)), a joined member's included: a scale there would open the seam. A latched toggle, a filter trigger with values chosen and the current page keep their fill through a press: the change on
   release is the response. **A dropdown's opener takes no press step** (a Select, the Combobox caret, a Menu's trigger in any render, the filter
   trigger, the search trigger, a stream's or message's More): while it is held it shows what it shows unheld (its hover under a hovering pointer,
   else its rest), on touch too, and its open state and popup are the response. The rows inside keep their press (DECISIONS 476). **A choice that
@@ -320,6 +321,19 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   `border-hover`, a press the selected wash with the same edge; it never latches. Its edge is decorative: the label or glyph names the button, as ghost has no
   edge at all. **Ghost** is words or a glyph in secondary ink with no fill until hovered. **A limit:** in light the plate is within 1.07:1 of a sunken ground (a
   well, a header band, a track), so a secondary there is told by its label alone; use outline there.
+- **Joined controls** (`ButtonGroup`, `ToggleGroup`; the look port, batch O2, DECISIONS 492, 497, 498, 500). Buttons, IconButtons, an Input or a MenuTrigger
+  joined as one object (`role="group"`, named): a pager's previous and next, a field and its button, a split button (a Button, then an IconButton with
+  `ChevronDownGlyph` as a `MenuTrigger`). The variants, fills, washes and latched state are the members' own. Outer corners keep each member's radius for its
+  size; **a joined inner corner is 0**. One seam divides two members, inset on the later one's start edge: 1px of `border-divider` between secondary or ghost
+  members; **between two primary members 1px of `action-primary-text`** (17.94 / 17.93 on the fill, unchanged under more contrast, no new token); between
+  members that draw an edge (outline, danger, a field and its button, a secondary under more contrast) the two edges overlapped by `size-hairline`. Mixed
+  variants take no seam. A hovered member is raised so its edge is drawn whole. A member's focus ring is drawn inside it at −2; **a ring that touches the
+  inverse fill is doubled**: on a primary member the `border-focus` ring at −2 and 2px of `action-primary-text` inside it, so the ring meets that ink
+  (9.27 / 8.10) and not the fill (1.65 / 2.12). A joined member's press is its colour step alone (never a scale, which would open the seam). In forced
+  colours the seam is the members' own system borders, overlapped. **Toggle Group** is the same strip of ghost toggles (`pressed`, each on or off by
+  itself) in a `Toolbar`: each member on its own hairline edge, overlapped, so the strip's edge and the lines between members are those edges; pressed is
+  the latched fill and the glyph's selected form, a text toggle keeping its reserved 16px seat. One of many stays `SegmentedControl`. Status: decided by
+  the look-port council (Fable decided; DECISIONS 492, 497, 498) with the owner's thumbs up on the port (DECISIONS 500); the implementation hasn't been reviewed.
 - **Status:** danger, success and warning, each a dot beside a text label, never a coloured
   badge fill. Danger is also a text colour (4.77:1 or better, including on the hover and selected washes; light `#ba1d27`). There is no filled red button:
   a destructive action is red text on a red hairline, quieter than the primary action, with
@@ -1576,7 +1590,7 @@ type. `Heading size` takes `"6xl"`, `"7xl"`, `"hero"` and `"display"`; the roles
   blocks and callouts), 12 (cards, menus, dialogs, message bubbles), 16 (bottom sheets, and the narrow menu's bottom corners; full-height
   side sheets are square), full (whatever is a circle or a capsule by meaning: avatars, dots, the navigation hover pill, the
   switch, the radio, the slider's track and thumb, progress, meter, and the tab bar's circle). A nested radius is the outer
-  radius minus the padding: a segmented control on touch is a track of 8 holding 44px segments of 6. Under a palette a Button's and a field's
+  radius minus the padding: a segmented control on touch is a track of 8 holding 44px segments of 6. A joined inner corner is 0 (a `ButtonGroup`'s members, between two members; DECISIONS 498). Under a palette a Button's and a field's
   two steps are the palette's (and a Button may be `full`); see [Palettes](#palettes). 8 also takes a diagram's node and
   table card; 12 a diagram's group; full a flowchart's start or end (DECISIONS 281). **An app tile is a superellipse of exponent 5 at every size and takes no radius** (DECISIONS 162, vote 6; the shape is drawn by the tile's clip, and its hairline follows it). Status: decided by the council and approved by the owner (DECISIONS 138 and 139; the tile, DECISIONS 162); the implementation hasn't been reviewed.
 - **Heads over bodies** (spacing round 1). A dialog's first block sits `space-4` under its title, or under its description when it has one (the
@@ -2460,7 +2474,8 @@ Basalt allows a short list of vertical lines. Each is structure, and none is a s
 ruling against the vertical bar is about marks): the 1px divider at a pinned table column's edge while the table is scrolled,
 the app sidebar's 1px edge, a meter's labelled target tick, the vertical `Separator` between groups of controls (1px
 `border-divider`, as tall as the controls), the edges between a `NumberField`'s value and its steppers (part of the
-field's own boundary), a diagram's connector (a line that joins two nodes and ends in a head, with its stems, rails and buses), a
+field's own boundary), the seam between joined members (1px `border-divider`, 1px `action-primary-text` between two primary members, or two
+outline edges overlapped by `size-hairline`; a `ButtonGroup`'s or `ToggleGroup`'s), a diagram's connector (a line that joins two nodes and ends in a head, with its stems, rails and buses), a
 sequence diagram's lifeline and the activation bar on it, a frame's sides, a time scale's tick lines and its labelled today line, and a stage list's or a run timeline's connector: a 1px line in `border-input` that joins one stage's
 mark to the next. It is drawn between every two consecutive marks, beside an open detail too, and it never fills, breaks, moves or
 changes colour with a stage's state: the mark and its word carry the state. A rail's links are horizontal and are not on this list;
