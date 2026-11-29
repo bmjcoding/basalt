@@ -343,7 +343,7 @@ describe("press", () => {
   const fixture = `<><B.Button variant="primary" data-t="primary">Deploy</B.Button><B.Button data-t="secondary">Cancel</B.Button><B.Button variant="ghost" data-t="ghost">Skip</B.Button><B.Button variant="danger" data-t="danger">Delete</B.Button><B.IconButton icon={B.CopyIcon ?? (()=>null)} label="Copy" data-t="icon" /></>`;
 
   for (const theme of ["dark", "light"]) {
-    test(`a press is a colour step and nothing moves, on every variant (${theme}; DECISIONS 454)`, async () => {
+    test(`a press is a colour step and nothing moves, on every variant (${theme}; DECISIONS 456)`, async () => {
       const { page } = await fixturePage(browser, render(`<><B.Button variant="primary" data-t="primary">Deploy</B.Button><B.Button data-t="secondary">Cancel</B.Button><B.Button variant="ghost" data-t="ghost">Skip</B.Button><B.Button variant="danger" data-t="danger">Delete</B.Button><B.Button variant="outline" data-t="outline">Review</B.Button></>`), { theme });
       await settle(page);
       const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
@@ -381,7 +381,7 @@ describe("press", () => {
     });
   }
 
-  test("there is no .basalt-press utility, and nothing scales on :active (DECISIONS 454)", async () => {
+  test("there is no .basalt-press utility, and nothing scales on :active (DECISIONS 456)", async () => {
     const { page } = await fixturePage(browser, render(`<B.Button>Go</B.Button>`), { theme: "dark" });
     const css = await page.evaluate(() => [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText).join("\n"));
     assert.ok(!css.includes(".basalt-press"), ".basalt-press is back");

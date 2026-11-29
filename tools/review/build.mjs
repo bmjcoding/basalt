@@ -208,7 +208,7 @@ for (const id of rounds) {
 /**
  * The press filmstrip: hold every `[data-wt-film]` button `:active` (Chromium's forced pseudo-state, so no pointer is
  * needed), then seek each button's own colour transition to the time on its attribute, and write the fill the browser
- * computed under the frame. The frames are the real transition, paused, not a drawing. Since DECISIONS 454 (29 Nov 2026)
+ * computed under the frame. The frames are the real transition, paused, not a drawing. Since DECISIONS 456 (29 Nov 2026)
  * a press is a colour step alone: every frame's scale is 1 and its box is the rest box.
  */
 async function seekFilmstrip(page) {
@@ -237,7 +237,7 @@ async function seekFilmstrip(page) {
     });
   }, rests);
   if (frames.some((f) => f.transitions === 0 && f.time > 0)) throw new Error(`the press filmstrip has a button with no running transition: ${JSON.stringify(frames)}`);
-  // A press is a colour step and nothing moves (DECISIONS 454): every frame's scale is 1 and its box is the rest box, and the colour runs.
+  // A press is a colour step and nothing moves (DECISIONS 456): every frame's scale is 1 and its box is the rest box, and the colour runs.
   if (frames.some((f) => Math.abs(f.scale - 1) > 1e-6 || f.moved)) throw new Error(`the press filmstrip has a held button that moved or scaled: ${JSON.stringify(frames)}`);
   if (!frames.some((f) => f.transitions > 0)) throw new Error(`the press filmstrip runs no colour transition: ${JSON.stringify(frames)}`);
   return frames;

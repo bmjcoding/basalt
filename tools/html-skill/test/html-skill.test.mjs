@@ -1250,7 +1250,7 @@ describe("the smoked header (.topbar)", () => {
   });
 });
 
-describe("the press: a colour step, and nothing moves (DECISIONS 454)", () => {
+describe("the press: a colour step, and nothing moves (DECISIONS 456)", () => {
   const press = async (page, selector) => {
     const box = await page.locator(selector).boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -1343,7 +1343,7 @@ describe("the press: a colour step, and nothing moves (DECISIONS 454)", () => {
     }
   });
 
-  // DECISIONS 454, section 2 (a fix): ghost and danger press to the selected wash with the pointer still over them, as React does and foundations says.
+  // DECISIONS 456, section 2 (a fix): ghost and danger press to the selected wash with the pointer still over them, as React does and foundations says.
   for (const scheme of ["light", "dark"]) {
     test(`${scheme}: hovered, then pressed, a ghost, a ghost icon-only and a danger .btn take the selected wash, not the hover wash, and release returns to hover`, async () => {
       const body = `<main style="display:flex;gap:16px;padding:24px">

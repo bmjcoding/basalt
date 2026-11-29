@@ -556,7 +556,7 @@ describe("the pressed toggle", () => {
       assert.ok(sec.shadow === "none" || /rgba\(0, 0, 0, 0\)/.test(sec.shadow), `a latched secondary has no visible edge: ${sec.shadow}`);
       assert.notEqual(sec.bg, secOff.bg, "latched is a rung above a resting secondary (its plate)");
       assert.notEqual(ghost.bg, ghostOff.bg, "a ghost gains its rectangle");
-      // a press of a latched toggle keeps its fill and moves nothing (DECISIONS 454): the rect is unchanged and the fill stays the press fill
+      // a press of a latched toggle keeps its fill and moves nothing (DECISIONS 456): the rect is unchanged and the fill stays the press fill
       await page.locator("#t-sec").hover();
       const latchedRest = await rect(page, "#t-sec");
       await page.mouse.down();

@@ -682,7 +682,7 @@ for (const theme of ["light", "dark"]) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       assert.equal(await page.locator(".basalt-spinner[data-variant=ring] svg").first().evaluate((el) => getComputedStyle(el).animationName), "none", "the ring stands still under reduced motion");
       assert.equal(await page.locator(".basalt-spinner[data-variant=braille] [data-dot='1']").evaluate((el) => getComputedStyle(el).animationName), "none", "braille holds under reduced motion");
-      // A held button never scales and its fill steps, under both motion preferences (DECISIONS 454).
+      // A held button never scales and its fill steps, under both motion preferences (DECISIONS 456).
       const add = page.getByRole("button", { name: "Add a run" });
       for (const reducedMotion of ["no-preference", "reduce"]) {
         await page.emulateMedia({ reducedMotion });

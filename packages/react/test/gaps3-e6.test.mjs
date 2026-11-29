@@ -420,7 +420,7 @@ describe("IconButton's icon as a node (G161)", () => {
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement?.id), "account");
     assert.deepEqual(await look("#account"), glyphRing, "the ring and the radius");
-    // The press: a colour step, and nothing moves (DECISIONS 454).
+    // The press: a colour step, and nothing moves (DECISIONS 456).
     const account = await box(page.locator("#account"));
     await page.mouse.move(account.x + 16, account.y + 16);
     await page.waitForTimeout(200);

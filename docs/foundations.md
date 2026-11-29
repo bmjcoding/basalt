@@ -973,7 +973,7 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
   the washes drop and the ink lifts are system text; the two chevrons are `CanvasText`. A pressed option row is `Highlight` with
   `HighlightText`, by `:active` and by `data-pressing`, and a pressed notification entry is as its hovered one. An ordinary Button or
   IconButton draws no press paint in forced colours: the system's colours hold, and the focus ring, the action and any state change
-  (`Highlight` for a latch) are the response (DECISIONS 454).
+  (`Highlight` for a latch) are the response (DECISIONS 456).
 
 ### More contrast
 
@@ -1063,7 +1063,7 @@ exported.
 - **Corners:** a palette sets both steps or neither, each one of 0, 2, 4, 6, 8 or 12, the first not above the second; Buttons may be `full` (a
   capsule), fields never. A two-line Button caps at `radius-lg`. A large Button or field takes the first step under compact density. A Button that
   is part of a field follows its field.
-- **`button.press`** is deprecated and ignored (DECISIONS 454): a palette may still name it, so existing palettes validate, and Basalt never scales a press.
+- **`button.press`** is deprecated and ignored (DECISIONS 456): a palette may still name it, so existing palettes validate, and Basalt never scales a press.
 - **Under a palette that sets a checked fill, a checked control keeps its fill while it is pressed** (a checked checkbox, a switch that is on, a
   selected checkbox choice card): its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`.
 - **Under a palette a primary Button's note and count are its ink**: a positive count's number and pill edge in the ink, the note and a zero count
@@ -4708,7 +4708,7 @@ vote (DECISIONS 137: opus, sol and grok, 2 of 3 deciding; the scale and the sect
 
 The press scale and the smoked header were decided by the owner (7 Nov 2026) after two council rounds
 between the design reviewers; the owner's decisions are in this page's Motion and Chrome sections. Their
-implementation has not been reviewed by the panel. The owner removed the press scale on 29 Nov 2026 (DECISIONS 454: "feels too much like
+implementation has not been reviewed by the panel. The owner removed the press scale on 29 Nov 2026 (DECISIONS 456: "feels too much like
 a shift"), specified by a light council round (Astra checked, Opus decided); the smoked header stands.
 
 The description list, the meter, the stat's source line, the terminal transcript and CodeBlock's prompt were decided by the

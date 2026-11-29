@@ -16,7 +16,7 @@ final class PaletteTests: XCTestCase {
     XCTAssertEqual(basalt.id, "basalt")
     XCTAssertNil(basalt.linkInk)
     XCTAssertNil(basalt.buttonPrimaryFill)
-    // Source compatibility only (DECISIONS 454): the stored value is kept and nothing reads it.
+    // Source compatibility only (DECISIONS 456): the stored value is kept and nothing reads it.
     XCTAssertEqual(basalt.pressScale, 0.98)
     XCTAssertEqual(beryl.buttonRadius, 4)
     XCTAssertEqual(beryl.buttonRadiusLarge, 6)
@@ -29,7 +29,7 @@ final class PaletteTests: XCTestCase {
     XCTAssertEqual(Basalt.Palettes.storageKey, "basalt-palette")
   }
 
-  /// `pressScale` is deprecated and ignored (DECISIONS 454: Basalt no longer scales a press). It is kept, with its clamp on the stored value, so an
+  /// `pressScale` is deprecated and ignored (DECISIONS 456: Basalt no longer scales a press). It is kept, with its clamp on the stored value, so an
   /// existing `Palette(…, pressScale: 1)` still compiles; no button reads it.
   func testAPressScaleIsClampedBetweenPoint98AndOne() {
     XCTAssertEqual(Basalt.Palette(id: "x", pressScale: 0.5).pressScale, 0.98)
@@ -37,7 +37,7 @@ final class PaletteTests: XCTestCase {
     XCTAssertEqual(Basalt.Palette(id: "x", pressScale: 1).pressScale, 1)
   }
 
-  /// With the scale gone, every variant's held state is its fill step (DECISIONS 454): in light and dark, at standard and increased contrast, the pressed
+  /// With the scale gone, every variant's held state is its fill step (DECISIONS 456): in light and dark, at standard and increased contrast, the pressed
   /// fill differs from the unpressed one, hovered or not.
   func testEveryVariantHasAHeldFillStep() {
     func differs(_ a: BasaltPaint, _ b: BasaltPaint, light: Bool) -> Bool {

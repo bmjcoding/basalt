@@ -1,5 +1,5 @@
 // The owner's two decisions after council round 2, driven in Chromium against the built package:
-//   - Press: a colour step and nothing moves (DECISIONS 454, 29 Nov 2026, which removed the .98 scale of 7 Nov): a held Button or
+//   - Press: a colour step and nothing moves (DECISIONS 456, 29 Nov 2026, which removed the .98 scale of 7 Nov): a held Button or
 //     IconButton keeps its rest box and takes its variant's press fill, and nothing in the stylesheet scales on :active.
 //   - Glass: the sticky header bar (`basalt-chrome`) is the one smoked surface; every overlay stays solid, so a viewport
 //     holds at most one backdrop-filter.
@@ -137,7 +137,7 @@ ${render(buttons.replace("icon={B.Icon}", "icon={Dot}"))}`;
 
 for (const theme of ["dark", "light"]) {
   describe(`press (${theme})`, () => {
-    test("a held Button and IconButton keep their rest box exactly and take their variant's press fill, in every variant (DECISIONS 454)", async () => {
+    test("a held Button and IconButton keep their rest box exactly and take their variant's press fill, in every variant (DECISIONS 456)", async () => {
       const { page } = await fixturePage(browser, fixture, { theme });
       await settle(page);
       for (const name of ["primary", "secondary", "ghost", "danger", "outline", "icon"]) {
@@ -297,7 +297,7 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
 
-    test("nothing in the stylesheet scales on :active, and there is no basalt-press utility (DECISIONS 454)", async () => {
+    test("nothing in the stylesheet scales on :active, and there is no basalt-press utility (DECISIONS 456)", async () => {
       const css = fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8");
       assert.ok(!/basalt-press/.test(css), "a basalt-press utility exists");
       assert.ok(!/inset:\s*-1\.03%/.test(css), "the pressed hit-area extension is gone");

@@ -437,7 +437,7 @@ ${render(`<div style={{ padding: 16 }}><SocialLinks id="marks" iconOnly aria-lab
     const held = await target.evaluate(rectOf);
     const wash = await page.evaluate(() => { const p = document.createElement("div"); p.style.backgroundColor = "var(--basalt-state-selected)"; document.body.append(p); const v = getComputedStyle(p).backgroundColor; p.remove(); return v; });
     await page.mouse.up();
-    assert.equal(press.transform, "none", "no press scale (DECISIONS 454)");
+    assert.equal(press.transform, "none", "no press scale (DECISIONS 456)");
     assert.deepEqual(held, rest, "the held mark keeps its rest box");
     assert.equal(press.fill, wash, "the ghost press wash");
     assert.notEqual(press.fill, hovered, "the fill steps from hover to press");

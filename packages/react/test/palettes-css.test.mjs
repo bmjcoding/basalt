@@ -83,7 +83,7 @@ test("every reader of a hook falls back to the paint the reader drew before (spo
   for (const [selector, property, value] of expect) assert.ok(decls.some((d) => d.selector === selector && d.property === property && d.value === value), `${selector} { ${property}: ${value} }`);
 });
 
-test("no press scale and no press hook (DECISIONS 454); button.press: none still emits a whole scope; a two-line Button caps its corner at radius-lg", () => {
+test("no press scale and no press hook (DECISIONS 456); button.press: none still emits a whole scope; a two-line Button caps its corner at radius-lg", () => {
   assert.ok(!components.includes("--basalt-button-press-scale"), "components.css reads no press hook");
   assert.ok(!/transform:\s*scale\(clamp/.test(components), "no press scale");
   const css = paletteCss([definePalette({ ...beryl, id: "still", button: { ...beryl.button, press: "none" } })]);

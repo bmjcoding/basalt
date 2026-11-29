@@ -793,7 +793,7 @@ describe("Back to top", () => {
     });
   }
 
-  test("its transition lists have five entries each, at rest and shown, and none is transform (DECISIONS 454); a held Back to top keeps its rest box", async () => {
+  test("its transition lists have five entries each, at rest and shown, and none is transform (DECISIONS 456); a held Back to top keeps its rest box", async () => {
     for (const reducedMotion of ["no-preference", "reduce"]) {
       const page = await open(LIST(), { width: 1440, height: 900 });
       await page.emulateMedia({ reducedMotion });

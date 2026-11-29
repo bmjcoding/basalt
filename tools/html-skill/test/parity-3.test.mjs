@@ -335,7 +335,7 @@ describe("icon only, in the skill: a row made entirely of marks", () => {
     await page.mouse.down();
     await settle(page);
     const held = await page.locator("#m1").evaluate((el) => ({ transform: getComputedStyle(el).transform, fill: getComputedStyle(el).backgroundColor }));
-    assert.equal(held.transform, "none", "no press scale (DECISIONS 454)");
+    assert.equal(held.transform, "none", "no press scale (DECISIONS 456)");
     assert.deepEqual(await page.locator("#m1").evaluate(rectOf), rest, "the held mark keeps its rest box");
     assert.equal(held.fill, await resolve(page, "var(--basalt-state-selected)", "background-color"), "the ghost press wash, over the hover");
     await page.mouse.up();

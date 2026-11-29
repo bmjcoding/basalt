@@ -81,7 +81,7 @@ test("every palette block declares every hook, inside one @supports block, and r
   for (const [, value] of paletteDeclarations(undefined)) assert.equal(value, "initial");
   for (const name of MORE_CONTRAST_RESET) assert.match(css, new RegExp(`prefers-contrast: more\\) \\{ \\[data-palette="beryl"\\] \\{[^}]*${name}: initial`));
   assert.equal(COLOR_HOOKS.length, 31, "take A′, PR 1, adds button-secondary-fill-hover");
-  assert.equal(HOOKS.length, 36, "31 colours, 4 corners and the private duration (the press scale hook is gone, DECISIONS 454)");
+  assert.equal(HOOKS.length, 36, "31 colours, 4 corners and the private duration (the press scale hook is gone, DECISIONS 456)");
   assert.ok(!HOOKS.includes("--basalt-button-press-scale"), "no press hook");
   // Basalt's own block: every hook initial.
   const own = basaltPaletteCss();
@@ -96,7 +96,7 @@ test("paletteCss verifies first and throws on a failure, listing the pairs; the 
   assert.match(noEdge, /--_basalt-palette-edge-duration: initial/);
 });
 
-test("button.press is deprecated and ignored (DECISIONS 454): scale and none validate, a typo still fails, and nothing is emitted for it", () => {
+test("button.press is deprecated and ignored (DECISIONS 456): scale and none validate, a typo still fails, and nothing is emitted for it", () => {
   for (const press of ["scale", "none"]) {
     const def = definePalette({ id: `p-${press}`, link: beryl.link, button: { press } });
     assert.equal(verifyPalette(def).ok, true, `press: "${press}" validates`);
