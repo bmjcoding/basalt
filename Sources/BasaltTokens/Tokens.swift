@@ -1243,6 +1243,12 @@ extension Basalt {
     public static let sectionGapNarrow: Double = 64
     /// The widest line of display type, in the headline's own em: about 28 characters of Geist at 600, so a headline is a block and never a strip across the row. In Swift it is the number of ems (13), for a frame's maximum width.
     public static let displayMeasure: Double = 13
+    /// The widest message bubble in a messenger thread (md), and a centred note's line, in the words' own ch: a bubble is at most this or 75% of its track. In Swift it is the number of ch (54).
+    public static let messageMeasure: Double = 54
+    /// The widest message bubble in a compact (sm) messenger thread, in the words' own ch. In Swift it is the number of ch (44).
+    public static let messageMeasureSm: Double = 44
+    /// An image in a message bubble (MessageImage) is at most this on its longer side, so a portrait image never fills a phone's screen.
+    public static let messageImageWidth: Double = 360
     /// Below it: the phone (the tab bar, the menu sheet, the narrow gutter). A media query cannot read a token, so CSS writes this number beside a lint exception that names the token.
     public static let breakpointMd: Double = 720
     /// From it, the sidebar; below it, down to the medium breakpoint, the rail.

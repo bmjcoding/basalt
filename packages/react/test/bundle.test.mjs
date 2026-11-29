@@ -150,6 +150,29 @@ for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleto
   });
 }
 
+// The image viewer (the chat round, PR 3): what an app pays up front for `ImageViewer` is the loader and its types, never the dialog, the buttons, the zoom or
+// Base UI, which load with image-viewer-dialog.js the first time an image opens (section 5.2, "Sizes": the entry's cost with and without the viewer). Measured
+// on the PR 3 head with this file's graph(): ImageViewer 805 bytes and preloadImageViewer 334; each limit the measurement rounded up to the next 50. Fix pass 1
+// (Astra's review of PR 192): ImageViewer reads what held focus at the request to open, before the dialog loads (805 to 1,014, +209), so its limit rises by
+// that alone, 850 to 1,059. Fix pass 2 (Astra's second review): the dialog stays drawn through its exit, and a request to open during it reopens it (1,014
+// to 1,229, +215), so 1,059 to 1,274.
+for (const [name, limit] of [["ImageViewer", 1_274], ["preloadImageViewer", 350]]) {
+  test(`${name} alone loads only the viewer's loader (${limit} bytes at most), never its dialog, zoom, buttons or Base UI`, async () => {
+    const { bytes, chunks, inputs } = await graph(name);
+    assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
+    assert.deepEqual(inputs.filter((f) => /image-viewer-dialog|diagram-zoom-core|button|@base-ui|@phosphor-icons|dialog/.test(f)), []);
+  });
+}
+
+test("the image viewer's dialog is its own lazy module: imported only by import(), built with what it needs inlined, and holding none of the diagram's engine", () => {
+  const loader = nodeFs.readFileSync(path.join(pkg, "dist", "image-viewer.js"), "utf8");
+  assert.match(loader, /import\("\.\/image-viewer-dialog\.js"\)/);
+  assert.ok(!/from "\.\/image-viewer-dialog\.js"/.test(loader), "the loader imports the dialog statically");
+  const dialog = nodeFs.readFileSync(path.join(pkg, "dist", "image-viewer-dialog.js"), "utf8");
+  assert.ok(!/from "\.\/chunk-/.test(dialog), "the dialog shares a chunk with the static graph");
+  for (const word of ["measureViewerFigure", "revealIn", "viewerHint", "drawnSize"]) assert.ok(!dialog.includes(word), `the dialog holds the diagram's ${word}`);
+});
+
 // The overlays and search batch (DECISIONS 155). A sheet's head and the search dialog are Base UI's dialog plus a Button for the close, and nothing else:
 // no cmdk (the command panel is the one lazy module), no Phosphor, and the listbox, the opening list, the notice bar and the trigger load no Base UI at all.
 // cimip-gaps-2 B5 (DECISIONS 246: trim first, then the raise a feature needs): every modal lays itself out above an on-screen keyboard (the shared
@@ -421,7 +444,8 @@ test("no module in dist builds a registry or reads a primitive's part when it lo
     // The anchored popover (cimip-gaps-3 T2: Stat's hint and a rail stage's detail) is the third, the same way: Base UI's popover inlined, its tables
     // (ariaHiddenCounterMap, uncontrolledElementsSet) allocated only when a hint or a rail's node first opens one.
     // A stream message's More popover (cimip-gaps-3 T5) is the fourth, the same way: its tables load only when a reader on touch first presses More.
-    if (["release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js"].includes(path.basename(file))) continue;
+    // A failed message's corner tooltip and popover (chat round, PR 1) are the fifth: their tables load only when a failed message is drawn.
+    if (["release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js"].includes(path.basename(file))) continue;
     const source = fs.readFileSync(file, "utf8");
     // `var x = /* @__PURE__ */ new Set()` is still an allocation at load
     for (const match of source.matchAll(/^(?:var|let|const) \w+ = (?:\/\*.*?\*\/ )?(?:new (?:Map|Set|WeakMap|WeakSet|Intl\.\w+|RegExp)\(|Base\w+\.\w+;)/gm)) offenders.push(`${path.relative(dist, file)}: ${match[0]}`);
@@ -777,7 +801,7 @@ test("the whole package up front, tracked subpaths, and styles.css, minified and
 test("importing every file in dist allocates no registry or formatter, reads no browser global, and throws nothing", async () => {
   const { execFileSync } = await import("node:child_process");
   const dist = path.join(pkg, "dist");
-  const files = nodeFs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !["command-panel.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js"].includes(path.basename(f)) && !["head/theme.js", "head/loops.js"].includes(f.split(path.sep).join("/"))).sort((a, b) => Number(path.basename(b).startsWith("chunk-")) - Number(path.basename(a).startsWith("chunk-")) || a.localeCompare(b));
+  const files = nodeFs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !["command-panel.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js"].includes(path.basename(f)) && !["head/theme.js", "head/loops.js"].includes(f.split(path.sep).join("/"))).sort((a, b) => Number(path.basename(b).startsWith("chunk-")) - Number(path.basename(a).startsWith("chunk-")) || a.localeCompare(b));
   assert.ok(files.length > 200, `${files.length} files in dist`);
   const script = `
     import { pathToFileURL } from "node:url";
@@ -947,6 +971,17 @@ test("AppShell loads the rail's tooltip for the version on demand", async () => 
 test("StreamMessage loads no popup up front: no popover, no positioning, no Floating UI until More is pressed", async () => {
   const { inputs } = await graph("StreamMessage");
   assert.deepEqual(inputs.filter((input) => /@floating-ui\/(dom|core|react-dom)|floating-ui-react|@base-ui\/react\/popover|stream-more|useAnchorPositioning/.test(input)), []);
+});
+
+// The chat round, PR 1 (Astra's review of #193, item 4): a failed message's corner tooltip and popover load when a failed message mounts, from
+// message-failed.js, built on its own with Base UI's tooltip and popover inlined, so a plain Message carries neither. With them up front Message measured
+// 181,264 in the size table; on demand its static graph measures 34,595 (this file's graph() on the fix-pass head), so the limit is 34,650. Fix pass 2
+// (Astra's second review): a press made while the popups load is kept and replayed, and the app's recovery actions are handed in at the popover's level
+// (inPopupLevel): 34,595 to 34,782 (+187), so the limit rises by the increase, 34,650 to 34,850.
+test("Message loads no tooltip and no popover up front: no Base UI popup, no positioning, no Floating UI until a message fails", async () => {
+  const { inputs, bytes } = await graph("Message");
+  assert.deepEqual(inputs.filter((input) => /@floating-ui\/(dom|core|react-dom)|floating-ui-react|@base-ui\/react\/(popover|tooltip)|message-failed|stream-more|useAnchorPositioning/.test(input)), []);
+  assert.ok(bytes < 34_850, `Message: ${bytes} bytes (limit 34,850)`);
 });
 
 // DECISIONS 316, ruling 3: TextButton draws its end icon through ControlIcon, so a chevron that opens something in place morphs; measured 11,412 (10,600 to 11,450).

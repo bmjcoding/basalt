@@ -370,6 +370,11 @@ const glyphSvg = (name) => {
 const minifyJs = (code) => minify(code.replace(/%glyph-svg:([\w-]+)%/g, (_, name) => glyphSvg(name)).replace(/%glyph:([\w-]+)%/g, (_, name) => glyphPath(name)).replace(/%bp-(md|lg|container-sm|container-lg|container|short)%/g, (_, name) => BREAKPOINTS[name]).replace(/%duration-(confirm)%/g, (_, name) => DURATIONS[name]), "js");
 
 /**
+ * React's image viewer (the chat round, PR 3) shares the diagram viewer's rules: each names both, as `:is(.basalt-diagram-x, .basalt-image-viewer-y)`. The
+ * skill draws no image viewer, so each such list is the diagram's class alone again, and the skill's stylesheet is the one it was.
+ */
+const diagramOnly = (css) => css.replace(/:is\((\.basalt-diagram[\w-]*), \.basalt-image-viewer[\w-]*\)/g, "$1");
+/**
  * The diagram module's stylesheet: the diagrams section of packages/react/src/styles/components.css (from its heading to the next section's), with React's
  * class prefix as the skill's and React's surface levels as the skill's panel variables (a node is the next level, the ground is the panel's own).
  */
@@ -378,7 +383,7 @@ function diagramCss(heading = "  /* ---- Diagrams (DECISIONS 281") {
   const start = react.indexOf(heading);
   const end = react.indexOf("  /* ---- ", start + 10);
   if (start < 0 || end < 0) throw new Error(`html-skill: the section "${heading.trim()}" of packages/react/src/styles/components.css moved; update diagramCss`);
-  const css = react.slice(start, end)
+  const css = diagramOnly(react.slice(start, end))
     .replaceAll("var(--_surface, var(--basalt-surface-1))", "var(--panel-next, var(--basalt-surface-1))")
     .replaceAll("var(--_surface, var(--basalt-surface-page))", "var(--panel-bg, var(--basalt-surface-page))")
     .replaceAll(".basalt-diagram", ".diagram")
@@ -407,7 +412,7 @@ function diagramZoomCss() {
   const start = react.indexOf("  /* ---- Diagram viewer (DECISIONS 310");
   const end = react.indexOf("  /* ---- ", start + 10);
   if (start < 0 || end < 0) throw new Error("html-skill: the diagram viewer section of packages/react/src/styles/components.css moved; update diagramZoomCss");
-  const css = react.slice(start, end)
+  const css = diagramOnly(react.slice(start, end))
     .replaceAll("var(--_surface, var(--basalt-surface-overlay))", "var(--panel-bg, var(--basalt-surface-overlay))")
     .replaceAll(".basalt-diagram", ".diagram")
     .replaceAll(".basalt-dialog-backdrop", "dialog.modal::backdrop")

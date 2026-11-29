@@ -403,6 +403,31 @@ export function contrastRows() {
       ...on("text-secondary", [["surface-raised", ["surface-raised"]], ["the drag wash", raisedDrag(theme)]]),
     ]),
 
+    // ---- The messenger (#193; its contrast tests, merged into T10): yours on the level's plate, theirs on its surface, each also under the selected wash ----
+    floor("messenger-yours-inks", 4.5, REST, () => [0, 1, 2, 3].flatMap((level) => many(["text-primary", "text-secondary"], [[`plate-${level}`, [`plate-${level}`]], [`state-selected over plate-${level}`, latchedOf(level)]]))),
+    floor("messenger-theirs-inks", 4.5, REST, () => [1, 2, 3].flatMap((level) => many(["text-primary", "text-secondary"], [[`surface-${level}`, [`surface-${level}`]], [`state-selected over surface-${level}`, ["state-selected", `surface-${level}`]]]))),
+    floor("messenger-failed-rim", 1.5, REST, () => [0, 1, 2, 3].flatMap((level) => on("status-danger@0.45", [[`plate-${level}`, [`plate-${level}`]]])), { strict: true }),
+    floor("messenger-danger", 3, REST, () => [
+      ...[0, 1, 2, 3].flatMap((level) => on("status-danger", [[`plate-${level}`, [`plate-${level}`]], [`state-selected over plate-${level}`, latchedOf(level)]])),
+      ...on("status-danger", g(LEVELS)),
+    ]),
+    floor("messenger-not-sent", 4.5, REST, () => on("status-danger", g(LEVELS))),
+    floor("messenger-links", 3, REST, () => [
+      ...[0, 1, 2, 3].flatMap((level) => [
+        ...on("border-input", [[`plate-${level}`, [`plate-${level}`]]]),
+        ...on("text-secondary", [[`state-selected over plate-${level}`, latchedOf(level)]]),
+        ...on("border-focus", [[`plate-${level}`, [`plate-${level}`]], [`state-selected over plate-${level}`, latchedOf(level)]]),
+      ]),
+      ...[1, 2, 3].flatMap((level) => many(["border-input", "border-focus"], [[`surface-${level}`, [`surface-${level}`]], [`state-selected over surface-${level}`, ["state-selected", `surface-${level}`]]])),
+    ]),
+    // Held for a ruling (T10 build question 7): #193's selected text in a bubble (primary on the selection band over the plate, the arrived plate, the well
+    // and the surface) as a row refuses 17 of the 480 swept tinted grounds and moves dark primary ink up to 6 steps (arrived plates fall to 4.15 to 4.42 on
+    // tinted dark grounds), which changes the decision's recorded outcomes. Until it is ruled, the messenger's selected text is not verified under a palette.
+    floor("messenger-quote", 4.5, REST, (theme) => [1, 2, 3].flatMap((level) => on("text-secondary", [
+      ["your well", theme === "light" ? ["surface-raised"] : [`surface-${Math.min(3, level + 1)}`]],
+      ["their well", theme === "light" ? ["surface-sunken-strong"] : [`surface-${Math.min(3, level + 1)}`]],
+    ]))),
+
     // ---- Guards (T10): the ink order on every level ----
     {
       id: "ink-order", kind: "order", modes: REST,

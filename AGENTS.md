@@ -63,16 +63,17 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **WCAG 2.2 AA everywhere:** 4.5:1 for text, 3:1 for boundaries, focus and icons, on every surface the pair can appear on, in both
   themes. One exception, by name: a `RunTimeline`'s tail recedes below 4.5:1 from its second row (`opacity-recede-2` to `-5`), because
   the control above it opens the whole record at full contrast (WCAG G174); its window's top edge fades only the tail row it cuts, from the second step; it never recedes under more contrast or in forced colours. Contrast tests prove it; add a
-  pair to them when you add a token.
+  pair to them when you add a token. Tertiary ink is not drawn inside your message bubble (as on a secondary Button).
 - **Borders build structure; shadows are only for things that float.** No gradient
   borders, glow or bounce, and nothing scales on press. Hover
-  brightens text and border slightly.
+  brightens text and border slightly. A view floats at most one scroll control, Back to top or `JumpToLatest`, and the two share one look.
 - **Panels have one rim:** a 1px edge in two solid colours, at most 8% white on top and 6%
   on the other sides in dark, uniform in light. No gradient along or across an edge, no
   inner glow or sheen, no blur, no animation, no outer frame, no light falloff on the page.
   Never on controls or chips. A status callout's rim is the one coloured rim: its status colour
   at 45% mixed in sRGB over its own level, one solid colour on every side. Every other panel, a
-  toast included, keeps the neutral rim. Under more contrast every side is the input boundary's value.
+  toast included, keeps the neutral rim. Under more contrast every side is the input boundary's value. A message that was not sent is the second coloured
+  rim: `status-danger` at 45% over the bubble's own fill (full danger under more contrast where that is 3:1 on the fill).
 - **Cut content fades.** A scrollport's edge that hides more fades its content (a mask, never an overlay) over `size-scroll-fade` (20) inline and
   `size-scroll-fade-block` (16) on a block edge, at most a quarter of the port and never more than what is hidden; a port that fits has no mask. The mask is
   never on a box that draws a rim, a shadow, a fill or a ring (a host round the port draws them); a classic scrollbar and held actions stay solid; a focused
@@ -90,14 +91,15 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   its role (a hero or console on the page is level 1, its input band and inner panels level
   2); only a surface that leaves the flow (menu, popover, dialog, sheet, toast, tooltip) is
   level 2 or above and carries a shadow. Never promote a panel with `float` or an explicit
-  level; use space, type and content.
+  level; use space, type and content. A message bubble is an in-flow panel; yours is the plate of the level the thread sits in, as a secondary Button's fill is.
 - **Depth is four levels, and the level is not a prop.** A panel is one level above what
   it sits in (3 is the cap), a popup is its opener plus one (a floor of 1, a cap of 3), a
   modal (dialog, alert dialog, sheet, command menu) resets to 1 and what it holds starts at 2,
   a tooltip is 3 and a toast is 1 (fixed). In light, levels 1 to 3 are one white: nesting shows by
   the rim, never by a darker fill. Group with space or a divider first; a panel is for a
   distinct object, at most one deeper inside any panel; bands (the command menu's input row,
-  a table header) are not boxes.
+  a table header) are not boxes. A message bubble in a card may hold one object (a file, an image, code, a quote's well): three surfaces, the cap, and nothing
+  inside that object is a panel.
 - **The still table:** header positions, column widths and alignment never move (the owner's rule). Fixed layout from a
   `colgroup`, one remainder column, a minimum width; every sortable header reserves the indicator's 16px seat after its label, in every column; a
   start-aligned label never moves, and a numeric one rests on the numbers' edge and moves aside by a transform while the indicator
@@ -129,7 +131,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   under a drag that carries files (the box's own boundary, never an outline; `FileInput` and the skill's file field take the same drag edge, a 2px
   `ButtonText` border in forced colours). Nothing dashed. A refused file never joins the set: it is named in the field's error seat, never drawn as a
   row, so the rows are exactly what the form submits.
-- **Danger is text plus a hairline in the danger colour,** never a red fill.
+- **Danger is text plus a hairline in the danger colour,** never a red fill. A message that was not sent keeps its fill and takes the hairline, "Not sent" and XCircle.
 - **The button ladder:** primary, secondary, outline, ghost. Secondary is its level's plate with no edge, its hover and press the plate under the two washes
   as one colour; a latched toggle (secondary or ghost) is the press fill, one rung up; outline is transparent with the hairline inside its box (decorative).
   A secondary holds no tertiary ink. In light the plate nearly matches a sunken ground: use outline there.
@@ -193,8 +195,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   a shortcut with `Mod` ("Mod+Enter"), Command on Apple's systems (⌘, `Meta` in `aria-keyshortcuts`) and Control on Windows, Linux and ChromeOS ("Ctrl", `Control`); bind it with
   `pressedShortcut(event, shortcuts)` or `isModKey(event)`, from the same `isApplePlatform()`, so the hint and the binding agree. A client render is right on its first frame; a server-rendered page's `Mod` chips settle at hydration (the server's answer is Control).
 - **Radius by role,** by the size a box is drawn at (a 32px control drawn at 44 on touch is 8; a `NumberField` group drawn at
-  40 is 8): 2 (a coverage strip's cells), 4 (badges, checkboxes), 6 (controls up to 32px), 8 (36px and up, code blocks and callouts), 12 (cards, menus,
-  dialogs), 16 (bottom sheets), full (avatars, dots, the navigation hover pill, the switch, the radio, the slider's track and
+  40 is 8): 2 (a coverage strip's cells, a message bubble's joined corner), 4 (badges, checkboxes), 6 (controls up to 32px), 8 (36px and up, code blocks
+  and callouts), 12 (cards, menus, dialogs, message bubbles), 16 (bottom sheets), full (avatars, dots, the navigation hover pill, the switch, the radio, the slider's track and
   thumb, progress, meter, and the tab bar's circle); an app tile is a superellipse of exponent 5 and takes no radius. A nested radius is the outer radius minus the padding.
 - **More contrast** (`prefers-contrast: more`; Increase Contrast on Apple platforms): three aliases and no new colour. Lines
   (the hairline, the divider, the rim, the pill's hairline) step to `border-input`, tertiary ink to `text-secondary`, a
@@ -233,7 +235,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   its divider, whatever ends it. A change that has arrived keeps its padding. A release is `#v1.4.0`; an entry's id is permanent
   and holds no version. The entry or release a link opens is the stream's arrival (the plate and "Linked"). Build details is on
   the running release alone, from the running build. No area filter.
-- **Density and touch:** compact moves controls one step down, with a floor of 24px. Touch
+- **Density and touch:** compact moves controls one step down, with a floor of 24px. A messenger thread is wide (the actions in a group's last foot and
+  an earlier bubble's lane) or everywhere else (one More beside every bubble, a foot of words), never both; at touch size a bubble is at least 44 tall. Touch
   targets stay at least 44px whatever the density, on touch and in any window under 720 whatever the pointer (16px text entry stays touch-only), except a chart's day, reached by drag and by the keys (the phase lane's marks keep 44px), and a stream message's More control and time link, which are 44 wide and keep their line: 32 tall in a head, 24 in a joined entry (the second named exception, DECISIONS 393; never under WCAG 2.5.8's 24 by 24); a diagram's card that answers a tap is 44px tall. A toast's Dismiss and action keep their pointer size and take
   the 44px as hit area inside the toast's padding. A still table's selection column is 44 wide. Text entry is 16px on touch. A one-line notification entry is at least 44 tall on
   touch, and a `Link` on a line of its own has a 44px hit box with no change to layout, its words raised over a stacked neighbour's box; a link in a sentence keeps its line.
@@ -297,6 +300,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   is never scaled. elkjs loads on demand or not at all: place at build time. "Expand" opens the viewer: the drawn layout in a dialog (full screen under
   720), laid out at 100% and zoomed by the reader with one transform, from Fit or 100% to 400%, in steps that land at once; it pans by scrolling; it
   is never a picture, a `viewBox` or CSS `zoom`; it is still, and it does not print.
+  The viewer holds an image too (`ImageViewer`): the same dialog and zoom, where Fit never enlarges an image past 100%, "Actual size" is one
+  image pixel to one CSS pixel, and at Fit the inline arrows go to the previous and next image.
 - **Type:** Geist and Geist Mono at 400, 500 and 600 only, and a `Geist Fallback` face (local Arial, one face per weight) that reduces the shift when Geist
   arrives; it does not promise the same wrap at every width.
 - **Display type:** two roles a page writes, hero (96/96; 72/76 from 720 to 1023; 44/48 under 720) and display (72/76; 56/60; 36/40), made of the fixed
@@ -400,9 +405,9 @@ say so if you report one.
 `npm run lint`, `npm test`, `npm run check` and `npm run ci:local` run every step and fail at the end, ending in one line a step (passed or failed, and for a failed
 test step the files that failed), so one failing file does not hide the steps after it. The steps print in order, each under its own header: the first failing section
 of the log is the first failure, and the summary marks it. `ci.yml`'s own steps are unchanged. Renders and browser tests launch Chromium through
-`scripts/chromium-launch.mjs` (overlay scrollbars and full raster), so a docked laptop and an undocked one draw the same pixels. Five
+`scripts/chromium-launch.mjs` (overlay scrollbars and full raster), so a docked laptop and an undocked one draw the same pixels. Six
 tests that look at classic scrollbars (`tools/html-skill/test/parity-4.test.mjs` and `parity-8.test.mjs`, and
-`packages/react/test/table-filter.test.mjs`, `stage-transcript.test.mjs` and `run-timeline.test.mjs`) launch with the module's `ignoreDefaultArgs` removed on purpose. The brand test
+`packages/react/test/table-filter.test.mjs`, `stage-transcript.test.mjs`, `run-timeline.test.mjs` and `image-viewer.test.mjs`) launch with the module's `ignoreDefaultArgs` removed on purpose. The brand test
 (`brand/test/brand.test.mjs`) launches Chromium without the module: nothing in `brand/` is edited alongside the tooling, so it has not been moved
 to the module, and should be the next time `brand/` is changed.
 
