@@ -2979,6 +2979,12 @@
     padding: 0 var(--_card-inset) var(--_card-inset);
   }
   .basalt-card-footer[data-divided] { padding-block: var(--basalt-space-3); box-shadow: inset 0 var(--basalt-size-hairline) 0 var(--basalt-border-divider); }
+  /* Forced colours drop a box-shadow, so a divided head's and a divided foot's rule is a real CanvasText border there, its hairline taken from the padding
+     so nothing moves (as a code block's title rule is). */
+  @media (forced-colors: active) {
+    .basalt-card-header[data-divided] { box-shadow: none; border-bottom: var(--basalt-size-hairline) solid CanvasText; padding-bottom: calc(var(--_card-inset) - var(--basalt-size-hairline)); }
+    .basalt-card-footer[data-divided] { box-shadow: none; border-top: var(--basalt-size-hairline) solid CanvasText; padding-top: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); }
+  }
 
   .basalt-card-title {
     margin: 0;
@@ -2998,6 +3004,9 @@
   /* A form in a card is one step up (take A′, item 2): a field's label is 14/20 at 500. Its controls take lg by the card context (React), and a form
      grid's switch row is as tall as its lg controls. */
   .basalt-field[data-card-form] .basalt-field-label { font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); }
+  /* A Form laid out from a card's own parts (its content and its foot inside the form) takes their insets, not the form's gap: the foot sits the card's 20 under
+     the content, as it does without a form (found in round 97: the form's space-4 put the actions 36 under the last field). */
+  .basalt-form:has(> :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)) { gap: 0; }
 
   /* ---- Choice card: a native radio or checkbox wearing a card ----
      The whole card is the label; the input is visually hidden (it covers the card, invisible, so it stays focusable) and a real

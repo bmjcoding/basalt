@@ -111,6 +111,15 @@ describe("A′ PR 2: the divided head and its action (the owner's fault in A′)
     });
   }
 
+  test("in forced colours the divided head's rule is a real CanvasText border, and the head's height holds", async () => {
+    const { page } = await open(HEAD);
+    const plain = await box(page, "#head");
+    await page.emulateMedia({ forcedColors: "active" });
+    const forced = await page.locator("#head").evaluate((n) => { const s = getComputedStyle(n); return { width: s.borderBottomWidth, style: s.borderBottomStyle, height: n.getBoundingClientRect().height }; });
+    assert.deepEqual([forced.width, forced.style], ["1px", "solid"]);
+    assert.equal(Math.round(forced.height), Math.round(plain.height), "nothing moves");
+  });
+
   test("an icon-only button never shrinks in a row whose words wrap", async () => {
     const { page } = await open(`<div style={{ display: "flex", width: 120 }}><span>A long line of words that has to wrap</span><B.IconButton id="i" icon={B.CopyGlyph} label="Copy" /></div>`);
     const i = await box(page, "#i");
@@ -184,6 +193,14 @@ describe("A′ PR 2: a form in a card is one step up", () => {
     assert.equal((await box(page, "#page-input")).height, 32);
     const label = await box(page, ".basalt-field-label");
     assert.equal(label.font, "13px", "a field's label on the page stays 13/18");
+  });
+
+  test("a Form laid out from the card's content and foot puts the actions the card's 20 under the last field, not 20 plus the form's gap", async () => {
+    const { page } = await open(`<B.Card style={{ width: 420 }}><B.Form id="form"><B.CardContent id="c"><B.Field label="Name"><B.Input /></B.Field></B.CardContent><B.CardFooter id="f"><B.Button id="go" type="submit">Save</B.Button></B.CardFooter></B.Form></B.Card>`);
+    assert.equal(await page.locator("#form").evaluate((n) => getComputedStyle(n).rowGap), "0px");
+    const field = await box(page, "#c .basalt-input");
+    const go = await box(page, "#go");
+    assert.equal(Math.round(go.top - field.bottom), 20);
   });
 
   test("a Composer in a card form keeps Send at md and an unsized action at its ordinary size", async () => {

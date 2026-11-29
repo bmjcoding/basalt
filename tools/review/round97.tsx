@@ -194,7 +194,7 @@ function Forms({ state }: { state: string }) {
                 <Field label="Branch"><Select options={BRANCHES} defaultValue="river" /></Field>
                 <Field label="Copies"><NumberField defaultValue={2} min={1} max={3} /></Field>
                 <Field label="Loan"><SegmentedControl defaultValue="week"><Segment value="week">A week</Segment><Segment value="month">A month</Segment></SegmentedControl></Field>
-                <Field label="Format"><MultiSelect label="Format" options={FORMATS} defaultValue={["print"]} /></Field>
+                <MultiSelect label="Format" options={FORMATS} defaultValue={["print"]} />
                 <Field label="Note" optional><Textarea rows={2} placeholder="Anything the desk should know" /></Field>
               </CardContent>
               <CardFooter><Button type="button">Cancel</Button><Button type="submit" variant="primary">Hold the books</Button></CardFooter>

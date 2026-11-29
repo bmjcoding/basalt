@@ -33,7 +33,7 @@
   @media (pointer: coarse) { .input { font-size: var(--basalt-text-md-size); } }
   /* A form in a card is one step up (take A′, item 2): a .field's label in a .card is 14/20 at 500, and an unsized field in a .field or a form there is 36
      with radius 8 (a textarea takes the corner and keeps its lines). Touch keeps 44 (below). */
-  .card .field > label { font: var(--basalt-font-weight-medium) var(--bh-base); }
+  .card .field > :is(label, .label) { font: var(--basalt-font-weight-medium) var(--bh-base); }
   .card :is(.field, form) :is(.input, .number-field):not([data-size]) { border-radius: var(--basalt-field-radius-lg, var(--basalt-radius-md)); }
   .card :is(.field, form) .input:not([data-size], textarea) { height: var(--basalt-size-control-lg); }
   .card :is(.field, form) .number-field > .input { border-radius: 0; }
