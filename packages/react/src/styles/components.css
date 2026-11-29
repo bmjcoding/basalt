@@ -13369,6 +13369,9 @@
     .basalt-button-group > :is(.basalt-button, .basalt-input) + :is(.basalt-button, .basalt-input) { margin-inline-start: calc(-1 * var(--basalt-size-hairline)); }
     .basalt-button-group > .basalt-button[data-variant="primary"]:focus-visible,
     .basalt-button-group[data-toggles] > .basalt-button[data-variant="ghost"] { box-shadow: none; }
+    /* A latched member is a Highlight fill, and its ring is drawn inside it at −2: a Highlight ring there would vanish, so it is HighlightText, as an
+       overflowing segmented control's chosen segment's is. */
+    .basalt-button-group > .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):focus-visible { outline-color: HighlightText; }
   }
 
 }

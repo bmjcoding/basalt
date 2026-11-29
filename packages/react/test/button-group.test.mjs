@@ -18,8 +18,10 @@ after(async () => { await browser?.close(); });
 
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
 const THEMES = ["dark", "light"];
-const open = async (jsx, options = {}) => {
-  const { page, errors } = await fixturePage(browser, render(jsx), options);
+// `prelude` is code the fixture declares before it renders (the strip's own component). Every page is drawn on the page's own background, so axe
+// measures ink on the ground the reader sees and not on a transparent canvas it takes for white.
+const open = async (jsx, options = {}, prelude = "") => {
+  const { page, errors } = await fixturePage(browser, `${prelude}\n${render(jsx)}`, options);
   await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); font-family: var(--basalt-font-family-sans); }" });
   await settle(page);
   return { page, errors };
@@ -28,6 +30,8 @@ const box = (locator) => locator.evaluate((el) => { const r = el.getBoundingClie
 const css = (locator, ...props) => locator.evaluate((el, props) => Object.fromEntries(props.map((p) => [p, getComputedStyle(el)[p]])), props);
 const seam = (locator) => locator.evaluate((el) => { const s = getComputedStyle(el, "::after"); return { content: s.content, width: s.width, height: s.height, background: s.backgroundColor, left: s.left }; });
 /** A token's colour as the page resolves it. */
+/** A system colour as the page resolves it in forced colours (the probe opts out, so its own colour is not forced). */
+const system = (page, name) => page.evaluate((name) => { const probe = document.createElement("i"); probe.style.forcedColorAdjust = "none"; probe.style.color = name; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; }, name);
 const token = (page, name) => page.evaluate((name) => { const probe = document.createElement("i"); probe.style.color = `var(${name})`; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; }, name);
 const axe = async (page) => {
   await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
@@ -188,8 +192,7 @@ describe("ToggleGroup: a strip of toggles in a toolbar", () => {
   }`;
 
   test("it is one toolbar: one tab stop, the arrow keys between members, each toggling by itself", async () => {
-    const { page, errors } = await fixturePage(browser, `${STRIP}\n${render("<Strip />")}`, {});
-    await settle(page);
+    const { page, errors } = await open("<Strip />", {}, STRIP);
     assert.equal(await page.getByRole("toolbar", { name: "Text style" }).count(), 1);
     await page.keyboard.press("Tab");
     assert.equal(await page.getByTestId("bold").evaluate((el) => el === document.activeElement), true);
@@ -203,8 +206,7 @@ describe("ToggleGroup: a strip of toggles in a toolbar", () => {
 
   for (const theme of THEMES) {
     test(`each member stands on its own hairline edge, overlapped by a hairline, and the joined corners are 0 (${theme})`, async () => {
-      const { page } = await fixturePage(browser, `${STRIP}\n${render("<Strip />")}`, { theme });
-      await settle(page);
+      const { page } = await open("<Strip />", { theme }, STRIP);
       const hairline = await token(page, "--basalt-border-hairline");
       for (const id of ["bold", "italic", "under"]) assert.equal((await css(page.getByTestId(id), "boxShadow")).boxShadow, `${hairline} 0px 0px 0px 1px inset`, id);
       assert.equal((await box(page.getByTestId("italic"))).x, (await box(page.getByTestId("bold"))).right - 1);
@@ -214,8 +216,7 @@ describe("ToggleGroup: a strip of toggles in a toolbar", () => {
     });
 
     test(`a text toggle keeps its reserved 16px seat, so pressing it moves nothing (${theme})`, async () => {
-      const { page } = await fixturePage(browser, `${STRIP}\n${render("<Strip />")}`, { theme });
-      await settle(page);
+      const { page } = await open("<Strip />", { theme }, STRIP);
       const under = page.getByTestId("under");
       const rest = await box(under);
       await under.click();
@@ -225,9 +226,23 @@ describe("ToggleGroup: a strip of toggles in a toolbar", () => {
     });
 
     test(`the strip passes axe (${theme})`, async () => {
-      const { page } = await fixturePage(browser, `${STRIP}\n${render("<Strip />")}`, { theme });
-      await settle(page);
+      const { page } = await open("<Strip />", { theme }, STRIP);
       assert.deepEqual(await axe(page), []);
+    });
+  }
+
+  for (const theme of THEMES) {
+    test(`in forced colours a focused latched member's ring is HighlightText inside its Highlight fill, so it shows (${theme})`, async () => {
+      const { page } = await open("<Strip />", { theme, forcedColors: "active" }, STRIP);
+      await page.keyboard.press("Tab");
+      const bold = page.getByTestId("bold");
+      assert.equal(await bold.evaluate((el) => el === document.activeElement), true, "the strip's first stop is Bold, which is on");
+      assert.equal(await bold.getAttribute("aria-pressed"), "true");
+      const s = await css(bold, "outlineColor", "outlineOffset", "outlineStyle", "backgroundColor");
+      assert.equal(s.backgroundColor, await system(page, "Highlight"));
+      assert.equal(s.outlineColor, await system(page, "HighlightText"));
+      assert.notEqual(s.outlineColor, s.backgroundColor);
+      assert.deepEqual([s.outlineOffset, s.outlineStyle], ["-2px", "solid"]);
     });
   }
 });
