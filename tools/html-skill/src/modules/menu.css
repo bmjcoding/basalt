@@ -111,6 +111,8 @@
      no stop; the script ties it to its group (or the menu) with aria-describedby. */
   :is(.menu, .menu-scroll) > :is(.plate:first-child + .menu-text, .menu-text:first-child) { padding-top: var(--basalt-space-2); }
   .menu-text { margin: 0; padding: 0 var(--basalt-space-3) var(--basalt-space-1); font: var(--basalt-font-weight-regular) var(--bh-sm); color: var(--basalt-text-tertiary); overflow-wrap: break-word; text-wrap: pretty; }
+  /* A group's label and a line of words start where the option text does (the owner, DECISIONS 500): past the column when the menu has one, never at the plate's edge. */
+  .menu:has(.menu-item > :is(svg, .menu-check, [data-glyph], [data-icon]):first-child) :is(.menu-group-label, .menu-text) { padding-inline-start: calc(var(--basalt-space-3) + var(--basalt-size-icon-sm) + var(--basalt-space-2-5)); }
 
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (hover: hover) and (pointer: fine) {
     /* The glide lives on the menu's port since cimip-gaps-3 t7 (fix 1): its data-glide is what turns the row's own plate off. */
