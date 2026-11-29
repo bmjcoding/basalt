@@ -47,6 +47,9 @@ system concepts; BasaltIconButton requires an accessible title separate from its
 | `BasaltEmptyState` | Heading, explanation, optional SF Symbol and action builder. |
 | `BasaltDivider` | Quiet horizontal visual division, hidden from accessibility. |
 
+A date is the system's `DatePicker`; Basalt adds nothing to `BasaltUI` for it (blocks H1). A civil date (`CivilDate` on the web: a year,
+a month and a day, no time and no zone) maps to `DateComponents` on a Gregorian calendar, and the app says an unavailable day's reason itself.
+
 Use `.buttonStyle(BasaltButtonStyle(.primary))` or `.toggleStyle(BasaltToggleStyle())` to
 style an existing native control. Use the tokens for native navigation and other platform
 components rather than wrapping web behaviour in SwiftUI. Keep one primary action per
