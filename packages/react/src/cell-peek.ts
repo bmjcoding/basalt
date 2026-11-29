@@ -123,8 +123,14 @@ export function useCellPeek(table: React.RefObject<HTMLTableElement | null>, ena
     };
     const schedule = () => { if (!frame) frame = win.requestAnimationFrame(mark); };
     const scheduleAll = () => { all = true; schedule(); };
-    // A mutation names the rows it changed: its target's row, or the new rows it added to a section. A row removed is not named.
+    // A mutation names the rows it changed: its target's row, or the new rows it added to a section. A row removed is not named, so the plate is settled
+    // here: a cell the table no longer holds closes its plate at once (a removed node's focusout and pointerout never reach the table's listeners), and an
+    // open cell whose text changed shows its new text (shadcn logic audit, items 11 and P2).
     const named = (records: MutationRecord[]) => {
+      if (hovered && !root.contains(hovered)) { hovered = null; win.clearTimeout(wait); }
+      if (suppressed && !root.contains(suppressed)) suppressed = null;
+      if (current && !root.contains(current)) close();
+      else if (current && records.some((record) => current?.contains(record.target))) refresh();
       for (const record of records) {
         const target = record.target;
         const at = target instanceof win.Element ? target : target.parentElement;
@@ -177,6 +183,8 @@ export function useCellPeek(table: React.RefObject<HTMLTableElement | null>, ena
     // it is never past the viewport (a cell scrolled half out of view moves the plate in, rather than leaving it off screen).
     const place = () => {
       if (!plate || !current) return;
+      // A cell the table no longer holds has no place: its plate goes.
+      if (!root.contains(current)) { close(); return; }
       // The plate is on the body: it keeps its cell's palette scope and theme (cimip-gaps-3 T9), so the copied ink sits on its own ground.
       for (const name of ["data-palette", "data-theme"]) {
         const from = current.closest(`[${name}]`);
@@ -202,13 +210,14 @@ export function useCellPeek(table: React.RefObject<HTMLTableElement | null>, ena
       plate.style.top = `max(${gutter}, min(${reach(rect.top)}, calc(${reach(view.clientHeight - box.height)} - ${gutter})))`;
     };
 
+    const textOf = (cell: HTMLElement) => (cell.textContent ?? "").trim();
     const open = (cell: HTMLElement) => {
       win.clearTimeout(wait);
       win.clearTimeout(leave);
-      if (suppressed === cell) return;
+      if (suppressed === cell || !root.contains(cell)) return;
       const style = getComputedStyle(cell);
       const peek = make();
-      peek.textContent = (cell.textContent ?? "").trim();
+      peek.textContent = textOf(cell);
       for (const property of COPIED) peek.style[property] = style[property];
       // The plate's own 1px rim stands in for the cell's padding, so the text starts on the same pixel.
       peek.style.paddingInline = `calc(${style.paddingLeft} - var(--basalt-size-hairline)) calc(${style.paddingRight} - var(--basalt-size-hairline))`;
@@ -218,6 +227,14 @@ export function useCellPeek(table: React.RefObject<HTMLTableElement | null>, ena
       place();
       peek.setAttribute("data-open", "");
     };
+
+    // The open cell's text changed while it stays cut: the plate says what the cell holds now, in the same place, and its timers are left alone.
+    function refresh() {
+      if (!plate || !current) return;
+      const text = textOf(current);
+      if (plate.textContent !== text) plate.textContent = text;
+      place();
+    }
 
     function close() {
       win.clearTimeout(wait);

@@ -17,8 +17,9 @@
      press on touch opens it, whole?(el): what to do when it does not fit, escEnds?: Esc ends the grace and is the plate's alone (a popup's rows), mount?: the
      element the plate is appended to (else the top-layer surface its first host sits in, or the body), row?(target) -> the row the pointer is on, cut or
      not (a list of rows: the controller is the one owner of the pointer, so leaving to a row that fits closes the plate) }.
-     Returns { close(el?, ends?), open(el), current(), hovered(), plateHovered(), inGrace(), endGrace(), dispose() }: hovered is the row the pointer is on
-     (set before a plate is filled); dispose removes every listener, timer and the plate. */
+     Returns { close(el?, ends?), open(el), refresh(), current(), hovered(), plateHovered(), inGrace(), endGrace(), dispose() }: hovered is the row the pointer
+     is on (set before a plate is filled); refresh fills the open plate again from its element (its text changed) and leaves its timers alone; dispose removes
+     every listener, timer and the plate. */
   function peek(cfg) {
     var plate = null, current = null, hovered = null, suppressed = null, wait = 0, leave = 0, hold = 0, closedAt = -1e9, plateHovered = false, byTouch = false, from = null;
     function inHosts(n) { return n instanceof Node && cfg.hosts.some(function (h) { return h.contains(n); }); }
@@ -151,6 +152,7 @@
     return {
       close: function (el, ends) { if (!el || el === current) close(ends); },
       open: function (el) { open(el); },
+      refresh: function () { scroll(); },
       current: function () { return current; },
       hovered: function () { return hovered; },
       plateHovered: function () { return plateHovered; },
