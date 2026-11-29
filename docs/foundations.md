@@ -1993,7 +1993,7 @@ From the look port (DECISIONS 492, 497, 498 and 500); the implementation hasn't 
   least 36 tall at radius 8, growing a row at a time, the control ring round the frame while its text has focus. A chip is 24 tall
   (`size-control-xs`), radius 6, the level's plate, 12/16 at 500 in primary ink; its remove is a 24 target holding the 16px close glyph, named
   "Remove" and the option's label. Clear is a ghost `xs` Button at the frame's end. On touch and under 720 a chip is one remove button with a 44
-  hit box (at least 44 wide, chip rows 44 apart) and Clear is 44. Text entry is 16px on a coarse pointer. `MultiSelect` stays the toolbar's filter.
+  hit box (at least 44 wide; each chip row sits in a 44 band, so rows are 44 apart) and Clear is 44, filling the first band. Text entry is 16px on a coarse pointer. `MultiSelect` stays the toolbar's filter.
 
 ### Overlays and search
 
