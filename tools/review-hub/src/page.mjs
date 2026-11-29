@@ -30,12 +30,23 @@ function hrefOf(raw, ctx, where) {
     if (!ctx.repo) throw new Error(`${where}: "${h}" needs the manifest's "repo" ("owner/name")`);
     return `https://github.com/${ctx.repo}/pull/${pr[1]}`;
   }
-  if (/^(https?:|mailto:)/i.test(h) || !/^[a-z][\w+.-]*:/i.test(h)) return h;
-  throw new Error(`${where}: the link "${h}" is not http, https, mailto, pr:N, #id or a path inside the hub`);
+  const refuse = (why) => new Error(`${where}: the link "${h}" ${why}; write http, https, mailto, pr:N, #id or a path inside the hub`);
+  // A browser drops tabs and newlines from a URL and reads a backslash as a slash, so none of them may hide a scheme.
+  if (!h || /[\u0000-\u0020\u007f\\]/.test(h)) throw refuse("holds a space, a control character or a backslash");
+  if (h.startsWith("//")) throw refuse("is protocol-relative");
+  if (h.startsWith("#")) return h;
+  let url;
+  try { url = new URL(h, "http://hub.invalid/"); } catch { throw refuse("is not a URL"); }
+  const scheme = /^[a-z][\w+.-]*:/i.test(h);
+  if (!scheme && url.origin === "http://hub.invalid") return h;
+  if (scheme && ["http:", "https:", "mailto:"].includes(url.protocol) && url.origin !== "http://hub.invalid") return h;
+  throw refuse(`is ${url.protocol} or leaves the hub`);
 }
 
+/** Opens in a new tab, never with a handle back to the hub. */
+export const BLANK = ' target="_blank" rel="noopener"';
 const external = (h) => /^(https?:|mailto:)/i.test(h);
-const link = (h, words) => `<a href="${esc(h)}"${external(h) ? ' target="_blank"' : ""}>${words}</a>`;
+const link = (h, words) => `<a href="${esc(h)}"${external(h) ? BLANK : ""}>${words}</a>`;
 
 /** A text field as inline HTML: everything escaped, then [words](href) and `code`. */
 export function inline(text, ctx, where = "text") {
@@ -261,7 +272,7 @@ function renderAsk(a, sec, k, ctx) {
     for (const o of options) { if (seen.has(o.value)) throw new Error(`${where}: the option "${o.value}" is there twice`); seen.add(o.value); }
   } else throw new Error(`${where}: type is "radio", "checkbox" or "thumbs", not "${type}"`);
   const input = type === "checkbox" ? "checkbox" : "radio";
-  const rows = options.map((o) => `<label class="choice"><input type="${input}" name="${gid}" value="${esc(o.value)}" data-answer> ${inline(o.label, ctx, where)}${o.recommended ? ' <span class="badge">Recommended</span>' : ""}</label>`).join("\n          ");
+  const rows = options.map((o) => `<label class="choice"><input type="${input}" name="${gid}" value="${esc(o.value)}" data-answer><span>${inline(o.label, ctx, where)}${o.recommended ? ' <span class="badge">Recommended</span>' : ""}</span></label>`).join("\n          ");
   const label = a.label ? String(a.label) : "";
   const named = label ? `aria-labelledby="${gid}-l"` : `aria-label="${esc(sec.title)}"`;
   const role = input === "radio" ? `class="radio-group" role="radiogroup"` : `class="hub-checks" role="group"`;
@@ -332,7 +343,7 @@ const firstVars = (variants) => Object.fromEntries(Object.entries(variants).map(
 function imgTag(pic, vars, alt, extra = "") {
   const src = fill(pic.template, vars);
   const size = pic.sizes[src];
-  return `<img class="hub-shot" src="${esc(src)}"${size ? ` width="${size[0]}" height="${size[1]}"` : ""} alt="${esc(fill(alt, vars))}" data-template="${esc(pic.template)}" data-alt-template="${esc(alt)}" data-sizes="${attrJson(pic.sizes)}" loading="lazy"${extra}>`;
+  return `<img class="hub-shot" src="${esc(src)}"${size ? ` width="${size[0]}" height="${size[1]}"` : ""} alt="${esc(fill(alt, vars))}" data-template="${esc(pic.template)}" data-alt-template="${esc(alt)}" data-sizes="${attrJson(pic.sizes)}"${extra}>`;
 }
 
 function imageBlock(items, bid, where, ctx, resolve, files, grid, shared) {
@@ -344,7 +355,7 @@ function imageBlock(items, bid, where, ctx, resolve, files, grid, shared) {
     if (!alt) throw new Error(`${w}: a picture needs "alt" (or a caption to read as its alt)`);
     const pic = placePicture(it.src, variants, w, ctx, resolve, files);
     const src = fill(pic.template, vars);
-    return `<figure class="hub-fig"${it.phone ? " data-phone" : ""}><a href="${esc(src)}" target="_blank" data-href-template="${esc(pic.template)}">${imgTag(pic, vars, String(alt))}</a>${it.caption ? `<figcaption>${inline(it.caption, ctx, w)}</figcaption>` : ""}</figure>`;
+    return `<figure class="hub-fig"${it.phone ? " data-phone" : ""}><a href="${esc(src)}"${BLANK} data-href-template="${esc(pic.template)}">${imgTag(pic, vars, String(alt))}</a>${it.caption ? `<figcaption>${inline(it.caption, ctx, w)}</figcaption>` : ""}</figure>`;
   });
   const inner = grid ? `<div class="hub-pair">${figs.join("")}</div>` : figs.join("");
   return `<div class="hub-block" id="${bid}" data-vars="${attrJson(vars)}">${switches(bid, variants)}${inner}</div>`;
@@ -361,7 +372,7 @@ function compareBlock(b, bid, where, ctx, resolve, files) {
   const mode = b.mode ?? "slider";
   if (mode !== "slider" && mode !== "side") throw new Error(`${where}: mode is "slider" or "side", not "${mode}"`);
   const modeSeg = `<div class="segment" role="group" aria-label="How to compare" data-hub-mode="${bid}">${[["slider", "Slider"], ["side", "Side by side"]].map(([v, l]) => `<button type="button" aria-pressed="${v === mode}" data-value="${v}">${l}</button>`).join("")}</div>`;
-  const open = (pic, words) => `<a href="${esc(fill(pic.template, vars))}" target="_blank" data-href-template="${esc(pic.template)}">${esc(words)}</a>`;
+  const open = (pic, words) => `<a href="${esc(fill(pic.template, vars))}"${BLANK} data-href-template="${esc(pic.template)}">${esc(words)}</a>`;
   return `<div class="hub-block" id="${bid}" data-vars="${attrJson(vars)}">${switches(bid, variants, modeSeg)}
       <figure class="hub-compare" data-mode="${mode}">
         <div class="hub-compare-stage">
@@ -374,6 +385,15 @@ function compareBlock(b, bid, where, ctx, resolve, files) {
     </div>`;
 }
 
+/** True when `f` is `dir` or inside it. */
+export const within = (dir, f) => { const rel = path.relative(dir, f); return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)); };
+
+/** Warns when an HTML file loads from the server's root ("/…"), which is the hub's root once it is copied in. */
+function rootRelative(file, where, ctx, fix) {
+  const html = fs.readFileSync(file, "utf8");
+  if (/\s(?:src|href|action|poster)\s*=\s*["']?\/(?![\/\\])/i.test(html)) ctx.warnings.push(`${where}: ${path.basename(file)} loads files from the server's root ("/…"), which break inside the hub; ${fix}`);
+}
+
 function frameBlock(b, bid, where, ctx, resolve, kind) {
   if (!b.title) throw new Error(`${where}: a frame needs a "title" (its name for a screen reader)`);
   let to;
@@ -383,13 +403,13 @@ function frameBlock(b, bid, where, ctx, resolve, kind) {
     if (!fs.existsSync(from) || !fs.statSync(from).isDirectory()) throw new Error(`${where}: there is no folder ${from}`);
     const entry = String(b.entry ?? "index.html");
     if (!fs.existsSync(path.join(from, entry))) throw new Error(`${where}: there is no ${entry} in ${from}`);
+    if (!within(fs.realpathSync(from), fs.realpathSync(path.join(from, entry)))) throw new Error(`${where}: the entry ${entry} is outside ${from}`);
     let name = slug(b.name ?? path.basename(from));
     for (let n = 2; ctx.apps.has(name) && ctx.apps.get(name) !== from; n++) name = `${slug(b.name ?? path.basename(from))}-${n}`;
     ctx.apps.set(name, from);
     if (!ctx.copies.some((c) => c.to === `${OWNED}/apps/${name}`)) ctx.copies.push({ from, to: `${OWNED}/apps/${name}`, dir: true });
     to = `${OWNED}/apps/${name}/${entry}`;
-    const html = fs.readFileSync(path.join(from, entry), "utf8");
-    if (/\s(?:src|href)="\/(?!\/)/.test(html)) ctx.warnings.push(`${where}: ${entry} loads files from the server's root ("/…"), which break inside the hub; build the app with a relative base ("./")`);
+    rootRelative(path.join(from, entry), where, ctx, 'build the app with a relative base ("./")');
   } else {
     if (!b.file) throw new Error(`${where}: a page needs "file", an HTML file`);
     const from = resolve(b.file);
@@ -398,18 +418,19 @@ function frameBlock(b, bid, where, ctx, resolve, kind) {
     const same = ctx.copies.find((c) => c.to === to);
     if (same && same.from !== from) throw new Error(`${where}: two pages in one section are both called ${path.basename(from)}; rename one`);
     if (!same) ctx.copies.push({ from, to });
+    rootRelative(from, where, ctx, "make it one file, or frame it as an app with relative paths");
   }
   const height = b.height ?? (kind === "app" ? "auto" : "tall");
   let sizeAttr;
   if (height === "auto" || height === "tall") sizeAttr = ` data-height="${height}"`;
   else if (Number.isFinite(Number(height)) && Number(height) > 0) sizeAttr = ` style="height: ${Math.round(Number(height))}px"`;
   else throw new Error(`${where}: height is "auto", "tall" or a number of pixels`);
-  const links = [`<li><a href="${esc(to)}" target="_blank">Open in its own tab</a></li>`];
+  const links = [`<li><a href="${esc(to)}"${BLANK}>Open in its own tab</a></li>`];
   for (const l of b.links ?? []) {
     if (!l?.label) throw new Error(`${where}: a link needs "label"`);
     const q = l.query ? String(l.query) : "";
     if (q && !/^[?#]/.test(q)) throw new Error(`${where}: a link's query starts with ? or #`);
-    links.push(`<li><a href="${esc(to + q)}" target="_blank">${esc(l.label)}</a></li>`);
+    links.push(`<li><a href="${esc(to + q)}"${BLANK}>${esc(l.label)}</a></li>`);
   }
   return `<iframe class="hub-frame"${sizeAttr} data-sync src="${esc(to)}" title="${esc(b.title)}"></iframe>
       <ul class="hub-links small" aria-label="${esc(`${b.title}: open on its own`)}">${links.join("")}</ul>`;
@@ -451,5 +472,6 @@ function boardBlock(b, where, ctx) {
             ${rows.join("\n            ")}
           </tbody>
         </table>
-      </div>`;
+      </div>
+      <p class="table-hint" hidden></p>`;
 }

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { drift } from "../build.mjs";
 import { build, serve } from "../src/hub.mjs";
 import { buildPage, imageSize, inline } from "../src/page.mjs";
-import { createHubServer, readAnswers } from "../src/server.mjs";
+import { createHubServer, readAnswers, sameOrigin } from "../src/server.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const exampleDir = path.join(here, "..", "src", "examples", "owner-hub");
@@ -29,7 +29,13 @@ test("the example manifest makes a page with its summary, answers and switches",
   for (const s of sections) assert.match(body, new RegExp(`<section class="section" id="${s.id}" data-title="[^"]+" data-kind="${s.kind}"`));
   // The recommended options carry the badge; a pr: link goes to the repo's pull request, in a new tab.
   assert.equal(body.match(/<span class="badge">Recommended<\/span>/g).length, 4);
-  assert.match(body, /<a href="https:\/\/github.com\/example\/product\/pull\/14" target="_blank">PR #14<\/a>/);
+  assert.match(body, /<a href="https:\/\/github.com\/example\/product\/pull\/14" target="_blank" rel="noopener">PR #14<\/a>/);
+  // Every new tab is opened without a handle back to the hub.
+  assert.equal(body.match(/target="_blank"/g).length, body.match(/target="_blank" rel="noopener"/g).length);
+  // An option's words and its badge are one item of the label's grid, beside the box.
+  assert.match(body, /data-answer><span>B, the plus: [^<]*<span class="badge">Recommended<\/span><\/span><\/label>/);
+  assert.match(body, /<\/table>\n\s*<\/div>\n\s*<p class="table-hint" hidden><\/p>/);
+  assert.doesNotMatch(body, /loading="lazy"/);
   // Switches for theme and width, and the slider; the theme control in the footer; the script and style inlined.
   assert.match(body, /data-hub-switch="composer-b1" data-key="theme"/);
   assert.match(body, /data-hub-switch="composer-b1" data-key="width"/);
@@ -51,14 +57,20 @@ test("the example manifest makes a page with its summary, answers and switches",
   // Nothing on the page points outside the hub.
   assert.doesNotMatch(body, new RegExp(exampleDir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(body, /<iframe class="hub-frame" data-height="auto" data-sync src="hub-assets\/apps\/card-head\/index.html"/);
-  assert.match(body, /href="hub-assets\/apps\/file-drop\/index.html\?take=b" target="_blank">B on its own/);
+  assert.match(body, /href="hub-assets\/apps\/file-drop\/index.html\?take=b" target="_blank" rel="noopener">B on its own/);
 });
 
 test("text is escaped, and only the two marks become markup", () => {
   const ctx = { repo: "a/b" };
-  assert.equal(inline("<b>x</b> & `<i>` [y](pr:3)", ctx), '&lt;b&gt;x&lt;/b&gt; &amp; <code>&lt;i&gt;</code> <a href="https://github.com/a/b/pull/3" target="_blank">y</a>');
+  assert.equal(inline("<b>x</b> & `<i>` [y](pr:3)", ctx), '&lt;b&gt;x&lt;/b&gt; &amp; <code>&lt;i&gt;</code> <a href="https://github.com/a/b/pull/3" target="_blank" rel="noopener">y</a>');
   assert.equal(inline("[here](#top)", ctx), '<a href="#top">here</a>');
-  assert.throws(() => inline("[x](javascript:alert(1))", ctx), /is not http/);
+  assert.equal(inline("[a](hub-assets/x.html?y=1)", ctx), '<a href="hub-assets/x.html?y=1">a</a>');
+  assert.equal(inline("[m](mailto:a@example.com)", ctx), '<a href="mailto:a@example.com" target="_blank" rel="noopener">m</a>');
+  assert.throws(() => inline("[x](javascript:alert(1))", ctx), /javascript: or leaves the hub/);
+  // A scheme hidden by a tab, a newline or a control character, a backslash, a protocol-relative link and http without slashes are all refused.
+  for (const h of ["java\tscript:alert(1)", "java\nscript:alert(1)", "\u0001javascript:alert(1)", "/\\evil.example", "//evil.example/x", "http:evil", "data:text/html,x", "vbscript:x"]) {
+    assert.throws(() => page({ title: "T", repo: "a/b", sections: [{ title: "a", blocks: [{ type: "links", items: [{ label: "x", href: h }] }] }] }), /the link/, JSON.stringify(h));
+  }
   assert.throws(() => inline("[x](pr:3)", {}), /needs the manifest's "repo"/);
   const { body } = page({ title: '<img src=x onerror="1">', sections: [{ title: "a\" onclick=\"x", ask: [{ type: "radio", options: ["<s>", "b"] }] }] });
   assert.doesNotMatch(body, /<img src=x/);
@@ -82,13 +94,17 @@ test("the manifest's mistakes are named", () => {
   assert.throws(() => page(one({ title: "a", blocks: [{ type: "status-board", columns: ["a", "b"], rows: [["one"]] }] })), /one cell for each/);
 });
 
-test("an app that loads from the server's root is warned about", () => {
+test("an app or page that loads from the server's root is warned about, and an entry stays in its folder", () => {
   const dir = tmp();
   fs.mkdirSync(path.join(dir, "app"));
-  fs.writeFileSync(path.join(dir, "app", "index.html"), '<script src="/assets/a.js"></script>');
-  const { warnings } = page(one({ title: "a", blocks: [{ type: "app", dir: "app", title: "App" }] }), dir);
-  assert.equal(warnings.length, 1);
+  fs.writeFileSync(path.join(dir, "app", "index.html"), "<script src='/assets/a.js'></script>");
+  fs.writeFileSync(path.join(dir, "page.html"), '<link rel="stylesheet" href=/x.css>');
+  fs.writeFileSync(path.join(dir, "outside.html"), "<p>x</p>");
+  const { warnings } = page(one({ title: "a", blocks: [{ type: "app", dir: "app", title: "App" }, { type: "page", file: "page.html", title: "Page" }] }), dir);
+  assert.equal(warnings.length, 2);
   assert.match(warnings[0], /relative base/);
+  assert.match(warnings[1], /page\.html loads files from the server's root/);
+  assert.throws(() => page(one({ title: "a", blocks: [{ type: "app", dir: "app", entry: "../outside.html", title: "App" }] }), dir), /is outside/);
 });
 
 test("image sizes are read from the file's header", () => {
@@ -146,8 +162,17 @@ test("the server serves the hub and writes answers.txt and answers.json", async 
   assert.equal(json.sections[0].asks[0].value, "B");
   assert.match(json.savedAt, /^\d{4}-\d{2}-\d{2}T/);
 
-  // A page on another origin can't write; plain text (an older page) is kept as the text; JSON of another shape is refused.
-  assert.equal((await fetch(`${base}/answers`, { method: "POST", headers: { origin: "https://elsewhere.example" }, body: "x" })).status, 403);
+  // The hub's own page may write; a page on another origin, a sandboxed frame or a file ("null") can't.
+  const host = new URL(base).host;
+  assert.equal((await fetch(`${base}/answers`, { method: "POST", headers: { origin: base }, body: '{"text":"mine"}' })).status, 204);
+  for (const origin of ["https://elsewhere.example", "null", `https://${host}`, `http://${host}/x`, "not a url"]) {
+    assert.equal((await fetch(`${base}/answers`, { method: "POST", headers: { origin }, body: "x" })).status, 403, origin);
+  }
+  assert.equal(fs.readFileSync(path.join(out, "answers.txt"), "utf8"), "mine\n");
+  // A NUL byte in a path is refused, and the server keeps serving.
+  assert.equal((await fetch(`${base}/a%00b`)).status, 400);
+  assert.equal((await fetch(`${base}/`)).status, 200);
+  // Plain text (an older page) is kept as the text; JSON of another shape is refused.
   assert.equal((await fetch(`${base}/answers`, { method: "POST", body: "plain words" })).status, 204);
   assert.equal(fs.readFileSync(path.join(out, "answers.txt"), "utf8"), "plain words\n");
   assert.equal((await fetch(`${base}/answers`, { method: "POST", body: '{"nope":1}' })).status, 400);
@@ -160,8 +185,27 @@ test("readAnswers keeps the text whole", () => {
   assert.throws(() => readAnswers('{"text":1}', now), /expected/);
 });
 
-test("serve refuses a folder with no page", async () => {
+test("sameOrigin takes only an http: origin on the request's host", () => {
+  assert.equal(sameOrigin(undefined, "127.0.0.1:4410"), true);
+  assert.equal(sameOrigin("http://127.0.0.1:4410", "127.0.0.1:4410"), true);
+  assert.equal(sameOrigin("null", "127.0.0.1:4410"), false);
+  assert.equal(sameOrigin("http://localhost:4410", "127.0.0.1:4410"), false);
+  assert.equal(sameOrigin("https://127.0.0.1:4410", "127.0.0.1:4410"), false);
+});
+
+test("a token marks the server's answers, so a launcher knows its own child", async (t) => {
+  const out = tmp();
+  fs.writeFileSync(path.join(out, "index.html"), "x");
+  const server = createHubServer(out, { token: "abc" });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  t.after(() => server.close());
+  const r = await fetch(`http://127.0.0.1:${server.address().port}/`, { method: "HEAD" });
+  assert.equal(r.headers.get("x-review-hub"), "abc");
+});
+
+test("serve refuses a folder with no page, and any host but this machine", async () => {
   await assert.rejects(serve(tmp(), { port: 0 }), /run `hub.mjs build` first/);
+  await assert.rejects(serve(tmp(), { port: 0, host: "0.0.0.0" }), /this machine only/);
 });
 
 test("the skill folder matches its sources", () => {

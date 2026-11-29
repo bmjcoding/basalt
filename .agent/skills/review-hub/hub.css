@@ -31,7 +31,7 @@
 .hub-frame { display: block; width: 100%; height: var(--basalt-size-popup-max-height); border: var(--basalt-size-hairline) solid var(--basalt-border-rim); border-radius: var(--basalt-radius-lg); background: var(--basalt-surface-page); }
 /* stylelint-disable-next-line unit-disallowed-list -- a tall frame is most of the window, which only a viewport unit says */
 .hub-frame[data-height="tall"] { height: 85vh; }
-.hub-links { display: flex; flex-wrap: wrap; gap: var(--basalt-space-1) var(--basalt-space-4); margin: 0; padding: 0; list-style: none; }
+.hub-links { display: flex; flex-wrap: wrap; gap: var(--basalt-space-2) var(--basalt-space-4); margin: 0; padding: 0; list-style: none; }
 
 /* Answers */
 .hub-answer { display: grid; gap: var(--basalt-space-4); padding-top: var(--basalt-space-2); }

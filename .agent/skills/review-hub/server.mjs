@@ -32,31 +32,40 @@ export function readAnswers(raw, now = new Date()) {
   return { text: msg.text, json: { savedAt: now.toISOString(), ...(msg.data && typeof msg.data === "object" ? msg.data : {}), text: msg.text } };
 }
 
-/** An http.Server for the hub in `root`. `listen` it yourself. */
-export function createHubServer(root, { log = () => {} } = {}) {
+/**
+ * Whether a POST may write the answers. A browser names the page that sent it in Origin, so only the hub's own page (an http: origin on the
+ * request's host) may; a sandboxed frame or a file says "null" and is refused. A request with no Origin is not a browser's cross-site one
+ * (a browser always sends Origin on a POST), so it is a local program, which could write the file anyway.
+ */
+export function sameOrigin(origin, host) {
+  if (origin === undefined) return true;
+  try { const u = new URL(origin); return u.protocol === "http:" && u.host === host && u.origin === origin; } catch { return false; }
+}
+
+/** An http.Server for the hub in `root`. `listen` it yourself. `token` is sent as x-review-hub on every answer, so a launcher knows it is talking to this server. */
+export function createHubServer(root, { log = () => {}, token = "" } = {}) {
   const base = fs.realpathSync(path.resolve(root));
-  const inside = (f) => { const rel = path.relative(base, f); return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel)); };
+  const inside = (f) => { const rel = path.relative(base, f); return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)); };
+  const hidden = (f) => path.relative(base, f).split(path.sep).some((seg) => seg.startsWith("."));
   return http.createServer((req, res) => {
-    const url = new URL(req.url ?? "/", "http://hub.local");
+    if (token) res.setHeader("x-review-hub", token);
+    let url;
+    try { url = new URL(req.url ?? "/", "http://hub.local"); } catch { res.writeHead(400); return res.end(); }
     if (url.pathname === "/answers") {
       if (req.method !== "POST") { res.writeHead(405, { allow: "POST" }); return res.end(); }
-      // Only the hub's own page may write: a page on another origin can still send a request to localhost, and its Origin names it.
-      const origin = req.headers.origin;
-      if (origin && origin !== "null") {
-        let host;
-        try { host = new URL(origin).host; } catch { host = ""; }
-        if (host !== req.headers.host) { res.writeHead(403); return res.end("answers come from the hub's own page"); }
-      }
+      if (!sameOrigin(req.headers.origin, req.headers.host)) { res.writeHead(403); return res.end("answers come from the hub's own page"); }
       let body = "";
       let size = 0;
+      let over = false;
       req.setEncoding("utf8");
       req.on("data", (c) => {
+        if (over) return;
         size += Buffer.byteLength(c);
-        if (size > LIMIT) { res.writeHead(413); res.end(); req.destroy(); return; }
+        if (size > LIMIT) { over = true; res.writeHead(413, { connection: "close" }); res.end(); req.destroy(); return; }
         body += c;
       });
       req.on("end", () => {
-        if (res.writableEnded) return;
+        if (over || res.writableEnded) return;
         try {
           const { text, json } = readAnswers(body);
           writeWhole(path.join(base, "answers.txt"), text.endsWith("\n") ? text : `${text}\n`);
@@ -74,13 +83,14 @@ export function createHubServer(root, { log = () => {} } = {}) {
     if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405, { allow: "GET, HEAD, POST" }); return res.end(); }
     let p;
     try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); }
+    if (p.includes("\0")) { res.writeHead(400); return res.end(); }
     // The server's own files (its pid and log) and any other dotfile stay private.
     if (p.split("/").some((seg) => seg.startsWith("."))) { res.writeHead(404); return res.end("not found"); }
     let file = path.join(base, p);
     if (!inside(file)) { res.writeHead(403); return res.end(); }
     try { if (fs.statSync(file).isDirectory()) file = path.join(file, "index.html"); } catch { /* not found below */ }
     fs.realpath(file, (err, real) => {
-      if (err || !inside(real)) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); return res.end("not found"); }
+      if (err || !inside(real) || hidden(real)) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); return res.end("not found"); }
       fs.readFile(real, (e2, data) => {
         if (e2) { res.writeHead(404); return res.end("not found"); }
         res.writeHead(200, { "content-type": TYPES[path.extname(real).toLowerCase()] ?? "application/octet-stream", "content-length": data.length, "cache-control": "no-store" });

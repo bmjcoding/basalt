@@ -8,11 +8,12 @@
 //       serves <dir>; POST /answers writes <dir>/answers.txt and answers.json. --detach returns once the server answers; --stop ends it.
 
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { OWNED, buildPage } from "./page.mjs";
+import { OWNED, buildPage, within } from "./page.mjs";
 import { createHubServer } from "./server.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -34,7 +35,9 @@ export async function loadManifest(file) {
   try { return JSON.parse(fs.readFileSync(abs, "utf8")); } catch (e) { throw new Error(`${abs} is not JSON: ${e.message}`); }
 }
 
-const inside = (dir, f) => { const rel = path.relative(dir, f); return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel)); };
+const inside = within;
+const stays = (dir, f) => { try { return inside(dir, fs.realpathSync(f)); } catch { return false; } };
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
 
 /** Builds the hub. Returns { out, page, copies, warnings, sections, bytes }. */
 export async function build(manifestFile, { out: outArg, fonts = true } = {}) {
@@ -56,7 +59,9 @@ export async function build(manifestFile, { out: outArg, fonts = true } = {}) {
   for (const c of result.copies) {
     const to = path.join(out, c.to);
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    if (c.dir) fs.cpSync(c.from, to, { recursive: true, dereference: true, filter: (f) => !/[\\/](node_modules|\.git)$/.test(f) });
+    // A link inside an app that points out of its folder is not followed: only the app's own files are copied.
+    const real = c.dir ? fs.realpathSync(c.from) : null;
+    if (c.dir) fs.cpSync(c.from, to, { recursive: true, dereference: true, filter: (f) => !/[\\/](node_modules|\.git)$/.test(f) && stays(real, f) });
     else fs.copyFileSync(c.from, to);
   }
   fs.writeFileSync(path.join(out, "index.body.html"), result.body);
@@ -67,10 +72,11 @@ export async function build(manifestFile, { out: outArg, fonts = true } = {}) {
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const readPid = (root) => { try { return JSON.parse(fs.readFileSync(path.join(root, PID), "utf8")); } catch { return null; } };
 
-async function waitUp(url, ms = 5000) {
+/** Waits until `url` is answered by the server that carries `token` (this launch's child, not something already on the port) while `child` lives. */
+async function waitUp(url, token, child, ms = 5000) {
   const end = Date.now() + ms;
-  while (Date.now() < end) {
-    try { const r = await fetch(url, { method: "HEAD" }); if (r.ok) return true; } catch { /* not yet */ }
+  while (Date.now() < end && child.exitCode === null && child.signalCode === null) {
+    try { const r = await fetch(url, { method: "HEAD" }); if (r.headers.get("x-review-hub") === token) return true; } catch { /* not yet */ }
     await new Promise((r) => setTimeout(r, 100));
   }
   return false;
@@ -79,6 +85,7 @@ async function waitUp(url, ms = 5000) {
 /** Serves the hub in `root`. Foreground unless `detach`; `stop` ends a detached server. */
 export async function serve(root, { port = 4410, host = "127.0.0.1", detach = false, stop = false } = {}) {
   const dir = path.resolve(root);
+  if (!LOOPBACK.has(host)) throw new Error(`--host is ${host}; the hub serves this machine only (127.0.0.1, localhost or ::1)`);
   const running = readPid(dir);
   if (stop) {
     if (!running || !alive(running.pid)) { fs.rmSync(path.join(dir, PID), { force: true }); return console.log(`no hub server is running for ${dir}`); }
@@ -87,24 +94,27 @@ export async function serve(root, { port = 4410, host = "127.0.0.1", detach = fa
     return console.log(`stopped the hub server on http://${running.host}:${running.port}/`);
   }
   if (!fs.existsSync(path.join(dir, "index.html"))) throw new Error(`there is no ${path.join(dir, "index.html")}: run \`hub.mjs build\` first`);
-  const url = `http://${host}:${port}/`;
+  const url = `http://${host.includes(":") ? `[${host}]` : host}:${port}/`;
   if (running && alive(running.pid)) {
     if (running.port === port && running.host === host) return console.log(`already serving ${dir} on ${url} (pid ${running.pid})`);
     throw new Error(`a hub server for ${dir} already runs on http://${running.host}:${running.port}/; stop it with --stop first`);
   }
   if (detach) {
-    const logFd = fs.openSync(path.join(dir, LOG), "a");
-    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "serve", dir, "--port", String(port), "--host", host], { detached: true, stdio: ["ignore", logFd, logFd] });
-    child.unref();
+    const logFd = fs.openSync(path.join(dir, LOG), "w");
+    const token = randomBytes(12).toString("hex");
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "serve", dir, "--port", String(port), "--host", host], { detached: true, stdio: ["ignore", logFd, logFd], env: { ...process.env, REVIEW_HUB_TOKEN: token } });
     fs.closeSync(logFd);
-    if (!(await waitUp(url))) {
+    const up = await waitUp(url, token, child);
+    child.unref();
+    if (!up) {
+      if (child.exitCode === null && child.signalCode === null) { try { child.kill(); } catch { /* gone */ } }
       const tail = fs.readFileSync(path.join(dir, LOG), "utf8").trim().split("\n").slice(-5).join("\n");
       throw new Error(`the server did not start on ${url}:\n${tail}`);
     }
     fs.writeFileSync(path.join(dir, PID), `${JSON.stringify({ pid: child.pid, port, host })}\n`);
     return console.log(`review hub on ${url} (pid ${child.pid}; answers go to ${path.join(dir, "answers.txt")}; stop: hub.mjs serve ${root} --stop)`);
   }
-  const server = createHubServer(dir, { log: (m) => console.log(`${new Date().toISOString()} ${m}`) });
+  const server = createHubServer(dir, { log: (m) => console.log(`${new Date().toISOString()} ${m}`), token: process.env.REVIEW_HUB_TOKEN ?? "" });
   await new Promise((resolve, reject) => {
     server.once("error", (e) => reject(e.code === "EADDRINUSE" ? new Error(`port ${port} is in use: pass --port, or stop what holds it`) : e));
     server.listen(port, host, resolve);

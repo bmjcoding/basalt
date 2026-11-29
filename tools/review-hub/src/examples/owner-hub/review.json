@@ -29,7 +29,7 @@
       "question": "Which look should the file drop box have?",
       "facts": "Five versions, all live below in the same forms. The designer recommends B, the plus.",
       "blocks": [
-        { "type": "app", "dir": "apps/file-drop", "title": "Live file drop versions, side by side", "height": "tall",
+        { "type": "app", "dir": "apps/file-drop", "title": "Live file drop versions, side by side",
           "links": [
             { "label": "A on its own", "query": "?take=a" },
             { "label": "B on its own", "query": "?take=b" },

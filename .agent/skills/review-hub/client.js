@@ -69,9 +69,10 @@ Basalt.init();
       var h = Math.ceil(el.scrollHeight); if (h > 0) f.style.height = (h + 2) + 'px';
     } catch (e) {}
   }
+  // A frame that finished loading before this script ran gets the same set-up as one that loads after.
   document.querySelectorAll('iframe[data-sync]').forEach(function (f) {
     var watched = null;
-    f.addEventListener('load', function () {
+    function ready() {
       syncFrame(f);
       if (f.getAttribute('data-height') !== 'auto') return;
       sizeFrame(f);
@@ -80,8 +81,12 @@ Basalt.init();
         if (watched) watched.disconnect();
         watched = new ResizeObserver(function () { sizeFrame(f); }); watched.observe(el);
       } catch (e) {}
-    });
-    if (f.contentDocument && f.contentDocument.readyState === 'complete') syncFrame(f);
+    }
+    f.addEventListener('load', ready);
+    try {
+      var d = f.contentDocument;
+      if (d && d.readyState === 'complete' && d.location.href !== 'about:blank') ready();
+    } catch (e) {}
   });
   picturesFollow();
   new MutationObserver(function () { document.querySelectorAll('iframe[data-sync]').forEach(syncFrame); picturesFollow(); })
