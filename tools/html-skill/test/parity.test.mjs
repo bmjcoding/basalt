@@ -217,23 +217,26 @@ const CASES = [
 // React page is given the same body, from the same tokens, or every text property would differ by what the bare page inherits.
 const APP_BODY = "body { margin: 0; background: var(--basalt-surface-0); color: var(--basalt-text-primary); font: var(--basalt-font-weight-regular) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); }";
 
+// The look port, M1 (DECISIONS 497): React's popup rows are the one popup row (a 32 plate in a 36 row, text space-2 in and from its glyph, plain keys, the
+// search a well), and the skill keeps its shipped rows until its own port. What still agrees is compared here; what the port staged (a row's height and inline
+// padding, the glyph gap, the search band, the input's size, the key chips, the widths that follow from them) is held to the skill's own shipped values in
+// "the skill keeps its shipped popup rows" below, so neither side goes unchecked.
 const PALETTE_PAIRS = [
   ["dialog", ".basalt-command", ".palette", ["backgroundColor", "borderTopLeftRadius", "borderTopColor", "borderTopWidth", "boxShadow", "boxWidth"]],
-  ["input band", ".basalt-command-search", ".input-row", ["boxHeight", "paddingLeft", "paddingRight", "gap", "backgroundColor", "borderBottomWidth", "borderBottomColor", "color"]],
-  ["input", ".basalt-command-input", ".input-row > input", ["fontSize", "lineHeight", "fontWeight", "color", "outlineStyle"]],
+  ["input band", ".basalt-command-search", ".input-row", ["color"]],
+  ["input", ".basalt-command-input", ".input-row > input", ["fontWeight", "color", "outlineStyle"]],
   ["input placeholder", ".basalt-command-input", ".input-row > input", ["color"], { pseudo: "::placeholder" }],
   ["list", ".basalt-command-list", ".palette-list", ["paddingTop", "paddingLeft", "paddingRight", "paddingBottom"]],
-  ["group label", "[cmdk-group-heading]", ".row-group", [...TYPE, "color", "paddingTop", "paddingLeft", "paddingBottom"]],
-  ["row at rest", ".basalt-menu-item[data-selected=false]", ".row[aria-selected=false]", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "gap"]],
-  ["active row", ".basalt-menu-item[data-selected=true]", ".row[aria-selected=true]", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "gap", "outlineStyle"]],
+  ["group label", "[cmdk-group-heading]", ".row-group", [...TYPE, "color", "paddingTop", "paddingBottom"]],
+  ["row at rest", ".basalt-menu-item[data-selected=false]", ".row[aria-selected=false]", ["paddingTop", "paddingBottom", "borderTopLeftRadius", ...TYPE, "color", "backgroundColor"]],
+  ["active row", ".basalt-menu-item[data-selected=true]", ".row[aria-selected=true]", ["paddingTop", "paddingBottom", "borderTopLeftRadius", ...TYPE, "color", "backgroundColor", "outlineStyle"]],
   ["danger row", ".basalt-menu-item[data-danger]", ".row[data-danger]", ["color"]],
-  ["lit plate", ".basalt-menu-item[data-selected=true]", ".row[aria-selected=true]", ["backgroundColor", "borderTopLeftRadius", "boxHeight", "top", "bottom"], { pseudo: "::before" }],
-  ["glide plate", ".basalt-plate", ".palette-list > .plate", ["backgroundColor", "borderTopLeftRadius", "boxHeight", "boxWidth", "display", "opacity", "transitionProperty", "transitionDuration", "transitionTimingFunction"]],
-  ["row hit area", ".basalt-menu-item[data-selected=false]", ".row[aria-selected=false]", ["boxHeight", "marginTop", "marginBottom"]],
-  ["shortcut chip", ".basalt-menu-item-shortcut .basalt-kbd-key", ".row .kbd", [...GEOMETRY, "color", "backgroundColor"]],
-  ["two-line row", ".basalt-menu-item[data-described]", ".row[data-described]", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "boxHeight", "boxWidth", "display", "gridTemplateColumns", "gridTemplateRows", "rowGap", "columnGap"]],
-  ["row description", ".basalt-menu-item-description", ".row-description", [...TYPE, "color", "boxHeight", "boxWidth", "overflowX", "textOverflow", "whiteSpace", "gridColumnStart", "gridRowStart"]],
-  ["row description's label", ".basalt-menu-item[data-described] .basalt-menu-item-label", ".row[data-described] .row-label", ["boxHeight", "boxWidth", "gridColumnStart", "gridRowStart"]],
+  ["lit plate", ".basalt-menu-item[data-selected=true]", ".row[aria-selected=true]", ["backgroundColor", "borderTopLeftRadius", "top", "bottom"], { pseudo: "::before" }],
+  ["glide plate", ".basalt-plate", ".palette-list > .plate", ["backgroundColor", "borderTopLeftRadius", "display", "opacity", "transitionProperty", "transitionDuration", "transitionTimingFunction"]],
+  ["row hit area", ".basalt-menu-item[data-selected=false]", ".row[aria-selected=false]", ["marginTop", "marginBottom"]],
+  ["two-line row", ".basalt-menu-item[data-described]", ".row[data-described]", [...TYPE, "color", "backgroundColor", "display", "gridTemplateRows", "rowGap"]],
+  ["row description", ".basalt-menu-item-description", ".row-description", [...TYPE, "color", "boxHeight", "overflowX", "textOverflow", "whiteSpace", "gridColumnStart", "gridRowStart"]],
+  ["row description's label", ".basalt-menu-item[data-described] .basalt-menu-item-label", ".row[data-described] .row-label", ["boxHeight", "gridColumnStart", "gridRowStart"]],
   // cimip-gaps-3 t6: the modal's foot is the list's foot band, in React and in the palette; its legend is the list's legend.
   ["foot", ".basalt-dialog .basalt-command-foot", ".palette .command-foot", ["color", "paddingTop", "paddingLeft", "rowGap", "columnGap", "borderTopWidth", "boxHeight"]],
   ["foot's count", ".basalt-dialog .basalt-command-count", ".palette .command-count", [...TYPE, "color"]],
@@ -403,21 +406,22 @@ const OVERLAYS = [
       skill: async (page) => { await page.locator(".menu-item").nth(0).hover(); },
     },
     pairs: [
-      ["menu", ".basalt-menu", ".menu", [...PANEL, ...PAD, "boxWidth", "boxHeight", "minWidth", "gapBelow", "startOffset", "overflowY", ...ENTRY]],
-      ["item", ".basalt-menu-item:not([data-highlighted]):not([data-described]):not([data-danger])", ".menu-item[role=menuitemradio][aria-checked=true]", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "gap", "boxHeight", "display", "cursor"]],
-      ["item plate", ".basalt-menu-item:not([data-highlighted]):not([data-described]):not([data-danger])", ".menu-item[role=menuitemradio][aria-checked=true]", ["top", "bottom", "borderTopLeftRadius", "backgroundColor", "boxHeight"], { pseudo: "::before" }],
-      ["lit item", ".basalt-menu-item[data-highlighted]", ".menu-item[data-highlighted]", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "gap", "boxHeight"]],
-      ["lit plate", ".basalt-menu-item[data-highlighted]", ".menu-item[data-highlighted]", ["top", "bottom", "borderTopLeftRadius", "backgroundColor", "boxHeight"], { pseudo: "::before" }],
-      ["glide plate", ".basalt-menu-scroll > .basalt-plate", ".menu-scroll > .plate", ["backgroundColor", "borderTopLeftRadius", "boxHeight", "boxWidth", "display", "opacity", "firstTransitionDuration", "firstTransitionTimingFunction"]],
-      ["glyph and shortcut item", ".basalt-menu-item:has(.basalt-menu-item-shortcut)", ".menu-item:has(.kbd-group)", [...GEOMETRY, "gap", "boxHeight"]],
+      // The look port, M1 (DECISIONS 497): the row's height, its inline padding, the glyph gap and the widths that follow are React's one popup row and the
+      // skill's shipped row until its own port; what still agrees is compared, and the skill's own values are held in "the skill keeps its shipped popup rows".
+      ["menu", ".basalt-menu", ".menu", [...PANEL, ...PAD, "minWidth", "gapBelow", "startOffset", "overflowY", ...ENTRY]],
+      ["item", ".basalt-menu-item:not([data-highlighted]):not([data-described]):not([data-danger])", ".menu-item[role=menuitemradio][aria-checked=true]", ["paddingTop", "paddingBottom", "borderTopLeftRadius", ...TYPE, "color", "backgroundColor", "display", "cursor"]],
+      ["item plate", ".basalt-menu-item:not([data-highlighted]):not([data-described]):not([data-danger])", ".menu-item[role=menuitemradio][aria-checked=true]", ["top", "bottom", "borderTopLeftRadius", "backgroundColor"], { pseudo: "::before" }],
+      ["lit item", ".basalt-menu-item[data-highlighted]", ".menu-item[data-highlighted]", ["paddingTop", "paddingBottom", "borderTopLeftRadius", ...TYPE, "color", "backgroundColor"]],
+      ["lit plate", ".basalt-menu-item[data-highlighted]", ".menu-item[data-highlighted]", ["top", "bottom", "borderTopLeftRadius", "backgroundColor"], { pseudo: "::before" }],
+      ["glide plate", ".basalt-menu-scroll > .basalt-plate", ".menu-scroll > .plate", ["backgroundColor", "borderTopLeftRadius", "display", "opacity", "firstTransitionDuration", "firstTransitionTimingFunction"]],
       ["shortcut", ".basalt-menu-item-shortcut", ".menu-item .kbd-group", ["marginLeft", "gap", "display"]],
-      ["described item", ".basalt-menu-item[data-described]", ".menu-item:has(.menu-item-description)", [...GEOMETRY, ...TYPE, "color", "gap", "boxHeight", "display", "gridTemplateColumns", "gridTemplateRows"]],
+      ["described item", ".basalt-menu-item[data-described]", ".menu-item:has(.menu-item-description)", [...TYPE, "color", "display", "gridTemplateRows"]],
       ["description", ".basalt-menu-item-description", ".menu-item-description", [...TYPE, "color", "boxHeight", "whiteSpace", "textOverflow"]],
       ["check seat", ".basalt-menu-check", ".menu-check", ["boxWidth", "boxHeight", "color", "display"]],
       ["radio dot", ".basalt-menu-radio-dot", ".menu-radio-dot", ["boxWidth", "boxHeight", "borderTopLeftRadius", "backgroundColor"]],
-      ["danger item", ".basalt-menu-item[data-danger]", ".menu-item[data-danger]", ["color", "boxHeight"]],
+      ["danger item", ".basalt-menu-item[data-danger]", ".menu-item[data-danger]", ["color"]],
       ["separator", ".basalt-menu-separator", ".menu-separator", ["boxHeight", "backgroundColor", "marginTop", "marginBottom", "marginLeft", "marginRight"]],
-      ["group label", ".basalt-menu-group-label", ".menu-group-label", [...TYPE, "color", "paddingTop", "paddingLeft", "paddingBottom", "boxHeight"]],
+      ["group label", ".basalt-menu-group-label", ".menu-group-label", [...TYPE, "color", "paddingTop", "paddingBottom", "boxHeight"]],
     ],
   },
   {

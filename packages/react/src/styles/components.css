@@ -21,7 +21,7 @@
     /* A flag a large Button or field reads to pick its palette's first corner here and its second elsewhere (cimip-gaps-3 T9): the hook is resolved on
        the control, never here, so a palette scope inside a compact region still gets its own corner. */
     --_basalt-compact: 1;
-    --_basalt-menu-row: var(--basalt-size-control-md);
+    --_basalt-menu-row: var(--basalt-size-control-sm);
     --_basalt-nav-row: var(--basalt-size-control-xl);
     --_basalt-desc-font: var(--basalt-text-xs-size);
     --_basalt-desc-line: var(--basalt-text-xs-line-height);
@@ -942,14 +942,14 @@
   .basalt-menu[data-ending-style] { opacity: 0; transform: scale(0.98); }
   .basalt-menu[data-ending-style] { transition-duration: calc(var(--basalt-duration-base) * 0.75); transition-timing-function: var(--basalt-ease-in); }
 
-  /* A row (Menu, Select, Combobox, and the CommandMenu's rows) is a hit area with a plate inside it. The plate is
-     36px (40 in the command menu; 32 and 36 when compact) and is inset 2px above and below, so the row is 4px
-     taller than its plate and neighbouring rows touch: the 4px gap between plates is drawn inside the rows, and
-     a pointer crossing it never leaves one (Base UI clears the highlight when the pointer leaves a row). */
+  /* The one popup row (DECISIONS 497): Menu, ContextMenu, a Menubar's menus, Select, Combobox and the command menu and list. It is a hit area with a
+     plate inside it. The plate is 32px (size-menu-row; 28 when compact) and is inset 2px above and below, so the row is 4px taller than its plate and
+     neighbouring rows touch: the 4px gap between plates is drawn inside the rows, and a pointer crossing it never leaves one (Base UI clears the
+     highlight when the pointer leaves a row). */
   .basalt-menu-item {
     --_plate-height: var(--_basalt-menu-row, var(--basalt-size-menu-row));
     --_plate-inset: var(--basalt-space-0-5);
-    --_gap: var(--basalt-space-2-5);
+    --_gap: var(--basalt-space-2);
     box-sizing: border-box;
     position: relative;
     isolation: isolate;
@@ -961,8 +961,8 @@
     --_row: calc(var(--_plate-height) + 2 * var(--_plate-inset));
     --_line: var(--_basalt-control-line, var(--basalt-text-base-line-height));
     min-height: var(--_row);
-    /* 12 here and 4 in the panel: the glyph and the text start 16px from the rim */
-    padding: 0 var(--basalt-space-3);
+    /* 8 here and 4 in the panel: the glyph and the text start 12px from the rim */
+    padding: 0 var(--basalt-space-2);
     font: var(--basalt-font-weight-regular) var(--_basalt-control-font, var(--basalt-text-base-size)) / var(--_basalt-control-line, var(--basalt-text-base-line-height)) var(--basalt-font-family-sans);
     /* Rest rows are secondary; the lit row lifts its label and glyph to primary. */
     color: var(--basalt-text-secondary);
@@ -971,6 +971,10 @@
     outline: none;
     transition: color var(--basalt-duration-fast) var(--basalt-ease-out);
   }
+
+  /* The filter checklist's rows and the mention picker's keep their shipped row until a decision ports them (the one popup row names Menu, ContextMenu,
+     a Menubar's menus, Select, Combobox and the command rows): a 36px plate (32 compact), text 16px from the rim, 10px between glyph and text. */
+  .basalt-menu-item:is(.basalt-filter-row, .basalt-mention-option) { --_plate-height: var(--_basalt-control-lg, var(--basalt-size-control-lg)); --_gap: var(--basalt-space-2-5); padding-inline: var(--basalt-space-3); }
 
   /* The plate: the lit row's fill, behind the text, with the nested radius (the panel's 12 minus its 4). */
   .basalt-menu-item::before {
@@ -1017,14 +1021,17 @@
 
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (hover: hover) and (pointer: fine) {
     [data-glide] .basalt-plate { display: block; }
-    :is(.basalt-menu, .basalt-menu-scroll, .basalt-command-list)[data-glide] .basalt-menu-item[data-highlighted]::before,
-    :is(.basalt-menu, .basalt-menu-scroll, .basalt-command-list)[data-glide] .basalt-menu-item[data-selected="true"]::before { background-color: transparent; }
+    :is(.basalt-menu, .basalt-menu-scroll, .basalt-command-list)[data-glide] .basalt-menu-item[data-highlighted]:not([data-danger])::before,
+    :is(.basalt-menu, .basalt-menu-scroll, .basalt-command-list)[data-glide] .basalt-menu-item[data-selected="true"]:not([data-danger])::before { background-color: transparent; }
   }
 
   .basalt-menu-check { display: inline-flex; align-items: center; justify-content: center; width: var(--basalt-size-icon-sm); flex: none; color: var(--basalt-text-primary); }
   /* The menu's column (DECISIONS 336, M-2): when any row has a check or a glyph, every row keeps their 16px column, a plain row too, so labels align.
      A popup with no such row has no column. */
-  .basalt-menu:has(.basalt-menu-item > :is(.basalt-menu-check, .basalt-icon:not(.basalt-menu-item-chevron)):first-child) .basalt-menu-item:not(:has(> :is(.basalt-menu-check, .basalt-icon:not(.basalt-menu-item-chevron)):first-child)) { padding-inline-start: calc(var(--basalt-space-3) + var(--basalt-size-icon-sm) + var(--_gap)); }
+  .basalt-menu:has(.basalt-menu-item > :is(.basalt-menu-check, .basalt-icon:not(.basalt-menu-item-chevron)):first-child) .basalt-menu-item:not(:has(> :is(.basalt-menu-check, .basalt-icon:not(.basalt-menu-item-chevron)):first-child)) { padding-inline-start: calc(var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--_gap)); }
+  /* A group's label and a menu's line of words start where the option text does (the owner, DECISIONS 500): at the row's edge, and past the column when the
+     menu has one, never at the plate's edge. */
+  .basalt-menu:has(.basalt-menu-item > :is(.basalt-menu-check, .basalt-icon:not(.basalt-menu-item-chevron)):first-child) :is(.basalt-menu-group-label, .basalt-menu-text) { padding-inline-start: calc(var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--basalt-space-2)); }
   .basalt-menu-radio-dot { display: block; width: var(--basalt-space-1-5); height: var(--basalt-space-1-5); border-radius: var(--basalt-radius-full); background: currentColor; }
   .basalt-menu-submenu-trigger:dir(rtl) > .basalt-icon { transform: rotate(180deg); }
   /* A one-line label is one line with an ellipsis where a plate can answer (micro-details m4, X5); the seats (the check, a glyph, key chips, a badge, the
@@ -1038,10 +1045,15 @@
      plate is the shape, and the ink step is the cue that does not rest on colour alone (WCAG 1.4.1). Entering is
      instant; leaving fades over duration-fast. */
   .basalt-menu-item[data-highlighted],
+  .basalt-menu-submenu-trigger[data-popup-open],
   .basalt-command .basalt-menu-item[data-selected="true"] { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
   .basalt-menu-item[data-highlighted]::before,
+  .basalt-menu-submenu-trigger[data-popup-open]::before,
   .basalt-command .basalt-menu-item[data-selected="true"]::before { background-color: var(--_plate); transition-duration: var(--basalt-duration-instant); }
-  /* Danger keeps its colour, on the plate too (4.80:1 or better in dark, 5.43:1 in light). */
+  /* Danger keeps its colour at rest and lit, its word and its glyph. Its plate is the danger colour at 12% mixed in sRGB over the popup's own level
+     (the owner's Option B, DECISIONS 498: a lit danger row only; 5.19:1 or better for the danger words on it, in both themes and both contrast modes).
+     The row's own plate draws it, over the shared glide plate, which keeps the neutral fill: a lit danger row is tinted wherever the glide is. */
+  .basalt-menu-item[data-danger] { --_plate: color-mix(in srgb, var(--basalt-status-danger) 12%, var(--_surface, var(--basalt-surface-overlay))); }
   .basalt-menu-item[data-danger],
   .basalt-menu-item[data-danger][data-highlighted],
   .basalt-command .basalt-menu-item[data-danger][data-selected="true"] { color: var(--basalt-status-danger); }
@@ -1079,6 +1091,9 @@
   .basalt-menu-item[data-described] > .basalt-menu-item-description { grid-column: 2 / -1; grid-row: 2; }
   /* A 20px chip on an 18px compact line keeps the line's height, so it never grows the title's track (it never did when the track was fixed). */
   .basalt-menu-item[data-described] > .basalt-kbd { grid-column: 3; grid-row: 1; margin-block: calc((var(--_line) - var(--basalt-size-kbd)) / 2); }
+  /* Plain keys have no 20px chip to centre on the title line: inside a row the keys' box is the line itself, so every rule that centres a chip on the line
+     (one line, two, or whole and top-aligned) sets no margin, and the keys sit on the label's line. */
+  .basalt-menu-item > .basalt-kbd[data-plain] { --basalt-size-kbd: var(--_line); min-height: var(--_line); }
   .basalt-menu-item[data-described] > .basalt-menu-item-chevron { grid-column: 4; grid-row: 1; }
   .basalt-menu-item[data-described] > .basalt-menu-item-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .basalt-menu-item-description {
@@ -1147,7 +1162,7 @@
   .basalt-menu-group-label {
     /* A heading is not a control and gets no plate: it wraps in place and is never cut (micro-details m4, X5). */
     overflow-wrap: break-word;
-    padding: var(--basalt-space-2) var(--basalt-space-3) var(--basalt-space-0-5);
+    padding: var(--basalt-space-2) var(--basalt-space-2) var(--basalt-space-0-5);
     font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
     color: var(--basalt-text-tertiary);
   }
@@ -1156,7 +1171,7 @@
      edge, space-1 below, wrapping inside the menu's 320. Never lit, no plate, no stop. */
   .basalt-menu-text {
     margin: 0;
-    padding: 0 var(--basalt-space-3) var(--basalt-space-1);
+    padding: 0 var(--basalt-space-2) var(--basalt-space-1);
     font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans);
     color: var(--basalt-text-tertiary);
     overflow-wrap: break-word;
@@ -2996,6 +3011,16 @@
   [data-selected="true"] .basalt-kbd,
   [data-selected] .basalt-kbd { color: var(--basalt-text-primary); }
 
+  /* Plain keys (DECISIONS 497, rule 1): in a popup row a shortcut is the keys without the fill, Geist Mono 400 at 12/16, space-0-5 apart, no
+     tracking, tertiary at rest and secondary on a lit row (by the keys, the pointer or an open submenu; 7.23:1 or better on every plate). ⌘ ⌥ ⌃
+     stay Phosphor's at 12. A key on its own (in text, a legend, a trigger) stays a chip. */
+  .basalt-kbd[data-plain] { color: var(--basalt-text-tertiary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
+  .basalt-kbd[data-plain] > .basalt-kbd-key { height: auto; min-width: 0; padding-inline: 0; border-radius: 0; background: none; }
+  /* cmdk writes data-selected="false" on every resting row, so only the value "true" is lit. */
+  :is([data-highlighted], [data-popup-open], [data-selected="true"]) > .basalt-kbd[data-plain] { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
+  .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable]) > .basalt-kbd[data-plain] { color: var(--basalt-text-secondary); }
+  .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) > .basalt-kbd[data-plain] { color: var(--basalt-text-tertiary); }
+
   /* A shortcut chip, and any words that only make sense beside one (a legend, the command menu's footer),
      have nothing to show on a touch device with no keyboard. They return once a hardware key is pressed
      (<html data-keyboard="hardware">, set by the first component that renders a chip). A bare Kbd in text
@@ -3501,7 +3526,7 @@
     /* Highlight over an opaque Canvas: a system Highlight may be translucent (Chromium's is at 80%), and the plate covers the rows under it. */
     .basalt-peek[data-lit] { forced-color-adjust: none; background: linear-gradient(Highlight, Highlight), Canvas; border-color: CanvasText; color: HighlightText; }
     .basalt-peek[data-lit] :is(.basalt-peek-name, .basalt-peek-detail, .basalt-icon, .basalt-menu-check, .basalt-select-check, .basalt-menu-item-chevron, .basalt-kbd, .basalt-badge, .basalt-text) { color: HighlightText !important; }
-    .basalt-peek[data-lit] .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
+    .basalt-peek[data-lit] .basalt-kbd:not([data-plain]) > .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
     /* An entry's copy takes the pressed entry's inks, and the plate alone is its Highlight (a second translucent Highlight would draw a second shade). */
     .basalt-peek[data-kind="entry"] .basalt-notification { background: transparent; }
   }
@@ -4580,31 +4605,48 @@
   .basalt-dialog.basalt-command,
   .basalt-command-backdrop { transition: none; }
 
-  /* The input row is a full-bleed band one level above the panel (the panel is level 1, so the band is level 2:
-     `#111111` in dark, white in light), 48px, with a divider below. It is a band, not a box: no rim and no
-     radius of its own. Its fill is the level it carries as data-level. */
+  /* The search is a well (DECISIONS 497): surface-sunken-strong, 32 tall at radius 6, space-1-5 in from the panel's edges, in 14/20 text; on touch and
+     under 720 it is 44 at radius 8 with 16px text (16 only on a coarse pointer, as every text entry). No band and no divider: the rows start under it.
+     Under more contrast it takes the field's boundary (border-field), as a field does. Its ring, where it draws one, is the control ring at +2. */
   .basalt-command-search {
     box-sizing: border-box;
     display: flex;
+    flex: none;
     align-items: center;
-    gap: var(--basalt-space-3);
-    height: var(--basalt-size-command-input);
-    padding: 0 var(--basalt-space-4);
-    background: var(--_surface, var(--basalt-surface-2));
-    border-bottom: var(--basalt-size-hairline) solid var(--basalt-border-divider);
+    gap: var(--basalt-space-2);
+    height: var(--basalt-size-control-md);
+    margin: var(--basalt-space-1-5) var(--basalt-space-1-5) var(--basalt-space-0-5);
+    padding: 0 var(--basalt-space-2-5);
+    border-radius: var(--basalt-radius-sm);
+    background: var(--basalt-surface-sunken-strong);
     color: var(--basalt-text-tertiary);
+  }
+  @media (prefers-contrast: more) {
+    .basalt-command-search { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-field); }
+  }
+  /* Forced colours drop the fill and the shadow: the well keeps a real 1px boundary (inside its box, so 32 and 44 stay exact), as a field does. */
+  @media (forced-colors: active) {
+    .basalt-command-search { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; }
+  }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-command-search { height: var(--basalt-size-tap-min); border-radius: var(--basalt-radius-md); }
   }
 
   .basalt-command-input {
     flex: 1;
+    min-width: 0;
     height: 100%;
     margin: 0;
     padding: 0;
     border: 0;
     background: transparent;
     color: var(--basalt-text-primary);
-    font: var(--basalt-font-weight-regular) var(--basalt-text-md-size) / 1 var(--basalt-font-family-sans);
+    font: var(--basalt-font-weight-regular) var(--basalt-text-base-size) / 1 var(--basalt-font-family-sans);
     outline: none;
+  }
+  @media (pointer: coarse) {
+    .basalt-command-input { font-size: var(--basalt-text-md-size); }
   }
 
   /* The band's trailing slot: 16px wide in the loading row (where the ring appears) and in the ready row (where it stays
@@ -4628,24 +4670,25 @@
   .basalt-dialog.basalt-command .basalt-command-list { flex: 0 1 auto; min-height: 0; }
   .basalt-dialog.basalt-command .basalt-command-list[data-none] { padding-block: 0; }
   .basalt-dialog.basalt-command .basalt-command-foot { box-sizing: border-box; min-height: calc(var(--basalt-size-kbd) + 2 * var(--basalt-space-2)); }
-  /* While the empty block holds a tab stop the field is no longer the modal's only stop, so its band takes the list's flush-field ring (−2). */
-  /* The band's top corners follow the panel's, so the −2 ring below turns the corner with it and is never cut by the rounded edge. */
-  .basalt-dialog.basalt-command .basalt-command-search { border-start-start-radius: calc(var(--basalt-radius-lg) - var(--basalt-size-hairline)); border-start-end-radius: calc(var(--basalt-radius-lg) - var(--basalt-size-hairline)); }
+  /* While the empty block holds a tab stop the field is no longer the modal's only stop, so its well takes the control ring at +2 (space-1-5 in from the
+     panel's edge, the ring is never cut). */
   .basalt-dialog.basalt-command:has(.basalt-command-none :is(a[href], button:not(:disabled), input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"]))) .basalt-command-search:has(.basalt-command-input:focus-visible) {
     outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus);
-    outline-offset: calc(-1 * var(--basalt-size-focus-width));
+    outline-offset: var(--basalt-size-focus-offset);
   }
   .basalt-command [cmdk-group-heading] {
     overflow-wrap: break-word;
-    padding: var(--basalt-space-2) var(--basalt-space-3) var(--basalt-space-0-5);
+    padding: var(--basalt-space-2) var(--basalt-space-2) var(--basalt-space-0-5);
     font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
     color: var(--basalt-text-tertiary);
   }
-  /* Rows are Menu rows with a taller plate: 40 (36 when compact), a 44px hit area, and 12px between the glyph and
-     the label. Rest ink, the plate and the lift are shared with Menu, above. cmdk keeps the plate when the pointer
-     leaves a row, as it does everywhere. */
+  /* The list's column (DECISIONS 336, M-2, as a menu's): when any row has a glyph, a row without one keeps its 16px seat, so every label starts on one line. */
+  .basalt-command .basalt-command-list:has(.basalt-menu-item > .basalt-icon:not(.basalt-menu-item-chevron):first-child) .basalt-menu-item:not(:has(> .basalt-icon:not(.basalt-menu-item-chevron):first-child)) { padding-inline-start: calc(var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--_gap)); }
+  /* A heading starts where its rows' text does (DECISIONS 500): past the glyph column when a row in the list has a glyph. */
+  .basalt-command .basalt-command-list:has(.basalt-menu-item > .basalt-icon:not(.basalt-menu-item-chevron):first-child) [cmdk-group-heading] { padding-inline-start: calc(var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--basalt-space-2)); }
+  /* Rows are the one popup row (DECISIONS 497): the 32px plate, radius 8, the gap and the ink step, all shared with Menu above. cmdk keeps the
+     plate when the pointer leaves a row, as it does everywhere. */
   /* An option row keeps the arrow (m1, P6): it is pointed at, and its lit plate is the pointer's answer. */
-  .basalt-command .basalt-menu-item { --_plate-height: var(--_basalt-control-xl, var(--basalt-size-control-xl)); --_gap: var(--basalt-space-3); }
 
   /* A row that cannot run (`unavailable`): it stays in the order, is lit and reached like any row, and runs nothing. The title and glyph are disabled
      ink, at rest and lit; the reason is the second line in the description's inks (tertiary at rest, secondary on the plate), never disabled ink. The
@@ -4660,9 +4703,9 @@
   .basalt-command .basalt-menu-item:is([data-danger], [data-unavailable]) > .basalt-menu-item-label .basalt-search-match { color: inherit; }
 
   /* ---- The command list in the page, and list plus preview ----
-     CommandMenu's panel set in the page: a level-1 panel in the flow with its rim and no scrim or shadow. The band, the rows and
-     the plate are the modal's. What differs: the field is one stop among many, so it shows the flush-field ring (inset, −2);
-     the plate shows only while the list is in use; the list holds its unfiltered height; and a foot counts what is shown. */
+     CommandMenu's panel set in the page: a level-1 panel in the flow with its rim and no scrim or shadow. The well, the rows and
+     the plate are the modal's. What differs: the field is one stop among many, so its well shows the control ring at +2;
+     the plate shows only while the list is in use; the list holds its unfiltered height; and with `hints` a foot counts what is shown. */
   .basalt-command-host { display: block; min-width: 0; }
   .basalt-command-host[data-pane] { container-type: inline-size; }
   .basalt-command-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--basalt-space-4); align-items: stretch; min-width: 0; }
@@ -4681,7 +4724,7 @@
   .basalt-command-page:focus { outline: none; }
   .basalt-command-page .basalt-command-search:has(.basalt-command-input:focus-visible) {
     outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus);
-    outline-offset: calc(-1 * var(--basalt-size-focus-width));
+    outline-offset: var(--basalt-size-focus-offset);
   }
   /* The panel is as tall as its rows, up to the popup cap, and scrolls inside past it (DECISIONS 336, Q6). On the open page the list's unfiltered
      height (written by script as --_held-page) is kept as page under the panel, never paint, so what follows never moves; inside a card or any other
@@ -9191,6 +9234,95 @@
   .basalt-combobox-trigger { position: absolute; inset-inline-end: 0; top: 0; }
   .basalt-combobox-empty { padding: var(--basalt-space-3); color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); }
   .basalt-combobox-empty:empty { display: none; }
+  /* The chosen value's check sits at the row's end (DECISIONS 497), in a 16px seat every row keeps, so a label never moves when its row is chosen and
+     starts flush with its group's heading. On a two-line row it is the title line's last column. */
+  .basalt-menu-item[data-trail] > .basalt-combobox-check { margin-inline-start: auto; }
+  .basalt-menu-item[data-trail][data-described] > .basalt-combobox-check { grid-column: 4; grid-row: 1; margin-inline: var(--_gap) 0; }
+
+  /* `multiple` (DECISIONS 497): the chosen values are chips in a field's frame, the field's own boundary (border-field) and fill, at least 36 tall
+     (radius 8), growing a row at a time. A chip is 24 (size-control-xs), radius 6, the level's plate, 12/16 at 500; its remove is a 24 target holding the
+     16px close glyph. Clear is a ghost xs Button at the frame's end. Focus in the field draws the control ring round the frame. On touch and under 720 a
+     chip is one remove button with a 44 hit box (at least 44 wide, rows 44 apart), and Clear is 44. */
+  .basalt-combobox-multiple {
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--basalt-space-1);
+    min-height: var(--_basalt-control-lg, var(--basalt-size-control-lg));
+    padding: var(--basalt-space-1-5);
+    border-radius: var(--basalt-field-radius-lg, var(--basalt-radius-md));
+    background: var(--basalt-surface-raised);
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge, var(--basalt-border-field));
+    color: var(--basalt-text-primary);
+    cursor: text;
+  }
+  .basalt-combobox-multiple:has(.basalt-combobox-chips-input:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-combobox-chips { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-1); min-width: 0; }
+  .basalt-combobox-chip {
+    box-sizing: border-box;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    height: var(--basalt-size-control-xs);
+    padding-inline-start: var(--basalt-space-2);
+    border-radius: var(--basalt-radius-sm);
+    background: var(--_plate, var(--basalt-plate));
+    color: var(--basalt-text-primary);
+    font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
+    outline: none;
+  }
+  .basalt-combobox-chip:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-combobox-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .basalt-combobox-chip-remove {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--basalt-size-control-xs);
+    height: var(--basalt-size-control-xs);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--basalt-radius-sm);
+    background: transparent;
+    color: var(--basalt-text-secondary);
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .basalt-combobox-chip-remove:hover { color: var(--basalt-text-primary); }
+  }
+  .basalt-combobox-chip-remove:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
+  .basalt-combobox-chips-input {
+    flex: 1 1 var(--basalt-space-16);
+    min-width: var(--basalt-space-16);
+    height: var(--basalt-size-control-xs);
+    margin: 0;
+    padding: 0 var(--basalt-space-1);
+    border: 0;
+    background: transparent;
+    color: var(--basalt-text-primary);
+    font: var(--basalt-font-weight-regular) var(--_basalt-control-font, var(--basalt-text-base-size)) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans);
+    outline: none;
+  }
+  .basalt-combobox-chips-input::placeholder { color: var(--basalt-text-tertiary); opacity: 1; }
+  .basalt-combobox-clear { flex: none; }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-combobox-chips { row-gap: calc(var(--basalt-size-tap-min) - var(--basalt-size-control-xs)); }
+    /* The remove's hit box covers the whole chip and reaches 44 each way; the chip's words are its own, raised over nothing. */
+    .basalt-combobox-chip-remove { position: static; }
+    .basalt-combobox-chip-remove::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--basalt-size-tap-min)); height: var(--basalt-size-tap-min); transform: translate(-50%, -50%); }
+    /* Each chip row sits in a 44 band (the frame's block padding is half the difference), and Clear fills the first band, on the first row's line. */
+    .basalt-combobox-multiple { padding-block: calc((var(--basalt-size-tap-min) - var(--basalt-size-control-xs)) / 2); }
+    .basalt-combobox-clear.basalt-button { min-height: var(--basalt-size-tap-min); margin-block: calc((var(--basalt-size-control-xs) - var(--basalt-size-tap-min)) / 2); }
+  }
+  @media (pointer: coarse) {
+    .basalt-combobox-chips-input { font-size: var(--basalt-text-md-size); }
+  }
+  @media (forced-colors: active) {
+    .basalt-combobox-multiple { border: var(--basalt-size-hairline) solid CanvasText; }
+    .basalt-combobox-chip { border: var(--basalt-size-hairline) solid CanvasText; }
+  }
 
   /* One control, one edge: the input boundary wraps the value and both steppers, and the group
      sizes to its content (about six digits) rather than stretching. */
@@ -10847,9 +10979,12 @@
        like a chosen value; the chosen value keeps its system foreground. */
     .basalt-select-value[data-placeholder] { color: GrayText; }
     .basalt-menu-item[data-highlighted],
+    .basalt-menu-submenu-trigger[data-popup-open],
     .basalt-command .basalt-menu-item[data-selected="true"] { forced-color-adjust: none; color: HighlightText; }
     .basalt-menu-item[data-highlighted]::before,
+    .basalt-menu-submenu-trigger[data-popup-open]::before,
     .basalt-command .basalt-menu-item[data-selected="true"]::before { background-color: Highlight; }
+    .basalt-menu-submenu-trigger[data-popup-open] :is(.basalt-menu-item-label, .basalt-menu-item-description, .basalt-menu-item-chevron, .basalt-icon, .basalt-text, .basalt-badge, .basalt-kbd),
     .basalt-menu-item[data-highlighted] :is(.basalt-menu-item-label, .basalt-menu-item-description, .basalt-menu-item-chevron, .basalt-menu-check, .basalt-select-check, .basalt-icon, .basalt-text, .basalt-badge),
     .basalt-command .basalt-menu-item[data-selected="true"] :is(.basalt-menu-item-label, .basalt-menu-item-description, .basalt-menu-item-chevron, .basalt-menu-check, .basalt-select-check, .basalt-icon, .basalt-text, .basalt-badge) { color: HighlightText; }
     /* A lit command row's description is lifted to secondary ink while the list is in use (above), which outranks the rule just above and left it dim on Highlight:
@@ -10859,10 +10994,10 @@
     .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) { forced-color-adjust: auto; color: CanvasText; }
     .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing])::before { background-color: transparent; }
     .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) :is(.basalt-menu-item-label, .basalt-menu-item-description, .basalt-menu-item-chevron, .basalt-menu-check, .basalt-icon, .basalt-text) { color: CanvasText; }
-    .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) .basalt-kbd-key { background: Canvas; border-color: GrayText; color: CanvasText; }
+    .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) .basalt-kbd:not([data-plain]) > .basalt-kbd-key { background: Canvas; border-color: GrayText; color: CanvasText; }
     .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) .basalt-kbd { color: CanvasText; }
-    .basalt-menu-item[data-highlighted] .basalt-kbd-key,
-    .basalt-command .basalt-menu-item[data-selected="true"] .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
+    .basalt-menu-item[data-highlighted] .basalt-kbd:not([data-plain]) > .basalt-kbd-key,
+    .basalt-command .basalt-menu-item[data-selected="true"] .basalt-kbd:not([data-plain]) > .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
     .basalt-menu-item[data-highlighted] .basalt-kbd,
     .basalt-command .basalt-menu-item[data-selected="true"] .basalt-kbd { color: HighlightText; }
     /* Danger overrides: the danger colour is an author colour, and on a Highlight plate it has no guaranteed
@@ -10873,7 +11008,7 @@
     .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable]) { forced-color-adjust: none; color: HighlightText; }
     .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable])::before { background-color: Highlight; }
     .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable]) :is(.basalt-menu-item-label, .basalt-menu-item-description, .basalt-menu-item-chevron, .basalt-menu-check, .basalt-select-check, .basalt-icon, .basalt-text, .basalt-badge, .basalt-kbd) { color: HighlightText; }
-    .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable]) .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
+    .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable]) .basalt-kbd:not([data-plain]) > .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
     /* A command row's marks: CanvasText at 600 at rest, HighlightText on the lit row. A row that cannot run: at rest its title and glyph are GrayText
        and the reason (with its marks) CanvasText; lit, every part is HighlightText on Highlight. */
     .basalt-command .basalt-menu-item .basalt-search-match { color: CanvasText; }
@@ -10892,6 +11027,8 @@
     .basalt-switch-thumb[data-checked] { background: HighlightText; }
     /* The kbd chip is a fill, which forced colours drop, so it takes a hairline of its own. */
     .basalt-kbd-key { border: var(--basalt-size-hairline) solid GrayText; }
+    /* Plain keys have no fill to replace: no edge either, only the keys in the row's own system ink. */
+    .basalt-kbd[data-plain] > .basalt-kbd-key { border: 0; background: none; }
     /* A selected table row has no fill and no edge here: its checked box is the state, and that is Highlight above. */
     .basalt-slider-track, .basalt-progress-track { background: Canvas; border: var(--basalt-size-hairline) solid CanvasText; }
     .basalt-slider-thumb, .basalt-slider-indicator, .basalt-progress-indicator { background: Highlight; }
@@ -13899,6 +14036,39 @@
   @media (forced-colors: active) {
     .basalt-item { border-color: CanvasText; }
     .basalt-item-chevron { color: inherit; }
+  }
+
+  /* ---- ContextMenu and Menubar (DECISIONS 497) ----
+     A context menu is Menu's own panel and rows (.basalt-menu), opened at the point the reader asked from. Its area draws nothing; a long press on it is
+     the menu's gesture on touch, so the system's own callout is held off there.
+     A menubar is a toolbar, not a panel: a 1px hairline drawn inside the strip (a real border, taken out of the padding, so forced colours and more
+     contrast keep it), no fill, no rim, no shadow, radius 8 and space-1 of padding. Its triggers are ghost sm Buttons (28, radius 6), space-0-5 apart;
+     an open one is the latched fill with primary ink, as a latched ghost toggle is, and never an outline. On touch and under 720 a trigger is 44
+     (radius 8) and the strip grows to hold it (radius 12). */
+  .basalt-context-menu-trigger { -webkit-touch-callout: none; }
+  .basalt-menubar {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--basalt-space-0-5);
+    max-width: 100%;
+    padding: calc(var(--basalt-space-1) - var(--basalt-size-hairline));
+    border: var(--basalt-size-hairline) solid var(--basalt-border-hairline);
+    border-radius: var(--basalt-radius-md);
+    background: transparent;
+  }
+  .basalt-menubar .basalt-button.basalt-button[data-variant="ghost"][data-popup-open]:not([data-disabled], :disabled) { background: var(--_plate-press); color: var(--basalt-text-primary); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-menubar { border-radius: var(--basalt-radius-lg); }
+    .basalt-menubar .basalt-button.basalt-menubar-trigger { min-height: var(--basalt-size-tap-min); border-radius: var(--basalt-radius-md); }
+  }
+  @media (forced-colors: active) {
+    .basalt-menubar { border-color: CanvasText; }
+    .basalt-menubar .basalt-button.basalt-button[data-variant="ghost"][data-popup-open]:not([data-disabled], :disabled) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    /* Its ring is a system colour too, as a latched toggle's is: forced-color-adjust: none would leave the author's grey. */
+    .basalt-menubar .basalt-button.basalt-button[data-variant="ghost"][data-popup-open]:focus-visible { outline-color: Highlight; }
   }
 
 }

@@ -222,16 +222,16 @@ describe("kbd chips", () => {
     await page.close();
   });
 
-  test("on a highlighted row the chip's text steps up to primary", async () => {
+  test("a row's shortcut is plain keys: tertiary at rest, secondary on a highlighted row (DECISIONS 497, rule 1)", async () => {
     const fixture = `<B.Menu defaultOpen><B.MenuTrigger>Actions</B.MenuTrigger><B.MenuContent><B.MenuItem shortcut="⌘D">Duplicate</B.MenuItem><B.MenuItem shortcut="⌘R">Rename</B.MenuItem></B.MenuContent></B.Menu>`;
     const { page } = await fixturePage(browser, render(fixture), { theme: "dark" });
     await settle(page);
     const rest = await style(page.locator(".basalt-menu-item").nth(1).locator(".basalt-kbd"), "color");
-    assert.equal(rest.color, await resolve(page, "text-secondary", "color"));
+    assert.equal(rest.color, await resolve(page, "text-tertiary", "color"));
     await page.locator(".basalt-menu-item").first().hover();
     await page.waitForSelector(".basalt-menu-item[data-highlighted]");
     const lit = await style(page.locator(".basalt-menu-item[data-highlighted] .basalt-kbd"), "color");
-    assert.equal(lit.color, await resolve(page, "text-primary", "color"));
+    assert.equal(lit.color, await resolve(page, "text-secondary", "color"));
     await page.close();
   });
 });
@@ -242,30 +242,27 @@ describe("CommandMenu", () => {
     createRoot(document.getElementById("root")).render(<App/>);`;
 
   for (const theme of ["dark", "light"]) {
-    test(`the input row is a full-bleed level-2 band, 48px, with a divider below and no rim of its own (${theme})`, async () => {
+    test(`the search is a well: surface-sunken-strong, 32 at radius 6, space-1-5 in, no band and no divider (DECISIONS 497) (${theme})`, async () => {
       const { page } = await fixturePage(browser, fixture(), { theme });
       await page.getByRole("combobox").waitFor();
       await settle(page);
       assert.equal(await page.locator(".basalt-command").getAttribute("data-level"), "1", "the command menu resets to level 1");
-      assert.equal(await page.locator(".basalt-command-search").getAttribute("data-level"), "2", "its band is one level above the panel");
-      const band = await style(page.locator(".basalt-command-search"), "height", "backgroundColor", "borderBottomWidth", "borderBottomColor", "borderTopWidth", "borderLeftWidth", "borderTopLeftRadius", "boxShadow");
-      assert.equal(band.height, "48px");
-      assert.equal(band.backgroundColor, await resolve(page, "surface-2"), "level 2: #111111 in dark, white in light (no longer the hard-coded surface-3)");
-      assert.deepEqual([band.borderBottomWidth, band.borderTopWidth, band.borderLeftWidth, band.borderTopLeftRadius, band.boxShadow], ["1px", "0px", "0px", "0px", "none"]);
-      assert.equal(band.borderBottomColor, await resolve(page, "border-divider"));
+      const well = await style(page.locator(".basalt-command-search"), "height", "backgroundColor", "borderBottomWidth", "borderTopWidth", "borderLeftWidth", "borderTopLeftRadius", "boxShadow");
+      assert.equal(well.height, "32px");
+      assert.equal(well.backgroundColor, await resolve(page, "surface-sunken-strong"));
+      assert.deepEqual([well.borderBottomWidth, well.borderTopWidth, well.borderLeftWidth, well.borderTopLeftRadius, well.boxShadow], ["0px", "0px", "0px", "6px", "none"]);
       const geometry = await page.evaluate(() => {
         const panel = document.querySelector(".basalt-command").getBoundingClientRect();
         const bar = document.querySelector(".basalt-command-search").getBoundingClientRect();
         const input = parseFloat(getComputedStyle(document.querySelector(".basalt-command-input")).fontSize);
-        return { left: bar.left - panel.left, right: panel.right - bar.right, input };
+        return { left: Math.round(bar.left - panel.left - 1), right: Math.round(panel.right - bar.right - 1), top: Math.round(bar.top - panel.top - 1), input };
       });
-      assert.ok(geometry.left <= 1 && geometry.right <= 1, `the band is full-bleed (${JSON.stringify(geometry)}): inside the panel's 1px rim`);
-      assert.equal(geometry.input, 16);
+      assert.deepEqual(geometry, { left: 6, right: 6, top: 6, input: 14 }, "space-1-5 in from the rim on every side, 14px text on a fine pointer");
       await page.close();
     });
   }
 
-  test("rows are Menu rows with a 40px plate and a 44px hit area, a shortcut as chips, and no bar", async () => {
+  test("rows are the one popup row: a 32px plate in a 36px hit area, a shortcut as plain keys, and no bar (DECISIONS 497)", async () => {
     const { page } = await fixturePage(browser, fixture(), { theme: "dark" });
     await page.getByRole("combobox").waitFor();
     await settle(page);
@@ -277,8 +274,8 @@ describe("CommandMenu", () => {
     });
     assert.equal(m.box, "border-box");
     assert.ok(Math.abs(m.left - 4) < 1.01, `inset ${m.left}`);
-    assert.equal(m.height, 44, "the hit area");
-    assert.equal(m.plateHeight, 40, "the plate (size-control-xl)");
+    assert.equal(m.height, 36, "the hit area");
+    assert.equal(m.plateHeight, 32, "the plate (size-menu-row)");
     assert.equal(m.plateRadius, "8px");
     assert.ok(Math.abs(m.plateWidth - m.rowWidth) < 0.5, "the plate spans the row: it is a plate, not a bar");
     assert.equal(m.selected, "true");
