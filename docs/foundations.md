@@ -1377,13 +1377,14 @@ approval is the PR that builds it; the implementation has not been reviewed.
   words wrap and the control never shrinks. An icon-only Button never shrinks anywhere (`flex: none`), in React and the skill.
 - **A form in a card is one step up.** Where the app names no size, a control inside a `Field` or a `Form` in a card, and a button in `CardFooter` (its
   buttons alone: another control in a foot keeps its size), is `lg` (36, radius 8), and a field's label is 14/20 at 500. It covers Button, IconButton, Input, Select, Combobox, NumberField, MultiSelect (its chips and its
-  trigger), a Textarea's corner, and a segmented control (32px segments in a 36px track). A `FormGrid` in a card is 36 throughout, in columns and stacked. An explicit size wins;
+  trigger), FileInput (its Clear keeps `xs`), a SearchField in a `Field` (over a list, in no `Field`, it keeps its size), a Textarea's corner, and a segmented control (32px segments in a 36px track). A `FormGrid` in a card is 36 throughout, in columns and stacked. An explicit size wins;
   compact density steps it to 32 and 6; touch stays 44 with 16px entry. The context changes which size a control takes, never what `lg` is. A toolbar, a
   table action or a filter in a card that is not in a `Field` or a `Form` keeps its own size. **A `Composer` resets it, and the card context with it:** everything
   inside a `Composer` takes the size it takes outside a card (Send at `md`, the app's actions as written, a `Field` among them), wherever the composer sits.
   A `Form` laid out from a card's parts keeps the parts' own insets between them (its `space-4` gap stands between anything else). In the skill, a `.field` or
-  a `form` in a `.card` steps its controls without `data-size` (chips too) and its label up the same way, and never what leaves the flow (a `.float`, a
-  native popover or dialog opened from it).
+  a `form` in a `.card` steps its controls without `data-size` (chips and a `.file-field` too) and its label up the same way, and never what leaves the flow (a
+  `.float`, a native popover or dialog opened from it). A `role="search"` form is never a card form, in React (a `SearchField`'s own form) or the skill.
+  The two named additions (FileInput and SearchField, and the skill's `.panel-head` at 20 on every panel) are the decider's answers on PR 2, ruled alone.
 - **Position is a context.** `Card` gives what it holds the card context, as it gives its level; a modal or a popup resets it wherever it resets the level, so
   a dialog or a menu opened from a card holds no card form.
 
@@ -3677,7 +3678,7 @@ app's forms, toolbars and filters. No new tokens.
   `FormGrid` the seat sits on the hint track and the error track stays 0. **Not for a hint that must stay:** a hint holding a link, a control or a standing instruction keeps the
   two-line form (development warns). No XCircle on a field's error: a glyph on every error is a system-wide change to ask on its own. The HTML skill: `.field-message` holds `.hint`
   and `.error` in one cell, and `aria-invalid="true"` on the control picks the one seen (the page swaps `aria-describedby`).
-- **A file field** (`FileInput`, a control for `Field`). One box drawn as `Input` is (32 at `md`, 44 on touch and under 720 from the first frame; 16px text on touch), inside
+- **A file field** (`FileInput`, a control for `Field`). One box drawn as `Input` is (32 at `md`, 36 in a card's form, 44 on touch and under 720 from the first frame; 16px text on touch), inside
   `space-2` apart: Phosphor Bold `Paperclip` at 16 in secondary ink (the field attaches; it does not upload), the file line (one line, cut: "No file chosen" in tertiary, one file's
   name in primary, or "3 files chosen"), then "Choose file" (`text-sm`, 500, primary) while empty, or one file's size (`text-xs`, tertiary, tabular) and Clear (a ghost `xs`
   `IconButton`, the core close, a 44 target on touch that does not grow the box). The box's height never changes. **The native input is the control:** it covers the box (all but

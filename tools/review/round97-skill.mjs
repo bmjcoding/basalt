@@ -13,6 +13,7 @@ export const SKILL_BODY_97 = `<main style="padding: 16px; display: grid; gap: 16
     <div class="field"><label for="s-branch">Branch</label><select class="input" id="s-branch"><option>Riverside</option><option>Old Town</option></select></div>
     <div class="field"><label for="s-copies">Copies</label><span class="number-field"><input class="input num" type="number" id="s-copies" value="2"></span></div>
     <div class="field"><span class="label">Loan</span><div class="segment" role="group" aria-label="Loan"><button type="button" aria-pressed="true">Week</button><button type="button" aria-pressed="false">Month</button></div></div>
+    <div class="field"><label for="s-plan">Floor plan</label><span class="file-field"><input type="file" id="s-plan"></span></div>
     <div class="field"><label for="s-note">Note</label><textarea class="input" id="s-note" rows="2"></textarea></div>
     <div class="field"><label for="s-big">A sized field (data-size="sm")</label><input class="input" id="s-big" data-size="sm" value="Kept at its own size"></div>
     <div class="cluster" style="justify-content: flex-end"><button class="btn" type="button">Cancel</button><button class="btn" data-variant="primary">Hold the books</button></div>
@@ -20,7 +21,8 @@ export const SKILL_BODY_97 = `<main style="padding: 16px; display: grid; gap: 16
 </div>
 <div class="stack">
   <div class="field"><label for="s-out">On the page</label><input class="input" id="s-out" value="A field outside a card"></div>
-  <div class="card"><p class="small" style="margin: 0 0 8px">A .btn in a card, in no form</p><button class="btn">Refresh the queue</button></div>
+  <div class="card"><p class="small" style="margin: 0 0 8px">A .btn in a card, in no form, and a search form (never a card form)</p><button class="btn">Refresh the queue</button>
+    <form role="search" class="cluster" style="margin-top: 12px" onsubmit="return false"><input class="input" type="search" aria-label="Search the shelf" placeholder="Title or author" style="flex: 1 1 auto; width: auto"><button class="btn">Search</button></form></div>
 </div>
 <script>addEventListener("load", function () { document.documentElement.setAttribute("data-theme", "__THEME__"); });</script>
 </main>`;

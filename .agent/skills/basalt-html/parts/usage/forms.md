@@ -2,7 +2,7 @@
 
 `.field` (label, `.input`, `.hint`, `.error`), `.input` on `<input>`, `<textarea>` and `<select>` (a select is its own module: select), `aria-invalid="true"`.
 
-In a `.card` a `.field` or `form` is one step up: label 14/20, each control without `data-size` 36 with radius 8 (44 on touch).
+In a `.card` a `.field` or `form` is one step up: label 14/20, each control without `data-size` (a file field too) 36 with radius 8 (44 on touch); never a `form[role="search"]` or what is in a `.float`, popover or dialog.
 
 `type=file` and `type=search` are styled bare. Date and time pickers stay native: Basalt has no design for them.
 

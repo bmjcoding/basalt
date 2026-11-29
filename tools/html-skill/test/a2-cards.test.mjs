@@ -26,6 +26,8 @@ const BODY = `<main class="page stack">
         <div class="panel float popover" popover id="pop"><h2 class="popover-title">Branch</h2><p class="popover-description">Where the books wait.</p><button class="btn" type="button" popovertarget="pop" popovertargetaction="hide" id="pop-close">Close</button></div></div>
     </form>
     <div class="cluster"><button class="btn" id="toolbar">Refresh</button></div>
+    <div class="field"><label for="plan">Floor plan</label><span class="file-field" id="ff"><input type="file" id="plan"></span></div>
+    <form role="search" class="cluster" id="search-form"><input class="input" type="search" aria-label="Search the shelf" id="search"><button class="btn" id="search-go">Search</button></form>
   </div>
   <div class="field"><label for="out" id="out-label">Outside</label><input class="input" id="out"></div>
   <div style="display: flex; width: 120px"><span>A long line of words that has to wrap</span><button class="btn" data-icon-only aria-label="Copy" id="icon"><i data-icon="Copy"></i></button></div>
@@ -96,6 +98,21 @@ describe("A′ PR 2 in the skill: a form in a card", () => {
     const close = await box(p, "#pop-close");
     assert.deepEqual([close.height, close.radius], [32, "6px"]);
     assert.equal((await box(p, "#opener")).height, 36, "the opener is in the form");
+    await context.close();
+  });
+
+  // The decider's answers on PR 2 (Fable, ruled alone; not reviewed by the seats).
+  test("a .file-field in a .card's .field is 36 with radius 8", async () => {
+    const { page: p, context } = await page();
+    const ff = await box(p, "#ff");
+    assert.deepEqual([ff.height, ff.radius], [36, "8px"]);
+    await context.close();
+  });
+
+  test("a form[role=search] in a .card is never a card form: its .input and .btn stay 32", async () => {
+    const { page: p, context } = await page();
+    assert.equal((await box(p, "#search")).height, 32);
+    assert.equal((await box(p, "#search-go")).height, 32);
     await context.close();
   });
 

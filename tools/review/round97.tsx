@@ -24,6 +24,7 @@ import {
   Composer,
   CopyGlyph,
   Field,
+  FileInput,
   Form,
   FormGrid,
   FormGridItem,
@@ -36,6 +37,7 @@ import {
   PlusGlyph,
   Segment,
   SegmentedControl,
+  SearchField,
   Select,
   SocialLink,
   SocialLinks,
@@ -177,6 +179,20 @@ function Head({ state }: { state: string }) {
 
 // ---- 4. A form in a card ----
 
+/** A FileInput with a file chosen for the shot: the file is set on its native input once, as a person choosing one would. */
+function ChosenFile() {
+  const host = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const input = host.current?.querySelector<HTMLInputElement>("input[type=file]");
+    if (!input) return;
+    const chosen = new DataTransfer();
+    chosen.items.add(new File([new Uint8Array(48_200)], "wiring-plan.pdf", { type: "application/pdf" }));
+    input.files = chosen.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }, []);
+  return <div ref={host} style={{ display: "contents" }}><FileInput accept=".pdf" /></div>;
+}
+
 const BRANCHES = [{ value: "river", label: "Riverside" }, { value: "old", label: "Old Town" }, { value: "hill", label: "Hillcrest" }];
 const FORMATS = [{ value: "print", label: "Print" }, { value: "large", label: "Large print" }, { value: "audio", label: "Audio" }];
 const BIKES = [{ value: "road", label: "Road bike" }, { value: "gravel", label: "Gravel bike" }, { value: "cargo", label: "Cargo bike" }];
@@ -214,6 +230,27 @@ function Forms({ state }: { state: string }) {
               </FormGrid>
             </CardContent>
             <CardFooter><Button variant="primary">Book the repair</Button></CardFooter>
+          </C>
+        </div>
+        <div style={grid}>
+          <C before={before}>
+            <CardHeader><CardTitle>Send a floor plan</CardTitle><CardDescription>A file field beside a text field, empty and with a file chosen.</CardDescription></CardHeader>
+            <CardContent style={{ display: "grid", gap: "var(--basalt-space-4)" }}>
+              <Field label="Room"><Input defaultValue="Workshop, bay 2" /></Field>
+              <Field label="Floor plan"><FileInput accept=".pdf" /></Field>
+              <Field label="Wiring plan"><ChosenFile /></Field>
+            </CardContent>
+            <CardFooter><Button variant="primary">Send the plans</Button></CardFooter>
+          </C>
+          <C before={before}>
+            <CardHeader><CardTitle>Shelf search</CardTitle><CardDescription>A search over a list, in no Field, beside a toolbar button: both keep 32.</CardDescription></CardHeader>
+            <CardContent style={{ display: "grid", gap: "var(--basalt-space-3)" }}>
+              <div style={{ display: "flex", gap: "var(--basalt-space-2)", alignItems: "center" }}>
+                <div style={{ flex: "1 1 auto", minWidth: 0 }}><SearchField label="Search the shelf" placeholder="Title or author" value="" onValueChange={() => {}} /></div>
+                <Button>Refresh</Button>
+              </div>
+              <ul style={{ margin: 0, paddingInlineStart: "var(--basalt-space-5)", ...body }}><li>The Map of Here</li><li>Rivers of the North</li><li>A Year of Bread</li></ul>
+            </CardContent>
           </C>
         </div>
         <div style={grid}>
@@ -365,8 +402,8 @@ export const ROUND_97: Round = {
     {
       id: "form",
       name: "Before and after: controls and labels in a card's form, at default and compact density",
-      intro: "Where the app names no size, a control in a Field or a Form in a card, and a button in CardFooter, is lg (36, radius 8), and a field's label is 14/20 at 500: Input, Select, NumberField, the segmented control (32 segments in a 36 track), MultiSelect's chips, a Textarea's corner, Combobox, and a FormGrid's switch row. An explicit size wins; compact steps it to 32 and 6; touch stays 44 with 16px entry; a Composer resets it.",
-      decisions: ["A context default for omitted sizes, narrowed to forms (Astra's blanket selector overrode sizes and compact): a toolbar, a table action or a filter in a card keeps its size.", "The context changes which size a control takes, never what lg is: A′'s 12px input inset is dropped.", "The card context resets in a modal or a popup.", NOT_REVIEWED],
+      intro: "Where the app names no size, a control in a Field or a Form in a card, and a button in CardFooter, is lg (36, radius 8), and a field's label is 14/20 at 500: Input, Select, NumberField, the segmented control (32 segments in a 36 track), MultiSelect's chips, a Textarea's corner, Combobox, FileInput (its Clear keeps 24), a SearchField in a Field (over a list it keeps 32), and a FormGrid's switch row. An explicit size wins; compact steps it to 32 and 6; touch stays 44 with 16px entry; a Composer resets it.",
+      decisions: ["A context default for omitted sizes, narrowed to forms (Astra's blanket selector overrode sizes and compact): a toolbar, a table action or a filter in a card keeps its size.", "The context changes which size a control takes, never what lg is: A′'s 12px input inset is dropped.", "The card context resets in a modal or a popup.", "FileInput and SearchField are the decider's answers on PR 2 (Fable, ruled alone; not reviewed by the seats): both read the card form's default, so FileInput is 36 in a card's form, and a SearchField over a list stays 32.", NOT_REVIEWED],
       tryIt: ["Compare the label and the field against the same Field on a page: one step up in the card."],
       states: ["before", "compact", "before-compact", "more-contrast", "forced-colours"],
       widths: [1440, 390],
@@ -405,7 +442,7 @@ export const ROUND_97: Round = {
       id: "skill",
       name: "Before and after: the HTML skill: .card and .panel-pad at 20, and a form in a .card one step up",
       intro: "The skill's .card and .panel-pad are inset 20 (a .panel-head 20 at its sides, so its words stand on the body's line; .lg 24 from 720). A .field or a form in a .card steps its label to 14/20 and its controls without data-size to 36 with radius 8; touch keeps 44.",
-      decisions: ["The .panel-head's sides follow the inset (the builder's reading: the decision names .card and .panel-pad; a head at 16 over a body at 20 would put the two on different lines).", "Before is the same body composed by main's own skill.", NOT_REVIEWED],
+      decisions: ["The .panel-head's sides follow the inset: 20 on every panel, unscoped, space-3 above and below (the decider's answer on PR 2, Fable, ruled alone; not reviewed by the seats). Every .panel-head's words move 4px in.", "A .file-field in a card's form is 36; a form[role=search] in a card is never a card form (the same answer).", "Before is the same body composed by main's own skill.", NOT_REVIEWED],
       tryIt: ["Compare the field in the card with the one on the page."],
       states: ["before", "more-contrast", "forced-colours"],
       widths: [1440, 390],

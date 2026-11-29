@@ -318,7 +318,7 @@ describe("framed art", () => {
       assert.deepEqual([s.width, s.style, s.radius, s.shadow, s.outline, s.inset, s.overflow, s.pad], [["1px", "1px", "1px", "1px"], "solid", "12px", "none", "none", [1, 1, 1, 1], "hidden", "0px"]);
       assert.equal(s.top, await token(p, "border-rim-top", "borderTopColor"));
       assert.deepEqual([s.side, s.bottom, s.left], Array(3).fill(await token(p, "border-rim", "borderTopColor")));
-      // A card is 12 and pads 16: 12 less 16 is square; a smaller padding leaves the rest.
+      // A card is 12 and pads 20 (take A′ PR 2): 12 less 20 is square; a smaller padding leaves the rest.
       assert.equal(await p.locator(".card .framed-frame").evaluate((el) => getComputedStyle(el).borderTopLeftRadius), "0px");
       await p.locator(".card .framed").evaluate((el) => el.style.setProperty("--_panel-pad", "4px"));
       assert.equal(await p.locator(".card .framed-frame").evaluate((el) => getComputedStyle(el).borderTopLeftRadius), "8px", "12 less a 4px padding");

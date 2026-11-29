@@ -263,3 +263,40 @@ describe("A′ PR 2: a form in a card is one step up", () => {
     assert.ok((await box(page, ".basalt-form-grid .basalt-choice")).height >= 44);
   });
 });
+
+// The decider's answers on PR 2 (Fable, ruled alone; not reviewed by the seats): FileInput and SearchField read the card form's default as Input does.
+describe("A′ PR 2, the decider's answers: FileInput and SearchField in a card", () => {
+  const FILE = (props = "") => `<B.Card style={{ width: 420 }}><B.CardContent><B.Field label="Floor plan"><B.FileInput id="file" ${props} /></B.Field></B.CardContent></B.Card>`;
+
+  test("a FileInput in a card's Field is 36 with radius 8; an explicit md stays 32", async () => {
+    const { page } = await open(`${FILE()}${FILE('controlSize="md"')}`);
+    const file = await box(page, ".basalt-file-input");
+    assert.deepEqual([file.height, file.radius], [36, "8px"]);
+    assert.equal(await page.locator(".basalt-file-input").nth(1).evaluate((el) => el.getBoundingClientRect().height), 32);
+  });
+
+  test("compact steps a FileInput in a card's form to 32 and radius 6", async () => {
+    const { page } = await open(`<div data-density="compact">${FILE()}</div>`);
+    const file = await box(page, ".basalt-file-input");
+    assert.deepEqual([file.height, file.radius], [32, "6px"]);
+  });
+
+  test("on touch a FileInput in a card's form is 44", async () => {
+    const { page } = await open(FILE(), PHONE);
+    assert.equal((await box(page, ".basalt-file-input")).height, 44);
+  });
+
+  test("a chosen file's Clear stays 24 in a card's form", async () => {
+    const { page } = await open(FILE());
+    await page.locator(".basalt-file-input-native").first().setInputFiles({ name: "plan.pdf", mimeType: "application/pdf", buffer: Buffer.from("plan") });
+    await settle(page);
+    const clear = await box(page, ".basalt-file-input-clear");
+    assert.deepEqual([clear.width, clear.height], [24, 24]);
+  });
+
+  test("a SearchField in a card over a list stays 32; in a Field in a card it is 36", async () => {
+    const { page } = await open(`<B.Card><B.CardContent><B.SearchField label="Search the shelf" value="" onValueChange={() => {}} /><ul><li>One</li></ul><B.Field label="Find"><B.SearchField label="Find a title" value="" onValueChange={() => {}} /></B.Field></B.CardContent></B.Card>`);
+    const boxes = await page.locator(".basalt-search-box").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    assert.deepEqual(boxes, [32, 36]);
+  });
+});
