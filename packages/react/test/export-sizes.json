@@ -116,7 +116,9 @@
   "ExternalGlyph": 2830,
   "Field": 30116,
   "Fieldset": 6390,
-  "FileInput": 44393,
+  "FileDrop": 34488,
+  "FileInput": 44460,
+  "FileRows": 39915,
   "FilterResult": 1039,
   "FilterToolbar": 22938,
   "FlowchartDiagram": 118479,
@@ -460,6 +462,7 @@
   "typingStatus": 195,
   "useApplePlatform": 272,
   "useConfirm": 269,
+  "useFileQueue": 8499,
   "useFocusNet": 1549,
   "useGlide": 1355,
   "useIconSet": 212,
@@ -496,11 +499,11 @@
   }
  },
  "package": {
-  "bytes": 1192371,
-  "gzip": 396957
+  "bytes": 1212262,
+  "gzip": 404140
  },
  "styles": {
-  "bytes": 686408,
-  "gzip": 85529
+  "bytes": 692489,
+  "gzip": 86270
  }
 }

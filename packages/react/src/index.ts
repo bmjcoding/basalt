@@ -16,6 +16,13 @@ export { FormGrid, FormGridItem } from "./form-grid";
 export type { FormGridItemProps, FormGridPlacement, FormGridProps } from "./form-grid";
 export { FileInput } from "./file-input";
 export type { FileInputProps } from "./file-input";
+// The file drop and file rows (blocks H3): one queue owns the set, FileDrop writes it into its input, FileRows draws it.
+export { useFileQueue } from "./file-queue";
+export type { FileEntry, FileQueue, FileQueueEvent, FileQueueOptions, FileRefusal, FileRefusalReason, FileState } from "./file-queue";
+export { FileDrop } from "./file-drop";
+export type { FileDropProps } from "./file-drop";
+export { FileRows } from "./file-rows";
+export type { FileRowsProps } from "./file-rows";
 export { FormPreview } from "./form-preview";
 export type { FormPreviewProps } from "./form-preview";
 export { Menu, MenuCheckboxItem, MenuContent, MenuGroup, MenuGroupLabel, MenuItem, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuSubmenu, MenuSubmenuTrigger, MenuText, MenuTrigger } from "./menu";

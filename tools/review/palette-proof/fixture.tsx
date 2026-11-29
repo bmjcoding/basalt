@@ -14,7 +14,7 @@ import {
   TableHeader, TableRow, TimeChart,
   Button, Checkbox, ChoiceCard, ChoiceCardGroup, Combobox, Field, FileInput, IconButton, Input, Link, LinkTab, LinkTabs, NumberField, OptionChips, Pagination,
   Radio, RadioGroup, RichText, SearchField, SearchTrigger, Segment, SegmentedControl, Select, Switch, Tab, Tabs, TabsList, TabsPanel, TextButton, Textarea,
-  ThemeChoiceControl, PlusGlyph,
+  ThemeChoiceControl, PlusGlyph, FileDrop, useFileQueue,
 } from "@srasyndicate/basalt";
 
 const row: React.CSSProperties = { display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" };
@@ -161,6 +161,44 @@ function Surfaces({ depth }: { depth: number }) {
   return depth === 0 ? body : <Card>{body}</Card>;
 }
 
+/** Blocks H3 (#186): FileInput and FileDrop at rest (the runner hovers, presses and focuses them with the rest), each under a real drag that carries a
+ * file (a dragenter with a DataTransfer, the event the component answers), and a full drop, which never draws the hover edge. FileDrop's hover edge is the
+ * one palette exception: drawn with no palette, replaced by a palette's field-edge-hover. */
+function Files() {
+  const nouns = { noun: ["photo", "photos"] as const };
+  const rest = useFileQueue(nouns);
+  const dragged = useFileQueue(nouns);
+  const full = useFileQueue({ ...nouns, maxFiles: 1 });
+  const root = React.useRef<HTMLDivElement | null>(null);
+  React.useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const photo = (name: string) => new File([new Uint8Array(1200)], name, { type: "image/jpeg", lastModified: Date.UTC(2026, 10, 27, 15, 0) });
+    for (const input of el.querySelectorAll<HTMLInputElement>("[data-proof-drag] input[type=file]")) {
+      const transfer = new DataTransfer();
+      transfer.items.add(photo("label.jpg"));
+      input.dispatchEvent(new DragEvent("dragenter", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    }
+    const input = el.querySelector<HTMLInputElement>("[data-proof-full] input[type=file]");
+    if (input) {
+      const transfer = new DataTransfer();
+      transfer.items.add(photo("packet.jpg"));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }, []);
+  return (
+    <div id="t10-files" ref={root} style={{ ...column, maxWidth: 480 }}>
+      <Field label="Photo"><FileInput /></Field>
+      <div data-proof-drag><Field label="Photo, under a drag"><FileInput /></Field></div>
+      <Field label="Label photos"><FileDrop queue={rest} /></Field>
+      <div data-proof-drag><Field label="Label photos, under a drag"><FileDrop queue={dragged} /></Field></div>
+      <div data-proof-full><Field label="Label photo, full"><FileDrop queue={full} /></Field></div>
+    </div>
+  );
+}
+
 function T10Readers() {
   return (
     <div style={{ display: "grid", gap: 24, marginTop: 24 }}>
@@ -197,6 +235,7 @@ function T10Readers() {
       <div style={{ background: "var(--basalt-surface-sunken)", color: "var(--basalt-text-secondary)", padding: 16, borderRadius: 8 }}>
         <PaletteScope palette="basalt"><p style={{ margin: 0 }}>Words in a basalt scope inside a well</p><Button variant="secondary" count={2}>Inside the well</Button></PaletteScope>
       </div>
+      <Files />
       <div id="t10-table">
         <TableContainer label="Gauges">
           <Table columns={[{}, { width: 120 }, { width: 120 }, { width: 120 }, { width: 160 }]} minWidth={880} pinned={1}>

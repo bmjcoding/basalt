@@ -51,6 +51,8 @@ const chrome = [["the chrome over white", ["surface-chrome", "white"]], ["the ch
 /** @type {[string, string[]][]} */
 const plates = g(["plate-0", "plate-1", "plate-2", "plate-3"]);
 const raisedPress = (theme) => [theme === "dark" ? "neutral-100@0.09" : "neutral-0@0.07", "surface-raised"];
+// The file drop's drag wash (blocks H3): the hover wash over the raised fill as one colour, at the CSS's 6% white in dark and 4% black in light.
+const raisedDrag = (theme) => [theme === "dark" ? "neutral-100@0.06" : "neutral-0@0.04", "surface-raised"];
 
 /** Pairs of `fg` on each ground. */
 const on = (fg, grounds) => grounds.map(([n, s]) => ({ on: n, fg: typeof fg === "string" ? [fg] : fg, bg: s }));
@@ -379,6 +381,26 @@ export function contrastRows() {
       const edge = i === 0 ? "border-hairline" : "border-hover";
       return [{ on: n, fg: [edge, ...fill], bg: fill }, { on: `surface-${level} beside ${n}`, fg: [edge, ...fill], bg: [`surface-${level}`] }];
     }))),
+
+    // ---- Blocks H3 (#186): the file drop on its raised box, and the file rows on levels 0 to 3 ----
+    floor("file-drop-words", 4.5, BOTH, (theme) => many(["text-primary", "text-secondary"], [["surface-raised", ["surface-raised"]], ["the drag wash", raisedDrag(theme)], ["the raised press fill", raisedPress(theme)]])),
+    floor("file-row-words", 4.5, BOTH, () => [...many(["text-primary", "text-secondary", "text-tertiary", "status-danger"], g(LEVELS)), ...on("status-danger", g(["surface-raised"]))]),
+    floor("file-drop-rest-edge", 3, BOTH, () => on(["border-field", "surface-raised"], g(["surface-raised", ...LEVELS]))),
+    floor("file-drop-edges", 3, BOTH, (theme) => [
+      ...many(["text-secondary", "text-primary", "status-danger"], g(["surface-raised", ...LEVELS])),
+      ...on("text-primary", [["the drag wash", raisedDrag(theme)]]),
+      ...on("border-focus", g(LEVELS)),
+    ]),
+    // Under more contrast the hover edge and the press edge are primary ink.
+    floor("file-drop-edges-more", 3, ["more"], (theme) => on("text-primary", [["surface-raised", ["surface-raised"]], ["the raised press fill", raisedPress(theme)]])),
+    floor("file-row-marks", 3, BOTH, (theme) => [
+      ...LEVELS.flatMap((level) => [
+        { on: level, fg: ["border-input", level], bg: [level] },
+        { on: `the track over ${level}`, fg: ["action-primary"], bg: ["border-input", level] },
+      ]),
+      ...many(["text-secondary", "status-danger"], g(LEVELS)),
+      ...on("text-secondary", [["surface-raised", ["surface-raised"]], ["the drag wash", raisedDrag(theme)]]),
+    ]),
 
     // ---- Guards (T10): the ink order on every level ----
     {

@@ -1,0 +1,146 @@
+import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
+import { FileIcon } from "@phosphor-icons/react/dist/csr/File";
+import { ImageIcon } from "@phosphor-icons/react/dist/csr/Image";
+import { XCircleIcon } from "@phosphor-icons/react/dist/csr/XCircle";
+import * as React from "react";
+
+import { Button, IconButton } from "./button";
+import { Text } from "./composition";
+import { Progress } from "./feedback";
+import { viewOf } from "./file-queue";
+import type { FileEntry, FileQueue } from "./file-queue";
+import { CloseGlyph } from "./glyphs/close";
+import { Icon } from "./icon";
+import { join } from "./utils";
+
+export interface FileRowsProps {
+  /** The set to draw: `useFileQueue`'s, bound to a `FileDrop`. The rows come from it alone. */
+  queue: FileQueue;
+  /** Names the list; usually the field's label. */
+  label: string;
+  /** Called after Retry on a failed row: the entry is already `waiting` with no error, and focus is on its row's Remove. No Retry is drawn without it. */
+  onRetry?: (entry: FileEntry) => void;
+  /** Retry's word. Default "Retry". */
+  retryText?: string;
+  /** Retry's name, which begins with its word (WCAG 2.5.3). Default (name) => `Retry ${name}`. */
+  retryLabel?: (name: string) => string;
+  /** Remove's name. Default (name) => `Remove ${name}`. */
+  removeLabel?: (name: string) => string;
+  /** The words for each state. Defaults: Waiting, Sending, Sent, Not sent. */
+  stateLabels?: Partial<Record<"waiting" | "sending" | "sent" | "failed", string>>;
+  className?: string;
+}
+
+declare const process: { env: { NODE_ENV?: string } };
+let warnedRetry = false;
+
+/** The words a row draws for each state. */
+const STATE_WORDS = { waiting: "Waiting", sending: "Sending", sent: "Sent", failed: "Not sent" } as const;
+
+/**
+ * One band a file in the set (blocks H3): a kind glyph, the name (cut to one line, read whole on its plate), the meta line (the size, then the state in words,
+ * a send's progress on the same line, or why it failed), Retry on a failed row and Remove. Frameless: bands divided by hairlines, never a panel. Drawn from
+ * the queue only, in the order the files joined; nothing while the set is empty. A failed send stays failed until `update`, Retry or Remove ends it. Remove
+ * focuses the Remove of the row that takes its place, else the previous row's, else the queue's input. A sibling of the `Field`, in the same column.
+ */
+export function FileRows({ queue, label, onRetry, retryText = "Retry", retryLabel = (name) => `Retry ${name}`, removeLabel = (name) => `Remove ${name}`, stateLabels, className }: FileRowsProps) {
+  const view = viewOf(queue);
+  const list = React.useRef<HTMLUListElement | null>(null);
+  const entries = queue.entries;
+  if (!view || !entries.length) return null;
+  const words = { ...STATE_WORDS, ...stateLabels };
+  const off = view.off;
+  // Remove hands focus on once the smaller set is verified in the input and before the row goes, while the target and the input are both mounted (a block
+  // may unmount the whole list with its last row): the Remove of the row that takes its place, else the previous row's, else the queue's input. A Remove
+  // whose write fails moves nothing (its recovery emptying the set sends focus to the input).
+  const remove = (entry: FileEntry) => {
+    const at = entries.findIndex((e) => e.id === entry.id);
+    const to = entries[at + 1] ?? entries[at - 1];
+    view.binding.removeFromRow(entry.id, () => {
+      const row = to ? Array.from(list.current?.querySelectorAll<HTMLElement>("[data-file-id]") ?? []).find((el) => el.dataset.fileId === to.id) : undefined;
+      const target = row?.querySelector<HTMLElement>(".basalt-file-row-remove") ?? view.binding.input;
+      target?.focus();
+    });
+  };
+  const retry = (entry: FileEntry, row: HTMLElement | null) => {
+    // Retry leaves with the failure: focus moves to the row's Remove before the button goes, then the entry waits again, so a second press cannot send twice.
+    row?.querySelector<HTMLElement>(".basalt-file-row-remove")?.focus();
+    const again = view.binding.retry(entry.id);
+    if (again) onRetry?.(again);
+  };
+  return (
+    <ul ref={list} className={join("basalt-file-rows", className)} aria-label={label}>
+      {entries.map((entry) => {
+        const name = entry.file.name;
+        const retryName = retryLabel(name);
+        if (process.env.NODE_ENV !== "production" && onRetry && !warnedRetry && !retryName.startsWith(retryText)) {
+          warnedRetry = true;
+          console.warn(`Basalt FileRows: Retry's name "${retryName}" does not begin with its word "${retryText}" (WCAG 2.5.3)`);
+        }
+        return (
+          <FileRow
+            key={entry.id}
+            entry={entry}
+            words={words}
+            size={view.formatSize(entry.file.size)}
+            off={off}
+            retryText={onRetry && entry.state === "failed" ? retryText : undefined}
+            retryName={retryName}
+            removeName={removeLabel(name)}
+            onRetry={retry}
+            onRemove={remove}
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+interface FileRowProps {
+  entry: FileEntry;
+  words: Record<"waiting" | "sending" | "sent" | "failed", string>;
+  size: string;
+  off: boolean;
+  retryText: string | undefined;
+  retryName: string;
+  removeName: string;
+  onRetry: (entry: FileEntry, row: HTMLElement | null) => void;
+  onRemove: (entry: FileEntry) => void;
+}
+
+function FileRow({ entry, words, size, off, retryText, retryName, removeName, onRetry, onRemove }: FileRowProps) {
+  const row = React.useRef<HTMLLIElement | null>(null);
+  const { file, state } = entry;
+  const image = file.type.toLowerCase().startsWith("image/");
+  const sized = <span className="basalt-file-row-size"><bdi>{size}</bdi></span>;
+  let meta: React.ReactNode;
+  if (state === "failed") {
+    meta = (
+      <span className="basalt-file-row-failed">
+        <Icon icon={XCircleIcon} slot="status-danger" size={16} />
+        <span><span className="basalt-file-row-not-sent">{words.failed}</span>{entry.error ? <span className="basalt-file-row-reason">: {entry.error}</span> : null}</span>
+      </span>
+    );
+  } else if (state === "sending") {
+    // "Sending" stays beside the size; the bar and its value are the Progress, which drops to a second line whole where the track cannot keep space-16.
+    // The bar's name is the word and the file, read by assistive technology; the word on the line is drawn for the eye.
+    meta = <>{sized}<span className="basalt-file-row-state" aria-hidden="true">{words.sending}</span><Progress className="basalt-file-row-progress" value={entry.progress} label={<span className="basalt-visually-hidden">{`${words.sending} ${file.name}`}</span>} /></>;
+  } else if (state === "sent") {
+    meta = <>{sized}<span className="basalt-file-row-state"><Icon icon={CheckCircleIcon} slot="status-success" size={16} />{words.sent}</span></>;
+  } else if (state === "waiting") {
+    meta = <>{sized}<span className="basalt-file-row-state">{words.waiting}</span></>;
+  } else meta = sized;
+  return (
+    <li ref={row} className="basalt-file-row" data-state={state} data-file-id={entry.id}>
+      <span className="basalt-file-row-seat"><Icon icon={image ? ImageIcon : FileIcon} slot={image ? "file-image" : "file"} size={16} /></span>
+      <div className="basalt-file-row-text">
+        <Text as="span" size="sm" lines={1} className="basalt-file-row-name"><bdi>{file.name}</bdi></Text>
+        <div className="basalt-file-row-meta">{meta}</div>
+      </div>
+      <span className="basalt-file-row-actions">
+        {retryText ? <Button size="sm" variant="secondary" aria-label={retryName} disabled={off} onClick={() => onRetry(entry, row.current)}>{retryText}</Button> : null}
+        <IconButton className="basalt-file-row-remove" size="sm" icon={CloseGlyph} label={removeName} edge="end" disabled={off} onClick={() => onRemove(entry)} />
+      </span>
+    </li>
+  );
+}
