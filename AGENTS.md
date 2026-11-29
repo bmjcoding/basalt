@@ -135,6 +135,14 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   being written into (`writing`), and a file target under a drag that carries files (`FileDrop`, `FileInput`, the skill's file field: 1px, 4 on 3 off,
   `size-drop-dash` and `-gap`, in the resting edge's ink on the drag wash; a 2px dashed `ButtonText` border in forced colours). A third use is a design
   decision. A refused file never joins the set: it is named in the field's error seat, never drawn as a row, so the rows are exactly what the form submits.
+- **The trace** (`Trace`, `TraceStep`): an agent's turn in a conversation, a head row that folds its steps, on the run family's marks, words, timer and
+  announcer; no second status system. A passed step's seat holds its kind glyph (the one exception to "a passed stage is its outline check"); every other
+  state draws its `StageMark`, every state but running and passed draws its word and a colon before the sentence, and the head keeps the check. Running is
+  the ring, primary ink and a ticking time: no shimmer, no caret. A part opens or closes by itself only while the reader has not touched it, and never
+  moves what they are reading: above the end a close waits, and so does an opening that is not wholly below what they see; never over their focus, a
+  selection that touches it or an overlay opened from it. Depth is indent only, two levels below the turn, with no guide line. The mark seat, the end seat
+  and the timer's seat are there from a row's first frame. Under 340 of its own width the result and time go under the sentence, and 44 is a row's
+  minimum, not its height. A link row's new-tab cue comes from `target="_blank"`. One `RunAnnouncer` a thread; a `Terminal` inside a trace is never a log.
 - **Danger is text plus a hairline in the danger colour,** never a red fill. A message that was not sent keeps its fill and takes the hairline, "Not sent" and XCircle.
 - **The button ladder:** primary, secondary, outline, ghost. Secondary is its level's plate with no edge, its hover and press the plate under the two washes
   as one colour (a dropdown's opener has no press step); a latched toggle (secondary or ghost) is the press fill, one rung up; outline is transparent with the hairline inside its box (decorative).
