@@ -223,7 +223,7 @@ export const ROUND_100: Round = {
   title: "Blocks H1: the calendar and the date field, with the berth calendar, a repair booking and a seed reservation",
   reviewed: false,
   summary:
-    "Two React components on one value type. Calendar is a month always six weeks tall; DateField is one text box with the calendar's button inside its end. A form receives one YYYY-MM-DD or an empty string. The chosen day is the level's plate with its hairline and the numeral at 600; today is a 2px bar under its numeral and the word Today beside the same bar under the grid. From 720 the field's calendar opens in a popover, under 720 in a bottom sheet. With less room than seven targets the calendar first takes back its panel's inset, then folds to a button that opens the month; a sheet with less safe width than seven targets lists the month's days. No new token, no new dependency.",
+    "Two React components on one value type. Calendar is a month always six weeks tall; DateField is one text box with the calendar's button inside its end. A form receives one YYYY-MM-DD or an empty string. The chosen day is the level's plate with its hairline and the numeral at 600; today is a 2px bar under its numeral, and the Today key, the word alone, sits under the grid. From 720 the field's calendar opens in a popover as wide as the field, under 720 in a bottom sheet. With less room than seven targets the calendar first takes back its panel's inset, then folds to a button that opens the month; a sheet with less safe width than seven targets lists the month's days. No new token, no new dependency.",
   steps: [
     {
       id: "blocks",

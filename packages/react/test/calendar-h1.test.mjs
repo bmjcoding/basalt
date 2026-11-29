@@ -38,6 +38,7 @@ const axe = async (page) => {
 const focusedDate = (page) => page.evaluate(() => document.activeElement?.getAttribute("data-date") ?? document.activeElement?.className);
 const caption = (page, scope = "") => page.locator(`${scope} .basalt-calendar-caption`).first().textContent();
 const cal = (props = "") => `<B.Calendar label="Berths" today={{ year: 2026, month: 12, day: 3 }} defaultValue={{ year: 2026, month: 12, day: 10 }} ${props} />`;
+const SP_SPACING = "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }";
 const focusDay = (page, iso) => page.locator(`[data-date="${iso}"]`).first().focus();
 
 describe("the grid's keys (2.1)", () => {
@@ -274,7 +275,7 @@ describe("stillness (section 7; the assertion matches the recorded limit)", () =
 
   for (const spacing of [false, true]) {
     test(`the head and the foot move 0px while the pointer and keys cross every day of a month${spacing ? ", at WCAG 1.4.12 spacing" : ""}`, async () => {
-      const page = await open(`${spacing ? `<style>{"* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }"}</style>` : ""}${cal(`marks ${facts}`)}`);
+      const page = await open(`${spacing ? `<style>{"* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }"}</style>` : ""}${cal(`marks ${facts}`)}`);
       const start = await boxes(page);
       for (const day of await page.locator(".basalt-calendar-day").all()) {
         await day.hover();
@@ -288,6 +289,26 @@ describe("stillness (section 7; the assertion matches the recorded limit)", () =
       await page.close();
     });
   }
+
+  test("WCAG 1.4.12 paragraph spacing opens nothing in the head: the caption is no paragraph, and the head and the weekday row keep their places", async () => {
+    const read = (page) => page.evaluate(() => {
+      const head = document.querySelector(".basalt-calendar-head").getBoundingClientRect();
+      const weekday = document.querySelector(".basalt-calendar-weekday").getBoundingClientRect();
+      const caption = document.querySelector(".basalt-calendar-caption");
+      const button = document.querySelector(".basalt-calendar-turn .basalt-button").getBoundingClientRect();
+      const box = caption.getBoundingClientRect();
+      return { tag: caption.tagName, gap: weekday.top - head.bottom, centred: Math.abs((box.top + box.bottom) / 2 - (button.top + button.bottom) / 2) };
+    });
+    let page = await open(cal());
+    const plain = await read(page);
+    await page.close();
+    page = await open(`<style>{"${SP_SPACING}"}</style>${cal()}`);
+    const spaced = await read(page);
+    assert.notEqual(spaced.tag, "P");
+    assert.equal(spaced.gap, plain.gap, "no paragraph margin opens between the head and the weekday row");
+    assert.ok(spaced.centred < 1, "the caption stays on the buttons' centre line");
+    await page.close();
+  });
 
   test("0px across twelve months for one-line facts; a month whose reason wraps changes the foot's height only at that month's change", async () => {
     let page = await open(cal(`marks ${facts}`));
@@ -344,7 +365,7 @@ describe("the delivered blocks (section 5)", () => {
       // The shipped block with its own stylesheet, in a stacked card (a phone's width), the agenda under the month.
       const page = await openBlock("BerthCalendar", PHONE(390));
       await page.addStyleTag({ content: fs.readFileSync(path.join(pkg, "..", "..", "blocks", "berth-calendar", "berth-calendar.css"), "utf8") });
-      if (spacing) await page.addStyleTag({ content: "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }" });
+      if (spacing) await page.addStyleTag({ content: "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }" });
       await settle(page);
       const heading = page.locator(".berth-calendar-heading");
       const line = page.locator(".basalt-calendar-line-shown");

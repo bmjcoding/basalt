@@ -24,6 +24,8 @@ export interface DatePopupProps {
   anchor: React.RefObject<HTMLElement | null>;
   /** Where focus returns: the box when Alt+Down opened it, the button when the button did. */
   opener: React.RefObject<HTMLElement | null>;
+  /** The button that toggles the popup: a press on it while open is its own to close, never an outside press first. A press anywhere else (the box included) dismisses. */
+  trigger: React.RefObject<HTMLElement | null>;
   label: string;
   closeLabel: string;
   /** The opener's level plus one, from the part. */
@@ -60,7 +62,7 @@ export default function DatePopup({ depth, host, open, ...props }: DatePopupProp
   );
 }
 
-function Popup({ open, onOpenChange, mode, anchor, opener, label, closeLabel, level, layer, view, cause, dir, lang }: Omit<DatePopupProps, "depth" | "host">) {
+function Popup({ open, onOpenChange, mode, anchor, opener, trigger, label, closeLabel, level, layer, view, cause, dir, lang }: Omit<DatePopupProps, "depth" | "host">) {
   const portalScope = usePortalScope();
   const mark = usePopupInput<{ event?: Event; reason?: string }>();
   // A change the part made to `open` (Alt+Down, a key on the button, a day chosen by a key) is marked by its cause until that transition has finished.
@@ -85,9 +87,9 @@ function Popup({ open, onOpenChange, mode, anchor, opener, label, closeLabel, le
     <BasePopover.Root
       open={open}
       onOpenChange={(next, details) => {
-        // A press on the box or its button while open is the opener's to toggle, never an outside press first.
+        // A press on the trigger while open is the trigger's to toggle closed, never an outside press first; a press in the box dismisses, as any outside press does.
         const target = details.event?.target;
-        if (!next && target instanceof Node && anchor.current?.contains(target)) return;
+        if (!next && target instanceof Node && trigger.current?.contains(target)) return;
         if (next !== open) {
           mark.change(next, details);
           onOpenChange(next);

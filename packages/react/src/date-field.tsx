@@ -282,7 +282,8 @@ function DateFieldBody({
   const verdict = root.validityData;
   if (known.current && known.current.iso !== iso) known.current = null;
   if (verdict.value === iso && verdict.state.valid === true) known.current = null;
-  else if (verdict.value === iso && verdict.state.valid === false && verdict.error && !ourWords.current?.has(verdict.error)) known.current = { iso, message: verdict.error };
+  // Only a custom refusal is remembered (a Field validator's words): a native one (a missing value) is the inputs' own and follows `required` as it is now.
+  else if (verdict.value === iso && verdict.state.valid === false && verdict.state.customError && verdict.error && !ourWords.current?.has(verdict.error)) known.current = { iso, message: verdict.error };
   React.useLayoutEffect(() => {
     applyValidity(refusal);
     // A validation owed since ours came off runs once the field can be validated (not while it is disabled).
@@ -553,7 +554,15 @@ function DateFieldBody({
           aria-expanded={open}
           disabled={off || readOnly}
           focusableWhenDisabled={readOnly && !off}
-          onClick={(event) => openFrom(button.current, event.nativeEvent)}
+          onClick={(event) => {
+            // The button toggles: a press while the popup is open closes it (a key's press with no transition).
+            if (open) {
+              setCause(causeOf(event.nativeEvent));
+              setOpen(false);
+              return;
+            }
+            openFrom(button.current, event.nativeEvent);
+          }}
         />
         {/* The twin: the one named input, the ISO date. Focus that reaches it (a Basalt Form's refused submit, the Field's label) goes to the box. */}
         <BaseField.Control
@@ -586,6 +595,7 @@ function DateFieldBody({
             lang={setting.lang}
             mode={mode}
             anchor={wrapper}
+            trigger={button}
             opener={opener}
             label={title}
             closeLabel={words.close}

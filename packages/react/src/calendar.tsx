@@ -43,7 +43,7 @@ import type { ChangeDetails } from "./types";
 import { join } from "./utils";
 
 // The calendar (blocks H1, decided by the council; the implementation hasn't been reviewed). A month always six weeks tall, one tab stop with a roving
-// day, the chosen day on the level's plate with its hairline at 600, today a 2px bar under its numeral and the word "Today" beside the same bar in the
+// day, the chosen day on the level's plate with its hairline at 600, today a 2px bar under its numeral and the Today key, the word alone, in the
 // foot. With less room than seven targets it first takes back its panel's inset, then folds to a button that opens the month; in a sheet with less safe
 // width than seven targets it lists the month's days, one 44px row each. Nothing runs when the module loads.
 
@@ -391,7 +391,8 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
 
   const head = (
     <div className="basalt-calendar-head">
-      <p id={captionId} className="basalt-calendar-caption">{caption}</p>
+      {/* A caption, not a paragraph: no paragraph spacing a reader adds (WCAG 1.4.12) may open the head. */}
+      <span id={captionId} className="basalt-calendar-caption">{caption}</span>
       <div className="basalt-calendar-turn">
         <IconButton size="sm" icon={ChevronLeftGlyph} label={words.previousMonth} disabled={!showable(shiftMonth(month, -1))} focusableWhenDisabled onClick={() => turn(-1)} />
         <IconButton size="sm" icon={ChevronRightGlyph} label={words.nextMonth} disabled={!showable(shiftMonth(month, 1))} focusableWhenDisabled onClick={() => turn(1)} />
@@ -404,16 +405,21 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   if (form === "fold") {
     body = (
       <div className="basalt-calendar-fold">
-        <p className="basalt-calendar-caption">{caption}</p>
+        <span className="basalt-calendar-caption">{caption}</span>
         <Button
           ref={opener}
           aria-label={`${label}, ${caption}, ${words.showMonth}`}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={(event) => {
+            setCause(causeOf(event.nativeEvent));
+            // The button toggles: a press while the month is open closes it.
+            if (open) {
+              setOpen(false);
+              return;
+            }
             setMode(window.matchMedia("(width >= 720px)").matches ? "popover" : "sheet");
             setSetting(settingOf(event.currentTarget));
-            setCause(causeOf(event.nativeEvent));
             setOpen(true);
           }}
         >
@@ -568,6 +574,7 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
             mode={mode}
             anchor={opener}
             opener={opener}
+            trigger={opener}
             label={label}
             closeLabel={words.close}
             level={level}

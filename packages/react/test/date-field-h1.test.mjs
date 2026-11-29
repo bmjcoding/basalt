@@ -665,6 +665,63 @@ describe("pass 1 (Astra's review of PR 188): what is seen, what is valid and wha
     await page.close();
   });
 
+  test("the calendar button toggles the popover: a second press closes it, and a press in the box dismisses it", async () => {
+    const page = await open(`createRoot(document.getElementById("root")).render(${field("defaultValue={{ year: 2026, month: 12, day: 10 }}")});`);
+    const button = page.locator(".basalt-date-field-open");
+    await button.click();
+    await page.locator(".basalt-calendar-popover").waitFor();
+    await settle(page);
+    assert.equal(await button.getAttribute("aria-expanded"), "true");
+    await button.click();
+    await settle(page);
+    assert.equal(await page.locator(".basalt-calendar-popover").count(), 0, "a second press closes it");
+    assert.equal(await button.getAttribute("aria-expanded"), "false");
+    await button.click();
+    await page.locator(".basalt-calendar-popover").waitFor();
+    await settle(page);
+    await box(page).click();
+    await settle(page);
+    assert.equal(await page.locator(".basalt-calendar-popover").count(), 0, "a press in the box dismisses the non-modal popover");
+    assert.ok(await box(page).evaluate((el) => el === document.activeElement), "and the box keeps the focus the press gave it");
+    await page.close();
+  });
+
+  test("the folded calendar's Show the month toggles its popover", async () => {
+    const page = await open(`createRoot(document.getElementById("root")).render(<div style={{ width: 200 }}><B.Calendar label="Berths" today={${TODAY}} /></div>);`);
+    const fold = page.locator(".basalt-calendar-fold .basalt-button");
+    await fold.click();
+    await page.locator(".basalt-calendar-popover").waitFor();
+    await settle(page);
+    await fold.click();
+    await settle(page);
+    assert.equal(await page.locator(".basalt-calendar-popover").count(), 0);
+    assert.equal(await fold.getAttribute("aria-expanded"), "false");
+    await page.close();
+  });
+
+  test("a native form: a missing value refused while required is not remembered once required turns off", async () => {
+    const page = await open(`
+      function App() {
+        const [req, setReq] = React.useState(true);
+        window.optional = () => setReq(false);
+        return <form id="f" onSubmit={(event) => { event.preventDefault(); window.data = [...(window.data ?? []), new FormData(event.currentTarget).getAll("day")]; }}>
+          <B.Field label="Day" name="day" required={req}><B.DateField today={${TODAY}} /></B.Field>
+          <button id="go">Send</button>
+        </form>;
+      }
+      createRoot(document.getElementById("root")).render(<App />);`);
+    await page.locator("#go").click();
+    await page.waitForTimeout(50);
+    assert.equal((await page.evaluate(() => window.data ?? [])).length, 0, "refused while required");
+    await page.evaluate(() => window.optional());
+    await page.waitForTimeout(50);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('input.basalt-date-field-input, input[name="day"]')].map((el) => [el.validity.valid, el.validationMessage])), [[true, ""], [true, ""]]);
+    await page.locator("#go").click();
+    await page.waitForTimeout(50);
+    assert.deepEqual(await page.evaluate(() => window.data), [[""]], "the optional field sends its empty entry");
+    await page.close();
+  });
+
   test("in a card's form the box takes the card's size (36, radius 8), as a Select beside it does", async () => {
     const page = await open(`createRoot(document.getElementById("root")).render(<B.Card><B.CardContent><B.Form><B.FormGrid><B.Field label="Bike" column={1} row={1}><B.Select options={[{ value: "a", label: "A" }]} /></B.Field><B.Field label="Day" column={2} row={1}><B.DateField today={${TODAY}} /></B.Field></B.FormGrid></B.Form></B.CardContent></B.Card>);`);
     const [select, dateBox, radius] = await page.evaluate(() => [document.querySelector(".basalt-select-trigger").getBoundingClientRect().height, document.querySelector("input.basalt-date-field-input").getBoundingClientRect().height, getComputedStyle(document.querySelector("input.basalt-date-field-input")).borderTopLeftRadius]);
