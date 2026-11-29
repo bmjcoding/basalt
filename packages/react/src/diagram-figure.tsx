@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { Kbd } from "./kbd";
 import { useShortcutsVisible } from "./keyboard";
-import { inLevel, ModalHost, usePanelLevel } from "./layers";
+import { inPopupLevel, ModalHost, usePanelLevel } from "./layers";
 import {
   applyTrace, autoType, buildModel, idBase, anonymousBase, placeLabels, pressHold, pressTarget, transcript, entranceDrawn, figureKey, figureList, figureTree, hovers, hintEntries, keyTarget, measureFigure, settleEntrance, syncAttributes, toHtml, traces,
 } from "./diagram-core";
@@ -139,7 +139,7 @@ export interface DiagramLayoutInfo {
 const P = "basalt-diagram";
 /** What the viewer is handed (diagram-viewer.tsx): this component and the engine, so its chunk holds no second copy of either. Built at the first open. */
 let kitMade: import("./diagram-viewer").ViewerKit | undefined;
-const kitOf = () => (kitMade ??= { Figure: DiagramFigure, Kbd, buildModel, figureKey, figureList, hintEntries, toHtml, inLevel, measureFigure });
+const kitOf = () => (kitMade ??= { Figure: DiagramFigure, Kbd, buildModel, figureKey, figureList, hintEntries, toHtml, inLevel: inPopupLevel, measureFigure });
 declare const process: { env: { NODE_ENV?: string } };
 
 const CAMEL: Record<string, string> = { class: "className", tabindex: "tabIndex", for: "htmlFor", viewbox: "viewBox" };

@@ -2,6 +2,7 @@ import { Input as BaseInput } from "@base-ui/react/input";
 import { PaperclipIcon } from "@phosphor-icons/react/dist/csr/Paperclip";
 import * as React from "react";
 
+import { useControlSize } from "./layers";
 import { IconButton } from "./button";
 import type { ControlSize } from "./button";
 import { useInRequiredField } from "./field-group";
@@ -40,7 +41,7 @@ const defaultFiles = (count: number) => `${count} files chosen`;
  * Uncontrolled: no upload, list or dropzone. A wrong type or size is the app's check in `onValueChange` and the field's `error`.
  */
 export function FileInput({
-  controlSize = "md",
+  controlSize: ownSize,
   onValueChange,
   multiple,
   chooseLabel = multiple ? "Choose files" : "Choose file",
@@ -56,6 +57,8 @@ export function FileInput({
   ref,
   ...props
 }: FileInputProps) {
+  // In a card's form it is one step up, as the fields beside it (take A′ PR 2, the decider's answer): its Clear keeps its xs.
+  const controlSize = useControlSize(ownSize);
   const inRequiredField = useInRequiredField();
   const input = React.useRef<HTMLInputElement | null>(null);
   const [files, setFiles] = React.useState<File[]>([]);

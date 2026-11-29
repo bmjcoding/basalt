@@ -114,12 +114,15 @@ const skillPages = {
   ...(!wanted.length || wanted.includes("93") ? (await import("./round93-skill.mjs")).skillPages93() : {}),
   ...(!wanted.length || wanted.includes("94") ? (await import("./round94-skill.mjs")).skillPages94() : {}),
   ...(!wanted.length || wanted.includes("95") ? (await import("./round95-skill.mjs")).skillPages95() : {}),
+  ...(!wanted.length || wanted.includes("97") ? (await import("./round97-skill.mjs")).skillPages97() : {}),
 };
 
 // A round that names a base commit draws its "before" states with that commit's own stylesheet, the same fixture and framing (round 95, Astra's
 // review: no hand emulation). Its loader builds the base in a temporary worktree and returns the base's generated CSS, its components and its skill pages.
 const base95 = !wanted.length || wanted.includes("95") ? await (await import("./round95-before.mjs")).baseBuild95(repo) : null;
 if (base95) Object.assign(skillPages, base95.skillPages);
+const base97 = !wanted.length || wanted.includes("97") ? await (await import("./round97-before.mjs")).baseBuild97(repo) : null;
+if (base97) Object.assign(skillPages, base97.skillPages);
 const base99 = !wanted.length || wanted.includes("99") ? await (await import("./round99-before.mjs")).baseBuild99(repo) : null;
 
 const bundle = await esbuild.build({
@@ -178,7 +181,7 @@ const css = sheet({
   paletteBase: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/palette-base.css"), "utf8"),
   blocks: fs.existsSync(path.join(repo, "blocks")) ? fs.readdirSync(path.join(repo, "blocks"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => path.join(repo, "blocks", entry.name, `${entry.name}.css`)).filter((file) => fs.existsSync(file)).map((file) => fs.readFileSync(file, "utf8")).join("\n") : "",
 });
-const baseCss = { ...(base95 ? { 95: sheet(base95) } : {}), ...(base99 ? { 99: sheet(base99) } : {}) };
+const baseCss = { ...(base95 ? { 95: sheet(base95) } : {}), ...(base97 ? { 97: sheet(base97) } : {}), ...(base99 ? { 99: sheet(base99) } : {}) };
 
 const pages = {};
 for (const id of rounds) {
@@ -664,12 +667,21 @@ for (const id of rounds) {
           }
           if (stilled) await finishStill(page);
           const name = `${String(n).padStart(2, "0")}-${step.id}${stateFull === "default" ? "" : `-${state}`}${tag}${scale === 1 ? "-1x" : ""}-${theme}.png`;
+          // A step that must fit its width (round 97): nothing on the page reaches past it, and the picture is the width at its scale.
+          if (step.fit) {
+            const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+            if (wide > width) errors.push(`${step.id}/${state}/${theme}/${width}: the page is ${wide} px wide`);
+          }
           // From round 99 a shot at 390 is the phone's width exactly (780px at 2x): a page that scrolls sideways fails the shot.
           if (Number(id) >= 99 && width === 390) {
             const wide = await page.evaluate(() => document.documentElement.scrollWidth);
             if (wide > width) throw new Error(`round ${id}/${step.id}/${state}/${theme}: the page scrolls sideways at 390 (${wide}px wide)`);
           }
           await page.screenshot({ path: path.join(dir, name), fullPage: !overlay });
+          if (step.fit) {
+            const head = fs.readFileSync(path.join(dir, name)).subarray(16, 20).readUInt32BE(0);
+            if (head !== width * scale) errors.push(`${name}: ${head} px wide, not ${width * scale}`);
+          }
           await page.close();
         }
        }

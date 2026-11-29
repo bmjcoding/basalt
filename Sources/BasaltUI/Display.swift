@@ -33,7 +33,8 @@ public struct BasaltCard<Content: View>: View {
       // What it holds sits on level 1 (its fill is surface-raised), so a Secondary Button in it takes plate-1.
       .basaltSurfaceLevel(1)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(Basalt.Space.s4)
+      // The card's inset is space-5 (20), as the web's card (take A′, the a2 council's item 2).
+      .padding(Basalt.Space.s5)
       .background(Basalt.Colors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: Basalt.Radius.lg))
       .overlay(RoundedRectangle(cornerRadius: Basalt.Radius.lg).strokeBorder(Basalt.Colors.borderRim.color(contrast, increased: Basalt.Colors.lineContrast)))
       // The rim's top edge is one solid line a little lighter in dark, over the straight part only. No gradient.

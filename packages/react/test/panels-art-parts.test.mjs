@@ -71,10 +71,10 @@ describe("the flat table (D18b)", () => {
       assert.equal(await page.locator("[data-testid=card]").getAttribute("data-level"), "1");
       const card = await style(page.locator("[data-testid=card]"), "borderTopWidth", "borderTopLeftRadius");
       assert.deepEqual([card.borderTopWidth, card.borderTopLeftRadius], ["1px", "12px"], "the card keeps its one rim and radius");
-      // The frame sits inside the card's own padding (space-4), flush with it.
+      // The frame sits inside the card's own padding (space-5 since take A′ PR 2), flush with it.
       const c = await box(page.locator("[data-testid=card]"));
       const f = await box(page.locator("[data-testid=frame]"));
-      assert.equal(f.x - c.x, 17, "16px padding and the card's 1px rim");
+      assert.equal(f.x - c.x, 21, "20px padding and the card's 1px rim");
       await page.close();
     });
 

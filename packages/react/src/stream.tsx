@@ -6,7 +6,7 @@ import { MoreGlyph } from "./glyphs/more";
 import { Icon } from "./icon";
 import { useArrival } from "./arrival";
 import type { ArrivalProps } from "./arrival";
-import { inLevel, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
+import { inLevel, inPopupLevel, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
 import { join } from "./utils";
 
 export type { ArrivalProps } from "./arrival";
@@ -202,7 +202,7 @@ function QuietMore({ label, children }: { label: string; children: React.ReactNo
     </button>
   );
   if (!Popup) return trigger;
-  return <Popup open={open} onOpenChange={setOpen} trigger={trigger} level={level} layer={layer} label={label}>{inLevel(level, <div className="basalt-cluster" onClick={press}>{children}</div>)}</Popup>;
+  return <Popup open={open} onOpenChange={setOpen} trigger={trigger} level={level} layer={layer} label={label}>{inPopupLevel(level, <div className="basalt-cluster" onClick={press}>{children}</div>)}</Popup>;
 }
 
 export interface StreamNoteProps extends ArrivalProps, Omit<React.ComponentProps<"li">, "children" | "ref" | "tabIndex"> {
