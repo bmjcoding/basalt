@@ -91,3 +91,106 @@ Kubernetes (`kubernetes`).
 Source: https://github.com/cncf/artwork/tree/main/projects/kubernetes. Terms: https://github.com/kubernetes/kubernetes/blob/master/logo/usage_guidelines.md.
 
 The Kubernetes logo is the Kubernetes Authors' artwork, used under Apache-2.0 (its logo folder offers a choice of Apache-2.0 or CC-BY-4.0: https://github.com/kubernetes/kubernetes/blob/master/logo/LICENSE). Kubernetes is a registered trademark of The Linux Foundation.
+
+# Language marks
+
+`@srasyndicate/basalt/marks/lang-*` holds the language marks a titled `CodeBlock` shows before its title (DECISIONS 488). Each is drawn from its
+owner's or author's own file, with what does not draw stripped and its view box fitted to its artwork; where a form differs from the file, the change
+is listed and the drawing's licence permits it. The line above holds for these too: **each mark is a trademark of its owner,** none is under this
+package's licence, and showing one implies no endorsement by, or affiliation with, its owner. Two are **unofficial** drawings with no terms from an
+owner (DECISIONS 297, 490).
+
+## TypeScript (`lang-typescript`)
+
+Owner: Microsoft Corporation. Source: https://www.typescriptlang.org/branding/typescript-design-assets.zip (https://www.typescriptlang.org/branding/), fetched 2026-11-29. Licence of the drawing: none stated; a trademark of Microsoft (https://www.typescriptlang.org/branding/). Terms: https://www.typescriptlang.org/branding/.
+
+Changes: what does not draw stripped, the view box fitted to the artwork.
+
+## JavaScript (`lang-javascript`)
+
+Owner: Christopher Williams and Manuel Strehl (logo.js). Source: https://raw.githubusercontent.com/voodootikigod/logo.js/1544bdeed6d618a6cfe4f0650d04ab8d9cfa76d9/js.svg (https://github.com/voodootikigod/logo.js), fetched 2026-11-29. Licence of the drawing: MIT (https://github.com/voodootikigod/logo.js/blob/1544bdeed6d618a6cfe4f0650d04ab8d9cfa76d9/LICENSE). Terms: https://github.com/voodootikigod/logo.js.
+
+Changes: what does not draw stripped, the view box fitted to the artwork; on light grounds a 1px inside edge in #9A8A03.
+
+The JavaScript mark is logo.js (https://github.com/voodootikigod/logo.js) by Christopher Williams and Manuel Strehl, under the MIT License. Changed: a 1px inside edge, #9A8A03, on the light form.
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2011 Christopher Williams <chris@iterativedesigns.com>,
+                     Manuel Strehl <boldewyn@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## Python (`lang-python`)
+
+Owner: Python Software Foundation. Source: https://s3.dualstack.us-east-2.amazonaws.com/pythondotorg-assets/media/files/python-logo-only.svg (https://www.python.org/community/logos/), fetched 2026-11-29. Licence of the drawing: a trademark of the PSF; the PSF Trademark Usage Policy (https://www.python.org/psf/trademarks/). Terms: https://www.python.org/psf/trademarks/.
+
+Changes: what does not draw stripped, the view box fitted to the artwork.
+
+## Rust (`lang-rust`)
+
+Owner: Rust Foundation. Source: https://raw.githubusercontent.com/rust-lang/rust-artwork/7b54b6689dc310db2f301d7bcda847f016bd447c/logo/rust-logo-single-path.svg (https://github.com/rust-lang/rust-artwork/tree/7b54b6689dc310db2f301d7bcda847f016bd447c/logo), fetched 2026-11-29. Licence of the drawing: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Terms: https://rustfoundation.org/policy/rust-trademark-policy/.
+
+Changes: what does not draw stripped, the view box fitted to the artwork; on dark grounds one fill set to #FFFFFF.
+
+The Rust logo is the Rust Foundation's (https://github.com/rust-lang/rust-artwork), under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed: one fill set to white for dark grounds.
+
+## CSS (`lang-css`)
+
+Owner: CSS-Next Community Group. Source: https://raw.githubusercontent.com/CSS-Next/logo.css/48f24dccd4e169118d17bab998c3d276e95167df/css.svg (https://github.com/CSS-Next/logo.css), fetched 2026-11-29. Licence of the drawing: CC0 1.0 (https://github.com/CSS-Next/logo.css/blob/48f24dccd4e169118d17bab998c3d276e95167df/LICENSE). Terms: https://github.com/CSS-Next/logo.css#modifications.
+
+Changes: what does not draw stripped, the view box fitted to the artwork; on dark grounds #639 set to #8150B7.
+
+## HTML (`lang-html`)
+
+Owner: World Wide Web Consortium (W3C). Source: https://www.w3.org/html/logo/downloads/HTML5_Badge.svg (https://www.w3.org/html/logo/), fetched 2026-11-29. Licence of the drawing: CC BY 3.0 Unported (https://creativecommons.org/licenses/by/3.0/). Terms: https://www.w3.org/html/logo/faq.html.
+
+Changes: what does not draw stripped, the view box fitted to the artwork; on light grounds #EF652A set to #E34F26; on dark grounds #EF652A set to #E34F26.
+
+HTML5 Logo by W3C (https://www.w3.org/html/logo/), under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changed: the lighter orange half set to the badge's own darker orange, #E34F26.
+
+## JSON (`lang-json`, unofficial)
+
+Owner: json.org (Douglas Crockford). Source: https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/json.svg (https://simpleicons.org/?q=json), fetched 2026-11-29. Licence of the drawing: none found; unofficial (https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/DISCLAIMER.md). Terms: https://www.json.org/.
+
+Changes: what does not draw stripped, the view box fitted to the artwork; on dark grounds one fill set to #FFFFFF.
+
+## YAML (`lang-yaml`, unofficial)
+
+Owner: yaml.org. Source: https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/yaml.svg (https://simpleicons.org/?q=yaml), fetched 2026-11-29. Licence of the drawing: none found; unofficial (https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/DISCLAIMER.md). Terms: https://yaml.org/.
+
+Changes: what does not draw stripped, the view box fitted to the artwork; on light grounds one fill set to #CB171E; on dark grounds one fill set to #CB171E.
+
+## Markdown (`lang-markdown`)
+
+Owner: Dustin Curtis (Markdown Mark). Source: https://raw.githubusercontent.com/dcurtis/markdown-mark/99572b4a4f71b4ea2b1186a30f440ff2fcf66d27/svg/markdown-mark-solid.svg (https://github.com/dcurtis/markdown-mark), fetched 2026-11-29. Licence of the drawing: dedicated to the public domain (CC0 1.0) (https://github.com/dcurtis/markdown-mark/blob/99572b4a4f71b4ea2b1186a30f440ff2fcf66d27/LICENSE). Terms: https://github.com/dcurtis/markdown-mark#guidelines.
+
+Changes: what does not draw stripped, the view box fitted to the artwork; on dark grounds one fill set to #FFFFFF.
+
+## React (`lang-react`)
+
+Owner: Meta Platforms, Inc.. Source: https://raw.githubusercontent.com/reactjs/react.dev/15653c0f9b95d6c4845e614e5bcc94c7ee2128f6/src/components/Logo.tsx (https://react.dev/), fetched 2026-11-29. Licence of the drawing: MIT (https://github.com/reactjs/react.dev/blob/15653c0f9b95d6c4845e614e5bcc94c7ee2128f6/src/components/Logo.tsx). Terms: https://react.dev/.
+
+Changes: what does not draw stripped, the view box fitted to the artwork; on light grounds written as SVG markup in #087EA4; on dark grounds written as SVG markup in #58C4DC.
+
+The React logo is react.dev's own (https://github.com/reactjs/react.dev, src/components/Logo.tsx), by Meta Platforms, Inc., under the MIT License, in the colours react.dev draws it in. Changed: written as SVG markup with its colour set for each theme.
+
+```
+The MIT License (MIT)
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+Not shipped (the title alone): Go, Swift, Bash. The reasons are in `marks/manifest.json` in the Basalt repository.

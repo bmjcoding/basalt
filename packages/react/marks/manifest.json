@@ -6092,5 +6092,809 @@
     ]
    }
   }
+ ],
+ "$languageComment": "The language marks (DECISIONS 488, sections 4 and 5; the owner's answers, DECISIONS 490): a titled CodeBlock's mark, one module a mark (src/marks/lang-<id>.ts, @srasyndicate/basalt/marks/lang-<id>), written by generate.mjs. Section 4's clearing rule: an entry records the drawing's own source with its hash, the drawing's licence quoted (licence), the owner's terms sentence that covers showing the mark beside code in the language or the fact that the owner publishes none (terms), and for every form that differs from the file the sentence that permits the change (permits). forms names each theme's file and its changes, applied in order by language.mjs: fill (one fill set on the root of a file that names none), recolour (every use of one colour as another), edge (a 1px inside edge on a tile, at the 16px seat), jsx (react.dev's logo component written as SVG, currentColor as the colour). inks are each form's inks that meet the well (the contrast test reads them); exceptions are section 5's recorded exception: an unchangeable file's inks under 3:1, each with its figure on the worst well, which the test names and holds. notice is what THIRD-PARTY-MARKS.md must carry for the drawing's licence. languageNotShipped lists every mark the clearing rule did not clear, with why; a language there shows its title alone.",
+ "languageMarks": [
+  {
+   "id": "typescript",
+   "name": "TypeScript",
+   "owner": "Microsoft Corporation",
+   "source": "https://www.typescriptlang.org/branding/typescript-design-assets.zip",
+   "page": "https://www.typescriptlang.org/branding/",
+   "file": "ts-logo-128.svg in typescript-design-assets.zip (the zip's SHA-256 is 35fa9da1bea31bd25c7f5e70f7a8e02c37d12ba3082b58ea123c038c0ee2d9d7)",
+   "release": "the asset pack as served on 29 Nov 2026",
+   "fetched": "2026-11-29",
+   "sha256": {
+    "lang/typescript/ts-logo-128.svg": "25e995fa85ae9ff6b5749f4ffeb21b2fe71d74e9b8d8db8eac4b9732cd9ef287"
+   },
+   "licence": {
+    "name": "none stated; a trademark of Microsoft",
+    "url": "https://www.typescriptlang.org/branding/",
+    "quotes": [
+     "The branding page and the asset pack state no licence for the drawing."
+    ]
+   },
+   "terms": {
+    "url": "https://www.typescriptlang.org/branding/",
+    "quotes": [
+     "Please use the blue TypeScript mark above as the primary logo for TypeScript.",
+     "The “TS” in the logo is white, not transparent by default.",
+     "Please Don't: Use the TypeScript logos for your application/product. Modify the shape of the logos when used. Integrate the TypeScript logo into your application's logo. Name a product which implies TypeScript's endorsement of the product."
+    ]
+   },
+   "forms": {
+    "light": {
+     "file": "lang/typescript/ts-logo-128.svg",
+     "changes": []
+    },
+    "dark": {
+     "file": "lang/typescript/ts-logo-128.svg",
+     "changes": []
+    }
+   },
+   "permits": [],
+   "inks": {
+    "light": [
+     "#3178C6"
+    ],
+    "dark": [
+     "#3178C6"
+    ]
+   },
+   "departures": [
+    "The mark names the language of the code beside it; it is not used as the logo of an application or product, which Microsoft's page asks people not to do."
+   ],
+   "viewBox": {
+    "light": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "dark": [
+     0,
+     0,
+     128,
+     128
+    ]
+   },
+   "changes": [
+    "stripped",
+    "fitted"
+   ]
+  },
+  {
+   "id": "javascript",
+   "name": "JavaScript",
+   "owner": "Christopher Williams and Manuel Strehl (logo.js)",
+   "source": "https://raw.githubusercontent.com/voodootikigod/logo.js/1544bdeed6d618a6cfe4f0650d04ab8d9cfa76d9/js.svg",
+   "page": "https://github.com/voodootikigod/logo.js",
+   "file": "js.svg",
+   "release": "voodootikigod/logo.js at 1544bdeed6d618a6cfe4f0650d04ab8d9cfa76d9",
+   "fetched": "2026-11-29",
+   "sha256": {
+    "lang/javascript/js.svg": "a70a3d8d36ea6b0e614a04ec30d5a4fb2bf36d515492cb84050ded2b84d14393"
+   },
+   "licence": {
+    "name": "MIT",
+    "url": "https://github.com/voodootikigod/logo.js/blob/1544bdeed6d618a6cfe4f0650d04ab8d9cfa76d9/LICENSE",
+    "quotes": [
+     "js.svg carries the MIT License in a comment: \"Copyright (c) 2011 Christopher Williams <chris@iterativedesigns.com>, Manuel Strehl <boldewyn@gmail.com>\".",
+     "Permission is hereby granted, free of charge, to any person obtaining a copy of this software … to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software"
+    ]
+   },
+   "terms": {
+    "url": "https://github.com/voodootikigod/logo.js",
+    "quotes": [
+     "The logo is a community drawing under the MIT License; its authors publish no further terms. JavaScript is a trademark of Oracle; the drawing is not Oracle's."
+    ]
+   },
+   "forms": {
+    "dark": {
+     "file": "lang/javascript/js.svg",
+     "changes": []
+    },
+    "light": {
+     "file": "lang/javascript/js.svg",
+     "changes": [
+      {
+       "op": "edge",
+       "color": "#9A8A03",
+       "tile": [
+        0,
+        0,
+        630,
+        630
+       ],
+       "px": 1,
+       "seat": 16,
+       "before": "<path"
+      }
+     ]
+    }
+   },
+   "permits": [
+    "MIT: \"to use, copy, modify, merge, publish, distribute\" (the light form's 1px inside edge, #9A8A03, the tile's hue with only its OKLCH lightness moved, DECISIONS 488 section 5)."
+   ],
+   "inks": {
+    "light": [
+     "#9A8A03"
+    ],
+    "dark": [
+     "#F7DF1E"
+    ]
+   },
+   "notice": {
+    "credit": "The JavaScript mark is logo.js (https://github.com/voodootikigod/logo.js) by Christopher Williams and Manuel Strehl, under the MIT License. Changed: a 1px inside edge, #9A8A03, on the light form.",
+    "text": "The MIT License (MIT)\n\nCopyright (c) 2011 Christopher Williams <chris@iterativedesigns.com>,\n                     Manuel Strehl <boldewyn@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+   },
+   "viewBox": {
+    "light": [
+     0,
+     0,
+     630,
+     630
+    ],
+    "dark": [
+     0,
+     0,
+     630,
+     630
+    ]
+   },
+   "changes": [
+    "stripped",
+    "fitted",
+    "edge"
+   ]
+  },
+  {
+   "id": "python",
+   "name": "Python",
+   "owner": "Python Software Foundation",
+   "source": "https://s3.dualstack.us-east-2.amazonaws.com/pythondotorg-assets/media/files/python-logo-only.svg",
+   "page": "https://www.python.org/community/logos/",
+   "file": "python-logo-only.svg",
+   "release": "the file as served on 29 Nov 2026",
+   "fetched": "2026-11-29",
+   "sha256": {
+    "lang/python/python-logo-only.svg": "baec8662a1461c2cacc326b54d2727cb2f1ce07ba02d00f5b826d035104f649f"
+   },
+   "licence": {
+    "name": "a trademark of the PSF; the PSF Trademark Usage Policy",
+    "url": "https://www.python.org/psf/trademarks/",
+    "quotes": [
+     "The logos page and the file state no copyright licence; their use is governed by the PSF Trademark Usage Policy."
+    ]
+   },
+   "terms": {
+    "url": "https://www.python.org/psf/trademarks/",
+    "quotes": [
+     "Stating accurately that software is written in the Python programming language, that it is compatible with the Python programming language, or that it contains the Python programming language, is always allowed. In those cases, you may use the word \"Python\" or the unaltered logos to indicate this, without our prior approval. This is true both for non-commercial and commercial uses.",
+     "Logos that simply change the colors or fonts require permission from the PSF Trademarks Committee."
+    ]
+   },
+   "forms": {
+    "light": {
+     "file": "lang/python/python-logo-only.svg",
+     "changes": []
+    },
+    "dark": {
+     "file": "lang/python/python-logo-only.svg",
+     "changes": []
+    }
+   },
+   "permits": [],
+   "inks": {
+    "light": [
+     "#5A9FD4",
+     "#306998",
+     "#FFD43B",
+     "#FFE873",
+     "#B8B8B8@0.221"
+    ],
+    "dark": [
+     "#5A9FD4",
+     "#306998",
+     "#FFD43B",
+     "#FFE873",
+     "#B8B8B8@0.221"
+    ]
+   },
+   "exceptions": {
+    "$comment": "Section 5's one exception: the PSF's file is shown unaltered (its terms allow no colour change), so each of its inks under 3:1 on the worst well is named here with its figure. The blue and the yellow are gradients (the stops), and the snakes cast a grey shadow (an ellipse in #B8B8B8 at stop-opacity 0.498 and opacity 0.44382, 22.1% at its centre, fading to nothing). In each theme an ink of the form is above 3:1 (#306998 at 5.35 in light, every stop in dark), so the form is in the set.",
+    "light": {
+     "#5A9FD4": 2.62,
+     "#FFD43B": 1.31,
+     "#FFE873": 1.13,
+     "#B8B8B8@0.221": 1.13
+    },
+    "dark": {
+     "#B8B8B8@0.221": 1.51
+    }
+   },
+   "departures": [
+    "The snakes are drawn about 13px tall in the 16px seat: the file's own shadow takes the room below them, and the PSF publishes no snakes-only file without it.",
+    "The shadow is part of the PSF's artwork; Basalt keeps shadows for what floats, but the PSF allows no change to the file."
+   ],
+   "viewBox": {
+    "light": [
+     0,
+     0,
+     111.2,
+     134.61
+    ],
+    "dark": [
+     0,
+     0,
+     111.2,
+     134.61
+    ]
+   },
+   "changes": [
+    "stripped",
+    "fitted"
+   ]
+  },
+  {
+   "id": "rust",
+   "name": "Rust",
+   "owner": "Rust Foundation",
+   "source": "https://raw.githubusercontent.com/rust-lang/rust-artwork/7b54b6689dc310db2f301d7bcda847f016bd447c/logo/rust-logo-single-path.svg",
+   "page": "https://github.com/rust-lang/rust-artwork/tree/7b54b6689dc310db2f301d7bcda847f016bd447c/logo",
+   "file": "logo/rust-logo-single-path.svg",
+   "release": "rust-lang/rust-artwork at 7b54b6689dc310db2f301d7bcda847f016bd447c",
+   "fetched": "2026-11-29",
+   "sha256": {
+    "lang/rust/rust-logo-single-path.svg": "840941e53f1f3ae8acbdbf41df54f02f8da55ce6bdb08ce68c9ceb11263fe3b3"
+   },
+   "licence": {
+    "name": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "quotes": [
+     "logo/README.md: The Rust logo is distributed under the terms of the Creative Commons Attribution license (CC-BY). This is the most permissive Creative Commons license, and allows reuse and modifications for any purpose. The restrictions are that distributors must “give appropriate credit, provide a link to the license, and indicate if changes were made”.",
+     "https://rustfoundation.org/policy/rust-trademark-policy/: The Rust and Cargo logos (bitmap and vector) are owned by the Rust Foundation and distributed under the terms of the Creative Commons Attribution license (CC-BY)."
+    ]
+   },
+   "terms": {
+    "url": "https://rustfoundation.org/policy/rust-trademark-policy/",
+    "quotes": [
+     "Stating accurately that software is written in the Rust programming language, that it is compatible with the Rust programming language, or that it contains code written in the Rust programming language, is allowed. In those cases, you may use the word “Rust” to indicate this, without prior approval. This is true both for non-commercial and commercial uses.",
+     "However, in all of the cases outlined below, you must ensure that use of the Rust trademarks does not appear official, affiliated or endorsed, as explained above.",
+     "The uses that require explicit approval are a modified distribution of the language called Rust or Cargo, merchandise sold with the logo mark, the trademarks within another trademark, and the event names RustCamp, RustCon and RustConf."
+    ]
+   },
+   "forms": {
+    "light": {
+     "file": "lang/rust/rust-logo-single-path.svg",
+     "changes": []
+    },
+    "dark": {
+     "file": "lang/rust/rust-logo-single-path.svg",
+     "changes": [
+      {
+       "op": "fill",
+       "color": "#FFFFFF"
+      }
+     ]
+    }
+   },
+   "permits": [
+    "CC BY 4.0: \"allows reuse and modifications for any purpose\", indicating the change (the dark form's one fill set to white)."
+   ],
+   "inks": {
+    "light": [
+     "#000000"
+    ],
+    "dark": [
+     "#FFFFFF"
+    ]
+   },
+   "notice": {
+    "credit": "The Rust logo is the Rust Foundation's (https://github.com/rust-lang/rust-artwork), under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed: one fill set to white for dark grounds."
+   },
+   "departures": [
+    "The no-approval uses the trademark policy lists name the word \"Rust\", not the logo; the logo's own licence (CC BY 4.0) allows reuse for any purpose, and no use the policy sends to approval is this one. The owner may remove the mark (DECISIONS 291)."
+   ],
+   "viewBox": {
+    "light": [
+     0,
+     0,
+     27.79,
+     27.79
+    ],
+    "dark": [
+     0,
+     0,
+     27.79,
+     27.79
+    ]
+   },
+   "changes": [
+    "stripped",
+    "fitted",
+    "fill"
+   ]
+  },
+  {
+   "id": "css",
+   "name": "CSS",
+   "owner": "CSS-Next Community Group",
+   "source": "https://raw.githubusercontent.com/CSS-Next/logo.css/48f24dccd4e169118d17bab998c3d276e95167df/css.svg",
+   "page": "https://github.com/CSS-Next/logo.css",
+   "file": "css.svg",
+   "release": "CSS-Next/logo.css at 48f24dccd4e169118d17bab998c3d276e95167df",
+   "fetched": "2026-11-29",
+   "sha256": {
+    "lang/css/css.svg": "28dceb38651b6d3d43119bae6f56dc6dd76415cfedd4a718afcd61fc7bec8ba3"
+   },
+   "licence": {
+    "name": "CC0 1.0",
+    "url": "https://github.com/CSS-Next/logo.css/blob/48f24dccd4e169118d17bab998c3d276e95167df/LICENSE",
+    "quotes": [
+     "README: The logo is released under Creative Commons Zero (CC0) Universal v1.0."
+    ]
+   },
+   "terms": {
+    "url": "https://github.com/CSS-Next/logo.css#modifications",
+    "quotes": [
+     "README: The main logo uses purple rebeccapurple, #663399 or #639 as the background color and white #FFFFFF as the font color.",
+     "README, Modifications, Do's: Change colors and background while maintaining a proper contrast ratio and legibility"
+    ]
+   },
+   "forms": {
+    "light": {
+     "file": "lang/css/css.svg",
+     "changes": []
+    },
+    "dark": {
+     "file": "lang/css/css.svg",
+     "changes": [
+      {
+       "op": "recolour",
+       "from": "#639",
+       "to": "#8150B7"
+      }
+     ]
+    }
+   },
+   "permits": [
+    "README: \"Change colors and background while maintaining a proper contrast ratio and legibility\" (the dark form's tile #8150B7, rebeccapurple with only its OKLCH lightness moved; the white letters are 5.58:1 on it)."
+   ],
+   "inks": {
+    "light": [
+     "#663399"
+    ],
+    "dark": [
+     "#8150B7"
+    ]
+   },
+   "viewBox": {
+    "light": [
+     0,
+     0,
+     1000,
+     1000
+    ],
+    "dark": [
+     0,
+     0,
+     1000,
+     1000
+    ]
+   },
+   "changes": [
+    "stripped",
+    "fitted",
+    "recolour"
+   ]
+  },
+  {
+   "id": "html",
+   "name": "HTML",
+   "owner": "World Wide Web Consortium (W3C)",
+   "source": "https://www.w3.org/html/logo/downloads/HTML5_Badge.svg",
+   "page": "https://www.w3.org/html/logo/",
+   "file": "HTML5_Badge.svg",
+   "release": "the file as served on 29 Nov 2026",
+   "fetched": "2026-11-29",
+   "sha256": {
+    "lang/html/HTML5_Badge.svg": "c62bf88b08aabe3f04950aa858e45201453c67095df4a1c23fe1166f1249aa38"
+   },
+   "licence": {
+    "name": "CC BY 3.0 Unported",
+    "url": "https://creativecommons.org/licenses/by/3.0/",
+    "quotes": [
+     "https://www.w3.org/html/logo/faq.html: How is this work licensed? The logo, icons, and website are licensed under Creative Commons Attribution 3.0 Unported",
+     "Who do I attribute this to? This work is attributed to the W3C. Suggested markup: HTML5 Logo by W3C"
+    ]
+   },
+   "terms": {
+    "url": "https://www.w3.org/html/logo/faq.html",
+    "quotes": [
+     "Can I use this logo on Web sites that aren't built with HTML5? Yes, if you are talking about or showing your support for HTML5.",
+     "Can I change the colors and size of the logo? Yes. (See the earlier question on how the logo is licensed.)"
+    ]
+   },
+   "forms": {
+    "light": {
+     "file": "lang/html/HTML5_Badge.svg",
+     "changes": [
+      {
+       "op": "recolour",
+       "from": "#EF652A",
+       "to": "#E34F26"
+      }
+     ]
+    },
+    "dark": {
+     "file": "lang/html/HTML5_Badge.svg",
+     "changes": [
+      {
+       "op": "recolour",
+       "from": "#EF652A",
+       "to": "#E34F26"
+      }
+     ]
+    }
+   },
+   "permits": [
+    "W3C FAQ: \"Can I change the colors and size of the logo? Yes.\" (the lighter orange half, #EF652A, 2.93:1 on the light well, set to the badge's own #E34F26, so the shield is one colour)."
+   ],
+   "inks": {
+    "light": [
+     "#E34F26"
+    ],
+    "dark": [
+     "#E34F26"
+    ]
+   },
+   "notice": {
+    "credit": "HTML5 Logo by W3C (https://www.w3.org/html/logo/), under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changed: the lighter orange half set to the badge's own darker orange, #E34F26."
+   },
+   "viewBox": {
+    "light": [
+     30,
+     0,
+     451,
+     512
+    ],
+    "dark": [
+     30,
+     0,
+     451,
+     512
+    ]
+   },
+   "changes": [
+    "stripped",
+    "fitted",
+    "recolour"
+   ]
+  },
+  {
+   "id": "json",
+   "name": "JSON",
+   "owner": "json.org (Douglas Crockford)",
+   "unofficial": true,
+   "source": "https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/json.svg",
+   "page": "https://simpleicons.org/?q=json",
+   "file": "icons/json.svg in simple-icons 16.38.1 (Simple Icons gives its source as https://commons.wikimedia.org/wiki/File:JSON_vector_logo.svg)",
+   "release": "simple-icons 16.38.1",
+   "fetched": "2026-11-29",
+   "sha256": {
+    "lang/json/json.svg": "8cbb06b00889977af13c20b92c4ff8b1c3913f340db49070abc1d582c1e06d5b"
+   },
+   "licence": {
+    "name": "none found; unofficial",
+    "url": "https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/DISCLAIMER.md",
+    "quotes": [
+     "Simple Icons' data for JSON (data/simple-icons.json) records no licence: {\"title\":\"JSON\",\"slug\":\"json\",\"hex\":\"000000\",\"source\":\"https://commons.wikimedia.org/wiki/File:JSON_vector_logo.svg\"}.",
+     "DISCLAIMER.md: \"Simple Icons is released under CC0 - though that doesn't mean to imply that all icons within the project are also CC0. Please see individual licenses where available.\""
+    ]
+   },
+   "terms": {
+    "url": "https://www.json.org/",
+    "quotes": [
+     "json.org publishes no terms for its mark."
+    ]
+   },
+   "forms": {
+    "light": {
+     "file": "lang/json/json.svg",
+     "changes": []
+    },
+    "dark": {
+     "file": "lang/json/json.svg",
+     "changes": [
+      {
+       "op": "fill",
+       "color": "#FFFFFF"
+      }
+     ]
+    }
+   },
+   "permits": [
+    "No terms (the owner's answer, DECISIONS 490: \"keep\"; the precedent of DECISIONS 297): the dark form's one fill set to white, the service marks' swap."
+   ],
+   "inks": {
+    "light": [
+     "#000000"
+    ],
+    "dark": [
+     "#FFFFFF"
+    ]
+   },
+   "departures": [
+    "Unofficial (DECISIONS 297, 490): Simple Icons' one-colour drawing of json.org's mark, with no terms from an owner. The owner kept it."
+   ],
+   "viewBox": {
+    "light": [
+     0.02,
+     0,
+     23.96,
+     24
+    ],
+    "dark": [
+     0.02,
+     0,
+     23.96,
+     24
+    ]
+   },
+   "changes": [
+    "stripped",
+    "fitted",
+    "fill"
+   ]
+  },
+  {
+   "id": "yaml",
+   "name": "YAML",
+   "owner": "yaml.org",
+   "unofficial": true,
+   "source": "https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/yaml.svg",
+   "page": "https://simpleicons.org/?q=yaml",
+   "file": "icons/yaml.svg in simple-icons 16.38.1 (Simple Icons gives its source as https://commons.wikimedia.org/wiki/File:Official_YAML_Logo.svg)",
+   "release": "simple-icons 16.38.1",
+   "fetched": "2026-11-29",
+   "sha256": {
+    "lang/yaml/yaml.svg": "1b76155a5dce1e412ba98b5ef4081bcce729efe1e7fa68bf783f6559d7d56e64"
+   },
+   "licence": {
+    "name": "none found; unofficial",
+    "url": "https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/DISCLAIMER.md",
+    "quotes": [
+     "Simple Icons' data for YAML (data/simple-icons.json) records no licence: {\"title\":\"YAML\",\"slug\":\"yaml\",\"hex\":\"CB171E\",\"source\":\"https://commons.wikimedia.org/wiki/File:Official_YAML_Logo.svg\"}.",
+     "DISCLAIMER.md: \"Simple Icons is released under CC0 - though that doesn't mean to imply that all icons within the project are also CC0. Please see individual licenses where available.\""
+    ]
+   },
+   "terms": {
+    "url": "https://yaml.org/",
+    "quotes": [
+     "yaml.org publishes no terms for its logo."
+    ]
+   },
+   "forms": {
+    "light": {
+     "file": "lang/yaml/yaml.svg",
+     "changes": [
+      {
+       "op": "fill",
+       "color": "#CB171E"
+      }
+     ]
+    },
+    "dark": {
+     "file": "lang/yaml/yaml.svg",
+     "changes": [
+      {
+       "op": "fill",
+       "color": "#CB171E"
+      }
+     ]
+    }
+   },
+   "permits": [
+    "No terms (DECISIONS 490: \"keep\"; DECISIONS 297): the drawing names no fill, so its one fill is set to the colour Simple Icons records for the logo, #CB171E, in both forms."
+   ],
+   "inks": {
+    "light": [
+     "#CB171E"
+    ],
+    "dark": [
+     "#CB171E"
+    ]
+   },
+   "departures": [
+    "Unofficial (DECISIONS 297, 490): Simple Icons' one-colour drawing of yaml.org's logo, with no terms from an owner. The owner kept it."
+   ],
+   "viewBox": {
+    "light": [
+     0,
+     0.96,
+     24,
+     22.08
+    ],
+    "dark": [
+     0,
+     0.96,
+     24,
+     22.08
+    ]
+   },
+   "changes": [
+    "stripped",
+    "fitted",
+    "fill"
+   ]
+  },
+  {
+   "id": "markdown",
+   "name": "Markdown",
+   "owner": "Dustin Curtis (Markdown Mark)",
+   "source": "https://raw.githubusercontent.com/dcurtis/markdown-mark/99572b4a4f71b4ea2b1186a30f440ff2fcf66d27/svg/markdown-mark-solid.svg",
+   "page": "https://github.com/dcurtis/markdown-mark",
+   "file": "svg/markdown-mark-solid.svg",
+   "release": "dcurtis/markdown-mark at 99572b4a4f71b4ea2b1186a30f440ff2fcf66d27",
+   "fetched": "2026-11-29",
+   "sha256": {
+    "lang/markdown/markdown-mark-solid.svg": "e87f232f1d5e10930c3645b362c9e337d129b0c57d386f66ec00dc28920ec84d"
+   },
+   "licence": {
+    "name": "dedicated to the public domain (CC0 1.0)",
+    "url": "https://github.com/dcurtis/markdown-mark/blob/99572b4a4f71b4ea2b1186a30f440ff2fcf66d27/LICENSE",
+    "quotes": [
+     "LICENSE: DEDICATED TO THE PUBLIC DOMAIN BY DUSTIN CURTIS. To the extent possible under law, Dustin Curtis has waived all copyright and related or neighboring rights to Markdown Mark."
+    ]
+   },
+   "terms": {
+    "url": "https://github.com/dcurtis/markdown-mark#guidelines",
+    "quotes": [
+     "README: Although you may modify this mark any way you like, without restriction, we ask that you respect the following guidelines:",
+     "README: When possible, please display the mark in a shade of gray, white, or black."
+    ]
+   },
+   "forms": {
+    "light": {
+     "file": "lang/markdown/markdown-mark-solid.svg",
+     "changes": []
+    },
+    "dark": {
+     "file": "lang/markdown/markdown-mark-solid.svg",
+     "changes": [
+      {
+       "op": "fill",
+       "color": "#FFFFFF"
+      }
+     ]
+    }
+   },
+   "permits": [
+    "README: \"you may modify this mark any way you like\" and \"please display the mark in a shade of gray, white, or black\" (the dark form's one fill set to white)."
+   ],
+   "inks": {
+    "light": [
+     "#000000"
+    ],
+    "dark": [
+     "#FFFFFF"
+    ]
+   },
+   "viewBox": {
+    "light": [
+     0,
+     0,
+     208,
+     128.08
+    ],
+    "dark": [
+     0,
+     0,
+     208,
+     128.08
+    ]
+   },
+   "changes": [
+    "stripped",
+    "fitted",
+    "fill"
+   ]
+  },
+  {
+   "id": "react",
+   "name": "React",
+   "owner": "Meta Platforms, Inc.",
+   "source": "https://raw.githubusercontent.com/reactjs/react.dev/15653c0f9b95d6c4845e614e5bcc94c7ee2128f6/src/components/Logo.tsx",
+   "page": "https://react.dev/",
+   "file": "src/components/Logo.tsx (the colours from colors.js, SHA-256 7ff9950858936eb3ee821d5526458301dddd5a01959bcd54ec5aa061f2bc54be: brand '#087EA4', 'brand-dark' '#58C4DC')",
+   "release": "reactjs/react.dev at 15653c0f9b95d6c4845e614e5bcc94c7ee2128f6",
+   "fetched": "2026-11-29",
+   "sha256": {
+    "lang/react/Logo.tsx": "7afc5c0c74bbd316f0863742793e6122ed4e5623c6e25802e1da98d0e706125b"
+   },
+   "licence": {
+    "name": "MIT",
+    "url": "https://github.com/reactjs/react.dev/blob/15653c0f9b95d6c4845e614e5bcc94c7ee2128f6/src/components/Logo.tsx",
+    "quotes": [
+     "Logo.tsx: Copyright (c) Meta Platforms, Inc. and affiliates. This source code is licensed under the MIT license found in the LICENSE file in the root directory of this source tree.",
+     "At this commit the repository's root holds LICENSE-DOCS.md (CC BY 4.0, for the site's content) and no LICENSE file; the MIT text below is the standard one with the file's own copyright line."
+    ]
+   },
+   "terms": {
+    "url": "https://react.dev/",
+    "quotes": [
+     "Meta publishes no terms for the React logo (none found on react.dev, in its repository or on Meta's brand pages, 29 Nov 2026)."
+    ]
+   },
+   "forms": {
+    "light": {
+     "file": "lang/react/Logo.tsx",
+     "changes": [
+      {
+       "op": "jsx",
+       "color": "#087EA4"
+      }
+     ]
+    },
+    "dark": {
+     "file": "lang/react/Logo.tsx",
+     "changes": [
+      {
+       "op": "jsx",
+       "color": "#58C4DC"
+      }
+     ]
+    }
+   },
+   "permits": [
+    "MIT: \"to use, copy, modify, merge, publish, distribute\" (the component written as SVG markup, currentColor set to the colour react.dev draws its own logo in for each theme: brand #087EA4 on light, brand-dark #58C4DC on dark)."
+   ],
+   "inks": {
+    "light": [
+     "#087EA4"
+    ],
+    "dark": [
+     "#58C4DC"
+    ]
+   },
+   "notice": {
+    "credit": "The React logo is react.dev's own (https://github.com/reactjs/react.dev, src/components/Logo.tsx), by Meta Platforms, Inc., under the MIT License, in the colours react.dev draws it in. Changed: written as SVG markup with its colour set for each theme.",
+    "text": "The MIT License (MIT)\n\nCopyright (c) Meta Platforms, Inc. and affiliates.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+   },
+   "viewBox": {
+    "light": [
+     -10.5,
+     -9.45,
+     21,
+     18.91
+    ],
+    "dark": [
+     -10.5,
+     -9.45,
+     21,
+     18.91
+    ]
+   },
+   "changes": [
+    "stripped",
+    "fitted",
+    "jsx"
+   ]
+  }
+ ],
+ "languageNotShipped": [
+  {
+   "language": "Go",
+   "why": "The owner's answer (DECISIONS 490: \"name only\"). Go's guidelines send a logo \"modified in any form\" to review and say to refer to Go \"in word mark form, i.e., plain text\"; authorisation \"cannot be inherited through project dependencies\". go/golang blocks show the title alone."
+  },
+  {
+   "language": "Swift",
+   "why": "The owner's answer (DECISIONS 490: \"name only\"). Apple's Swift Logo Guidelines (May 2018, in swift-logo.zip): a minimum of \"30 pixels for onscreen use\" (the seat is 16), \"Use only one Swift logo or logo lockup on a layout\", and \"Do not alter the logo artwork in any way\"."
+  },
+  {
+   "language": "Bash",
+   "why": "Not cleared under section 4. The decision recorded Bash's drawing as MIT; the repository's root LICENSE is MIT, but its assets/LICENSE is the Free Art License 1.3 and its README says \"Logo License: Free Art License\", \"Copyright 2016 Free Software Foundation\", and under \"Please do not…\": \"Can I change any colors or fonts? (see bash-style-guide.pdf for acceptable use)\". The decided forms are one-colour #4EAA25 and #409C0B, a colour change of the FSF's multi-colour drawing (its icons are #283037, #4DA825 and white), which the README asks people not to make. odb/official-bash-logo at e44dab9f89aadd410ff04825b2692eab16711211, read 29 Nov 2026. bash blocks show the title alone until the owner decides."
+  }
  ]
 }

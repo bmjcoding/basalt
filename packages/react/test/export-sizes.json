@@ -67,7 +67,7 @@
   "Clock": 2922,
   "CloseGlyph": 2864,
   "Cluster": 280,
-  "CodeBlock": 36956,
+  "CodeBlock": 39513,
   "Columns": 265,
   "ColumnsItem": 257,
   "Combobox": 177955,
@@ -474,8 +474,9 @@
   "paletteBootstrap": 1912,
   "paletteMetas": 2073,
   "paletteThemeColorMeta": 1930,
-  "preloadCodeLanguages": 2143,
+  "preloadCodeLanguages": 3418,
   "preloadImageViewer": 191,
+  "preloadLanguageMarks": 1108,
   "pressedShortcut": 2189,
   "readMessageTintChoice": 489,
   "rememberCount": 352,
@@ -497,7 +498,7 @@
   "useCopyResult": 3560,
   "useFileQueue": 8499,
   "useFocusNet": 1549,
-  "useFollowEnd": 9027,
+  "useFollowEnd": 9026,
   "useGlide": 1355,
   "useIconSet": 212,
   "useInShape": 189,
@@ -531,14 +532,54 @@
   "diagram-interop": {
    "bytes": 141767,
    "gzip": 40960
+  },
+  "marks/lang-css": {
+   "bytes": 3702,
+   "gzip": 895
+  },
+  "marks/lang-html": {
+   "bytes": 1460,
+   "gzip": 499
+  },
+  "marks/lang-javascript": {
+   "bytes": 2603,
+   "gzip": 830
+  },
+  "marks/lang-json": {
+   "bytes": 5051,
+   "gzip": 1429
+  },
+  "marks/lang-markdown": {
+   "bytes": 841,
+   "gzip": 391
+  },
+  "marks/lang-python": {
+   "bytes": 12020,
+   "gzip": 1847
+  },
+  "marks/lang-react": {
+   "bytes": 973,
+   "gzip": 385
+  },
+  "marks/lang-rust": {
+   "bytes": 17071,
+   "gzip": 2931
+  },
+  "marks/lang-typescript": {
+   "bytes": 3760,
+   "gzip": 1178
+  },
+  "marks/lang-yaml": {
+   "bytes": 1156,
+   "gzip": 508
   }
  },
  "package": {
-  "bytes": 1312124,
-  "gzip": 440481
+  "bytes": 1314970,
+  "gzip": 441356
  },
  "styles": {
-  "bytes": 770433,
-  "gzip": 96464
+  "bytes": 771513,
+  "gzip": 96690
  }
 }

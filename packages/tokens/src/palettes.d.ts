@@ -163,6 +163,10 @@ export declare const SELECTION_FILL: string;
 export declare const ON_INK: string;
 export declare const COUNT_EDGE_HOVER: string;
 export declare const HOOKS: readonly string[];
+/** A code block's language marks under a palette (DECISIONS 488, section 10): one property a mark, `--basalt-palette-lang-<id>`. */
+export declare const LANGUAGE_MARK_HOOKS: readonly string[];
+/** Each language mark under a palette: whether it is drawn, and each ink under 3:1 on one of the palette's three wells. */
+export declare function languageMarksUnder(def: PaletteDefinition | undefined, options?: object): Record<string, { drawn: boolean; failures: { theme: "light" | "dark"; well: string; ink: string; ratio: number }[] }>;
 export declare const MORE_CONTRAST_RESET: readonly string[];
 export declare const SWIFT_COLOR_NAMES: readonly string[];
 export declare const SWIFT_TOKEN_NAMES: readonly string[];

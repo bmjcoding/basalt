@@ -21,6 +21,8 @@ import type { CodeHighlight, CodeLineMark } from "./code-lines";
 import { loadFlight } from "./control-icon";
 import { Icon } from "./icon";
 import { codeLanguageStatus, highlightCode, loadCodeLanguage, MAX_CODE_LENGTH } from "./syntax";
+import { blockLanguageMark, isLanguageMarkId, languageMarkName, languageMarkUrl, useLanguageMark } from "./language-marks";
+import type { LanguageMarkId } from "./language-marks";
 import type { CodeToken } from "./syntax";
 import { inLevel, inPopupLevel, useControlSize, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
 import { EDGE_PADDING, KEEP_AXIS, PopupInputContext, usePopupInput } from "./popup-input";
@@ -443,6 +445,14 @@ export interface CodeBlockProps {
   language?: string;
   /** A file name or language shown above the code, e.g. "terminal" or "Package.swift". */
   title?: string;
+  /**
+   * The language's mark before the title (DECISIONS 488): 16px, in its owner's colours, a form for dark grounds and one for light. By default it is the
+   * `language`'s (`ts`, `tsx` and `typescript` take TypeScript's; `js`, `jsx` JavaScript's; `py`, `rs`, `css`, `html`, `json`, `yml`, `md` their own), never
+   * read from the title; a mark id names one (`"react"`); `false` draws none. Read only with `title`; a block with a `prompt` takes none unless it names
+   * one. Go, Swift, Bash and other languages show the title alone. The mark is hidden from assistive technology and the code region is named with the
+   * language in words ("deploy.ts, TypeScript code"). Its 16px seat is in the first frame; the mark paints into it when its module arrives.
+   */
+  mark?: LanguageMarkId | false;
   /** Show a copy button. On by default. */
   copyable?: boolean;
   /**
@@ -506,7 +516,7 @@ const SIGNS = {
 const noSubscription = () => () => {};
 
 /** Code, commands or logs, in mono on a sunken surface, scrolling sideways rather than wrapping (`wrap` breaks long lines at spaces instead). */
-export function CodeBlock({ code, language, title, copyable = true, prompt, wrap = false, lineNumbers = false, startLine = 1, highlight, diff = false, translate = "no", className }: CodeBlockProps) {
+export function CodeBlock({ code, language, title, mark, copyable = true, prompt, wrap = false, lineNumbers = false, startLine = 1, highlight, diff = false, translate = "no", className }: CodeBlockProps) {
   // A well: level 1 on the page, one deeper inside a card, and so on up to 3.
   const level = usePanelLevel();
   // One seat and one band a row (DECISIONS 488): a prompt has the seat, so it draws neither of the others; a diff ignores highlight.
@@ -515,7 +525,12 @@ export function CodeBlock({ code, language, title, copyable = true, prompt, wrap
     if (prompt !== undefined && (diff || highlight !== undefined)) warnRun("CodeBlock", "a prompt is drawn, and `diff` and `highlight` are ignored beside it.");
     else if (diff && highlight !== undefined) warnRun("CodeBlock", "a diff is drawn, and `highlight` is ignored beside it.");
     if (marking === "diff" && looksLikeDiffHeader(code)) warnRun("CodeBlock", "`diff` reads a hunk's body, not its headers: `---`, `+++` and `@@` lines draw as removed, added and unchanged lines.");
+    if (mark !== undefined && mark !== false && !isLanguageMarkId(mark)) warnRun("CodeBlock", `\`mark\` names no mark Basalt ships ("${String(mark)}"): the title stands alone.`);
   }
+  // The language's mark (DECISIONS 488, sections 6 and 12): which one is known in the render, so its seat is in the first frame, on the server too; the
+  // drawing paints into the seat when its module has loaded, and a mark that fails to load leaves the seat.
+  const markId = blockLanguageMark({ title, language, mark, prompt });
+  const drawn = useLanguageMark(markId);
   const parsed = React.useMemo(() => (marking === "diff" ? parseDiff(code) : null), [marking, code]);
   // The code renders as plain text at once; colour follows when its grammar has loaded, with
   // no change in layout. Languages loaded earlier (or preloaded for SSR) colour immediately.
@@ -666,14 +681,28 @@ export function CodeBlock({ code, language, title, copyable = true, prompt, wrap
   return (
     <figure ref={figure} className={join("basalt-code", className)} data-titled={title ? "" : undefined} data-wrap={wrap ? "" : undefined} data-marked={marking ? "" : undefined} data-level={level}>
       {title ? (
-        <figcaption className="basalt-code-title">
-          <span>{title}</span>
+        <figcaption className="basalt-code-title" data-mark={markId}>
+          {markId ? (
+            <span className="basalt-code-name">
+              {/* Decoration: hidden from assistive technology, the region's name says the language. The style holds the forms once loaded (a server that
+                  preloaded the mark sends them; a client that has not loaded it yet matches the seat and paints when it has), and the palette's verdict. */}
+              <span
+                className="basalt-code-mark"
+                aria-hidden="true"
+                suppressHydrationWarning
+                style={{ "--_lm": `var(--basalt-palette-lang-${markId})`, ...(drawn ? { "--_ml": languageMarkUrl(drawn.onLight), "--_md": languageMarkUrl(drawn.onDark) } : null) } as React.CSSProperties}
+              />
+              <span>{title}</span>
+            </span>
+          ) : (
+            <span>{title}</span>
+          )}
           {copyButton}
         </figcaption>
       ) : null}
       {/* a scrollable region must be reachable by keyboard */}
       {/* The code is left as written by a page translator (m2 I3); the caption, the buttons and the state words still translate. */}
-      <pre ref={pre} className="basalt-code-pre" translate={translate} tabIndex={0} role="region" aria-label={title ? `${title} code` : "Code"} aria-describedby={described ? describedId : undefined}>
+      <pre ref={pre} className="basalt-code-pre" translate={translate} tabIndex={0} role="region" aria-label={title ? (markId ? `${title}, ${languageMarkName(markId)} code` : `${title} code`) : "Code"} aria-describedby={described ? describedId : undefined}>
         {lines && marks ? (
           // A marked block (diff or highlight): one seat on every line, after the numbers' column, holding the line's sign or nothing.
           <code data-language={language} className="basalt-code-lines" data-numbered={lineNumbers ? "" : undefined} data-marked="">

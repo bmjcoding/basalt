@@ -831,6 +831,8 @@ describe("marks (first for the first three)", () => {
         listed.add(file);
       }
     }
+    // The language marks' files share the folder (DECISIONS 488); code-marks-488.test.mjs checks their entries.
+    for (const mark of MANIFEST.languageMarks ?? []) for (const file of Object.keys(mark.sha256)) listed.add(file);
     const files = fs.readdirSync(path.join(pkg, "marks", "source"), { recursive: true }).filter((f) => fs.statSync(path.join(pkg, "marks", "source", f)).isFile()).map((f) => f.split(path.sep).join("/"));
     assert.deepEqual(files.filter((f) => !listed.has(f)), []);
     const notice = fs.readFileSync(path.join(pkg, "THIRD-PARTY-MARKS.md"), "utf8");

@@ -48,7 +48,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 `docs/foundations.md` wins if this file and it disagree; fix this file.
 
 - **Monochrome.** Colour appears only in named roles: a product's accent, status, syntax inside code, a service's own mark on a
-  diagram's card, and under a palette the palette's roles (a link, the chosen mark, a checked control, the Button variants, a field's edge, an
+  diagram's card, a language's own mark in a titled code block's head, and under a palette the palette's roles (a link, the chosen mark, a checked control, the Button variants, a field's edge, an
   opted-in brand mark), confirmation (the check of a finished action as it lands: deep cobalt, glyph only, then back to ink; never a selection, a
   word or a primary or danger button; its own ink under a cobalt accent), and a reader's message tint on a messenger's two bubble fills (neutral by
   default; not an accent and not a palette; proved and emitted only by `messageTint` and `messageTintStyle`); Basalt's default stays monochrome otherwise.
