@@ -62,9 +62,11 @@ export function messageTintPresets() {
 // ---- Basalt's own colours, as painted: each token resolved through its alias chain to its leaf, solid colours rounded to 8 bits ----
 
 const statusOf = { "status-danger": true, "status-warning": true, "status-success": true };
-const cache = { light: new Map(), dark: new Map() };
+// The resolved colours, made at the first measurement, never at import (AGENTS.md: no module-scope side effects; this module ships in React's dist).
+let cache;
 /** A token's colour in one theme, `[r, g, b, a]`: an opaque one as its 8-bit hex paints it, an alpha line at its alpha. */
 function token(theme, name) {
+  cache ??= { light: new Map(), dark: new Map() };
   const hit = cache[theme].get(name);
   if (hit) return hit;
   let leaf = name;
