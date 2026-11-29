@@ -356,8 +356,8 @@ function Failed({ state }: { state: string }) {
   if (state === "before-tooltip") return <Before name="failed-tooltip" />;
   if (state === "before-popover") return <Before name="failed-popover" />;
   if (state === "before") return <Before name="failed" />;
-  const body = <div style={{ maxWidth: 720, paddingBlockStart: state === "popover" ? 220 : state === "tooltip" ? 48 : 0 }}><Messenger label="Dispatch">{FAILED_ONE}{FAILED_THREE}</Messenger></div>;
-  if (state === "tooltip") return <Marks hover="#three .basalt-message-failed-control"><After note="the tooltip">{body}</After></Marks>;
+  const body = <div style={{ maxWidth: 720, paddingBlockStart: state === "popover" ? 220 : state === "hover" ? 48 : 0 }}><Messenger label="Dispatch">{FAILED_ONE}{FAILED_THREE}</Messenger></div>;
+  if (state === "hover") return <Marks hover="#three .basalt-message-failed-control"><After note="the tooltip, a real pointer on the control">{body}</After></Marks>;
   if (state === "popover") return <Marks press="#three .basalt-message-failed-control"><After note="the popover, its opener's level plus one">{body}</After></Marks>;
   return <After note="a one-line and a three-line message">{body}</After>;
 }
@@ -582,7 +582,7 @@ export const ROUND_102: Round = {
       intro: "Its own fill, the danger hairline at 45% over it, \"Not sent\" in the foot and XCircle inside its top end corner, in a seat on the first line: only that line wraps short. Hover or focus opens the tooltip; a press opens the popover.",
       decisions: ["The seat replaces the prototype's 40px gutter on every line (A1).", "Retry is primary in the popover on purpose: one surface, one thing to do.", "While the popover is open only its own tooltip is closed.", NOT_REVIEWED],
       tryIt: ["Hover, then press the corner control; press Esc."],
-      states: ["tooltip", "popover", "before", "before-tooltip", "before-popover"],
+      states: ["hover", "popover", "before", "before-tooltip", "before-popover"],
       widths: [1440, 390],
       touch: true,
       fit: true,

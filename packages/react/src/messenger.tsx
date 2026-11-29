@@ -328,14 +328,19 @@ const NEAR = 2;
 export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowEnd {
   const [atEnd, setAtEnd] = React.useState(true);
   const [unread, setUnread] = React.useState(0);
-  const state = React.useRef({ atEnd: true, first: null as HTMLElement | null, count: 0 });
+  const state = React.useRef({ atEnd: true, top: 0, first: null as HTMLElement | null, count: 0 });
   React.useLayoutEffect(() => {
     const box = port.current;
     if (!box) return undefined;
     const s = state.current;
-    const end = () => { box.scrollTop = box.scrollHeight; };
+    const end = () => { box.scrollTop = box.scrollHeight; s.top = box.scrollTop; };
+    // Only the reader leaves the end, by scrolling back: content that grows (a late font, a code block's hint) or a port that shrinks while they follow
+    // it is followed, even when a scroll's read lands between the growth and the observer that sees it.
     const read = () => {
-      const now = box.scrollHeight - box.clientHeight - box.scrollTop <= NEAR;
+      const following = s.atEnd && box.scrollTop >= s.top - NEAR;
+      if (following && box.scrollHeight - box.clientHeight - box.scrollTop > NEAR) end();
+      const now = following || box.scrollHeight - box.clientHeight - box.scrollTop <= NEAR;
+      s.top = box.scrollTop;
       if (now === s.atEnd) return;
       s.atEnd = now;
       setAtEnd(now);
@@ -348,7 +353,7 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; read(); }); };
     box.addEventListener("scroll", onScroll, { passive: true });
     // What grows while the reader is at the end is followed; what arrives while they are not is counted.
-    const grow = new ResizeObserver(() => { if (s.atEnd) end(); else read(); });
+    const grow = new ResizeObserver(read);
     const watch = () => { grow.disconnect(); grow.observe(box); for (const child of box.children) grow.observe(child); };
     watch();
     const arrivals = new MutationObserver((records) => {
