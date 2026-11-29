@@ -9,6 +9,8 @@
 // How a prefill knows what is known, with no marking by the app: it is drawn twice, with two different fillings of what is unknown (`variant` 0,
 // shown, and 1, an unseen twin), and the two drawings are compared (bones-measure.ts). Words, marks and controls that come out the same in both,
 // in their words and their place, depend only on what is known and are drawn as they are; whatever differs depends on a stand-in and is a bone.
+import { useFieldRootContext, FieldRootContext } from "@base-ui/react/internals/field-root-context";
+import { FormContext, useFormContext } from "@base-ui/react/internals/form-context";
 import * as React from "react";
 
 import { measureBones } from "./bones-measure";
@@ -113,6 +115,37 @@ export function Bones(props: BonesProps) {
   return <BonesFrame {...props} />;
 }
 
+// A form owner that names no form. A control's `form` attribute that matches no `<form>` leaves it with no form owner: it is not submitted, not
+// validated and not in `form.elements`, and it changes no pixel (a disabled fieldset would restyle `:disabled`). Never an id the page can hold: the shape
+// moves every id it draws to `data-shape-id`.
+const NO_FORM = "basalt-shape-no-form";
+const FORM_CONTROLS = "input, select, textarea, button, fieldset, output, object";
+
+// What the shape's own parts see of Base UI's form and field registration: the outer values for reading (so nothing draws differently), and a registry
+// of their own and no-ops for writing, so a stand-in `Field` never registers with the real `Form` and a stand-in control is never the real field's control.
+// Built in a hook, on first need, never at import.
+function useIsolatedForm(): { form: React.ContextType<typeof FormContext>; field: React.ContextType<typeof FieldRootContext> } {
+  const outerForm = useFormContext();
+  const outerField = useFieldRootContext();
+  return React.useMemo(() => {
+    const none = (): void => {};
+    return {
+      form: { ...outerForm, clearErrors: none, formRef: { current: { fields: new Map() } }, submitCountRef: { current: 0 } },
+      field: {
+        ...outerField,
+        setValidityData: none,
+        setTouched: none,
+        setDirty: none,
+        setFilled: none,
+        setFocused: none,
+        focusOwnerRef: { current: undefined },
+        registerFieldControl: none,
+        validation: { ...outerField.validation, inputRef: { current: null }, registeredInputs: new Map(), registerInput: none, commit: async () => {}, change: none },
+      },
+    };
+  }, [outerForm, outerField]);
+}
+
 function BonesFrame({ shown = true, keep = KEEP, twin, onBones, children, className }: BonesProps & { onBones?: ((bones: Bone[]) => void) | undefined }) {
   const root = React.useRef<HTMLDivElement>(null);
   const [bones, setBones] = React.useState<Bone[]>([]);
@@ -130,7 +163,13 @@ function BonesFrame({ shown = true, keep = KEEP, twin, onBones, children, classN
         el.removeAttribute("id");
       }
     };
+    // The shape's controls (the drawing's and the twin's) belong to no form: a stand-in `name="quantity" defaultValue="99"` would otherwise be submitted
+    // with the real form, and a required one would fail its validation. Set now, and again whenever a control is added or its `form` is set again.
+    const unForm = (): void => {
+      for (const el of node.querySelectorAll(FORM_CONTROLS)) if (el.getAttribute("form") !== NO_FORM) el.setAttribute("form", NO_FORM);
+    };
     unId();
+    unForm();
     // Whether the shape holds a part that stays put while the page scrolls (sticky or fixed): only then does a scroll outside the shape move its bones.
     let moving = false;
     const measure = (): void => {
@@ -150,7 +189,8 @@ function BonesFrame({ shown = true, keep = KEEP, twin, onBones, children, classN
     // grows changes its words: measure again when the drawing changes, but not for the marks the measure sets.
     const changed = new MutationObserver((records) => {
       if (records.some((record) => record.type === "childList" || record.attributeName === "id")) unId();
-      if (records.some((record) => record.attributeName !== "inert" && record.attributeName !== "id" && record.attributeName !== "data-shape-id" && !record.attributeName?.startsWith("data-bone") && !(record.target as Element).closest?.(".basalt-bones-layer"))) again();
+      if (records.some((record) => record.type === "childList" || record.attributeName === "form")) unForm();
+      if (records.some((record) => record.attributeName !== "inert" && record.attributeName !== "id" && record.attributeName !== "form" && record.attributeName !== "data-shape-id" && !record.attributeName?.startsWith("data-bone") && !(record.target as Element).closest?.(".basalt-bones-layer"))) again();
     });
     changed.observe(node, { subtree: true, childList: true, attributes: true, characterData: true });
     window.addEventListener("resize", again);
@@ -177,21 +217,26 @@ function BonesFrame({ shown = true, keep = KEEP, twin, onBones, children, classN
   }, [keep]);
   // The bones being drawn are what fades out when the content arrives.
   React.useEffect(() => { if (shown) report.current?.(bones); }, [shown, bones]);
+  const isolated = useIsolatedForm();
   return (
     <InShapeContext.Provider value={1}>
-      <div ref={root} className={join("basalt-bones", className)} data-shown={shown || undefined} data-prefill={twin !== undefined || undefined} aria-hidden="true" inert>
-        {children}
-        {twin !== undefined && (
-          <InShapeContext.Provider value={2}>
-            <div className="basalt-bones-twin" inert>
-              {twin}
+      <FormContext.Provider value={isolated.form}>
+        <FieldRootContext.Provider value={isolated.field}>
+          <div ref={root} className={join("basalt-bones", className)} data-shown={shown || undefined} data-prefill={twin !== undefined || undefined} aria-hidden="true" inert>
+            {children}
+            {twin !== undefined && (
+              <InShapeContext.Provider value={2}>
+                <div className="basalt-bones-twin" inert>
+                  {twin}
+                </div>
+              </InShapeContext.Provider>
+            )}
+            <div className="basalt-bones-layer">
+              {bones.map((bone, index) => <span key={index} className="basalt-skeleton" style={boneStyle(bone)} />)}
             </div>
-          </InShapeContext.Provider>
-        )}
-        <div className="basalt-bones-layer">
-          {bones.map((bone, index) => <span key={index} className="basalt-skeleton" style={boneStyle(bone)} />)}
-        </div>
-      </div>
+          </div>
+        </FieldRootContext.Provider>
+      </FormContext.Provider>
     </InShapeContext.Provider>
   );
 }

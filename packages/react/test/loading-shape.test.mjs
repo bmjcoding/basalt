@@ -888,3 +888,100 @@ describe("a tab switch is one change", () => {
     assert.equal(drift(frames, "below"), 0, "what is under the tabs never moves");
   });
 });
+
+// ---- A shape inside a form (audit fix 2, DECISIONS 480) ----
+// The shape's parts are inert, but a native control keeps its form owner, and a Basalt `Field` registers with the Base UI `Form` above it: a stand-in
+// `name="quantity" defaultValue="99"` was submitted, and an empty required stand-in blocked the real form's submit. Written, not run (DECISIONS 359).
+
+const IN_FORM = `${HELPERS}
+function Parts({ extra }) {
+  return (
+    <>
+      <B.Field name="quantity" label="Quantity" required><B.Input defaultValue="99" /></B.Field>
+      <input name="standin" defaultValue="99" />
+      <textarea name="note" defaultValue="synthetic" />
+      <select name="size" defaultValue="m"><option value="m">M</option></select>
+      <button type="submit" name="shape-button" value="x">Stand-in</button>
+      {extra ? <input name="late" defaultValue="late" /> : null}
+    </>
+  );
+}
+function App() {
+  const [extra, setExtra] = React.useState(false);
+  window.__extra = () => setExtra(true);
+  return (
+    <>
+      <B.Form id="real" onSubmit={(event) => { event.preventDefault(); }} onFormSubmit={(values) => { window.sent = [...(window.sent ?? []), values]; }}>
+        <B.Field name="title" label="Title" required><B.Input defaultValue="Real title" /></B.Field>
+        <B.LoadingShape loading showAfter={0} prefill={() => <Parts extra={extra} />}>{() => null}</B.LoadingShape>
+        <button id="go" type="submit">Send</button>
+      </B.Form>
+      <div id="plain"><B.LoadingShape loading showAfter={0} prefill={() => <Parts extra={false} />}>{() => null}</B.LoadingShape></div>
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);`;
+
+describe("a LoadingShape inside a form", () => {
+  test("its stand-in controls, the drawing's and the twin's, have no form owner and are not in FormData", async () => {
+    const page = await open(IN_FORM, { viewport: { width: 800, height: 700 } });
+    await settle(page);
+    await page.waitForTimeout(150);
+    const state = await page.evaluate(() => {
+      const form = document.getElementById("real");
+      const controls = [...form.querySelectorAll(".basalt-bones input, .basalt-bones textarea, .basalt-bones select, .basalt-bones button")];
+      const data = [...new FormData(form).keys()];
+      return { count: controls.length, owned: controls.filter((c) => c.form !== null).length, listed: controls.filter((c) => form.elements.namedItem(c.name)).length, data, bonesKept: document.querySelectorAll("#real .basalt-bones[data-shown]").length };
+    });
+    assert.ok(state.count >= 10, `the drawing and its twin each hold five controls: ${state.count}`);
+    assert.equal(state.owned, 0, "no stand-in control has a form owner");
+    assert.equal(state.listed, 0, "none is in form.elements");
+    assert.deepEqual(state.data, ["title"], `only the real field is in FormData: ${state.data}`);
+    assert.equal(state.bonesKept, 1);
+    await page.close();
+  });
+
+  test("a stand-in control added later, and one whose form is set again, is detached too", async () => {
+    const page = await open(IN_FORM, { viewport: { width: 800, height: 700 } });
+    await settle(page);
+    await page.evaluate(() => window.__extra());
+    await page.waitForTimeout(150);
+    await page.evaluate(() => { document.querySelector('#real .basalt-bones input[name="standin"]').setAttribute("form", "real"); });
+    await page.waitForTimeout(150);
+    const state = await page.evaluate(() => ({
+      late: [...document.querySelectorAll('#real .basalt-bones input[name="late"]')].map((c) => c.form),
+      reset: document.querySelector('#real .basalt-bones input[name="standin"]').form,
+      data: [...new FormData(document.getElementById("real")).keys()],
+    }));
+    assert.ok(state.late.length >= 1 && state.late.every((form) => form === null), "the late control has no form owner");
+    assert.equal(state.reset, null, "a form set again is put back");
+    assert.deepEqual(state.data, ["title"]);
+    await page.close();
+  });
+
+  test("onFormSubmit gets only the real values, and an empty required stand-in Field never blocks the real submit", async () => {
+    const page = await open(IN_FORM, { viewport: { width: 800, height: 700 } });
+    await settle(page);
+    await page.evaluate(() => { for (const input of document.querySelectorAll('#real .basalt-bones input')) input.value = ""; });
+    await page.evaluate(() => document.getElementById("go").click());
+    await page.waitForTimeout(150);
+    const sent = await page.evaluate(() => window.sent);
+    assert.equal(sent?.length, 1, "the real form submitted once, with the stand-in fields empty and required");
+    assert.deepEqual(Object.keys(sent[0]), ["title"], `values: ${JSON.stringify(sent[0])}`);
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#real [data-invalid]').length), 0, "no stand-in is invalid");
+    await page.close();
+  });
+
+  test("the bones are the ones drawn outside a form: nothing about the drawing changes (0px)", async () => {
+    const page = await open(IN_FORM, { viewport: { width: 800, height: 700 } });
+    await settle(page);
+    await page.waitForTimeout(200);
+    const [inside, outside] = await page.evaluate(() => {
+      const read = (scope) => [...scope.querySelectorAll(".basalt-bones[data-shown] > .basalt-bones-layer > span")].map((s) => { const r = s.getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10, s.style.borderRadius]; });
+      return [read(document.querySelector("#real .basalt-loading-shape")), read(document.querySelector("#plain"))];
+    });
+    assert.ok(outside.length > 0, "bones are drawn");
+    assert.deepEqual(inside, outside, "the same sizes and radii in the form and out of it");
+    await page.close();
+  });
+});

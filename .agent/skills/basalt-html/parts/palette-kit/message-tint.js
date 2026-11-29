@@ -45,7 +45,9 @@ const PRESET_LIST = [
   { id: "neutral", name: "Neutral", hue: 0, strength: 0 },
   { id: "cobalt", name: "Cobalt", hue: 264, strength: 75, pin: { dark: [0.45, 0.155], light: [0.47, 0.17] } },
   { id: "slate", name: "Slate", hue: 235, strength: 30 },
-  { id: "stone", name: "Stone", hue: 68, strength: 30 },
+  // Stone is pinned in light where it passes as pinned (the decider's ruling 2 on #206): on the curve its light fill (#f0dfce) put success on its arrived fill
+  // at 2.99:1; three steps lighter it is #f5e4d3 (3.13:1). Dark stays on the curve.
+  { id: "stone", name: "Stone", hue: 68, strength: 30, pin: { light: [0.9277, 0.0293] } },
   { id: "pine", name: "Pine", hue: 165, strength: 65, pin: { dark: [0.4, 0.095], light: [0.4, 0.095] } },
   { id: "plum", name: "Plum", hue: 310, strength: 70, pin: { dark: [0.42, 0.115], light: [0.44, 0.125] } },
 ];
@@ -77,9 +79,10 @@ function token(theme, name) {
 const withAlpha = (c, a) => [c[0], c[1], c[2], a];
 /** The selected wash (an arrived message): black at 7% in light, white at 9% in dark, as `state-selected`. */
 const wash = (theme) => token(theme, "state-selected");
-/** Selected text in a bubble (section 2.3 and T10 build answer 7): black at 24% in both themes on a filled tint; elsewhere the bubble's band, black at 24%
+/** Selected text in a bubble (section 2.3 and T10 build answer 7; the decider's ruling 1 on #206): black at 60% in both themes on a filled tint, on the fill,
+ *  the well and the arrived fill alike (at 24% it was the well's own colour, 1.22:1 to 1.44:1 from its grounds); elsewhere the bubble's band, black at 24%
  *  in light and white at 18% in dark (the stylesheet's `--_selection`). */
-const BAND_FILLED = [0, 0, 0, 0.24];
+const BAND_FILLED = [0, 0, 0, 0.6];
 const bubbleBand = (theme) => (theme === "light" ? token("light", "selection-fill") : [1, 1, 1, 0.18]);
 
 // ---- Validation ----
@@ -122,7 +125,7 @@ function theirs(theme, hue, strength) {
 
 /** Yours, before any correction: `[L, C]` on the curve, or the preset's pin. */
 function seedOf(theme, hue, strength, preset) {
-  if (preset?.pin) return preset.pin[theme];
+  if (preset?.pin?.[theme]) return preset.pin[theme];
   if (strength <= QUIET_TOP) {
     const t = strength / QUIET_TOP;
     return theme === "dark" ? [0.285, 0.014 + 0.048 * t] : [0.922 - 0.014 * t, 0.008 + 0.032 * t];
@@ -157,11 +160,11 @@ function yours(theme, kind, L, C, hue) {
 /** Every pair of one theme: `{ row, subject, on, ratio, floor, pass }`. A row the stylesheet decides by measuring (the mark, the failed rim) is listed as chosen. */
 function pairsOf(theme, kind, own, their) {
   const out = [];
-  const add = (row, subject, on, fg, bg, floor, gate = true) => {
+  const add = (row, subject, on, fg, bg, floor) => {
     const ground = bg[3] < 1 ? over(bg, [0, 0, 0, 1]) : bg;
     const ink = fg[3] < 1 ? over(fg, ground) : fg;
     const ratio = contrast(ink, ground);
-    out.push({ theme, row, subject, on, ratio, floor, gate, pass: ratio >= floor });
+    out.push({ theme, row, subject, on, ratio, floor, pass: ratio >= floor });
   };
   const F = fromHex(own.fill);
   const W = fromHex(own.well);
@@ -181,12 +184,11 @@ function pairsOf(theme, kind, own, their) {
   // Selected text, 4.5 for the ink on the band, 1.5 for the band from its ground (T10 build answer 7).
   const band = filled ? BAND_FILLED : bubbleBand(theme);
   const theirBand = bubbleBand(theme);
-  // On a filled tint the band is the decision's black at 24% (section 2.3), and it shows 1.22:1 to 1.44:1 from the presets' fills and wells, under the
-  // 1.5:1 that T10 build answer 7 asks of every bubble fill: that row is measured and reported, not gated, until the decider rules (the PR says so).
+  // On a filled tint the band is black at 60% (the decider's ruling 1 on #206), gated at 1.5:1 from each ground as every band is.
   for (const [on, G] of yoursGrounds) {
     const B = over(band, G);
     add("selection", "your ink", `the selected-text band over ${on}`, ink, B, 4.5);
-    add("selection-band", "the selected-text band", on, B, G, 1.5, !filled);
+    add("selection-band", "the selected-text band", on, B, G, 1.5);
   }
   for (const [on, G] of theirGrounds) {
     const B = over(theirBand, G);
@@ -241,8 +243,7 @@ function deriveTheme(theme, kind, hue, strength, preset) {
     return { own, pairs: pairsOf(theme, kind, own, their) };
   };
   const chosen = at(L0);
-  const gated = (pairs) => pairs.filter((p) => p.gate);
-  const failing = gated(chosen.pairs).filter((p) => !p.pass);
+  const failing = chosen.pairs.filter((p) => !p.pass);
   if (!failing.length) return { theme, their, ...chosen, failing: [], correction: null };
   // Lightness steps away from the ink (down under white ink and under Basalt's light ink in dark; up under its dark ink in light, where a step down would
   // only lower every ratio), hue held and chroma refitted, to the first step where every pair is 0.1 over its floor; failing that, the first where every
@@ -253,8 +254,8 @@ function deriveTheme(theme, kind, hue, strength, preset) {
     const L = L0 + dir * k * STEP;
     if (dir < 0 ? L < FLOOR_L - 1e-9 : L > CEILING_L + 1e-9) break;
     const next = at(L);
-    if (gated(next.pairs).every((p) => p.ratio >= p.floor + AIM)) { passing = next; break; }
-    if (!passing && gated(next.pairs).every((p) => p.pass)) passing = next;
+    if (next.pairs.every((p) => p.ratio >= p.floor + AIM)) { passing = next; break; }
+    if (!passing && next.pairs.every((p) => p.pass)) passing = next;
   }
   if (!passing) return { theme, their, ...chosen, failing, correction: null };
   const key = (p) => `${p.row}|${p.subject}|${p.on}`;
@@ -300,7 +301,7 @@ export function messageTint(choice) {
   const strength = preset ? preset.strength : normal.strength;
   const name = preset ? preset.name : "Custom";
   if (strength === 0) {
-    return markProved(deepFreeze({ ok: true, engine: MESSAGE_TINT_ENGINE, kind: "neutral", name: preset ? preset.name : "Neutral", choice: normal, hue, strength, colors: null, corrected: [], advisories: [], failures: [], pairs: [], reported: [], marks: { light: { danger: true, onFill: 0, onWash: 0 }, dark: { danger: true, onFill: 0, onWash: 0 } } }));
+    return markProved(deepFreeze({ ok: true, engine: MESSAGE_TINT_ENGINE, kind: "neutral", name: preset ? preset.name : "Neutral", choice: normal, hue, strength, colors: null, corrected: [], advisories: [], failures: [], pairs: [], marks: { light: { danger: true, onFill: 0, onWash: 0 }, dark: { danger: true, onFill: 0, onWash: 0 } } }));
   }
   const kind = strength <= QUIET_TOP ? "quiet" : "filled";
   const themes = THEMES.map((theme) => deriveTheme(theme, kind, hue, strength, preset));
@@ -319,7 +320,7 @@ export function messageTint(choice) {
       "--basalt-message-own-well": t.own.well,
       "--basalt-message-own-mark": mark.mark,
       "--basalt-message-own-failed-rim": mark.rim,
-      "--basalt-message-own-selection": kind === "filled" ? "rgb(0 0 0 / 0.24)" : null,
+      "--basalt-message-own-selection": kind === "filled" ? "rgb(0 0 0 / 0.6)" : null,
       "--basalt-message-their-fill": t.their.fill,
       "--basalt-message-their-well": t.their.well,
     };
@@ -338,8 +339,6 @@ export function messageTint(choice) {
     advisories,
     failures,
     pairs: themes.flatMap((t) => t.pairs),
-    /** Pairs measured and not gated (the filled band's 1.5:1 from its ground), under their floor. */
-    reported: themes.flatMap((t) => t.pairs).filter((p) => !p.gate && !p.pass),
     marks,
   };
   return markProved(deepFreeze(result));

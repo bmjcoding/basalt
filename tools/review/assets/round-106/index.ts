@@ -14,6 +14,8 @@ import p_thread_pine_1440_dark from "./thread-pine-1440-dark.jpg";
 import p_thread_pine_1440_light from "./thread-pine-1440-light.jpg";
 import p_thread_cobalt_1440_dark from "./thread-cobalt-1440-dark.jpg";
 import p_thread_cobalt_1440_light from "./thread-cobalt-1440-light.jpg";
+import p_thread_stone_1440_dark from "./thread-stone-1440-dark.jpg";
+import p_thread_stone_1440_light from "./thread-stone-1440-light.jpg";
 
 export const PICTURES: Record<string, { src: string; width: number; full: boolean }> = {
   "setting-1440-dark": { src: p_setting_1440_dark, width: 392, full: false },
@@ -30,4 +32,6 @@ export const PICTURES: Record<string, { src: string; width: number; full: boolea
   "thread-pine-1440-light": { src: p_thread_pine_1440_light, width: 750, full: false },
   "thread-cobalt-1440-dark": { src: p_thread_cobalt_1440_dark, width: 750, full: false },
   "thread-cobalt-1440-light": { src: p_thread_cobalt_1440_light, width: 750, full: false },
+  "thread-stone-1440-dark": { src: p_thread_stone_1440_dark, width: 750, full: false },
+  "thread-stone-1440-light": { src: p_thread_stone_1440_light, width: 750, full: false },
 };

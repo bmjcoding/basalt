@@ -145,7 +145,7 @@ export const ROUND_106: Round = {
       id: "setting",
       name: "The setting, and a correction (B4, B5)",
       intro: "The setting from the card head: a popover from 720 and a bottom sheet under it. Hue 85° at strength 95% is darkened until every pair passes, and the last seat says so.",
-      decisions: ["Words: \"Bubble colors\"; the presets Neutral, Cobalt, Slate, Stone, Pine and Plum; \"Custom\"; the correction as \"Darkened so text stays readable (2.6:1 as chosen, 4.6:1 as shown).\", the worst text pair before and after; only a correction that cleared a text pair is said (rulings 2, 4 and 5).", "The preview loses its box (A3); the sliders read 85° and 95% (A9); the swatch is two squares (B3); under 720 it is a sheet (B5).", NOT_REVIEWED],
+      decisions: ["Words: \"Bubble colors\"; the presets Neutral, Cobalt, Slate, Stone, Pine and Plum; \"Custom\"; the correction as \"Darkened so text stays readable (2.6:1 as chosen, 4.6:1 as shown).\", the worst text pair before and after; only a correction that cleared a text pair is said (rulings 2, 4 and 5).", "The preview loses its box (A3); the sliders read 85° and 95% (A9); the swatch is two squares (B3); under 720 it is a sheet (B5).", "The ring on a preset in these shots is a keyboard's first focus (the shot opens the setting with no pointer, so Chromium draws focus as from a key): it lands on the presets' one tab stop, the chosen preset or, with Custom chosen, the first. A pointer open draws no ring.", NOT_REVIEWED],
       tryIt: ["Pick each preset with the arrow keys.", "Drag Hue and Strength; watch the last seat."],
       states: ["before", "corrected", "before-corrected"],
       widths: [1440, 390],

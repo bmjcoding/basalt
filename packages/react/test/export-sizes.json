@@ -37,7 +37,7 @@
   "BadgePair": 411,
   "BigLinkList": 229,
   "BigLinkRow": 5067,
-  "Bones": 9174,
+  "Bones": 11414,
   "BrandSvg": 1136,
   "Breadcrumbs": 5968,
   "Button": 20185,
@@ -166,7 +166,7 @@
   "ListboxGroup": 377,
   "ListboxOption": 4414,
   "LivePreview": 52096,
-  "LoadingShape": 11753,
+  "LoadingShape": 13995,
   "LogFields": 414,
   "LogLine": 602,
   "LogSlots": 1703,
@@ -196,9 +196,9 @@
   "MessageFile": 24956,
   "MessageImage": 4847,
   "MessagePage": 846,
-  "MessageTintPicker": 21188,
+  "MessageTintPicker": 21175,
   "MessagesGlyph": 2976,
-  "Messenger": 1422,
+  "Messenger": 1421,
   "Meter": 9875,
   "MinusGlyph": 2800,
   "MoreGlyph": 2809,
@@ -524,11 +524,11 @@
   }
  },
  "package": {
-  "bytes": 1276322,
-  "gzip": 428369
+  "bytes": 1277553,
+  "gzip": 429211
  },
  "styles": {
-  "bytes": 755518,
-  "gzip": 94632
+  "bytes": 755396,
+  "gzip": 94590
  }
 }

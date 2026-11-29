@@ -137,7 +137,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   decision. A refused file never joins the set: it is named in the field's error seat, never drawn as a row, so the rows are exactly what the form submits.
 - **Danger is text plus a hairline in the danger colour,** never a red fill. A message that was not sent keeps its fill and takes the hairline, "Not sent" and XCircle.
 - **The button ladder:** primary, secondary, outline, ghost. Secondary is its level's plate with no edge, its hover and press the plate under the two washes
-  as one colour; a latched toggle (secondary or ghost) is the press fill, one rung up; outline is transparent with the hairline inside its box (decorative).
+  as one colour (a dropdown's opener has no press step); a latched toggle (secondary or ghost) is the press fill, one rung up; outline is transparent with the hairline inside its box (decorative).
   A secondary holds no tertiary ink. In light the plate nearly matches a sunken ground: use outline there.
 - **A control that asks the server is busy until the answer, and never sends twice:** a `Button`, `IconButton` or `TextButton` whose `onClick`
   returns a promise ignores presses until it settles (`aria-busy`, focus, label and width kept, its own `disabled` untouched), a `Form`'s promise
@@ -220,7 +220,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   that say why. See foundations, "Pointer and touch".
 - **Motion** comes from the duration and easing tokens. Entries ease out; exits run at
   0.75× with ease-in. A press is a colour step and nothing moves: no scale, on any control
-  (100ms, ease-out; never on a disabled, loading or busy button). In popup rows (Menu, Select, Combobox,
+  (100ms, ease-out; never on a disabled, loading or busy button). A dropdown's opener (Select, the Combobox caret, a Menu's trigger, the filter
+  trigger, the search trigger, More) takes no press step, on touch too: held, it shows its hover or its rest, and the popup is the response; its
+  rows keep theirs. In popup rows (Menu, Select, Combobox,
   command menu) one plate glides between rows (`duration-base`, `ease-out`): it appears in place
   on entry, freezes and fades on leave, keys move it at once, and it is off on touch, under
   reduced motion and in forced colours. Nothing overshoots. Four kinds of thing loop, and nothing else: a mark that says work is running

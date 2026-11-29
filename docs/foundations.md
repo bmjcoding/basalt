@@ -305,7 +305,9 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   Its text is 11.4:1 or better on the pressed fill. A secondary Button presses to its plate under the selected wash, as one colour; ghost,
   outline and danger buttons press to the selected wash. A press is a colour step and nothing moves (see
   [Motion](#motion)). A latched toggle, a filter trigger with values chosen and the current page keep their fill through a press: the change on
-  release is the response.
+  release is the response. **A dropdown's opener takes no press step** (a Select, the Combobox caret, a Menu's trigger in any render, the filter
+  trigger, the search trigger, a stream's or message's More): while it is held it shows what it shows unheld (its hover under a hovering pointer,
+  else its rest), on touch too, and its open state and popup are the response. The rows inside keep their press (DECISIONS 476).
 - **The button ladder** (take A′, PR 1; the a2 council's decision): primary, secondary, outline, ghost, by how loud each is. **Secondary** (the default
   Button) is its level's plate (`--basalt-plate`, `plate-0` to `plate-3`) with primary ink and no edge; hover is the plate under the hover wash and a
   press the plate under the selected wash, each one colour (no new token: 4% and 7% black in light, 6% and 9% white in dark, the washes' own alphas); disabled is
@@ -977,13 +979,14 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
   not apply to a non-replaced inline box (Pointer Events 3), so a link inside a sentence gets no promise and keeps its wrap. Never on a
   field, a scrollport, a table cell, a static row or the page.
 - **A press.** Every pressable and content link computes `-webkit-tap-highlight-color: transparent`, in both themes, never a themed
-  tint, and the highlight is removed only where a press is visible. A press is the next rung on the control's own ladder: where hover is
+  tint, and the highlight is removed only where a press is visible, or where the control is a dropdown's opener, whose popup is the response.
+  A press is the next rung on the control's own ladder (never on a dropdown's opener, which takes none): where hover is
   a wash, the selected wash; where the control is words only, its hover step (a tab, a segment, a link, TextButton, the disclosures),
   so a finger sees what a pointer sees. A page link presses to primary on the selected wash. An unchecked choice box presses to the
   selected wash, its edge at secondary ink; a checked or mixed checkbox and a checked switch as a primary Button
   (`action-primary-press`); a checked radio and a selected radio card change nothing. An unselected choice card's wash steps to the
-  selected one; the select trigger and the file input (from its native input, never from Clear) press to the selected wash over their
-  raised fill as one colour, the edge at secondary ink unless invalid. The file drop presses as the file input does, its edge at primary ink
+  selected one; the file input (from its native input, never from Clear) presses to the selected wash over its
+  raised fill as one colour, the edge at secondary ink unless invalid; the select trigger takes no press. The file drop presses as the file input does, its edge at primary ink
   under more contrast (so it never steps back from its hover); a full file drop draws no press. The accordion's caret and the skill's plain disclosure chevron
   lift from secondary to primary. A popup's option row and a notification entry press to everything the lit row has; an in-flow
   listbox option steps its own box (the chosen option's plate) from the hover wash to the selected one. Colour only, in at `duration-instant` and out over the control's own
@@ -1013,7 +1016,7 @@ so a field keeps the strongest line; it is a role token of its own so that `bord
 slider tracks, a link's underline and a chart's baseline stay on it (stepping it would take a progress indicator against its track from
 5.3:1 to 2.2:1). **A hovered edge** (`border-hover`) is drawn as `text-secondary`, so a hovered edge is never fainter than the edge at
 rest (a chip, a pressed toggle). **A secondary Button** gains a 1px edge inside its box in every state, the variant's and never the state's: the hairline
-at rest and while loading, `border-hover` on hover, on a press and while latched, the hairline at 50% when disabled (the aliases draw these as `border-input`
+at rest and while loading, `border-hover` on hover, on a press (a dropdown's opener: only while hovered) and while latched, the hairline at 50% when disabled (the aliases draw these as `border-input`
 and `text-secondary`: 3.35:1 or better against its fill and 4.30:1 against the ground at rest in dark, 3.24 and 3.79 in light). A latched ghost gains no edge.
 **An outline Button's** two edge tokens step, and a palette's two outline edge hooks are reset in the mode, so its edge is Basalt's there. Surfaces, primary and secondary ink, focus, actions, status, and the hover and
 selected washes do not change: the washes stay at their values so danger text keeps 4.5:1 on them (doubling the
@@ -5227,7 +5230,8 @@ vote (DECISIONS 137: opus, sol and grok, 2 of 3 deciding; the scale and the sect
 The press scale and the smoked header were decided by the owner (7 Nov 2026) after two council rounds
 between the design reviewers; the owner's decisions are in this page's Motion and Chrome sections. Their
 implementation has not been reviewed by the panel. The owner removed the press scale on 29 Nov 2026 (DECISIONS 456: "feels too much like
-a shift"), specified by a light council round (Astra checked, Opus decided); the smoked header stands.
+a shift"), specified by a light council round (Astra checked, Opus decided); the smoked header stands. The owner removed the dropdown openers' press
+on 29 Nov 2026 (DECISIONS 467, 472, 474: "twitchy"), specified by a light council round (Astra checked, Opus decided).
 
 The description list, the meter, the stat's source line, the terminal transcript and CodeBlock's prompt were decided by the
 council in a three-member vote the owner ordered (decisions 93 and 94: opus, sol and grok, 2 of 3 deciding) and handed over
