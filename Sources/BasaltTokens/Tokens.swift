@@ -1194,6 +1194,8 @@ extension Basalt {
     public static let sliderLength: Double = 180
     /// Dialog width, capped by the viewport.
     public static let dialogWidth: Double = 480
+    /// A small dialog's width (an alert dialog), capped by the viewport: the 40 ladder is toast 360, this, sheet 440, dialog 480.
+    public static let dialogWidthSm: Double = 400
     /// Side sheet width, capped by the viewport.
     public static let sheetWidth: Double = 440
     /// A wide side sheet (SheetContent size="wide"), for reading a record while the list stays behind it: size-breakpoint-container-lg (640) plus the body's two space-5, with room for a classic scrollbar, so the parts inside draw their wide forms. From 720 it is capped at the window less space-12, so a strip of scrim stays to press; under 720 it is the window's width.
@@ -1202,6 +1204,8 @@ extension Basalt {
     public static let commandWidth: Double = 560
     /// A wide dialog's width, capped by the viewport: 992px (DECISIONS 158, Q1), 118 characters of Geist Mono at 14px rounded up, kept in px.
     public static let dialogWidthWide: Double = 992
+    /// A carousel slide's width as a share of its viewport, so the next slide shows at the edge. In Swift it is the number of percent (84).
+    public static let carouselPeek: Double = 84
     /// The search button's width from 720, shaped like a field (DECISIONS 155, R5). Below 720 it is a square icon button.
     public static let searchTrigger: Double = 200
     /// The leading slot of a search result that shows a brand's logo: 96 by 48, so the row is 60 with 6px above and below (DECISIONS 155, R9).
