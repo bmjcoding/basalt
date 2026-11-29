@@ -2,7 +2,7 @@
  "exports": {
   "AMBIENT_MAX": 25,
   "Accordion": 25353,
-  "AccordionItem": 29514,
+  "AccordionItem": 29549,
   "ActionShortcut": 11733,
   "ActivityList": 261,
   "ActivityStep": 28290,
@@ -48,7 +48,7 @@
   "CSPProvider": 449,
   "Calendar": 41148,
   "CalendarGlyph": 3010,
-  "Callout": 12452,
+  "Callout": 12476,
   "CaptionedColumn": 350,
   "CaptionedColumns": 285,
   "Card": 558,
@@ -144,6 +144,9 @@
   "Heatmap": 24099,
   "HistoryGlyph": 3040,
   "HomeGlyph": 2981,
+  "HoverCard": 96365,
+  "HoverCardContent": 104670,
+  "HoverCardTrigger": 94717,
   "Icon": 863,
   "IconButton": 18607,
   "IconProvider": 259,
@@ -225,7 +228,7 @@
   "NativeSelect": 30867,
   "Nav": 5942,
   "NavGroup": 492,
-  "NavItem": 113368,
+  "NavItem": 113362,
   "NoticeBar": 788,
   "NotificationCenter": 170867,
   "NotificationCentre": 170877,
@@ -279,8 +282,8 @@
   "Reflow": 6022,
   "ReflowItem": 470,
   "Refreshing": 1911,
-  "ReleaseIndex": 31539,
-  "ReleaseNotes": 70736,
+  "ReleaseIndex": 31574,
+  "ReleaseNotes": 70795,
   "Reserve": 556,
   "Resizable": 2673,
   "ResizablePane": 300,
@@ -337,9 +340,9 @@
   "SingleKeysSwitch": 17082,
   "SiteBrand": 1302,
   "SiteFooter": 17890,
-  "SiteHeader": 197219,
+  "SiteHeader": 197213,
   "SiteLockupDefs": 694,
-  "SiteMenu": 189423,
+  "SiteMenu": 189417,
   "SiteNav": 6268,
   "SiteNavLink": 411,
   "SiteNavList": 6278,
@@ -424,7 +427,7 @@
   "ToolbarInput": 43724,
   "ToolbarLink": 27328,
   "ToolbarSeparator": 21471,
-  "Tooltip": 110638,
+  "Tooltip": 110632,
   "TooltipProvider": 97764,
   "Trace": 62960,
   "TraceDiff": 482,
@@ -601,11 +604,11 @@
   }
  },
  "package": {
-  "bytes": 1354295,
-  "gzip": 453640
+  "bytes": 1365013,
+  "gzip": 457046
  },
  "styles": {
-  "bytes": 811883,
-  "gzip": 102278
+  "bytes": 814176,
+  "gzip": 102549
  }
 }
