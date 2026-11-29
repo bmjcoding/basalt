@@ -12855,6 +12855,15 @@
   .basalt-trace-word { color: var(--basalt-text-primary); font-weight: var(--basalt-font-weight-medium); }
   .basalt-trace-word[data-state="failed"] { color: var(--basalt-status-danger); }
   .basalt-trace-word:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { color: var(--basalt-text-tertiary); font-weight: var(--basalt-font-weight-regular); }
+  /* On an arrived entry's plate (the stream's arrival, a bubble's) tertiary is under 4.5:1 in light, so what a trace draws in tertiary steps to secondary,
+     as the stream's own tertiary text does: a not started, skipped or canceled sentence and its word, and a plain row's facts held at rest under a hover
+     or a press. An interactive row's sentence still lifts to primary. */
+  :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-step:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { --_ink: var(--basalt-text-secondary); }
+  :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-word:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { color: var(--basalt-text-secondary); }
+  :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-step[data-form="plain"] > .basalt-disclosure > .basalt-disclosure-row:active > .basalt-disclosure-meta { color: var(--basalt-text-secondary); }
+  @media (hover: hover) {
+    :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-step[data-form="plain"] > .basalt-disclosure > .basalt-disclosure-row:hover > .basalt-disclosure-meta { color: var(--basalt-text-secondary); }
+  }
   .basalt-trace-step .basalt-disclosure-title code { font-family: var(--basalt-font-family-mono); font-variant-ligatures: none; font-size: inherit; line-height: inherit; }
   /* The meta: a result in tertiary at text-xs (sans, tabular), then the time in RunTimer's seat. It takes at most half the row, and a result too long for
      that wraps inside it, so nothing leaves the row's surface. The time follows the meta's ink, so a hover lifts it with the result. */
@@ -12865,10 +12874,11 @@
   /* Under the hold a step's running time hides with its seat kept, and the dot before it goes with it. */
   .basalt-disclosure-meta:has(> .basalt-run-timer[data-held]) > .basalt-trace-dot { visibility: hidden; }
   /* A detail that holds a list keeps space-1-5 above and below it, so the first and last row's ring is never clipped (the panel already reaches space-1-5
-     past it at the sides). It is read from the rendered list, so a list inside the app's own wrapper takes it too. */
-  .basalt-trace-step .basalt-disclosure-detail:has(> .basalt-trace-list, > * > .basalt-trace-list) { padding-block: var(--basalt-space-1-5); }
+     past it at the sides). It is read from the rendered list, at any depth of the app's own wrappers: any trace list inside a step's detail is that step's
+     own list or lies inside it. */
+  .basalt-trace-step .basalt-disclosure-detail:has(.basalt-trace-list) { padding-block: var(--basalt-space-1-5); }
   /* A thought: secondary at text-sm, paragraphs space-2 apart, at most the prose measure. No caret while it streams. */
-  .basalt-trace-thought { display: grid; gap: var(--basalt-space-2); min-width: 0; max-inline-size: var(--basalt-size-prose-width); color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+  .basalt-trace-thought { display: grid; gap: var(--basalt-space-2); min-width: 0; max-inline-size: var(--basalt-size-prose-width); color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); overflow-wrap: anywhere; }
   .basalt-trace-thought > p { margin: 0; }
   /* From 340 of the trace's width the facts end the line: no dot is drawn before the time, whose seat starts space-3 after the result (the comma is still
      said). Under 340 they go under the sentence, start-aligned on its edge, a middle dot between them; the end seat stays on the first line. */

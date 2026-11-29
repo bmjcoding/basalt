@@ -411,6 +411,108 @@ describe("development warnings", () => {
   });
 });
 
+describe("Astra's red team of #210", () => {
+  const ink = (page, name) => page.evaluate((n) => { const p = document.createElement("span"); p.style.color = `var(${n})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, name);
+
+  test("on an arrived stream entry in light, a skipped row's sentence and word and a hovered plain row's facts are secondary, never tertiary (4.37:1)", async () => {
+    const page = await open(`
+function App() {
+  return <B.Stream label="Conversation"><B.StreamMessage author="Agent" time="7:41 PM" arrived>
+    <B.TraceList label="Agent's steps">
+      <B.TraceStep state="skipped" title="Page the on-call engineer" />
+      <B.TraceStep title="Wrote the summary" result="96 words" start={0} end={1400} />
+      <B.TraceStep state="idle" title="Check the plan" href="#plan" />
+    </B.TraceList>
+  </B.StreamMessage></B.Stream>;
+}
+createRoot(document.getElementById("root")).render(<App />);`, { theme: "light" });
+    const secondary = await ink(page, "--basalt-text-secondary");
+    const read = () => page.evaluate(() => {
+      const row = (form, n) => document.querySelectorAll(`.basalt-trace-step[data-form=${form}] > .basalt-disclosure > .basalt-disclosure-row`)[n];
+      const skipped = document.querySelector(".basalt-trace-step[data-state=skipped] > .basalt-disclosure > .basalt-disclosure-row");
+      return {
+        sentence: getComputedStyle(skipped.querySelector(".basalt-disclosure-title")).color,
+        word: getComputedStyle(skipped.querySelector(".basalt-trace-word")).color,
+        facts: getComputedStyle(row("plain", 1).querySelector(".basalt-disclosure-meta")).color,
+        time: getComputedStyle(row("plain", 1).querySelector(".basalt-run-timer")).color,
+      };
+    });
+    const rest = await read();
+    for (const [part, color] of Object.entries(rest)) assert.equal(color, secondary, `${part} at rest`);
+    await page.hover(".basalt-trace-step[data-form=plain]:nth-child(2) .basalt-disclosure-row");
+    await tick(page, 200);
+    const hovered = await read();
+    assert.equal(hovered.facts, secondary, "a hovered plain row's facts stay secondary");
+    assert.equal(hovered.time, secondary, "and its time");
+    // An interactive row's sentence still lifts to primary.
+    await page.hover(".basalt-trace-step[data-form=link] .basalt-disclosure-row");
+    await tick(page, 200);
+    const link = await page.evaluate(() => getComputedStyle(document.querySelector(".basalt-trace-step[data-form=link] .basalt-disclosure-row")).color);
+    assert.equal(link, await ink(page, "--basalt-text-primary"));
+  });
+
+  test("the root and nested lists say role=list, so WebKit's list navigation finds them; their rows are listitems", async () => {
+    const page = await open(SPECIMEN(480));
+    const r = await page.evaluate(() => [...document.querySelectorAll(".basalt-trace-list")].map((ol) => ({ role: ol.getAttribute("role"), label: ol.getAttribute("aria-label"), items: [...ol.children].every((li) => li.tagName === "LI" && !li.hasAttribute("role")) })));
+    assert.equal(r.length, 2);
+    for (const list of r) {
+      assert.equal(list.role, "list");
+      assert.ok(list.label);
+      assert.ok(list.items);
+    }
+    const snapshot = await page.locator(".basalt-trace-list[data-root]").ariaSnapshot();
+    assert.match(snapshot, /list "Agent's steps"/);
+    assert.match(snapshot, /list "Sub-task"/);
+  });
+
+  test("a thought in a 290 pane breaks a 64-character digest inside its open panel", async () => {
+    const digest = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+    const page = await open(`
+function App() {
+  return <div id="pane" style={{ width: 290 }}><B.TraceList label="Steps">
+    <B.TraceStep title="Thought about the commit" icon={B.TraceKindThought} start={0} end={4200} defaultOpen>
+      <B.TraceThought><p id="thought">The deploy shipped commit ${digest}, which touched the pool.</p></B.TraceThought>
+    </B.TraceStep>
+  </B.TraceList></div>;
+}
+createRoot(document.getElementById("root")).render(<App />);`, { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+    const r = await page.evaluate(() => {
+      const p = document.getElementById("thought");
+      const panel = p.closest(".basalt-disclosure-panel").getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(p);
+      const text = [...range.getClientRects()].reduce((right, rect) => Math.max(right, rect.right), 0);
+      return { text, panel: panel.right, scroll: p.scrollWidth - p.clientWidth };
+    });
+    assert.ok(r.text <= r.panel + 0.5, `the digest runs ${r.text - r.panel}px past the panel`);
+    assert.equal(r.scroll, 0);
+  });
+
+  test("a list inside the app's own wrappers, two elements deep, keeps space-1-5 above and below it", async () => {
+    const page = await open(`
+function App() {
+  return <B.TraceList label="Steps">
+    <B.TraceStep title="Checked orders-db" defaultOpen>
+      <section><div><B.TraceList label="Sub-task"><B.TraceStep title="Read pool.yaml" href="#p" /></B.TraceList></div></section>
+    </B.TraceStep>
+  </B.TraceList>;
+}
+createRoot(document.getElementById("root")).render(<App />);`);
+    const pad = await page.evaluate(() => {
+      const detail = document.querySelector(".basalt-trace-list .basalt-trace-list").closest(".basalt-disclosure-detail");
+      const s = getComputedStyle(detail);
+      const probe = document.createElement("div");
+      probe.style.height = "var(--basalt-space-1-5)";
+      document.body.append(probe);
+      const h = probe.getBoundingClientRect().height;
+      probe.remove();
+      return [s.paddingTop, s.paddingBottom, `${h}px`];
+    });
+    assert.equal(pad[0], pad[2], "above");
+    assert.equal(pad[1], pad[2], "below");
+  });
+});
+
 describe("TraceDiff and formatRunTime", () => {
   test("TraceDiff draws +18 −4 and says the counts in words", async () => {
     const page = await open(`createRoot(document.getElementById("root")).render(<p id="d"><B.TraceDiff added={18} removed={4} /> <B.TraceDiff added={1} removed={0} /></p>);`);

@@ -210,7 +210,9 @@ export function TraceList({ label, timeScale = "seconds", className, children, .
     if (ref.current?.closest(".basalt-message-bubble")) warnRun("TraceList", "a trace in a Message bubble is not supported yet: put it in a StreamMessage, above the answer.");
   }, [root]);
   const list = (
-    <ol {...props} ref={ref} aria-label={label ?? props["aria-label"]} className={join("basalt-trace-list", className)} data-root={root ? "" : undefined}>
+    // An explicit list role: WebKit exposes a list drawn with no markers, outside a navigation landmark, as a group, so list navigation would miss the
+    // steps and a sub-task's boundary (as Stream and ActivityList already say). Its items stay listitems.
+    <ol role="list" {...props} ref={ref} aria-label={label ?? props["aria-label"]} className={join("basalt-trace-list", className)} data-root={root ? "" : undefined}>
       <ListDepth.Provider value={depth + 1}>{children}</ListDepth.Provider>
     </ol>
   );
