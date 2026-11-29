@@ -109,7 +109,7 @@ export function FileDrop({
   // The binding: this surface's input is the one the set is written into, read at `input` (the browser's order is `input`, then `change`) and at a
   // `change` with no `input` before it; files it already holds (a pick before hydration, a restored page) join through the same checks. A second surface
   // on the same queue is refused here and publishes nothing (not its `accept`, not its disabled state). The form's reset and submit are read from the
-  // document and matched against the input's form when they fire, so a `form` attribute that changes is followed.
+  // input's tree and matched against the input's form when they fire, so a `form` attribute that changes is followed.
   React.useLayoutEffect(() => {
     const element = input.current;
     const host = root.current;
@@ -125,17 +125,19 @@ export function FileDrop({
     const onChange = (event: Event) => { if (event.target === element) binding.reconcile("change"); };
     host.addEventListener("input", onInput, true);
     host.addEventListener("change", onChange, true);
-    binding.reconcile("mount");
-    const doc = element.ownerDocument;
+    // The form's reset and submit, heard on the input's own tree (the document, or the shadow root it is in: neither event leaves its tree) and matched
+    // against the input's form when they fire. Added before the files already in the input are adopted, so an app that resets the form from `onAdd` is heard.
+    const tree = element.getRootNode() as Document | ShadowRoot;
     const onReset = (event: Event) => { if (event.target === element.form) binding.resetStarted(event); };
     const onSubmit = (event: Event) => { if (event.target === element.form) binding.submitted(); };
-    doc.addEventListener("reset", onReset, true);
-    doc.addEventListener("submit", onSubmit, true);
+    tree.addEventListener("reset", onReset, true);
+    tree.addEventListener("submit", onSubmit, true);
+    binding.reconcile("mount");
     return () => {
       host.removeEventListener("input", onInput, true);
       host.removeEventListener("change", onChange, true);
-      doc.removeEventListener("reset", onReset, true);
-      doc.removeEventListener("submit", onSubmit, true);
+      tree.removeEventListener("reset", onReset, true);
+      tree.removeEventListener("submit", onSubmit, true);
       binding.release(by);
     };
     // `accept` is kept current by the effect below, so the binding is not made again when it changes.

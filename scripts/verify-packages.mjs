@@ -96,7 +96,7 @@ useFileQueue().update('x', { state: 'uploading' });
   // What the wrappers still accept (finalFocus, actionsRef, null and numeric selections, ...), compiled as an installed
   // package: the same file packages/react/test/types.test.mjs checks against dist.
   fs.copyFileSync(path.join(repo, "packages", "react", "test", "fixtures", "capabilities.tsx"), path.join(consumer, "capabilities.tsx"));
-  fs.writeFileSync(path.join(consumer, "tsconfig.json"), JSON.stringify({ compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "Bundler", jsx: "react-jsx", strict: true, noEmit: true, skipLibCheck: false, lib: ["ES2022", "DOM", "DOM.Iterable"] }, include: ["index.tsx", "capabilities.tsx"] }));
+  fs.writeFileSync(path.join(consumer, "tsconfig.json"), JSON.stringify({ compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "Bundler", jsx: "react-jsx", strict: true, noEmit: true, skipLibCheck: false, lib: ["ES2022", "DOM", "DOM.Iterable"] }, include: ["index.tsx", "capabilities.tsx", "files.tsx"] }));
   run(path.join(repo, "node_modules", ".bin", "tsc"), ["-p", consumer], consumer);
   // ...and that those wider declarations still name nothing from a dependency.
   const wide = run(path.join(repo, "node_modules", ".bin", "tsc"), ["-p", consumer, "--listFilesOnly"], consumer).trim().split("\n");

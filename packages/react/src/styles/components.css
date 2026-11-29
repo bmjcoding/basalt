@@ -8114,7 +8114,8 @@
   /* A disabled input takes no pointer, so a drag over it reaches the surface, which answers it with no drop effect, and the page guard. */
   .basalt-file-drop > .basalt-file-input-native:disabled { pointer-events: none; }
   @media (hover: hover) {
-    .basalt-file-input.basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:is([data-disabled], [data-invalid], :disabled))) {
+    /* Never while pressed: the press's own edge (secondary ink, primary under more contrast) follows the hover, a palette's hover hook or not. */
+    .basalt-file-input.basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:is([data-disabled], [data-invalid], :disabled, :active))) {
       box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge-hover, var(--_drop-hover));
     }
     .basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:disabled)) .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }

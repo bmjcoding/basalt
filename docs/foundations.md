@@ -3690,7 +3690,7 @@ app's forms, toolbars and filters. No new tokens.
   Forced colours: a drag is a 2px `ButtonText` border with the padding a hairline less; never `Highlight`. **The page guard** (`guardPage`, default true): while a surface is
   mounted a file dropped elsewhere on the page is refused (`dragover` sets `dropEffect` to `"none"`, `drop` is canceled), only for a drag that carries files, that nobody
   has handled, and that is not over an enabled file input. **Always `multiple`:** a one-file field is `maxFiles: 1`. **What is spoken:** one polite status line a surface,
-  the 400ms hold, and events inside the hold said together, failures first: "Added 3 photos.", "The limit of 12 is reached.", the refusal, "Removed
+  the 400ms hold, and every event kept in the line until the region has shown a line that covers it (failures first, so no hold or clock drops one): "Added 3 photos.", "The limit of 12 is reached.", the refusal, "Removed
   scarlet-runner-bean.jpg. 3 photos left.", "Sending scarlet-runner-bean.jpg again.", "scarlet-runner-bean.jpg wasn’t sent: the connection dropped.", "All 4 photos sent."
   A percentage is never spoken, and files that join on mount are not (a refusal on mount is). The app owns transport: `onAdd`, `onRemove`, `update` and `onRetry` are the whole
   surface. An app that sends each file itself leaves `name` off the input; a form that carries the files names it.

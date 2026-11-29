@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { formatFileSize } from "./file-size";
-import { countOf, refusalSentence, sameFile, sortFiles } from "./file-refusal";
+import { countOf, refusalSentence, sortFiles } from "./file-refusal";
 import { announceFileEvents } from "./file-speech";
 
 // The file queue (blocks H3, Fable's decision): one set of files, owned here, that a `FileDrop` writes into its native input and `FileRows` draws, so the
@@ -114,6 +114,11 @@ export interface FileQueueBinding {
   submitted(): void;
   /** Whether a `change` now is Basalt's own (a remove or clear), which the reconcile ignores. */
   readonly own: boolean;
+  /**
+   * A Remove pressed on a row: `handoff` runs once the smaller set is verified in the input and before the row goes (so focus moves while both actions are
+   * mounted); a write that fails moves nothing, unless its recovery emptied the set, when focus goes to the input.
+   */
+  removeFromRow(id: string, handoff: () => void): void;
   /** Retry on a failed row: the entry waits again with no error, and is returned for `onRetry`. */
   retry(id: string): FileEntry | undefined;
   /** The live region has put `text` on the page: the events in it are spoken, and the next event starts a new line. */
@@ -139,7 +144,7 @@ export function viewOf(queue: FileQueue): FileQueueView | undefined {
 }
 
 const DEFAULT_NOUN: readonly [string, string] = ["file", "files"];
-/** Events kept for one line at most: a queue whose line is never delivered (no surface) keeps the last of them. */
+/** Events kept for one line at most by a queue with no surface: no region acknowledges its lines, so it keeps the last of them. */
 const MOST_PENDING = 50;
 const inFlight = (entries: readonly FileEntry[]) => entries.some((e) => e.state === "waiting" || e.state === "sending");
 
@@ -182,12 +187,10 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
   let pairTimer = 0;
   let reset: Event | null = null;
   let resetTimer = 0;
+  // The events not yet acknowledged by the live region, and each line sent with how many of them it covers.
   let pending: FileQueueEvent[] = [];
-  let spoken = true;
+  let sends: { text: string; covers: number }[] = [];
   let sendCount = 0;
-  // Whether this browser hands back the very File objects written into the input: once seen, a read-back must be the same objects, so two files with equal
-  // names, sizes, types and times but other bytes are never taken for each other. Until then (or in a browser that copies) the metadata is compared.
-  let exact = false;
 
   const nounOf = () => opts.current.noun ?? DEFAULT_NOUN;
   const sizeOf = () => opts.current.formatSize ?? formatFileSize;
@@ -202,7 +205,11 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
   };
   const cancel = (t: number) => { window.clearTimeout(t); timers.delete(t); };
 
-  /** The set written into the input, then read back to confirm. A write that throws, or an input that does not read back as the set, is a failure. */
+  /**
+   * The set written into the input, then read back to confirm: the input must hand back the very File objects written, in order (every browser of the
+   * floor does), so a file with the same name, size, type and time but other bytes is never taken for one in the set. A write that throws, or a read-back
+   * that is not those objects, is a failure: it fails closed.
+   */
   const write = (files: readonly File[]): boolean => {
     if (!input) return true;
     try {
@@ -216,23 +223,22 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
       return false;
     }
     const now = input.files ? Array.from(input.files) : [];
-    if (now.length !== files.length) return false;
-    if (now.every((file, i) => file === files[i])) {
-      if (files.length) exact = true;
-      return true;
-    }
-    return !exact && now.every((file, i) => sameFile(file, files[i]!) && file.type === files[i]!.type);
+    return now.length === files.length && now.every((file, i) => file === files[i]);
   };
 
-  // The line. Every event joins the line not yet delivered (the live region has not put it on the page), failures first, so neither the queue's clock nor
-  // the region's hold can drop one; once the region shows a line, the next event starts a new one. Each send rises, so the same words twice are said twice.
+  // The line. Every event stays in the line until the live region has shown a line that covers it (its acknowledgement), failures first, so neither a
+  // clock nor the region's hold can drop one. Each send rises, so the same words twice are said twice. Only a queue with no surface (no region to
+  // acknowledge) keeps a bounded tail.
   const emit = (event: FileQueueEvent) => {
-    if (spoken) pending = [];
-    spoken = false;
     pending.push(event);
-    if (pending.length > MOST_PENDING) pending = pending.slice(-MOST_PENDING);
+    if (!input && pending.length > MOST_PENDING) {
+      const dropped = pending.length - MOST_PENDING;
+      pending = pending.slice(dropped);
+      sends = sends.map((s) => ({ ...s, covers: Math.max(0, s.covers - dropped) }));
+    }
     const o = opts.current;
     const text = o.announce ? o.announce(pending) : announceFileEvents(pending, { noun: nounOf(), maxFiles: o.maxFiles, refusal: sentenceOf });
+    sends.push({ text, covers: pending.length });
     sendCount += 1;
     setSaid({ text, id: sendCount });
   };
@@ -296,7 +302,11 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
     cancel(resetTimer);
     pair = false;
     if (event.defaultPrevented) return;
-    if (!keepInput && input && input.files?.length) write([]);
+    // The rows go; the input goes with them, verified, so it never holds a file with no row.
+    if (!keepInput && input && input.files?.length && !write([])) {
+      try { input.value = ""; } catch { /* nothing more can be done */ }
+      if (process.env.NODE_ENV !== "production" && input.files?.length) console.error("Basalt FileDrop: the input could not be emptied after a reset");
+    }
     leave(held, [], "reset");
   };
 
@@ -323,7 +333,8 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
     },
     reconcile(kind) {
       if (!input || own) return;
-      if (kind !== "mount") settleReset(true);
+      // A reset that has gone through is settled first, a remount's included: its files never come back into a new input.
+      settleReset(true);
       // A disabled input takes no files, whoever set them (a script's `change` included): the set goes back.
       if (input.matches(":disabled")) {
         if (kind === "change" && pair) { pair = false; cancel(pairTimer); }
@@ -382,10 +393,34 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
       emit({ kind: "retried", entry });
       return entry;
     },
+    removeFromRow: () => {},
     delivered(text) {
-      if (text) spoken = true;
+      if (!text) return;
+      // The latest line sent with these words is on the page: the events it covers are spoken; the lines sent after it keep the rest.
+      for (let i = sends.length - 1; i >= 0; i -= 1) {
+        const line = sends[i]!;
+        if (line.text !== text) continue;
+        pending = pending.slice(line.covers);
+        sends = sends.slice(i + 1).map((s) => ({ ...s, covers: Math.max(0, s.covers - line.covers) }));
+        return;
+      }
     },
   };
+
+  const removeEntry = (id: string, handoff?: () => void) => {
+    settleReset();
+    const gone = held.find((e) => e.id === id);
+    if (!gone) return;
+    const next = held.filter((e) => e.id !== id);
+    if (!publish(next)) {
+      if (handoff && !held.length) input?.focus();
+      return;
+    }
+    handoff?.();
+    leave([gone], next, "remove");
+    sendChange();
+  };
+  binding.removeFromRow = removeEntry;
 
   const actions: Actions = {
     update(id, patch) {
@@ -412,13 +447,7 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
       return true;
     },
     remove(id) {
-      settleReset();
-      const gone = held.find((e) => e.id === id);
-      if (!gone) return;
-      const next = held.filter((e) => e.id !== id);
-      if (!publish(next)) return;
-      leave([gone], next, "remove");
-      sendChange();
+      removeEntry(id);
     },
     clear() {
       settleReset();

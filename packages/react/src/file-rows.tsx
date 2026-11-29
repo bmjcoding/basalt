@@ -50,15 +50,17 @@ export function FileRows({ queue, label, onRetry, retryText = "Retry", retryLabe
   if (!view || !entries.length) return null;
   const words = { ...STATE_WORDS, ...stateLabels };
   const off = view.off;
-  // Remove hands focus on before the row goes, while the target and the input are both mounted (a block may unmount the whole list with its last row):
-  // the Remove of the row that takes its place, else the previous row's, else the queue's input.
+  // Remove hands focus on once the smaller set is verified in the input and before the row goes, while the target and the input are both mounted (a block
+  // may unmount the whole list with its last row): the Remove of the row that takes its place, else the previous row's, else the queue's input. A Remove
+  // whose write fails moves nothing (its recovery emptying the set sends focus to the input).
   const remove = (entry: FileEntry) => {
     const at = entries.findIndex((e) => e.id === entry.id);
     const to = entries[at + 1] ?? entries[at - 1];
-    const row = to ? Array.from(list.current?.querySelectorAll<HTMLElement>("[data-file-id]") ?? []).find((el) => el.dataset.fileId === to.id) : undefined;
-    const target = row?.querySelector<HTMLElement>(".basalt-file-row-remove") ?? view.binding.input;
-    target?.focus();
-    queue.remove(entry.id);
+    view.binding.removeFromRow(entry.id, () => {
+      const row = to ? Array.from(list.current?.querySelectorAll<HTMLElement>("[data-file-id]") ?? []).find((el) => el.dataset.fileId === to.id) : undefined;
+      const target = row?.querySelector<HTMLElement>(".basalt-file-row-remove") ?? view.binding.input;
+      target?.focus();
+    });
   };
   const retry = (entry: FileEntry, row: HTMLElement | null) => {
     // Retry leaves with the failure: focus moves to the row's Remove before the button goes, then the entry waits again, so a second press cannot send twice.
@@ -131,10 +133,10 @@ function FileRow({ entry, words, size, off, retryText, retryName, removeName, on
   return (
     <li ref={row} className="basalt-file-row" data-state={state} data-file-id={entry.id}>
       <span className="basalt-file-row-seat"><Icon icon={image ? ImageIcon : FileIcon} slot={image ? "file-image" : "file"} size={16} /></span>
-      <span className="basalt-file-row-text">
+      <div className="basalt-file-row-text">
         <Text as="span" size="sm" lines={1} className="basalt-file-row-name"><bdi>{file.name}</bdi></Text>
-        <span className="basalt-file-row-meta">{meta}</span>
-      </span>
+        <div className="basalt-file-row-meta">{meta}</div>
+      </div>
       <span className="basalt-file-row-actions">
         {retryText ? <Button size="sm" variant="secondary" aria-label={retryName} disabled={off} onClick={() => onRetry(entry, row.current)}>{retryText}</Button> : null}
         <IconButton className="basalt-file-row-remove" size="sm" icon={CloseGlyph} label={removeName} edge="end" disabled={off} onClick={() => onRemove(entry)} />

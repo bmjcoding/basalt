@@ -85,14 +85,14 @@ function App() {
     f?.addEventListener("reset", cancel);
     return () => f?.removeEventListener("reset", cancel);
   }, []);
-  return ${wrap(`<form id="f" ref={form} ${formAttrs} onInput={() => snap("react input")} onChange={() => snap("react change")}>
+  return <main><h1>Packet labels</h1>{${wrap(`<form id="f" ref={form} ${formAttrs} onInput={() => snap("react input")} onChange={() => snap("react change")}>
     <B.Field label="Label photos" description="JPEG or PNG." invalid={Boolean(queue.refusal)} error={queue.refusal} ${field}>
       <B.FileDrop queue={queue} name="labels" accept="image/jpeg,image/png" ${drop} />
     </B.Field>
     <B.FileRows queue={queue} label="Label photos" ${rows} />
     <button type="reset" id="reset">Reset</button>
     <button type="submit" id="submit">Send</button>
-  </form>`)};
+  </form>`)}</main>;
 }
 ${render("<App />")}
 document.addEventListener("input", (e) => { if (e.target.matches?.("input[type=file]")) { window.calls.events.input += 1; snap("native input"); } });
@@ -115,7 +115,7 @@ const reading = (page, expected) => page.evaluate(async (tags) => {
   const form = document.getElementById("f");
   return {
     rows: [...document.querySelectorAll(".basalt-file-row .basalt-file-row-name")].map((n) => n.textContent),
-    entries: window.queue.entries.map((e) => e.file.name),
+    entries: await window.payload(window.queue.entries.map((e) => e.file)),
     files: await window.payload(input.files),
     data: await window.payload(new FormData(form).getAll("labels").filter((f) => f.name)),
     expected: await window.payload(tags.map((t) => window.made[t])),
@@ -124,7 +124,7 @@ const reading = (page, expected) => page.evaluate(async (tags) => {
 const agree = async (page, expected, message) => {
   const got = await reading(page, expected);
   assert.deepEqual(got.rows, expected, `${message}: the rows`);
-  assert.deepEqual(got.entries, expected, `${message}: the queue's entries`);
+  assert.deepEqual(got.entries, got.expected, `${message}: the queue's entries, by name, type and bytes`);
   assert.deepEqual(got.files, got.expected, `${message}: input.files is exactly the files handed over, by name, type and bytes`);
   assert.deepEqual(got.data, got.expected, `${message}: the form's data is exactly the files handed over, by name, type and bytes`);
 };
@@ -297,7 +297,8 @@ hydrateRoot(root, <App />);`);
         window.calls.remove = [];
         const id = window.queue.entries[0].id;
         document.getElementById("f").reset();
-        const remove = () => { window.updated = window.queue.update(id, { state: "sent" }); window.queue.remove(id); };
+        // Remove is the first call after the reset (it must settle the reset itself), then an update.
+        const remove = () => { window.queue.remove(id); window.updated = window.queue.update(id, { state: "sent" }); };
         if (run === "now") remove(); else await Promise.resolve().then(remove);
       }, run);
       await page.waitForTimeout(30);
@@ -951,10 +952,10 @@ ${render("<App />")}`);
 const BLOCK21 = `${MAKE}
 import { PacketLabels } from "../../blocks/packet-labels/packet-labels.tsx";
 const upload = (f, report) => { const t = setTimeout(() => { if (f.name.startsWith("a")) report.sent(); else if (f.name.startsWith("b")) report.failed("the connection dropped"); else if (f.name.startsWith("c")) report.progress(40); else if (f.name.startsWith("d")) report.progress(null); }); return () => clearTimeout(t); };
-${render("<PacketLabels upload={upload} />")}`;
+${render("<main><h1>Alder Seed Library</h1><PacketLabels upload={upload} /></main>")}`;
 const BLOCK8 = (width = "none") => `${MAKE}
 import { ReportIncident } from "../../blocks/report-incident/report-incident.tsx";
-${render(`<div style={{ maxWidth: ${JSON.stringify(width)} }}><ReportIncident onReport={(d) => { window.report = d.getAll("photos").map((f) => f.name); }} /></div>`)}`;
+${render(`<main><h1>Switchboard</h1><div style={{ maxWidth: ${JSON.stringify(width)} }}><ReportIncident onReport={(d) => { window.report = d.getAll("photos").map((f) => f.name); }} /></div></main>`)}`;
 const pickInto = (page, names) => page.evaluate((list) => {
   const input = document.querySelector("input[type=file]");
   const t = new DataTransfer();
@@ -974,6 +975,8 @@ describe("blocks 21 and 8", () => {
       assert.equal(await page.locator(".basalt-file-row").count(), 5);
       assert.ok(await page.locator(".basalt-field-error").count());
       assert.equal(await page.locator("input[type=file]").getAttribute("name"), null, "block 21's input has no name");
+      assert.equal(await page.getByRole("progressbar", { name: "Sending c.jpg", exact: true }).count(), 1, "the determinate bar's whole name");
+      assert.equal(await page.getByRole("progressbar", { name: "Sending d.jpg", exact: true }).count(), 1, "the indeterminate bar's whole name");
       assert.deepEqual(await axe(page), []);
       await pickInto(page, ["g.jpg", "h.jpg", "i.jpg", "j.jpg", "k.jpg", "l.jpg", "m.jpg", "n.jpg"]);
       await page.waitForTimeout(100);
@@ -1020,6 +1023,187 @@ describe("blocks 21 and 8", () => {
     await settle(page);
     const [field, rows] = await page.evaluate(() => [document.querySelector(".basalt-file-drop").getBoundingClientRect(), document.querySelector(".basalt-file-rows").getBoundingClientRect()].map((r) => [r.left, r.right]));
     assert.ok(Math.abs(field[0] - rows[0]) < 0.5 && Math.abs(field[1] - rows[1]) < 0.5, `the rows share the field's column: ${field} against ${rows}`);
+    await page.close();
+  });
+});
+
+// ---- Fix pass 2 (Astra's second review of PR 186) ----
+
+describe("fix pass 2", () => {
+  test("a reset, then a surface remounted in the same task: the new input never takes the reset files back; one reset callback with both entries", async () => {
+    const { page } = await open(`${MAKE}
+import { flushSync } from "react-dom";
+window.calls = { remove: [] };
+function App() {
+  const [key, setKey] = React.useState(0);
+  window.remount = () => flushSync(() => setKey((k) => k + 1));
+  const queue = B.useFileQueue({ onRemove: (r, cause) => window.calls.remove.push([r.map((e) => e.file.name), cause]) });
+  window.queue = queue;
+  return <main><h1>Labels</h1><form id="f"><B.Field label="Photos"><B.FileDrop key={key} queue={queue} name="labels" /></B.Field><B.FileRows queue={queue} label="Photos" /></form></main>;
+}
+${render("<App />")}`);
+    await give(page, [jpg("a.jpg"), jpg("b.jpg")]);
+    await settle(page);
+    const got = await page.evaluate(() => {
+      document.getElementById("f").reset();
+      window.remount();
+      return { files: [...document.querySelector("input[type=file]").files].map((f) => f.name), data: new FormData(document.getElementById("f")).getAll("labels").filter((f) => f.name).map((f) => f.name), entries: window.queue.entries.length, removed: window.calls.remove };
+    });
+    assert.deepEqual(got.files, [], "the new input holds nothing");
+    assert.deepEqual(got.data, [], "the form's data holds nothing, in the same task");
+    assert.deepEqual(got.removed, [[["a.jpg", "b.jpg"], "reset"]], "one reset callback, with both entries");
+    await page.close();
+  });
+
+  test("an app that resets the form from onAdd while a pre-hydration pick is adopted is heard: the set ends empty", async () => {
+    const { page } = await open(`
+import { renderToString } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
+${MAKE}
+function App() {
+  const queue = B.useFileQueue({ onAdd: () => document.getElementById("f")?.reset() });
+  window.queue = queue;
+  return <main><h1>Labels</h1><form id="f"><B.Field label="Photos"><B.FileDrop queue={queue} name="labels" /></B.Field><B.FileRows queue={queue} label="Photos" /></form></main>;
+}
+const root = document.getElementById("root");
+root.innerHTML = renderToString(<App />);
+const t = new DataTransfer();
+t.items.add(window.mk("early.jpg"));
+root.querySelector("input[type=file]").files = t.files;
+hydrateRoot(root, <App />);`);
+    await page.waitForTimeout(50);
+    await settle(page);
+    assert.equal(await page.evaluate(() => window.queue.entries.length), 0, "the reset was heard");
+    assert.equal(await page.evaluate(() => document.querySelector("input[type=file]").files.length), 0);
+    await page.close();
+  });
+
+  test("a form and its file field inside a shadow root: a reset empties the set and calls onRemove", async () => {
+    const { page } = await open(`${MAKE}
+window.calls = { remove: [] };
+function App() {
+  const queue = B.useFileQueue({ onRemove: (r, cause) => window.calls.remove.push([r.map((e) => e.file.name), cause]) });
+  window.queue = queue;
+  return <form id="f"><B.Field label="Photos"><B.FileDrop queue={queue} name="labels" /></B.Field><B.FileRows queue={queue} label="Photos" /></form>;
+}
+const host = document.getElementById("root");
+const shadow = host.attachShadow({ mode: "open" });
+const style = document.createElement("style");
+style.textContent = [...document.styleSheets].map((sheet) => [...sheet.cssRules].map((r) => r.cssText).join("\\n")).join("\\n");
+shadow.append(style);
+const mount = document.createElement("main");
+shadow.append(mount);
+window.shadow = shadow;
+createRoot(mount).render(<App />);`);
+    await settle(page);
+    await page.evaluate(() => {
+      const input = window.shadow.querySelector("input[type=file]");
+      const t = new DataTransfer();
+      t.items.add(window.mk("a.jpg"));
+      input.files = t.files;
+      input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    });
+    await settle(page);
+    assert.equal(await page.evaluate(() => window.queue.entries.length), 1);
+    await page.evaluate(() => window.shadow.getElementById("f").reset());
+    await page.waitForTimeout(30);
+    assert.equal(await page.evaluate(() => window.queue.entries.length), 0, "the reset inside the shadow root is heard");
+    assert.deepEqual(await page.evaluate(() => window.calls.remove), [[["a.jpg"], "reset"]]);
+    await page.close();
+  });
+
+  test("the first write fails closed when the input hands back other File objects (same name, size, type and time): no row, no onAdd", async () => {
+    const { page } = await open(QUEUE());
+    await page.evaluate(() => {
+      const input = document.querySelector("input[type=file]");
+      const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "files");
+      // Every read hands back a fresh look-alike of what was last written: equal metadata, other bytes.
+      let last = null;
+      Object.defineProperty(input, "files", {
+        configurable: true,
+        get() { const list = proto.get.call(this); if (!last) return list; const t = new DataTransfer(); for (const f of last) t.items.add(new File(["other bytes"], f.name, { type: f.type, lastModified: f.lastModified })); return t.files; },
+        set(v) { last = [...v]; proto.set.call(this, v); },
+      });
+      const t = new DataTransfer();
+      t.items.add(window.mk("a.jpg"));
+      proto.set.call(input, t.files);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle(page);
+    assert.deepEqual(await page.evaluate(() => [window.queue.entries.length, window.calls.add.length]), [0, 0]);
+    await page.close();
+  });
+
+  test("a Remove whose write fails leaves focus on the pressed Remove; one whose recovery empties the set sends it to the input", async () => {
+    const { page } = await open(QUEUE());
+    await give(page, [jpg("a.jpg"), jpg("b.jpg")]);
+    await settle(page);
+    await page.evaluate(() => { const Real = window.DataTransfer; let once = true; window.DataTransfer = function () { if (once) { once = false; throw new Error("no"); } return new Real(); }; window.RealDT = Real; });
+    await page.getByRole("button", { name: "Remove a.jpg" }).click();
+    await settle(page);
+    assert.deepEqual(await page.evaluate(() => window.queue.entries.map((e) => e.file.name)), ["a.jpg", "b.jpg"], "both rows stay");
+    assert.equal(await active(page), "Remove a.jpg", "focus stays on the pressed Remove");
+    await page.evaluate(() => { window.DataTransfer = function () { throw new Error("no"); }; });
+    await page.getByRole("button", { name: "Remove a.jpg" }).click();
+    await settle(page);
+    await page.evaluate(() => { window.DataTransfer = window.RealDT; });
+    assert.equal(await page.evaluate(() => window.queue.entries.length), 0, "the recovery emptied the set");
+    assert.equal(await active(page), "the input");
+    await page.close();
+  });
+
+  test("under a palette with its own hover hook, a pressed surface shows the press edge (secondary ink), not the hook", async () => {
+    const { page } = await open(`function App() { const q = B.useFileQueue(); return <main><h1>Labels</h1><div data-palette="test" style={{ "--basalt-field-edge-hover": "rgb(200, 10, 10)" }}><B.Field label="Photos"><B.FileDrop queue={q} /></B.Field></div></main>; } ${render("<App />")}`);
+    const secondary = await computed(page, "var(--basalt-text-secondary)");
+    const drop = page.locator(".basalt-file-drop");
+    const box = await drop.boundingBox();
+    await page.mouse.move(box.x + 20, box.y + 20);
+    await settle(page);
+    assert.ok((await edgeOf(page, drop)).startsWith("rgb(200, 10, 10)"), "hover: the palette's hook");
+    await page.mouse.down();
+    await page.waitForTimeout(200);
+    assert.ok((await edgeOf(page, drop)).startsWith(secondary), `press: ${await edgeOf(page, drop)}`);
+    await page.mouse.up();
+    await page.close();
+  });
+
+  test("a delayed live region keeps every event: with 51 files, fail one, then remove the other 50 before the region shows a line; the failure is said", async () => {
+    const { page } = await open(QUEUE({ options: 'initialState: "waiting"' }), { ...DESKTOP, clock: true });
+    await give(page, Array.from({ length: 51 }, (_, i) => jpg(`p${i}.jpg`)));
+    await page.clock.runFor(450);
+    await page.evaluate(() => window.queue.update(window.queue.entries[0].id, { state: "failed", error: "the connection dropped" }));
+    // The wall clock moves well past any 400ms window without the region's timer running.
+    await page.clock.setSystemTime(Date.now() + 60_000);
+    await page.evaluate(() => { for (const e of window.queue.entries.slice(1)) window.queue.remove(e.id); });
+    await page.clock.runFor(450);
+    const line = await page.evaluate(() => document.querySelector(".basalt-file-drop [role=status]").textContent);
+    assert.match(line, /p0\.jpg.*wasn’t sent/, `the failure is still said (${line.slice(0, 120)})`);
+    await page.close();
+  });
+
+  test("two failures inside the hold are both in the region's line", async () => {
+    const { page } = await open(QUEUE({ options: 'initialState: "waiting"' }));
+    await give(page, [jpg("a.jpg"), jpg("b.jpg")]);
+    await page.waitForTimeout(450);
+    await page.evaluate(() => { const [a, b] = window.queue.entries; window.queue.update(a.id, { state: "failed", error: "x" }); window.queue.update(b.id, { state: "failed", error: "y" }); });
+    await page.waitForTimeout(450);
+    const line = await page.evaluate(() => document.querySelector(".basalt-file-drop [role=status]").textContent);
+    assert.match(line, /a\.jpg/);
+    assert.match(line, /b\.jpg/);
+    await page.close();
+  });
+
+  test("outside a Field, a full surface is described by the app's own id first, then the full words", async () => {
+    const { page } = await open(`${MAKE}
+function App() { const queue = B.useFileQueue({ maxFiles: 1 }); window.queue = queue; return <main><h1>Labels</h1><form id="f"><B.FileDrop queue={queue} name="labels" aria-label="Photo" aria-describedby="own" /><p id="own">Own words.</p></form></main>; }
+${render("<App />")}`);
+    await give(page, [jpg("a.jpg")]);
+    await settle(page);
+    const words = await page.locator("input[type=file]").evaluate((el) => (el.getAttribute("aria-describedby") ?? "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? ""));
+    assert.deepEqual(words, ["Own words.", "1 file added. Remove one to add another."]);
+    assert.deepEqual(await axe(page), []);
     await page.close();
   });
 });
