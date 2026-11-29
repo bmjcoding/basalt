@@ -320,7 +320,7 @@ export type { SpinnerProps, SpinnerVariant } from "./spinner";
 export { Combobox, Fieldset, Form, NumberField, Slider } from "./forms";
 export type { ComboboxOption, ComboboxProps, FieldsetProps, FormProps, NumberFieldProps, SliderProps } from "./forms";
 export { AlertDialog, AlertDialogAction, AlertDialogActions, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger, Sheet, SheetActions, SheetBody, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "./overlays";
-export type { AlertDialogProps, SheetContentProps, SheetHeaderProps, SheetSide } from "./overlays";
+export type { AlertDialogContentProps, AlertDialogProps, SheetContentProps, SheetFooterProps, SheetHeaderProps, SheetSide } from "./overlays";
 export { ProfileLink, ProfileLinks, SocialLink, SocialLinks } from "./social-links";
 export type { ProfileLinkProps, ProfileLinksProps, SocialLinkProps, SocialLinksProps, SocialService, SocialSize } from "./social-links";
 export { Breadcrumbs, Link, Pagination } from "./navigation";

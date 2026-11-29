@@ -740,13 +740,13 @@ function ToastItem({ toast, front, swipe }: { toast: ReturnType<typeof BaseToast
           </BaseToast.Title>
           <BaseToast.Description className="basalt-toast-description" />
         </div>
-        {/* The action is a Basalt Button (secondary, xs), so it waits for a promise as every Button does. It keeps its element while an action is
+        {/* The action is a Basalt Button (primary, xs: a toast has one action at most), so it waits for a promise as every Button does. It keeps its element while an action is
             there before and after an update, its label rewritten, so focus on it survives the update. */}
         {action ? (
           <BaseToast.Action
             className="basalt-toast-action"
             render={(props) => (
-              <Button {...(props as React.ButtonHTMLAttributes<HTMLButtonElement> & { ref?: React.Ref<HTMLButtonElement> })} variant="secondary" size="xs" onClick={actionWait.press}>
+              <Button {...(props as React.ButtonHTMLAttributes<HTMLButtonElement> & { ref?: React.Ref<HTMLButtonElement> })} variant="primary" size="xs" onClick={actionWait.press}>
                 {action.label}
               </Button>
             )}

@@ -2,6 +2,8 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as React from "react";
 
 import { FadePort, Portless } from "./fade-port";
+import { CloseGlyph } from "./glyphs/close";
+import { Icon } from "./icon";
 import { inPopupLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer } from "./layers";
 import { useModalOutside } from "./modal-outside";
 import type { FocusTarget, OpenChangeDetails, PartProps, PopupActions } from "./types";
@@ -35,12 +37,17 @@ export interface DialogProps {
  */
 export function Dialog(props: DialogProps) {
   const form = React.useRef<FormState>({ opened: undefined, popup: null, initial: "", dirty: undefined });
-  const { onOpenChange } = props;
+  const { onOpenChange, actionsRef } = props;
+  // The dialog keeps its own handle, so a part inside it (a bottom sheet's grabber) can close it; the app's `actionsRef` reaches the same one.
+  const own = React.useRef<PopupActions | null>(null);
+  React.useImperativeHandle(actionsRef, () => ({ close: () => own.current?.close(), unmount: () => own.current?.unmount() }), []);
   return (
     <DialogModal.Provider value={props.modal === undefined || props.modal === true}>
       <DialogForm.Provider value={form.current}>
+      <DialogActionsRef.Provider value={own}>
         <BaseDialog.Root
           {...props}
+          actionsRef={own}
           onOpenChange={(open, details) => {
             // A form is closed by a press on the scrim only while nothing has been entered (Esc, Close and Cancel always close it).
             if (!open && details.reason === "outside-press" && entered(form.current)) {
@@ -51,6 +58,7 @@ export function Dialog(props: DialogProps) {
             onOpenChange?.(open, details);
           }}
         />
+      </DialogActionsRef.Provider>
       </DialogForm.Provider>
     </DialogModal.Provider>
   );
@@ -107,6 +115,9 @@ function modalityOf(event: Event | undefined): FormState["opened"] {
   return undefined;
 }
 
+/** The open dialog's own handle (`close()`), for a part inside it that closes it as Esc does: a bottom sheet's grabber. Basalt's own, not exported. */
+export const DialogActionsRef = /* @__PURE__ */ React.createContext<React.RefObject<PopupActions | null> | null>(null);
+
 /** Whether the dialog above is modal (the default): its content makes what is outside inert only then. */
 export const DialogModal = /* @__PURE__ */ React.createContext(true);
 /**
@@ -150,9 +161,17 @@ export interface DialogContentProps extends PartProps<"div"> {
    * what the fields hold with what they held when the form opened. Esc, Close and Cancel close it either way.
    */
   dirty?: boolean;
+  /**
+   * The corner Close: a ghost `sm` IconButton (28; a 44 hit area on touch) `space-4` from the top and the end, on by default. It closes the dialog as Esc
+   * does, and it is last in the tab order, so first focus is unchanged. `false` leaves it out. A `form` has its head's Close instead (`SheetHeader`'s
+   * `closeLabel`) and draws none.
+   */
+  closeButton?: boolean;
+  /** The corner Close's name. Default "Close". */
+  closeLabel?: string;
 }
 
-export function DialogContent({ className, style, children, ref, size = "default", initialFocus, form = false, dirty, ...props }: DialogContentProps) {
+export function DialogContent({ className, style, children, ref, size = "default", initialFocus, form = false, dirty, closeButton = true, closeLabel = "Close", ...props }: DialogContentProps) {
   const portalScope = usePortalScope();
   const layer = useModalLayer();
   const popup = React.useRef<HTMLDivElement | null>(null);
@@ -169,6 +188,7 @@ export function DialogContent({ className, style, children, ref, size = "default
   // A composed dialog whose content has its own port (search) draws no second one (cimip-gaps-3 t7).
   const portless = React.useContext(Portless);
   const top = useHeldTop(node, form, holds);
+  const closable = closeButton && !form && !portless;
   // A form's state lives only while it is open: opened by whatever means, it starts with what its fields hold and no remembered input; when its box goes, both go (however it was closed).
   React.useLayoutEffect(() => {
     if (!form || !state || !node) return undefined;
@@ -191,7 +211,16 @@ export function DialogContent({ className, style, children, ref, size = "default
     <ModalHost.Provider value={popup}>
     <BaseDialog.Portal {...portalScope}>
       <BaseDialog.Backdrop className="basalt-dialog-backdrop" style={{ zIndex: layer.backdrop }} />
-      <BaseDialog.Popup {...props} ref={popupRef} data-level={MODAL_LEVEL} data-size={size === "default" ? undefined : size} data-form={form ? "" : undefined} data-held={top === null ? undefined : ""} initialFocus={first} style={withStyle(top === null ? { zIndex: layer.popup } : { zIndex: layer.popup, "--_dialog-top": `${top}px` } as React.CSSProperties, style)} className={withClass("basalt-dialog", className)}>{form || portless ? inPopupLevel(MODAL_LEVEL, children) : <FadePort className="basalt-dialog-scroll" labelledBy={titleOf}>{inPopupLevel(MODAL_LEVEL, children)}</FadePort>}</BaseDialog.Popup>
+      <BaseDialog.Popup {...props} ref={popupRef} data-level={MODAL_LEVEL} data-size={size === "default" ? undefined : size} data-form={form ? "" : undefined} data-held={top === null ? undefined : ""} data-closable={closable ? "" : undefined} initialFocus={first} style={withStyle(top === null ? { zIndex: layer.popup } : { zIndex: layer.popup, "--_dialog-top": `${top}px` } as React.CSSProperties, style)} className={withClass("basalt-dialog", className)}>
+        {form || portless ? inPopupLevel(MODAL_LEVEL, children) : <FadePort className="basalt-dialog-scroll" labelledBy={titleOf}>{inPopupLevel(MODAL_LEVEL, children)}</FadePort>}
+        {/* After the content, so it is the last tab stop and first focus is what it was; drawn in the corner, over what scrolls. */}
+        {/* Drawn as Button's ghost sm icon-only (as the toast's Dismiss is), without IconButton's machinery: it only closes. */}
+        {closable ? (
+          <BaseDialog.Close className="basalt-button basalt-dialog-close" data-variant="ghost" data-size="sm" data-icon-only="" aria-label={closeLabel}>
+            <Icon icon={CloseGlyph} size={16} />
+          </BaseDialog.Close>
+        ) : null}
+      </BaseDialog.Popup>
     </BaseDialog.Portal>
     </ModalHost.Provider>
     </ModalDepth.Provider>
