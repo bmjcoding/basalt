@@ -219,7 +219,7 @@ async function svgText(fig: HTMLElement, options: DiagramExportOptions, embed: b
     const right = Math.max(...rects.map((r) => r.right)), bottom = Math.max(...rects.map((r) => r.bottom));
     const origin = new DOMRect(left - pad, top - pad, 0, 0);
     const w = Math.ceil(right - left + 2 * pad), h = Math.ceil(bottom - top + 2 * pad);
-    const ground = getComputedStyle(fig).getPropertyValue("--basalt-surface-page").trim() || getComputedStyle(document.body).backgroundColor;
+    const ground = resolvedColor(fig, "--basalt-surface-page") || getComputedStyle(document.body).backgroundColor;
     const body: string[] = [];
     for (const p of parts) boxesOf(p, origin, body);
     for (const p of parts) textOf(p, origin, body);
@@ -308,5 +308,23 @@ export async function diagramToPng(figure: HTMLElement, options: DiagramExportOp
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Basalt diagramToPng: the PNG could not be made"))), "image/png"));
   } finally {
     done();
+  }
+}
+
+/**
+ * A colour token's value on an element, for use outside that element's colour scheme (an exported file). With no palette it is the token's own text, so an
+ * exported file is the same bytes as before; under a palette (cimip-gaps-3 T10) the text is a light-dark() pair, which only a real property on the element
+ * resolves, so it is read through a probe child removed at once.
+ */
+function resolvedColor(el: Element, token: string): string {
+  const text = getComputedStyle(el).getPropertyValue(token).trim();
+  if (!text.includes("light-dark(")) return text;
+  const probe = document.createElement("span");
+  probe.style.cssText = `position:absolute;width:0;height:0;overflow:hidden;color:var(${token})`;
+  el.appendChild(probe);
+  try {
+    return getComputedStyle(probe).color;
+  } finally {
+    probe.remove();
   }
 }

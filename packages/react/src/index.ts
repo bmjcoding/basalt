@@ -323,7 +323,7 @@ export type { SiteFooterGroup, SiteFooterProps } from "./site-footer";
 export { ThemeChoiceControl, ThemeMenu } from "./theme-choice";
 export type { ThemeChoiceControlProps, ThemeChoiceWords, ThemeMenuProps } from "./theme-choice";
 // Palettes (cimip-gaps-3 T9, DECISIONS 403): a named set of values for a closed list of hooks, chosen beside the theme.
-export { definePalettes, paletteBootstrap, paletteMetas } from "./palette-bootstrap";
+export { definePalettes, paletteBootstrap, paletteMetas, paletteThemeColorMeta } from "./palette-bootstrap";
 export type { PaletteConfig, PaletteConfigInput, PaletteOption } from "./palette-bootstrap";
 export { PaletteProvider, PaletteScope, usePalette } from "./palette";
 export type { PaletteProviderProps, PaletteScopeProps, PaletteSource, PaletteState } from "./palette";

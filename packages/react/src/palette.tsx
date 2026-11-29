@@ -4,7 +4,9 @@ import { IconProvider } from "./icon-set";
 import type { IconSet } from "./icon-set";
 import { paletteMetas } from "./palette-bootstrap";
 import type { PaletteConfig, PaletteOption } from "./palette-bootstrap";
+import { SurfaceLevelContext } from "./layers";
 import { paletteScopeContext } from "./palette-scope";
+import { syncThemeColor } from "./theme-color";
 
 // The palette's state for a React app (cimip-gaps-3 T9, DECISIONS 403), on theme.ts's pattern: one attribute on the root (`data-palette`, and
 // `data-palette-source`) that the palette CSS reads, a saved id in `localStorage["basalt-palette"]` (the default is nothing saved, as System is for the
@@ -59,6 +61,47 @@ function checkHead(config: PaletteConfig) {
   }
 }
 
+let warnedGround = false;
+
+/**
+ * The browser's chrome follows the palette's ground (cimip-gaps-3 T10): the live theme-color tag carries the palette's pair as `data-light` and `data-dark`,
+ * or neither for a palette with no ground, and every later theme write keeps it. Only when some palette in the config has a ground, so an app with none
+ * is as before. In development, once, a warning when the root's painted page colour is not the option's ground (a stale JSON beside a newer CSS).
+ */
+function groundChrome(config: PaletteConfig, palette: string) {
+  if (!config.palettes.some((option) => option.ground)) return;
+  const live = document.head?.querySelector<HTMLMetaElement>('meta[data-basalt-theme-color="live"]');
+  const ground = config.palettes.find((option) => option.id === palette)?.ground;
+  if (live) {
+    if (ground) {
+      if (live.getAttribute("data-light") !== ground.light) live.setAttribute("data-light", ground.light);
+      if (live.getAttribute("data-dark") !== ground.dark) live.setAttribute("data-dark", ground.dark);
+    } else {
+      live.removeAttribute("data-light");
+      live.removeAttribute("data-dark");
+    }
+  }
+  syncThemeColor();
+  if (process.env.NODE_ENV === "production" || warnedGround || !ground || !document.body) return;
+  // The painted page colour, through a real property on a probe (a token's text under a palette is a light-dark() pair): never getPropertyValue.
+  const probe = document.createElement("span");
+  probe.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;background-color:var(--basalt-surface-page)";
+  document.body.appendChild(probe);
+  try {
+    const painted = getComputedStyle(probe).backgroundColor.match(/\d+(\.\d+)?/g)?.slice(0, 3).map((n) => Math.round(Number(n)).toString(16).padStart(2, "0")).join("");
+    const root = document.documentElement;
+    const theme = root.getAttribute("data-theme");
+    const dark = theme === "dark" || (theme !== "light" && (root.classList.contains("dark") || (!root.classList.contains("light") && matchMedia("(prefers-color-scheme: dark)").matches)));
+    const want = (dark ? ground.dark : ground.light).slice(1);
+    if (painted && painted !== want) {
+      warnedGround = true;
+      console.warn(`PaletteProvider: the page paints #${painted} under ${palette}, but its option's ground is #${want}. Read the ground from the same palette JSON the CSS was written from.`);
+    }
+  } finally {
+    probe.remove();
+  }
+}
+
 function createStore(config: PaletteConfig, onChange?: (id: string) => void): Store {
   const listeners = new Set<() => void>();
   // The choice made on this page, for when localStorage cannot hold it (blocked, or a write that throws): it stands until another tab's choice arrives.
@@ -100,6 +143,7 @@ function createStore(config: PaletteConfig, onChange?: (id: string) => void): St
     const root = document.documentElement;
     if (root.getAttribute("data-palette") !== palette) root.setAttribute("data-palette", palette);
     if (root.getAttribute("data-palette-source") !== source) root.setAttribute("data-palette-source", source);
+    groundChrome(config, palette);
   };
   const notify = () => {
     write();
@@ -244,8 +288,12 @@ export interface PaletteScopeProps extends React.ComponentProps<"div"> {
  * A subtree in another palette (and, with `theme`, another theme): it writes `data-palette` (and `data-theme`) on its element. A scope is whole: every
  * palette block declares every hook, so nothing leaks in from the palette outside it. A popup opened from inside keeps the scope's palette and theme, and
  * the subtree takes the scope's palette's icons from the provider's config (Basalt's own for `basalt`, an id the config does not list, or no provider).
+ *
+ * A scope is a surface (cimip-gaps-3 T10): it stands on its own ground. It writes the level it sits in as `data-level` (the same level, not one more: a
+ * scope is not a panel), so the level's aliases are recomputed in its own palette, and paints that level's fill with its palette's ink. A raw
+ * `data-palette` on an app's own element is not a scope and is unsupported.
  */
-export function PaletteScope({ palette, theme, children, ...props }: PaletteScopeProps): React.JSX.Element {
+export function PaletteScope({ palette, theme, children, className, ...props }: PaletteScopeProps): React.JSX.Element {
   const context = React.useContext(PaletteContext);
   // A palette-only scope inside a scope with a theme keeps that theme for its popups: the DOM inherits it, and the portal must say it.
   const outer = React.useContext(paletteScopeContext());
@@ -253,8 +301,9 @@ export function PaletteScope({ palette, theme, children, ...props }: PaletteScop
   const scope = React.useMemo(() => ({ palette, theme: shown }), [palette, shown]);
   const icons = context ? iconsOf(context.config, palette) : {};
   const Scope = paletteScopeContext();
+  const level = React.useContext(SurfaceLevelContext);
   return (
-    <div {...props} data-palette={palette} data-theme={theme}>
+    <div {...props} className={className ? `basalt-palette-scope ${className}` : "basalt-palette-scope"} data-level={level} data-palette={palette} data-theme={theme}>
       <Scope.Provider value={scope}>
         <IconProvider icons={icons}>{children}</IconProvider>
       </Scope.Provider>

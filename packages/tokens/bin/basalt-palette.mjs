@@ -1,38 +1,128 @@
 #!/usr/bin/env node
-// basalt-palette <file.mjs> [--out file.css]: verifies the palettes a module exports (its default export, one definition or a list) and writes
-// their CSS (to the file, or to standard output). Exits 1 with every failing pair when one fails, and prints any status-distance advisory.
-// cimip-gaps-3 T9, DECISIONS 403: paletteCss is the only emitter, and it verifies.
+// basalt-palette: verifies palettes and writes them (cimip-gaps-3 T9, DECISIONS 403; T10, DECISIONS 422). Every file it writes comes from one
+// verified definition under one policy: it exits 1 and writes nothing when a palette fails, and 2 on an invalid input.
+//
+//   basalt-palette <file.mjs> [--out file.css] [--json] [--swift] [--own] [--accent-class NAME]
+//       the palettes a module exports (its default export, one definition or a list): their CSS to the file (or standard output); with --json
+//       and --swift, <id>.palette.json and <id>.swift beside it
+//   basalt-palette --derive --id haze --hue 245 --strength 50 [--accent 255] [--pin file.mjs] [--no-correct] [--own] [--accent-class NAME]
+//                  --out src/palettes/haze [--swift]
+//       derives one palette and writes haze.css, haze.palette.json (the frozen definition, its ground, the moves, the advisories, the policy) and,
+//       with --swift, haze.swift. Prints every move and advisory.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { describePair, paletteCss, verifyPalette } from "../dist/js/palettes.js";
+import { PaletteInputError, derivePalette, describePair, paletteCss, paletteJson, paletteSwift, verifyPalette } from "../dist/js/palettes.js";
 
+const USAGE = "usage: basalt-palette <file.mjs> [--out file.css] [--json] [--swift] [--own] [--accent-class NAME]\n       basalt-palette --derive --id ID --hue DEG --strength 0-100 [--accent DEG] [--pin file.mjs] [--no-correct] [--own] [--accent-class NAME] --out PREFIX [--swift]";
 const args = process.argv.slice(2);
-const at = args.indexOf("--out");
-const out = at >= 0 ? args[at + 1] : undefined;
-const file = args.find((a, i) => !a.startsWith("--") && i !== at + 1);
-if (!file) {
-  console.error("usage: basalt-palette <file.mjs> [--out file.css]");
-  process.exit(2);
+const flag = (name) => args.includes(name);
+const option = (name) => {
+  const at = args.indexOf(name);
+  return at >= 0 ? args[at + 1] : undefined;
+};
+const VALUED = new Set(["--out", "--id", "--hue", "--strength", "--accent", "--pin", "--accent-class"]);
+const FLAGS = new Set(["--derive", "--no-correct", "--own", "--swift", "--json"]);
+const positional = [];
+for (let i = 0; i < args.length; i++) {
+  if (VALUED.has(args[i])) i++;
+  else if (FLAGS.has(args[i])) continue;
+  else if (args[i].startsWith("--")) {
+    console.error(`basalt-palette: unknown option ${args[i]}\n${USAGE}`);
+    process.exit(2);
+  } else positional.push(args[i]);
 }
-const loaded = (await import(pathToFileURL(path.resolve(file)).href)).default;
-const defs = Array.isArray(loaded) ? loaded : [loaded];
-let failed = false;
-for (const def of defs) {
+const policy = { own: flag("--own"), ...(option("--accent-class") ? { accentClass: option("--accent-class") } : {}) };
+const number = (name) => {
+  const raw = option(name);
+  if (raw === undefined) return undefined;
+  const n = Number(raw);
+  if (raw.trim() === "" || !Number.isFinite(n)) {
+    console.error(`basalt-palette: ${name} ${JSON.stringify(raw)} is not a number`);
+    process.exit(2);
+  }
+  return n;
+};
+const report = (id, result) => {
+  for (const pair of result.failures) console.error(`${id}: ${describePair(pair)}${pair.suggestion ? ` (nearest passing: ${pair.suggestion.hex})` : ""}`);
+  for (const pair of result.advisories) console.log(`${id} (advisory): ${describePair(pair)}`);
+};
+
+if (flag("--derive")) {
+  const out = option("--out");
+  if (!out) {
+    console.error(`basalt-palette: --derive needs --out PREFIX\n${USAGE}`);
+    process.exit(2);
+  }
+  const hue = number("--hue");
+  const strength = number("--strength");
+  const accent = number("--accent");
+  let pin;
+  if (option("--pin")) pin = (await import(pathToFileURL(path.resolve(option("--pin"))).href)).default;
   let result;
   try {
-    result = verifyPalette(def);
+    result = derivePalette({
+      id: option("--id"),
+      ...(hue !== undefined || strength !== undefined ? { ground: { hue: hue ?? 0, strength: strength ?? 0 } } : {}),
+      ...(accent !== undefined ? { accent } : {}),
+      ...(pin ? { pin } : {}),
+      correct: !flag("--no-correct"),
+      ...policy,
+    });
   } catch (error) {
-    console.error(error.message);
-    failed = true;
-    continue;
+    if (error instanceof PaletteInputError) {
+      console.error(error.message);
+      process.exit(2);
+    }
+    throw error;
   }
-  for (const pair of result.failures) console.error(`${def.id}: ${describePair(pair)}`);
-  for (const pair of result.advisories) console.error(`${def.id} (advisory): ${describePair(pair)}`);
-  if (!result.ok) failed = true;
+  for (const move of result.moves) console.log(`${result.palette.id} (move): ${move.theme} ${move.path} ${move.from} -> ${move.to} (${move.steps} step${Math.abs(move.steps) === 1 ? "" : "s"}), clearing ${move.cleared.map((c) => `${c.reader} on ${c.on} ${c.before.toFixed(3)} -> ${c.after?.toFixed(3)}`).join("; ")}`);
+  for (const entry of result.exhausted) console.error(`${result.palette.id} (exhausted): ${entry.theme} ${entry.path}: ${entry.why}${entry.best ? `, best ${entry.best.ratio.toFixed(3)} against ${entry.best.floor} (${entry.best.reader} on ${entry.best.on})` : ""}`);
+  report(result.palette.id, result);
+  if (!result.ok) process.exit(1);
+  const files = {
+    [`${out}.css`]: paletteCss([result.palette], policy),
+    [`${out}.palette.json`]: paletteJson(result.palette, policy, { moves: result.moves, input: result.input }),
+    ...(flag("--swift") ? { [`${out}.swift`]: `// Generated by basalt-palette from ${path.basename(out)}.palette.json. Do not edit.\nimport BasaltTokens\n\nextension Basalt.Palette {\n  static let ${camel(result.palette.id)} = ${paletteSwift(result.palette, policy).replace(/\n/g, "\n  ")}\n}\n` } : {}),
+  };
+  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+  for (const [file, text] of Object.entries(files)) fs.writeFileSync(file, text);
+  console.log(`basalt-palette: wrote ${Object.keys(files).join(", ")}`);
+} else {
+  const file = positional[0];
+  if (!file) {
+    console.error(USAGE);
+    process.exit(2);
+  }
+  const loaded = (await import(pathToFileURL(path.resolve(file)).href)).default;
+  const defs = Array.isArray(loaded) ? loaded : [loaded];
+  let failed = false;
+  for (const def of defs) {
+    let result;
+    try {
+      result = verifyPalette(def, policy);
+    } catch (error) {
+      console.error(error.message);
+      process.exit(2);
+    }
+    report(def.id, result);
+    if (!result.ok) failed = true;
+  }
+  if (failed) process.exit(1);
+  const out = option("--out");
+  const css = paletteCss(defs, policy);
+  const extra = {};
+  const dir = out ? path.dirname(path.resolve(out)) : process.cwd();
+  for (const def of defs) {
+    if (flag("--json")) extra[path.join(dir, `${def.id}.palette.json`)] = paletteJson(def, policy);
+    if (flag("--swift")) extra[path.join(dir, `${def.id}.swift`)] = `// Generated by basalt-palette from ${path.basename(file)}. Do not edit.\nimport BasaltTokens\n\nextension Basalt.Palette {\n  static let ${camel(def.id)} = ${paletteSwift(def, policy).replace(/\n/g, "\n  ")}\n}\n`;
+  }
+  if (out) fs.writeFileSync(out, css);
+  else process.stdout.write(css);
+  for (const [name, text] of Object.entries(extra)) fs.writeFileSync(name, text);
 }
-if (failed) process.exit(1);
-const css = paletteCss(defs);
-if (out) fs.writeFileSync(out, css);
-else process.stdout.write(css);
+
+function camel(id) {
+  return id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+}

@@ -12,6 +12,8 @@ import { contrastRows } from "./contrast-pairs.js";
 import { NEUTRAL_HOOKS, NEUTRAL_GROUPS, STATUS_HOOKS, FOLLOWERS, DERIVED_TOKENS, SELECTION_FILL, ON_INK, hookName, stripPaletteHooks } from "./palette-hooks.js";
 
 export { NEUTRAL_HOOKS, STATUS_HOOKS, stripPaletteHooks };
+// The derivation, from the same entry point (`@srasyndicate/basalt-tokens/palettes`). derive.js imports this module back; neither runs the other at import.
+export { derivePalette, hueOf, PaletteInputError } from "./derive.js";
 
 const ID = /^[a-z][a-z0-9-]{0,31}$/;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -337,7 +339,11 @@ function resolver(def, theme, mode, options) {
       const d = derived[name];
       return { c: typeof d === "string" ? fromHex(d) : withAlpha(fromHex(d.hex), d.alpha), src: null };
     }
-    if (G[name]) return value(G[name]);
+    if (G[name]) {
+      const target = value(G[name]);
+      // A status token is the party for its own pairs whether or not a step moved it (the correction may step it).
+      return STATUS_PATH[name] ? { ...target, src: STATUS_PATH[name] } : target;
+    }
     if (!B[name]) throw new Error(`palette verifier: the base has no colour ${name}`);
     return { c: B[name], src: STATUS_PATH[name] ?? null };
   }

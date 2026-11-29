@@ -495,7 +495,7 @@ export const accentClasses = ${JSON.stringify(accentNames)};
 /** The scope rule's declarations, and its more-contrast twin's (section 2.3). */
 export const scope = ${JSON.stringify({ rule: scopeRule, more: scopeMore })};
 `);
-for (const name of ["palette-hooks.mjs", "contrast-pairs.mjs"]) write(`js/${name.replace(/\.mjs$/, ".js")}`, `${header.replace("tokens/*.tokens.json", `src/${name}`)}${fs.readFileSync(path.join(here, "src", name), "utf8")}`);
+for (const name of ["palette-hooks.mjs", "contrast-pairs.mjs", "derive.mjs"]) write(`js/${name.replace(/\.mjs$/, ".js")}`, `${header.replace("tokens/*.tokens.json", `src/${name}`)}${fs.readFileSync(path.join(here, "src", name), "utf8")}`);
 write("js/palettes.js", `${header.replace("tokens/*.tokens.json", "src/palettes.mjs")}${fs.readFileSync(path.join(here, "src", "palettes.mjs"), "utf8")}`);
 write("js/palettes.d.ts", fs.readFileSync(path.join(here, "src", "palettes.d.ts"), "utf8"));
 const palettesKit = await import(pathToFileURL(path.join(dist, "js", "palettes.js")).href);
@@ -516,6 +516,15 @@ const beryl = (await import(pathToFileURL(path.join(here, "test", "palettes", "b
 }
 palettesKit.assertPalette(beryl, { own: true });
 palettesKit.assertPalette((await import(pathToFileURL(path.join(here, "test", "palettes", "ochre.mjs")).href)).default);
+// The derivation's examples (blue haze, the strong blue, a warm tint, haze with an accent): each derived, corrected, and passing, or the build stops.
+{
+  const derived = await import(pathToFileURL(path.join(here, "test", "palettes", "derived.mjs")).href);
+  for (const input of derived.default) {
+    const result = palettesKit.derivePalette(input);
+    if (!result.ok) throw new Error(`derivePalette(${JSON.stringify(input)}) fails:\n${result.failures.map((p) => `  ${palettesKit.describePair(p)}`).join("\n")}`);
+  }
+  if (palettesKit.derivePalette(derived.refused).ok) throw new Error("the refused example passes: a pale pinned underline must fail");
+}
 write("css/palette-base.css", `${header.replace("tokens/*.tokens.json", "src/palettes.mjs")}/* Basalt's own palette block (every hook initial, so basalt inside any palette is Basalt) and the palette choice's chosen word in the first frame for basalt and for a root with no attribute. */\n${palettesKit.basaltPaletteCss()}@layer basalt {\n${palettesKit.chosenWordCss("basalt")}\n}\n`);
 
 // ---- Swift: the tokens for the Apple apps, committed so SwiftPM can consume the repository.

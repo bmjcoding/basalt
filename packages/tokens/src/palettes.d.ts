@@ -1,4 +1,4 @@
-// Types for the palette module (cimip-gaps-3 T9, DECISIONS 403). Copied into dist/js/palettes.d.ts by build.mjs.
+// Types for the palette module (cimip-gaps-3 T9, DECISIONS 403; T10, DECISIONS 422). Copied into dist/js/palettes.d.ts by build.mjs.
 
 /** An opaque sRGB colour, `#rrggbb`. */
 export type Hex = `#${string}`;
@@ -6,6 +6,17 @@ export type Hex = `#${string}`;
 export interface Pair { light: Hex; dark: Hex }
 /** A corner step a palette may choose. */
 export type Corner = 0 | 2 | 4 | 6 | 8 | 12;
+/** Whole steps of 0.005 OKLCH lightness from Basalt's own status colour, -12 to 12; absent is 0. Never a colour. */
+export interface Steps { light?: number; dark?: number }
+
+/** The neutral hooks (T10): each group is whole or absent. */
+export interface PaletteNeutrals {
+  surface?: { 0: Pair; 1: Pair; 2: Pair; 3: Pair; sunken: Pair; sunkenStrong: Pair };
+  text?: { primary: Pair; secondary: Pair; tertiary: Pair; disabled: Pair };
+  action?: { primary: Pair; primaryHover: Pair; primaryPress: Pair; primaryText: Pair };
+  chart?: { heat1: Pair; heat2: Pair; heat3: Pair; heat4: Pair; litTop: Pair; litMid: Pair; litBase: Pair };
+  art?: { tone1: Pair; tone2: Pair; tone3: Pair; tone4: Pair };
+}
 
 /** A palette: values for the closed list of hooks. Every key is optional; an unset hook keeps Basalt's paint. */
 export interface PaletteDefinition {
@@ -27,63 +38,165 @@ export interface PaletteDefinition {
     press?: "scale" | "none";
   };
   field?: { edge?: Pair; edgeHover?: Pair; edgeActive?: Pair; radius?: readonly [Corner, Corner] };
+  /** The neutral surfaces, inks, action set, chart marks and art tones (T10). */
+  neutral?: PaletteNeutrals;
+  /** A status's lightness correction for a tinted ground: steps only, never a colour. A step other than zero needs `neutral.surface`. */
+  status?: { danger?: Steps; warning?: Steps; success?: Steps };
 }
 
-/** One measured pair that is under its floor. */
-export interface PalettePair {
-  kind: "contrast" | "status" | "identical";
+/** One side of a measured pair: its layers (top first) and the colour they composite to. */
+export interface PaletteSide { layers: readonly string[]; hex: string }
+
+/** One measured pair (or guard) under its floor. */
+export interface PaletteFinding {
+  kind: "contrast" | "step" | "order" | "equal" | "status" | "identical" | "guard" | "band";
   theme: "light" | "dark";
+  /** `rest`, or `more` (prefers-contrast: more). */
+  mode?: "rest" | "more";
+  /** The row of the pair table (or the guard) that measured it. */
+  reader?: string;
+  /** The assertion the row comes from. */
+  from?: string;
   /** The colour measured: a definition path (`link.ink`) or a Basalt token (`border-focus`). */
   subject: string;
   /** What it was measured on, or for the status distance, which status colour. */
   on: string;
-  /** The WCAG ratio, raw; for the status distance, ΔEok. */
+  fg?: PaletteSide;
+  bg?: PaletteSide;
+  /** The WCAG ratio, raw; for a step row the ratio of two ratios; for the status distance, ΔEok. */
   ratio: number;
   /** The floor it needed. */
   floor: number;
+  /** For a pinned value that fails: the nearest lightness that passes this pair, not applied. */
+  suggestion?: { path: string; theme: "light" | "dark"; hex: Hex; lightness: number; note: string };
 }
+/** T9's name for a finding. */
+export type PalettePair = PaletteFinding;
 
 /** sRGB floats `[r, g, b, alpha]`, by token name, for each theme: what the verifier measures on. */
 export interface PaletteBase {
   amount: number;
+  chromeAlpha: { light: number; dark: number };
   light: Record<string, readonly number[]>;
   dark: Record<string, readonly number[]>;
 }
 
-export interface VerifyOptions {
-  /** The surfaces and inks to measure on. Basalt's own by default. */
-  base?: PaletteBase;
-  /** Basalt's own palette: the status distance is a failure, not an advisory. */
+/** The policy every emitter verifies under. */
+export interface PalettePolicy {
+  /** Basalt's own palette: the status distance and every accent class a failure, not an advisory. */
   own?: boolean;
+  /** The accent class the product sets (`cobalt`): its rows a failure, not an advisory. */
+  accentClass?: string;
+}
+
+export interface VerifyOptions extends PalettePolicy {
+  /** The colours to measure on. Basalt's own by default; for tests only. */
+  base?: PaletteBase;
 }
 
 export interface ChosenWordNames { root?: string; choice?: string; item?: string; pill?: string; pillEdge?: string; slide?: string }
 
+/** What `derivePalette` takes. */
+export interface DerivePaletteInput {
+  id: string;
+  /** The ground: a hue in degrees and a strength from 0 to 100. */
+  ground?: { hue: number; strength: number };
+  /** An accent hue in degrees: links, the chosen line and ink, the mark, the checked pair, the primary Button and a field's hover and active edge. */
+  accent?: number;
+  /** Values the caller writes: kept exactly, never moved by the correction. */
+  pin?: Omit<PaletteDefinition, "id" | "status">;
+  /** Correct what was derived (lightness only). Default true. */
+  correct?: boolean;
+  own?: boolean;
+  accentClass?: string;
+}
+/** One value the correction moved. */
+export interface PaletteMove {
+  theme: "light" | "dark";
+  path: string;
+  from: string;
+  to: string;
+  /** Whole 0.005 lightness steps from the seed. */
+  steps: number;
+  lightness: number;
+  seed?: Hex;
+  cleared: readonly { reader: string; mode: "rest" | "more"; on: string; subject: string; before: number; after?: number; floor: number }[];
+}
+/** A value the correction could not bring to a pass: left at its seed. */
+export interface PaletteExhausted {
+  theme: "light" | "dark";
+  path: string;
+  why: "reach" | "opposed" | "guard";
+  best: { reader: string; mode: "rest" | "more"; on: string; subject: string; ratio: number; floor: number } | null;
+}
+export interface DerivedPalette {
+  ok: boolean;
+  /** Frozen, always returned; no emitter publishes a failing one. */
+  palette: Readonly<PaletteDefinition>;
+  failures: readonly PaletteFinding[];
+  advisories: readonly PaletteFinding[];
+  moves: readonly PaletteMove[];
+  exhausted: readonly PaletteExhausted[];
+  input: { id: string; ground: { hue: number; strength: number } | null; accent: number | null; correct: boolean; own: boolean; accentClass: string | null };
+}
+
+/** An input the derivation cannot take; `path` names it. */
+export declare class PaletteInputError extends Error {
+  readonly path: string;
+  constructor(path: string, message: string);
+}
+
 export declare const COLOR_HOOKS: readonly (readonly [string, string])[];
+export declare const NEUTRAL_HOOKS: readonly (readonly [string, string])[];
+export declare const STATUS_HOOKS: readonly (readonly [string, string])[];
 export declare const SHAPE_HOOKS: readonly string[];
 export declare const EDGE_DURATION: string;
+export declare const TOKEN_HOOKS: readonly string[];
+export declare const DERIVED_HOOKS: readonly string[];
+export declare const SELECTION_FILL: string;
+export declare const ON_INK: string;
 export declare const HOOKS: readonly string[];
 export declare const MORE_CONTRAST_RESET: readonly string[];
 export declare const SWIFT_COLOR_NAMES: readonly string[];
+export declare const SWIFT_TOKEN_NAMES: readonly string[];
+export declare const ENGINE: string;
+export declare const STEP: number;
+export declare const STATUS_REACH: number;
 
-/** Checks a definition's shape and returns it frozen; throws on a bad id, a non-hex colour, an unknown key, a bad corner or a set that must come together. */
+/** Checks a definition's shape and returns it frozen; throws on a bad id, a non-hex colour, an unknown key, a bad corner, a set that must come together, a partial neutral group or a bad status step. */
 export declare function definePalette<T extends PaletteDefinition>(def: T): Readonly<T>;
-/** Measures every pair of the matrix in both themes. */
-export declare function verifyPalette(def: PaletteDefinition, options?: VerifyOptions): { ok: boolean; failures: PalettePair[]; advisories: PalettePair[] };
-/** Throws when a palette fails, listing each failing pair and its ratio. */
+/** The shape check alone, for a derivation's pin. */
+export declare function checkShape(node: object, where?: string, id?: string): void;
+/** Runs the pair table on a palette's effective colours, both themes and both modes, then the guards. */
+export declare function verifyPalette(def: PaletteDefinition, options?: VerifyOptions): { ok: boolean; failures: PaletteFinding[]; advisories: PaletteFinding[] };
+/** The pair table on Basalt's own base; the rows that gate a named palette only are `reported`. */
+export declare function verifyBasalt(options?: VerifyOptions): { ok: boolean; failures: PaletteFinding[]; reported: PaletteFinding[] };
+/** Throws when a palette fails under the policy, listing each failing pair and its value. */
 export declare function assertPalette(def: PaletteDefinition, options?: VerifyOptions): void;
-/** One line describing a pair. */
-export declare function describePair(pair: PalettePair): string;
-/** Every hook a palette block declares, with its value or `initial`. */
+/** One line describing a finding. */
+export declare function describePair(pair: PaletteFinding): string;
+/** Which selected-text band a palette's primary fills take in one theme, and each band's worst numbers. */
+export declare function primarySelectionBand(def: PaletteDefinition | null, theme: "light" | "dark", options?: VerifyOptions & { visibleOnly?: boolean }): { band: "inverse" | "ordinary" | null; worst: { inverse: { show: number; ink: number }; ordinary: { show: number; ink: number } } | null };
+/** Every property a palette block declares (71), with its value or `initial`. */
 export declare function paletteDeclarations(def: PaletteDefinition | undefined): [string, string][];
 /** The palette choice's three first-frame rules for one id. */
 export declare function chosenWordCss(id: string, names?: ChosenWordNames): string;
-/** The CSS for a list of palettes; verifies each first and throws on a failure. */
+/** The CSS for a list of palettes; verifies each first under the policy and throws on a failure. */
 export declare function paletteCss(defs: readonly PaletteDefinition[], options?: VerifyOptions & { chosenWord?: ChosenWordNames | false }): string;
-/** Basalt's own block: every hook initial. */
+/** Basalt's own block (every hook initial), the scope rule and its more-contrast twin. */
 export declare function basaltPaletteCss(): string;
-/** The same values as a `Basalt.Palette` initialiser. */
-export declare function paletteSwift(def: PaletteDefinition): string;
+/** The same values as a `Basalt.Palette` initialiser; verifies first under the policy. */
+export declare function paletteSwift(def: PaletteDefinition, options?: PalettePolicy): string;
+/** The frozen definition, its ground, the policy and the engine's version, as JSON; verifies first under the policy. */
+export declare function paletteJson(def: PaletteDefinition, options?: PalettePolicy, extra?: { moves?: readonly PaletteMove[]; input?: object }): string;
+/** The page colour a palette sets, or null for one that sets no surface. */
+export declare function paletteGround(def: PaletteDefinition): { light: Hex; dark: Hex } | null;
+/** A palette from a ground hue and strength and an optional accent hue; invalid input throws a PaletteInputError. */
+export declare function derivePalette(input: DerivePaletteInput): DerivedPalette;
+/** A colour's OKLCH hue. */
+export declare function hueOf(hex: string): number;
+/** A token sheet with every palette hook taken off. */
+export declare function stripPaletteHooks(css: string): string;
 /** The WCAG contrast of two sRGB colours, raw. */
 export declare function contrast(a: readonly number[], b: readonly number[]): number;
 /** ΔEok between two sRGB colours. */
