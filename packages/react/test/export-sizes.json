@@ -118,7 +118,7 @@
   "Fieldset": 6390,
   "FileDrop": 34484,
   "FileInput": 44915,
-  "FileRows": 143343,
+  "FileRows": 39736,
   "FilterResult": 1039,
   "FilterToolbar": 23130,
   "FlowchartDiagram": 118754,
@@ -498,8 +498,8 @@
   }
  },
  "package": {
-  "bytes": 1214255,
-  "gzip": 405007
+  "bytes": 1214892,
+  "gzip": 405141
  },
  "styles": {
   "bytes": 685316,

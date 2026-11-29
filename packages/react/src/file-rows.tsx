@@ -7,7 +7,7 @@ import * as React from "react";
 
 import { IconButton } from "./button";
 import { Text } from "./composition";
-import { Tooltip } from "./display";
+import type { TooltipProps } from "./display";
 import { Progress } from "./feedback";
 import { viewOf } from "./file-queue";
 import type { FileEntry, FileQueue } from "./file-queue";
@@ -36,6 +36,44 @@ export interface FileRowsProps {
 }
 
 declare const process: { env: { NODE_ENV?: string } };
+
+// Retry's and Remove's tooltips, on demand (the composer's way, #196): Base UI's tooltip and its positioning are most of a tooltip's cost, so the rows' own
+// import stays as it was and the tooltip arrives once a list has mounted (the rail's tooltip module, which is Tooltip alone). Until it is there each button
+// stands alone with its name ("Retry scarlet-runner-bean.jpg"), so nothing a reader needs waits for it. Wrapping a button in the tooltip mounts a new
+// button, so a row takes it only while focus is not inside the row (a focused Remove that remounted would drop focus). Nothing runs when the module loads.
+type TipComponent = React.ComponentType<TooltipProps>;
+let tipChunk: Promise<TipComponent> | undefined;
+function loadTip() {
+  tipChunk ??= import("./rail-tooltip").then((module) => module.RailTooltip as TipComponent, (error) => {
+    tipChunk = undefined;
+    throw error;
+  });
+  return tipChunk;
+}
+function useTip(): TipComponent | null {
+  const [Tip, setTip] = React.useState<TipComponent | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    loadTip().then((loaded) => { if (live) setTip(() => loaded); }, () => {});
+    return () => { live = false; };
+  }, []);
+  return Tip;
+}
+/** The tooltip for one row, once it has loaded and while focus is not inside the row; until then, none. */
+function useRowTip(Tip: TipComponent | null, row: React.RefObject<HTMLElement | null>): TipComponent | null {
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => {
+    const el = row.current;
+    if (!Tip || ready || !el) return undefined;
+    let timer = 0;
+    const attempt = () => { if (!el.contains(el.ownerDocument.activeElement)) setReady(true); };
+    const later = () => { window.clearTimeout(timer); timer = window.setTimeout(attempt); };
+    attempt();
+    el.addEventListener("focusout", later);
+    return () => { el.removeEventListener("focusout", later); window.clearTimeout(timer); };
+  }, [Tip, ready, row]);
+  return ready ? Tip : null;
+}
 let warnedRetry = false;
 
 /** The words a row draws for each state. */
@@ -50,6 +88,7 @@ const STATE_WORDS = { waiting: "Waiting", sending: "Sending", sent: "Sent", fail
 export function FileRows({ queue, label, onRetry, retryText = "Retry", retryLabel = (name) => `Retry ${name}`, removeText = "Remove", removeLabel = (name) => `Remove ${name}`, stateLabels, className }: FileRowsProps) {
   const view = viewOf(queue);
   const list = React.useRef<HTMLUListElement | null>(null);
+  const Tip = useTip();
   const entries = queue.entries;
   if (!view || !entries.length) return null;
   const words = { ...STATE_WORDS, ...stateLabels };
@@ -93,6 +132,7 @@ export function FileRows({ queue, label, onRetry, retryText = "Retry", retryLabe
             removeText={removeText}
             removeName={removeLabel(name)}
             onRetry={retry}
+            Tip={Tip}
             onRemove={remove}
           />
         );
@@ -112,10 +152,13 @@ interface FileRowProps {
   removeName: string;
   onRetry: (entry: FileEntry, row: HTMLElement | null) => void;
   onRemove: (entry: FileEntry) => void;
+  Tip: TipComponent | null;
 }
 
-function FileRow({ entry, words, size, off, retryText, retryName, removeText, removeName, onRetry, onRemove }: FileRowProps) {
+function FileRow({ entry, words, size, off, retryText, retryName, removeText, removeName, onRetry, onRemove, Tip: loaded }: FileRowProps) {
   const row = React.useRef<HTMLLIElement | null>(null);
+  const Tip = useRowTip(loaded, row);
+  const tip = (content: string, button: React.ReactElement) => (Tip ? <Tip content={content}>{button}</Tip> : button);
   const { file, state } = entry;
   const image = file.type.toLowerCase().startsWith("image/");
   const sized = <span className="basalt-file-row-size"><bdi>{size}</bdi></span>;
@@ -147,8 +190,8 @@ function FileRow({ entry, words, size, off, retryText, retryName, removeText, re
       <span className="basalt-file-row-actions">
         {/* Retry is a ghost icon button (Phosphor Bold ArrowClockwise: Basalt's counter-clockwise clock already means history), its word in a tooltip and its
             name the word and the file; Remove has its own tooltip beside it, so both icon-only controls answer a hover alike. */}
-        {retryText ? <Tooltip content={retryText}><IconButton className="basalt-file-row-retry" size="sm" icon={ArrowClockwiseIcon} label={retryName} disabled={off} onClick={() => onRetry(entry, row.current)} /></Tooltip> : null}
-        <Tooltip content={removeText}><IconButton className="basalt-file-row-remove" size="sm" icon={CloseGlyph} label={removeName} edge="end" disabled={off} onClick={() => onRemove(entry)} /></Tooltip>
+        {retryText ? tip(retryText, <IconButton className="basalt-file-row-retry" size="sm" icon={ArrowClockwiseIcon} label={retryName} disabled={off} onClick={() => onRetry(entry, row.current)} />) : null}
+        {tip(removeText, <IconButton className="basalt-file-row-remove" size="sm" icon={CloseGlyph} label={removeName} edge="end" disabled={off} onClick={() => onRemove(entry)} />)}
       </span>
     </li>
   );
