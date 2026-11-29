@@ -1485,9 +1485,9 @@
         "data-palette-note",
         "data-palette-value"
       ],
-      "budget": 4380,
+      "budget": 4788,
       "usage": 2000,
-      "budgetReason": "cimip-gaps-3 T9 (DECISIONS 403): the palette choice and the menu group (React's PaletteChoiceControl and PaletteMenuGroup), measured at 4285 bytes. cimip-gaps-3 T9 (DECISIONS 403; the skill's budgets are soft): 4285 to 4344 bytes, measured on the tree merged with origin/main 091bbd19, for the palettes (a popup built on the body copies its opener's data-palette). A plain page's stylesheets are main's to the byte: the hooked ones are in parts/palettes/, for a page composed with --palettes."
+      "budgetReason": "cimip-gaps-3 T9 (DECISIONS 403): the palette choice and the menu group (React's PaletteChoiceControl and PaletteMenuGroup), measured at 4285 bytes. cimip-gaps-3 T9 (DECISIONS 403; the skill's budgets are soft): 4285 to 4344 bytes, measured on the tree merged with origin/main 091bbd19, for the palettes (a popup built on the body copies its opener's data-palette). A plain page's stylesheets are main's to the byte: the hooked ones are in parts/palettes/, for a page composed with --palettes. cimip-gaps-3 T10 (DECISIONS 422; the skill budgets are soft): 4380 to 4788 bytes, for the browser bar following the palette ground (the live theme-color tag takes the pair compose writes in basalt-palette-grounds). The module loads only on a page composed with palettes."
     },
     "popover": {
       "classes": [

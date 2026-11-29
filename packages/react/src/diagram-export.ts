@@ -219,7 +219,12 @@ async function svgText(fig: HTMLElement, options: DiagramExportOptions, embed: b
     const right = Math.max(...rects.map((r) => r.right)), bottom = Math.max(...rects.map((r) => r.bottom));
     const origin = new DOMRect(left - pad, top - pad, 0, 0);
     const w = Math.ceil(right - left + 2 * pad), h = Math.ceil(bottom - top + 2 * pad);
-    const ground = resolvedColor(fig, "--basalt-surface-page") || getComputedStyle(document.body).backgroundColor;
+    const ground =
+      // Under a palette the token's text is a light-dark() pair, so it is resolved through a real property (T10); the HTML skill's plain bundle drops this.
+      /* basalt:palettes */
+      resolvedColor(fig, "--basalt-surface-page") ||
+      /* /basalt:palettes */
+      getComputedStyle(fig).getPropertyValue("--basalt-surface-page").trim() || getComputedStyle(document.body).backgroundColor;
     const body: string[] = [];
     for (const p of parts) boxesOf(p, origin, body);
     for (const p of parts) textOf(p, origin, body);

@@ -423,8 +423,15 @@ function diagramZoomCss() {
  * A module whose source imports React's engine (the diagram module): bundled into one script, the import inlined. It is a development build of the engine
  * (NODE_ENV "development"): the skill keeps the checks a production React build drops, since compose.mjs reports them when it writes a page.
  */
-function bundleModule(file, shimScale = false, contents = null) {
+function bundleModule(file, shimScale = false, contents = null, stripped = false) {
   if (contents !== null && shimScale) throw new Error(`html-skill: ${path.basename(file)} has palette-only lines and a scale shim; bundle it from a file`);
+  if (stripped) {
+    // Every file the bundle loads with its palette-only lines taken out (T10), through a plugin, so in a child process as the scale shim's bundle is.
+    const options = { entryPoints: [file], bundle: true, format: "iife", platform: "browser", target: "es2020", write: false, logLevel: "silent", legalComments: "inline", charset: "utf8", define: { "process.env.NODE_ENV": '"development"' } };
+    const run = spawnSync(process.execPath, ["--input-type=module", "-e", STRIP_BUNDLER, JSON.stringify(options), String(shimScale), SCALE_TS], { encoding: "utf8", cwd: repo, maxBuffer: 64 * 1024 * 1024 });
+    if (run.status !== 0) throw new Error(`html-skill: bundling ${path.basename(file)} without its palette lines failed: ${run.stderr}`);
+    return run.stdout;
+  }
   const entry = contents === null ? { entryPoints: [file] } : { stdin: { contents, resolveDir: path.dirname(file), sourcefile: path.basename(file), loader: "js" } };
   const options = { ...entry, bundle: true, format: "iife", platform: "browser", target: "es2020", write: false, logLevel: "silent", legalComments: "inline", charset: "utf8", define: { "process.env.NODE_ENV": '"development"' } };
   if (!shimScale) return esbuild.buildSync(options).outputFiles[0].text;
@@ -448,6 +455,29 @@ const shim = { name: "diagram-scale-shim", setup(build) {
   build.onLoad({ filter: /.*/, namespace: "basalt-scale" }, () => ({ contents: names.map((n) => "export const " + n + " = (...a) => window.Basalt._.diagramScale." + n + "(...a);").join("\\n"), loader: "js" }));
 } };
 const out = await esbuild.build({ ...options, plugins: [shim] });
+process.stdout.write(out.outputFiles[0].text);
+`;
+/** The plain bundle (T10): each loaded source with its palette-only lines taken out, and the scale shim when the module needs it. */
+const STRIP_BUNDLER = `
+import fs from "node:fs";
+import path from "node:path";
+import * as esbuild from "esbuild";
+const [options, shimScale, scaleTs] = [JSON.parse(process.argv[1]), process.argv[2] === "true", process.argv[3]];
+const strip = (text) => text.replace(/\\n[ \\t]*\\/\\* basalt:palettes \\*\\/[\\s\\S]*?\\/\\* \\/basalt:palettes \\*\\//g, "");
+const names = [...fs.readFileSync(scaleTs, "utf8").matchAll(/^export (?:function|const) ([A-Za-z]+)/gm)].map((m) => m[1]);
+const plugins = [{ name: "palette-lines", setup(build) {
+  if (shimScale) {
+    build.onResolve({ filter: /[\\/]diagram-scale(\\.ts)?$/ }, () => ({ path: "diagram-scale", namespace: "basalt-scale" }));
+    build.onLoad({ filter: /.*/, namespace: "basalt-scale" }, () => ({ contents: names.map((n) => "export const " + n + " = (...a) => window.Basalt._.diagramScale." + n + "(...a);").join("\\n"), loader: "js" }));
+  }
+  build.onLoad({ filter: /\\.(ts|tsx|js|mjs)$/ }, (args) => {
+    const text = fs.readFileSync(args.path, "utf8");
+    if (!text.includes("basalt:palettes")) return undefined;
+    const ext = path.extname(args.path).slice(1);
+    return { contents: strip(text), loader: ext === "mjs" ? "js" : ext };
+  });
+} }];
+const out = await esbuild.build({ ...options, plugins });
 process.stdout.write(out.outputFiles[0].text);
 `;
 /** The diagram modules whose script bundles React's engine or a type module of it. */
@@ -577,8 +607,12 @@ export function build() {
         // Palette-only lines (T10) come out of the plain bundle; the palette twin is the bundle as written.
         const text = fs.readFileSync(file, "utf8");
         const plain = withoutPaletteLines(text);
-        files[`parts/${name}.js`] = minifyJs(plain === text ? bundleModule(file, name === "diagram-gantt" || name === "diagram-timeline") : bundleModule(file, false, plain));
-        if (plain !== text) files[`parts/palettes/${name}.js`] = minifyJs(bundleModule(file, name === "diagram-gantt" || name === "diagram-timeline"));
+        const shim = name === "diagram-gantt" || name === "diagram-timeline";
+        const hooked = bundleModule(file, shim);
+        // React's engine may hold palette-only lines too (diagram-export.ts's resolved ground): the plain bundle takes them out of every file it loads.
+        const plainBundle = hooked.includes("light-dark(") ? bundleModule(file, shim, null, true) : plain === text ? hooked : bundleModule(file, false, plain);
+        files[`parts/${name}.js`] = minifyJs(plainBundle);
+        if (plainBundle !== hooked) files[`parts/palettes/${name}.js`] = minifyJs(hooked);
       }
       else if (ext === "css") {
         const text = fs.readFileSync(file, "utf8");
