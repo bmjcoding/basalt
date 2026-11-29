@@ -11111,8 +11111,9 @@
   .basalt-messenger > .basalt-stream-note > .basalt-stream-gutter { display: inline-flex; align-items: center; vertical-align: top; height: var(--basalt-text-sm-line-height); margin-inline-end: var(--basalt-space-1-5); }
   .basalt-messenger > .basalt-stream-note > .basalt-stream-gutter:empty { display: none; }
   .basalt-messenger > .basalt-stream-note > .basalt-stream-note-line { display: inline; }
-  .basalt-messenger > .basalt-stream-note .basalt-stream-time { margin-inline-start: var(--basalt-space-1-5); unicode-bidi: plaintext; }
-  .basalt-messenger > .basalt-stream-note .basalt-stream-note-text { unicode-bidi: plaintext; }
+  /* The gap before the time is the sentence's own end margin: the time is a bdi, whose own direction follows its words, so a margin on it would fall on the
+     wrong side in a right-to-left thread. */
+  .basalt-messenger > .basalt-stream-note .basalt-stream-note-text { unicode-bidi: plaintext; margin-inline-end: var(--basalt-space-1-5); }
   .basalt-messenger > .basalt-stream-note .basalt-stream-word { margin-inline-start: var(--basalt-space-1-5); }
 
   /* ---- A message. The layout everywhere else by default: a bubble at most min(100% - space-12, measure) of its track, the 48px More seat beside it. ---- */
