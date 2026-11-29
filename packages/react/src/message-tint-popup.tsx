@@ -37,19 +37,27 @@ export interface TintPopupProps {
   choice: MessageTintChoice;
   onChoiceChange: (choice: MessageTintChoice) => void;
   words: MessageTintWords;
+  /** The trigger's reading direction and language, read when it opens: the portalled popup keeps them, so its rows, arrows, sliders and scale follow the
+   *  trigger's subtree (as the date popup's do). */
+  dir?: "ltr" | "rtl";
+  lang?: string;
 }
 
-export default function TintPopup({ trigger, open, onOpenChange, narrow, surface, depth, host, engine, choice, onChoiceChange, words }: TintPopupProps) {
+export default function TintPopup({ trigger, open, onOpenChange, narrow, surface, depth, host, engine, choice, onChoiceChange, words, dir, lang }: TintPopupProps) {
   const body = engine ? <TintBody engine={engine} choice={choice} onChoiceChange={onChoiceChange} words={words} sheet={narrow} /> : null;
   const shown = open && Boolean(engine);
+  // First focus on opening: the presets' one tab stop (the chosen preset, or the first), found in this popup alone.
+  const popup = React.useRef<HTMLDivElement | null>(null);
+  const firstFocus = React.useCallback(() => popup.current?.querySelector<HTMLElement>('.basalt-tint-presets [role="radio"][tabindex="0"]') ?? true, []);
   return (
     <ModalDepth.Provider value={depth}>
       <ModalHost.Provider value={host}>
         <SurfaceLevelContext.Provider value={surface}>
           {narrow ? (
             <Sheet open={shown} onOpenChange={onOpenChange}>
-              <Tooltip content={words.title}><SheetTrigger render={trigger} /></Tooltip>
-              <SheetContent side="bottom" className="basalt-tint-sheet" initialFocus={chosenRadio}>
+              {/* The trigger's tooltip stays closed while the setting is open. */}
+              <Tooltip content={words.title} disabled={shown}><SheetTrigger render={trigger} /></Tooltip>
+              <SheetContent side="bottom" ref={popup} dir={dir} lang={lang} className="basalt-tint-sheet" initialFocus={firstFocus}>
                 <SheetHeader closeLabel={words.close}>
                   <div className="basalt-tint-head">
                     <SheetTitle>{words.title}</SheetTitle>
@@ -61,8 +69,8 @@ export default function TintPopup({ trigger, open, onOpenChange, narrow, surface
             </Sheet>
           ) : (
             <Popover open={shown} onOpenChange={onOpenChange}>
-              <Tooltip content={words.title}><PopoverTrigger render={trigger} /></Tooltip>
-              <PopoverContent side="bottom" align="end" className="basalt-tint-popover" initialFocus={chosenRadio}>
+              <Tooltip content={words.title} disabled={shown}><PopoverTrigger render={trigger} /></Tooltip>
+              <PopoverContent side="bottom" align="end" ref={popup} dir={dir} lang={lang} className="basalt-tint-popover" initialFocus={firstFocus}>
                 <div className="basalt-tint-head">
                   <PopoverTitle className="basalt-tint-title">{words.title}</PopoverTitle>
                   <ResetButton choice={choice} onChoiceChange={onChoiceChange} words={words} />
@@ -80,8 +88,8 @@ export default function TintPopup({ trigger, open, onOpenChange, narrow, surface
 /** A number for the last seat's words, never rounded up past what it is: 4.47 is "4.4", so a failing pair never reads as passing. */
 const tenth = (ratio: number) => (Math.floor(ratio * 10) / 10).toFixed(1);
 
-/** What the engine did, in words: a correction (the worst text pair across both themes, as chosen and as shown; with no text pair corrected, the pair
- *  furthest under its floor), then a status advisory, or nothing. */
+/** What the engine did, in words: a correction that cleared a text pair (the worst text pair across both themes, as chosen and as shown), then a status
+ *  advisory, or nothing. */
 function said(result: MessageTint | null, words: MessageTintWords): string[] {
   if (!result) return [];
   const out: string[] = [];
@@ -100,9 +108,6 @@ function said(result: MessageTint | null, words: MessageTintWords): string[] {
   if (near) out.push(words.advisory(near.slice(7) as "danger" | "warning" | "success"));
   return out;
 }
-
-/** First focus on opening: the presets' one tab stop (the chosen preset, or the first), where the arrow keys choose at once. */
-const chosenRadio = () => document.querySelector<HTMLElement>('.basalt-tint-presets [role="radio"][tabindex="0"]') ?? true;
 
 /** Reset: mounted always, `aria-disabled` on Neutral so a focus on it stays (the multi-select filter's Clear rule). */
 function ResetButton({ choice, onChoiceChange, words }: { choice: MessageTintChoice; onChoiceChange: (choice: MessageTintChoice) => void; words: MessageTintWords }) {

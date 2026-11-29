@@ -100,6 +100,8 @@ export function MessageTintPicker({ choice, onChoiceChange, words: given, classN
   const [open, setOpen] = React.useState(false);
   const [engine, setEngine] = React.useState<MessageTintEngine | null>(null);
   const [Popup, setPopup] = React.useState<PopupModule["default"] | null>(null);
+  // The trigger's reading direction and language, read as it opens, so the portalled popup keeps them (Neon's review of #206; the date popup's rule).
+  const [setting, setSetting] = React.useState<{ dir: "ltr" | "rtl"; lang: string | undefined }>({ dir: "ltr", lang: undefined });
   const button = React.useRef<HTMLButtonElement>(null);
   const focused = React.useRef(false);
   const mounted = React.useRef(true);
@@ -111,11 +113,15 @@ export function MessageTintPicker({ choice, onChoiceChange, words: given, classN
   React.useLayoutEffect(() => { if (Popup && focused.current) button.current?.focus({ preventScroll: true }); }, [Popup]);
   // The engine loads on the first hover or focus, so a press finds it ready; a press before it (or the popup) has loaded opens once both have.
   const prime = React.useCallback(() => loadMessageTint().then((loaded) => { if (mounted.current) setEngine(() => loaded); return loaded; }), []);
-  const openWhenReady = React.useCallback(() => { Promise.all([prime(), loadPopup()]).then(() => { if (mounted.current) setOpen(true); }, () => {}); }, [prime]);
+  const readSetting = React.useCallback(() => {
+    const el = button.current;
+    if (el) setSetting({ dir: getComputedStyle(el).direction === "rtl" ? "rtl" : "ltr", lang: el.closest("[lang]")?.getAttribute("lang") ?? undefined });
+  }, []);
+  const openWhenReady = React.useCallback(() => { Promise.all([prime(), loadPopup()]).then(() => { if (!mounted.current) return; readSetting(); setOpen(true); }, () => {}); }, [prime, readSetting]);
   React.useEffect(() => { if (defaultOpen) openWhenReady(); }, [defaultOpen, openWhenReady]);
   const change = (next: boolean) => {
     if (!next) { setOpen(false); return; }
-    if (engine) setOpen(true);
+    if (engine) { readSetting(); setOpen(true); }
     else openWhenReady();
   };
   const ready = Boolean(Popup && engine);
@@ -125,5 +131,5 @@ export function MessageTintPicker({ choice, onChoiceChange, words: given, classN
       onClick={Popup ? (ready ? undefined : openWhenReady) : openWhenReady} />
   );
   if (!Popup) return trigger;
-  return <Popup trigger={trigger} open={open} onOpenChange={change} narrow={narrow} surface={surface} depth={depth} host={host} engine={engine} choice={choice} onChoiceChange={onChoiceChange} words={words} />;
+  return <Popup trigger={trigger} open={open} onOpenChange={change} narrow={narrow} surface={surface} depth={depth} host={host} engine={engine} choice={choice} onChoiceChange={onChoiceChange} words={words} dir={setting.dir} lang={setting.lang} />;
 }

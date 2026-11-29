@@ -301,6 +301,103 @@ describe("MessageTintPicker", () => {
   });
 });
 
+describe("Neon's review of #206", () => {
+  const PICKER = (initial, attrs = "") => render(`<div ${attrs} style={{ padding: 40, display: "flex", justifyContent: "flex-end" }}><B.MessageTintPicker choice={choice} onChoiceChange={(c) => { window.last = c; setChoice(c); }} /></div>`, `const [choice, setChoice] = React.useState(${initial});`);
+
+  test("right to left: the portalled popover and sheet keep the trigger's dir and lang; the scale is mirrored; the arrows move by direction", async () => {
+    for (const options of [WIDE, PHONE]) {
+      const page = await open(PICKER(`{ preset: "neutral" }`, `dir="rtl" lang="ar"`), options);
+      await page.getByRole("button", { name: "Bubble colors" }).click();
+      await page.waitForSelector(".basalt-tint-presets");
+      const r = await page.evaluate(() => {
+        const popup = document.querySelector(".basalt-tint-popover, .basalt-tint-sheet");
+        return { dir: popup.getAttribute("dir"), lang: popup.getAttribute("lang"), direction: getComputedStyle(document.querySelector(".basalt-tint-preset")).direction, strip: getComputedStyle(document.querySelector(".basalt-tint-strip")).transform };
+      });
+      assert.deepEqual([r.dir, r.lang, r.direction], ["rtl", "ar", "rtl"]);
+      assert.notEqual(r.strip, "none", "the hue's scale is mirrored");
+      await page.keyboard.press("ArrowLeft");
+      assert.deepEqual(await page.evaluate(() => window.last), { preset: "cobalt" });
+      await page.close();
+    }
+  });
+
+  test("first focus is this popup's own tab stop with two pickers on the page, and the trigger's tooltip stays closed while the setting is open", async () => {
+    const page = await open(render(`<div style={{ padding: 40, display: "flex", gap: 40 }}><B.MessageTintPicker choice={{ preset: "plum" }} onChoiceChange={() => {}} /><B.MessageTintPicker choice={{ preset: "stone" }} onChoiceChange={() => {}} /></div>`));
+    const triggers = page.getByRole("button", { name: "Bubble colors" });
+    await triggers.nth(1).click();
+    await page.waitForSelector(".basalt-tint-presets");
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), "Stone");
+    await triggers.nth(1).hover();
+    await page.waitForTimeout(900);
+    assert.equal(await page.locator("[role=tooltip]").count(), 0);
+    await page.close();
+  });
+
+  test("forced colours: the swatches are the canvas, the chosen preset's border, hover and ring are system colours", async () => {
+    const page = await open(PICKER(`{ preset: "cobalt" }`), { ...WIDE, forcedColors: "active" });
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".basalt-tint-presets");
+    const chosen = page.locator(".basalt-tint-preset[data-chosen]");
+    await chosen.hover();
+    const r = await page.evaluate(() => {
+      const sys = (v, p = "color") => { const e = document.createElement("span"); e.style[p] = v; document.body.append(e); const c = getComputedStyle(e)[p]; e.remove(); return c; };
+      const el = document.querySelector(".basalt-tint-preset[data-chosen]");
+      return {
+        swatches: [...document.querySelectorAll(".basalt-tint-swatch > span")].map((s) => getComputedStyle(s).backgroundColor),
+        canvas: sys("Canvas", "backgroundColor"), highlight: sys("Highlight"),
+        border: getComputedStyle(el).borderTopColor, ring: getComputedStyle(el).outlineColor, focused: el.matches(":focus-visible"),
+      };
+    });
+    for (const c of r.swatches) assert.equal(c, r.canvas);
+    assert.equal(r.border, r.highlight);
+    assert.equal(r.focused, true);
+    assert.equal(r.ring, r.highlight);
+    await page.close();
+  });
+
+  test("your bubble: Link's hover lifts its underline to its ink, on the neutral fill and a tint; a panel in a filled-tint bubble hands back Basalt's inks, line, ring and well", async () => {
+    const page = await open(render(`<div>
+      <div id="n"><B.Messenger label="x"><B.Message own author="Theo Vance" time="8:16 AM"><B.Link id="nl" href="#a">berth log</B.Link></B.Message></B.Messenger></div>
+      <div id="c"><B.Messenger label="y" tint={messageTint({ preset: "cobalt" })}><B.Message own author="Theo Vance" time="8:17 AM"><B.Link id="cl" href="#b">checklist</B.Link><B.MessageBlock><B.DisclosureRow title="Pre-haul check" meta="3 steps"><p><B.Link id="il" href="#c">tide sheet</B.Link> <a id="ia" href="#d">bare</a> <B.Mention id="im" you>Theo Vance</B.Mention></p></B.DisclosureRow></B.MessageBlock><B.MessageImage id="img" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="x" width={4} height={3} onOpen={() => {}} /></B.Message></B.Messenger></div>
+    </div>`), WIDE, "light");
+    for (const id of ["#nl", "#cl"]) {
+      await page.hover(id);
+      const r = await page.evaluate((s) => { const cs = getComputedStyle(document.querySelector(s)); return { line: cs.textDecorationColor, ink: cs.color }; }, id);
+      assert.equal(r.line, r.ink, `${id}: the hover step`);
+    }
+    await page.mouse.move(0, 0);
+    const probe = await page.evaluate(() => {
+      const sys = (v) => { const e = document.createElement("span"); e.style.color = v; document.querySelector("#block, .basalt-message-block").append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+      const block = document.querySelector("#c .basalt-message-block");
+      return {
+        inset: block.hasAttribute("data-inset"),
+        link: getComputedStyle(document.querySelector("#il")).color, primary: sys("var(--basalt-text-primary)"),
+        mention: getComputedStyle(document.querySelector("#im")).color,
+        line: getComputedStyle(document.querySelector("#ia")).textDecorationColor, input: sys("var(--basalt-border-input)"),
+        bubbleInk: getComputedStyle(document.querySelector("#c .basalt-message-bubble")).color,
+      };
+    });
+    assert.equal(probe.inset, true);
+    assert.equal(probe.link, probe.primary, "a Link in the inset is Basalt's ink, not the bubble's white");
+    assert.equal(probe.mention, probe.primary);
+    assert.equal(probe.line, probe.input);
+    assert.notEqual(probe.link, probe.bubbleInk);
+    await page.focus("#ia");
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const rings = await page.evaluate(() => { const e = document.createElement("span"); e.style.color = "var(--basalt-border-focus)"; document.body.append(e); const f = getComputedStyle(e).color; e.remove(); return { bare: getComputedStyle(document.querySelector("#ia")).outlineColor, focus: f }; });
+    assert.equal(rings.bare, rings.focus, "a ring inside the inset is border-focus");
+    // An image's +2 ring is on the bubble's fill: your ink on a filled tint.
+    await page.focus("#img .basalt-message-image-open");
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const image = await page.evaluate(() => ({ ring: getComputedStyle(document.querySelector("#img .basalt-message-image-open")).outlineColor, ink: getComputedStyle(document.querySelector("#c .basalt-message-bubble")).color }));
+    assert.equal(image.ring, image.ink);
+    await page.close();
+  });
+});
+
 describe("T10 build answer 7: painted against predicted", () => {
   test("selected text in your arrived bubble under strong blue in dark: the band and the ink as painted match the pair table's row", async () => {
     const { derivePalette, measurePalette, paletteCss } = await import(path.join(tokensDist, "js", "palettes.js"));

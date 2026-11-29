@@ -12046,16 +12046,36 @@
   .basalt-message-text :where(a[href]:not([class])):focus-visible { outline: var(--basalt-size-focus-width) solid var(--_ring, var(--basalt-border-focus)); outline-offset: var(--basalt-size-focus-offset); }
   /* On a filled tint (the only one that sets --basalt-message-own-ink) a ring on your fill is your ink: border-focus is 1.02:1 on Plum in light. A bare
      link, Basalt's Link and the corner control, each drawn over the fill, take it. */
-  .basalt-message[data-own] .basalt-message-bubble { --_ring: var(--basalt-message-own-ink, var(--basalt-border-focus)); }
+  .basalt-message[data-own] .basalt-message-bubble {
+    --_ring: var(--basalt-message-own-ink, var(--basalt-border-focus));
+    /* Basalt's Link in your bubble: a filled tint's ink and line before a palette's link hooks (a palette's link ink is proved on Basalt's grounds, never on
+       a tinted fill), then the bubble's own. Named once here so a panel can hand its own back (below). */
+    --_own-link-ink: var(--basalt-message-own-ink, var(--basalt-link-ink, var(--_ink)));
+    --_own-link-line: var(--basalt-message-own-line, var(--basalt-link-underline, var(--_link-line)));
+  }
+  /* A panel in your bubble (an inset block, a panel block, a file, code, an image's frame) stands on its own surface with Basalt's inks: the bubble's private
+     inks, line, ring and well are handed back to Basalt's there, so on a filled tint nothing in it is drawn in the bubble's white ink on a white ground
+     (Neon's review of #206). */
+  .basalt-message[data-own] .basalt-message-text :is(.basalt-message-block[data-inset], .basalt-message-block[data-panel], .basalt-message-file, .basalt-code, .basalt-message-image-frame) {
+    --_ink: var(--basalt-text-primary);
+    --_ink-muted: var(--basalt-text-secondary);
+    --_link-line: var(--basalt-border-input);
+    --_ring: var(--basalt-border-focus);
+    --_message-well: var(--basalt-plate);
+    --_own-link-ink: var(--basalt-link-ink, var(--basalt-text-primary));
+    --_own-link-line: var(--basalt-link-underline, var(--basalt-border-input));
+  }
   .basalt-message[data-own] .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):focus-visible,
   .basalt-message[data-own] .basalt-message-failed-control:focus-visible { outline-color: var(--_ring); }
   /* Basalt's own Link (and a rich text's link) in a bubble draws the bubble's line and ink, as a plain link does, so the arrival's step reaches it too; a
      palette's link hooks still come first. Hover and press keep the link's own step to the ink. */
   .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]) { color: var(--basalt-link-ink, var(--_ink)); text-decoration-color: var(--basalt-link-underline, var(--_link-line)); }
-  /* A filled tint's ink and line come before a palette's link hooks: a palette's link ink is proved on Basalt's grounds, never on a tinted fill. */
-  .basalt-message[data-own] .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]) { color: var(--basalt-message-own-ink, var(--basalt-link-ink, var(--_ink))); text-decoration-color: var(--basalt-message-own-line, var(--basalt-link-underline, var(--_link-line))); }
-  @media (hover: hover) { .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):hover { text-decoration-color: currentColor; } }
-  .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):active { text-decoration-color: currentColor; }
+  /* In your bubble the ink and line are the bubble's (above). Hover and press keep the link's own step to the ink, at the own rule's weight too, so the
+     step is not lost in your bubble (Neon's review of #206). */
+  .basalt-message[data-own] .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]) { color: var(--_own-link-ink); text-decoration-color: var(--_own-link-line); }
+  @media (hover: hover) { .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):hover, .basalt-message[data-own] .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):hover { text-decoration-color: currentColor; } }
+  .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):active,
+  .basalt-message[data-own] .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):active { text-decoration-color: currentColor; }
   .basalt-message[data-own] .basalt-message-text .basalt-mention { color: var(--_ink); }
   /* A you-mention in your bubble sits on the bubble's well: the plate on the plate would be nothing. */
   .basalt-message[data-own] .basalt-message-text .basalt-mention[data-you] { background-color: var(--_message-well); }
@@ -12091,7 +12111,8 @@
   .basalt-message-image { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--basalt-space-1-5); min-width: 0; }
   .basalt-message-image-open { position: relative; display: block; box-sizing: border-box; width: calc(var(--basalt-size-message-image-width) * min(1, var(--_ratio))); max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--basalt-radius-md); background: none; color: inherit; font: inherit; cursor: zoom-in; }
   .basalt-message-image-open[data-static] { cursor: auto; }
-  .basalt-message-image-open:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  /* Its +2 ring is drawn on the bubble's fill: your ink on a filled tint, as a bare link's is. */
+  .basalt-message-image-open:focus-visible { outline: var(--basalt-size-focus-width) solid var(--_ring, var(--basalt-border-focus)); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-message-image-frame { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: var(--_ratio); overflow: hidden; border-radius: var(--basalt-radius-md); background: var(--_surface); }
   @media (hover: hover) { .basalt-message-image-open:not([data-static]):hover .basalt-message-image-frame { border-color: var(--basalt-border-hover); } }
   .basalt-message-image-img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -12277,10 +12298,14 @@
   }
   @media (forced-colors: active) {
     .basalt-tint-preset { border-color: ButtonText; color: ButtonText; }
-    .basalt-tint-preset[data-chosen] { background-color: Highlight; color: HighlightText; forced-color-adjust: none; }
+    /* The chosen preset paints its own system pair (no adjusting), so its border, its hover and its ring are pinned to system colours too (Neon's review
+       of #206; DECISIONS 448's ring). */
+    .basalt-tint-preset[data-chosen] { background-color: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; }
+    @media (hover: hover) { .basalt-tint-preset[data-chosen]:hover { background-color: Highlight; border-color: Highlight; color: HighlightText; } }
+    .basalt-tint-preset[data-chosen]:focus-visible { outline-color: Highlight; }
     .basalt-tint-preset[data-chosen] .basalt-tint-check { color: HighlightText; }
-    /* No hook is read in forced colours: the swatch's squares are the canvas, outlined, chosen or not. */
-    .basalt-tint-swatch > span { border-color: CanvasText; background-color: Canvas; forced-color-adjust: none; }
+    /* No hook is read in forced colours: the swatch's squares are the canvas, outlined, chosen or not; this outranks the two sides' own fills. */
+    .basalt-tint-swatch > span[data-side] { border-color: CanvasText; background-color: Canvas; forced-color-adjust: none; }
     .basalt-tint-strip { border-color: CanvasText; }
   }
 
