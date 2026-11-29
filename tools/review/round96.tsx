@@ -25,7 +25,8 @@ let made: { css: string; results: Record<string, ReturnType<typeof derivePalette
 function examples() {
   if (made) return made;
   const results = Object.fromEntries([haze, strong, hazeAccent].map((input) => [input.id, derivePalette(input)]));
-  made = { css: paletteCss(Object.values(results).map((r) => r.palette)), results };
+  // Only a palette that passes is written (paletteCss throws on one that fails); one that fails is shown as its report.
+  made = { css: paletteCss(Object.values(results).filter((r) => r.ok).map((r) => r.palette)), results };
   return made;
 }
 const PaletteCss = () => <style>{examples().css}</style>;
@@ -74,8 +75,16 @@ function Bakery() {
   );
 }
 
-/** Both domains in one palette, light and dark side by side. */
+/** Both domains in one palette, light and dark side by side; a palette that fails, as its report. */
 function Specimen({ palette }: { palette: string }) {
+  const result = examples().results[palette];
+  if (result && !result.ok) {
+    return (
+      <Callout status="warning" title={`${palette} fails ${result.failures.length} pairs and is not written`}>
+        {result.failures.slice(0, 2).map((f) => describePair(f)).join("; ")}. An open question for the decider: the merge of #183 asks the Secondary count pill's edge to hold 3:1 on its hover fill, and on this ground only Basalt's alpha line and the derived plates are parties.
+      </Callout>
+    );
+  }
   return (
     <div style={grid}>
       {(["light", "dark"] as const).map((theme) => (
@@ -172,6 +181,7 @@ export const ROUND_96: Round = {
       name: "The strong blue (245° at 100)",
       intro: "The same hue at full strength. Fixed chart steps would fail here (the first heat fill 2.837:1 on the weakest dark level); carried through the ground's curve and corrected, every pair holds.",
       decisions: [
+        "After the merge of #183 this ground fails one new pair (the Secondary count pill's edge on its hover fill, 2.836:1 at worst): an open question for the decider, so it is shown as its report. Before the merge:",
         "Six moves: the light quiet limit, light danger and warning, the dark first heat fill, dark danger seven steps lighter (on the hover and selected washes) and dark primary ink two steps lighter.",
         "A status moves only by whole lightness steps from Basalt's own, at most 12, hue and chroma held.",
         NOT_REVIEWED,

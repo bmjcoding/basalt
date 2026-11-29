@@ -29,7 +29,7 @@ export interface PaletteDefinition {
   mark?: Pair;
   button?: {
     primary?: { fill?: Pair; fillHover?: Pair; fillPress?: Pair; ink?: Pair; edge?: Pair; fillDisabled?: Pair; inkDisabled?: Pair };
-    secondary?: { fill?: Pair; fillPress?: Pair; ink?: Pair; edge?: Pair; edgeHover?: Pair };
+    secondary?: { fill?: Pair; fillHover?: Pair; fillPress?: Pair; ink?: Pair; edge?: Pair; edgeHover?: Pair };
     outline?: { ink?: Pair; edge?: Pair; edgeHover?: Pair };
     ghost?: { ink?: Pair; inkHover?: Pair };
     /** The two corner steps (where Basalt draws 6, then 8), the first not above the second, or `full` for a capsule. */
@@ -177,7 +177,7 @@ export declare function assertPalette(def: PaletteDefinition, options?: VerifyOp
 export declare function describePair(pair: PaletteFinding): string;
 /** Which selected-text band a palette's primary fills take in one theme, and each band's worst numbers. */
 export declare function primarySelectionBand(def: PaletteDefinition | null, theme: "light" | "dark", options?: VerifyOptions & { visibleOnly?: boolean }): { band: "inverse" | "ordinary" | null; worst: { inverse: { show: number; ink: number }; ordinary: { show: number; ink: number } } | null };
-/** Every property a palette block declares (71), with its value or `initial`. */
+/** Every property a palette block declares (72), with its value or `initial`. */
 export declare function paletteDeclarations(def: PaletteDefinition | undefined): [string, string][];
 /** The palette choice's three first-frame rules for one id. */
 export declare function chosenWordCss(id: string, names?: ChosenWordNames): string;

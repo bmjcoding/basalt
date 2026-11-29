@@ -33,6 +33,25 @@ private struct BasaltFocusRing: ViewModifier {
   }
 }
 
+private struct BasaltLevelKey: EnvironmentKey {
+  static let defaultValue = 0
+}
+
+extension EnvironmentValues {
+  /// The surface level the views here sit on (0 the page; `BasaltCard` sets 1), so a Secondary Button takes that level's plate, as the web's `--basalt-plate`
+  /// follows `data-level`. Internal: it is position, never a prop.
+  var basaltLevel: Int {
+    get { self[BasaltLevelKey.self] }
+    set { self[BasaltLevelKey.self] = newValue }
+  }
+}
+
+extension View {
+  /// What a surface holds sits on that surface's level: a view that paints `surfaceRaised` (a card, a callout) passes level 1 to its content, so a
+  /// Secondary Button inside takes plate 1 wherever the surface sits, as the web's `data-level` gives `--basalt-plate`.
+  func basaltSurfaceLevel(_ level: Int) -> some View { environment(\.basaltLevel, min(max(level, 0), 3)) }
+}
+
 /// A colour a control draws: a themed colour at an opacity, or nothing (`clear`). What a control's paint function returns, so a test can ask it.
 struct BasaltPaint: Equatable {
   var color: Basalt.ThemedColor?
@@ -90,7 +109,18 @@ struct BasaltButtonPaint: Equatable {
   var radius: Double
   var pressScale: Double
 
-  static func of(_ variant: BasaltButtonVariant, size: BasaltControlSize, enabled: Bool, pressed: Bool, hovered: Bool, palette: Basalt.Palette, contrast: ColorSchemeContrast) -> BasaltButtonPaint {
+  /// The plate of the level a control sits on (0 the page, 1 to 3 panels), as the web's `--basalt-plate` follows `data-level`.
+  /// Under a palette (cimip-gaps-3 T10) the palette's plate, from its own surfaces.
+  static func plate(_ level: Int, _ palette: Basalt.Palette = Basalt.Palettes.basalt) -> Basalt.ThemedColor {
+    switch level {
+    case ...0: return palette.color(.plate0)
+    case 1: return palette.color(.plate1)
+    case 2: return palette.color(.plate2)
+    default: return palette.color(.plate3)
+    }
+  }
+
+  static func of(_ variant: BasaltButtonVariant, size: BasaltControlSize, enabled: Bool, pressed: Bool, hovered: Bool, palette: Basalt.Palette, contrast: ColorSchemeContrast, level: Int = 0) -> BasaltButtonPaint {
     let p = palette
     var text: BasaltPaint
     if !enabled {
@@ -108,12 +138,20 @@ struct BasaltButtonPaint: Equatable {
       if !enabled { fill = BasaltPaint(p.resolve(\.buttonPrimaryFillDisabled, or: p.color(.stateSelected))) }
       else if pressed { fill = BasaltPaint(p.resolve(\.buttonPrimaryFillPress, or: p.color(.actionPrimaryPress))) }
       else { fill = BasaltPaint(hovered ? p.resolve(\.buttonPrimaryFillHover, or: p.color(.actionPrimaryHover)) : p.resolve(\.buttonPrimaryFill, or: p.color(.actionPrimary))) }
+    } else if variant == .secondary {
+      // Take A′, PR 1: the level's plate (or the palette's fill); hover and press are that fill under the hover and selected washes as one colour, unless
+      // the palette names the step; disabled is the hover wash, never the enabled plate.
+      let rest = p.resolve(\.buttonSecondaryFill, or: Self.plate(level, p))
+      if !enabled { fill = BasaltPaint(p.color(.stateHover)) }
+      else if pressed { fill = BasaltPaint(p.value(\.buttonSecondaryFillPress) ?? rest.under(p.color(.stateSelected))) }
+      else if hovered { fill = BasaltPaint(p.value(\.buttonSecondaryFillHover) ?? rest.under(p.color(.stateHover))) }
+      else { fill = BasaltPaint(rest) }
     } else if enabled && pressed {
-      fill = BasaltPaint(variant == .secondary ? p.resolve(\.buttonSecondaryFillPress, or: p.color(.stateSelected)) : p.color(.stateSelected))
-    } else if enabled && hovered && variant != .secondary {
+      fill = BasaltPaint(p.color(.stateSelected))
+    } else if enabled && hovered {
       fill = BasaltPaint(p.color(.stateHover))
     } else {
-      fill = variant == .secondary ? BasaltPaint(p.resolve(\.buttonSecondaryFill, or: p.color(.surfaceRaised))) : .clear
+      fill = .clear
     }
     var edge: BasaltPaint
     switch variant {
@@ -125,10 +163,14 @@ struct BasaltButtonPaint: Equatable {
     case .danger:
       edge = enabled ? BasaltPaint(p.color(.statusDanger), opacity: hovered ? 0.7 : 0.45) : BasaltPaint(p.color(.borderHairline, contrast: contrast))
     case .secondary:
-      if hovered && enabled {
-        edge = BasaltPaint(p.value(\.buttonSecondaryEdgeHover, contrast: contrast) ?? (p.color(.borderHover, contrast: contrast)))
+      // No edge but a palette's; under Increase Contrast an edge in every state (the variant's, never the state's): the hairline's stepped value at rest, the
+      // hover edge's (secondary ink) on hover and press, the hairline's at 50% when disabled. The palette's two edges are stepping lines, so they drop there.
+      if contrast == .increased {
+        edge = !enabled ? BasaltPaint(p.color(.lineContrast), opacity: 0.5) : (hovered || pressed) ? BasaltPaint(p.color(.textSecondary)) : BasaltPaint(p.color(.lineContrast))
+      } else if !enabled {
+        edge = .clear
       } else {
-        edge = BasaltPaint(p.value(\.buttonSecondaryEdge, contrast: contrast) ?? (p.color(.borderHairline, contrast: contrast)))
+        edge = BasaltPaint(hovered ? p.value(\.buttonSecondaryEdgeHover) : p.value(\.buttonSecondaryEdge))
       }
     }
     return BasaltButtonPaint(text: text, fill: fill, edge: edge, radius: size.buttonRadius(palette), pressScale: palette.pressScale)
@@ -187,10 +229,11 @@ public struct BasaltButtonStyle: ButtonStyle {
     @Environment(\.isFocused) private var focused
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.basaltPalette) private var palette
+    @Environment(\.basaltLevel) private var level
     @State private var hovered = false
 
     var paint: BasaltButtonPaint {
-      BasaltButtonPaint.of(variant, size: size, enabled: enabled, pressed: configuration.isPressed, hovered: hovered, palette: palette, contrast: contrast)
+      BasaltButtonPaint.of(variant, size: size, enabled: enabled, pressed: configuration.isPressed, hovered: hovered, palette: palette, contrast: contrast, level: level)
     }
 
     var text: Color { paint.text.swiftUI }

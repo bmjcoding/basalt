@@ -1,4 +1,4 @@
-// T10's verifier, CSS and routes (cimip-gaps-3 T10, DECISIONS 422, tests 2, 6 and 11): the built token sheet's wrappers, every palette block's 71
+// T10's verifier, CSS and routes (cimip-gaps-3 T10, DECISIONS 422, tests 2, 6 and 11): the built token sheet's wrappers, every palette block's 72
 // properties, the scope rule's list, the verifier's failures by name, and every emitter refusing a failing palette under one policy. On the built
 // module (npm run build first). Written by the builder; not run under the pause (DECISIONS 359).
 import assert from "node:assert/strict";
@@ -35,8 +35,8 @@ test("built CSS: every wrapper's fallback is the declaration before T10, and the
   assert.match(tokensCss, /--basalt-shadow-hairline: 0px 0px 0px 1px oklch\(0 0 0 \/ 0\.08\), 0px 0px 0px 1px var\(--basalt-palette-surface-0, oklch\(0\.9851 0 0\)\);/);
 });
 
-test("built CSS: every palette block names all 71 properties; Basalt's declares each initial; no private copy of a token exists", () => {
-  assert.equal(HOOKS.length, 71);
+test("built CSS: every palette block names all 72 properties; Basalt's declares each initial; no private copy of a token exists", () => {
+  assert.equal(HOOKS.length, 72);
   for (const def of [ochre, derivePalette(hazeAccent).palette]) {
     const lines = paletteDeclarations(def);
     assert.deepEqual(lines.map(([n]) => n), [...HOOKS]);

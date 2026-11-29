@@ -57,7 +57,9 @@ final class PaletteTests: XCTestCase {
       XCTAssertEqual(disabled.fill, BasaltPaint(C.stateSelected))
       XCTAssertEqual(disabled.text, BasaltPaint(C.textDisabled))
       let secondary = BasaltButtonPaint.of(.secondary, size: .md, enabled: true, pressed: false, hovered: false, palette: basalt, contrast: contrast)
-      XCTAssertEqual(secondary.edge, BasaltPaint(contrast == .increased ? C.lineContrast : C.borderHairline))
+      // Take A′, PR 1: no edge at rest, and under Increase Contrast the hairline's stepped value.
+      XCTAssertEqual(secondary.edge, contrast == .increased ? BasaltPaint(C.lineContrast) : .clear)
+      XCTAssertEqual(secondary.fill, BasaltPaint(C.plate0))
       XCTAssertEqual(BasaltFieldPaint.of(error: false, focused: true, palette: basalt, contrast: contrast).edge, BasaltPaint(contrast == .increased ? C.fieldContrast : C.borderField))
       let on = BasaltTogglePaint.of(on: true, palette: basalt, contrast: contrast)
       XCTAssertEqual(on.track, BasaltPaint(C.actionPrimary))
@@ -104,6 +106,66 @@ final class PaletteTests: XCTestCase {
     XCTAssertEqual(BasaltFieldPaint.of(error: false, focused: false, enabled: true, palette: p, contrast: .standard).edge, BasaltPaint(edge))
     XCTAssertEqual(BasaltTogglePaint.of(on: true, enabled: false, palette: p, contrast: .standard).edge, .clear)
     XCTAssertEqual(BasaltTogglePaint.of(on: true, enabled: true, palette: p, contrast: .standard).edge, BasaltPaint(edge))
+  }
+
+  // Take A′, PR 1 (written, not run: tests are paused, DECISIONS 359): Secondary on the plate, its hover and press the plate under the two washes as one
+  // colour, the disabled hover wash, and the Increase Contrast edge in every state; a palette's fill derives its hover and press, and the Outline edges step.
+  func testSecondaryIsThePlateWithItsWashedHoverAndPress() {
+    for level in 0...3 {
+      let plate = BasaltButtonPaint.plate(level)
+      XCTAssertEqual(plate, [C.plate0, C.plate1, C.plate2, C.plate3][level])
+      let rest = BasaltButtonPaint.of(.secondary, size: .md, enabled: true, pressed: false, hovered: false, palette: basalt, contrast: .standard, level: level)
+      XCTAssertEqual(rest.fill, BasaltPaint(plate))
+      XCTAssertEqual(rest.text, BasaltPaint(C.textPrimary))
+      XCTAssertEqual(rest.edge, .clear)
+      let hover = BasaltButtonPaint.of(.secondary, size: .md, enabled: true, pressed: false, hovered: true, palette: basalt, contrast: .standard, level: level)
+      XCTAssertEqual(hover.fill, BasaltPaint(plate.under(C.stateHover)))
+      XCTAssertEqual(hover.edge, .clear)
+      let press = BasaltButtonPaint.of(.secondary, size: .md, enabled: true, pressed: true, hovered: true, palette: basalt, contrast: .standard, level: level)
+      XCTAssertEqual(press.fill, BasaltPaint(plate.under(C.stateSelected)))
+      let off = BasaltButtonPaint.of(.secondary, size: .md, enabled: false, pressed: false, hovered: false, palette: basalt, contrast: .standard, level: level)
+      XCTAssertEqual(off.fill, BasaltPaint(C.stateHover), "disabled is the hover wash, never the enabled plate")
+      XCTAssertEqual(off.text, BasaltPaint(C.textDisabled))
+      XCTAssertEqual(off.edge, .clear)
+    }
+    // The recipe: the wash over the plate at the wash's own alpha, in each theme.
+    let mixed = C.plate1.under(C.stateSelected)
+    XCTAssertEqual(mixed.dark.red, 1 * 0.09 + C.plate1.dark.red * 0.91, accuracy: 1e-9)
+    XCTAssertEqual(mixed.light.red, 0 * 0.07 + C.plate1.light.red * 0.93, accuracy: 1e-9)
+    XCTAssertEqual(mixed.dark.alpha, 1)
+  }
+
+  func testSecondaryUnderIncreaseContrastHasAnEdgeInEveryState() {
+    let at = { (enabled: Bool, pressed: Bool, hovered: Bool) in BasaltButtonPaint.of(.secondary, size: .md, enabled: enabled, pressed: pressed, hovered: hovered, palette: self.basalt, contrast: .increased).edge }
+    XCTAssertEqual(at(true, false, false), BasaltPaint(C.lineContrast))
+    XCTAssertEqual(at(true, false, true), BasaltPaint(C.textSecondary))
+    XCTAssertEqual(at(true, true, true), BasaltPaint(C.textSecondary))
+    XCTAssertEqual(at(true, true, false), BasaltPaint(C.textSecondary))
+    XCTAssertEqual(at(false, false, false), BasaltPaint(C.lineContrast, opacity: 0.5))
+    // A palette's Secondary edges are stepping lines: Basalt's edge there.
+    let edge = Basalt.ThemedColor(light: Basalt.RGBA(red: 0.8, green: 0.2, blue: 0.2, alpha: 1), dark: Basalt.RGBA(red: 0.2, green: 0.8, blue: 0.8, alpha: 1))
+    let p = Basalt.Palette(id: "x", buttonSecondaryEdge: edge, buttonSecondaryEdgeHover: edge)
+    XCTAssertEqual(BasaltButtonPaint.of(.secondary, size: .md, enabled: true, pressed: false, hovered: false, palette: p, contrast: .standard).edge, BasaltPaint(edge))
+    XCTAssertEqual(BasaltButtonPaint.of(.secondary, size: .md, enabled: true, pressed: false, hovered: false, palette: p, contrast: .increased).edge, BasaltPaint(C.lineContrast))
+  }
+
+  func testAPaletteSecondaryFillDerivesItsHoverAndPressUnlessItNamesThem() {
+    let fill = Basalt.ThemedColor(light: Basalt.RGBA(red: 0.9, green: 0.9, blue: 0.88, alpha: 1), dark: Basalt.RGBA(red: 0.17, green: 0.17, blue: 0.19, alpha: 1))
+    let hover = Basalt.ThemedColor(light: Basalt.RGBA(red: 0.85, green: 0.85, blue: 0.83, alpha: 1), dark: Basalt.RGBA(red: 0.21, green: 0.21, blue: 0.23, alpha: 1))
+    let ink = Basalt.ThemedColor(light: Basalt.RGBA(red: 0.05, green: 0.05, blue: 0.05, alpha: 1), dark: Basalt.RGBA(red: 0.96, green: 0.96, blue: 0.96, alpha: 1))
+    let derived = Basalt.Palette(id: "d", buttonSecondaryFill: fill, buttonSecondaryInk: ink)
+    XCTAssertEqual(BasaltButtonPaint.of(.secondary, size: .md, enabled: true, pressed: false, hovered: true, palette: derived, contrast: .standard).fill, BasaltPaint(fill.under(C.stateHover)))
+    XCTAssertEqual(BasaltButtonPaint.of(.secondary, size: .md, enabled: true, pressed: true, hovered: true, palette: derived, contrast: .standard).fill, BasaltPaint(fill.under(C.stateSelected)))
+    let named = Basalt.Palette(id: "n", buttonSecondaryFill: fill, buttonSecondaryFillHover: hover, buttonSecondaryInk: ink)
+    XCTAssertEqual(BasaltButtonPaint.of(.secondary, size: .md, enabled: true, pressed: false, hovered: true, palette: named, contrast: .standard).fill, BasaltPaint(hover))
+  }
+
+  func testOutlineEdgesStepUnderIncreaseContrast() {
+    let edge = Basalt.ThemedColor(light: Basalt.RGBA(red: 0.86, green: 0.86, blue: 0.86, alpha: 1), dark: Basalt.RGBA(red: 0.18, green: 0.18, blue: 0.18, alpha: 1))
+    let p = Basalt.Palette(id: "q", buttonOutlineEdge: edge, buttonOutlineEdgeHover: edge)
+    XCTAssertEqual(p.value(\Basalt.Palette.buttonOutlineEdge), edge)
+    XCTAssertNil(p.value(\Basalt.Palette.buttonOutlineEdge, contrast: .increased), "a 1.2:1 Outline edge is Basalt's under Increase Contrast")
+    XCTAssertNil(p.value(\Basalt.Palette.buttonOutlineEdgeHover, contrast: .increased))
   }
 
   func testADisabledPrimaryDrawsNoPaletteEdge() {

@@ -359,6 +359,14 @@ export function contrastRows() {
     floor("press-option-plate", "a pressed option row's plate holds 4.5:1 for primary ink, its description at secondary and danger, at levels 1 to 3", 4.5, BOTH, (theme) => [1, 2, 3].flatMap((level) => many(["text-primary", "text-secondary", "status-danger"], [[`the level ${level} plate`, plateOf(theme, level)]]))),
     floor("press-raised", "a pressed select trigger and file input (the selected wash over the raised fill, one colour) hold 4.5:1 for primary and secondary ink", 4.5, BOTH, (theme) => many(["text-primary", "text-secondary"], [["the raised press fill", raisedPress(theme)]])),
 
+    // ---- Take A′, PR 1 (#183): a Secondary on its level's plate, at rest, hovered and pressed (the latched fill is the press fill) ----
+    floor("secondary-inks", "a Secondary's label, note, zero count and amount hold 4.5:1 on its rest, hover and press fills (the latched fill too), at levels 0 to 3", 4.5, BOTH, () => [0, 1, 2, 3].flatMap((level) => many(["text-primary", "text-secondary", "text-primary@amount"], secondaryOn(level)))),
+    floor("secondary-pill", "a Secondary's count pill: the input boundary holds 3:1 on the rest and hover fills, and secondary ink holds 3:1 on the press and latched fill", 3, BOTH, () => [0, 1, 2, 3].flatMap((level) => [...on("border-input", secondaryOn(level).slice(0, 2)), ...on("text-secondary", secondaryOn(level).slice(2))])),
+    floor("secondary-edge-more", "under more contrast a Secondary's inset edge in every state holds 3:1 against its fill and against the ground", 3, ["more"], () => [0, 1, 2, 3].flatMap((level) => secondaryOn(level).flatMap(([n, fill], i) => {
+      const edge = i === 0 ? "border-hairline" : "border-hover";
+      return [{ on: n, fg: [edge, ...fill], bg: fill }, { on: `surface-${level} beside ${n}`, fg: [edge, ...fill], bg: [`surface-${level}`] }];
+    }))),
+
     // ---- Guards (T10): the ink order on every level ----
     {
       id: "ink-order", from: "T10 guard: inks keep their order on every level (strict at rest)", kind: "order", modes: REST,
@@ -395,6 +403,12 @@ function selectionGrounds() {
   return [...withWashes(g(ROW_SURFACES)), ...plates];
 }
 
+/** A Secondary's three fills at a level (#183): its plate, and the plate under the hover and the selected wash. */
+/** @param {number} level @returns {[string, string[]][]} */
+function secondaryOn(level) {
+  return [[`plate-${level}`, [`plate-${level}`]], [`state-hover over plate-${level}`, ["state-hover", `plate-${level}`]], [`state-selected over plate-${level}`, ["state-selected", `plate-${level}`]]];
+}
+
 /** The fills a primary Button's count and note sit on: the palette's own where it sets them, else the action set. */
 function primaryFills() {
   return ["primary-fill", "primary-fill-hover", "primary-fill-press"];
@@ -416,6 +430,8 @@ function hookRows() {
   const both = (fn) => (ctx) => fn(ctx);
   const row = (id, floor, when, pairs) => ({ id: `hook:${id}`, from: `T9's matrix: ${id}`, kind: "floor", floor, modes: REST, when, pairs, hook: true });
   const primaryFill = ["fill", "fillHover", "fillPress"].map((k) => [`button.primary.${k}`, [hook(`button.primary.${k}`)]]);
+  const secondaryFills = [["button.secondary.fill", [hook("button.secondary.fill")]], ["the Secondary's hover fill", ["secondary-hover"]], ["the Secondary's press fill", ["secondary-press"]]];
+  const secondaryPlates = plates.flatMap(([n, s]) => [[n, s], ...WASHES.map((w) => [`${w} over ${n}`, [w, ...s]])]);
   return [
     row("link.ink", 4.5, has("link.ink"), () => on(hook("link.ink"), [...S.all, ...S.chrome])),
     row("link.underline", 3, has("link.underline"), () => on(hook("link.underline"), S.all)),
@@ -430,12 +446,15 @@ function hookRows() {
     row("button.primary.ink", 4.5, has("button.primary.fill"), () => many([hook("button.primary.ink"), `${hook("button.primary.ink")}@amount`], primaryFill)),
     row("button.primary.edge", 3, has("button.primary.edge"), () => on(hook("button.primary.edge"), S.all)),
     row("button.primary fills", 3, both((c) => c.has("button.primary.fill") && !c.has("button.primary.edge")), () => primaryFill.flatMap(([, fill]) => on(fill, S.all))),
-    row("button.secondary.ink on its fills", 4.5, has("button.secondary.fill"), () => many([hook("button.secondary.ink"), `${hook("button.secondary.ink")}@amount`, "text-primary", "text-secondary"], [["button.secondary.fill", [hook("button.secondary.fill")]], ["button.secondary.fillPress", [hook("button.secondary.fillPress")]]])),
-    row("border-input on the secondary fills", 3, has("button.secondary.fill"), () => on("border-input", [["button.secondary.fill", [hook("button.secondary.fill")]], ["button.secondary.fillPress", [hook("button.secondary.fillPress")]]])),
-    row("button.secondary.ink", 4.5, both((c) => !c.has("button.secondary.fill") && c.has("button.secondary.ink")), () => many([hook("button.secondary.ink"), `${hook("button.secondary.ink")}@amount`], [...S.raised, ...S.selectedOverLevels])),
+    // Take A′, PR 1 (#183): a palette's Secondary fill is proved on its three fills, rest, hover and press, each the palette's or the fill under Basalt's wash
+    // (secondary-hover and secondary-press resolve either); the input boundary on rest and hover, secondary ink (the count pill's edge) on the press fill.
+    // With no fill its ink is proved on the plates and their hover and press fills.
+    row("button.secondary.ink on its fills", 4.5, has("button.secondary.fill"), () => many([hook("button.secondary.ink"), `${hook("button.secondary.ink")}@amount`, "text-primary", "text-secondary"], secondaryFills)),
+    row("border-input on the secondary fills", 3, has("button.secondary.fill"), () => on("border-input", secondaryFills.slice(0, 2))),
+    { ...row("the count pill's edge on the press fill (text-secondary)", 3, has("button.secondary.fill"), () => on("text-secondary", secondaryFills.slice(2))), subject: "the count pill's edge on the press fill (text-secondary)" },
+    row("button.secondary.ink", 4.5, both((c) => !c.has("button.secondary.fill") && c.has("button.secondary.ink")), () => many([hook("button.secondary.ink"), `${hook("button.secondary.ink")}@amount`], secondaryPlates)),
+    // Outline's two edges are decorative, as the hairline is (#183): no 3:1 floor; they step under more contrast (MORE_CONTRAST_RESET).
     row("button.outline.ink", 4.5, has("button.outline.ink"), () => many([hook("button.outline.ink"), `${hook("button.outline.ink")}@amount`], S.all)),
-    row("button.outline.edge", 3, has("button.outline.edge"), () => on(hook("button.outline.edge"), S.all)),
-    row("button.outline.edgeHover", 3, has("button.outline.edgeHover"), () => on(hook("button.outline.edgeHover"), S.all)),
     row("button.ghost.ink", 4.5, has("button.ghost.ink"), () => on(hook("button.ghost.ink"), S.all)),
     row("button.ghost.inkHover", 4.5, has("button.ghost.inkHover"), () => on(hook("button.ghost.inkHover"), S.all)),
     row("field.edge", 3, has("field.edge"), () => on(hook("field.edge"), S.all)),

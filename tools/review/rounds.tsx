@@ -160,6 +160,7 @@ import { ROUND_89 } from "./round89";
 import { ROUND_92 } from "./round92";
 import { ROUND_93 } from "./round93";
 import { ROUND_94 } from "./round94";
+import { ROUND_95 } from "./round95";
 import { ROUND_96 } from "./round96";
 
 export interface Step {
@@ -185,6 +186,8 @@ export interface Step {
   bleed?: boolean;
   /** Shoot widths under 720 as a phone: touch and mobile emulation (a coarse pointer, the 44px targets, focus by touch). */
   touch?: boolean;
+  /** Every state is a page, shot whole at the step's height like the default (no state is an open overlay): a before and an after framed alike. */
+  pages?: boolean;
   demo: (props: { state: string }) => React.ReactNode;
 }
 
@@ -762,4 +765,5 @@ ROUNDS.push(ROUND_89);
 ROUNDS.push(ROUND_92);
 ROUNDS.push(ROUND_93);
 ROUNDS.push(ROUND_94);
+ROUNDS.push(ROUND_95);
 ROUNDS.push(ROUND_96);

@@ -232,7 +232,12 @@
     }
     /* A doubled class, so these outrank the modules' own declarations, which come later. */
     .choice-card.choice-card { --_solid: var(--_mx); }
-    .btn.btn.btn[aria-pressed="true"]:not([data-variant="primary"], [data-variant="danger"]) { background: var(--_mx); }
+    /* The default .btn's plate and its hover and press (take A′, PR 1), mixed by --_dkp; a latched toggle is the press fill (toggle.css: a ghost's from the plate). */
+    .btn.btn {
+      --_btn-fill: var(--basalt-button-secondary-fill, var(--_mx));
+      --_btn-hover: var(--basalt-button-secondary-fill-hover, color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--_btn-fill)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--_btn-fill))));
+      --_btn-press: var(--basalt-button-secondary-fill-press, color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--_btn-fill)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--_btn-fill))));
+    }
     .segment.segment { --pill-fill: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-top)) var(--_dkp), var(--basalt-surface-top)); }
     select.input.input { --_pop-plate: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--_pop-next)) var(--_dkp), var(--basalt-state-selected)); }
   }
@@ -278,9 +283,17 @@
     cursor: pointer;
     -webkit-user-select: none;
     user-select: none;
-    background: var(--basalt-button-secondary-fill, var(--basalt-surface-1));
+    /* The default (secondary) .btn is the panel's solid plate (take A′, PR 1): the selected wash over the panel in light, the next level plus the wash in dark, as
+       one colour (React's --basalt-plate), or a palette's fill; no edge but a palette's. Hover and press are that fill under the hover and selected washes as
+       one colour: 4% and 7% black in light, 6% and 9% white in dark are state-hover's and state-selected's own alphas (change them together). A latched
+       toggle is the press fill (toggle.css), a ghost's from the plate. A .btn holds no tertiary ink: tertiary falls under 4.5:1 on the hover and press fills. */
+    --_btn-plate: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--panel-bg, var(--basalt-surface-page))), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--panel-next, var(--basalt-surface-1))));
+    --_btn-fill: var(--basalt-button-secondary-fill, var(--_btn-plate));
+    --_btn-hover: var(--basalt-button-secondary-fill-hover, light-dark(color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--_btn-fill)), color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--_btn-fill))));
+    --_btn-press: var(--basalt-button-secondary-fill-press, light-dark(color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--_btn-fill)), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--_btn-fill))));
+    background: var(--_btn-fill);
     color: var(--basalt-button-secondary-ink, var(--basalt-text-primary));
-    box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-button-secondary-edge, transparent), var(--basalt-shadow-hairline);
+    box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-button-secondary-edge, transparent);
     transition-property: background-color, color, box-shadow, transform;
     transition-duration: var(--basalt-duration-fast);
     transition-timing-function: var(--basalt-ease-out);
@@ -293,8 +306,13 @@
   .btn[data-variant="ghost"] { background: transparent; color: var(--basalt-button-ghost-ink, var(--basalt-text-secondary)); box-shadow: none; }
   /* Danger is red text on a red hairline. No red fill: the destructive control stays quieter than the primary. */
   .btn[data-variant="danger"] { background: transparent; color: var(--basalt-status-danger); box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-status-danger) 45%, transparent); }
+  /* Outline (React's, DECISIONS 154 A7, quieter in take A′ PR 1): transparent, a decorative 1px hairline inside the box, primary ink; hover is the hover wash with
+     the edge at border-hover, a press the selected wash with the same edge. Beside a primary that must not read as a second one. It never toggles. */
+  .btn[data-variant="outline"] { background: transparent; color: var(--basalt-button-outline-ink, var(--basalt-text-primary)); box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge, var(--basalt-border-hairline)); }
   @media (hover: hover) {
-    .btn:hover:not([disabled], [aria-disabled="true"]:not(:where([aria-busy="true"]))) { box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-button-secondary-edge-hover, transparent), 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover), 0 0 0 var(--basalt-size-hairline) var(--basalt-surface-0); }
+    /* Never on a loading .btn (its ring, which keeps the resting fill) or a disabled one, a fieldset's included; at no weight of its own, so a press still wins. */
+    .btn:is(:not([data-variant]), [data-variant="secondary"]):hover:not(:where([disabled], :disabled, [aria-disabled="true"]:not([aria-busy="true"]), [data-loading], [aria-busy="true"]:not([data-busy]))) { background: var(--_btn-hover); box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-button-secondary-edge-hover, transparent); }
+    .btn[data-variant="outline"]:hover:not([disabled], [aria-disabled="true"]:not(:where([aria-busy="true"]))) { background: var(--basalt-state-hover); box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge-hover, var(--basalt-border-hover)); }
     .btn[data-variant="primary"]:hover:not([disabled], [aria-disabled="true"]:not(:where([aria-busy="true"]))) { background: var(--basalt-button-primary-fill-hover, var(--basalt-action-primary-hover)); box-shadow: none; }
     .btn[data-variant="ghost"]:hover:not([disabled], [aria-disabled="true"]:not(:where([aria-busy="true"]))) { background: var(--basalt-state-hover); color: var(--basalt-button-ghost-ink-hover, var(--basalt-text-primary)); box-shadow: none; }
     .btn[data-variant="danger"]:hover:not([disabled], [aria-disabled="true"]:not(:where([aria-busy="true"]))) { background: var(--basalt-state-hover); box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-status-danger) 70%, transparent); }
@@ -303,7 +321,8 @@
      to .98 over duration-fast on ease-out while pressed, as Button and IconButton do. Never on a disabled or busy button, nor one whose ring is
      still up (a press in the ring's tail goes through and shows nothing), and on nothing else: no row, tab, card or disclosure. */
   .btn:active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]) { background: var(--basalt-state-selected); }
-  .btn:is(:not([data-variant]), [data-variant="secondary"]):active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]) { background: var(--basalt-button-secondary-fill-press, var(--basalt-state-selected)); }
+  .btn:is(:not([data-variant]), [data-variant="secondary"]):active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]) { background: var(--_btn-press); }
+  .btn[data-variant="outline"]:active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]) { background: var(--basalt-state-selected); box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge-hover, var(--basalt-border-hover)); }
   .btn[data-variant="primary"]:active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]) { background: var(--basalt-button-primary-fill-press, var(--basalt-action-primary-press)); }
   .btn:active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]) { transform: scale(clamp(0.98, var(--basalt-button-press-scale, 0.98), 1)); }
   /* The scale shrinks the hit box under a held pointer, so a press at a wide button's edge would lose its click and a 44px touch
@@ -313,6 +332,20 @@
   .btn:is([disabled], [aria-disabled="true"]:not(:where([aria-busy="true"]))) { cursor: not-allowed; color: var(--_ink-disabled, var(--basalt-text-disabled)); box-shadow: 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
   .btn[data-variant="primary"]:is([disabled], [aria-disabled="true"]:not(:where([aria-busy="true"]))) { background: var(--basalt-button-primary-fill-disabled, var(--basalt-state-selected)); --_ink-disabled: var(--basalt-button-primary-ink-disabled, var(--basalt-text-disabled)); box-shadow: none; --basalt-selection-fill: inherit; --basalt-selection-ink: inherit; }
   .btn[data-variant="ghost"][disabled] { box-shadow: none; }
+  /* A disabled default .btn is the hover wash with disabled ink and no edge, never the enabled plate; a disabled outline keeps its edge at 50%. */
+  .btn:is(:not([data-variant]), [data-variant="secondary"]):is([disabled], :disabled, [aria-disabled="true"]:not(:where([aria-busy="true"]))) { background: var(--basalt-state-hover); box-shadow: 0 0 0 var(--basalt-size-hairline) transparent; color: var(--basalt-text-disabled); cursor: not-allowed; }
+  .btn[data-variant="outline"]:is([disabled], [aria-disabled="true"]:not(:where([aria-busy="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
+  /* More contrast (take A′, PR 1): a default .btn gains a 1px edge inside its box in every state, the variant's and never the state's: the hairline at rest and
+     while busy, border-hover on hover, on a press and while latched (toggle.css), the hairline at 50% when disabled; the aliases draw them as border-input
+     and secondary ink. A latched ghost gains none. Never in forced colours, which draw a real ButtonText border. */
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    .btn:is(:not([data-variant]), [data-variant="secondary"]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hairline); }
+    @media (hover: hover) {
+      .btn:is(:not([data-variant]), [data-variant="secondary"]):hover:not(:where([disabled], :disabled, [aria-disabled="true"]:not([aria-busy="true"]), [data-loading], [aria-busy="true"]:not([data-busy]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
+    }
+    .btn:is(:not([data-variant]), [data-variant="secondary"]):active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
+    .btn.btn:is(:not([data-variant]), [data-variant="secondary"]):is([disabled], :disabled, [aria-disabled="true"]:not(:where([aria-busy="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
+  }
   /* Busy keeps the width: the label (and any icon) is invisible and a ring is laid over the middle, as the React Button does. Keep a label in a <span>.
      The ring follows the look: a static aria-busy shows it at once (React's `loading`); Basalt.wait marks its wait data-busy and shows the ring
      (data-loading) only after 300ms, for at least 400ms. */

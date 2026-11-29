@@ -113,7 +113,13 @@ const skillPages = {
   ...(!wanted.length || wanted.includes("92") ? (await import("./round92-skill.mjs")).skillPages92() : {}),
   ...(!wanted.length || wanted.includes("93") ? (await import("./round93-skill.mjs")).skillPages93() : {}),
   ...(!wanted.length || wanted.includes("94") ? (await import("./round94-skill.mjs")).skillPages94() : {}),
+  ...(!wanted.length || wanted.includes("95") ? (await import("./round95-skill.mjs")).skillPages95() : {}),
 };
+
+// A round that names a base commit draws its "before" states with that commit's own stylesheet, the same fixture and framing (round 95, Astra's
+// review: no hand emulation). Its loader builds the base in a temporary worktree and returns the base's generated CSS, its components and its skill pages.
+const base95 = !wanted.length || wanted.includes("95") ? await (await import("./round95-before.mjs")).baseBuild95(repo) : null;
+if (base95) Object.assign(skillPages, base95.skillPages);
 
 const bundle = await esbuild.build({
   entryPoints: [path.join(here, "walkthrough.tsx")],
@@ -141,25 +147,32 @@ const rounds = wanted.length ? roundIds.filter((r) => wanted.includes(r)) : roun
 if (!rounds.length) throw new Error(`no such round; rounds are ${roundIds.join(", ")}`);
 
 const font = (file) => fs.readFileSync(path.join(reactPkg, "dist", "fonts", file)).toString("base64");
-const css = [
+const sheet = (sources) => [
   `@font-face{font-family:"Geist";src:url(data:font/woff2;base64,${font("Geist-Variable.woff2")}) format("woff2");font-weight:100 900;font-display:swap}`,
   `@font-face{font-family:"Geist Mono";src:url(data:font/woff2;base64,${font("GeistMono-Variable.woff2")}) format("woff2");font-weight:100 900;font-display:swap}`,
   // The Geist Fallback faces, read from the package's own fonts.css, so the fallback the tokens name is the one the package ships.
   ...fs.readFileSync(path.join(reactPkg, "dist", "fonts.css"), "utf8").split("\n").filter((line) => line.startsWith('@font-face { font-family: "Geist Fallback"')),
-  fs.readFileSync(path.join(repo, "packages/tokens/dist/css/tokens.css"), "utf8"),
+  sources.tokens,
   // The page's own layout sits in a layer below `basalt`, so a rule here can never override a component:
   // an unlayered rule would beat @layer basalt, and once made correct breadcrumbs look broken. `review-options`
   // comes after `basalt` on purpose: it is where a round shows an option the owner has not decided ("Option, not
   // shipped"), scoped to a wrapper that says so.
   "@layer review, basalt, review-options;",
   // The source stylesheet, with its core-glyph masks written in, as the package's build writes them.
-  withGlyphMasks(fs.readFileSync(path.join(reactPkg, "src/styles/components.css"), "utf8")),
+  sources.components,
   // The accent classes are generated with the tokens; Badge's accent tone reads them.
-  fs.readFileSync(path.join(repo, "packages/tokens/dist/css/accents.css"), "utf8"),
+  sources.accents,
   // Basalt's own palette block and the palette choice's first-frame rules for basalt, as the React build appends them to components.css (cimip-gaps-3 T9).
-  fs.readFileSync(path.join(repo, "packages/tokens/dist/css/palette-base.css"), "utf8"),
+  sources.paletteBase,
   `@layer review {\n${fs.readFileSync(path.join(here, "walkthrough.css"), "utf8")}\n}`,
 ].join("\n");
+const css = sheet({
+  tokens: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/tokens.css"), "utf8"),
+  components: withGlyphMasks(fs.readFileSync(path.join(reactPkg, "src/styles/components.css"), "utf8")),
+  accents: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/accents.css"), "utf8"),
+  paletteBase: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/palette-base.css"), "utf8"),
+});
+const baseCss = base95 ? { 95: sheet(base95) } : {};
 
 const pages = {};
 for (const id of rounds) {
@@ -173,7 +186,7 @@ for (const id of rounds) {
 </head>
 <body>
 <div id="root"></div>
-<script>window.__BASALT_ROUND__ = ${JSON.stringify(id)};</script>
+<script>window.__BASALT_ROUND__ = ${JSON.stringify(id)};${baseCss[id] ? ` window.__BASALT_BEFORE_CSS__ = ${JSON.stringify(baseCss[id]).replace(/</g, "\\u003c")};` : ""}</script>
 <script>${js}</script>
 </body>
 </html>
@@ -328,7 +341,7 @@ for (const id of rounds) {
       for (const [width, tag] of widths) {
        for (const scale of step.scales ?? [2]) {
         for (const theme of ["dark", "light"]) {
-          const overlay = !state.startsWith("nav-") && !state.startsWith("chart-") && !state.startsWith("cmd-") && !["default", "film", "ghost", "frames", "reduced-motion", "forced-colours", "forced-mixed", "hover", "focus", "sorted-asc", "one-row", "empty", "scrolled", "chips-on", "clear-focus", "reduced-transparency", "print", "more-contrast"].includes(state) && !(id === "34" && state === "touch"); // these are pages, not open overlays (round 34's "touch" is a page; round 30's keeps the overlay's wait, which its hit-box readout needs)
+          const overlay = !step.pages && !state.startsWith("nav-") && !state.startsWith("chart-") && !state.startsWith("cmd-") && !["default", "film", "ghost", "frames", "reduced-motion", "forced-colours", "forced-mixed", "hover", "focus", "sorted-asc", "one-row", "empty", "scrolled", "chips-on", "clear-focus", "reduced-transparency", "print", "more-contrast"].includes(state) && !(id === "34" && state === "touch"); // these are pages, not open overlays (round 34's "touch" is a page; round 30's keeps the overlay's wait, which its hit-box readout needs)
           // Media states are real emulations. "forced-mixed" puts the opposite palette under the authored theme. A state that
           // ends in one of them (an open menu "menu-forced-colours-lit") takes the same emulation, with or without "-lit".
           const mode = state.replace(/-lit$/, "");
@@ -406,7 +419,10 @@ for (const id of rounds) {
           // pseudo-classes (no pointer or key is needed), so one page can show many parts hovered and focused at once.
           // Round 56 (and any later round) marks its own held rows the same way. Round 87 adds `"active"`: a press held the same way, so one page shows
           // every pressed control at once with the real :active rules.
-          if (id === "34" || (Number(id) >= 56 && (await page.locator("[data-wt-force]").count()) > 0)) {
+          // The gate looks in every frame, not the outer document only: a skill page drawn in an iframe (round 95's) marks its parts inside the frame,
+          // and the walk below already enters frames.
+          const forced = async () => { for (const frame of page.frames()) if ((await frame.locator("[data-wt-force]").count().catch(() => 0)) > 0) return true; return false; };
+          if (id === "34" || (Number(id) >= 56 && (await forced()))) {
             await page.waitForTimeout(700);
             // The movement readouts click each control through in turn: the shot waits until every one has written its answer.
             await page.waitForFunction(() => ![...document.querySelectorAll("[data-wt-movement]")].some((el) => el.textContent === "measuring"), undefined, { timeout: 60000 });

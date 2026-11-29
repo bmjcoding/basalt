@@ -49,6 +49,7 @@ export const COLOR_HOOKS = [
   ["button.primary.fillDisabled", "--basalt-button-primary-fill-disabled"],
   ["button.primary.inkDisabled", "--basalt-button-primary-ink-disabled"],
   ["button.secondary.fill", "--basalt-button-secondary-fill"],
+  ["button.secondary.fillHover", "--basalt-button-secondary-fill-hover"],
   ["button.secondary.fillPress", "--basalt-button-secondary-fill-press"],
   ["button.secondary.ink", "--basalt-button-secondary-ink"],
   ["button.secondary.edge", "--basalt-button-secondary-edge"],
@@ -71,10 +72,12 @@ export const TOKEN_HOOKS = [...NEUTRAL_HOOKS, ...STATUS_HOOKS].map(([, token]) =
 /** The derived properties no author sets: the plates and the chrome, from the palette's surfaces. */
 export const DERIVED_HOOKS = DERIVED_TOKENS.map(hookName);
 export { SELECTION_FILL, ON_INK };
-/** Every property a palette block declares: T9's 36, the 28 token hooks, the 5 derived and the 2 computed for the primary Button (71). */
+/** Every property a palette block declares: T9's 37 (#183 added the Secondary's hover fill), the 28 token hooks, the 5 derived and the 2 computed for the
+ * primary Button (72). */
 export const HOOKS = [...COLOR_HOOKS.map(([, name]) => name), ...SHAPE_HOOKS, EDGE_DURATION, ...TOKEN_HOOKS, ...DERIVED_HOOKS, SELECTION_FILL, ON_INK];
-/** The hooks that stand in for a line that steps under more contrast: reset to Basalt's there. */
-export const MORE_CONTRAST_RESET = ["--basalt-chosen-edge", "--basalt-button-secondary-edge", "--basalt-button-secondary-edge-hover", "--basalt-field-edge", "--basalt-field-edge-hover", "--basalt-field-edge-active"];
+/** The hooks that stand in for a line that steps under more contrast: reset to Basalt's there. Outline's two edges are decorative (no 3:1 floor, take A′
+ * PR 1), so a palette may set a quiet one, and it must still step in the mode. */
+export const MORE_CONTRAST_RESET = ["--basalt-chosen-edge", "--basalt-button-secondary-edge", "--basalt-button-secondary-edge-hover", "--basalt-button-outline-edge", "--basalt-button-outline-edge-hover", "--basalt-field-edge", "--basalt-field-edge-hover", "--basalt-field-edge-active"];
 
 // The definition's shape: a key that is a pair, a nested group, a status's steps, or one of the two shape keys.
 const neutralShape = Object.fromEntries(Object.entries(NEUTRAL_GROUPS).map(([group, members]) => [group, Object.fromEntries(members.map((m) => [m, "pair"]))]));
@@ -86,7 +89,7 @@ const SHAPE = {
   mark: "pair",
   button: {
     primary: { fill: "pair", fillHover: "pair", fillPress: "pair", ink: "pair", edge: "pair", fillDisabled: "pair", inkDisabled: "pair" },
-    secondary: { fill: "pair", fillPress: "pair", ink: "pair", edge: "pair", edgeHover: "pair" },
+    secondary: { fill: "pair", fillHover: "pair", fillPress: "pair", ink: "pair", edge: "pair", edgeHover: "pair" },
     outline: { ink: "pair", edge: "pair", edgeHover: "pair" },
     ghost: { ink: "pair", inkHover: "pair" },
     radius: "button-radius",
@@ -174,8 +177,9 @@ export function definePalette(def) {
   together(["button.primary.fillDisabled", "button.primary.inkDisabled"], "button.primary's fillDisabled and inkDisabled are a pair");
   together(["checked.fill", "checked.ink"], "checked.fill and checked.ink are both or neither");
   if (has(def, "checked.edge") && !has(def, "checked.fill")) fail(id, "checked.edge needs checked.fill and checked.ink");
-  if (has(def, "button.secondary.fill") && !(has(def, "button.secondary.ink") && has(def, "button.secondary.fillPress"))) fail(id, "button.secondary.fill needs button.secondary.ink and button.secondary.fillPress");
-  if (has(def, "button.secondary.fillPress") && !has(def, "button.secondary.fill")) fail(id, "button.secondary.fillPress needs button.secondary.fill");
+  // A Secondary fill needs its ink; its hover and press steps are each optional (unset, each is the fill under Basalt's wash) and each needs the fill.
+  if (has(def, "button.secondary.fill") && !has(def, "button.secondary.ink")) fail(id, "button.secondary.fill needs button.secondary.ink");
+  for (const key of ["fillHover", "fillPress"]) if (has(def, `button.secondary.${key}`) && !has(def, "button.secondary.fill")) fail(id, `button.secondary.${key} needs button.secondary.fill`);
   if (has(def, "chosen.fill") && !has(def, "chosen.ink")) fail(id, "chosen.fill needs chosen.ink");
   for (const [group, members] of Object.entries(NEUTRAL_GROUPS)) {
     const node = def.neutral?.[group];
@@ -326,6 +330,13 @@ function resolver(def, theme, mode, options) {
     if (name === "primary-fill") return has(def, "button.primary.fill") ? hookValue("button.primary.fill") : value("action-primary");
     if (name === "primary-fill-hover") return has(def, "button.primary.fillHover") ? hookValue("button.primary.fillHover") : value("action-primary-hover");
     if (name === "primary-fill-press") return has(def, "button.primary.fillPress") ? hookValue("button.primary.fillPress") : value("action-primary-press");
+    // A Secondary's hover and press fills (#183): the palette's where it sets them, else its fill under Basalt's hover or selected wash, as one colour.
+    if (name === "secondary-hover" || name === "secondary-press") {
+      const key = name === "secondary-hover" ? "fillHover" : "fillPress";
+      if (has(def, `button.secondary.${key}`)) return hookValue(`button.secondary.${key}`);
+      const fill = hookValue("button.secondary.fill");
+      return { c: over(value(name === "secondary-hover" ? "state-hover" : "state-selected").c, fill.c), src: fill.src };
+    }
     if (name === "primary-band") {
       const band = options.band?.[theme] ?? primarySelectionBand(def, theme, options).band ?? "inverse";
       return value(band === "ordinary" ? "selection-fill" : "selection-fill-inverse");
@@ -421,6 +432,14 @@ const subjectOf = (stack, layers, named) => {
 };
 const sources = (layers) => [...new Set(layers.map((l) => l.src).filter(Boolean))];
 
+/** What a pair was measured on: a Secondary's hover or press fill is named for the palette's hook, or as the fill under Basalt's wash (#183). */
+const onOf = (pair, def) => {
+  const top = pair.bg[0];
+  if (top !== "secondary-hover" && top !== "secondary-press") return pair.on;
+  const [key, wash] = top === "secondary-hover" ? ["fillHover", "state-hover"] : ["fillPress", "state-selected"];
+  return def && has(def, `button.secondary.${key}`) ? `button.secondary.${key}` : `the fill under ${wash}`;
+};
+
 /** Measures one pair: { ratio, fg, bg } with each side's layers, composited hex and the definition paths it reads. */
 function measure(value, pair) {
   const bg = composite(value, pair.bg, null);
@@ -446,7 +465,7 @@ function runTable(def, theme, mode, options) {
         const m = measure(value, pair);
         let pass = row.strict ? m.ratio > row.floor : m.ratio >= row.floor;
         if (!pass && pair.alt) pass = measure(value, pair.alt).ratio >= row.floor;
-        out.push({ ...base, kind: "contrast", subject: subjectOf(pair.fg, m.fgLayers, Boolean(def)), on: pair.on, fg: m.fg, bg: m.bg, ratio: m.ratio, floor: row.floor, pass, key: `${theme}|${mode}|${row.id}|${pair.on}|${pair.fg.join("+")}|${pair.bg.join("+")}`, accent: row.advisory ? pair.fg[0].replace(/^accent-/, "") : undefined });
+        out.push({ ...base, kind: "contrast", subject: row.subject ?? subjectOf(pair.fg, m.fgLayers, Boolean(def)), on: onOf(pair, def), fg: m.fg, bg: m.bg, ratio: m.ratio, floor: row.floor, pass, key: `${theme}|${mode}|${row.id}|${pair.on}|${pair.fg.join("+")}|${pair.bg.join("+")}`, accent: row.advisory ? pair.fg[0].replace(/^accent-/, "") : undefined });
       }
     } else if (row.kind === "step") {
       for (const step of items) {
@@ -635,7 +654,7 @@ const rgbAlpha = (hex, alpha) => {
 };
 const scopeDecl = (name) => SCOPE.rule.find(([prop]) => prop === name)?.[1];
 
-/** The declarations of one palette block: every hook (71), `initial` for those the palette leaves unset. `def` undefined is Basalt's own block. */
+/** The declarations of one palette block: every hook (72), `initial` for those the palette leaves unset. `def` undefined is Basalt's own block. */
 export function paletteDeclarations(def) {
   const lines = COLOR_HOOKS.map(([path, name]) => {
     const pair = def && get(def, path);

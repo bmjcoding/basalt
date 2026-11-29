@@ -1428,6 +1428,85 @@ for (const theme of THEMES) {
   }
 }
 
+// ---- Take A′, PR 1 (the a2 council's decision, revised after final positions): Secondary on the plate, a quieter Outline ----
+// A Secondary rests on its level's plate (plate-0 to plate-3); hover and press are the plate under the hover and the selected wash as one colour, and a latched
+// toggle (secondary and ghost alike) is the press fill. Its inks hold on all three, at levels 0 to 3, in both themes and under more contrast. The count pill's
+// edge is the input boundary on the rest and hover fills and secondary ink on the press fill. Under more contrast a secondary has an inset edge in every state:
+// it is painted over the fill, so it is measured against the fill and against the ground (the level) the button sits on. Written, not run (DECISIONS 359).
+const SECONDARY_LEVELS = [0, 1, 2, 3];
+const secondaryFills = (theme, level) => {
+  const plate = color(theme, `plate-${level}`);
+  return { rest: plate, hover: over(color(theme, "state-hover"), plate), press: over(color(theme, "state-selected"), plate) };
+};
+
+for (const theme of THEMES) {
+  for (const [mode, ink] of CONTRASTS) {
+    test(`${theme}${mode}: a Secondary's label, note, zero count and amount hold 4.5:1 on its rest, hover and press fills (the latched fill too), at levels 0 to 3`, () => {
+      for (const level of SECONDARY_LEVELS) {
+        const fills = secondaryFills(theme, level);
+        for (const [state, fill] of [...Object.entries(fills), ["latched", fills.press]]) {
+          for (const [what, fg] of [["the label (text-primary)", ink(theme, "text-primary")], ["a note or zero count (text-secondary)", ink(theme, "text-secondary")], ["the amount (text-primary at opacity-amount)", { ...ink(theme, "text-primary"), alpha: AMOUNT }]]) {
+            const r = ratio(over(fg, fill), fill);
+            assert.ok(r >= 4.5, `${theme}${mode}: ${what} on the ${state} fill at level ${level} is ${fmt(r)}:1`);
+          }
+        }
+      }
+    });
+
+    test(`${theme}${mode}: a Secondary's count pill: the input boundary holds 3:1 on the rest and hover fills, and secondary ink holds 3:1 on the press and latched fill`, () => {
+      for (const level of SECONDARY_LEVELS) {
+        const { rest, hover, press } = secondaryFills(theme, level);
+        for (const [state, fill] of [["rest", rest], ["hover", hover]]) {
+          const r = ratio(over(color(theme, "border-input"), fill), fill);
+          assert.ok(r >= 3, `${theme}${mode}: border-input on the ${state} fill at level ${level} is ${fmt(r)}:1`);
+        }
+        const r = ratio(over(ink(theme, "text-secondary"), press), press);
+        assert.ok(r >= 3, `${theme}${mode}: the pill's edge (text-secondary) on the press fill at level ${level} is ${fmt(r)}:1`);
+      }
+    });
+  }
+
+  test(`${theme}: the press fill is why the pill's edge steps: the input boundary is under 3:1 on it at dark levels 2 and 3 (2.97:1), and 3:1 or better everywhere in light`, () => {
+    for (const level of SECONDARY_LEVELS) {
+      const { press } = secondaryFills(theme, level);
+      const r = ratio(over(color(theme, "border-input"), press), press);
+      if (theme === "dark" && level >= 2) assert.ok(r < 3, `dark: border-input holds on the press fill at level ${level} (${fmt(r)}:1), so the step to secondary ink is no longer needed`);
+      if (theme === "light") assert.ok(r >= 3, `light: border-input on the press fill at level ${level} is ${fmt(r)}:1`);
+    }
+  });
+
+  test(`${theme}: a Secondary holds no tertiary ink: tertiary falls under 4.5:1 on its press fill at some level`, () => {
+    const under = SECONDARY_LEVELS.map((level) => { const { press } = secondaryFills(theme, level); return ratio(over(color(theme, "text-tertiary"), press), press); });
+    assert.ok(under.some((r) => r < 4.5), `${theme}: tertiary holds 4.5:1 on every press fill (${under.map(fmt).join(", ")}), so the rule could be relaxed`);
+  });
+
+  test(`${theme} under more contrast: a Secondary's inset edge in every state holds 3:1 against its fill and against the ground: the hairline at rest and while loading, border-hover on hover, on a press and while latched`, () => {
+    for (const level of SECONDARY_LEVELS) {
+      const ground = color(theme, `surface-${level}`);
+      const { rest, hover, press } = secondaryFills(theme, level);
+      for (const [state, fill, edge] of [["rest", rest, "border-hairline"], ["loading", rest, "border-hairline"], ["hover", hover, "border-hover"], ["press", press, "border-hover"], ["latched", press, "border-hover"]]) {
+        const painted = over(more(theme, edge), fill);
+        assert.ok(ratio(painted, fill) >= 3, `${theme}: the ${state} edge (${edge}) against its fill at level ${level} is ${fmt(ratio(painted, fill))}:1`);
+        assert.ok(ratio(painted, ground) >= 3, `${theme}: the ${state} edge (${edge}) against the level ${level} ground is ${fmt(ratio(painted, ground))}:1`);
+      }
+    }
+  });
+
+  test(`${theme}: the Secondary's derived fills are the tokens' own washes (the CSS repeats state-hover's and state-selected's alpha), in React and in the HTML skill`, () => {
+    const pct = (name) => `${Math.round(alphaOf(theme, name) * 100)}%`;
+    const inkName = theme === "dark" ? "neutral-100" : "neutral-0";
+    const reactCss = fs.readFileSync(new URL("../../react/src/styles/components.css", import.meta.url), "utf8");
+    const skillCss = fs.readFileSync(new URL("../../../tools/html-skill/src/core.css", import.meta.url), "utf8");
+    for (const [where, css, hover, press] of [["React", reactCss, "--_sec-hover:", "--_sec-press:"], ["the skill", skillCss, "--_btn-hover:", "--_btn-press:"]]) {
+      const decl = (name) => { const at = css.indexOf(name); assert.ok(at >= 0, `${where}: no ${name}`); return css.slice(at, css.indexOf(";", at)); };
+      assert.ok(decl(hover).includes(`color-mix(in srgb, var(--basalt-${inkName}) ${pct("state-hover")}`), `${where}: the hover fill is not the fill under state-hover (${pct("state-hover")} ${inkName})`);
+      assert.ok(decl(press).includes(`color-mix(in srgb, var(--basalt-${inkName}) ${pct("state-selected")}`), `${where}: the press fill is not the fill under state-selected (${pct("state-selected")} ${inkName})`);
+    }
+    // The light alphas are 4% and 7%, the dark 6% and 9%: the CSS writes those four numbers and no other for these fills.
+    assert.equal(pct("state-hover"), theme === "dark" ? "6%" : "4%");
+    assert.equal(pct("state-selected"), theme === "dark" ? "9%" : "7%");
+  });
+}
 // ---- cimip-gaps-3 T10 (DECISIONS 422, section 4): the pair table ----
 // Every floor, order and step above is also a row of src/contrast-pairs.mjs, which the palette verifier runs on a palette's effective colours; here the
 // same rows run on Basalt's own base (contrast-pairs.test.mjs maps them one by one). Written by the builder; not run under the pause (DECISIONS 359).
