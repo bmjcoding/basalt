@@ -651,7 +651,16 @@ for (const id of rounds) {
           await untilQuiet(page, `round ${id}/${step.id}/${state}/${theme}/${width}`);
           if (stilled) await finishStill(page);
           const name = `${String(n).padStart(2, "0")}-${step.id}${stateFull === "default" ? "" : `-${state}`}${tag}${scale === 1 ? "-1x" : ""}-${theme}.png`;
+          // A step that must fit its width (round 97): nothing on the page reaches past it, and the picture is the width at its scale.
+          if (step.fit) {
+            const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+            if (wide > width) errors.push(`${step.id}/${state}/${theme}/${width}: the page is ${wide} px wide`);
+          }
           await page.screenshot({ path: path.join(dir, name), fullPage: !overlay });
+          if (step.fit) {
+            const head = fs.readFileSync(path.join(dir, name)).subarray(16, 20).readUInt32BE(0);
+            if (head !== width * scale) errors.push(`${name}: ${head} px wide, not ${width * scale}`);
+          }
           await page.close();
         }
        }

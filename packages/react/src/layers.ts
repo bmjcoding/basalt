@@ -77,27 +77,31 @@ export function inLevel(level: SurfaceLevel, children: React.ReactNode) {
 // Whether a part sits in a `Card`, by position, as the level is: `Card` sets it, and a modal or a popup resets it wherever it resets the level, so what
 // a dialog or a menu opened from a card holds is not in the card. Private, as the level is: no prop sets it.
 //
-// The size a control takes where the app names none: unset (`md`) everywhere but a card's form. In a card, a `Field`, a `Form` and a `CardFooter` make it
-// `lg` for what they hold (36, radius 8; compact density steps it to 32 and 6, touch keeps 44). An explicit size always wins: the context changes which
-// size a control takes, never what a size is. A `Composer` resets it, so what it holds takes the size it takes outside a card.
+// The size a control takes where the app names none: unset (`md`) everywhere but a card's form. In a card, a `Field` and a `Form` make it `lg` for every
+// control they hold, and a `CardFooter` for the buttons it holds (a field in a foot keeps its ordinary size): 36, radius 8; compact density steps it to 32
+// and 6, touch keeps 44. An explicit size always wins: the context changes which size a control takes, never what a size is. A `Composer` resets both
+// defaults and the card context, so what it holds (its own actions, a Field in them) takes the size it takes outside a card.
 
 export const CardContext = /* @__PURE__ */ React.createContext(false);
 export const ControlSizeDefault = /* @__PURE__ */ React.createContext<ControlSize | undefined>(undefined);
+/** The default for a Button or an IconButton alone: a `CardFooter` sets it. */
+export const ButtonSizeDefault = /* @__PURE__ */ React.createContext<ControlSize | undefined>(undefined);
 
-/** A control's size: its own, else the context's default (`lg` in a card's form), else `md`. */
-export function useControlSize(own: ControlSize | undefined): ControlSize {
+/** A control's size: its own, else the context's default (`lg` in a card's form, and for a button in a card's foot), else `md`. */
+export function useControlSize(own: ControlSize | undefined, button = false): ControlSize {
   const fallback = React.useContext(ControlSizeDefault);
-  return own ?? fallback ?? "md";
+  const buttons = React.useContext(ButtonSizeDefault);
+  return own ?? (button ? buttons : undefined) ?? fallback ?? "md";
 }
 
-/** Whether this part sits in a card (a modal or a popup resets it). */
+/** Whether this part sits in a card (a modal, a popup or a composer resets it). */
 export function useInCard(): boolean {
   return React.useContext(CardContext);
 }
 
 /**
- * For a form's part (`Field`, `Form`, `CardFooter`): whether it sits in a card, and what wraps what it holds. In a card, what it holds takes `lg` where
- * it names no size; elsewhere the default passes through unchanged.
+ * For a form's part (`Field`, `Form`): whether it sits in a card, and what wraps what it holds. In a card, what it holds takes `lg` where it names no
+ * size; elsewhere the default passes through unchanged.
  */
 export function useCardForm(): { inCard: boolean; wrap: (children: React.ReactNode) => React.ReactElement } {
   const inCard = React.useContext(CardContext);
@@ -105,17 +109,29 @@ export function useCardForm(): { inCard: boolean; wrap: (children: React.ReactNo
   return { inCard, wrap: (children) => React.createElement(ControlSizeDefault.Provider, { value: inCard ? "lg" : inherited }, children) };
 }
 
+/** For a `CardFooter`: in a card, the buttons it holds take `lg` where they name no size; its other controls keep theirs. */
+export function useCardFoot(): (children: React.ReactNode) => React.ReactElement {
+  const inCard = React.useContext(CardContext);
+  const inherited = React.useContext(ButtonSizeDefault);
+  return (children) => React.createElement(ButtonSizeDefault.Provider, { value: inCard ? "lg" : inherited }, children);
+}
+
 /** A `Card` hands its level and the card context to what it holds. */
 export function inCardLevel(level: SurfaceLevel, children: React.ReactNode) {
   return React.createElement(CardContext.Provider, { value: true }, inLevel(level, children));
 }
 
-/** A modal's or a popup's level, handed to what it holds with the card context reset: a dialog or a menu opened from a card is not in the card. */
-export function inPopupLevel(level: SurfaceLevel, children: React.ReactNode) {
-  return React.createElement(CardContext.Provider, { value: false }, React.createElement(ControlSizeDefault.Provider, { value: undefined }, inLevel(level, children)));
+/** Clears the card context and both size defaults. */
+function outOfCard(children: React.ReactNode) {
+  return React.createElement(CardContext.Provider, { value: false }, React.createElement(ControlSizeDefault.Provider, { value: undefined }, React.createElement(ButtonSizeDefault.Provider, { value: undefined }, children)));
 }
 
-/** What a `Composer` holds takes the size it takes outside a card's form, wherever the composer sits. */
+/** A modal's or a popup's level, handed to what it holds with the card context reset: a dialog or a menu opened from a card is not in the card. */
+export function inPopupLevel(level: SurfaceLevel, children: React.ReactNode) {
+  return outOfCard(inLevel(level, children));
+}
+
+/** What a `Composer` holds is not in a card's form, wherever the composer sits: its actions, and a Field among them, take their ordinary sizes. */
 export function outOfCardForm(children: React.ReactNode) {
-  return React.createElement(ControlSizeDefault.Provider, { value: undefined }, children);
+  return outOfCard(children);
 }

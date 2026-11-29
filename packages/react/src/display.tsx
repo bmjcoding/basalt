@@ -8,7 +8,7 @@ import { CheckGlyph } from "./glyphs/check";
 import { Icon } from "./icon";
 import { Kbd } from "./kbd";
 import { useCellPeek } from "./cell-peek";
-import { inCardLevel, inLevel, useCardForm, useFloatingLayer, usePanelLevel } from "./layers";
+import { inCardLevel, inLevel, useCardFoot, useFloatingLayer, usePanelLevel } from "./layers";
 import { EDGE_PADDING, KEEP_AXIS } from "./popup-input";
 import { useApplePlatform } from "./keyboard";
 import { ariaShortcut, shortcutKeys, spokenShortcut } from "./shortcut";
@@ -155,10 +155,10 @@ export interface CardFooterProps extends React.ComponentProps<"div"> {
   divided?: boolean;
 }
 
-/** The card's actions row, end-aligned. A button in it takes `lg` where the app names no size. */
+/** The card's actions row, end-aligned. A button in it takes `lg` where the app names no size; any other control keeps its ordinary size. */
 export function CardFooter({ divided = false, className, children, ...props }: CardFooterProps) {
-  const form = useCardForm();
-  return <div {...props} data-divided={divided ? "" : undefined} className={join("basalt-card-footer", className)}>{form.wrap(children)}</div>;
+  const foot = useCardFoot();
+  return <div {...props} data-divided={divided ? "" : undefined} className={join("basalt-card-footer", className)}>{foot(children)}</div>;
 }
 
 export interface ChoiceCardProps extends Omit<React.ComponentProps<"input">, "type" | "title" | "children" | "size" | "onChange"> {

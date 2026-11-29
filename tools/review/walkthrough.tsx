@@ -13,7 +13,7 @@ import { ROUNDS } from "./rounds";
 declare global {
   interface Window {
     __BASALT_ROUND__: string;
-    __BASALT_STEPS__: Array<{ id: string; name: string; states: string[]; widths?: number[]; scales?: number[]; height?: number; heights?: Record<string, number>; touch?: boolean; pages?: boolean }>;
+    __BASALT_STEPS__: Array<{ id: string; name: string; states: string[]; widths?: number[]; scales?: number[]; height?: number; heights?: Record<string, number>; touch?: boolean; fit?: boolean; pages?: boolean }>;
     /** A round with a base commit: its stylesheet, drawn for the "before" states (build.mjs). */
     __BASALT_BEFORE_CSS__?: string;
   }
@@ -21,7 +21,7 @@ declare global {
 
 const round = ROUNDS.find((r) => r.id === window.__BASALT_ROUND__)!;
 // for build.mjs: which steps and states to screenshot
-window.__BASALT_STEPS__ = round.steps.map((s) => ({ id: s.id, name: s.name, states: s.states ?? [], widths: s.widths, scales: s.scales, height: s.height, heights: s.heights, touch: s.touch, pages: s.pages }));
+window.__BASALT_STEPS__ = round.steps.map((s) => ({ id: s.id, name: s.name, states: s.states ?? [], widths: s.widths, scales: s.scales, height: s.height, heights: s.heights, touch: s.touch, fit: s.fit, pages: s.pages }));
 const params = new URLSearchParams(location.search);
 // A "before" state of a round that carries its base commit's stylesheet draws with that sheet in place of this build's, before anything renders: the same
 // fixture and framing, the base's own paint (round 95).

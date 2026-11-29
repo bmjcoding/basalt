@@ -60,8 +60,10 @@ const isBefore = (state: string) => state.startsWith("before");
 const isCompact = (state: string) => state.endsWith("compact");
 
 const label: React.CSSProperties = { margin: "0 0 var(--basalt-space-2)", fontSize: "var(--basalt-text-xs-size)", lineHeight: "var(--basalt-text-xs-line-height)", color: "var(--basalt-text-secondary)" };
-const grid: React.CSSProperties = { display: "grid", gap: "var(--basalt-space-4)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", alignItems: "start", maxWidth: 1180 };
-const stack: React.CSSProperties = { display: "grid", gap: "var(--basalt-space-6)", maxWidth: 1180 };
+// The tracks are held to the column (minmax(0, ...)), so at 390 the cards are one a row, as wide as the column, and a table scrolls in its own scroller (Astra's
+// review: at 390 two cards had sat side by side and the page ran to 732).
+const grid: React.CSSProperties = { display: "grid", gap: "var(--basalt-space-4)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", alignItems: "start", maxWidth: 1180, minWidth: 0 };
+const stack: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "var(--basalt-space-6)", maxWidth: 1180 };
 const body: React.CSSProperties = { margin: 0, fontSize: "var(--basalt-text-base-size)", lineHeight: "var(--basalt-text-base-line-height)", color: "var(--basalt-text-secondary)" };
 const NOT_REVIEWED = "Decided by the council (the a2 round: Neon drafted, Astra checked, Fable decided, then revised after both final positions); the implementation has not been reviewed. The tests are written and not run (DECISIONS 359).";
 
@@ -70,8 +72,9 @@ function Banner({ before }: { before: boolean }) {
 }
 
 /** A card as main draws it in a "before" state: the card context off, so what it holds is main's markup. */
-function C({ before, children, ...props }: React.ComponentProps<typeof Card> & { before: boolean }) {
-  return <Card {...props}>{before ? <CardContext.Provider value={false}>{children}</CardContext.Provider> : children}</Card>;
+function C({ before, children, style, ...props }: React.ComponentProps<typeof Card> & { before: boolean }) {
+  // minWidth 0: a grid item no wider than its track, so a flat table scrolls inside the card at 390 instead of widening the page.
+  return <Card {...props} style={{ minWidth: 0, ...style }}>{before ? <CardContext.Provider value={false}>{children}</CardContext.Provider> : children}</Card>;
 }
 
 /** The page's density for a compact state. */
@@ -330,6 +333,7 @@ export const ROUND_97: Round = {
       widths: [1440, 390],
       pages: true,
       touch: true,
+      fit: true,
       demo: ({ state }) => <Inset state={state} />,
     },
     {
@@ -342,6 +346,7 @@ export const ROUND_97: Round = {
       widths: [1440, 390],
       pages: true,
       touch: true,
+      fit: true,
       demo: ({ state }) => <Foot state={state} />,
     },
     {
@@ -354,6 +359,7 @@ export const ROUND_97: Round = {
       widths: [1440, 390],
       pages: true,
       touch: true,
+      fit: true,
       demo: ({ state }) => <Head state={state} />,
     },
     {
@@ -366,6 +372,7 @@ export const ROUND_97: Round = {
       widths: [1440, 390],
       pages: true,
       touch: true,
+      fit: true,
       demo: ({ state }) => <Forms state={state} />,
     },
     {
@@ -373,11 +380,12 @@ export const ROUND_97: Round = {
       name: "Before and after: flat tables in cards",
       intro: "A flat table has the card's one box, so its inset is the card's: 20 from 16. The header band keeps its fill.",
       decisions: [NOT_REVIEWED],
-      tryIt: ["Compare the table's first column with the card's title: one line."],
+      tryIt: ["Compare the table's header band with the card's title: the band starts on the title's line, 20 from the rim, and the cells' words sit 16 further in."],
       states: ["before", "more-contrast", "forced-colours"],
       widths: [1440, 390],
       pages: true,
       touch: true,
+      fit: true,
       demo: ({ state }) => <Flat state={state} />,
     },
     {
@@ -390,6 +398,7 @@ export const ROUND_97: Round = {
       widths: [1440, 390],
       pages: true,
       touch: true,
+      fit: true,
       demo: ({ state }) => <Readers state={state} />,
     },
     {
@@ -402,6 +411,7 @@ export const ROUND_97: Round = {
       widths: [1440, 390],
       pages: true,
       touch: true,
+      fit: true,
       demo: ({ state }) => <Skill state={state} />,
     },
   ],

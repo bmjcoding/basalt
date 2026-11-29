@@ -64,19 +64,20 @@ describe("O1: a boxed badge's sides", () => {
 describe("O2: a card header that ends the card", () => {
   const CARD = (body) => `<div style={{ width: 360, padding: 24 }}><B.Card id="card">${body}</B.Card></div>`;
 
-  test("a header-only card's description ends 16 above the inner rim", async () => {
+  // Take A′ PR 2 (the a2 council's item 2): the card's inset is 20 (from 16), and its foot is an actions row with no rule and no top padding.
+  test("a header-only card's description ends 20 above the inner rim", async () => {
     const { page } = await open(CARD(`<B.CardHeader><B.CardTitle>Overnight rye</B.CardTitle><B.CardDescription id="d">Fed at nine, shaped at six, baked at seven.</B.CardDescription></B.CardHeader>`));
-    near((await box(page, "#card")).bottom - (await box(page, "#d")).bottom, 16, "description to the bottom rim");
+    near((await box(page, "#card")).bottom - (await box(page, "#d")).bottom, 20, "description to the bottom rim");
     await page.close();
   });
 
-  test("a header over a footer ends its description 16 above the footer's divider", async () => {
+  test("a header over a footer ends its description 20 above the footer", async () => {
     const { page } = await open(CARD(`<B.CardHeader><B.CardTitle>Overnight rye</B.CardTitle><B.CardDescription id="d">Fed at nine.</B.CardDescription></B.CardHeader><B.CardFooter id="f"><B.Button size="sm">Open</B.Button></B.CardFooter>`));
-    near((await box(page, "#f")).top - (await box(page, "#d")).bottom, 16, "description to the footer's divider");
+    near((await box(page, "#f")).top - (await box(page, "#d")).bottom, 20, "description to the footer");
     await page.close();
   });
 
-  test("a header over content is unchanged: header bottom padding 0, so the header-to-content distance is the content's own 16", async () => {
+  test("a header over content is unchanged: header bottom padding 0, so the header-to-content distance is the content's own 20", async () => {
     for (const lines of [1, 2]) {
       const { page } = await open(CARD(`<B.CardHeader id="h"><B.CardTitle>Overnight rye</B.CardTitle><B.CardDescription id="d">Fed at nine.</B.CardDescription></B.CardHeader><B.CardContent id="c"><B.Text lines={${lines}}>Shaped at six and baked at seven, the loaves cool on the rack until noon.</B.Text></B.CardContent>`));
       assert.equal(await page.$eval("#h", (el) => getComputedStyle(el).paddingBottom), "0px", `lines=${lines}`);

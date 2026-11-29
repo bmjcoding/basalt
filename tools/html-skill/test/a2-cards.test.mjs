@@ -18,10 +18,12 @@ const BODY = `<main class="page stack">
     <form class="stack">
       <div class="field"><label for="name" id="label">Name</label><input class="input" id="name"></div>
       <div class="field"><label for="note">Note</label><textarea class="input" id="note"></textarea></div>
-      <div class="field"><label for="big">Big</label><input class="input" id="big" data-size="xl"></div>
+      <div class="field"><label for="big">Big</label><select class="input" id="big" data-size="xl"><option>Riverside</option></select></div>
       <div class="field"><label for="n">Guests</label><span class="number-field" id="nf"><input class="input num" type="number" id="n" value="2"></span></div>
       <div class="field"><span class="label">Length</span><div class="segment" role="group" aria-label="Length" id="seg"><button type="button" aria-pressed="true">Hour</button><button type="button" aria-pressed="false">Day</button></div></div>
-      <div class="cluster"><button class="btn" id="go">Book</button><button class="btn" id="sized" data-size="sm">Later</button></div>
+      <div class="filter" data-label="Format" id="formats"><label><input type="checkbox" value="p" checked> Print</label><label><input type="checkbox" value="a"> Audio</label><label><input type="checkbox" value="l"> Large print</label></div>
+      <div class="cluster"><button class="btn" id="go">Book</button><button class="btn" id="sized" data-size="sm">Later</button><button class="btn" type="button" popovertarget="pop" id="opener">Details</button>
+        <div class="panel float popover" popover id="pop"><h2 class="popover-title">Branch</h2><p class="popover-description">Where the books wait.</p><button class="btn" type="button" popovertarget="pop" popovertargetaction="hide" id="pop-close">Close</button></div></div>
     </form>
     <div class="cluster"><button class="btn" id="toolbar">Refresh</button></div>
   </div>
@@ -71,12 +73,29 @@ describe("A′ PR 2 in the skill: a form in a card", () => {
     assert.equal((await box(p, "#nf")).radius, "8px");
     assert.equal((await box(p, "#seg button")).height, 32, "32px segments");
     assert.equal((await box(p, "#seg")).height, 36, "in a 36px track");
-    assert.equal((await box(p, "#big")).height, 40, "data-size xl keeps 40");
+    assert.equal((await box(p, "#big")).height, 40, "a select with data-size xl keeps 40 (the skill sizes a select, not an input)");
     assert.equal((await box(p, "#sized")).height, 28, "data-size sm keeps 28");
     assert.equal((await box(p, "#toolbar")).height, 32, "a .btn in the card outside a form keeps 32");
     assert.equal((await box(p, "#out")).height, 32, "a field on the page keeps 32");
     assert.equal((await box(p, "#out-label")).font, "13px", "and its label 13/18");
     assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  test("chips (six or fewer values) take the card's step, as the seven-or-more trigger does: 36, radius 8 (Astra's review of PR 2)", async () => {
+    const { page: p, context } = await page();
+    const chip = await box(p, "#formats .chip");
+    assert.deepEqual([chip.height, chip.radius], [36, "8px"]);
+    await context.close();
+  });
+
+  test("an unsized .btn in a native popover opened from a card's form is not in the card: it keeps 32", async () => {
+    const { page: p, context } = await page();
+    await p.locator("#opener").click();
+    await p.locator("#pop").waitFor({ state: "visible" });
+    const close = await box(p, "#pop-close");
+    assert.deepEqual([close.height, close.radius], [32, "6px"]);
+    assert.equal((await box(p, "#opener")).height, 36, "the opener is in the form");
     await context.close();
   });
 

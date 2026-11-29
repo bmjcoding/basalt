@@ -186,6 +186,8 @@ export interface Step {
   bleed?: boolean;
   /** Shoot widths under 720 as a phone: touch and mobile emulation (a coarse pointer, the 44px targets, focus by touch). */
   touch?: boolean;
+  /** Every shot must be exactly its width: the build fails a shot whose page scrolls sideways or whose picture is wider than the width at its scale (round 97, Astra's review). */
+  fit?: boolean;
   /** Every state is a page, shot whole at the step's height like the default (no state is an open overlay): a before and an after framed alike. */
   pages?: boolean;
   demo: (props: { state: string }) => React.ReactNode;
