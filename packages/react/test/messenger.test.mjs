@@ -126,15 +126,16 @@ describe("the join, the sides and the widths", () => {
     ];
     for (const c of cases) {
       const page = await open(render(`<div style={{ width: ${c.width} }}><B.Messenger label="x" size="${c.size}"><B.Message id="m" author="Maren Solberg" time="8:15 AM">${long}</B.Message><B.Message id="o" own author="Theo" time="8:16 AM">${long}</B.Message></B.Messenger></div>`), c.options);
-      const r = await page.evaluate(() => {
+      const r = await page.evaluate((size) => {
         const track = document.querySelector("#m .basalt-message-track").getBoundingClientRect().width;
         const bubble = document.querySelector("#m .basalt-message-bubble").getBoundingClientRect().width;
         const own = document.querySelector("#o .basalt-message-bubble").getBoundingClientRect();
         const list = document.querySelector(".basalt-messenger").getBoundingClientRect();
-        const ch = (() => { const s = document.createElement("span"); s.textContent = "0"; document.querySelector("#m .basalt-message-text").append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; })();
-        return { track, bubble, ownWidth: own.width, ownTrack: document.querySelector("#o .basalt-message-track").getBoundingClientRect().width, ch, ownRight: own.right, listRight: list.right };
-      });
-      const measure = (c.size === "sm" ? 44 : 54) * r.ch;
+        // The measure itself, in the words' own ch, read from a probe of that width (never one "0" multiplied, which drifts by subpixels across font backends).
+        const measure = (() => { const s = document.createElement("span"); s.style.cssText = `display: inline-block; width: ${size === "sm" ? 44 : 54}ch`; document.querySelector("#m .basalt-message-text").append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; })();
+        return { track, bubble, ownWidth: own.width, ownTrack: document.querySelector("#o .basalt-message-track").getBoundingClientRect().width, measure, ownRight: own.right, listRight: list.right };
+      }, c.size);
+      const measure = r.measure;
       const cap = c.rule === "wide" ? Math.min(0.75 * r.track, measure) : Math.min(r.track - 48, measure);
       assert.ok(Math.abs(r.bubble - cap) <= 1, `${c.width} ${c.size}: theirs is ${r.bubble}, the rule says ${cap}`);
       assert.ok(Math.abs(r.ownWidth - (c.rule === "wide" ? Math.min(0.75 * r.ownTrack, measure) : Math.min(r.ownTrack - 48, measure))) <= 1, `${c.width}: yours`);
@@ -248,7 +249,7 @@ describe("targets at touch size", () => {
       const corner = await box(page, "#f .basalt-message-failed-control");
       assert.deepEqual([corner.width, corner.height], [44, 44]);
       const bubble = await box(page, "#f .basalt-message-bubble");
-      assert.ok(Math.abs(corner.top - (bubble.top - 4)) < 0.5 && Math.abs((options === PHONE ? corner.right : corner.right) - (bubble.right + 4)) < 0.5, "the corner control's box reaches 4px outside the corner");
+      assert.ok(Math.abs(corner.top - (bubble.top - 4)) < 0.5 && Math.abs(corner.right - (bubble.right + 4)) < 0.5, "the corner control's box reaches 4px outside the corner");
       // Its box covers no link and no word.
       const words = await textRects(page, "#f .basalt-message-text");
       for (const w of words) assert.equal(overlap(corner, w), 0, "no word lies under the corner control");
@@ -891,6 +892,8 @@ describe("the recovery popups load on demand", () => {
     await page.focus("#f .basalt-message-failed-control");
     await page.keyboard.press("Enter");
     assert.equal(await page.locator(".basalt-message-failed-popover").count(), 0, "still loading");
+    // Serve at once from here, so a module that is asked for only now (after the press) is never held.
+    gate.mode = "serve";
     gate.release?.();
     await page.waitForSelector(".basalt-message-failed-popover");
     await page.keyboard.press("Escape");
@@ -907,6 +910,112 @@ describe("the recovery popups load on demand", () => {
     await page.waitForTimeout(300);
     await page.click("#f .basalt-message-failed-control");
     await page.waitForSelector(".basalt-message-failed-popover");
+    await page.close();
+  });
+});
+
+// ---- Neon's review of #193 (fix pass 3) ----
+describe("fix pass 3", () => {
+  test("MessageFile: an empty or unsafe href draws no link; with onDownload it is a button; a safe href is a download link", async () => {
+    const page = await open(render(`<B.Messenger label="x"><B.Message id="m" author="Nadia Osei" time="8:31 AM">
+      <B.MessageFile id="empty" name="a.pdf" href="" />
+      <B.MessageFile id="script" name="b.pdf" href="javascript:alert(1)" />
+      <B.MessageFile id="data" name="c.pdf" href="data:text/html,hi" onDownload={() => { window.downloaded = true; }} />
+      <B.MessageFile id="safe" name="d.pdf" href="/files/d.pdf" />
+    </B.Message></B.Messenger>`));
+    const r = await page.evaluate(() => ({
+      empty: document.querySelectorAll("#empty a, #empty button").length,
+      script: document.querySelectorAll("#script a, #script button").length,
+      dataLink: document.querySelectorAll("#data a").length,
+      dataButton: document.querySelectorAll("#data button").length,
+      safe: document.querySelector("#safe a")?.getAttribute("href"),
+    }));
+    assert.equal(r.empty, 0);
+    assert.equal(r.script, 0);
+    assert.equal(r.dataLink, 0, "a data: address is never drawn");
+    assert.equal(r.dataButton, 1, "the app's onDownload stands in");
+    assert.equal(r.safe, "/files/d.pdf");
+    await page.click("#data button");
+    assert.equal(await page.evaluate(() => window.downloaded), true);
+    await page.close();
+  });
+
+  test("follow.ref: a port that unmounts lets go (null), and a new port with an arrived entry starts with nothing unread", async () => {
+    const page = await open(render(`<Swap follow={follow} />`, `const follow = B.useFollowEnd(); window.follow = follow;`).replace("function App()", `function Swap({ follow }) {
+        const [which, setWhich] = React.useState("a"); const [items, setItems] = React.useState([1, 2, 3, 4, 5, 6]);
+        window.swap = () => setWhich("b"); window.add = () => setItems((now) => [...now, now.length + 1]);
+        return which === "a"
+          ? <div ref={follow.ref} id="port-a" style={{ height: 160, overflowY: "auto" }}><B.Messenger label="a">{items.map((n) => <B.Message key={n} id={"a" + n} author="Rosa" time="6:00 AM">Loaf {n} is out of oven two and cooling on the rack by the door.</B.Message>)}</B.Messenger><B.JumpToLatest follow={follow} /></div>
+          : <div ref={follow.ref} id="port-b" style={{ height: 160, overflowY: "auto" }}><B.Messenger label="b">{[1, 2, 3, 4, 5, 6].map((n) => <B.Message key={n} id={"b" + n} author="Rosa" time="6:00 AM" arrived={n === 2}>Order {n} is packed and waiting at the counter for pickup.</B.Message>)}</B.Messenger><B.JumpToLatest follow={follow} /></div>;
+      }
+      function App()`));
+    await page.evaluate(() => { document.querySelector("#port-a").scrollTop = 0; });
+    await settle(page);
+    await page.evaluate(() => { window.add(); window.add(); });
+    await settle(page);
+    assert.equal(await page.textContent(".basalt-jump-to-latest"), "2 new messages");
+    await page.evaluate(() => window.swap());
+    await settle(page);
+    assert.equal(await page.textContent("#port-b .basalt-jump-to-latest"), "Jump to latest", "the old port's count is gone");
+    // The new port is the one followed: jump lands in it.
+    await page.click("#port-b .basalt-jump-to-latest");
+    await settle(page);
+    assert.equal(await page.evaluate(() => document.activeElement?.closest("#port-b") !== null), true);
+    await page.close();
+  });
+
+  test("jump: the control goes and the count clears at once, and a message arriving before the next frame is followed, not counted", async () => {
+    const page = await open(render(`<div ref={port} id="port" style={{ height: 200, overflowY: "auto" }}>
+      <B.Messenger label="x">{items.map((n) => <B.Message key={n} id={"m" + n} author="Rosa" time="6:00 AM">Loaf {n} is out of oven two and cooling on the rack by the door.</B.Message>)}</B.Messenger>
+      <B.JumpToLatest follow={follow} />
+    </div>`, `const port = React.useRef(null); const follow = B.useFollowEnd(port); const [items, setItems] = React.useState([1, 2, 3, 4, 5, 6]); window.follow = follow; window.add = () => setItems((now) => [...now, now.length + 1]);`));
+    await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
+    await settle(page);
+    await page.evaluate(() => window.add());
+    await settle(page);
+    const r = await page.evaluate(() => new Promise((resolve) => {
+      document.querySelector(".basalt-jump-to-latest").click();
+      // In the same task: a message arrives before any frame has run.
+      window.add();
+      queueMicrotask(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const p = document.querySelector("#port");
+        resolve({ shown: document.querySelector(".basalt-jump-to-latest").getAttribute("data-shown"), text: document.querySelector(".basalt-jump-to-latest").textContent, gap: p.scrollHeight - p.clientHeight - p.scrollTop });
+      })));
+    }));
+    assert.equal(r.shown, null, "the control is gone");
+    assert.equal(r.text, "Jump to latest", "nothing counted");
+    assert.ok(r.gap <= 2, "the new message was followed to the end");
+    await page.close();
+  });
+
+  test("390, right to left: the message a link opened stays in its port, its word in view, across a resize of the window", async () => {
+    const page = await open(render(`<div dir="rtl"><div ref={port} id="port" style={{ height: 400, overflowY: "auto", paddingInline: 6 }}><B.Messenger label="x">{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <B.Message key={n} id={"m" + n} author="Rosa Lindqvist" time="6:00 AM" arrived={n === 5}>Loaf {n} is out of oven two and cooling on the rack by the door, under the window on the north side.</B.Message>)}</B.Messenger><B.JumpToLatest follow={follow} /></div></div>`, `const port = React.useRef(null); const follow = B.useFollowEnd(port);`), PHONE);
+    await settle(page);
+    const place = () => page.evaluate(() => { const p = document.querySelector("#port").getBoundingClientRect(); const w = document.querySelector("#m5 .basalt-stream-word").getBoundingClientRect(); const b = document.querySelector("#m5 .basalt-message-bubble").getBoundingClientRect(); return { inside: w.top >= p.top && b.bottom <= p.bottom, top: Math.round(b.top - p.top) }; });
+    const before = await place();
+    assert.equal(before.inside, true, "the word and the bubble are in the port");
+    await page.setViewportSize({ width: 4, height: 4 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settle(page);
+    assert.deepEqual(await place(), before, "a resize there and back moves nothing");
+    assert.equal(await page.getAttribute(".basalt-jump-to-latest", "data-shown"), "", "not at the end");
+    await page.close();
+  });
+
+  test("a centred note with no time is centred to the pixel; with a time, the time stands space-1-5 after the sentence", async () => {
+    const page = await open(render(`<div style={{ width: 600 }}><B.Messenger label="x" id="t"><B.StreamNote id="bare">Slip B-14 reassigned.</B.StreamNote><B.StreamNote id="timed" time="4:45 PM">Slip B-14 reassigned.</B.StreamNote></B.Messenger></div>`));
+    const r = await page.evaluate(() => {
+      const list = document.querySelector("#t").getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector("#bare .basalt-stream-note-text"));
+      const words = range.getBoundingClientRect();
+      const text = document.querySelector("#timed .basalt-stream-note-text").getBoundingClientRect();
+      const time = document.querySelector("#timed time").getBoundingClientRect();
+      return { off: (words.left + words.right) / 2 - (list.left + list.right) / 2, gap: time.left - text.right, margin: getComputedStyle(document.querySelector("#bare .basalt-stream-note-text")).marginInlineEnd };
+    });
+    assert.ok(Math.abs(r.off) <= 0.5, `the bare note is ${r.off}px off centre`);
+    assert.equal(r.margin, "0px");
+    assert.ok(Math.abs(r.gap - 6) <= 0.5, `the time stands ${r.gap}px after`);
     await page.close();
   });
 });

@@ -12,6 +12,7 @@ import { ArrowDownGlyph } from "./glyphs/arrow-down";
 import { DownloadGlyph } from "./glyphs/download";
 import { Icon } from "./icon";
 import { inLevel, inPopupLevel, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
+import { safeHref } from "./safe-href";
 import { watchScrollFade } from "./scroll-fade";
 import { holdsFocusable } from "./scroll-stop";
 import { QuietMore } from "./stream";
@@ -245,7 +246,10 @@ export interface MessageFileProps extends Omit<React.ComponentProps<"div">, "chi
   kind?: string;
   /** The kind's glyph at 16. Default Phosphor's File (the icon set's `file` slot). */
   icon?: IconComponent;
-  /** Where the file is: Download is a link to it with the `download` attribute. */
+  /**
+   * Where the file is: Download is a link to it with the `download` attribute. Checked by `safeHref` (relative, `http`, `https`, `mailto`, `tel`); an empty
+   * or unsafe address draws no link (a `blob:` file is the app's `onDownload`).
+   */
   href?: string;
   /** Download is a button that calls this, where the app fetches the file itself. */
   onDownload?: () => void;
@@ -260,6 +264,9 @@ export interface MessageFileProps extends Omit<React.ComponentProps<"div">, "chi
 export function MessageFile({ name, size, kind, icon = FileIcon, href, onDownload, downloadLabel, className, ...props }: MessageFileProps) {
   const level = usePanelLevel();
   const label = downloadLabel ?? `Download ${name}`;
+  // The file's address is data (a message's attachment), so it is checked before it is drawn (the safe-sinks rule): an empty or unsafe one draws no link,
+  // and Download is then the app's `onDownload`, or nothing.
+  const safe = href !== undefined ? safeHref(href) : null;
   const facts = [size, kind].filter(Boolean) as string[];
   return (
     <div {...props} data-level={level} className={classes("basalt-message-file", className)}>
@@ -272,8 +279,8 @@ export function MessageFile({ name, size, kind, icon = FileIcon, href, onDownloa
           </span>
         ) : null}
       </span>
-      {href !== undefined ? (
-        <IconButton icon={DownloadGlyph} label={label} variant="ghost" size="sm" render={<a href={href} download />} nativeButton={false} />
+      {safe !== null ? (
+        <IconButton icon={DownloadGlyph} label={label} variant="ghost" size="sm" render={<a href={safe} download />} nativeButton={false} />
       ) : onDownload ? (
         <IconButton icon={DownloadGlyph} label={label} variant="ghost" size="sm" onClick={onDownload} />
       ) : null}
@@ -358,9 +365,10 @@ const NEAR = 2;
 /**
  * Follows a thread's end while the reader is at it, and counts the messages that arrive below while they are not. `port` is the app's scroller round the
  * `Messenger`: it opens at the end (unless an entry in it has arrived by a link), and its cut edges fade by the shipped scroll fade (16px). While it
- * overflows and holds nothing focusable it is a tab stop. The app says a new message through its `StatusLine`.
+ * overflows and holds nothing focusable it is a tab stop. The app says a new message through its `StatusLine`. Give the port as a ref object, or leave it out
+ * and put `follow.ref` on the port.
  */
-export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowEnd {
+export function useFollowEnd(port?: React.RefObject<HTMLElement | null>): FollowEnd {
   const [atEnd, setAtEnd] = React.useState(true);
   const [unread, setUnread] = React.useState(0);
   const state = React.useRef({ atEnd: true, top: 0, first: null as HTMLElement | null, count: 0 });
@@ -372,16 +380,19 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
     attached.current?.detach();
     attached.current = box ? { box, detach: attach(box) } : null;
   };
-  React.useLayoutEffect(() => { if (port.current) bind(port.current); else if (attached.current && !attached.current.box.isConnected) bind(null); });
+  React.useLayoutEffect(() => { const box = port?.current; if (box) bind(box); else if (port && attached.current && !attached.current.box.isConnected) bind(null); });
   // A callback ref, stable, that attaches the port in the commit that mounts it (and lets it go when it unmounts).
   const bindRef = React.useRef(bind);
   bindRef.current = bind;
-  const ref = React.useCallback((element: HTMLElement | null) => { if (element) bindRef.current(element); else if (attached.current && !attached.current.box.isConnected) bindRef.current(null); }, []);
+  // React calls it with null in the commit that removes the port, before the node leaves the page, so null always lets the port go (Neon's review of #193).
+  const ref = React.useCallback((element: HTMLElement | null) => { bindRef.current(element); }, []);
   React.useLayoutEffect(() => () => { attached.current?.detach(); attached.current = null; }, []);
   function attach(box: HTMLElement) {
     const s = state.current;
+    // A new port starts with nothing unread: what a port before it counted is gone with it.
     s.first = null;
     s.count = 0;
+    setUnread(0);
     const end = () => { box.scrollTop = box.scrollHeight; s.top = box.scrollTop; };
     const messages = () => [...box.querySelectorAll<HTMLElement>(".basalt-message")];
     // The messages already counted or shown, so a message the app moves, or older ones it puts above while the reader is away, are never new. A set built
@@ -453,6 +464,12 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
     const s = state.current;
     const target = (s.first?.isConnected ? s.first : null) ?? [...box.querySelectorAll<HTMLElement>(".basalt-message")].pop() ?? null;
     box.scrollTop = box.scrollHeight;
+    // The reader is at the end from this moment: what arrives before the scroll's next frame is followed, not counted, and the control goes at once.
+    s.atEnd = true;
+    s.first = null;
+    s.count = 0;
+    setAtEnd(true);
+    setUnread(0);
     const bubble = target?.querySelector<HTMLElement>(".basalt-message-bubble");
     if (bubble) {
       // A message it lands on may never have arrived by a link, so the control makes it a destination itself. A focus that came from a key would have the
@@ -483,10 +500,12 @@ const unreadWords = (count: number) => <><bdi>{count}</bdi> {count === 1 ? "new 
  * never slides. Put it inside the port, after the `Messenger`. A view that holds it leaves Back to top out (one floating scroll control a view).
  */
 export function JumpToLatest({ follow, label = "Jump to latest", unreadLabel = unreadWords, className, ...props }: JumpToLatestProps) {
-  const shown = !follow.atEnd;
+  // As Back to top: it never leaves while it holds focus (a reader who tabbed to it and then reached the end by the wheel); it goes when focus leaves.
+  const [focused, setFocused] = React.useState(false);
+  const shown = !follow.atEnd || focused;
   return (
     <div {...props} className={classes("basalt-jump-dock", className)}>
-      <Button size="sm" variant="secondary" icon={ArrowDownGlyph} className="basalt-back-to-top basalt-jump-to-latest" data-level={1} data-shown={shown ? "" : undefined} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true} onClick={follow.jump}>
+      <Button size="sm" variant="secondary" icon={ArrowDownGlyph} className="basalt-back-to-top basalt-jump-to-latest" data-level={1} data-shown={shown ? "" : undefined} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onClick={follow.jump}>
         {follow.unread > 0 ? unreadLabel(follow.unread) : label}
       </Button>
     </div>

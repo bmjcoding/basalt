@@ -11166,7 +11166,9 @@
   .basalt-messenger > .basalt-stream-note > .basalt-stream-note-line { display: inline; }
   /* The gap before the time is the sentence's own end margin: the time is a bdi, whose own direction follows its words, so a margin on it would fall on the
      wrong side in a right-to-left thread. */
-  .basalt-messenger > .basalt-stream-note .basalt-stream-note-text { unicode-bidi: plaintext; margin-inline-end: var(--basalt-space-1-5); }
+  .basalt-messenger > .basalt-stream-note .basalt-stream-note-text { unicode-bidi: plaintext; }
+  /* Only where a time follows: a note with no time keeps no trailing room, so it stays centred (Neon's review of #193). */
+  .basalt-messenger > .basalt-stream-note .basalt-stream-note-text:has(+ .basalt-stream-time-isolate) { margin-inline-end: var(--basalt-space-1-5); }
   .basalt-messenger > .basalt-stream-note .basalt-stream-word { margin-inline-start: var(--basalt-space-1-5); }
 
   /* ---- A message. The layout everywhere else by default: a bubble at most min(100% - space-12, measure) of its track, the 48px More seat beside it. ---- */
@@ -11235,6 +11237,9 @@
   /* The entry a link opened, or Jump to latest landed on: a place, focused with no ring. Arrived, its fill takes the selected wash inside its rim (as one
      colour), at once, and the stream's word says so; tertiary words on the wash step to secondary. */
   .basalt-message-bubble:focus { outline: none; }
+  /* While the entry a link opened is marked, the port round the thread does not re-anchor its scroll: on a resize Chromium re-anchors a right-to-left port to
+     its end and loses the entry (Neon's review of #193, the 390 right-to-left arrival). The port keeps its place by its own position until the reader acts. */
+  :where(:has(> .basalt-messenger .basalt-message-bubble[data-arrived])) { overflow-anchor: none; }
   /* Placed at the top of its port (a tall message a link opened), the bubble keeps its sender row or its word and the port's fade above it in view. */
   .basalt-message-bubble[data-arrival] { scroll-margin-block-start: calc(var(--basalt-text-sm-line-height) + var(--basalt-space-1-5) + var(--basalt-size-scroll-fade-block)); }
   .basalt-message-bubble[data-arrived] {
@@ -11308,7 +11313,7 @@
   .basalt-message-image-open[data-static] { cursor: auto; }
   .basalt-message-image-open:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-message-image-frame { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: var(--_ratio); overflow: hidden; border-radius: var(--basalt-radius-md); background: var(--_surface); }
-  @media (hover: hover) { .basalt-message-image-open:hover .basalt-message-image-frame { border-color: var(--basalt-border-hover); } }
+  @media (hover: hover) { .basalt-message-image-open:not([data-static]):hover .basalt-message-image-frame { border-color: var(--basalt-border-hover); } }
   .basalt-message-image-img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .basalt-message-image-cue { position: absolute; inset-block-start: var(--basalt-space-2); inset-inline-end: var(--basalt-space-2); box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: var(--basalt-size-control-xs); height: var(--basalt-size-control-xs); border: var(--basalt-size-hairline) solid var(--basalt-border-hairline); border-radius: var(--basalt-radius-sm); background: var(--basalt-surface-top); color: var(--basalt-text-primary); opacity: 0; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
   .basalt-message-image-open:focus-visible .basalt-message-image-cue { opacity: 1; }

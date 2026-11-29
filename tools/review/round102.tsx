@@ -620,7 +620,7 @@ export const ROUND_102: Round = {
     {
       id: "failed-quote",
       name: "A failed message that begins with a quote (B11)",
-      intro: "Beyond the approved look: a block that begins a failed message starts under the control's line (20px above it) at its full width, instead of standing 32px narrow beside the control for its whole height.",
+      intro: "Beyond the approved look: a block that begins a failed message starts at the bottom edge of the control's box (30 below the bubble's inner top edge, 40 at touch size, in md and sm) at its full width, instead of standing 32px narrow beside the control for its whole height.",
       decisions: ["The shipped stream's own rule and cost.", NOT_REVIEWED],
       tryIt: ["Hover the corner control."],
       widths: [1440, 390],
@@ -683,7 +683,7 @@ export const ROUND_102: Round = {
     {
       id: "failed",
       name: "A message that was not sent",
-      intro: "Its own fill, the danger hairline at 45% over it, \"Not sent\" in the foot and XCircle inside its top end corner, in a seat on the first line: only that line wraps short. Hover or focus opens the tooltip; a press opens the popover.",
+      intro: "Its own fill, the danger hairline at 45% over it, \"Not sent\" in the foot and XCircle inside its top end corner, in a seat on the first line. Every line the control's box reaches wraps short of it: one in md on a fine pointer, two in sm and at touch size (the decider's answer on #193). Hover or focus opens the tooltip; a press opens the popover.",
       decisions: ["The seat replaces the prototype's 40px gutter on every line (A1).", "Retry is primary in the popover on purpose: one surface, one thing to do.", "While the popover is open only its own tooltip is closed.", NOT_REVIEWED],
       tryIt: ["Hover, then press the corner control; press Esc."],
       states: ["hover", "popover", "rtl", "before", "before-tooltip", "before-popover"],

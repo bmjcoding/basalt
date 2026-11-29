@@ -4149,10 +4149,12 @@ named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldes
   starts `space-4` below. A message that was not sent never joins.
 - **The sender row** (theirs, a message alone or a group's first): the name at 13 and 500 in secondary, then `meta` (a `Presence`) at 12 in tertiary, on the
   words' line, `space-1-5` above the bubble. In `sm` the name and the words are both 13px on purpose. The avatar (32; 28 in a container under 480, by the
-  container and never the window; 24 in `sm`) is decoration, on the group's last bubble, bottom-aligned, `space-2-5` from it.
+  container and never the window; 24 in `sm`) is decoration, on the group's last bubble, bottom-aligned, `space-2-5` from it; an app's own avatar takes
+  the same size.
 - **The foot** is under a message alone, a group's last and a failed message: `space-1` under the bubble, at least 24 tall, 12 in tertiary, tabular, on the
   words' line: the time, then the app's `status` words after a dot. Yours is reversed, so the time keeps the bubble's end.
-- **Two layouts, never mixed in one thread.** *The wide thread* (`md`, a container of 640 or more, a fine pointer, a window of 720 or more): a
+- **Two layouts, never mixed in one thread.** *The wide thread* (`md`, a container of 640 or more, a fine pointer, a window of 720 or more; the layout is the pointer's and the widths', and hiding
+  at rest is the hover's alone): a
   message alone, a group's last and a failed message carry the app's `actions` in the foot (after the time for theirs, inward for yours); an earlier bubble
   carries them with its time in a **lane** beside it on its open side, `space-1-5` from it, centred on the bubble's last line. The lane is always laid out
   and is a `max-content` track the bubble gives way to, so it never overflows or wraps at any width from 640, with four actions, the longest time or text
@@ -4162,20 +4164,25 @@ named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldes
   stream's) sits beside every bubble, the last included, in the 48px seat on the open side, and the foot holds words only and stays 24 tall: 24 and
   centred on the last line on a fine pointer, shown as the actions are; 44 by 44 and always shown at touch size, its box's bottom on the bubble's, so two
   boxes never meet. Its popover is its opener's level plus one, with the same actions at 44 and an earlier bubble's time. The seat is there whether or not
-  a message has actions. Actions are the app's ghost `xs` IconButtons with 16px glyphs and a `Tooltip` each, `space-0-5` apart, up to four (more in one
+  a message has actions, and an earlier bubble with no actions still draws More, holding its time. Actions are the app's ghost `xs` IconButtons with 16px glyphs and a `Tooltip` each, `space-0-5` apart, up to four (more in one
   menu); Basalt's example row is Edit, Copy (`useCopyResult` and IconButton's `done`) and Copy link. Reply is not in it.
 - **No tab stop on a bubble.** A bubble is a place, as a stream message is: never `tabindex="0"` and no `aria-label`. A hidden prefix says who and when
   ("Maren Solberg, 8:14 AM." or "You, 8:16 AM, Sent."; `youLabel`), and the drawn name and the foot's words are hidden from assistive technology so
   nothing is said twice. It takes `tabindex="-1"`, and only that, as a destination: when it has arrived (`arrived`, the stream's mark: the selected wash
   over its fill inside the rim, as one colour, and the word) and when Jump to latest lands on it. Times, names, sizes and an image's facts are isolated
-  (`bdi`). Right to left mirrors by logical properties.
-- **What a bubble holds.** Bare on the fill, reading the bubble's own inks: words, a `Mention`, a link (underlined with the input boundary), a
+  (`bdi`, in a note and a quote too). Right to left mirrors by logical properties, and authored prose takes its direction from its own words
+  (`unicode-bidi: plaintext`) while the bubble keeps the thread's.
+- **What a bubble holds.** Bare on the fill, reading the bubble's own inks: words, a `Mention`, a link (a plain one or Basalt's `Link`, underlined
+  with the input boundary; in your bubble a link's underline is secondary ink while the message is marked as arrived, since the input boundary there is
+  2.97:1 on dark's plates 2 and 3, the decider's answer on #193; theirs keeps the input boundary), a
   `StreamQuote` (quieter here: the cite at 12 and 500, the words at 13, both secondary, `space-2` by `space-2-5`, no rim in any mode, on the bubble's
   well: the shipped quote's in theirs; the level above in dark and `surface-raised` in light in yours), an image's caption. A panel on its own surface with
   Basalt's inks: a `CodeBlock`, a `MessageFile` (the kind glyph at 16 in a 28 seat, the name cut at 13 and 500 and read whole by the text peek, size and
   kind at 12, a ghost `sm` Download) and a `MessageImage` (a button holding a frame at the image's own ratio, `width` and `height` required, at most
   `size-message-image-width`, 360, on its longer side, radius 8, the rim, `border-hover` on hover, a 24 expand chip with the hairline and no shadow on hover
-  and focus; the caption's name and facts at 12, `space-0-5` apart when they wrap). Anything else (a disclosure row, an activity list, a badge) goes in a
+  and focus; the caption's name and facts at 12, `space-0-5` apart when they wrap; with no `onOpen` it is a still picture, with no button, cue or zoom
+  cursor, and with one its target is 44 on its short side at touch size, as hit area). A file's `href` passes `safeHref`; an empty or unsafe one draws no
+  link (the app's `onDownload` stands in). Anything else (a disclosure row, an activity list, a badge) goes in a
   `MessageBlock`, which draws nothing on the neutral fill. Basalt never re-declares a public token inside a bubble; what is drawn bare on yours has its own
   selected-text rule, and every panel in a bubble restates the standard pair. A you-mention in yours sits on the bubble's well.
 - **A message that was not sent** (`failed`: the reason, the app's actions): its own fill, the rim in `status-danger` at 45% over that fill on every side
@@ -4183,31 +4190,24 @@ named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldes
   a ghost `xs` IconButton with XCircle at 16 inside the top end corner, named "Not sent: {reason}". Its room is a seat: a float at the end of the first line,
   the control 6 from the top and the end, and every line the control's box reaches wraps short of it, so no word or link lies under it: one line in `md`
   on a fine pointer, two in `sm` and at touch size (the decider's answer on #193). A failed bubble is as tall as its unfailed twin at every line count. A
-  block that begins the words (a quote, an image, a file, code) starts at the bottom edge of the control's box: 30 below the bubble's inner top edge, 40 at
+  block that begins the words (a quote, an image, a file, code; never an inline link) starts at the bottom edge of the control's box: 30 below the bubble's inner top edge, 40 at
   touch size. At touch size the control is 44 by 44, reaching 4px outside the corner. Hover or focus opens its `Tooltip` ("Not sent · {reason}"); a press opens a `Popover` (above, end-aligned, its opener's level plus one: 3 from a
   bubble in a card) with XCircle and "Not sent" as its title, the reason at 12 in secondary and the app's actions (a primary `sm` Retry, on purpose, and an
   outline `sm` Edit). While it is open its own tooltip is closed and its description cleared (`Tooltip`'s `disabled`); no other tooltip is touched. Esc
-  returns focus to the control. The outcome of a retry is the app's.
+  returns focus to the control. The outcome of a retry is the app's. Its tooltip and popover load when a failed message mounts (Base UI inlined in their
+  own module), so a plain `Message` carries neither; a press made while they load is kept and replayed.
 - **A note** (`StreamNote`) is centred: its mark at 16 in secondary, an inline box on the sentence's first line, the sentence at 13 in secondary and balanced,
-  the time at 12 in tertiary, `space-1-5` apart, at most the message measure, `space-4` above and below.
-- **New messages** (`useFollowEnd(port)`): the app's port follows the end only while the reader is at it and counts the messages that arrive below; it
-  opens at the end (unless an entry in it has arrived), fades its cut edges by the shipped scroll fade, and is a tab stop while it overflows and holds
+  the time at 12 in tertiary, `space-1-5` apart (a note with no time keeps no room after its sentence), at most the message measure, `space-4` above and
+  below.
+- **New messages** (`useFollowEnd(port)`, or `follow.ref` on a port a child mounts later): the app's port follows the end only while the reader is at it and
+  counts the messages that arrive after the last one known (never older ones put above, or one moved); it opens at the end (unless an entry in it has
+  arrived, which keeps its place while it is marked), fades its cut edges by the shipped scroll fade, and is a tab stop while it overflows and holds
   nothing focusable. The app says a new message through its `StatusLine`. **`JumpToLatest`** is Back to top's control at the other end (see [Back to
   top](#back-to-top-and-the-lists-foot)): a secondary `sm` Button with the core arrow-down, "Jump to latest" or "{n} new messages" (the count isolated),
-  in a zero-height dock at the port's bottom, `space-2` above its edge, shown while the reader is away from the end; it fades and never slides. A press goes
+  in a zero-height dock at the port's bottom, `space-2` above its edge, shown while the reader is away from the end or while it holds focus; it fades and never slides. A press goes
   to the end at once and focuses the first new message (the last, with none new), giving it `tabindex="-1"` itself.
 - **Loading and empty** are `LoadingShape` (from a `Messenger` of the thread's own size) and `EmptyState`, as shipped, in the thread's own port of one height;
   nothing is sized by hand.
-- **After Astra's review of #193 (fix pass 1; not yet re-reviewed).** The layout is the pointer's and the widths' (from 720 with a fine pointer, and a
-  container of 640 for the wide thread); hiding the actions and More at rest is the hover's alone, so a fine pointer that cannot hover sees them. An
-  earlier bubble with no actions still draws More everywhere else, holding its time. (Fix pass 2: Basalt's `Link` in a bubble draws the bubble's line as a
-  plain link does; only a leading block, never an inline link, clears the corner control; a press on the control while its popups load is kept and replayed;
-  `useFollowEnd` finds the tail again after a removal and gives a `ref` for a port a child mounts later; a note's and a quote's time are a `bdi`.) A supplied avatar takes the thread's size. A `MessageImage` with no
-  `onOpen` is a still picture (no button, no cue, no zoom cursor); with one, its target is 44 on its short side at touch size, as hit area. In your bubble a link's
-  underline is secondary ink while the message is marked as arrived (the decider confirmed it on #193; the input boundary there is 2.97:1 on dark's plates
-  2 and 3); theirs keeps the input boundary.
-  Authored prose takes its direction from its own words (`unicode-bidi: plaintext`), and the bubble keeps the thread's. The corner control's seat is
-  as above. Its tooltip and popover load when a failed message mounts (Base UI inlined in their own module), so a plain `Message` carries neither.
 
 ## Versions and release notes
 
