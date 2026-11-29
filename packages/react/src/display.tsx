@@ -696,13 +696,27 @@ export interface TooltipProviderProps {
   children?: React.ReactNode;
 }
 
-/** Wrap the app once in `TooltipProvider` so tooltips share their open delay. */
+type TooltipPrimitive = typeof BaseTooltip;
+
+// The Base UI tooltip that backs the nearest `TooltipProvider`, on one context for every copy of this module (a lazy tooltip is built with Base UI and this
+// file inlined: the rail's version, the composer's Send, FileRows' Retry and Remove). A copy under a provider draws with the provider's own primitive, so it
+// takes the provider's delay and joins its group (the instant hand-over between adjacent tooltips); with no provider it draws with its own. Kept on a global
+// symbol and made at the first read, never at import (Astra's red team of #196).
+function tooltipHostContext(): React.Context<TooltipPrimitive | null> {
+  const store = globalThis as unknown as Record<symbol, React.Context<TooltipPrimitive | null> | undefined>;
+  return (store[Symbol.for("basalt.tooltip-host")] ??= React.createContext<TooltipPrimitive | null>(null));
+}
+
+/** Wrap the app once in `TooltipProvider` so tooltips share their open delay. Every Basalt tooltip under it reads it, those that load on demand too. */
 export function TooltipProvider(props: TooltipProviderProps) {
-  return <BaseTooltip.Provider {...props} />;
+  const Host = tooltipHostContext();
+  return <Host.Provider value={BaseTooltip}><BaseTooltip.Provider {...props} /></Host.Provider>;
 }
 
 export function Tooltip({ content, children, side = "top", defaultOpen, shortcut, disabled = false, "aria-keyshortcuts": given }: TooltipProps) {
   const portalScope = usePortalScope();
+  // The provider's primitive where there is one (the same Base UI instance, so its delay and group apply), else this copy's own.
+  const Base = React.useContext(tooltipHostContext()) ?? BaseTooltip;
   const [opened, setOpen] = React.useState(defaultOpen ?? false);
   const open = opened && !disabled;
   // Disabling closes it for good: it opens again only from a new hover or focus once enabled, never because it was open when it was disabled.
@@ -714,15 +728,15 @@ export function Tooltip({ content, children, side = "top", defaultOpen, shortcut
   const apple = useApplePlatform();
   const keys = shortcut ? shortcutKeys(shortcut, apple, true) : [];
   return (
-    <BaseTooltip.Root open={open} onOpenChange={(next) => setOpen(next && !disabled)} disabled={disabled}>
+    <Base.Root open={open} onOpenChange={(next) => setOpen(next && !disabled)} disabled={disabled}>
       {/* The trigger's own aria-keyshortcuts is kept: with no shortcut and none given, the prop is not passed at all (Neon's finding: it was written as
           undefined over the child's). */}
-      <BaseTooltip.Trigger render={React.cloneElement(trigger, { "aria-describedby": description, ...(keys.length || given ? { "aria-keyshortcuts": mergeShortcuts(trigger.props["aria-keyshortcuts"], given, keys.length ? ariaShortcut(keys) : undefined) } : {}) } as object)} />
-      <BaseTooltip.Portal {...portalScope}>
+      <Base.Trigger render={React.cloneElement(trigger, { "aria-describedby": description, ...(keys.length || given ? { "aria-keyshortcuts": mergeShortcuts(trigger.props["aria-keyshortcuts"], given, keys.length ? ariaShortcut(keys) : undefined) } : {}) } as object)} />
+      <Base.Portal {...portalScope}>
         {/* 8px from every edge of what is seen, and on its own axis: with no room above it goes below, never beside (micro-details m4, M3). */}
-        <BaseTooltip.Positioner side={side} sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} className="basalt-positioner basalt-tooltip-positioner">
+        <Base.Positioner side={side} sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} className="basalt-positioner basalt-tooltip-positioner">
           {/* a tooltip is always level 3: it floats above whatever opened it */}
-          <BaseTooltip.Popup id={id} role="tooltip" data-level={3} className="basalt-tooltip">
+          <Base.Popup id={id} role="tooltip" data-level={3} className="basalt-tooltip">
             {content}
             {shortcut ? (
               <>
@@ -730,9 +744,9 @@ export function Tooltip({ content, children, side = "top", defaultOpen, shortcut
                 <span className="basalt-visually-hidden"> ({spokenShortcut(keys, apple)})</span>
               </>
             ) : null}
-          </BaseTooltip.Popup>
-        </BaseTooltip.Positioner>
-      </BaseTooltip.Portal>
-    </BaseTooltip.Root>
+          </Base.Popup>
+        </Base.Positioner>
+      </Base.Portal>
+    </Base.Root>
   );
 }

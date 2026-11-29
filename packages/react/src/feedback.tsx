@@ -95,7 +95,7 @@ export function useFitToText(field: React.RefObject<HTMLTextAreaElement | null>,
   }, [value]);
 }
 
-export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, id, name, value, defaultValue, disabled, autoFocus, required, readOnly, writing = false, writingEmpty, submitOnModEnter: modEnter = false, onKeyDown, ref, style, ...props }: TextareaProps) {
+export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, id, name, value, defaultValue, disabled, autoFocus, required, readOnly, writing = false, writingEmpty, submitOnModEnter: modEnter = false, onKeyDown, ref, style, "aria-describedby": describedBy, ...props }: TextareaProps) {
   const own = React.useRef<HTMLTextAreaElement | null>(null);
   const written = useWriting(writing, value, own, writingEmpty);
   const inRequiredField = useInRequiredField();
@@ -108,6 +108,9 @@ export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, i
     <BaseField.Control
       id={id}
       name={name}
+      // A description of the caller's own (a composer's context band) goes to the control, not the rendered element: Base UI merges it there with the
+      // Field's hint and error ids, where the element's own props are merged last and would replace them (Astra's red team of #196).
+      aria-describedby={describedBy}
       value={written.value}
       defaultValue={defaultValue}
       disabled={disabled}

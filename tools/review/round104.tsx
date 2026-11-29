@@ -115,7 +115,7 @@ function Marks({ force, press, focus, children }: { force?: [string, string][]; 
 
 // ---- The demos ----
 
-function Full({ id = "full", planned = FULL, text = "Photos from the approach and the meter reading. The checklist is attached.", status = true }: { id?: string; planned?: () => Planned[]; text?: string; status?: boolean }) {
+function Full({ id = "full", planned = FULL, text = "Photos from the approach and the meter reading. The checklist is attached.", status = true, retry = true }: { id?: string; planned?: () => Planned[]; text?: string; status?: boolean; retry?: boolean }) {
   const { queue, input } = useFilled(planned);
   return (
     <Composer
@@ -127,7 +127,7 @@ function Full({ id = "full", planned = FULL, text = "Photos from the approach an
       fileInputRef={input}
       accept="image/*,.csv,.pdf"
       onPreview={() => {}}
-      onRetry={(entry) => queue.update(entry.id, { state: "sending" })}
+      onRetry={retry ? (entry) => queue.update(entry.id, { state: "sending" }) : undefined}
       actions={attach(input)}
       status={status ? typingStatus(["Maren Solberg", "Kenji Sato"]) : undefined}
       onSend={() => {}}
@@ -245,6 +245,26 @@ function SendStep({ state }: { state: string }) {
       <Marks press="#built-busy .basalt-composer-send" focus="#built-typed .basalt-composer-send">
         <div><p style={{ ...label, color: "var(--basalt-text-primary)" }}>As built: the row at its own sizes, Send at md (32, radius 6) on a pointer and 44 (radius 8) on touch (DECISIONS 465)</p><SendSet mode={mode} prefix="built" /></div>
       </Marks>
+    </After>
+  );
+}
+
+// A failed image with no Retry handler (Astra's red team of #196): "Not sent" takes its own line under XCircle, and wraps again under wider spacing.
+const PASSIVE = (): Planned[] => [
+  { file: svgFile("pedestal-meter.jpg", 400, 400, "Meter"), state: "failed", error: "the connection dropped" },
+  { file: svgFile("slip-b14-approach.jpg", 1600, 850, "Slip B-14"), state: "failed", error: "the connection dropped" },
+  { file: svgFile("bow-line.jpg", 850, 1600, "Bow line"), state: "attached" },
+];
+const SPACING = `.wt-spacing * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }`;
+
+function PassiveStep() {
+  return (
+    <After note="failed images with no Retry handler: “Not sent” whole on its own line under XCircle; below, the same under WCAG 1.4.12 text spacing">
+      <style>{SPACING}</style>
+      <div style={{ display: "grid", gap: "var(--basalt-space-6)", maxWidth: 720 }}>
+        <Full id="passive" planned={PASSIVE} text="" status={false} retry={false} />
+        <div className="wt-spacing"><Full id="passive-spaced" planned={PASSIVE} text="" status={false} retry={false} /></div>
+      </div>
     </After>
   );
 }
@@ -380,6 +400,18 @@ export const ROUND_104: Round = {
       touch: true,
       fit: true,
       demo: ({ state }) => <SendStep state={state} />,
+    },
+    {
+      id: "passive",
+      name: "A failed image with no Retry: “Not sent” is never cut",
+      intro: "Astra's red team of #196: with no onRetry a failed tile is no button, and its chip says “Not sent”. The words take a line of their own under XCircle, centred, and wrap again under wider spacing; the chip grows up from its floor.",
+      decisions: ["Engineering inside the decided look: the chip, its fill, hairline and type are as decided; only its words may now wrap.", NOT_REVIEWED],
+      tryIt: [],
+      widths: [1440, 390],
+      pages: true,
+      touch: true,
+      fit: true,
+      demo: () => <PassiveStep />,
     },
     {
       id: "card",

@@ -391,8 +391,9 @@ await esbuild.build({
 });
 
 // The rail's tooltip for the version at the foot is the fifth (AppShell loads it when the rail shows a version), built the same way and, like the Sources
-// popup, with Base UI's tooltip inlined, so the shell's own import is what it was. Its one cost: the shell's TooltipProvider does not reach this copy, so
-// the version's tooltip keeps its own open delay rather than the rail's shared one.
+// popup, with Base UI's tooltip inlined, so the shell's own import is what it was. The composer's Send and FileRows' Retry and Remove load it too. Under an
+// app's TooltipProvider the inlined Tooltip draws with the provider's own Base UI primitive (display.tsx, tooltipHostContext), so it takes the provider's
+// delay and group; with no provider it uses its own copy.
 await esbuild.build({
   bundle: true,
   format: "esm",

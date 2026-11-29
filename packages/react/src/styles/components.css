@@ -4850,7 +4850,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--basalt-space-0-5);
+    gap: 0 var(--basalt-space-0-5);
     padding: var(--basalt-space-0-5);
     border: var(--basalt-size-hairline) solid var(--basalt-border-hairline);
     border-radius: var(--basalt-radius-xs);
@@ -4859,8 +4859,13 @@
     font-size: var(--basalt-text-xs-size);
     line-height: var(--basalt-text-xs-line-height);
     font-weight: var(--basalt-font-weight-medium);
-    white-space: nowrap;
+    /* Its words are never cut (Astra's red team of #196): "Not sent" on a tile with no Retry is wider than the chip's 52 beside the glyph, so they take
+       a line of their own under it, centred, and wrap again under wider letter and word spacing (WCAG 1.4.12); the chip grows upward from its floor. */
+    flex-wrap: wrap;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
+  .basalt-composer-tile-chip > span { min-width: 0; }
   .basalt-composer-tile-chip > .basalt-icon { color: var(--basalt-status-danger); }
   /* Remove: the button is the hit box, the disc is drawn inside it where it is on a desktop. */
   .basalt-composer-tile-remove {

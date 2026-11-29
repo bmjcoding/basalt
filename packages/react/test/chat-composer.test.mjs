@@ -479,6 +479,133 @@ createRoot(document.getElementById("root")).render(<Demo />);`;
   });
 });
 
+describe("Astra's red team of #196", () => {
+  // 1. The context band's id joins the Field's hint or error, and a caller's own description, on the text; it never replaces them.
+  for (const [what, field, words] of [
+    ["a hint", `label="Reply" description="Say what changed."`, "Say what changed."],
+    ["a visible error", `label="Reply" invalid error="A reply is required."`, "A reply is required."],
+  ]) {
+    test(`an edit opened in a Field with ${what}: the text is described by the Field's message, the caller's own description and the band`, async () => {
+      const body = `
+function Demo() {
+  return (
+    <>
+      <p id="mine">Visible to the whole team.</p>
+      <B.Field ${field}>
+        <B.Composer id="c" label="Reply" defaultValue="Holding the gate." onSend={() => {}} textareaProps={{ "aria-describedby": "mine" }}
+          context={<B.ComposerContext id="band" icon={B.EditGlyph} title="Editing message" time="8:16 AM" onCancel={() => {}} />} />
+      </B.Field>
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(<Demo />);`;
+      const { page, errors } = await fixturePage(browser, body, DESKTOP);
+      await settle(page);
+      const said = await page.evaluate(() => {
+        const ids = (document.querySelector("#c .basalt-composer-field").getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+        return { ids, words: ids.map((id) => document.getElementById(id)?.textContent ?? "") };
+      });
+      assert.ok(said.words.some((w) => w.includes(words)), `the Field's message is kept (${JSON.stringify(said.words)})`);
+      assert.ok(said.ids.includes("mine"), "the caller's own description is kept");
+      assert.ok(said.words.some((w) => /Editing message/.test(w)), "the band describes the text");
+      assert.equal(new Set(said.ids).size, said.ids.length, "each id once");
+      assert.deepEqual(errors, []);
+    });
+  }
+
+  // 2. Send's tooltip, which loads on demand (the rail's tooltip module), reads the app's TooltipProvider: its delay and its group.
+  test("under TooltipProvider delay={0}, Send's tooltip opens at once on hover, as a static tooltip beside it does", async () => {
+    const body = `createRoot(document.getElementById("root")).render(<B.TooltipProvider delay={0}><div style={{ width: 480, padding: 48 }}><B.Tooltip content="Format"><B.Button id="format">Format</B.Button></B.Tooltip><B.Composer id="c" label="Message" defaultValue="Lines fast." onSend={() => {}} /></div></B.TooltipProvider>);`;
+    const { page } = await fixturePage(browser, body, DESKTOP);
+    await settle(page);
+    // The tooltip's module loads once the composer has mounted (a microtask in this bundle); settle has waited two frames for it.
+    await page.mouse.move(0, 0);
+    await page.locator("#c .basalt-composer-send").hover();
+    // The default delay is 600ms: with the provider's 0 the tooltip is up well inside it.
+    await page.waitForSelector(".basalt-tooltip", { timeout: 250 });
+    assert.match(await page.locator(".basalt-tooltip").textContent(), /^Send/);
+  });
+
+  test("Send's tooltip joins the provider's group: moving from an open tooltip to Send opens Send's at once", async () => {
+    const body = `createRoot(document.getElementById("root")).render(<B.TooltipProvider delay={400}><div style={{ width: 480, padding: 48 }}><B.Tooltip content="Format"><B.Button id="format">Format</B.Button></B.Tooltip><B.Composer id="c" label="Message" defaultValue="Lines fast." onSend={() => {}} /></div></B.TooltipProvider>);`;
+    const { page } = await fixturePage(browser, body, DESKTOP);
+    await settle(page);
+    await page.locator("#format").hover();
+    await page.waitForSelector(".basalt-tooltip");
+    await page.waitForTimeout(100);
+    await page.locator("#c .basalt-composer-send").hover();
+    // Within the group's timeout the next trigger opens with no delay: well under the provider's 400.
+    await page.waitForFunction(() => [...document.querySelectorAll(".basalt-tooltip")].some((t) => /^Send/.test(t.textContent ?? "")), undefined, { timeout: 200 });
+  });
+
+  test("FileRows' Retry, from the same on-demand module, reads the provider's delay too", async () => {
+    const body = `
+function Demo() {
+  const queue = B.useFileQueue({ initialState: "waiting" });
+  React.useEffect(() => {
+    const input = document.querySelector("#drop input[type=file]");
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["x"], "plan.pdf", { type: "application/pdf" }));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }, []);
+  React.useEffect(() => { const e = queue.entries[0]; if (e && e.state === "waiting") queue.update(e.id, { state: "failed", error: "the connection dropped" }); }, [queue]);
+  return (
+    <B.TooltipProvider delay={0}>
+      <B.Field label="Plans" description="PDF only."><B.FileDrop id="drop" queue={queue} /></B.Field>
+      <B.FileRows queue={queue} label="Plans" onRetry={() => {}} />
+    </B.TooltipProvider>
+  );
+}
+createRoot(document.getElementById("root")).render(<Demo />);`;
+    const { page } = await fixturePage(browser, body, DESKTOP);
+    await page.waitForSelector('[data-state="failed"]');
+    await settle(page);
+    await page.getByRole("button", { name: /^Retry plan\.pdf/ }).hover();
+    await page.waitForSelector(".basalt-tooltip", { timeout: 250 });
+  });
+
+  // 3. A failed image with no Retry handler: "Not sent" is never cut, at the default spacing and under WCAG 1.4.12's.
+  for (const [what, css] of [["the default spacing", ""], ["WCAG 1.4.12 text spacing", "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }"]]) {
+    test(`a failed image with no Retry: its "Not sent" is whole inside the tile at ${what}`, async () => {
+      const body = `
+function Demo() {
+  const files = React.useRef(null);
+  const queue = B.useFileQueue({ onAdd: (added) => { for (const e of added) queue.update(e.id, { state: "failed" }); } });
+  React.useEffect(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#777"/></svg>'], "meter.png", { type: "image/svg+xml" }));
+    files.current.files = transfer.files;
+    files.current.dispatchEvent(new Event("change", { bubbles: true }));
+  }, []);
+  return <div style={{ width: 480, padding: 24 }}><B.Composer id="c" label="Message" queue={queue} fileInputRef={files} onSend={() => {}} /></div>;
+}
+createRoot(document.getElementById("root")).render(<Demo />);`;
+      const { page } = await fixturePage(browser, body, DESKTOP);
+      if (css) await page.addStyleTag({ content: css });
+      await page.waitForSelector('#c .basalt-composer-tile[data-state="failed"] .basalt-composer-tile-chip');
+      await settle(page);
+      const r = await page.evaluate(() => {
+        const face = document.querySelector('#c .basalt-composer-tile[data-state="failed"] .basalt-composer-tile-face');
+        const chip = face.querySelector(".basalt-composer-tile-chip");
+        const words = chip.querySelector("span");
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        const f = face.getBoundingClientRect();
+        const c = chip.getBoundingClientRect();
+        const w = range.getBoundingClientRect();
+        return { button: face.tagName, text: words.textContent, face: [f.left, f.top, f.right, f.bottom], chip: [c.left, c.top, c.right, c.bottom], words: [w.left, w.top, w.right, w.bottom], spill: words.scrollWidth - words.clientWidth };
+      });
+      assert.equal(r.button, "SPAN", "no Retry handler: the tile is no button");
+      assert.equal(r.text, "Not sent");
+      const inside = (a, b) => a[0] >= b[0] - 0.5 && a[1] >= b[1] - 0.5 && a[2] <= b[2] + 0.5 && a[3] <= b[3] + 0.5;
+      assert.ok(inside(r.words, r.chip), `the words are inside the chip (${r.words} in ${r.chip})`);
+      assert.ok(inside(r.chip, r.face), `the chip is inside the tile (${r.chip} in ${r.face})`);
+      assert.ok(r.spill <= 0, "no word overflows its line");
+    });
+  }
+});
+
 describe("chat PR 2: the composer's own ref", () => {
   test("a ref given to Composer reaches its frame", async () => {
     const body = `
