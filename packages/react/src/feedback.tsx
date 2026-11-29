@@ -351,7 +351,8 @@ export interface CalloutProps extends Omit<React.ComponentProps<"div">, "title">
 /**
  * An inline message that stays until the situation changes: a warning or error that needs a
  * decision, or information the reader shouldn't miss. Status is the icon's shape and colour plus
- * the words; the surface stays neutral.
+ * the words; the surface stays neutral. With no body it is one line (the look port, M4): the icon, the title and `actions` centred on it, the
+ * actions at its end, wrapping under the title when the line is too narrow.
  */
 export function Callout({ status = "info", title, heading, meta, children, actions, live, className, ...props }: CalloutProps) {
   const level = usePanelLevel();
@@ -362,6 +363,7 @@ export function Callout({ status = "info", title, heading, meta, children, actio
       role={live === "assertive" ? "alert" : live === "polite" ? "status" : undefined}
       data-status={status}
       data-level={level}
+      data-line={children ? undefined : ""}
       className={join("basalt-callout", className)}
     >
       <Icon icon={CALLOUT_ICON[status]} slot={`status-${status}`} size={16} className="basalt-callout-icon" />
@@ -790,7 +792,7 @@ export function AccordionItem({ title, headingLevel = 3, children, className, ..
     <BaseAccordion.Item {...props} className={withClass("basalt-accordion-item", className)}>
       <BaseAccordion.Header className="basalt-accordion-header" render={headingLevel === 3 ? undefined : React.createElement(`h${headingLevel}`)}>
         <BaseAccordion.Trigger className="basalt-accordion-trigger">
-          <span>{title}</span>
+          <span className="basalt-accordion-title">{title}</span>
           <Icon icon={ChevronDownGlyph} size={16} className="basalt-accordion-caret" />
         </BaseAccordion.Trigger>
       </BaseAccordion.Header>
