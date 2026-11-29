@@ -4908,11 +4908,13 @@
   }
   .basalt-composer-chip[data-state="failed"] { --_chip-edge: color-mix(in srgb, var(--basalt-status-danger) 45%, var(--basalt-surface-raised)); }
   .basalt-composer-chip-glyph { display: inline-flex; flex: none; color: var(--basalt-text-secondary); }
-  .basalt-composer-chip-words { display: inline-flex; align-items: baseline; gap: var(--basalt-space-1-5); min-width: 0; font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
+  /* Where the name, its size, kind and state and the chip's actions do not fit on one line (a narrow tray, a phone with 44px actions), the facts take a
+     second line under the name rather than cut the name to a letter or the state's word away; the chip grows from its 32 (44) by that line. */
+  .basalt-composer-chip-words { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--basalt-space-1-5); min-width: 0; font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
   .basalt-composer-chip-name {
     min-width: 0;
     /* stylelint-disable-next-line unit-disallowed-list -- 18ch, the approved prototype's cap on a chip's name (chat-a2, DECISIONS 442); no token names a chip's measure */
-    max-inline-size: 18ch;
+    max-inline-size: min(18ch, 100%);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

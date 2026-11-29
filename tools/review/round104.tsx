@@ -95,12 +95,18 @@ const After = ({ children, note }: { children: React.ReactNode; note?: string })
 
 /** After the page has drawn, put the harness's marks on what a state holds: a focus held by the inspector, a press. */
 function Marks({ force, press, children }: { force?: [string, string][]; press?: string; children: React.ReactNode }) {
+  // The tray mounts once its chunk and the queue's files are in: the marks wait (up to 3s) until what they mark is on the page.
   React.useEffect(() => {
-    const timer = window.setTimeout(() => {
-      for (const [selector, kind] of force ?? []) for (const el of Array.from(document.querySelectorAll(selector))) el.setAttribute("data-wt-force", kind);
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      const ready = (force ?? []).every(([selector]) => document.querySelector(selector)) && (!press || document.querySelector(press));
+      if (!ready && tries < 30) return;
+      window.clearInterval(timer);
+      for (const [selector, kind] of force ?? []) { const el = document.querySelector(selector); el?.setAttribute("data-wt-force", kind); }
       if (press) (document.querySelector(press) as HTMLElement | null)?.click();
-    }, 400);
-    return () => window.clearTimeout(timer);
+    }, 100);
+    return () => window.clearInterval(timer);
   }, []);
   return <>{children}</>;
 }
