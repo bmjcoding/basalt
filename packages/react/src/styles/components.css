@@ -73,6 +73,16 @@
      in light the 7% wash over surface-page (about #e8e8e8, the same 1.17:1 step #ededed has on white). Every level below overrides it.
      The tokens are plain colours themed by selector, so no light-dark() and no fallback is needed for them. */
   :root, [data-theme], .light, .dark { --basalt-plate: var(--basalt-plate-0); }
+  /* A palette scope (cimip-gaps-3 T10) is a surface: PaletteScope writes the level it sits in, so the level rules here recompute --_surface, --_well,
+     --_plate and --basalt-plate on it in its own palette, and it paints that level's fill with its palette's ink. Keyed on the class, never the bare
+     attribute, because a portalled root also carries data-palette and paints itself. */
+  /* A tinted scope's paint (cimip-gaps-3 T10; build answer 6): a scope in any palette but basalt paints its level's fill with its palette's ink. The rule
+     names the scope's own palette, so it holds wherever the scope is mounted, moved or cloned, and on a page where nothing names a palette but basalt it
+     matches nothing. A basalt scope is main's element: it unsets the hooks and does nothing else. Never in forced colours (a paint Basalt does not draw
+     today), and at zero specificity, so an element that paints itself and is also a scope keeps its own. */
+  @media (forced-colors: none) {
+    :where(.basalt-palette-scope[data-palette]:not([data-palette="basalt"], [data-palette=""])) { background-color: var(--_surface, var(--basalt-surface-page)); color: var(--basalt-text-primary); }
+  }
   [data-level="0"] { --basalt-plate: var(--basalt-plate-0); }
   [data-level="1"] { --basalt-plate: var(--basalt-plate-1); }
   [data-level="2"] { --basalt-plate: var(--basalt-plate-2); }
@@ -327,11 +337,13 @@
   /* Each variant's own paints read a palette's hook first (cimip-gaps-3 T9); with none, the declaration is today's. A primary's edge is drawn only
      under a palette that names it, while the button is enabled, and never in forced colours (below). */
   /* An inverse fill carries its own selected-text pair (DECISIONS 420), for every fill the variant steps to (hover, press, loading). */
+  /* Under a palette (cimip-gaps-3 T10) selected text on a primary is the button's own ink, on the band chosen for the palette's primary fills (the inverse band
+     unless it does not hold on them); with no palette, and inside a basalt scope, both hooks are unset and the declarations are today's. */
   .basalt-button[data-variant="primary"] {
     background: var(--basalt-button-primary-fill, var(--basalt-action-primary));
     color: var(--basalt-button-primary-ink, var(--basalt-action-primary-text));
-    --basalt-selection-fill: var(--basalt-selection-fill-inverse);
-    --basalt-selection-ink: var(--basalt-action-primary-text);
+    --basalt-selection-fill: var(--basalt-palette-primary-selection-fill, var(--basalt-selection-fill-inverse));
+    --basalt-selection-ink: var(--basalt-button-primary-ink, var(--basalt-action-primary-text));
   }
   /* The edge reads its hook with no fallback: unset (an explicit basalt scope inside a palette), the declaration is invalid and the button has no
      box-shadow, as today, not a transparent one (which changes how the button's text is drawn). The checked edge below does the same. */
@@ -340,9 +352,11 @@
     /* What a primary Button holds beside its label is drawn in the button's ink: a positive count's number and its pill's edge in the ink, the note and a
        zero count's number and edge at opacity-amount. Through private properties that are invalid while the hook is unset, so the readers below keep
        today's declarations then. Disabled and loading keep today's rules. */
+    /* The ink is the private --_basalt-palette-on-ink every palette's block declares (the palette's button ink, else its action ink) and Basalt's declares
+       initial (T10): read with no fallback, so inside a basalt scope the declarations are invalid and the count and note keep today's inks. */
     :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="primary"]:not([data-disabled], [data-loading]) {
-      --_on-ink: var(--basalt-button-primary-ink);
-      --_on-ink-quiet: color-mix(in srgb, var(--basalt-button-primary-ink) calc(var(--basalt-opacity-amount) * 100%), transparent);
+      --_on-ink: var(--_basalt-palette-on-ink);
+      --_on-ink-quiet: color-mix(in srgb, var(--_basalt-palette-on-ink) calc(var(--basalt-opacity-amount) * 100%), transparent);
     }
   }
 
@@ -464,6 +478,16 @@
     color: var(--_on-ink, var(--basalt-text-primary));
   }
   .basalt-button-count[data-zero] > span { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--_on-ink-quiet, var(--basalt-border-input)); color: var(--_on-ink-quiet, var(--basalt-text-secondary)); }
+  /* Under a palette that sets its own surfaces (T10 build answer 4, ruled by the decider after #183) the pill takes its press edge on the hover fill too: on
+     a tinted ground the input boundary falls to 2.80:1 there in dark. The property is secondary ink in such a palette's block and initial in every other
+     (Basalt's included), so the fallback is today's paint. Before the press rule, which outranks it, and before the latched rule, which ties and comes later. */
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="secondary"]:hover:not([data-disabled], [data-loading], :disabled) > .basalt-button-count > span {
+        box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--_basalt-palette-count-edge-hover, var(--basalt-border-input));
+      }
+    }
+  }
   /* On the press fill (a pressed or latched secondary, a latched ghost) the pill's edge is secondary ink, a zero count's too: the input boundary is
      2.97:1 there at dark levels 2 and 3. At rest and on hover it stays the input boundary (3.10:1 or better). */
   .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) > .basalt-button-count > span,
@@ -567,11 +591,14 @@
      (cimip-gaps-3 T9, fix pass 3), what it holds beside its label in the same ink; each falls back to what such a button draws today, so Basalt's own
      and a palette with no disabled pair are as they were. Never in forced colours. */
   @media (forced-colors: none) {
-    :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="primary"]:disabled:not([data-disabled]) {
+    /* Not inside a basalt scope that lies under a tint (T10, the decider's ruling): its hooks are unset there and the fallback would hold the rest fill
+       under the pointer. :where keeps (0,4,0). The stated limit: a tint inside a basalt scope inside a tint does not match either, so a fieldset-disabled
+       primary three scopes deep draws as Basalt's own (no default pixel); @scope makes it exact once the floor reaches Firefox 146. */
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="primary"]:disabled:not([data-disabled]):not(:where([data-palette]:not([data-palette="basalt"]) [data-palette="basalt"] *)) {
       background: var(--basalt-button-primary-fill-disabled, var(--basalt-button-primary-fill, var(--basalt-action-primary)));
       color: var(--basalt-button-primary-ink-disabled, var(--basalt-button-primary-ink, var(--basalt-action-primary-text)));
-      --_on-ink: var(--basalt-button-primary-ink-disabled, var(--basalt-button-primary-ink));
-      --_on-ink-quiet: color-mix(in srgb, var(--basalt-button-primary-ink-disabled, var(--basalt-button-primary-ink)) calc(var(--basalt-opacity-amount) * 100%), transparent);
+      --_on-ink: var(--basalt-button-primary-ink-disabled, var(--_basalt-palette-on-ink));
+      --_on-ink-quiet: color-mix(in srgb, var(--basalt-button-primary-ink-disabled, var(--_basalt-palette-on-ink)) calc(var(--basalt-opacity-amount) * 100%), transparent);
     }
   }
   /* More contrast (take A′, PR 1): a secondary gains a 1px edge inside its box in every state, and the edge belongs to the variant, never to the state:

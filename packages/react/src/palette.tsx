@@ -4,7 +4,9 @@ import { IconProvider } from "./icon-set";
 import type { IconSet } from "./icon-set";
 import { paletteMetas } from "./palette-bootstrap";
 import type { PaletteConfig, PaletteOption } from "./palette-bootstrap";
+import { SurfaceLevelContext } from "./layers";
 import { paletteScopeContext } from "./palette-scope";
+import { syncThemeColor } from "./theme-color";
 
 // The palette's state for a React app (cimip-gaps-3 T9, DECISIONS 403), on theme.ts's pattern: one attribute on the root (`data-palette`, and
 // `data-palette-source`) that the palette CSS reads, a saved id in `localStorage["basalt-palette"]` (the default is nothing saved, as System is for the
@@ -59,6 +61,48 @@ function checkHead(config: PaletteConfig) {
   }
 }
 
+let warnedGround = false;
+let warnedBasaltScope = false;
+
+/**
+ * The browser's chrome follows the palette's ground (cimip-gaps-3 T10): the live theme-color tag carries the palette's pair as `data-light` and `data-dark`,
+ * or neither for a palette with no ground, and every later theme write keeps it. Only when some palette in the config has a ground, so an app with none
+ * is as before. In development, once, a warning when the root's painted page colour is not the option's ground (a stale JSON beside a newer CSS).
+ */
+function groundChrome(config: PaletteConfig, palette: string) {
+  if (!config.palettes.some((option) => option.ground)) return;
+  const live = document.head?.querySelector<HTMLMetaElement>('meta[data-basalt-theme-color="live"]');
+  const ground = config.palettes.find((option) => option.id === palette)?.ground;
+  if (live) {
+    if (ground) {
+      if (live.getAttribute("data-light") !== ground.light) live.setAttribute("data-light", ground.light);
+      if (live.getAttribute("data-dark") !== ground.dark) live.setAttribute("data-dark", ground.dark);
+    } else {
+      live.removeAttribute("data-light");
+      live.removeAttribute("data-dark");
+    }
+  }
+  syncThemeColor();
+  if (process.env.NODE_ENV === "production" || warnedGround || !ground || !document.body) return;
+  // The painted page colour, through a real property on a probe (a token's text under a palette is a light-dark() pair): never getPropertyValue.
+  const probe = document.createElement("span");
+  probe.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;background-color:var(--basalt-surface-page)";
+  document.body.appendChild(probe);
+  try {
+    const painted = getComputedStyle(probe).backgroundColor.match(/\d+(\.\d+)?/g)?.slice(0, 3).map((n) => Math.round(Number(n)).toString(16).padStart(2, "0")).join("");
+    const root = document.documentElement;
+    const theme = root.getAttribute("data-theme");
+    const dark = theme === "dark" || (theme !== "light" && (root.classList.contains("dark") || (!root.classList.contains("light") && matchMedia("(prefers-color-scheme: dark)").matches)));
+    const want = (dark ? ground.dark : ground.light).slice(1);
+    if (painted && painted !== want) {
+      warnedGround = true;
+      console.warn(`PaletteProvider: the page paints #${painted} under ${palette}, but its option's ground is #${want}. Read the ground from the same palette JSON the CSS was written from.`);
+    }
+  } finally {
+    probe.remove();
+  }
+}
+
 function createStore(config: PaletteConfig, onChange?: (id: string) => void): Store {
   const listeners = new Set<() => void>();
   // The choice made on this page, for when localStorage cannot hold it (blocked, or a write that throws): it stands until another tab's choice arrives.
@@ -100,6 +144,7 @@ function createStore(config: PaletteConfig, onChange?: (id: string) => void): St
     const root = document.documentElement;
     if (root.getAttribute("data-palette") !== palette) root.setAttribute("data-palette", palette);
     if (root.getAttribute("data-palette-source") !== source) root.setAttribute("data-palette-source", source);
+    groundChrome(config, palette);
   };
   const notify = () => {
     write();
@@ -244,8 +289,15 @@ export interface PaletteScopeProps extends React.ComponentProps<"div"> {
  * A subtree in another palette (and, with `theme`, another theme): it writes `data-palette` (and `data-theme`) on its element. A scope is whole: every
  * palette block declares every hook, so nothing leaks in from the palette outside it. A popup opened from inside keeps the scope's palette and theme, and
  * the subtree takes the scope's palette's icons from the provider's config (Basalt's own for `basalt`, an id the config does not list, or no provider).
+ *
+ * A scope in any palette but `basalt` is a surface (cimip-gaps-3 T10): it stands on its own ground. It writes the level it sits in as `data-level` (the
+ * same level, not one more: a scope is not a panel), so the level's aliases are recomputed in its own palette, and paints that level's fill with its
+ * palette's ink; every rule that does this names the scope's own palette. A `basalt` scope is the plain element it was on main: it unsets the hooks and
+ * nothing else (build answer 6). Inside a palette that sets a `neutral` group that is not Basalt's look, because the tokens it inherits are the tint's: it
+ * is not supported yet, and in development the scope says so once. A `data-level` the host passes (a popup rendered through the scope) is kept. A raw
+ * `data-palette` on an app's own element is not a scope and is unsupported.
  */
-export function PaletteScope({ palette, theme, children, ...props }: PaletteScopeProps): React.JSX.Element {
+export function PaletteScope({ palette, theme, children, className, ...props }: PaletteScopeProps): React.JSX.Element {
   const context = React.useContext(PaletteContext);
   // A palette-only scope inside a scope with a theme keeps that theme for its popups: the DOM inherits it, and the portal must say it.
   const outer = React.useContext(paletteScopeContext());
@@ -253,8 +305,33 @@ export function PaletteScope({ palette, theme, children, ...props }: PaletteScop
   const scope = React.useMemo(() => ({ palette, theme: shown }), [palette, shown]);
   const icons = context ? iconsOf(context.config, palette) : {};
   const Scope = paletteScopeContext();
+  const level = React.useContext(SurfaceLevelContext);
+  // A host's own level wins (fix pass 4, Astra's fourth review): a popup rendered through the scope (`render={<PaletteScope …/>}`) passes the popup's
+  // data-level, which is kept as main kept it. Otherwise a tinted scope writes the level it sits in; a basalt scope writes none, as on main.
+  const own = (props as Record<string, unknown>)["data-level"];
+  const hosted = own !== undefined && own !== null;
+  const element = React.useRef<HTMLDivElement | null>(null);
+  const page = usePalette().palette;
+  // Development only, once (build answer 6, item 5): a basalt scope whose DOM parent carries a tint's neutral hooks is the unsupported case. The DOM, not
+  // context, so an app's own portal and a raw tinted ancestor are read as they are drawn. One hook a group: a group is whole or absent.
+  React.useEffect(() => {
+    if (process.env.NODE_ENV === "production" || palette !== "basalt" || warnedBasaltScope) return;
+    const parent = element.current?.parentElement;
+    if (!parent) return;
+    const style = getComputedStyle(parent);
+    const tinted = ["surface-0", "text-primary", "action-primary", "chart-heat-1", "art-tone-1"].some((token) => style.getPropertyValue(`--basalt-palette-${token}`).trim() !== "");
+    if (!tinted) return;
+    warnedBasaltScope = true;
+    console.warn("Basalt PaletteScope: a basalt scope sits inside a palette that sets a neutral group, so it inherits that palette's surfaces and inks; this is not supported yet. For Basalt's colours on Basalt's ground there, scope a palette with no neutral group (definePalette({ id })) instead.");
+  }, [palette, page]);
+  const { ref: given, ...rest } = props as typeof props & { ref?: React.Ref<HTMLDivElement> };
+  const ref = React.useCallback((node: HTMLDivElement | null) => {
+    element.current = node;
+    if (typeof given === "function") given(node);
+    else if (given) (given as React.MutableRefObject<HTMLDivElement | null>).current = node;
+  }, [given]);
   return (
-    <div {...props} data-palette={palette} data-theme={theme}>
+    <div {...rest} ref={ref} className={className ? `basalt-palette-scope ${className}` : "basalt-palette-scope"} data-level={hosted ? (own as string | number) : palette === "basalt" ? undefined : level} data-palette={palette} data-theme={theme}>
       <Scope.Provider value={scope}>
         <IconProvider icons={icons}>{children}</IconProvider>
       </Scope.Provider>

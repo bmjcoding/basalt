@@ -3,6 +3,15 @@
    compose.mjs adds this sheet, after the modules', only to a page composed with --palettes, so no other page pays for it. Every value is a hook whose
    fallback is today's paint, so a basalt scope inside a palette draws today's pixels. */
 @layer basalt {
+  /* A palette scope (cimip-gaps-3 T10): <div class="palette-scope" data-palette="…">. A scope is a surface: it paints the fill of the level it sits in
+     (--panel-bg, which the generated rules after this sheet restate on it in its own palette) and sets its palette's ink, as React's PaletteScope does. */
+  /* A tinted scope's paint (cimip-gaps-3 T10; build answer 6): an element with class="palette-scope" and a named palette but basalt paints its level's
+     fill (--panel-bg, which the generated rules after this sheet restate on it in its own palette) and sets its palette's ink, as React's PaletteScope
+     does. The rule names the scope's own palette, so on a page where nothing names a palette but basalt it matches nothing; a basalt scope is main's
+     element, unsetting the hooks only. Never in forced colours, at zero specificity (a card, panel, well or field that is also a scope keeps its own). */
+  @media (forced-colors: none) {
+    :where(.palette-scope[data-palette]:not([data-palette="basalt"], [data-palette=""])) { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
+  }
   /* From core.css. */
   /* A palette's primary edge (cimip-gaps-3 T9, rule 4): only under a palette, never in forced colours, only while the button is enabled; after the hover
      rule it outranks (the doubled class). With the hook unset it is a transparent hairline: no pixel. */
@@ -10,7 +19,8 @@
     :where([data-palette]:not([data-palette="basalt"])) .btn.btn[data-variant="primary"]:not(:disabled, [aria-disabled="true"]:not(:where([aria-busy="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-primary-edge); }
     /* A primary a disabled fieldset turns off (:disabled with no disabled attribute of its own) takes a palette's disabled pair where the palette names one
        (fix pass 3); each falls back to what such a button draws today. The doubled class outranks the hover rule. */
-    :where([data-palette]:not([data-palette="basalt"])) .btn.btn[data-variant="primary"]:disabled:not([disabled]) {
+    /* Not inside a basalt scope under a tint (T10): see components.css; the same three-deep limit. */
+    :where([data-palette]:not([data-palette="basalt"])) .btn.btn[data-variant="primary"]:disabled:not([disabled]):not(:where([data-palette]:not([data-palette="basalt"]) [data-palette="basalt"] *)) {
       background: var(--basalt-button-primary-fill-disabled, var(--basalt-button-primary-fill, var(--basalt-action-primary)));
       color: var(--basalt-button-primary-ink-disabled, var(--basalt-button-primary-ink, var(--basalt-action-primary-text)));
     }

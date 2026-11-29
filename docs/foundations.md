@@ -525,9 +525,11 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   edge belongs to the variant, never to the state: a latched secondary keeps the edge every secondary has in the mode, at `border-hover`; a latched ghost gains
   none, and its fill, its primary ink and its glyph's selected form or check carry it. A disabled latched toggle (its own or a fieldset's) draws disabled, never the press fill; its glyph's selected form or check keeps the state. A filter trigger with values chosen takes the same press fill without the toggle's semantics (see "The multi-select filter", below). A text toggle carries its glyph (`icon`) in a 16px seat before the label. Pressed, the seat shows the
   glyph's selected form, or the core check where the glyph has none; the two crossfade over `duration-fast`. The seat is never
-  empty, and both states are one width. An IconButton toggle carries no check: the plate, the ink step and the glyph's
-  selected form (a core glyph closes and fills (pause fills its bars); a `fillSafe` Phosphor glyph fills) say it. A press of a latched toggle keeps
-  its fill; the glyph and fill change on release. In forced colours it is `Highlight` with `HighlightText` for the fill, the label and the seat, at rest,
+  empty, and both states are one width. An IconButton toggle carries no check: the press fill, the ink step and the glyph's
+  selected form (a core glyph closes and fills (pause fills its bars); a `fillSafe` Phosphor glyph fills) say it. On the press fill the label holds 9.56:1
+  or better in dark and 12.60:1 in light. In dark a latched ghost's label does not gain contrast on its own fill (0.98 to 1.04 times the resting label's;
+  1.55 in light): the fill (1.69:1 or more from its level in dark, 1.36:1 in light), the ink step (1.75:1 and 2.12:1) and the glyph carry the state. A
+  press of a latched toggle keeps its fill; the glyph and fill change on release. In forced colours it is `Highlight` with `HighlightText` for the fill, the label and the seat, at rest,
   hovered, pressed and focused. Reduced motion is the 100ms crossfade. A text-only on/off with no glyph to fill is a
   `Switch`; exactly one of many is a segmented control, never toggle buttons.
 - **External links** (`Link`, and a `Button` or `IconButton` rendered as an anchor; council, DECISIONS 95). The arrow means
@@ -1056,10 +1058,10 @@ no palette (or `data-palette="basalt"`) every pixel is Basalt's. A palette's col
 `@supports (color: light-dark(white, black))`, so a theme nested inside a palette root, system dark, print (the light value) and more contrast all
 resolve as they do for the theme. (cimip-gaps-3 T9, DECISIONS 403; decided by the council's heavy round under the owner's handoff.)
 
-**Basalt ships no palette.** An app defines its own with `definePalette` (`@srasyndicate/basalt-tokens/palettes`), and `paletteCss` verifies it
-before writing its CSS; Basalt's own look is `basalt`, every hook unset. The next step is a theme builder that derives a palette from a few base
-choices (the owner on #177, 28 Nov). The tests, the pixel proof and the review round use two example palettes, Beryl and Ochre, that are never
-exported.
+**Basalt ships no palette.** An app defines its own with `definePalette` (`@srasyndicate/basalt-tokens/palettes`), or derives one with
+`derivePalette`, and every emitter verifies it before writing it; Basalt's own look is `basalt`, every hook unset. There is no builder, picker or
+preview (the owner, 28 Nov). The tests, the pixel proof and the review round use example palettes (Beryl, Ochre, and the derived blue haze, strong
+blue, warm tint and haze with an accent) that are never exported.
 
 | Role | Hooks (`--basalt-…`) | Reads | Falls back to |
 |---|---|---|---|
@@ -1073,7 +1075,7 @@ exported.
 
 - **Paints Basalt does not draw today** (a primary's edge, a checked edge, a field's hover and active edge, the current page's own hover and
   press, a primary Button's note and count in its ink) exist only under a palette and never in forced colours, and an edge from them is never
-  drawn on a disabled control. Every value they read falls back to today's paint, so an explicit `basalt` scope inside a palette is Basalt. One
+  drawn on a disabled control. Every value they read falls back to today's paint, so an explicit `basalt` scope inside a palette that sets no `neutral` group is Basalt. One
   exception (blocks H3): `FileDrop`'s hover edge is drawn with no palette (secondary ink at 1px, primary under more contrast), as the pressable
   box it is, the way `SwitchRow`'s and `OptionChip`'s edges lift; a palette's `field-edge-hover` replaces it.
 - **A scope is whole:** every palette block declares every hook (`initial` for those it leaves), so nothing leaks in from the palette outside
@@ -1086,23 +1088,73 @@ exported.
   selected checkbox choice card): its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`.
 - **Under a palette a primary Button's note and count are its ink**: a positive count's number and pill edge in the ink, the note and a zero count
   at `opacity-amount`.
+- **Under a palette that sets its own surfaces a Secondary's count pill takes its press edge on hover**: `text-secondary`, in both themes, a zero count's
+  too. On a tinted ground the input boundary falls under 3:1 on the hover fill in dark: on a few hues at strength 50, on every hue from 75 (2.80:1 at
+  worst). A palette on Basalt's own grounds, and a `basalt` scope, keep `border-input` there.
 - **A secondary Button's fill** (take A′, PR 1): `button.secondary.fill` needs `button.secondary.ink`; `fillHover` and `fillPress` are each optional and
   each needs `fill`. Unset, each is the resting fill (the palette's, or Basalt's plate) under the hover or the selected wash, as one colour, and the verifier
   proves the inks on the derived colour. A palette that sets a fill is proved on its three fills: its ink, the ink at `opacity-amount`, `text-primary` and
-  `text-secondary` at 4.5:1 on all three, the input boundary (the count pill's edge) at 3:1 on rest and hover, and secondary ink (the pill's edge there) at
-  3:1 on the press fill. A palette that sets a Secondary ink and no fill is proved on `plate-0` to `plate-3` and their derived hover and press fills. **The
+  `text-secondary` at 4.5:1 on all three, the input boundary (the count pill's edge) at 3:1 on rest and, where the palette sets no surfaces, on hover;
+  secondary ink at 3:1 on the hover fill where it does, and (the pill's edge there) at 3:1 on the press fill. A palette that sets a Secondary ink and no fill is proved on `plate-0` to `plate-3` and their derived hover and press fills. **The
   outline edges and the Secondary fill are decorative** in the matrix: their inks are proved, with no 3:1 floor, so a palette may set a quiet outline edge, and
   it is reset under more contrast.
-- **What a palette may never change:** status colours and danger's form, the focus ring (style and colour), the 600 and the shape of every chosen
-  item, no outline as a state, no vertical bar, the rim, the levels, the one smoked surface, type, spacing, density, control heights, the 44px
-  targets, motion beyond the press on or off. More contrast and forced colours outrank it: under more contrast the chosen edge, the secondary
-  Button's edges, the outline Button's edges and the field edges are Basalt's.
-- **Proof:** `paletteCss` (`@srasyndicate/basalt-tokens/palettes`) is the only emitter and it verifies first: every pair of the decision's matrix,
-  raw ratios, on every level and well, each under the hover and selected washes, and the plates (4.5:1 for an ink, 3:1 for a line, an edge or a
-  fill that is the boundary), in both themes; the status distance (ΔEok from danger, warning and success against danger-to-warning) is a failure
-  for a palette verified as Basalt's own (`{ own: true }`, as the examples are) and an advisory for an app's. `basalt-palette <file.mjs>` and `compose.mjs --palettes` run the same proof.
-- **Neutrals:** this release ships no neutral hooks; tinted surfaces, text and lines come in the next round (T10, DECISIONS 422, the owner: "Tint
-  everything").
+- **What a palette may never change:** status colours (except the lightness correction below) and danger's form, the focus ring's style (its
+  colour is the palette's secondary ink, below), the 600 and the shape of every chosen item, no outline as a state, no vertical bar, the rim and
+  every line (Basalt's alpha lines over the palette's ground), the order of the levels, the one smoked surface, type, spacing, density, control
+  heights, the 44px targets, motion beyond the press on or off. More contrast and forced colours outrank it: under more contrast the chosen edge,
+  the secondary Button's edges, the outline Button's edges and the field edges are Basalt's.
+- **Proof:** every emitter (`paletteCss`, `paletteSwift`, `paletteJson`, the CLI and compose) verifies first under one policy (`{ own, accentClass }`).
+  The verifier runs the pair table the shipped contrast tests run (`contrast-pairs.js`: every floor, order and step, each in the modes its
+  assertion runs in) on the palette's effective colours, then the palette's own hook rows, raw ratios, in both themes and under more contrast; the
+  status distance (ΔEok from danger, warning and success against danger-to-warning) is a failure for a palette verified as Basalt's own
+  (`{ own: true }`, as the examples are) and an advisory for an app's, and so is an accent class unless the product names the class it sets.
+  `basalt-palette <file.mjs>` and `compose.mjs --palettes` run the same proof. One pair is reported and not yet gated under a palette (T10 build
+  answer 7): selected text in your own arrived message bubble, 4.19:1 at worst on the swept grounds in dark; Basalt's own holds it, and chat PR 4 closes it.
+- **Neutrals** (cimip-gaps-3 T10, DECISIONS 422; the owner: "Tint everything"). Each group is whole or absent, every value an opaque pair; the
+  hook is `--basalt-palette-<token>`, and each token reads it with its own declaration as the fallback, so with no palette the token sheet is
+  Basalt's, character for character once the wrappers are off:
+
+  | Group | Tokens |
+  |---|---|
+  | `neutral.surface` | `surface-0` to `-3`, `surface-sunken`, `surface-sunken-strong` |
+  | `neutral.text` | `text-primary`, `-secondary`, `-tertiary`, `-disabled` |
+  | `neutral.action` | `action-primary`, `-primary-hover`, `-primary-press`, `-primary-text` |
+  | `neutral.chart` | `chart-heat-1` to `-4`, `chart-lit-top`, `-mid`, `-base` |
+  | `neutral.art` | `art-tone-1` to `-4` |
+  | `status` (steps) | `status-danger`, `-warning`, `-success` |
+
+  Tokens that hold one of those values by a primitive follow it (the focus colour, the more-contrast inks, `text-inverse`, `art-field`,
+  `surface-placeholder` and the hairline's second ring), and the plates and the chrome are computed from the palette's surfaces. No author sets an
+  input boundary: lines stay Basalt's alpha lines over the palette's ground.
+- **Status is lightness only, from Basalt's own:** a palette with its own surfaces may move a status colour by whole steps of 0.005 OKLCH
+  lightness, at most 12 either way, only as far as a pair on its own ground needs; hue and chroma stay Basalt's, and a status is never written as
+  a colour. **A value the caller writes is pinned:** a correction never moves it; a pinned value that fails is a failure naming the nearest
+  lightness that would pass. **Focus follows the palette's secondary ink** (there is no focus hook), proved at 3:1 on every ground it can lie over.
+- **A tinted scope stands on its own ground:** a `PaletteScope` in any palette but `basalt` restates the tokens in its own palette, paints
+  the fill of the level it sits in with its palette's ink, and its inks are proved on its own surfaces only (in the HTML skill, an element
+  with `class="palette-scope"` and a named `data-palette`; compose refuses a named palette without the class). Every rule that does this
+  names the scope's own palette, so it holds wherever the scope is mounted, moved or cloned, and on a page where nothing names a palette
+  but `basalt` no scope rule matches any element. A palette with no `neutral` group stands on Basalt's ground the same way.
+- **A `basalt` scope unsets hooks and nothing else:** it is the plain element it was, with no paint, the level and the tokens it inherits
+  (a themed one keeps its plate-0), and a host's `data-level` and a page's own rules on it keep their paint. Inside a palette with no
+  `neutral` group that is Basalt's own look. Inside a palette that sets one it is not supported yet, because the tokens it inherits are
+  the tint's: compose refuses it on a page composed with such a palette, and `PaletteScope` warns in development. A raw `data-palette` on
+  an app's own element is not a scope. For Basalt's colours on Basalt's ground inside a tinted page, scope a palette defined with an id
+  alone (`definePalette({ id: "plain" })`): it verifies, and its scope restates Basalt's tokens on Basalt's level fill. A popup the skill's script builds (a tooltip, the diagram viewer) copies its opener's
+  palette only, as before.
+  One stated limit: a primary Button that a disabled fieldset turns off, in a tint inside a `basalt` scope inside a tint (three scopes deep),
+  draws as Basalt's own, without the palette's disabled pair.
+- **Selected text on a palette's primary fills** takes whichever band holds there: the inverse band when it shows 1.5:1 from each fill and the
+  palette's ink reads 4.5:1 on it, else the ordinary band, else the palette fails.
+- **Deriving:** `derivePalette({ id, ground: { hue, strength }, accent, pin, correct })` turns a ground hue and strength (0 to 100) and an optional
+  accent hue into a frozen definition, corrects only what it derived (lightness only, on a 0.005 grid, reporting every move), and is proved by the
+  same verifier; an invalid input throws, a definition that fails returns `ok: false`. `basalt-palette --derive --id haze --hue 245 --strength 50
+  --out src/palettes/haze` writes `haze.css` and `haze.palette.json` (with `--swift`, `haze.swift`); the app reads the option's `ground` from the
+  JSON, renders `<html data-palette={palettes.default}>`, and puts `paletteBootstrap(palettes)` after the theme's script, so the browser's chrome and
+  the first frame are the palette's with or without script. At run time (a tenant's hue) load the engine on demand, as any heavy dependency:
+  `const { derivePalette, paletteCss } = await import("@srasyndicate/basalt-tokens/palettes")`; the app mounts the CSS itself. The skill:
+  `compose.mjs --derive-palette id=haze,hue=245,strength=50`.
+- **The offline diagram exporters keep Basalt's fixed theme colours** (`paletteFor(theme)`): an exported file is shared output, as for an accent.
 - React: `definePalettes`, `paletteBootstrap` (or the file
   `head/palette.js` with `paletteMetas`), `PaletteProvider`, `usePalette`, `PaletteScope`, `PaletteChoiceControl` (the theme choice's contract,
   a `Select` from five palettes) and `PaletteMenuGroup`. A saved palette is `localStorage["basalt-palette"]`; a link's `?palette=` lasts the tab
@@ -3469,7 +3521,7 @@ broke a rule, and each change is named.
   by the AA rule and not by vote; in dark the lifted secondary would hold, and the rule is kept, DECISIONS 166). Full ink in forced colours.
 - **The count pill (D11d, A11, A12).** `count` on a `Button`: an outlined pill 24 tall in `border-input`, the number 600, secondary at zero and
   primary above, never a fill and never a colour. On the press fill (a pressed or latched secondary, a latched ghost) its edge is `text-secondary`, a zero
-  count's too (5.45:1 dark, 5.94:1 light): there the input boundary is 2.97:1 at dark levels 2 and 3 (take A′, PR 1). At rest and on hover it stays `border-input` (3.10:1 or better). In forced colours a latched toggle's pill is `HighlightText`, edge and number, as its label is. The pill hugs its figures, 24 at least. The button holds a seat for two tabular digits round it and the pill ends that seat (0 to 99
+  count's too (5.45:1 dark, 5.94:1 light): there the input boundary is 2.97:1 at dark levels 2 and 3 (take A′, PR 1). At rest and on hover it stays `border-input` (3.10:1 or better). Under a palette that sets its own surfaces the edge is `text-secondary` on the hover fill too: on a tinted ground the input boundary falls to 2.80:1 there in dark (see [Palettes](#palettes)). In forced colours a latched toggle's pill is `HighlightText`, edge and number, as its label is. The pill hugs its figures, 24 at least. The button holds a seat for two tabular digits round it and the pill ends that seat (0 to 99
   never moves the button; a third digit widens it). It is `aria-hidden`; the button's name carries the count. Under a palette a primary Button's
   count and note are its ink (the zero count and the note at `opacity-amount`); see [Palettes](#palettes).
 - **Two lines (D11b).** `note` on a `Button`: the label (14/20, a `<code>` in it is mono) over a note (13/18, secondary), start-aligned, at least 64
@@ -4909,7 +4961,7 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   wrap, as every popup row is (whether a described row may wrap is open). It enters and leaves as a popup does.
 - **The plate is public.** The lit row's plate as one opaque colour per level is the tokens `plate-0` to `plate-3` (the selected wash composited over the level, or in dark over the next
   level; a test holds each to that recipe), in both themes and in Swift, and `--basalt-plate`, which follows the level a part sits in (`data-level`; the page and a nested theme root start
-  at `plate-0`). An app's own list draws its active row with it as Basalt's do (and gives that row a forced-colours form of its own, `Highlight` with `HighlightText`, since a fill is dropped there); Basalt's pressed toggle, chosen card and chosen peek read it, painting the pixel the private recipe did.
+  at `plate-0`). An app's own list draws its active row with it as Basalt's do (and gives that row a forced-colours form of its own, `Highlight` with `HighlightText`, since a fill is dropped there); Basalt's chosen card and chosen peek read it, painting the pixel the private recipe did; a pressed toggle reads it under the selected wash (take A′, PR 1).
 - **No space step above `space-32`.** The 160 an app asked for was a label column, which `size-description-label` names. A space step is a gap; past 64 the scale holds only the section gaps
   (96 and 128, `size-section-gap-md` and `size-section-gap`), and a larger gap than those has no role.
 - **The HTML skill** draws none of these: they are React's alone. A page the skill writes is read, not written into, so a composer and a picker have no use there; a quoted mention is words.
