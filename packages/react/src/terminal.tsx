@@ -21,6 +21,7 @@ import type { Moment } from "./run-format";
 import { RunTimer } from "./run-timer";
 import { warnRun } from "./run-warn";
 import { Spinner } from "./spinner";
+import { InTrace } from "./trace-context";
 import { join } from "./utils";
 
 declare const process: { env: { NODE_ENV?: string } };
@@ -63,7 +64,7 @@ export interface TerminalProps {
   /** Show the copy button, which copies the commands only. On by default. */
   copyable?: boolean;
   /**
-   * A transcript whose lines the app appends: `running` while they arrive (and only then is it a `role="log"`), then `paused`,
+   * A transcript whose lines the app appends: `running` while they arrive (and only then is it a `role="log"`, never inside a trace), then `paused`,
    * `done` or `failed`. Leave it out for a static record. With `onPause` and `onResume` it shows the pause control.
    */
   status?: TerminalStatus;
@@ -131,7 +132,9 @@ export function Terminal({ title, lines, prompt = "$", copyable = true, status, 
     if (process.env.NODE_ENV !== "production") warnRun("Terminal", "a stage line arrived in a transcript that did not declare `stages`; declare it when the transcript mounts.");
   }
   if (process.env.NODE_ENV !== "production" && !stages && (keep !== undefined || time !== undefined)) warnRun("Terminal", "`keep` and `time` belong to a stage transcript; declare `stages`. They do nothing here.");
-  const silent = stages || stray.current;
+  // Inside a trace the window is never a log either: the thread's one RunAnnouncer speaks for the agent (the agent-trace decision, section 9).
+  const inTrace = React.useContext(InTrace);
+  const silent = stages || stray.current || inTrace;
 
   // ---- a replay plays the lines itself
   const [shown, setShown] = React.useState(0);

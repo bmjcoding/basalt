@@ -694,7 +694,9 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
   // CodeBlock lines (DECISIONS 488, PR 1, #212): CodeLine's `mark` (its `data-line` attribute), which Terminal shares; the new code-lines helpers are
   // tree-shaken out of Terminal. +21 by the size table on the head merged with origin/main c2ae722e (52,873 to 52,894; this file's graph() measures
   // 56,246 on that head, main's overrun, not this branch's, tests being paused under DECISIONS 359), so the limit rises by the increase alone: 50,581 to 50,602.
-  assert.ok(bytes < 50_602, `Terminal bundle is ${bytes} bytes`);
+  // The agent trace, PR 2 (agent-trace decision.md, section 9): Terminal reads the trace's context (trace-context.ts), so inside a trace its window is never
+  // a log. This file's graph() on origin/main 6d487238 (56,246) and on the PR 2 head (56,326, +80): the limit rises by the increase alone, 50,602 to 50,682.
+  assert.ok(bytes < 50_682, `Terminal bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|tooltip)\//.test(f)));
 });
@@ -1077,8 +1079,12 @@ test("RunTimeline with RunStep loads Base UI's button and nothing else of Base U
 // The agent trace, PR 1 (agent-trace decision.md, sections 6 and 13): each part's limit is its graph() on the PR 1 head (merged with origin/main 666aebaa; TraceStep 64,786) rounded up to the next 50. TraceStep carries
 // DisclosureRow (Base UI's collapsible), the shared faces, RunTimer and the overlay's ArrowsOutSimple, and no kind glyph; each kind is its own module and loads
 // one Phosphor glyph and no Base UI; TraceList, TraceThought and TraceDiff load neither.
+// PR 2 (the turn and streaming: what opens by itself, the reader's rules, the root's port in trace-port.ts and the Terminal context in trace-context.ts),
+// this file's graph() on origin/main 6d487238 and on the PR 2 head: TraceStep 64,782 to 70,563 (+5,781), so 64,800 to 70,581; TraceList 1,808 to 3,486
+// (+1,678), so 2,000 to 3,678; TraceThought and TraceDiff unchanged. Trace is new: 66,199, rounded up to the next 50. Trace carries DisclosureRow (Base
+// UI's collapsible), StageMark's faces and RunTimer, and neither a kind glyph nor the overlay's ArrowsOutSimple (TraceStep's alone).
 for (const [name, limit, marks] of [
-  ["TraceStep", 64_800, null], ["TraceList", 2_000, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
+  ["Trace", 66_250, null], ["TraceStep", 70_581, null], ["TraceList", 3_678, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
   ["TraceKindCommand", 4_000, ["TerminalWindow"]], ["TraceKindRead", 3_800, ["File"]], ["TraceKindWeb", 6_650, ["Globe"]],
   ["TraceKindThought", 6_950, ["Brain"]], ["TraceKindSubtask", 5_300, ["TreeStructure"]], ["TraceKindTool", 5_250, ["Wrench"]],
 ]) {
@@ -1091,8 +1097,8 @@ for (const [name, limit, marks] of [
       assert.deepEqual(inputs.filter((f) => /@base-ui/.test(f)), [], `${name} loads Base UI`);
       assert.deepEqual(glyphs, marks);
     } else {
-      assert.ok(!glyphs.some((g) => /^(TerminalWindow|File|Globe|Brain|TreeStructure|Wrench)$/.test(g)), `TraceStep loads a kind glyph: ${glyphs.join(", ")}`);
-      assert.ok(!inputs.some((f) => /trace-kind-/.test(f)), "TraceStep imports a kind module");
+      assert.ok(!glyphs.some((g) => /^(TerminalWindow|File|Globe|Brain|TreeStructure|Wrench)$/.test(g)), `${name} loads a kind glyph: ${glyphs.join(", ")}`);
+      assert.ok(!inputs.some((f) => /trace-kind-/.test(f)), `${name} imports a kind module`);
     }
   });
 }
