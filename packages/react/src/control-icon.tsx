@@ -26,6 +26,12 @@ export function loadFlight() {
   return loading;
 }
 
+/**
+ * Whether a seat's change between `a` and `b` will run as a morph: the engine is in hand and its allow-list takes the pair. Read while rendering, so a done seat
+ * marks it (`data-morph`) in the same commit as the change; before the engine loads a change swaps, and this says no.
+ */
+export const willMorph = (a: Shown, b: Shown) => Boolean(flight?.morphs(a, b));
+
 /** Whether a change from one shown glyph to another is a change of drawing the engine may run: both core, and not an action glyph selected. */
 const moves = (was: Shown, now: Shown) => {
   const b = glyphOf(now.icon);

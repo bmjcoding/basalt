@@ -7,7 +7,7 @@ and change the reason here.
 Basalt is one system for every SRA Syndicate product: Blacksand, srasyndicate.io,
 baileymjones.com, N1 and what comes after. It's monochrome. A product adds colour through one
 of Basalt's accent classes, in its named roles, and nowhere else; under a palette (below), a product's own colours take the palette's
-named roles too.
+named roles too. One colour of Basalt's own marks a finished action's check as it lands ([Confirmation](#confirmation)).
 
 ## Principles
 
@@ -1049,6 +1049,45 @@ Basalt ships one class today, **cobalt**: `accent.cobalt` is `oklch(0.72 0.14 26
   plus its tests, after the council approves it and a product's role for it.
 - The council converged on the mechanism (8 Nov 2026) and the owner approved cobalt only for now.
 - A palette, not an accent, is what colours a link, a chosen mark, a checked control and the primary Button ([Palettes](#palettes)).
+- **An accent near the confirmation ink mutes it** ([Confirmation](#confirmation)): a class nearer it than danger is to warning, in either theme, also
+  writes `--basalt-confirm-mute: currentColor`, so a finished action's check keeps its own ink inside that product. Cobalt is one (ΔEok 0.063 in dark,
+  0.037 in light); `none` and unknown names write `initial`.
+
+### Confirmation
+
+**Confirmation** is the check that lands when the reader's own action finishes, on the control or row they acted on, for the moment it lands: a copy
+that succeeded, a file row that reaches Sent. It takes one colour of Basalt's own, deep cobalt, and goes back to its ink. (DECISIONS 468: the owner's
+pick, "in the middle of the cobalt and the royal that still passes the contrast"; the council's round on the icon details.)
+
+- **The token:** `confirm.glyph` (`--basalt-confirm-glyph`), `oklch(0.66 0.16 265)` in dark and `oklch(0.435 0.185 265)` in light, the midpoint of cobalt and a
+  royal blue in OKLCH, each theme on its own, inside sRGB. As a glyph it holds 3:1 on every level and well, each under the hover and selected washes, and
+  on every Secondary plate at rest, hovered and pressed; its lowest is 3.31:1 in dark (a pressed Secondary at level 2) and 5.82:1 in light (one at level 0).
+- **A glyph only, and the check only.** Never a word, an edge, a fill, a selection, a status or any glyph but the check: as a word it would fail 4.5:1 in
+  dark, and a refusal's close keeps its control's ink. Swift has the generated colour and no reader.
+- **The readers, the whole list:** `Button` and `IconButton` (secondary, outline and ghost) while `done` shows the core check, so `CodeBlock`'s and
+  `Terminal`'s copy on success; a `FileRows` row's `CheckCircle` when the row reaches Sent while on screen; the HTML skill's copy and terminal copy on success.
+  Not readers: a primary or danger Button (the ink fails on an inverse fill, and danger stays danger), chips, `SwitchRow`, a pressed toggle, choice boxes,
+  checked rows, and every morph that is not a finished action. `packages/tokens/test/confirm.test.mjs` fails on any other reader.
+- **Arrive and settle.** The colour arrives with the glyph (over `duration-slow` beside a morph, over the 100ms crossfade otherwise) and leaves the same
+  way. On a button, `data-confirm` is `in` while the check shows and `out` for `duration-slow` as it leaves, and the colour's transition exists only then,
+  so a hover never lags; a check that becomes a close unlights at once, and a close that becomes a check while `done` stays on (a refused copy
+  retried) crossfades with it over 100ms, the colour with them. An `IconButton` that is a toggle (`pressed` or `aria-pressed`) never takes the ink, as a
+  text toggle never draws a done seat. A file row's check circle fades in over `duration-slow` in the ink, holds for
+  `duration-confirm` and eases to secondary; a row mounted already sent never lights. The check is decided by the glyph's name before the icon set's
+  lookup, so a set that replaces it keeps the ink.
+- **Green and blue.** Blue is the moment the reader's own action lands, on the thing they acted on, and it never stays. Green is a status that stays, in a
+  message about the system (a callout, toast, notification, badge, stage mark), beside its word. Shape does not tell them apart (Sent is a check circle);
+  time and place do.
+- **The chain:** a reader's colour is `var(--basalt-confirm-mute, var(--basalt-confirm-mark, var(--basalt-confirm-glyph)))`. The mute is first: an accent
+  class too near the ink ([Accent classes](#accent-classes)) shows no confirmation colour, whatever its palette says. In N1, the check stays grey wherever
+  N1 writes `data-accent="cobalt"`.
+- **A palette's hook** is `confirm.mark` (`--basalt-confirm-mark`), proved as a glyph at 3:1 on the palette's levels, wells and washes and on the Secondary's
+  three fills (the palette's own where it sets them), with the status distance. A palette that sets none writes `currentColor`, so its check keeps its own
+  ink and Basalt's blue is never drawn on grounds it was not proved on; a `basalt` scope writes `initial` and gets the blue. It is not reset under more contrast.
+- **Modes:** none in forced colours; no step under more contrast; under reduced motion the colour stays and rides the 100ms crossfade; the hold of loops
+  (`data-loops="held"`) does not stop it; nothing to do in print.
+- **Beside keyword blue** (a copy in a code block) the two are ΔEok 0.158 apart in dark and 0.096 in light; confinement keeps them apart, as it keeps cobalt
+  and the keyword apart.
 
 ### Palettes
 
@@ -1072,14 +1111,16 @@ blue, warm tint and haze with an accent) that are never exported.
 | Buttons | `button-primary-…` (fill and its hover and press, ink, edge, the disabled pair), `button-secondary-…` (fill, hover fill, press, ink, edge, hover edge), `button-outline-…` (ink, edge, hover edge), `button-ghost-…` (ink, hover ink) | each variant's own paints | today's tokens; danger has no hook |
 | Fields | `field-edge`, `-edge-hover`, `-edge-active` | Input, Textarea, Select, Combobox, NumberField, FileInput, FileDrop, SearchTrigger, SearchField's host | `border-field`, then the resting edge |
 | Shape | `button-radius`, `-radius-lg`, `field-radius`, `-radius-lg` | where Basalt draws `radius-sm` (the first step) and `radius-md` (the second) | Basalt's |
+| Confirmation | `confirm-mark` | the check of a finished action as it lands ([Confirmation](#confirmation)); a glyph at 3:1, never a word | unset in a palette, the check's own ink (`currentColor`); in `basalt`, `confirm-glyph` |
 
 - **Paints Basalt does not draw today** (a primary's edge, a checked edge, a field's hover and active edge, the current page's own hover and
   press, a primary Button's note and count in its ink) exist only under a palette and never in forced colours, and an edge from them is never
   drawn on a disabled control. Every value they read falls back to today's paint, so an explicit `basalt` scope inside a palette that sets no `neutral` group is Basalt. One
   exception (blocks H3): `FileDrop`'s hover edge is drawn with no palette (secondary ink at 1px, primary under more contrast), as the pressable
   box it is, the way `SwitchRow`'s and `OptionChip`'s edges lift; a palette's `field-edge-hover` replaces it.
-- **A scope is whole:** every palette block declares every hook (`initial` for those it leaves), so nothing leaks in from the palette outside
-  it, and a popup opened from inside a scope keeps its palette and its theme.
+- **A scope is whole:** every palette block declares every hook (`initial` for those it leaves, with one exception: an unset `confirm-mark` is
+  `currentColor`, so a palette's check keeps its own ink), so nothing leaks in from the palette outside it, and a popup opened from inside a scope keeps
+  its palette and its theme.
 - **Corners:** a palette sets both steps or neither, each one of 0, 2, 4, 6, 8 or 12, the first not above the second; Buttons may be `full` (a
   capsule), fields never. A two-line Button caps at `radius-lg`. A large Button or field takes the first step under compact density. A Button that
   is part of a field follows its field.
@@ -3526,7 +3567,8 @@ broke a rule, and each change is named.
   count and note are its ink (the zero count and the note at `opacity-amount`); see [Palettes](#palettes).
 - **Two lines (D11b).** `note` on a `Button`: the label (14/20, a `<code>` in it is mono) over a note (13/18, secondary), start-aligned, at least 64
   (`size-control-6xl`); in a container 340 to 480 wide they share one line at 48, 12px apart. A disabled one keeps the label's ink on the note.
-- **Done (D11c, A9, A10).** `IconButton` `done`: the plus becomes the core check in the button's own ink, in one shared seat, with a 100ms crossfade
+- **Done (D11c, A9, A10).** `IconButton` `done`: the plus becomes the core check, in the confirmation ink as it lands on a ghost, secondary or outline button
+  and then the button's own ink ([Confirmation](#confirmation), DECISIONS 468), in one shared seat, with a 100ms crossfade
   that stays under reduced motion (DECISIONS 138, C10). No fill, no selected plate, and the name does not change: a `StatusLine` outside says what
   happened. `useConfirm` holds it for `CONFIRM_MS`, the `duration-confirm` token (1500ms, which the copy buttons now share).
 - **Full width (X12).** `Button` `fullWidth`: as wide as its space, label centred, nothing else changes.
@@ -3853,7 +3895,8 @@ app's forms, toolbars and filters. No new tokens.
   first (tertiary, tabular, in a `<bdi>`); then "Waiting"; or "Sending" and the shipped `Progress` laid on the line (the track at least `space-16` and at most
   `size-slider-length`, the value in its reserved width; where the track cannot keep `space-16` beside the word, the track and the value drop together to
   a second line; the bar's name, "Sending" and the file, is its own label, read and not drawn); or the outline `CheckCircle` and "Sent" in secondary
-  (no success colour); or `XCircle` and "Not sent:" as one phrase at 500 in `status-danger`, its colon inside (with no reason there is no colon), then the reason in secondary,
+  (no success colour: when a row finishes sending in view, the check circle arrives in the confirmation ink, holds for `duration-confirm` and eases to secondary;
+  the word stays secondary, [Confirmation](#confirmation)); or `XCircle` and "Not sent:" as one phrase at 500 in `status-danger`, its colon inside (with no reason there is no colon), then the reason in secondary,
   wrapping under "Not sent:", never cut (the size gives up its place). Remove is a ghost `IconButton` `sm` with the core close and a "Remove" tooltip, hung at the end into the
   row's own padding (`edge="end"`), so its glyph is `space-4` from the row's end at 28 and at 44; Retry is a ghost `IconButton` `sm` with Phosphor Bold `ArrowClockwise` at 16
   and a "Retry" tooltip, `space-1-5` before it, only on a failed row with `onRetry`, its name the word and the file ("Retry scarlet-runner-bean.jpg"); both are 44 on touch and

@@ -1,1 +1,1 @@
-@layer basalt{@supports (color: light-dark(white,black)){[data-accent=cobalt]{--basalt-accent-ink: light-dark(oklch(.47 .17 264), oklch(.72 .14 264))}}[data-accent=none],[data-accent]:not([data-accent=cobalt]){--basalt-accent-ink: initial}}
+@layer basalt{@supports (color: light-dark(white,black)){[data-accent=cobalt]{--basalt-accent-ink: light-dark(oklch(.47 .17 264), oklch(.72 .14 264))}}[data-accent=cobalt]{--basalt-confirm-mute: currentColor}[data-accent=none],[data-accent]:not([data-accent=cobalt]){--basalt-accent-ink: initial;--basalt-confirm-mute: initial}}

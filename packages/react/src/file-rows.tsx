@@ -7,6 +7,8 @@ import * as React from "react";
 
 import { IconButton } from "./button";
 import { Text } from "./composition";
+import { useConfirmPhase } from "./confirm-ink";
+import { CONFIRM_MS } from "./constants";
 import type { TooltipProps } from "./display";
 import { Progress } from "./feedback";
 import { viewOf } from "./file-queue";
@@ -155,11 +157,35 @@ interface FileRowProps {
   Tip: TipComponent | null;
 }
 
+/**
+ * Whether a row has just reached Sent on screen: true from the render where its entry changes to `sent` while the row is mounted, for `duration-confirm`. A row
+ * mounted already sent never lights (DECISIONS 468).
+ */
+function useLanded(sent: boolean) {
+  const [lit, setLit] = React.useState(false);
+  const [was, setWas] = React.useState(sent);
+  let shown = lit;
+  if (was !== sent) {
+    shown = sent;
+    setWas(sent);
+    setLit(sent);
+  }
+  React.useEffect(() => {
+    if (!lit) return undefined;
+    const t = setTimeout(() => setLit(false), CONFIRM_MS);
+    return () => clearTimeout(t);
+  }, [lit]);
+  return shown;
+}
+
 function FileRow({ entry, words, size, off, retryText, retryName, removeText, removeName, onRetry, onRemove, Tip: loaded }: FileRowProps) {
   const row = React.useRef<HTMLLIElement | null>(null);
   const Tip = useRowTip(loaded, row);
   const tip = (content: string, button: React.ReactElement) => (Tip ? <Tip content={content}>{button}</Tip> : button);
   const { file, state } = entry;
+  // A row that reaches Sent in view: its check circle arrives in the confirmation ink, holds for duration-confirm and eases to secondary (DECISIONS 468).
+  // The word stays secondary. Leaving Sent (a new send of the same entry) unlights at once.
+  const confirming = useConfirmPhase(useLanded(state === "sent"), state === "sent");
   const image = file.type.toLowerCase().startsWith("image/");
   const sized = <span className="basalt-file-row-size"><bdi>{size}</bdi></span>;
   let meta: React.ReactNode;
@@ -181,7 +207,7 @@ function FileRow({ entry, words, size, off, retryText, retryName, removeText, re
     meta = <>{sized}<span className="basalt-file-row-state">{words.waiting}</span></>;
   } else meta = sized;
   return (
-    <li ref={row} className="basalt-file-row" data-state={state} data-file-id={entry.id}>
+    <li ref={row} className="basalt-file-row" data-state={state} data-file-id={entry.id} data-confirming={confirming}>
       <span className="basalt-file-row-seat"><Icon icon={image ? ImageIcon : FileIcon} slot={image ? "file-image" : "file"} size={16} /></span>
       <div className="basalt-file-row-text">
         <Text as="span" size="sm" lines={1} className="basalt-file-row-name"><bdi>{file.name}</bdi></Text>

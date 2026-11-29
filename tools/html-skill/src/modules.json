@@ -494,8 +494,9 @@
       "attrs": [
         "data-accent"
       ],
-      "budget": 300,
-      "usage": 300
+      "budget": 329,
+      "usage": 300,
+      "budgetReason": "The confirmation colour (DECISIONS 468; soft): 241 to 329 bytes, measured on this branch, for --basalt-confirm-mute (currentColor on cobalt, too near the confirmation ink; initial on none and unknown names), generated into accents.css with the class. Cap 300 to 329."
     },
     "art": {
       "text": [
@@ -658,8 +659,8 @@
         "XCircle",
         "Prohibit"
       ],
-      "budget": 13424,
-      "budgetReason": "micro-details m2 (DECISIONS 419; the skill's budgets are soft): 13284 to 13424 bytes, measured on origin/main 79453efb and the m2 head, for translate=\"no\" on the transcript (yes on the stage words and the hint) and no ligatures. Cap 13350 to 13424.",
+      "budget": 13513,
+      "budgetReason": "micro-details m2 (DECISIONS 419; the skill's budgets are soft): 13284 to 13424 bytes, measured on origin/main 79453efb and the m2 head, for translate=\"no\" on the transcript (yes on the stage words and the hint) and no ligatures. Cap 13350 to 13424. The confirmation colour (DECISIONS 468; soft): 13424 to 13513 bytes, measured on origin/main 3feb288a and this branch, for the copy buttons' one seat (the copy module's .copy-seat, so the three glyphs crossfade) and the confirmation ink's phase on both copy buttons. Cap 13424 to 13513.",
       "usage": 1850,
       "builds": [
         "braille"
@@ -1330,14 +1331,15 @@
       "text": [
         "Basalt\\s*\\.\\s*copyText"
       ],
-      "budget": 3500,
+      "budget": 4950,
       "usage": 700,
       "textWords": [
         "a call to Basalt.copyText"
       ],
       "classes": [
         "copy-words"
-      ]
+      ],
+      "budgetReason": "The confirmation colour (DECISIONS 468; the skill's budgets are soft): 3496 to 4950 bytes, measured on origin/main 3feb288a and this branch, for the glyph form's seat (the button's glyph, the check and the close in one cell, crossfading over 100ms, which replaces the markup swap), the confirmation ink's phase on the button (in, out for duration-slow, gone at once for a refusal) shared with the terminal's copy, its readers under the forced-colours guard, and the confirm-glyph token in each theme block, which moved out of the core to this module, its only reader. Nothing dropped to fit. Cap 3500 to 4950."
     },
     "theme": {
       "attrs": [

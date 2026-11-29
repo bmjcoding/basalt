@@ -6,6 +6,7 @@
 export const ROW_FROM = {
   "secondary-pill-hover": "a Secondary's count pill: the input boundary holds 3:1 on the hover fill (a palette with no surfaces, and Basalt's own)",
   "secondary-pill-hover-ink": "T10 build answer 4: under a palette that sets its own surfaces the count pill's edge on the hover fill is secondary ink, 3:1",
+  "confirm-glyph": "the confirmation ink holds 3:1 as a glyph on every level and well, under each wash, and on every Secondary plate at rest, hovered and pressed",
   "text-every-surface": "text meets 4.5:1 on every surface (1.4.3)",
   "necessity-word": "the necessity word (tertiary) holds 4.5:1 on levels 0 to 3, and the cell plate and skip link's primary ink holds on level 3",
   "syntax": "every syntax colour, including comments, meets 4.5:1 on every surface",

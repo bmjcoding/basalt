@@ -531,6 +531,23 @@
      so their crossfade is there for a pair the morphs do not allow. */
   .basalt-glyph-frame { display: block; grid-area: 1 / 1; }
   .basalt-button-swap:has(> .basalt-glyph-frame) > .basalt-icon { visibility: hidden; }
+  /* A done glyph that replaces another while done stays on (a refused copy, then a write that succeeds within its 1500ms): the two crossfade over
+     duration-fast, which stays under reduced motion, the old one leaving above the new one as it arrives (DECISIONS 468). The arriving fill is backwards
+     only, so the seat's own opacity rules hold once it has run. */
+  .basalt-button-swap > .basalt-button-swap-arriving { animation: basalt-fade-in var(--basalt-duration-fast) var(--basalt-ease-out) backwards; }
+  .basalt-button-swap > .basalt-button-swap-leaving { animation: basalt-glyph-fade-out var(--basalt-duration-fast) var(--basalt-ease-out) forwards; }
+  /* The confirmation ink (DECISIONS 468): the core check a done seat shows on a secondary, outline or ghost button lands in deep cobalt and goes back to the
+     button's ink as it leaves. Primary and danger keep their ink (it fails on an inverse fill, and danger stays danger), and so does any other done glyph: a
+     refusal's close is never blue. The button carries data-confirm "in" while the check shows and "out" for duration-slow as it leaves (button.tsx), and only
+     then does the seat's colour transition exist, so a hover's ink change never lags the label beside it. The colour moves with the glyph: duration-slow where the
+     seat morphs (data-morph, set while rendering, in the same commit as data-confirm), duration-fast with the 100ms crossfade (a pair the morphs do not allow,
+     or before the engine has loaded); under reduced motion duration-slow is 100ms too. The chain: an accent class too near it mutes
+     it to the button's ink (--basalt-confirm-mute, accents.css), then a palette's mark, then Basalt's own. No step under more contrast; none in forced colours. */
+  @media not (forced-colors: active) {
+    .basalt-button:is([data-variant="secondary"], [data-variant="outline"], [data-variant="ghost"])[data-confirm] > .basalt-button-swap { transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
+    .basalt-button:is([data-variant="secondary"], [data-variant="outline"], [data-variant="ghost"])[data-confirm] > .basalt-button-swap[data-morph] { transition-duration: var(--basalt-duration-slow); }
+    .basalt-button:is([data-variant="secondary"], [data-variant="outline"], [data-variant="ghost"])[data-confirm="in"] > .basalt-button-swap { color: var(--basalt-confirm-mute, var(--basalt-confirm-mark, var(--basalt-confirm-glyph))); }
+  }
 
   /* A pressed toggle (aria-pressed; only secondary and ghost, and IconButton). Pressed is the selected plate as ONE solid fill per
      level (--basalt-plate: the next level plus the wash in dark, the wash over white in light; the page has its own, the wash over
@@ -9012,6 +9029,16 @@
   @media (pointer: coarse), (width < 720px) {
     /* The hairline above is inside the 56: 1, 5, the 44 target, 6. */
     .basalt-file-row { padding-block: calc(var(--basalt-space-1-5) - var(--basalt-size-hairline)) var(--basalt-space-1-5); }
+  }
+  /* A row that reaches Sent in view (DECISIONS 468): its check circle fades in over duration-slow (100ms under reduced motion) in the confirmation ink, holds
+     for duration-confirm and eases to secondary over duration-slow (file-rows.tsx sets data-confirming "in", then "out"). The word stays secondary. A row
+     mounted already sent never lights. The fade is a keyframe, not @starting-style, for the browser floor; the hold of loops does not stop it. The ink's chain
+     is the done seat's; none in forced colours, where the glyph arrives in its system colour. */
+  @keyframes basalt-confirm-arrive { from { opacity: 0; } }
+  .basalt-file-row[data-confirming="in"] .basalt-file-row-state > .basalt-icon { animation: basalt-confirm-arrive var(--basalt-duration-slow) var(--basalt-ease-out) both; }
+  @media not (forced-colors: active) {
+    .basalt-file-row[data-confirming] .basalt-file-row-state > .basalt-icon { transition: color var(--basalt-duration-slow) var(--basalt-ease-out); }
+    .basalt-file-row[data-confirming="in"] .basalt-file-row-state > .basalt-icon { color: var(--basalt-confirm-mute, var(--basalt-confirm-mark, var(--basalt-confirm-glyph))); }
   }
   @media (forced-colors: active) {
     /* A failed row's XCircle and "Not sent" are CanvasText: the glyph's shape and the words carry the state, as a terminal's failed line. */
