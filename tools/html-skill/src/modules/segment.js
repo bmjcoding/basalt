@@ -3,6 +3,12 @@
   'use strict';
   var _ = B._;
 
+  /** The scale an ancestor's zoom or transform (a dialog entering at .98) puts on a box, so measuring stays in layout pixels. */
+  function scaleOf(el, box) {
+    var ratio = el.offsetWidth > 0 ? box.width / el.offsetWidth : 1;
+    return Math.abs(ratio - 1) < 0.01 ? 1 : ratio;
+  }
+
   /**
    * Gives a .segment its shared pill, which travels to the pressed button. The pill's place is four CSS variables on the group, written from
    * the DOM; the stylesheet eases transform, width and height, so a second change retargets the move from wherever it has reached. A new
@@ -27,9 +33,7 @@
       if (!item) { root.removeAttribute('data-slide'); return; }
       var box = root.getBoundingClientRect();
       var at = item.getBoundingClientRect();
-      // The scale a transformed ancestor (a dialog entering at .98) puts on a box, so measuring stays in layout pixels.
-      var ratio = root.offsetWidth > 0 ? box.width / root.offsetWidth : 1;
-      var scale = Math.abs(ratio - 1) < 0.01 ? 1 : ratio;
+      var scale = scaleOf(root, box);
       var key = [at.left - box.left, at.top - box.top, at.width, at.height, scale].join(' ');
       if (key === sent && root.hasAttribute('data-slide')) return;
       sent = key;
@@ -75,8 +79,7 @@
       var lo = Infinity, hi = -Infinity;
       all.forEach(function (b) { var r = b.getBoundingClientRect(); lo = Math.min(lo, r.left); hi = Math.max(hi, r.right); });
       // Rects are in the page's pixels, the padding in the control's own: under an ancestor's zoom or scale they differ, so both are compared in the control's.
-      var ratio = root.offsetWidth > 0 ? box.width / root.offsetWidth : 1;
-      var scale = Math.abs(ratio - 1) < 0.01 ? 1 : ratio;
+      var scale = scaleOf(root, box);
       var st = getComputedStyle(port);
       var need = (hi - lo) / scale + (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0);
       var over = need > box.width / scale + 0.5;

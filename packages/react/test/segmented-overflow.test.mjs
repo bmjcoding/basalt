@@ -3,7 +3,7 @@
 // a control that fits read as too wide; a control mounted while not laid out (display: none) read as too wide (every rect 0, the padding alone); and a label's
 // unseen 600 copy hung 8px below the track, which the port, once it scrolled, scrolled on the block axis too and could draw a classic scrollbar for. Driven in
 // Chromium against the built package, with overlay and with classic scrollbars, in the owner's layout (a flex row that wraps) at three widths: the control's
-// own width (fits), one pixel short, and half (truly overflows). Synthetic data (a bakery). Written and not run: tests are paused (DECISIONS 359).
+// own width (fits), one pixel short, and 0.7 of it (truly overflows). Synthetic data (a bakery). Written and not run: tests are paused (DECISIONS 359).
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
@@ -78,7 +78,7 @@ for (const [name, which] of [["overlay scrollbars", () => overlay], ["classic sc
       await page.close();
     });
 
-    test("at its own width it fits; one pixel short it overflows and scrolls inline only, with no scrollbar; at half it scrolls to its last segment; wide again it fits", async () => {
+    test("at its own width it fits; one pixel short it overflows and scrolls inline only, with no scrollbar; at 0.7 of its width it scrolls to its last segment; wide again it fits", async () => {
       const { page, errors } = await open(which());
       const natural = (await state(page, "Bake")).width;
       await setColumn(page, natural);
@@ -95,11 +95,13 @@ for (const [name, which] of [["overlay scrollbars", () => overlay], ["classic sc
       assert.ok(short.inline >= 1, `it scrolls inline: ${short.inline}`);
       assert.equal(short.block, 0, "nothing hangs below the track");
 
-      await setColumn(page, Math.round(natural / 2));
-      const half = await state(page, "Bake");
-      assert.equal(half.overflow, true);
-      assert.deepEqual(half.bars, { vertical: 0, horizontal: 0 });
-      assert.equal(half.block, 0);
+      // 0.7 of its width still overflows (about 310 of 440px) and leaves room for the last segment, about 206px, with the 24px scroll margin on each side (revealIn
+      // keeps an item clear of both fades; at half, about 220px, the last segment plus 48 would not fit and its start would win, leaving its end past the port).
+      await setColumn(page, Math.round(natural * 0.7));
+      const narrow = await state(page, "Bake");
+      assert.equal(narrow.overflow, true);
+      assert.deepEqual(narrow.bars, { vertical: 0, horizontal: 0 });
+      assert.equal(narrow.block, 0);
       await page.locator('.basalt-segmented[aria-label="Bake"] .basalt-segment').first().focus({ focusVisible: true });
       await page.keyboard.press("End");
       await settle(page);

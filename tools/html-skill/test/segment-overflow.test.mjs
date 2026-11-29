@@ -1,7 +1,7 @@
 // The HTML skill's segment: a control that fits never shows its overflow state; one that does not fit scrolls (as React's, the owner's 29 Nov 2026 report). The
 // measure compared rects with a computed padding, so under an ancestor's zoom below 1 a control that fits read as too wide, and one wired while not laid out
 // (display: none) read as too wide; the port, once it scrolled, could scroll on the block axis. A page composed from a body, opened in Chromium with overlay and
-// with classic scrollbars, at three widths: the control's own width (fits), one pixel short, and half (truly overflows). Synthetic data only (a bakery). Written
+// with classic scrollbars, at three widths: the control's own width (fits), one pixel short, and 0.7 of it (truly overflows). Synthetic data only (a bakery). Written
 // and not run: tests are paused (DECISIONS 359).
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
@@ -68,7 +68,7 @@ for (const [name, which] of [["overlay scrollbars", () => overlay], ["classic sc
       await context.close();
     });
 
-    test("at its own width it fits; one pixel short it overflows and scrolls inline only, with no scrollbar; at half it scrolls to its last button; wide again it fits", async () => {
+    test("at its own width it fits; one pixel short it overflows and scrolls inline only, with no scrollbar; at 0.7 of its width it scrolls to its last button; wide again it fits", async () => {
       const { page, context, errors } = await openHtml(which(), html, { scheme: "dark", width: 1280 });
       const natural = (await state(page, "Bake")).width;
       await setColumn(page, natural);
@@ -84,7 +84,9 @@ for (const [name, which] of [["overlay scrollbars", () => overlay], ["classic sc
       assert.ok(short.inline >= 1, `it scrolls inline: ${short.inline}`);
       assert.equal(short.block, 0);
 
-      await setColumn(page, Math.round(natural / 2));
+      // 0.7 of its width still overflows (about 310 of 440px) and leaves room for the last button, about 206px, with the 24px scroll margin on each side (revealIn
+      // keeps an item clear of both fades; at half, about 220px, the last button plus 48 would not fit and its start would win, leaving its end past the port).
+      await setColumn(page, Math.round(natural * 0.7));
       await page.locator('.segment[aria-label="Bake"] button').last().focus({ focusVisible: true });
       await frames(page);
       const last = await page.evaluate(() => {
