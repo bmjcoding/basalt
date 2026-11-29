@@ -500,5 +500,5 @@ export function useFileQueue(options: FileQueueOptions = {}): FileQueue {
   return queue;
 }
 
-/** "12 photos added": the full surface's first line. */
+/** "12 files added" (the default noun): the full surface's first line. */
 export const fullWords = (count: number, noun: readonly [string, string]) => `${countOf(count, noun)} added`;

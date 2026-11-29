@@ -24,6 +24,8 @@ const LENGTHS = {
   "size-chart-line": ["2px", 2, "chartLine"], "size-chart-mark": ["8px", 8, "chartMark"], "size-cut": ["2px", 2, "cut"], "size-hatch-pitch": ["4px", 4, "hatchPitch"],
   "size-chart-bar-max": ["24px", 24, "chartBarMax"], "size-chart-bar-min": ["2px", 2, "chartBarMin"], "size-chart-dash": ["6px", 6, "chartDash"],
   "size-chart-dash-gap": ["4px", 4, "chartDashGap"], "size-chart-plot": ["240px", 240, "chartPlot"],
+  // The owner's picks, 29 Nov (Build A): a file target's dashed edge under a drag.
+  "size-drop-dash": ["4px", 4, "dropDash"], "size-drop-dash-gap": ["3px", 3, "dropDashGap"],
   // DECISIONS 153: the second plot height, the marks row's default height and the range meter's marker.
   "size-chart-plot-sm": ["96px", 96, "chartPlotSm"], "size-chart-row": ["56px", 56, "chartRow"], "size-meter-marker": ["12px", 12, "meterMarker"],
 };

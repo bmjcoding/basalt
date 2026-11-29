@@ -565,7 +565,11 @@ for (const id of rounds) {
             await page.locator("[data-wt-hover]").first().hover();
             await page.waitForTimeout(250);
             // Round 99's hover is the cut name's plate: the shot fails if it did not open.
-            if (id === "99") {
+            // Round 105's Retry step: the tooltip on the Retry the pointer rests on.
+            if (id === "105" && step.id === "retry") {
+              await page.waitForSelector("[role=tooltip]", { timeout: 3000 }).catch(() => {});
+              if (!(await page.locator("[role=tooltip]").count())) throw new Error(`round ${id}/${step.id}/${state}/${theme}/${width}: Retry's tooltip did not open`);
+            } else if (id === "99" || id === "105") {
               await page.waitForSelector(".basalt-peek[data-kind=text][data-open]", { timeout: 3000 }).catch(() => {});
               if (!(await page.locator(".basalt-peek[data-kind=text][data-open]").count())) throw new Error(`round ${id}/${step.id}/${state}/${theme}/${width}: the cut name's plate did not open`);
             }

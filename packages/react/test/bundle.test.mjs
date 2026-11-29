@@ -1085,3 +1085,19 @@ test("PaletteChoiceControl alone, with splitting, carries no Base UI select up f
   assert.ok(bytes < 4_900, `PaletteChoiceControl: ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /@base-ui/.test(f)), []);
 });
+
+// The owner's picks, 29 Nov, Build A: Retry's and Remove's tooltips in FileRows load on demand (the composer's way, #196), so the rows' static graph stays
+// near its size before the tooltips (40,092 on origin/main 10614120; 39,736 measured with the tooltip on demand) and holds no Base UI tooltip; the tooltip
+// is still reachable as a lazy file (the positive control). Written and not run (DECISIONS 359).
+test("FileRows loads its tooltips only on demand: its static graph stays near 40 KB with no Base UI tooltip, and the tooltip is one lazy file away", async () => {
+  const { bytes, inputs } = await graph("FileRows");
+  assert.ok(bytes < 41_000, `FileRows: ${bytes} bytes up front (limit 41,000; it was 143,343 with the tooltip loaded up front)`);
+  assert.deepEqual(inputs.filter((f) => /@base-ui\/react\/tooltip\/|\/dist\/rail-tooltip\.js$/.test(f)), [], "no tooltip in what loads up front");
+  const result = await esbuild.build({
+    stdin: { contents: `import { FileRows } from "./dist/index.js"; console.log(FileRows);`, resolveDir: pkg, loader: "js" },
+    bundle: true, minify: true, format: "esm", splitting: true, outdir: path.join(pkg, ".bundle-check"), write: false, metafile: true,
+    external: ["react", "react-dom", "react/jsx-runtime"], logLevel: "silent",
+  });
+  const lazy = Object.values(result.metafile.outputs).filter((output) => Object.keys(output.inputs).some((input) => /dist\/rail-tooltip\.js$/.test(input)));
+  assert.ok(lazy.length >= 1, "the tooltip is reachable as a lazy file");
+});

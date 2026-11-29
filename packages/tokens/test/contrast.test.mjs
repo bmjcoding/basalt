@@ -1621,6 +1621,23 @@ for (const theme of THEMES) {
   }
 }
 
+// ---- The owner's picks, 29 Nov, Build A: the quiet dash (V1) ----
+// Under a drag the file targets' edge is a 1px dash in the resting edge's ink (border-field, mixed over the box's own fill) on the drag wash (the hover wash
+// over surface-raised for FileDrop and FileInput, over surface-1 for the skill's file field), and primary ink under more contrast. The spec's fallback, if a
+// pair fails: the dash takes text-secondary, same width and dash. Written, not run (DECISIONS 359).
+for (const theme of THEMES) {
+  for (const [mode, ink] of CONTRASTS) {
+    test(`${theme}${mode}: the quiet dash holds 3:1 against the drag wash, over surface-raised and over surface-1`, () => {
+      for (const ground of ["surface-raised", "surface-1"]) {
+        const wash = over({ ...color(theme, theme === "dark" ? "neutral-100" : "neutral-0"), alpha: theme === "dark" ? 0.06 : 0.04 }, color(theme, ground));
+        const dash = mode ? ink(theme, "text-primary") : over(ink(theme, "border-field"), color(theme, ground));
+        const r = ratio(over(dash, wash), wash);
+        assert.ok(r >= 3, `${theme}${mode}: the dash against the wash over ${ground} is ${fmt(r)}:1, needs 3:1`);
+      }
+    });
+  }
+}
+
 // ---- The messenger (chat round, PR 1; the decision's 5.2, "Contrast tests (tokens)") ----
 //
 // Yours is the plate of the level the thread sits in (plate-0 on the page to plate-3), so: tertiary is drawn as secondary inside your bubble, and
