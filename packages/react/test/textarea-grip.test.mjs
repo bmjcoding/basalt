@@ -164,7 +164,70 @@ createRoot(document.getElementById("root")).render(<App />);`);
   });
 });
 
+describe("2c. a drag is let go when the field stops being resizable", () => {
+  for (const [name, next] of [["resizable={false}", { resizable: false }], ["autosize", { autosize: true }]]) {
+    test(`dragged, then ${name}: the drag's height goes; the field is its rows${name === "autosize" ? ", then grows with its text" : ""}`, async () => {
+      const { page, errors } = await open(`
+function App() {
+  const [p, setP] = React.useState({});
+  window.setP = setP;
+  return <div style={{ width: 420 }}><B.Textarea id="t" aria-label="Notes" rows={4} defaultValue="Short" {...p} /></div>;
+}
+createRoot(document.getElementById("root")).render(<App />);`);
+      const rest = await height(page);
+      await drag(page, 60);
+      assert.ok(await height(page) > rest, "dragged taller");
+      await page.evaluate((n) => window.setP(n), next);
+      await settle(page);
+      assert.equal(await page.locator("#t").evaluate((el) => el.style.height), "", "no inline height is left");
+      assert.equal(await height(page), rest, "back to its rows");
+      if (next.autosize) {
+        await page.focus("#t");
+        await page.keyboard.press("End");
+        for (let i = 0; i < 3; i++) { await page.keyboard.press("Shift+Enter"); await page.keyboard.type("Another line"); }
+        assert.ok(await height(page) > rest, "and it follows its text");
+      }
+      assert.deepEqual(errors, []);
+      await page.close();
+    });
+  }
+
+  test("an app's own height is kept through the change", async () => {
+    const { page } = await open(`
+function App() {
+  const [p, setP] = React.useState({});
+  window.setP = setP;
+  return <div style={{ width: 420 }}><B.Textarea id="t" aria-label="Notes" rows={4} style={{ height: 150 }} {...p} /></div>;
+}
+createRoot(document.getElementById("root")).render(<App />);`);
+    await page.evaluate(() => window.setP({ resizable: false }));
+    await settle(page);
+    assert.equal(await page.locator("#t").evaluate((el) => el.style.height), "150px");
+    await page.close();
+  });
+});
+
 describe("3. where the grip is drawn", () => {
+  test("fields of different heights side by side (a FormGrid row, a flex row): each is as tall as the row, as before the box, and each glyph is on its own field's corner, over its handle", async () => {
+    const { page } = await open(render(`<div style={{ width: 900 }}>
+      <B.FormGrid><B.Field column={1} row={1} label="Short"><B.Textarea id="a" rows={4} /></B.Field><B.Field column={2} row={1} label="Tall"><B.Textarea id="b" rows={8} /></B.Field></B.FormGrid>
+      <div style={{ display: "flex", gap: 8, marginTop: 16 }}><B.Textarea id="c" aria-label="C" rows={4} /><B.Textarea id="d" aria-label="D" rows={8} /></div>
+    </div>`));
+    for (const [short, tall] of [["#a", "#b"], ["#c", "#d"]]) {
+      assert.equal(await height(page, short), await height(page, tall), `${short} is stretched to its row, as it was as the parent's own child`);
+      for (const id of [short, tall]) {
+        const g = await grip(page, id);
+        assert.deepEqual([g.end, g.bottom], [2, 2], `${id}'s glyph is space-0-5 inside its own corner`);
+        const hit = await page.evaluate((s) => { const g = document.querySelector(s).parentElement.querySelector(".basalt-textarea-grip").getBoundingClientRect(); return "#" + document.elementFromPoint(g.left + g.width / 2, g.top + g.height / 2)?.id; }, id);
+        assert.equal(hit, id, `a press on ${id}'s glyph lands on ${id}`);
+      }
+      const start = await height(page, short);
+      await drag(page, 80, { selector: short });
+      assert.ok(await height(page, short) > start, `dragging ${short} from its glyph's corner resizes it`);
+    }
+    await page.close();
+  });
+
   test("at the bottom end corner, space-0-5 inside the field's edge, 16 by 16 in secondary ink, paint only", async () => {
     const { page } = await open(render(`<div style={{ width: 420 }}><B.Textarea id="t" aria-label="Notes" /></div>`));
     const g = await grip(page);
@@ -267,6 +330,12 @@ describe("5. a cell that spans rows in a FormGrid (block 8's \"What happened\")"
         const before = await neighbours(page, 1);
         const rest = await spanning(page);
         assert.equal(rest.h, rest.fill, "at rest it fills from its label to the last track it spans, as before");
+        // The resting height is main's, before any drag (Astra's red team: a minimum on the box drew it 15px taller with no photographs). Under the
+        // photograph column's own height it is its four rows; beside three photographs it is as tall as the column, from the drop's top to the rows' bottom.
+        const column = await page.evaluate(() => { const g = document.querySelectorAll(".basalt-form-grid")[1]; const parts = [...g.querySelectorAll(".basalt-file-drop, .report-incident-rows")].map((el) => el.getBoundingClientRect()); return { top: Math.min(...parts.map((r) => r.top)) + scrollY, bottom: Math.max(...parts.map((r) => r.bottom)) + scrollY }; });
+        const rowsHeight = await page.locator(".basalt-form-grid [data-span] textarea").evaluate((el) => { const s = getComputedStyle(el); return 4 * Number.parseFloat(s.lineHeight) + Number.parseFloat(s.paddingTop) + Number.parseFloat(s.paddingBottom); });
+        if (files) assert.equal(rest.bottom, column.bottom, "beside three photographs it ends with their rows");
+        else assert.equal(rest.h, rowsHeight, "with none it is its four rows, not a pixel more");
         const actions = await page.locator(".report-incident-actions").evaluate((el) => el.getBoundingClientRect().top + scrollY);
         await drag(page, 600, { selector: ".basalt-form-grid [data-span] textarea" });
         const dragged = await spanning(page);

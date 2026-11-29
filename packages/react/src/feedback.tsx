@@ -121,9 +121,17 @@ export function TextareaControl({ className, rows = 4, autosize = false, maxRows
   const inRequiredField = useInRequiredField();
   // In a card's form its corner is a large field's (take A′, item 2): radius 8, 6 under compact. It names no size of its own.
   const large = useControlSize(undefined) === "lg";
-  useFitToText(own, autosize, written.value);
   // The bounds are the stylesheet's, from the rows the component is given: the least it is drawn at and the cap of a drag (or of autosize's growth).
   const { most, grip } = textareaBounds(rows, maxRows, autosize, resizable);
+  // A drag writes the field's inline height. When the field stops being resizable (fixed, or autosize), that height is let go, so a fixed field is its
+  // rows and an autosized one its text's; an app's own height (`style`) is kept. Before useFitToText, so it never keeps the drag as the height to give back.
+  const resizedBefore = React.useRef(grip);
+  React.useLayoutEffect(() => {
+    const element = own.current;
+    if (resizedBefore.current && !grip && element && style?.height === undefined && style?.blockSize === undefined) element.style.removeProperty("height");
+    resizedBefore.current = grip;
+  }, [grip, style?.height, style?.blockSize]);
+  useFitToText(own, autosize, written.value);
   return (
     <BaseField.Control
       id={id}

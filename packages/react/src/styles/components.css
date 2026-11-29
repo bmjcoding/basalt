@@ -4665,8 +4665,10 @@
      is not drawn: under Chromium's Aura overlay scrollbars (ChromeOS's, and what the test harness forces) a styled handle on a borderless field cannot be
      dragged right to left at all (measured 29 Nov 2026; Chromium with the Mac's overlay or classic scrollbars, and WebKit, drag it from either 14px of
      the corner), so the spec's fallback applies by direction, since CSS can tell neither the engine nor the scrollbar theme. */
-  .basalt-textarea-box[data-grip] { position: relative; display: block; width: 100%; min-width: 0; }
-  .basalt-textarea-box[data-grip] > .basalt-textarea { display: block; }
+  /* The box is a column whose field fills it: where the box is stretched (a FormGrid row or a flex row beside a taller control) the field is as tall as it
+     was as the parent's own child, and the glyph, pinned to the box's corner, is on the field's own corner, over its handle. */
+  .basalt-textarea-box[data-grip] { position: relative; display: flex; flex-direction: column; width: 100%; min-width: 0; }
+  .basalt-textarea-box[data-grip] > .basalt-textarea { flex: 1 0 auto; }
   /* Without a grip (fixed, autosize) the box is there only so a change of props never remounts the field: it lays out as if the field were its parent's. */
   .basalt-textarea-box:not([data-grip]) { display: contents; }
   /* Touch and print: no resize at all, so no browser handle either (phone browsers offer none; paper cannot be dragged). */
@@ -11026,14 +11028,17 @@
     .basalt-form-grid > :is(.basalt-field, .basalt-form-grid-item) > .basalt-textarea-box:not([data-grip]) > .basalt-textarea { grid-row: 2; grid-column: 1; }
     .basalt-form-grid > [data-span] > .basalt-textarea-box:not([data-grip]) > .basalt-textarea { grid-row: 2 / calc(var(--_fg-rows, 1) * 4 - 1); align-self: stretch; min-block-size: 0; max-block-size: none; resize: none; }
     /* A spanning text area with the grip (DECISIONS 463) fills as above until it is dragged, then only grows. Its box asks the tracks for its rows and no
-       more (size containment, so a drag never reaches the grid's track sizing), and the field is at least the box: a drag under the fill does nothing, and a
+       more (size containment with its rows as its intrinsic size, so a drag never reaches the grid's track sizing), and the field is at least the box: a drag under the fill does nothing, and a
        taller one overflows the box downward. The component writes that overflow to the cell (--_fg-grow), and the last hint track takes it: a spacer, with
        the field's own hint and error after it. So the room opens below the neighbouring column's last cell and never between a neighbour's label, control
        and hint. The grip follows the field's bottom. */
     .basalt-form-grid > [data-span] > .basalt-textarea-box[data-grip] {
       align-self: stretch;
       contain: size;
-      min-block-size: calc(var(--basalt-text-base-line-height) * var(--_rows, 2) + var(--basalt-space-4));
+      /* Its rows are its size to the grid, as the field's own were (a natural height, no minimum): a minimum is shared out over the spanned tracks
+         differently, and drew block 8's field 15px taller at rest. */
+      contain-intrinsic-block-size: calc(var(--basalt-text-base-line-height) * var(--_rows, 2) + var(--basalt-space-4));
+      min-block-size: 0;
     }
     .basalt-form-grid > [data-span] > .basalt-textarea-box[data-grip] > .basalt-textarea { min-block-size: max(100%, calc(var(--basalt-text-base-line-height) * var(--_rows, 2) + var(--basalt-space-4))); }
     .basalt-form-grid > [data-span] > .basalt-textarea-box[data-grip] > .basalt-textarea-grip { inset-block-end: calc(var(--basalt-space-0-5) - var(--_fg-grow, var(--basalt-space-0))); }
