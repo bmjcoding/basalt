@@ -351,13 +351,18 @@ const NEAR = 2;
 export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowEnd {
   const [atEnd, setAtEnd] = React.useState(true);
   const [unread, setUnread] = React.useState(0);
-  // The port as mounted: a ref object stays the same when the element it holds mounts later (after the thread loads), so the element itself is the
-  // effect's dependency, read after every render.
-  const [box, setBox] = React.useState<HTMLElement | null>(null);
-  React.useLayoutEffect(() => { if (port.current !== box) setBox(port.current); });
   const state = React.useRef({ atEnd: true, top: 0, first: null as HTMLElement | null, count: 0 });
+  // The port as mounted. A ref object stays the same when the element it holds mounts later (after the thread loads), so the element is read after every
+  // render and the port is attached in the same layout pass that mounts it: before an app's own effect scrolls it, and with no render in between.
+  const attached = React.useRef<{ box: HTMLElement; detach: () => void } | null>(null);
   React.useLayoutEffect(() => {
-    if (!box) return undefined;
+    const box = port.current;
+    if (attached.current?.box === box) return;
+    attached.current?.detach();
+    attached.current = box ? { box, detach: attach(box) } : null;
+  });
+  React.useLayoutEffect(() => () => { attached.current?.detach(); attached.current = null; }, []);
+  function attach(box: HTMLElement) {
     const s = state.current;
     s.first = null;
     s.count = 0;
@@ -424,8 +429,9 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
       fade.stop();
       if (box.hasAttribute("data-follow-stop")) { box.removeAttribute("tabindex"); box.removeAttribute("data-follow-stop"); }
     };
-  }, [box]);
+  }
   const jump = React.useCallback(() => {
+    const box = attached.current?.box;
     if (!box) return;
     const s = state.current;
     const target = (s.first?.isConnected ? s.first : null) ?? [...box.querySelectorAll<HTMLElement>(".basalt-message")].pop() ?? null;
@@ -439,7 +445,7 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
       box.scrollTop = box.scrollHeight;
     }
     s.top = box.scrollTop;
-  }, [box]);
+  }, []);
   return { atEnd, unread, jump };
 }
 

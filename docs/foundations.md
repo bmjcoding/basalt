@@ -4194,7 +4194,16 @@ named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldes
   top](#back-to-top-and-the-lists-foot)): a secondary `sm` Button with the core arrow-down, "Jump to latest" or "{n} new messages" (the count isolated),
   in a zero-height dock at the port's bottom, `space-2` above its edge, shown while the reader is away from the end; it fades and never slides. A press goes
   to the end at once and focuses the first new message (the last, with none new), giving it `tabindex="-1"` itself.
-- **Loading and empty** are `LoadingShape` (from a `Messenger` of the thread's own size) and `EmptyState`, as shipped; nothing is sized by hand.
+- **Loading and empty** are `LoadingShape` (from a `Messenger` of the thread's own size) and `EmptyState`, as shipped, in the thread's own port of one height;
+  nothing is sized by hand.
+- **After Astra's review of #193 (fix pass 1; not yet re-reviewed).** The layout is the pointer's and the widths' (from 720 with a fine pointer, and a
+  container of 640 for the wide thread); hiding the actions and More at rest is the hover's alone, so a fine pointer that cannot hover sees them. An
+  earlier bubble with no actions still draws More everywhere else, holding its time. A supplied avatar takes the thread's size. A `MessageImage` with no
+  `onOpen` is a still picture (no button, no cue, no zoom cursor); with one, its target is 44 on its short side at touch size, as hit area. In yours a link's
+  underline steps to secondary on the arrival's wash (the input boundary there is 2.97:1 on dark's plates 2 and 3); theirs keeps the input boundary.
+  Authored prose takes its direction from its own words (`unicode-bidi: plaintext`), and the bubble keeps the thread's. The corner control's seat ends
+  with the first line on a fine pointer and just past it at touch size, so a one-line failed bubble keeps its height; a block that begins the words clears
+  the control. Its tooltip and popover load when a failed message mounts (Base UI inlined in their own module), so a plain `Message` carries neither.
 
 ## Versions and release notes
 

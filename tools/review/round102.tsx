@@ -431,10 +431,13 @@ function Failed({ state }: { state: string }) {
   const body = <div style={{ maxWidth: 720, paddingBlockStart: state === "popover" ? 220 : state === "hover" ? 48 : 0 }}><Messenger label="Dispatch">{FAILED_ONE}{FAILED_THREE}</Messenger></div>;
   if (state === "hover") return <Marks hover="#three .basalt-message-failed-control"><After note="the tooltip, a real pointer on the control">{body}</After></Marks>;
   if (state === "popover") return <Marks press="#three .basalt-message-failed-control"><After note="the popover, its opener's level plus one">{body}</After></Marks>;
+  if (state === "rtl") return <After note="right to left: the control at the top end corner, the words keeping their own direction"><div dir="rtl">{body}</div></After>;
   return <After note="a one-line and a three-line message">{body}</After>;
 }
 
-function Linked() {
+function Linked({ state }: { state: string }) {
+  if (state === "own") return <After note="your message a link opened, with its link: the underline steps to secondary on the wash"><Dispatch height={560} arrived="o1" /></After>;
+  if (state === "rtl") return <After note="right to left"><Dispatch dir="rtl" height={560} arrived="m5" /></After>;
   return <After note="the message a link opened: the wash inside its rim and the word"><Dispatch height={560} arrived="m5" /></After>;
 }
 
@@ -659,7 +662,7 @@ export const ROUND_102: Round = {
       intro: "Its own fill, the danger hairline at 45% over it, \"Not sent\" in the foot and XCircle inside its top end corner, in a seat on the first line: only that line wraps short. Hover or focus opens the tooltip; a press opens the popover.",
       decisions: ["The seat replaces the prototype's 40px gutter on every line (A1).", "Retry is primary in the popover on purpose: one surface, one thing to do.", "While the popover is open only its own tooltip is closed.", NOT_REVIEWED],
       tryIt: ["Hover, then press the corner control; press Esc."],
-      states: ["hover", "popover", "before", "before-tooltip", "before-popover"],
+      states: ["hover", "popover", "rtl", "before", "before-tooltip", "before-popover"],
       widths: [1440, 390],
       touch: true,
       fit: true,
@@ -678,7 +681,8 @@ export const ROUND_102: Round = {
       fit: true,
       pages: true,
       height: 700,
-      demo: () => <Linked />,
+      states: ["own", "rtl"],
+      demo: ({ state }) => <Linked state={state} />,
     },
     {
       id: "jump",
@@ -727,7 +731,8 @@ export const ROUND_102: Round = {
       decisions: [NOT_REVIEWED],
       tryIt: ["Turn on Increase Contrast."],
       states: ["more-contrast", "forced-colours"],
-      widths: [1440],
+      widths: [1440, 390],
+      touch: true,
       pages: true,
       height: 900,
       demo: () => <Dispatch height={760} />,
