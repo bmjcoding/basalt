@@ -106,7 +106,8 @@ const geometry = (page) => page.evaluate(() => {
 describe("chat PR 2: the composer's tray", () => {
   for (const theme of THEMES) {
     test(`${theme}: a tile is 64 by 64, border-box, radius 8, the rim; the tray is space-2-5 above the text, its items on one floor`, async () => {
-      const { page, errors } = await withPlan(FULL, "", { theme });
+      // Wide enough that the five items stand in one row, so "one floor" is the row's.
+      const { page, errors } = await withPlan(FULL, "", { theme, width: 960 });
       const r = await page.evaluate(() => {
         const tile = document.querySelector("#c .basalt-composer-tile");
         const face = tile.querySelector(".basalt-composer-tile-face");
@@ -299,10 +300,11 @@ describe("chat PR 2: the composer's tray", () => {
     const plan = [{ name: "a.csv", kind: "file", state: "waiting" }, { name: "b.csv", kind: "file", state: "sending" }, { name: "c.pdf", kind: "file", type: "application/pdf", state: "failed" }, { name: "d.csv", kind: "file", bytes: 3900 }];
     const { page } = await withPlan(plan);
     const metas = await page.locator("#c .basalt-composer-chip-meta").evaluateAll((all) => all.map((m) => m.textContent));
+    assert.equal(await page.locator("#c .basalt-composer-chip-meta > bdi").count(), 4 + 4 + 3, "size, kind and state are each a bdi");
     assert.match(metas[0], /Waiting$/);
     assert.match(metas[1], /Sending$/);
     assert.match(metas[2], /Not sent$/);
-    assert.match(metas[3], /^3\.9\s?KB, CSV$/, "size, then kind (the dot is read as a comma)");
+    assert.match(metas[3], /^3\.9\s?kB, CSV$/, "size, then kind (the dot is read as a comma); formatFileSize writes kB");
     assert.equal(await page.locator("#c .basalt-composer-tray").getAttribute("aria-label"), "Attached files");
     for (const t of ["a.csv", "b.csv", "c.pdf", "d.csv"]) assert.equal(await page.locator(`#c .basalt-composer-chip bdi:text-is("${t}")`).count(), 1, `${t}'s name is a bdi`);
   });
@@ -355,6 +357,8 @@ describe("chat PR 2: the composer's tray", () => {
       return { face: face.borderTopStyle, disc: disc.borderTopStyle, chip: chip.outlineStyle };
     });
     assert.deepEqual(r, { face: "solid", disc: "solid", chip: "solid" });
+    const icon = await page.locator('#c .basalt-composer-tile[data-state="failed"] .basalt-composer-tile-chip .basalt-icon').evaluate((el) => getComputedStyle(el).color);
+    assert.equal(icon, await colour(page, "ButtonText"), "the failed tile's XCircle is in system ink (the Retry button's)");
   });
 });
 
@@ -371,23 +375,76 @@ describe("chat PR 2: the context band (B6)", () => {
         const b = band.getBoundingClientRect();
         const s = getComputedStyle(band);
         const text = document.querySelector("#c .basalt-composer-field").getBoundingClientRect();
-        return { top: b.top - frame.top, left: b.left - frame.left, right: frame.right - b.right, height: b.height, divider: s.borderBottomColor, width: s.borderBottomWidth, bg: s.backgroundColor, shadow: s.boxShadow, gap: text.top - b.bottom, lines: Math.round(band.querySelector(".basalt-composer-context-head").getBoundingClientRect().height) };
+        return { top: b.top - frame.top, left: b.left - frame.left, right: frame.right - b.right, height: b.height, border: s.borderBottomWidth, bg: s.backgroundColor, shadow: s.boxShadow, gap: text.top - b.bottom, lines: Math.round(band.querySelector(".basalt-composer-context-head").getBoundingClientRect().height) };
       });
       assert.deepEqual([Math.round(r.top), Math.round(r.left), Math.round(r.right)], [0, 0, 0], "across the frame's top, edge to edge");
       assert.equal(Math.round(r.height), 36);
-      assert.equal(r.divider, divider);
-      assert.equal(r.width, "1px");
+      // The divider is an inset edge at the band's bottom (so a 44px Cancel keeps the band at exactly 44 on touch), and nothing else is drawn.
+      assert.ok(r.shadow.includes(divider) && /inset/.test(r.shadow) && /-1px/.test(r.shadow), `the divider, inset at the bottom (${r.shadow})`);
+      assert.equal(r.border, "0px", "no border: the divider is the inset edge");
       assert.equal(r.bg, "rgba(0, 0, 0, 0)", "no fill");
-      assert.equal(r.shadow, "none", "no rim");
       assert.equal(Math.round(r.gap), 12, "the frame's 12 from the divider to the text");
       assert.equal(r.lines, 16, "the title and time on one line");
       assert.deepEqual(errors, []);
     });
   }
 
-  test("at touch size the band is 44 tall", async () => {
+  test("at touch size the band is exactly 44 tall, Cancel hangs by its inset so its word is on the frame's content line, and forced colours keep 44", async () => {
     const { page } = await withPlan([], EDITING, { ...PHONE, width: 390 });
-    assert.equal(Math.round(await page.locator("#band").evaluate((el) => el.getBoundingClientRect().height)), 44);
+    const r = await page.evaluate(() => {
+      const band = document.getElementById("band").getBoundingClientRect();
+      const frame = document.getElementById("c").getBoundingClientRect();
+      const cancel = document.querySelector("#band .basalt-button");
+      const range = document.createRange();
+      range.selectNodeContents(cancel);
+      const words = range.getBoundingClientRect();
+      return { height: band.height, end: frame.right - words.right, cancelH: cancel.getBoundingClientRect().height };
+    });
+    assert.equal(r.height, 44, "exactly 44");
+    assert.equal(Math.round(r.cancelH), 44, "Cancel keeps its 44");
+    assert.equal(Math.round(r.end), 12, "Cancel's word 12 from the frame's end edge, as the glyph is from its start");
+    const forced = await withPlan([], EDITING, { ...PHONE, width: 390, forcedColors: "active" });
+    assert.equal(await forced.page.locator("#band").evaluate((el) => el.getBoundingClientRect().height), 44, "forced colours: a real border, still 44");
+  });
+
+  test("on a pointer Cancel does not hang: its Esc chip is the band's last thing, space-1 after the button, and Cancel's ring is at +2", async () => {
+    const { page } = await withPlan([], EDITING);
+    await page.keyboard.press("Shift");
+    const r = await page.evaluate(() => {
+      const cancel = document.querySelector("#band .basalt-button");
+      const chip = document.querySelector("#band [data-shortcut]");
+      return { margin: getComputedStyle(cancel).marginInlineEnd, gap: chip.getBoundingClientRect().left - cancel.getBoundingClientRect().right };
+    });
+    assert.equal(r.margin, "0px");
+    assert.equal(Math.round(r.gap), 4);
+    await page.locator("#band .basalt-button").focus();
+    assert.equal(await page.locator("#band .basalt-button").evaluate((el) => getComputedStyle(el).outlineOffset), "2px");
+  });
+
+  test("Esc in the text inside a Dialog cancels the edit and leaves the Dialog open", async () => {
+    const body = `
+function Demo() {
+  const [editing, setEditing] = React.useState(true);
+  return (
+    <B.Dialog defaultOpen>
+      <B.DialogContent>
+        <B.DialogTitle>Reply</B.DialogTitle>
+        <B.Composer id="c" label="Message" defaultValue="Hello" onSend={() => {}}
+          context={editing ? <B.ComposerContext id="band" title="Editing message" onCancel={() => setEditing(false)} /> : undefined} />
+      </B.DialogContent>
+    </B.Dialog>
+  );
+}
+createRoot(document.getElementById("root")).render(<Demo />);`;
+    const { page } = await fixturePage(browser, body, DESKTOP);
+    await page.locator("#c .basalt-composer-field").focus();
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await page.locator("#band").count(), 0, "the edit ended");
+    assert.equal(await page.locator(".basalt-dialog").count(), 1, "the dialog is still open");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await page.locator(".basalt-dialog").count(), 0, "with no edit open, Esc is the dialog's");
   });
 
   test("Cancel carries its Esc chip (data-shortcut) and aria-keyshortcuts; Esc in the text cancels, once, and keeps focus there", async () => {
@@ -412,6 +469,21 @@ describe("chat PR 2: the context band (B6)", () => {
     });
     assert.match(described, /Editing message\s*8:16 AM/);
     assert.equal(await page.locator('#band time[datetime="2026-11-29T08:16"] bdi').count(), 1);
+  });
+});
+
+describe("chat PR 2: the composer's own ref", () => {
+  test("a ref given to Composer reaches its frame", async () => {
+    const body = `
+function Demo() {
+  const ref = React.useRef(null);
+  React.useEffect(() => { window.__frame = ref.current?.id; }, []);
+  return <B.Composer ref={ref} id="c" label="Message" onSend={() => {}} />;
+}
+createRoot(document.getElementById("root")).render(<Demo />);`;
+    const { page } = await fixturePage(browser, body, DESKTOP);
+    await settle(page);
+    assert.equal(await page.evaluate(() => window.__frame), "c");
   });
 });
 

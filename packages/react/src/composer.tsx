@@ -135,7 +135,7 @@ export interface ComposerProps extends Omit<React.ComponentProps<"div">, "onChan
  * then scrolls. The row under it holds the app's `actions`, the `status` (a polite live region while the field has focus) and Send (primary, the row's last). A key sends by pressing Send, so a send is guarded by the button's own wait. With `mentions`, the
  * trigger opens a picker of names while focus stays in the field.
  */
-export function Composer({ label, value, defaultValue = "", onValueChange, onSend, sendKey = "Enter", sendLabel = "Send", waitForAnswer = true, placeholder, rows = 2, maxRows = 8, actions, status, statusLive = "focus", mentions, disabled = false, queue, accept, fileInputRef, trayLabel, trayWords, onPreview, onRetry, context, inputRef, textareaProps, className, style, ...props }: ComposerProps) {
+export function Composer({ label, value, defaultValue = "", onValueChange, onSend, sendKey = "Enter", sendLabel = "Send", waitForAnswer = true, placeholder, rows = 2, maxRows = 8, actions, status, statusLive = "focus", mentions, disabled = false, queue, accept, fileInputRef, trayLabel, trayWords, onPreview, onRetry, context, inputRef, textareaProps, className, style, ref, ...props }: ComposerProps) {
   // Text typed into a server-rendered composer before it hydrated (m3 F11): read during this first render, before hydration writes the server's text
   // back, so the field is given what the person typed (a replaced draft, or one they cleared) and keeps its selection.
   const earlyId = React.useId();
@@ -157,6 +157,7 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
   latest.current = text;
   // The queue's input (the chat round, 2.7): hidden, bound as a FileDrop binds its own, so a pick, a paste and a drop are one path through the queue's checks.
   const root = React.useRef<HTMLDivElement | null>(null);
+  const joinedRoot = useJoinedRef(ref, root);
   const files = React.useRef<HTMLInputElement | null>(null);
   const joinedFiles = useJoinedRef(fileInputRef, files);
   const filesOff = useInputOff(files);
@@ -250,6 +251,8 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
     // Esc ends the context (an edit, a reply). The Esc is the band's: a dialog round the composer stays open (a mention picker's own Esc is taken first).
     if (event.key === "Escape" && band?.cancel && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey) {
       event.preventDefault();
+      // Native, not React's alone: a Dialog, Sheet or Popover round the composer listens for Esc on the document, and only the native event reaches it.
+      event.nativeEvent.stopPropagation();
       event.stopPropagation();
       band.cancel();
       return;
@@ -281,7 +284,7 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
   return outOfCardForm(
     <div
       {...props}
-      ref={root}
+      ref={joinedRoot}
       className={join("basalt-composer", className)}
       style={{ ...style, "--_rows": min, "--_max-rows": max } as React.CSSProperties}
       data-disabled={disabled ? "" : undefined}

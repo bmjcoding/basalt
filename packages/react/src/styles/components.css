@@ -4921,7 +4921,8 @@
     font-weight: var(--basalt-font-weight-medium);
     color: var(--basalt-text-primary);
   }
-  .basalt-composer-chip-meta { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--basalt-text-secondary); }
+  /* The facts wrap inside their own box too, so a long size, kind and state never run past it into Retry (Neon's review of #196). */
+  .basalt-composer-chip-meta { flex: 0 1 auto; min-width: 0; white-space: normal; font-variant-numeric: tabular-nums; color: var(--basalt-text-secondary); }
   .basalt-composer-chip[data-state="failed"] .basalt-composer-chip-state { font-weight: var(--basalt-font-weight-medium); color: var(--basalt-status-danger); }
   .basalt-composer-chip > .basalt-button { flex: none; }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
@@ -4937,11 +4938,16 @@
     }
     /* 44 tall with radius 8 (the drawn-box rule), and its Retry and Remove 44 by 44 inside it: the hairline is an inset edge, so they fill it. */
     .basalt-composer-chip { min-block-size: var(--basalt-size-tap-min); padding-block: 0; padding-inline-end: 0; border-radius: var(--basalt-radius-md); }
+    /* Words that wrap to two or three lines keep the chip's own block padding from its edges. */
+    .basalt-composer-chip-words { padding-block: var(--basalt-space-1); }
   }
   @media (forced-colors: active) {
     .basalt-composer-chip { box-shadow: none; outline: var(--basalt-size-hairline) solid CanvasText; outline-offset: calc(-1 * var(--basalt-size-hairline)); }
     .basalt-composer-tile-face, .basalt-composer-tile-disc, .basalt-composer-tile-chip, .basalt-composer-tile-busy::before { border-color: CanvasText; }
     .basalt-composer-tile-remove:focus-visible > .basalt-composer-tile-disc, button.basalt-composer-tile-face:focus-visible { outline-color: Highlight; }
+    /* The failed tile's XCircle in system ink: the button's on Retry, the text's on a tile that is no button. */
+    .basalt-composer-tile-chip > .basalt-icon { color: CanvasText; }
+    button.basalt-composer-tile-face .basalt-composer-tile-chip > .basalt-icon { color: ButtonText; }
   }
 
   /* The context (B6): one line across the frame's top, 36 tall (44 at touch size), a divider under it and the frame's own 12 from it to the text: the
@@ -4957,7 +4963,8 @@
     margin-block: calc(-1 * var(--_composer-pad)) calc(var(--_composer-pad) - var(--basalt-space-2-5));
     margin-inline: calc(-1 * var(--_composer-pad));
     padding-inline: var(--_composer-pad);
-    border-block-end: var(--basalt-size-hairline) solid var(--basalt-border-divider);
+    /* The divider is an inset edge, so the band is exactly its 36 (44) with a 44px Cancel in it. */
+    box-shadow: inset 0 calc(-1 * var(--basalt-size-hairline)) 0 var(--basalt-border-divider);
     font-size: var(--basalt-text-xs-size);
     line-height: var(--basalt-text-xs-line-height);
     color: var(--basalt-text-secondary);
@@ -4968,10 +4975,23 @@
   .basalt-composer-context-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--basalt-font-weight-medium); }
   .basalt-composer-context-time { flex: none; font-variant-numeric: tabular-nums; color: var(--basalt-text-tertiary); }
   .basalt-composer-context-excerpt { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--basalt-text-tertiary); }
-  .basalt-composer-context-cancel { flex: none; margin-inline-start: auto; }
+  /* Cancel and its Esc chip: the word space-1 from the chip, so it sits as far from the chip as the chip from the frame's edge would allow. While the
+     chip shows, Cancel is not the band's last control and does not hang; on a touch screen with no keyboard the chip is hidden, Cancel is last, and it
+     hangs by its inset into the band's room (`edge="end"`), its word on the frame's content line. */
+  .basalt-composer-context-cancel { flex: none; margin-inline-start: auto; gap: var(--basalt-space-1); }
+  .basalt-composer-context-cancel > .basalt-button[data-variant="ghost"][data-edge="end"] { margin-inline-end: 0; }
+  .basalt-composer-context-cancel > .basalt-button[data-variant="ghost"][data-edge="end"]:focus-visible { outline-offset: var(--basalt-size-focus-offset); }
+  @media (hover: none) and (pointer: coarse) {
+    :root:not([data-keyboard="hardware"]) .basalt-composer-context-cancel > .basalt-button[data-variant="ghost"][data-edge="end"] { margin-inline-end: calc(-1 * var(--_hang)); }
+  }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
     .basalt-composer-context { min-block-size: var(--basalt-size-tap-min); }
+  }
+  /* Forced colours drop the inset edge: a real border, its hairline taken from the band's height so it stays exactly 36 (44). */
+  @media (forced-colors: active) {
+    .basalt-composer-context { box-shadow: none; border-block-end: var(--basalt-size-hairline) solid CanvasText; }
+    .basalt-composer-context > * { margin-block: calc(-0.5 * var(--basalt-size-hairline)); }
   }
 
   /* A mention is the trigger and the name at 500 in primary ink: a glyph and a weight mark it, never a colour. It wraps with its text. One

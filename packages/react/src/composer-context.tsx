@@ -62,7 +62,7 @@ export function ComposerContext({ title, icon, time, dateTime, excerpt, onCancel
       {excerpt ? <span className="basalt-composer-context-excerpt">{excerpt}</span> : null}
       {onCancel ? (
         <ActionShortcut shortcut="Esc" className="basalt-composer-context-cancel">
-          <Button variant="ghost" size="xs" onClick={() => { cancel.current?.(); band?.focusText(); }}>{cancelText}</Button>
+          <Button variant="ghost" size="xs" edge="end" onClick={() => { cancel.current?.(); band?.focusText(); }}>{cancelText}</Button>
         </ActionShortcut>
       ) : null}
     </div>

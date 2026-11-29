@@ -166,7 +166,7 @@ function RowsStep({ state }: { state: string }) {
   const rtl = state.endsWith("rtl");
   if (state.startsWith("before")) return <Before name={rtl ? "full-rtl" : "full"} note={rtl ? "right to left" : undefined} />;
   return (
-    <After note={rtl ? "right to left: Remove's box mirrored, 24 past each tile's start edge" : "two wrapped rows at touch size: Remove's 44px box along the row, a 24px column gap"}>
+    <After note={rtl ? "right to left: Remove's box mirrored, 24 past each tile's end edge (its left)" : "two wrapped rows at touch size: Remove's 44px box along the row, a 24px column gap"}>
       <div dir={rtl ? "rtl" : "ltr"}><Full id="rows" planned={ROWS} text="" status={false} /></div>
     </After>
   );
@@ -196,7 +196,7 @@ function EditingStep({ state }: { state: string }) {
 
 function RtlStep({ state }: { state: string }) {
   if (state === "before") return <Before name="rtl" />;
-  return <After note="right to left"><div dir="rtl" style={{ display: "grid", gap: "var(--basalt-space-6)" }}><States /><Editing dir="rtl" /></div></After>;
+  return <After note="right to left"><Marks press="#sending .basalt-composer-send"><div dir="rtl" style={{ display: "grid", gap: "var(--basalt-space-6)" }}><States /><Editing dir="rtl" /></div></Marks></After>;
 }
 
 function ModesStep() {

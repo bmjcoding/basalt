@@ -219,8 +219,9 @@ function Chip({ entry, states, off, retryName, removeName, size, kind, onRemove,
         <span className="basalt-composer-chip-name"><bdi>{entry.file.name}</bdi></span>
         <span className="basalt-composer-chip-meta">
           <bdi>{size}</bdi>
-          {kind ? <><DotSep spaced />{kind}</> : null}
-          {word ? <><DotSep spaced /><span className="basalt-composer-chip-state">{word}</span></> : null}
+          {/* Each fact isolated, so right to left keeps their order (size, kind, state). */}
+          {kind ? <><DotSep spaced /><bdi>{kind}</bdi></> : null}
+          {word ? <><DotSep spaced /><bdi className="basalt-composer-chip-state">{word}</bdi></> : null}
         </span>
       </span>
       {failed && onRetry ? <IconButton size="xs" icon={ArrowCounterClockwiseIcon} label={retryName} disabled={off} onClick={() => onRetry(entry)} /> : null}
