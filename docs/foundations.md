@@ -4912,7 +4912,7 @@ are; nothing migrates.
 - **The nine states.** The word, when drawn, comes before the sentence and ends in a colon ("Failed: Query the error rate", "Retrying, 2 of 3: Querying
   the error rate"); one utterance, `{word}: {sentence}, {result}, {time}`. Not started: `CircleDashed`, the word and sentence tertiary at 400. Queued:
   the breathing circle, the word primary at 500, the sentence primary. Running: the ring, said, the sentence primary. Retrying: the ring, the word drawn.
-  Passed: the kind glyph in secondary (the check with no kind), said as "Done" (DECISIONS 494), the sentence secondary. Warning: the triangle in `status-warning`, the word primary at
+  Passed: the kind glyph in secondary (the check with no kind), its hidden prefix and spoken name reading "Done" (the trace's own word, DECISIONS 494; `STAGE_WORDS.success` stays "Passed" for the rest of the run family), the sentence secondary. Warning: the triangle in `status-warning`, the word primary at
   500. Failed: `XCircle` in `status-danger`, the word in `status-danger` at 500. Skipped and canceled: their marks, the word and sentence tertiary. An app's
   `word` is always drawn, in its state's ink. The ring fades straight to the kind glyph: the kind is a face in `StageMark`'s own stack, crossfading over
   `duration-fast` on `ease-out`, kept under reduced motion, at once under the hold. `StageMark`'s own props take no passed face.
