@@ -1,6 +1,6 @@
 /* Basalt HTML script, still-table module: React's still table (Table with `columns`, decisions 71 and 82 to 84) for a `table[data-fixed]` with a colgroup.
    - A `th[data-sortable]` becomes the sort control: the header's words go in a button that fills the cell, before a 16px seat for the up-down caret and the
-     direction arrows (the seat is there on every sortable header, so no column moves when one arrives). A press asks for the first direction, then the
+     direction arrow, which turns (the seat is there on every sortable header, so no column moves when one arrives). A press asks for the first direction, then the
      reverse, then the table's own order with no column lit (DECISIONS 261); a numeric column (`data-numeric`) asks for descending first, and
      `data-first-sort="descending"` makes any column do so (a time). The direction is `aria-sort` on the th, and none at the third press. The rows are sorted
      from the table's own order (the order they were in when the script ran), so ties keep it and the third press gives it back row for row: by the cell's
@@ -72,8 +72,10 @@
       var seat = document.createElement('span');
       seat.className = 'sort-seat';
       seat.setAttribute('aria-hidden', 'true');
-      seat.innerHTML = _.icon('CaretUpDown') + _.glyph('arrow-up') + _.glyph('arrow-down');
-      ['sort-caret', 'sort-up', 'sort-down'].forEach(function (cls, i) { seat.children[i].classList.add(cls); });
+      // One direction arrow, the up drawing, which the stylesheet turns half a turn for descending (DECISIONS 468). Nothing is written on the th: a hidden
+      // arrow is pre-turned from the author's `data-first-sort` or, without one, from the column's current `data-numeric`, as the press below reads them.
+      seat.innerHTML = _.icon('CaretUpDown') + _.glyph('arrow-up');
+      ['sort-caret', 'sort-arrow'].forEach(function (cls, i) { seat.children[i].classList.add(cls); });
       button.appendChild(label);
       button.appendChild(seat);
       th.insertBefore(button, th.firstChild);
