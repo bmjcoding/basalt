@@ -478,9 +478,11 @@
   /* Under a palette that sets its own surfaces (T10 build answer 4, ruled by the decider after #183) the pill takes its press edge on the hover fill too: on
      a tinted ground the input boundary falls to 2.80:1 there in dark. The property is secondary ink in such a palette's block and initial in every other
      (Basalt's included), so the fallback is today's paint. Before the press rule, which outranks it, and before the latched rule, which ties and comes later. */
-  @media (hover: hover) and (forced-colors: none) {
-    :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="secondary"]:hover:not([data-disabled], [data-loading], :disabled) > .basalt-button-count > span {
-      box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--_basalt-palette-count-edge-hover, var(--basalt-border-input));
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      :where([data-palette]:not([data-palette="basalt"])) .basalt-button[data-variant="secondary"]:hover:not([data-disabled], [data-loading], :disabled) > .basalt-button-count > span {
+        box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--_basalt-palette-count-edge-hover, var(--basalt-border-input));
+      }
     }
   }
   /* On the press fill (a pressed or latched secondary, a latched ghost) the pill's edge is secondary ink, a zero count's too: the input boundary is

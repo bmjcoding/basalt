@@ -38,7 +38,11 @@ test("a fixture with a white resting underline, B's press fill and a pale primar
   assert.ok(subjects.has("link.underline"), "the white underline");
   assert.ok(subjects.has("button.primary.ink at 0.72"), "B's press fill: the amount at 0.72 under 4.5");
   assert.ok(subjects.has("button.primary.fill"), "a pale primary with no edge is under 3:1 on the page");
-  for (const s of subjects) assert.ok(["link.underline", "button.primary.ink at 0.72", "button.primary.fill", "button.primary.fillHover"].includes(s), `unexpected failure: ${s}`);
+  // T10 adds three subjects on the same fills: selected text on them, where neither band holds (the inverse band 1.059:1 from the pale fill, the ordinary
+  // band's ink 4.237:1), as the band failure (button.primary) and its pairs (primary-band); and the press fill, which T10's primary-fills row measures on
+  // every ground (light #c49642 is 2.0 to 2.7:1 there).
+  assert.ok(failsOn(bad).some((p) => p.kind === "band" && p.subject === "button.primary" && p.theme === "light"), "no selection band holds on the light fills");
+  for (const s of subjects) assert.ok(["link.underline", "button.primary.ink at 0.72", "button.primary.fill", "button.primary.fillHover", "button.primary.fillPress", "button.primary", "primary-band"].includes(s), `unexpected failure: ${s}`);
 });
 
 test("a brand outline ink fails at 0.72; a chosen ink with no fill fails on the hovered page and the strong well though it passes the pill", () => {
