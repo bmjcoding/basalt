@@ -2961,7 +2961,7 @@
   .basalt-card-header { padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
   .basalt-card-header:is(:last-child, :has(+ .basalt-card-footer)) { padding-bottom: var(--basalt-space-4); }
   /* The content publishes its inline inset (no pixel): a calendar flush on it may take the inset back (blocks H1, 2.5). */
-  .basalt-card-content { padding: var(--basalt-space-4); --_inset-back-start: var(--basalt-space-4); --_inset-back-end: var(--basalt-space-4); }
+  .basalt-card-content { padding: var(--basalt-space-4); --_inset-back-start: var(--_card-inset, var(--basalt-space-4)); --_inset-back-end: var(--_card-inset, var(--basalt-space-4)); }
   .basalt-card-footer {
     display: flex;
     justify-content: flex-end;
