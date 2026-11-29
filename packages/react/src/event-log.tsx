@@ -223,7 +223,9 @@ function useNewestFirst(on: boolean, children: React.ReactNode, list: React.RefO
       // The released rows are the first `landed` rows; the first event line among them takes focus, past a rule that arrived with them.
       const released = nodes.slice(0, landed.length);
       const holder = released.find((li) => li.querySelector(".basalt-event-line"));
-      const target = holder?.querySelector<HTMLElement>("[data-event-line]") ?? holder?.querySelector<HTMLElement>(".basalt-event-line");
+      // With no event among them (only a rule landed), focus never stays on the control that is going: the log's first line takes it (shadcn logic audit,
+      // item 9).
+      const target = holder?.querySelector<HTMLElement>("[data-event-line]") ?? holder?.querySelector<HTMLElement>(".basalt-event-line") ?? el.querySelector<HTMLElement>(LINES);
       if (target) { if (!target.hasAttribute("data-event-line")) target.tabIndex = -1; target.focus({ preventScroll: true }); }
       return;
     }
@@ -315,7 +317,8 @@ function useNewestFirst(on: boolean, children: React.ReactNode, list: React.RefO
   const drawn = items.filter((item) => nextVisible?.has(String(item.key)));
   return {
     lines: drawn,
-    waiting: waitingAny ? Math.max(1, waiting) : 0,
+    // The count is of events: a day rule waiting alone is held with no control (it lands when the reader lets the log go), never "1 new event".
+    waiting,
     head,
     spoken,
     release: () => { pressed.current = true; bump(); },

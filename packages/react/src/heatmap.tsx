@@ -187,20 +187,26 @@ export function Heatmap({ title, heading = 3, source, days, summary, format, for
 
   // ---- picking: hover, a tap that holds, a drag that scrubs, and the keys
   const latestObserved = (() => { for (let i = lastIndex; i >= 0; i -= 1) if (days[i]!.value !== null) return i; return lastIndex; })();
-  const [hover, setHover] = React.useState<number | null>(null);
+  // Every pick is held by its date and found again each render, so a change of period or of fit never hands it another day, one past the end, or a column
+  // no longer drawn: a date that is gone, or not drawn, is no pick (shadcn logic audit, item 14).
+  const dayOf = (index: number | null) => (index === null ? null : stamps[index] ?? null);
+  const indexOf = (ms: number | null | undefined) => { if (ms === null || ms === undefined) return null; const i = stamps.indexOf(ms); return i >= drawnFrom ? i : null; };
+  const [hoverAt, setHoverAt] = React.useState<number | null>(null);
+  const setHover = (day: number | null) => setHoverAt(dayOf(day));
+  const hover = indexOf(hoverAt);
   // The picks are ordered: a tap or a drag after a key wins, and a key after a tap wins, so a drag moves the readout even with focus in the grid.
   const order = React.useRef(0);
-  const [held, setHeld] = React.useState<{ day: number; n: number } | null>(null);
-  const setPinned = (day: number | null) => setHeld(day === null ? null : { day, n: (order.current += 1) });
-  const pinned = held?.day ?? null;
-  const [focusPick, setFocusPick] = React.useState<{ day: number; n: number } | null>(null);
-  const setFocusDay = (day: number) => setFocusPick({ day, n: (order.current += 1) });
-  const focusDay = focusPick?.day ?? null;
+  const [held, setHeld] = React.useState<{ at: number; n: number } | null>(null);
+  const setPinned = (day: number | null) => { const at = dayOf(day); setHeld(at === null ? null : { at, n: (order.current += 1) }); };
+  const pinned = indexOf(held?.at);
+  const [focusPick, setFocusPick] = React.useState<{ at: number; n: number } | null>(null);
+  const setFocusDay = (day: number) => { const at = dayOf(day); if (at !== null) setFocusPick({ at, n: (order.current += 1) }); };
+  const focusDay = indexOf(focusPick?.at);
   const [focusWithin, setFocusWithin] = React.useState(false);
   const stop = Math.max(drawnFrom, Math.min(lastIndex, focusDay ?? latestObserved));
   // Hover picks; else the newer of a held tap or drag and the focused day (while focus is in the grid); else the latest observed day.
-  const touchFirst = held !== null && (!focusWithin || held.n > (focusPick?.n ?? 0));
-  const picked = hover ?? (touchFirst ? held.day : focusWithin ? stop : pinned) ?? latestObserved;
+  const touchFirst = pinned !== null && (!focusWithin || held!.n > (focusPick?.n ?? 0));
+  const picked = hover ?? (touchFirst ? pinned : focusWithin ? stop : pinned) ?? latestObserved;
   const cellRefs = React.useRef<(HTMLDivElement | null)[]>([]);
 
   const at = (index: number) => {
