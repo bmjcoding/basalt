@@ -23,9 +23,9 @@ declare const process: { env: { NODE_ENV?: string } };
 // The newest `keep` steps stay in full; a finished step older than those rolls into the tail above, a compact row whose ink recedes a step for each
 // row older (the one named exception to 4.5:1: the toggle above the tail opens the whole record in full ink). A step that is running, retrying or
 // waiting never rolls, and nothing after it does. The window is the list's scrolling box: its floor holds `keep` rows and two and a half tail rows
-// from the first frame and only grows; it follows new steps only while the reader is at its end, holds still while a control in it has focus or the
-// pointer, and starts at its end. A roll moves the rows inside the window by transform; past REFLOW_BOUND counted rows it lands at once. Its top
-// edge fades the tail row it cuts, from the second step (DECISIONS 337). Nothing here speaks: the run's `RunAnnouncer` does.
+// from the first frame and only grows; it follows new steps only while the reader is at its end (and while they are away the tail is lifted to its
+// first step), holds still while a control in it has focus or the pointer, and starts at its end. A roll moves the rows inside the window by
+// transform; past REFLOW_BOUND counted rows it lands at once. Its top edge fades the tail row it cuts, from the second step (DECISIONS 337). Nothing here speaks: the run's `RunAnnouncer` does.
 
 export interface RunStepProps {
   /** The step's state; left out, the step is a finding (its own `mark`), and counts as finished. */
@@ -182,7 +182,11 @@ export function RunTimeline({ label, keep: keepProp, minRows, timeScale = "secon
     if (lastSet.current !== null && Math.abs(el.scrollTop - lastSet.current) < 1) return;
     following.current = atEnd(el);
     lastSet.current = null;
+    reading();
   };
+  // A reader who has left the end is reading the record: the tail lifts to its first step while they are away, as hover and focus lift it, so a
+  // touch screen (no hover) can read what it scrolled back to. The tail recedes again when they return to the end (DECISIONS 479).
+  const reading = () => { windowRef.current?.toggleAttribute("data-reading", !following.current); };
   const setTop = (el: HTMLElement, top: number) => { el.scrollTop = top; lastSet.current = el.scrollTop; };
   const toEnd = React.useCallback(() => {
     const el = windowRef.current;
@@ -262,6 +266,7 @@ export function RunTimeline({ label, keep: keepProp, minRows, timeScale = "secon
 
   React.useLayoutEffect(() => {
     measure();
+    reading();
     // A control the reader is using stays where it was: the window scrolls by whatever moved it.
     const kept = controlAt.current;
     controlAt.current = null;
