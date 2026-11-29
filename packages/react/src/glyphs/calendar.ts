@@ -8,4 +8,5 @@ export const CalendarGlyph = /* @__PURE__ */ glyph({
   rest: { 1: [20, 9.75, 20, 20.5] },
   loops: [[0,1,2,3]],
   knock: [6,7],
+  tall: true,
 });

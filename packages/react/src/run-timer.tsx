@@ -185,10 +185,13 @@ export function RunTimer({ start, end, carried = 0, since, scale: own = "seconds
   };
   const text = from === undefined ? "\u00a0" : draw(ms);
   // What the tick compares: the drawn figure and, when given, the spoken words, so neither goes stale while the other holds; at the minute grain also
-  // the machine value (an app's formatter can hold its text across many minutes, and `dateTime` must still move each minute); and always the scale the
-  // length needs, so a list widens at 60 s however the app writes the figure. A render that changes no text writes no text.
+  // the machine value (an app's formatter can hold its text across many minutes, and `dateTime` must still move each minute; with a `format`, at the exact
+  // grain too); and always the scale the length needs, so a list widens at 60 s however the app writes the figure. A render that changes no text writes no text.
   const spokenKey = (at: number) => (spoken ? `\u0000${spoken(atGrain(at), grain)}` : "");
-  const machineKey = (at: number) => `\u0000${grain === "minute" ? formatRunTime(atGrain(at), grain).dateTime : ""}\u0000${scaleFor(at)}`;
+  // At the exact grain an app's `format` can hold its text too (whole minutes): the exact `dateTime` is then compared at whole seconds, so it never goes
+  // stale under a coarse figure (shadcn logic audit, item 24). Without a `format` the figure is Basalt's own, and its `dateTime` moves with it.
+  const machineAt = (at: number) => (grain === "minute" ? formatRunTime(atGrain(at), grain).dateTime : format ? (at < 60_000 ? `${Math.floor(at / 1000)}S` : formatRunTime(at, grain).dateTime) : "");
+  const machineKey = (at: number) => `\u0000${machineAt(at)}\u0000${scaleFor(at)}`;
   textAt.current = (t) => { if (from === undefined) return "\u00a0"; const at = lengthAt(t); return draw(at) + spokenKey(at) + machineKey(at); };
   shown.current = from === undefined ? text : text + spokenKey(ms) + machineKey(ms);
 

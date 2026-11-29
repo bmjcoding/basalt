@@ -279,7 +279,7 @@ export interface PopoverContentProps extends PartProps<"div">, PlacementProps {
 // Combobox) already stay. The popup then fits the room it has and scrolls inside (`--available-height`). It sits 8px from every
 // edge of what is seen (micro-details m4, M3; `KEEP_AXIS` and `EDGE_PADDING` from popup-input.ts).
 
-export function PopoverContent({ side = "bottom", align = "start", sideOffset = 6, anchor, alignOffset, collisionAvoidance, collisionBoundary, collisionPadding, sticky, className, children, ...props }: PopoverContentProps) {
+export function PopoverContent({ side = "bottom", align = "start", sideOffset = 6, anchor, alignOffset, collisionAvoidance, collisionBoundary, collisionPadding, sticky, dir, className, children, ...props }: PopoverContentProps) {
   const portalScope = usePortalScope();
   const layer = useFloatingLayer();
   // CountNames and the notification centre hold their own port, so they draw no second one (cimip-gaps-3 t7).
@@ -289,8 +289,9 @@ export function PopoverContent({ side = "bottom", align = "start", sideOffset = 
   const input = React.useContext(PopupInputContext)?.input;
   return (
     <BasePopover.Portal {...portalScope}>
-      <BasePopover.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} alignOffset={alignOffset} collisionAvoidance={collisionAvoidance ?? KEEP_AXIS} collisionBoundary={collisionBoundary} collisionPadding={collisionPadding ?? EDGE_PADDING} sticky={sticky} style={layer} className="basalt-positioner">
-        <BasePopover.Popup {...props} data-level={level} data-input={input} className={withClass("basalt-popover", className)}>{portless ? inPopupLevel(level, children) : <FadePort className="basalt-popover-scroll" labelledBy={popupName}>{inPopupLevel(level, children)}</FadePort>}</BasePopover.Popup>
+      <BasePopover.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} alignOffset={alignOffset} collisionAvoidance={collisionAvoidance ?? KEEP_AXIS} collisionBoundary={collisionBoundary} collisionPadding={collisionPadding ?? EDGE_PADDING} sticky={sticky} dir={dir} style={layer} className="basalt-positioner">
+        {/* A `dir` given (a portalled popup keeping its opener's direction) places and draws it in that direction; with none, the page's. */}
+        <BasePopover.Popup {...props} dir={dir} data-level={level} data-input={input} className={withClass("basalt-popover", className)}>{portless ? inPopupLevel(level, children) : <FadePort className="basalt-popover-scroll" labelledBy={popupName}>{inPopupLevel(level, children)}</FadePort>}</BasePopover.Popup>
       </BasePopover.Positioner>
     </BasePopover.Portal>
   );

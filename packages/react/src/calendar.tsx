@@ -119,11 +119,15 @@ const TOUCH = "(pointer: coarse), (width < 720px)";
  */
 function useForm(root: React.RefObject<HTMLDivElement | null>, probe: React.RefObject<HTMLSpanElement | null>, place: "inline" | "popover" | "sheet") {
   const [state, setState] = React.useState<{ form: Form; room: Room | null }>({ form: "grid", room: null });
+  // Whether focus was inside the calendar when it was last measured: a change of form can unmount the focused element, and the calendar then hands focus on.
+  const had = React.useRef(false);
   React.useLayoutEffect(() => {
     const element = root.current;
     if (!element) return undefined;
     const media = window.matchMedia(TOUCH);
     const measure = () => {
+      const active = (element.getRootNode() as Document | ShadowRoot).activeElement;
+      had.current = Boolean(active && element.contains(active));
       const target = media.matches ? 44 : 36;
       const need = 7 * target;
       const box = element.getBoundingClientRect();
@@ -148,7 +152,7 @@ function useForm(root: React.RefObject<HTMLDivElement | null>, probe: React.RefO
       media.removeEventListener("change", measure);
     };
   }, [root, probe, place]);
-  return state;
+  return { ...state, had };
 }
 
 /** The inset a calendar may take back: its publisher's, when the calendar sits flush on the publisher's content box. */
@@ -191,7 +195,7 @@ export interface CalendarViewProps {
 export function CalendarView({ label, value, onChoose, month: given, onMonth, locale, weekStart, today, min, max, day, marks, fill, words, place, root: rootProps }: CalendarViewProps) {
   const root = React.useRef<HTMLDivElement | null>(null);
   const probe = React.useRef<HTMLSpanElement | null>(null);
-  const { form, room } = useForm(root, probe, place);
+  const { form, room, had } = useForm(root, probe, place);
   // The month is held to the months that can be shown whenever the bounds or the app's month change (an app that moves min past the month shown).
   const month = holdMonth(given, min, max);
   const held = month.year !== given.year || month.month !== given.month;
@@ -380,6 +384,22 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   const [ever, setEver] = React.useState(false);
   if (open && !ever) setEver(true);
   const opener = React.useRef<HTMLButtonElement | null>(null);
+  // A change of form (a grid folding as its container narrows, zoom or rotation; the fold opening out again) can take the focused element away, and focus
+  // would fall to the page. When it has, it goes to what now stands in its place: the fold's button, or the roving day. Focus that is still in the calendar,
+  // or that has moved somewhere else, is left where it is.
+  const formWas = React.useRef(form);
+  React.useLayoutEffect(() => {
+    if (formWas.current === form) return;
+    formWas.current = form;
+    const element = root.current;
+    if (!element || !had.current) return;
+    had.current = false;
+    const active = (element.getRootNode() as Document | ShadowRoot).activeElement;
+    if (active && active !== element.ownerDocument.body) return;
+    if (form === "fold") setFocused(null);
+    const next = form === "fold" ? opener.current : element.querySelector<HTMLElement>(`[data-date="${civilDateToISO(roving)}"]`);
+    next?.focus({ preventScroll: true });
+  });
   const [mode, setMode] = React.useState<"popover" | "sheet">("popover");
   const [cause, setCause] = React.useState<PopupCause | undefined>(undefined);
   const [setting, setSetting] = React.useState<{ dir: "ltr" | "rtl"; lang: string | undefined }>({ dir: "ltr", lang: undefined });

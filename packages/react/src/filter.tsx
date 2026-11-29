@@ -231,7 +231,8 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
     const all = [...(rows.current?.querySelectorAll<HTMLElement>("[role=checkbox]:not([aria-disabled=true])") ?? [])];
     if (!all.length) return;
     event.preventDefault();
-    const at = all.indexOf(document.activeElement as HTMLElement);
+    // The focused row is read from the list's own root: inside a shadow root the document names only the host.
+    const at = all.indexOf((all[0]!.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement);
     if (searchable && step === -1 && at <= 0) {
       band.current?.focus();
       return;

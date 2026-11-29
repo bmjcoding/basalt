@@ -1178,6 +1178,8 @@ extension Basalt {
     public static let iconSm: Double = 16
     public static let iconMd: Double = 20
     public static let iconLg: Double = 24
+    /// The icon lift (DECISIONS 468): a tall glyph beside one line of text sits this far above the capitals' centre. The owner's chosen value, applied whole or not at all, never a measurement of the font (docs/foundations.md, Icons, Beside a line of text).
+    public static let iconLift: Double = 1.5
     public static let focusWidth: Double = 2
     public static let focusOffset: Double = 2
     public static let hairline: Double = 1
@@ -1287,6 +1289,8 @@ extension Basalt {
     public static let messageMeasureSm: Double = 44
     /// An image in a message bubble (MessageImage) is at most this on its longer side, so a portrait image never fills a phone's screen.
     public static let messageImageWidth: Double = 360
+    /// The bubble colors setting (MessageTintPicker): its popover's width from 720, at most the window less the popover's edge room.
+    public static let messageTintWidth: Double = 360
     /// Below it: the phone (the tab bar, the menu sheet, the narrow gutter). A media query cannot read a token, so CSS writes this number beside a lint exception that names the token.
     public static let breakpointMd: Double = 720
     /// From it, the sidebar; below it, down to the medium breakpoint, the rail.

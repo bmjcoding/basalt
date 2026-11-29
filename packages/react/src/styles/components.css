@@ -135,6 +135,66 @@
     display: block;
   }
 
+  /* ---- The icon lift (DECISIONS 468) ----
+     A tall glyph beside one line of text sits with its bottom on the baseline: size-icon-lift (1.5px, the owner's chosen value, never a measurement
+     of the font) above the capitals' centre. It moves a glyph with its own box and never inside one, by translate, so no layout, line or neighbour
+     moves. Three cases, and nowhere else: a head's icon-only action group moves as one (glyph, plate, ring and hit area); a tall glyph (data-tall: the
+     rich family, a long-tail glyph, never a mark) on a line of a text block moves alone, and so does a link's logo or leading glyph beside its words (a link
+     that is only a glyph, data-icon-only, is an icon alone: its ring would stay where the glyph left). A glyph centred in
+     a control never moves (the owner, DECISIONS 470). --_glyph is the glyph's size and --_line-font the text's, where the glyph is not inside the
+     text's own element. The lift is a step, not a ramp: (glyph − text) × 999 is far below zero whenever the text is the larger (by 0.002px or more)
+     and at or above the lift whenever the glyph is at least as large, so the clamp gives 0 or the whole lift and never a part of it. Beside text larger
+     than the glyph the capitals are as tall as the glyph and nothing dips. translate composes with a chevron's rotate and an arrow's mirror. */
+  :is(.basalt-callout-icon, .basalt-toast-seat > .basalt-icon, .basalt-notification-mark > .basalt-icon, .basalt-file-row-state > .basalt-icon, .basalt-file-row-failed > .basalt-icon,
+    .basalt-terminal-done, .basalt-terminal-failed, .basalt-terminal-mark, .basalt-disclosure-mark > .basalt-icon, .basalt-panel-row-lead > .basalt-icon,
+    .basalt-social-link > .basalt-icon, .basalt-profile-link > .basalt-icon, .basalt-link:not([data-icon-only]) .basalt-icon, .basalt-text-button > .basalt-icon, .basalt-run-step-mark > .basalt-icon)[data-tall],
+  .basalt-card-header-action, .basalt-app-head-actions, .basalt-drawer-actions, .basalt-stat-hint, :is(.basalt-run-stages, .basalt-run-steps, .basalt-run-rail) > :is(.basalt-run-stage, .basalt-run-step) {
+    /* stylelint-disable-next-line unit-disallowed-list -- 1em: the glyph's own text size, where it sits inside the text's element (a link's logo, a status mark in its line) */
+    --_icon-lift: clamp(var(--basalt-space-0), calc((var(--_glyph, var(--basalt-size-icon-sm)) - var(--_line-font, 1em)) * 999 + var(--basalt-size-icon-lift)), var(--basalt-size-icon-lift));
+  }
+  :is(.basalt-callout-icon, .basalt-toast-seat > .basalt-icon, .basalt-notification-mark > .basalt-icon, .basalt-file-row-state > .basalt-icon, .basalt-file-row-failed > .basalt-icon,
+    .basalt-terminal-done, .basalt-terminal-failed, .basalt-terminal-mark, .basalt-disclosure-mark > .basalt-icon, .basalt-panel-row-lead > .basalt-icon,
+    .basalt-social-link > .basalt-icon, .basalt-profile-link > .basalt-icon, .basalt-link:not([data-icon-only]) .basalt-icon, .basalt-text-button > .basalt-icon, .basalt-run-step-mark > .basalt-icon)[data-tall] { translate: 0 calc(-1 * var(--_icon-lift)); }
+  .basalt-icon[data-tall][width="20"] { --_glyph: var(--basalt-size-icon-md); }
+  .basalt-icon[data-tall][width="24"] { --_glyph: var(--basalt-size-icon-lg); }
+  /* A status mark whose text is its block's title, not the element it sits in. */
+  :is(.basalt-callout-icon, .basalt-toast-seat > .basalt-icon) { --_line-font: var(--basalt-text-sm-size); }
+  .basalt-notification-mark > .basalt-icon, .basalt-panel-row-lead > .basalt-icon { --_line-font: var(--basalt-text-base-size); }
+  .basalt-disclosure-mark > .basalt-icon { --_line-font: var(--basalt-text-sm-size); }
+  /* A head's icon-only action group, beside its one-line title: the group moves as one, whatever it holds (a lone close or more too), so the actions of two
+     heads side by side stay level. The buttons may sit straight in the group or in a Cluster (the group moves, the row with it). A group that holds
+     anything but icon-only buttons (a text button, a select), in a Cluster or not, stays. */
+  .basalt-card-header-action { --_line-font: var(--basalt-text-md-size); }
+  .basalt-app-section-head .basalt-app-head-actions { --_line-font: var(--basalt-text-md-size); }
+  .basalt-app-section-head[data-sub] .basalt-app-head-actions { --_line-font: var(--basalt-text-base-size); }
+  .basalt-drawer-actions { --_line-font: var(--basalt-text-base-size); }
+  .basalt-stat-hint { --_line-font: var(--basalt-text-sm-size); translate: 0 calc(-1 * var(--_icon-lift)); }
+  :is(.basalt-card-header-action, .basalt-drawer-actions):has(.basalt-button[data-icon-only]):not(:has(> :not(.basalt-button[data-icon-only], .basalt-cluster), > .basalt-cluster > :not(.basalt-button[data-icon-only]))) { translate: 0 calc(-1 * var(--_icon-lift)); }
+  /* A section or sub-section head's group lifts only while it is beside the title (480 of the head's own width); under it the group is a row of its own.
+     A page head's title is 18px, larger than the glyph: --_line-font is left to the step, which gives 0 there. */
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container (480px): a container query cannot read a custom property */
+  @container (width >= 480px) {
+    .basalt-app-section-head .basalt-app-head-actions:has(.basalt-button[data-icon-only]):not(:has(> :not(.basalt-button[data-icon-only], .basalt-cluster), > .basalt-cluster > :not(.basalt-button[data-icon-only]))) { translate: 0 calc(-1 * var(--_icon-lift)); }
+  }
+  /* A stage's mark lifts as a seat, its ring with it, so a stage never hops between states; each connector takes the same translate, so the gap stays
+     space-1 under one mark and above the next. The list, the run steps and the rail's list form (under 480); the horizontal rail's mark sits above its
+     name and does not lift. */
+  :is(.basalt-run-stages, .basalt-run-steps, .basalt-run-rail) > :is(.basalt-run-stage, .basalt-run-step) { --_line-font: var(--basalt-text-sm-size); }
+  .basalt-run-stages > .basalt-run-stage > .basalt-run-stage-line > .basalt-run-mark,
+  .basalt-run-stages > .basalt-run-stage:not(:last-child)::after,
+  .basalt-run-step-mark:has(> .basalt-run-mark) { translate: 0 calc(-1 * var(--_icon-lift)); }
+  /* A run step's seat holds a StageMark (a seat that lifts in every state) or an app's own finding mark, which lifts only when it is tall (above): a core
+     check or minus there is a mark and stays. So each end of a step's connector follows the seat beside it: its start moves with this step's seat and its
+     end with the next one's, and both gaps stay space-1. */
+  .basalt-run-steps > .basalt-run-step { --_seat-lift: var(--basalt-space-0); --_next-lift: var(--basalt-space-0); }
+  .basalt-run-steps > .basalt-run-step:has(> .basalt-run-step-line > .basalt-run-step-mark > :is(.basalt-run-mark, .basalt-icon[data-tall])) { --_seat-lift: var(--_icon-lift); }
+  .basalt-run-steps > .basalt-run-step:has(+ .basalt-run-step > .basalt-run-step-line > .basalt-run-step-mark > :is(.basalt-run-mark, .basalt-icon[data-tall])) { --_next-lift: var(--_icon-lift); }
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container (480px); a container query cannot read a custom property */
+  @container (width < 480px) {
+    .basalt-run-rail:is([data-count="5"], [data-count="6"]) > .basalt-run-stage .basalt-run-stage-markrow > .basalt-run-mark,
+    .basalt-run-rail:is([data-count="5"], [data-count="6"]) > .basalt-run-stage:not(:last-child)::after { translate: 0 calc(-1 * var(--_icon-lift)); }
+  }
+
   /* Reserve: every wording a piece of text can take stands in one grid cell, so the cell is as large as the largest and nothing beside
      it moves. The ones not shown are unseen: the component also marks them aria-hidden and inert, and visibility: hidden keeps them out
      of a selection and of find-in-page. */
@@ -148,8 +208,8 @@
   /* A chosen item's label (a segment, a tab, a link tab, a page) is 400 at rest and 600 when chosen, and reserves the 600's width, as the navigation's label
      does: the item's text is drawn in a span that carries its own copy in data-label, laid out at 600, unseen, one line tall and pulled back over the line, so the
      span is as wide as the 600 and nothing beside it moves when the choice changes. The label keeps its start edge in segments, tabs and link tabs; pagination stays centred. */
-  :is(.basalt-segment, .basalt-tab, .basalt-page-link, .basalt-pagination .basalt-button, .basalt-link-tab) [data-label] { display: inline-flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
-  :is(.basalt-segment, .basalt-tab, .basalt-page-link, .basalt-pagination .basalt-button, .basalt-link-tab) [data-label]::after {
+  :is(.basalt-segment, .basalt-tab, .basalt-page-link, .basalt-pagination .basalt-button, .basalt-link-tab, .basalt-tint-preset) [data-label] { display: inline-flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
+  :is(.basalt-segment, .basalt-tab, .basalt-page-link, .basalt-pagination .basalt-button, .basalt-link-tab, .basalt-tint-preset) [data-label]::after {
     content: attr(data-label);
     height: 1lh;
     margin-block-end: -1lh;
@@ -3148,7 +3208,10 @@
 
   /* ---- Table ---- */
 
+  /* Positioned so it is the containing block of what is absolute inside it (a visually hidden header label): the port then clips that 1px box too, and it
+     cannot widen the page past a scrolled table (315px of sideways scroll at 390). Nothing visible inside is placed against it, so no pixel moves. */
   .basalt-table-container {
+    position: relative;
     overflow-x: auto;
     border-radius: var(--basalt-radius-lg);
     background: var(--_surface, var(--basalt-surface-raised));
@@ -6377,8 +6440,9 @@
     content: "";
     position: absolute;
     inset-inline-start: calc(var(--basalt-size-icon-sm) / 2 - var(--basalt-size-hairline));
-    inset-block-start: calc(var(--basalt-space-2) + var(--basalt-text-sm-line-height) / 2 + var(--basalt-size-icon-sm) / 2 + var(--basalt-space-1));
-    inset-block-end: calc(-1 * (var(--basalt-space-2) + var(--basalt-text-sm-line-height) / 2 - var(--basalt-size-icon-sm) / 2 - var(--basalt-space-1)));
+    /* Each end follows the seat beside it (the icon lift, DECISIONS 468: --_seat-lift and --_next-lift, 0 or size-icon-lift). */
+    inset-block-start: calc(var(--basalt-space-2) + var(--basalt-text-sm-line-height) / 2 + var(--basalt-size-icon-sm) / 2 + var(--basalt-space-1) - var(--_seat-lift, var(--basalt-space-0)));
+    inset-block-end: calc(-1 * (var(--basalt-space-2) + var(--basalt-text-sm-line-height) / 2 - var(--basalt-size-icon-sm) / 2 - var(--basalt-space-1)) + var(--_next-lift, var(--basalt-space-0)));
     border-inline-start: var(--basalt-size-hairline) solid var(--basalt-border-input);
     pointer-events: none;
   }
@@ -9830,11 +9894,15 @@
   /* The new-tab cue (target="_blank"): the core external glyph after the label, never underlined (an inline-block is not
      decorated). It adds no space of its own: the glyph's side bearing is the gap, a word joiner in front and nowrap keep it with
      the last word. Secondary at rest, lifting to the link's own ink with the underline; a Button's own ink; through currentColor
-     it is LinkText or ButtonText in forced colours. The drop sits the arrow's ink on the capitals; the negative margin keeps it
-     from growing the line. */
+     it is LinkText or ButtonText in forced colours. */
   .basalt-external { white-space: nowrap; color: var(--basalt-text-secondary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
-  /* stylelint-disable-next-line unit-disallowed-list -- an optical alignment of the new-tab arrow with the text beside it, in that text's own em */
-  .basalt-external > .basalt-icon { display: inline-block; vertical-align: -0.15em; margin-block: calc(-1 * var(--basalt-space-1)); }
+  /* The arrow is a mark, so it centres on the capitals at every text size (DECISIONS 468), as it does in a Button and a LinkCard: its box's centre at half
+     the cap height above the baseline. The negative block margin keeps the line from growing; the vertical-align adds it back, so the drop is exact. */
+  /* --_ext is the size the arrow is drawn at, set on the arrow itself wherever a rule sizes it, so the drop is worked from what is drawn: an arrow fixed at
+     16 inside larger Text (which sets --_external-size for a Link's arrow) keeps 16 in its formula. */
+  /* stylelint-disable-next-line unit-disallowed-list -- 1em: the arrow's own text size, which the capitals it centres on are a share of (font-cap-height) */
+  .basalt-external > .basalt-icon { --_ext: var(--basalt-size-icon-sm); display: inline-block; vertical-align: calc(1em * var(--basalt-font-cap-height) / 2 + var(--basalt-space-1) - var(--_ext) / 2); margin-block: calc(-1 * var(--basalt-space-1)); }
+  .basalt-external > .basalt-icon[width="20"] { --_ext: var(--basalt-size-icon-md); }
   .basalt-link:focus-visible > .basalt-external { color: inherit; }
   @media (hover: hover) {
     .basalt-link:hover > .basalt-external { color: inherit; }
@@ -9843,7 +9911,7 @@
   .basalt-link:active > .basalt-external { color: inherit; }
   /* Beside text of 20px and up the arrow is 20px: Text and Heading at xl or larger set --_external-size for what they hold. It is
      read by links only; a Button's arrow follows the Button's own size. */
-  .basalt-link > .basalt-external > .basalt-icon { width: var(--_external-size, var(--basalt-size-icon-sm)); height: var(--_external-size, var(--basalt-size-icon-sm)); }
+  .basalt-link > .basalt-external > .basalt-icon { --_ext: var(--_external-size, var(--basalt-size-icon-sm)); width: var(--_ext); height: var(--_ext); }
   .basalt-button > .basalt-external { display: inline-flex; align-items: center; color: inherit; }
   .basalt-button > .basalt-external > .basalt-icon { vertical-align: baseline; margin-block: 0; }
   /* In a still-table cell (a data cell or a row's head) the label truncates and the arrow stays whole. */
@@ -10218,7 +10286,7 @@
   .basalt-social-link:active { color: var(--basalt-text-primary); }
   .basalt-social-link:active > .basalt-social-name { text-decoration-color: currentColor; }
   .basalt-social-link:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
-  .basalt-social-link .basalt-external > .basalt-icon { width: var(--_external-size, var(--basalt-size-icon-sm)); height: var(--_external-size, var(--basalt-size-icon-sm)); }
+  .basalt-social-link .basalt-external > .basalt-icon { --_ext: var(--_external-size, var(--basalt-size-icon-sm)); width: var(--_ext); height: var(--_ext); }
   .basalt-social-link:focus-visible .basalt-external { color: inherit; }
   @media (hover: hover) {
     .basalt-social-link:hover .basalt-external { color: inherit; }
@@ -10261,7 +10329,7 @@
   /* A press is the hover step (m1, P8): this part has no :active rule of its own. */
   .basalt-profile-link:active { color: var(--basalt-text-primary); }
   .basalt-profile-link:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
-  .basalt-profile-link .basalt-external > .basalt-icon { width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); }
+  .basalt-profile-link .basalt-external > .basalt-icon { --_ext: var(--basalt-size-icon-sm); width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); }
   .basalt-profile-link:focus-visible .basalt-external { color: inherit; }
   @media (hover: hover) {
     .basalt-profile-link:hover .basalt-external { color: inherit; }
@@ -12005,6 +12073,9 @@
     --_link-line: var(--basalt-border-input);
     /* The bubble's well (a quote, a you-mention in yours): a name of its own, since every [data-level] writes --_well and a quote has its own level. */
     --_message-well: var(--basalt-message-their-well, light-dark(var(--basalt-surface-sunken-strong), var(--_next)));
+    /* Selected text in a bubble (chat PR 4, closing T10 build answer 7): the page's band in light, white at 18% in dark. The page's 24% over your arrived
+       plate fell to 4.19:1 under a palette; 18% keeps primary ink at 4.90:1 or more on every swept ground and the band 1.63:1 or more from its ground. */
+    --_selection: light-dark(var(--basalt-selection-fill), color-mix(in srgb, var(--basalt-neutral-100) 18%, transparent));
     grid-area: bubble;
     position: relative;
     box-sizing: border-box;
@@ -12017,8 +12088,19 @@
     background-color: var(--_fill);
     color: var(--_ink);
     overflow-wrap: anywhere;
-    /* The arrival's wash goes as the stream's does; the rim never transitions. */
+    /* The arrival's wash goes as the stream's does; the rim never transitions. A change of tint is not a transition: its fill and inks change together, at
+       once (data-tint-switching, below), so no frame shows the new ink on the old fill. */
     transition: background-color calc(var(--basalt-duration-slow) * 0.75) var(--basalt-ease-in);
+  }
+  /* A tint change is instant, as a theme switch is (DECISIONS 420): for the one style change that applies the thread's new hooks every transition's duration
+     and delay in the thread is zero, and nothing else is touched (Astra's red team of #206: Stone to Cobalt in light drew white ink on Stone, 1.24:1, while
+     the fill moved). Messenger sets the attribute with the new hooks, flushes style and takes it off; an app does not set it. */
+  .basalt-messenger[data-tint-switching],
+  .basalt-messenger[data-tint-switching] *,
+  .basalt-messenger[data-tint-switching] ::before,
+  .basalt-messenger[data-tint-switching] ::after {
+    transition-duration: var(--basalt-duration-instant) !important;
+    transition-delay: var(--basalt-duration-instant) !important;
   }
   .basalt-message-bubble[data-level="1"] { --_next: var(--basalt-surface-2); }
   .basalt-message-bubble[data-level="2"],
@@ -12029,6 +12111,8 @@
     --_ink-muted: var(--basalt-message-own-ink-muted, var(--basalt-text-secondary));
     --_link-line: var(--basalt-message-own-line, var(--basalt-border-input));
     --_message-well: var(--basalt-message-own-well, light-dark(var(--basalt-surface-raised), var(--_next)));
+    /* A filled tint's own band (black at 60% in both themes, the decider's ruling 1 on #206); a quiet tint and the neutral plate keep the bubble's. */
+    --_selection: var(--basalt-message-own-selection, light-dark(var(--basalt-selection-fill), color-mix(in srgb, var(--basalt-neutral-100) 18%, transparent)));
   }
   /* The join: radius-2xs on the sender's side (the end for yours, the start for theirs); first its block-end corner, last its block-start, middle both. */
   .basalt-message[data-own]:is([data-join="first"], [data-join="middle"]) .basalt-message-bubble { border-end-end-radius: var(--basalt-radius-2xs); }
@@ -12073,22 +12157,49 @@
     text-underline-offset: var(--basalt-size-underline-offset);
   }
   @media (hover: hover) { .basalt-message-text :where(a[href]:not([class])):hover { text-decoration-color: currentColor; } }
-  .basalt-message-text :where(a[href]:not([class])):focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-message-text :where(a[href]:not([class])):focus-visible { outline: var(--basalt-size-focus-width) solid var(--_ring, var(--basalt-border-focus)); outline-offset: var(--basalt-size-focus-offset); }
+  /* On a filled tint (the only one that sets --basalt-message-own-ink) a ring on your fill is your ink: border-focus is 1.02:1 on Plum in light. A bare
+     link, Basalt's Link and the corner control, each drawn over the fill, take it. */
+  .basalt-message[data-own] .basalt-message-bubble {
+    --_ring: var(--basalt-message-own-ink, var(--basalt-border-focus));
+    /* Basalt's Link in your bubble: a filled tint's ink and line before a palette's link hooks (a palette's link ink is proved on Basalt's grounds, never on
+       a tinted fill), then the bubble's own. Named once here so a panel can hand its own back (below). */
+    --_own-link-ink: var(--basalt-message-own-ink, var(--basalt-link-ink, var(--_ink)));
+    --_own-link-line: var(--basalt-message-own-line, var(--basalt-link-underline, var(--_link-line)));
+  }
+  /* A panel in your bubble (an inset block, a panel block, a file, code, an image's frame) stands on its own surface with Basalt's inks: the bubble's private
+     inks, line, ring and well are handed back to Basalt's there, so on a filled tint nothing in it is drawn in the bubble's white ink on a white ground
+     (Neon's review of #206). */
+  .basalt-message[data-own] .basalt-message-text :is(.basalt-message-block[data-inset], .basalt-message-block[data-panel], .basalt-message-file, .basalt-code, .basalt-message-image-frame) {
+    --_ink: var(--basalt-text-primary);
+    --_ink-muted: var(--basalt-text-secondary);
+    --_link-line: var(--basalt-border-input);
+    --_ring: var(--basalt-border-focus);
+    --_message-well: var(--basalt-plate);
+    --_own-link-ink: var(--basalt-link-ink, var(--basalt-text-primary));
+    --_own-link-line: var(--basalt-link-underline, var(--basalt-border-input));
+  }
+  .basalt-message[data-own] .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):focus-visible,
+  .basalt-message[data-own] .basalt-message-failed-control:focus-visible { outline-color: var(--_ring); }
   /* Basalt's own Link (and a rich text's link) in a bubble draws the bubble's line and ink, as a plain link does, so the arrival's step reaches it too; a
      palette's link hooks still come first. Hover and press keep the link's own step to the ink. */
   .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]) { color: var(--basalt-link-ink, var(--_ink)); text-decoration-color: var(--basalt-link-underline, var(--_link-line)); }
-  @media (hover: hover) { .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):hover { text-decoration-color: currentColor; } }
-  .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):active { text-decoration-color: currentColor; }
+  /* In your bubble the ink and line are the bubble's (above). Hover and press keep the link's own step to the ink, at the own rule's weight too, so the
+     step is not lost in your bubble (Neon's review of #206). */
+  .basalt-message[data-own] .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]) { color: var(--_own-link-ink); text-decoration-color: var(--_own-link-line); }
+  @media (hover: hover) { .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):hover, .basalt-message[data-own] .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):hover { text-decoration-color: currentColor; } }
+  .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):active,
+  .basalt-message[data-own] .basalt-message-text :is(.basalt-link, .basalt-rich-text a[href]):active { text-decoration-color: currentColor; }
   .basalt-message[data-own] .basalt-message-text .basalt-mention { color: var(--_ink); }
   /* A you-mention in your bubble sits on the bubble's well: the plate on the plate would be nothing. */
   .basalt-message[data-own] .basalt-message-text .basalt-mention[data-you] { background-color: var(--_message-well); }
-  /* Selected text: what is drawn bare on your fill reads the messenger's own band (set only on a filled tint) and your ink; a panel in a bubble restates
-     the standard pair, so a fill that re-declares the public pair never reaches it. */
-  .basalt-message[data-own] .basalt-message-text::selection,
-  .basalt-message[data-own] .basalt-message-text ::selection { background-color: var(--basalt-message-own-selection, var(--basalt-selection-fill)); color: var(--_ink); }
-  /* Two more selectors than the rule above, so a panel's reset wins over yours wherever both reach. */
-  .basalt-message .basalt-message-bubble .basalt-message-text :is(.basalt-code, .basalt-message-file, .basalt-message-image-frame, .basalt-message-block) ::selection,
-  .basalt-message .basalt-message-bubble .basalt-message-text :is(.basalt-code, .basalt-message-file, .basalt-message-block)::selection { background-color: var(--basalt-selection-fill); color: var(--basalt-selection-ink); }
+  /* Selected text: what is drawn bare on a fill, yours or theirs, reads the bubble's own band and its ink (a filled tint's band is its own hook); a panel in a
+     bubble restates the standard pair, so a fill that re-declares the public pair never reaches it. */
+  .basalt-message .basalt-message-bubble .basalt-message-text::selection,
+  .basalt-message .basalt-message-bubble .basalt-message-text ::selection { background-color: var(--_selection); color: var(--_ink); }
+  /* A panel's reset outranks the rule above by its :is() wherever both reach. A block that draws nothing (on the neutral or a quiet fill) is bare words. */
+  .basalt-message .basalt-message-bubble .basalt-message-text :is(.basalt-code, .basalt-message-file, .basalt-message-image-frame, .basalt-message-block[data-inset], .basalt-message-block[data-panel]) ::selection,
+  .basalt-message .basalt-message-bubble .basalt-message-text :is(.basalt-code, .basalt-message-file, .basalt-message-block[data-inset], .basalt-message-block[data-panel])::selection { background-color: var(--basalt-selection-fill); color: var(--basalt-selection-ink); }
 
   /* The quote, quieter by context: the cite at 12 and 500, the words at 13, both in the muted ink, space-2 by space-2-5, radius 8, no rim in any mode.
      Its fill is the bubble's well: in theirs the shipped quote's; in yours the level above in dark and surface-raised in light. */
@@ -12096,8 +12207,10 @@
   .basalt-message-text .basalt-stream-quote-cite { color: var(--_ink-muted); font-weight: var(--basalt-font-weight-medium); }
   .basalt-message-text .basalt-stream-quote-text { color: var(--_ink-muted); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
 
-  /* What paints Basalt's own inks (a disclosure row, an activity list, a badge): on the neutral fill a block draws nothing. */
+  /* What paints Basalt's own inks (a disclosure row, an activity list, a badge): on the neutral fill and a quiet tint a block draws nothing. On a filled
+     tint it is a neutral inset (its level is the bubble's plus one: radius 8, space-2 by space-3, no rim), since those parts paint Basalt's inks. */
   .basalt-message-block { min-width: 0; color: var(--basalt-text-primary); }
+  .basalt-message-block[data-inset] { padding: var(--basalt-space-2) var(--basalt-space-3); border-radius: var(--basalt-radius-md); background-color: var(--_surface); }
 
   /* A file: a panel on its own surface, radius 8, the rim; the kind glyph in a 28 seat, the name cut at 13 and 500, size and kind at 12, Download at the end. */
   .basalt-message-file { box-sizing: border-box; display: flex; align-items: center; gap: var(--basalt-space-2-5); min-width: 0; padding: var(--basalt-space-1-5) var(--basalt-space-2-5); border-radius: var(--basalt-radius-md); background: var(--_surface); color: var(--basalt-text-primary); }
@@ -12112,7 +12225,8 @@
   .basalt-message-image { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--basalt-space-1-5); min-width: 0; }
   .basalt-message-image-open { position: relative; display: block; box-sizing: border-box; width: calc(var(--basalt-size-message-image-width) * min(1, var(--_ratio))); max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--basalt-radius-md); background: none; color: inherit; font: inherit; cursor: zoom-in; }
   .basalt-message-image-open[data-static] { cursor: auto; }
-  .basalt-message-image-open:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  /* Its +2 ring is drawn on the bubble's fill: your ink on a filled tint, as a bare link's is. */
+  .basalt-message-image-open:focus-visible { outline: var(--basalt-size-focus-width) solid var(--_ring, var(--basalt-border-focus)); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-message-image-frame { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: var(--_ratio); overflow: hidden; border-radius: var(--basalt-radius-md); background: var(--_surface); }
   @media (hover: hover) { .basalt-message-image-open:not([data-static]):hover .basalt-message-image-frame { border-color: var(--basalt-border-hover); } }
   .basalt-message-image-img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -12142,8 +12256,12 @@
   .basalt-message[data-failed] .basalt-message-text { margin-block-end: calc(-1 * var(--basalt-size-hairline)); }
   .basalt-message[data-failed] .basalt-message-text::after { content: ""; display: block; height: var(--basalt-size-hairline); }
   .basalt-message-seat > .basalt-button { display: flex; }
-  .basalt-message-failed-control.basalt-button[data-variant="ghost"] { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); }
-  @media (hover: hover) { .basalt-message-failed-control.basalt-button[data-variant="ghost"]:hover:not([data-disabled]) { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); } }
+  /* The failure glyph is danger; in your bubble it is the engine's choice for your fill (your ink on a filled tint). Theirs reads its own fill: danger, which
+     the engine gates at 3:1 on their fill and their arrived fill (Astra's red team of #206). */
+  .basalt-message-failed-control.basalt-button[data-variant="ghost"] { color: var(--basalt-status-danger); }
+  @media (hover: hover) { .basalt-message-failed-control.basalt-button[data-variant="ghost"]:hover:not([data-disabled]) { color: var(--basalt-status-danger); } }
+  .basalt-message[data-own] .basalt-message-failed-control.basalt-button[data-variant="ghost"] { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); }
+  @media (hover: hover) { .basalt-message[data-own] .basalt-message-failed-control.basalt-button[data-variant="ghost"]:hover:not([data-disabled]) { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); } }
   .basalt-message-failed-head { display: flex; align-items: center; gap: var(--basalt-space-1-5); color: var(--basalt-status-danger); }
   .basalt-message-failed-title { color: var(--basalt-text-primary); }
   .basalt-message-failed-reason { font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
@@ -12216,7 +12334,8 @@
   }
   @media (prefers-contrast: more) {
     /* The failed rim is full danger where it is 3:1 on the bubble's own fill (the neutral plate); a tint that does not reach it names the mode's rim. */
-    .basalt-message[data-failed] .basalt-message-bubble { border-color: var(--basalt-message-own-failed-rim, var(--basalt-status-danger)); }
+    .basalt-message[data-failed] .basalt-message-bubble { border-color: var(--basalt-status-danger); }
+    .basalt-message[data-own][data-failed] .basalt-message-bubble { border-color: var(--basalt-message-own-failed-rim, var(--basalt-status-danger)); }
   }
   @media (forced-colors: active) {
     .basalt-message-bubble,
@@ -12225,7 +12344,88 @@
     .basalt-messenger .basalt-message :is(.basalt-message-lane, .basalt-message-foot > .basalt-message-actions, .basalt-message-more > .basalt-stream-more) { opacity: 1; pointer-events: auto; }
     /* A you-mention keeps the shipped Mark over the bubble's well. */
     .basalt-message[data-own] .basalt-message-text .basalt-mention[data-you] { background-color: Mark; color: MarkText; }
+    /* No hook is read in forced colours: selected text is the system's pair, and a filled tint's inset is the canvas. */
+    .basalt-message .basalt-message-bubble .basalt-message-text::selection,
+    .basalt-message .basalt-message-bubble .basalt-message-text ::selection { background-color: Highlight; color: HighlightText; }
+    .basalt-message-block[data-inset] { background-color: Canvas; }
     .basalt-message-image-cue { border-color: ButtonText; }
+  }
+
+  /* ==== The bubble colors setting (MessageTintPicker; chat round, PR 4, the decision's 2.10 and 6.2 B3 to B5). React's alone. ====
+     A popover at its opener's level plus one from 720, size-message-tint-width wide; a bottom sheet under 720. The title and Reset; the preview (real sm
+     bubbles on the popup's ground, no box); the presets (one radio group, two columns); Custom (Hue with its scale, Strength); the last seat. */
+  .basalt-popover.basalt-tint-popover { inline-size: var(--basalt-size-message-tint-width); max-inline-size: 100%; }
+  .basalt-tint-head { display: flex; align-items: center; justify-content: space-between; gap: var(--basalt-space-2); min-width: 0; }
+  .basalt-tint-popover .basalt-tint-head { margin-block-end: var(--basalt-space-3-5); }
+  .basalt-tint-popover .basalt-tint-title { font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); }
+  .basalt-tint-sheet .basalt-tint-head { flex: 1 1 auto; }
+  .basalt-sheet-body.basalt-tint-sheet-body { padding-block: var(--basalt-space-4) max(var(--basalt-space-5), env(safe-area-inset-bottom)); }
+  .basalt-tint { display: grid; gap: var(--basalt-space-3-5); min-width: 0; }
+  /* The preview: two real sm bubbles straight on the popup's ground, space-2 apart, the caption under them. */
+  .basalt-tint-preview { display: grid; gap: var(--basalt-space-2); min-width: 0; }
+  .basalt-tint-thread.basalt-messenger > li + li { margin-top: var(--basalt-space-2); }
+  .basalt-tint-thread .basalt-message-track { --_side: var(--basalt-space-0); }
+  .basalt-tint-link { text-decoration-line: underline; text-decoration-color: var(--_link-line); text-decoration-thickness: var(--basalt-size-hairline); text-underline-offset: var(--basalt-size-underline-offset); }
+  .basalt-tint-caption { display: flex; align-items: baseline; justify-content: space-between; gap: var(--basalt-space-2); color: var(--basalt-text-tertiary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
+  .basalt-tint-name { color: var(--basalt-text-secondary); }
+  .basalt-tint-section { display: grid; gap: var(--basalt-space-2); min-width: 0; }
+  .basalt-tint-label { color: var(--basalt-text-tertiary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); font-weight: var(--basalt-font-weight-medium); }
+  /* The presets: 40 tall (44 at touch size), radius 8, the hairline at rest and chosen, secondary ink; hover is the wash, border-hover and primary ink; chosen
+     is the plate, primary ink and the name at 600 (its width reserved by the shared rule above). Never an outline as the state. */
+  .basalt-tint-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--basalt-space-1-5); }
+  .basalt-tint-preset {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--basalt-space-2);
+    min-width: 0;
+    min-height: var(--basalt-size-control-xl);
+    margin: 0;
+    padding: var(--basalt-space-1-5) var(--basalt-space-2-5);
+    border: var(--basalt-size-hairline) solid var(--basalt-border-hairline);
+    border-radius: var(--basalt-radius-md);
+    background: transparent;
+    color: var(--basalt-text-secondary);
+    font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
+    text-align: start;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out), border-color var(--basalt-duration-fast) var(--basalt-ease-out), color var(--basalt-duration-fast) var(--basalt-ease-out);
+  }
+  @media (hover: hover) { .basalt-tint-preset:hover { background-color: var(--basalt-state-hover); border-color: var(--basalt-border-hover); color: var(--basalt-text-primary); } }
+  .basalt-tint-preset[data-chosen] { background-color: var(--basalt-plate); color: var(--basalt-text-primary); }
+  .basalt-tint-preset:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-tint-preset-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .basalt-tint-preset[data-chosen] .basalt-tint-preset-name { font-weight: var(--basalt-font-weight-semibold); }
+  /* The swatch: two squares, 12 and radius 4, space-0-5 apart, each with the hairline: theirs, then yours. Neutral's are the thread's own surface and plate. */
+  .basalt-tint-swatch { flex: none; display: inline-flex; gap: var(--basalt-space-0-5); }
+  .basalt-tint-swatch > span { box-sizing: border-box; inline-size: var(--basalt-space-3); block-size: var(--basalt-space-3); border: var(--basalt-size-hairline) solid var(--basalt-border-hairline); border-radius: var(--basalt-radius-xs); }
+  .basalt-tint-swatch > [data-side="theirs"] { background-color: var(--_message-swatch-theirs, var(--_surface)); }
+  .basalt-tint-swatch > [data-side="yours"] { background-color: var(--_message-swatch-yours, var(--basalt-plate)); }
+  .basalt-tint-check { flex: none; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--basalt-size-icon-sm); block-size: var(--basalt-size-icon-sm); color: var(--basalt-text-primary); }
+  .basalt-tint-check .basalt-icon { animation: basalt-tint-check-in var(--basalt-duration-fast) var(--basalt-ease-out); }
+  @keyframes basalt-tint-check-in { from { opacity: 0; } }
+  /* Custom: a divider above, the two sliders, the hue's scale under Hue (6 tall, radius full, the hairline; computed by the engine, mirrored right to left). */
+  .basalt-tint-custom { gap: var(--basalt-space-3); padding-top: var(--basalt-space-3); border-top: var(--basalt-size-hairline) solid var(--basalt-border-divider); }
+  .basalt-tint-slider { display: grid; gap: var(--basalt-space-1-5); min-width: 0; }
+  .basalt-tint-strip { box-sizing: border-box; display: block; block-size: var(--basalt-space-1-5); border: var(--basalt-size-hairline) solid var(--basalt-border-hairline); border-radius: var(--basalt-radius-full); }
+  .basalt-tint-strip:dir(rtl) { transform: scaleX(-1); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it, or on a coarse pointer, a preset is a 44px target */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-tint-preset { min-height: var(--basalt-size-tap-min); }
+  }
+  @media (forced-colors: active) {
+    .basalt-tint-preset { border-color: ButtonText; color: ButtonText; }
+    /* The chosen preset paints its own system pair (no adjusting), so its border, its hover and its ring are pinned to system colours too (Neon's review
+       of #206; DECISIONS 448's ring). */
+    .basalt-tint-preset[data-chosen] { background-color: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; }
+    @media (hover: hover) { .basalt-tint-preset[data-chosen]:hover { background-color: Highlight; border-color: Highlight; color: HighlightText; } }
+    .basalt-tint-preset[data-chosen]:focus-visible { outline-color: Highlight; }
+    .basalt-tint-preset[data-chosen] .basalt-tint-check { color: HighlightText; }
+    /* No hook is read in forced colours: the swatch's squares are the canvas, outlined, chosen or not; this outranks the two sides' own fills. */
+    .basalt-tint-swatch > span[data-side] { border-color: CanvasText; background-color: Canvas; forced-color-adjust: none; }
+    .basalt-tint-strip { border-color: CanvasText; }
   }
 
   /* ---- Go to the newest (JumpToLatest): Back to top's control in a zero-height dock at the port's bottom, space-2 above its edge. It fades, never slides. ---- */

@@ -99,6 +99,8 @@
      service without a mark keeps an empty seat (the glyph's 16px and the row's gap, on the start side), only when another row in this list
      has a glyph, so every name starts at one x. Scoped to .profile-links: a blanket rule would re-indent every menu and palette row that has no icon. */
   .profile-links:has(> .row > svg) > .row:not(:has(> svg)) { padding-inline-start: calc(var(--basalt-space-3) + var(--basalt-size-icon-sm) + var(--basalt-space-3)); }
+  /* The icon lift (DECISIONS 468): a profile row's logo sits size-icon-lift up beside its 14px name. */
+  .profile-links > .row > svg { translate: 0 calc(-1 * var(--basalt-size-icon-lift)); }
 
   /* The palette's rows are popup rows (micro-details m4, G4, G5): their height is a minimum, the seats sit on the first line, and the
      title and description are cut only where the row plate can answer (the peek script's mark, hover). Everywhere else they are whole at rest. */
