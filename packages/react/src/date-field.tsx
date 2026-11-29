@@ -26,7 +26,7 @@ import {
 } from "./civil-date";
 import type { CivilDate, CivilMonth, ReadText, Weekday } from "./civil-date";
 import { useEarlyInput, restoreSelection } from "./early-text";
-import { useFieldDraft } from "./field";
+import { useFieldDraft, useFormReset } from "./field";
 import { FieldGroupContext } from "./field-group";
 import { CalendarGlyph } from "./glyphs/calendar";
 import { ModalDepth, ModalHost, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
@@ -395,29 +395,18 @@ function DateFieldBody({
     setOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the two flags are the only cause
   }, [off, readOnly]);
-  // Reset (of the form the field belongs to): an uncontrolled field returns to its defaultValue; a controlled one keeps the app's value. A draft ends.
+  // Reset (of the form the field belongs to when the reset fires): an uncontrolled field returns to its defaultValue; a controlled one keeps the app's value.
+  // A draft ends. A reset the page cancels (`preventDefault()`) changes nothing: it is settled once its event has finished dispatching and the browser has
+  // put the form's controls back.
   const defaultRef = React.useRef(defaultValue);
-  React.useEffect(() => {
-    const target = box.current?.form;
-    if (!target) return undefined;
-    let timer = 0;
-    const reset = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        const back = valueProp === undefined ? defaultRef.current : valueRef.current;
-        if (valueProp === undefined) setOwn(back);
-        const shownText = back ? formatNumeric(back, locale) : "";
-        setText(shownText);
-        if (box.current) box.current.value = shownText;
-        endDraft();
-      });
-    };
-    target.addEventListener("reset", reset);
-    return () => {
-      window.clearTimeout(timer);
-      target.removeEventListener("reset", reset);
-    };
-  }, [valueProp, locale, form]);
+  useFormReset(box, () => {
+    const back = valueProp === undefined ? defaultRef.current : valueRef.current;
+    if (valueProp === undefined) setOwn(back);
+    const shownText = back ? formatNumeric(back, locale) : "";
+    setText(shownText);
+    if (box.current) box.current.value = shownText;
+    endDraft();
+  });
   // A refused native submit fires `invalid` on the box: the words show.
   React.useEffect(() => {
     const inputs = [box.current, twin.current].filter((input): input is HTMLInputElement => input !== null);
