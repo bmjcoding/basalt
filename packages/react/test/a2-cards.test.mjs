@@ -11,12 +11,16 @@ let browser;
 before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
-const DESKTOP = { viewport: { width: 1280, height: 900 } };
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const render = (jsx) => `createRoot(document.getElementById("root")).render(<>${jsx}</>);`;
+// A phone (isMobile) lays out at 980 until the page has a viewport meta: it is added and the page settles, so 390 is 390 (as reserved-room.test.mjs does).
 const open = async (jsx, options = {}) => {
   const { page, errors } = await fixturePage(browser, render(jsx), { ...DESKTOP, ...options });
+  if (options.isMobile) await page.evaluate(() => { const meta = document.createElement("meta"); meta.name = "viewport"; meta.content = "width=device-width, initial-scale=1"; document.head.append(meta); });
   await settle(page);
+  const viewport = options.viewport ?? DESKTOP.viewport;
+  assert.equal(await page.evaluate(() => innerWidth), viewport.width, "the layout viewport is the window's width");
   return { page, errors };
 };
 const box = (page, selector) => page.locator(selector).first().evaluate((node) => {
@@ -27,7 +31,7 @@ const box = (page, selector) => page.locator(selector).first().evaluate((node) =
 /** A shadow that draws nothing. */
 const invisible = (shadow) => shadow === "none" || shadow.split(/,(?![^(]*\))/).every((layer) => /rgba\(0, 0, 0, 0\)/.test(layer));
 
-const CARD = `<B.Card id="card" style={{ width: 420 }}>
+const CARD = `<B.Card id="card" style={{ width: 420, maxWidth: "100%" }}>
   <B.CardHeader id="head"><B.CardTitle id="title">Reading room</B.CardTitle><B.CardDescription id="desc">Seats held for the afternoon.</B.CardDescription></B.CardHeader>
   <B.CardContent id="content"><p style={{ margin: 0 }}>Twelve seats, four by the window.</p></B.CardContent>
   <B.CardFooter id="foot"><B.Button id="foot-button">Release seats</B.Button></B.CardFooter>
@@ -65,12 +69,12 @@ describe("A′ PR 2: the card's inset, title and description", () => {
   });
 
   test("a header that sits on the footer keeps the card's 20 under it", async () => {
-    const { page } = await open(`<B.Card style={{ width: 420 }}><B.CardHeader id="head"><B.CardTitle>Seats</B.CardTitle></B.CardHeader><B.CardFooter><B.Button>Hold</B.Button></B.CardFooter></B.Card>`);
+    const { page } = await open(`<B.Card style={{ width: 420, maxWidth: "100%" }}><B.CardHeader id="head"><B.CardTitle>Seats</B.CardTitle></B.CardHeader><B.CardFooter><B.Button>Hold</B.Button></B.CardFooter></B.Card>`);
     assert.equal((await box(page, "#head")).pb, "20px");
   });
 
   test("a divided foot draws its rule, space-3 above and below", async () => {
-    const { page } = await open(`<B.Card style={{ width: 420 }}><B.CardContent>Body</B.CardContent><B.CardFooter id="foot" divided><span>Updated 4 minutes ago</span></B.CardFooter></B.Card>`);
+    const { page } = await open(`<B.Card style={{ width: 420, maxWidth: "100%" }}><B.CardContent>Body</B.CardContent><B.CardFooter id="foot" divided><span>Updated 4 minutes ago</span></B.CardFooter></B.Card>`);
     const foot = await box(page, "#foot");
     assert.deepEqual([foot.pt, foot.pb], ["12px", "12px"]);
     assert.ok(!invisible(foot.shadow), "the rule");
@@ -128,7 +132,7 @@ describe("A′ PR 2: the divided head and its action (the owner's fault in A′)
 });
 
 describe("A′ PR 2: a form in a card is one step up", () => {
-  const FORM = (extra = "") => `<B.Card style={{ width: 460 }}><B.CardContent>
+  const FORM = (extra = "") => `<B.Card style={{ width: 460, maxWidth: "100%" }}><B.CardContent>
     <B.Field id="f-name" label="Name"><B.Input id="name" /></B.Field>
     <B.Field label="Room"><B.Select id="room-select" aria-label="Room" options={[{ value: "a", label: "North" }, { value: "b", label: "South" }]} /></B.Field>
     <B.Field label="Guests"><B.NumberField id="guests" aria-label="Guests" defaultValue={2} /></B.Field>
@@ -196,14 +200,14 @@ describe("A′ PR 2: a form in a card is one step up", () => {
   });
 
   test("a Form laid out from the card's content and foot puts the actions the card's 20 under the last field, not 20 plus the form's gap", async () => {
-    const { page } = await open(`<B.Card style={{ width: 420 }}><B.Form id="form"><B.CardContent id="c"><B.Field label="Name"><B.Input /></B.Field></B.CardContent><B.CardFooter id="f"><B.Button id="go" type="submit">Save</B.Button></B.CardFooter></B.Form></B.Card>`);
+    const { page } = await open(`<B.Card style={{ width: 420, maxWidth: "100%" }}><B.Form id="form"><B.CardContent id="c"><B.Field label="Name"><B.Input /></B.Field></B.CardContent><B.CardFooter id="f"><B.Button id="go" type="submit">Save</B.Button></B.CardFooter></B.Form></B.Card>`);
     const field = await box(page, "#c .basalt-input");
     const go = await box(page, "#go");
     assert.equal(Math.round(go.top - field.bottom), 20);
   });
 
   test("a Form whose fields sit straight in it keeps its 16 between the fields and above the foot (Astra's review of PR 2)", async () => {
-    const { page } = await open(`<B.Card style={{ width: 420 }}><B.Form id="form"><B.Field label="Name"><B.Input id="a" /></B.Field><B.Field label="Town"><B.Input id="b" /></B.Field><B.CardFooter id="f" divided><span>Saved a minute ago</span></B.CardFooter></B.Form></B.Card>`);
+    const { page } = await open(`<B.Card style={{ width: 420, maxWidth: "100%" }}><B.Form id="form"><B.Field label="Name"><B.Input id="a" /></B.Field><B.Field label="Town"><B.Input id="b" /></B.Field><B.CardFooter id="f" divided><span>Saved a minute ago</span></B.CardFooter></B.Form></B.Card>`);
     assert.equal(await page.locator("#form").evaluate((n) => getComputedStyle(n).rowGap), "16px", "the form's gap stands");
     const a = await page.locator("#a").evaluate((n) => n.closest(".basalt-field").getBoundingClientRect().bottom);
     const b = await page.locator("#b").evaluate((n) => n.closest(".basalt-field").getBoundingClientRect().top);
@@ -252,21 +256,21 @@ describe("A′ PR 2: a form in a card is one step up", () => {
   // Astra's review of PR 2: stacked (under the grid's 640), the switch row had stayed 28 beside 36 inputs on a fine pointer.
   for (const [name, wrap, want] of [["ordinary", (x) => x, 36], ["compact", (x) => `<div data-density="compact">${x}</div>`, 32]]) {
     test(`${name}: a stacked FormGrid in a 500px card draws its switch row as tall as its inputs (${want})`, async () => {
-      const { page } = await open(wrap(`<B.Card style={{ width: 500 }}><B.CardContent><B.FormGrid><B.Field label="Name"><B.Input id="s-name" /></B.Field><B.FormGridItem><B.Switch>Send a copy</B.Switch></B.FormGridItem></B.FormGrid></B.CardContent></B.Card>`));
+      const { page } = await open(wrap(`<B.Card style={{ width: 500, maxWidth: "100%" }}><B.CardContent><B.FormGrid><B.Field label="Name"><B.Input id="s-name" /></B.Field><B.FormGridItem><B.Switch>Send a copy</B.Switch></B.FormGridItem></B.FormGrid></B.CardContent></B.Card>`));
       assert.equal((await box(page, "#s-name")).height, want);
       assert.equal(Math.round((await box(page, ".basalt-form-grid .basalt-choice")).height), want, "the switch's row");
     });
   }
 
   test("on touch a stacked FormGrid's switch row in a card keeps 44", async () => {
-    const { page } = await open(`<B.Card style={{ width: 340 }}><B.CardContent><B.FormGrid><B.FormGridItem><B.Switch>Send a copy</B.Switch></B.FormGridItem></B.FormGrid></B.CardContent></B.Card>`, PHONE);
+    const { page } = await open(`<B.Card style={{ width: 340, maxWidth: "100%" }}><B.CardContent><B.FormGrid><B.FormGridItem><B.Switch>Send a copy</B.Switch></B.FormGridItem></B.FormGrid></B.CardContent></B.Card>`, PHONE);
     assert.ok((await box(page, ".basalt-form-grid .basalt-choice")).height >= 44);
   });
 });
 
 // The decider's answers on PR 2 (Fable, ruled alone; not reviewed by the seats): FileInput and SearchField read the card form's default as Input does.
 describe("A′ PR 2, the decider's answers: FileInput and SearchField in a card", () => {
-  const FILE = (props = "") => `<B.Card style={{ width: 420 }}><B.CardContent><B.Field label="Floor plan"><B.FileInput id="file" ${props} /></B.Field></B.CardContent></B.Card>`;
+  const FILE = (props = "") => `<B.Card style={{ width: 420, maxWidth: "100%" }}><B.CardContent><B.Field label="Floor plan"><B.FileInput id="file" ${props} /></B.Field></B.CardContent></B.Card>`;
 
   test("a FileInput in a card's Field is 36 with radius 8; an explicit md stays 32", async () => {
     const { page } = await open(`${FILE()}${FILE('controlSize="md"')}`);
@@ -298,5 +302,33 @@ describe("A′ PR 2, the decider's answers: FileInput and SearchField in a card"
     const { page } = await open(`<B.Card><B.CardContent><B.SearchField label="Search the shelf" value="" onValueChange={() => {}} /><ul><li>One</li></ul><B.Field label="Find"><B.SearchField label="Find a title" value="" onValueChange={() => {}} /></B.Field></B.CardContent></B.Card>`);
     const boxes = await page.locator(".basalt-search-box").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     assert.deepEqual(boxes, [32, 36]);
+  });
+});
+
+// Astra's second review of PR 2.
+describe("A′ PR 2, Astra's second review: a search form, a zero-gap form, and what a Composer resets", () => {
+  test("a Form with role=\"search\" in a card is never a card form: its Input and Button stay 32", async () => {
+    const { page } = await open(`<B.Card><B.CardContent><B.Form role="search"><B.Input id="q" aria-label="Search the shelf" /><B.Button id="go" type="submit">Search</B.Button></B.Form></B.CardContent></B.Card>`);
+    assert.equal((await box(page, "#q")).height, 32);
+    assert.equal((await box(page, "#go")).height, 32);
+  });
+
+  test("a Form whose gap the app set to 0 still puts its foot the card's 20 under the content", async () => {
+    const { page } = await open(`<B.Card style={{ width: 420, maxWidth: "100%" }}><B.Form style={{ gap: 0 }}><B.CardContent id="c"><B.Field label="Name"><B.Input id="n" /></B.Field></B.CardContent><B.CardFooter><B.Button id="save" type="submit">Save</B.Button></B.CardFooter></B.Form></B.Card>`);
+    const field = await box(page, "#n");
+    const save = await box(page, "#save");
+    assert.equal(Math.round(save.top - field.bottom), 20);
+  });
+
+  test("a Switch among a Composer's actions in a card's FormGrid keeps its ordinary row (28 on a fine pointer), not the grid's 36", async () => {
+    const { page } = await open(`<B.Card style={{ width: 500, maxWidth: "100%" }}><B.CardContent><B.FormGrid><B.FormGridItem><B.Composer label="Message" actions={<B.Switch id="sw">Urgent</B.Switch>} onSend={() => {}} /></B.FormGridItem></B.FormGrid></B.CardContent></B.Card>`);
+    assert.equal(await page.locator("#sw").evaluate((el) => Math.round(el.closest(".basalt-choice").getBoundingClientRect().height)), 28);
+  });
+
+  test("a Field among a Composer's actions, in a card's Field, keeps a 13/18 label and a 32 input", async () => {
+    const { page } = await open(`<B.Card><B.CardContent><B.Field label="Reply"><B.Composer label="Message" actions={<B.Field label="Tag" id="tag"><B.Input id="tag-input" /></B.Field>} onSend={() => {}} /></B.Field></B.CardContent></B.Card>`);
+    const label = await box(page, "#tag .basalt-field-label");
+    assert.deepEqual([label.font, label.line], ["13px", "18px"]);
+    assert.equal((await box(page, "#tag-input")).height, 32);
   });
 });

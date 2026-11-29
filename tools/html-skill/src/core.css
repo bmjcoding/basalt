@@ -306,7 +306,8 @@
   /* An icon-only .btn keeps its square: it never shrinks in a row whose words wrap (take A′, item 2). */
   .btn[data-icon-only] { flex: none; width: var(--_h); padding: 0; }
   /* A form in a card is one step up (take A′, item 2): a .btn with no data-size in a .field or a form in a .card is the lg step (36, radius 8). Touch keeps 44. What leaves the flow (a .float, a native popover or dialog opened from the form) is not in the card. */
-  .card :is(.field, form:not([role="search"])) .btn:not([data-size]):not(:is(.float, [popover], dialog, form[role="search"]) *) { --_h: var(--basalt-size-control-lg); --_px: var(--basalt-space-3-5); border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); }
+  .card :is(.field, form:not([role="search"])) .btn:not([data-size]):not(:is(.float, [popover], dialog, form[role="search"]) *),
+  :is(.float, [popover], dialog, form[role="search"]) .card :is(.field, form:not([role="search"])) .btn:not([data-size]):not(:is(.float, [popover], dialog, form[role="search"]) .card :is(.float, [popover], dialog, form[role="search"]) *) { --_h: var(--basalt-size-control-lg); --_px: var(--basalt-space-3-5); border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); }
   .btn[data-variant="primary"] { background: var(--basalt-button-primary-fill, var(--basalt-action-primary)); color: var(--basalt-button-primary-ink, var(--basalt-action-primary-text)); box-shadow: none; --basalt-selection-fill: var(--basalt-selection-fill-inverse); --basalt-selection-ink: var(--basalt-action-primary-text); }
   .btn[data-variant="ghost"] { background: transparent; color: var(--basalt-button-ghost-ink, var(--basalt-text-secondary)); box-shadow: none; }
   /* Danger is red text on a red hairline. No red fill: the destructive control stays quieter than the primary. */

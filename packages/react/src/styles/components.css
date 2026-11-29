@@ -3003,11 +3003,17 @@
 
   /* A form in a card is one step up (take A′, item 2): a field's label is 14/20 at 500. Its controls take lg by the card context (React), and a form
      grid's switch row is as tall as its lg controls. */
-  .basalt-field[data-card-form] .basalt-field-label { font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); }
+  /* The field's own label only (its row's too), never a label in a field it holds (a Composer's action resets the card form; Astra's second review). */
+  .basalt-field[data-card-form] > :is(.basalt-field-label, .basalt-field-label-row > .basalt-field-label) { font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); }
   /* A Form laid out from a card's own parts: where one card part follows another inside the form, their own insets are the room between them, so the
      form's space-4 gap is taken back there and only there (found in round 97: it put the actions 36 under the last field). Between any other two children
      (two Fields, a Field and the foot) the form's gap stays; Astra's review of PR 2. */
-  .basalt-form > :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer) + :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer) { margin-block-start: calc(-1 * var(--basalt-space-4)); }
+  /* A form that holds card parts spaces its children by margin, not gap: space-4 between two children where either is not a card part, and nothing
+     between two card parts, whose own insets are the room. So a form whose gap an app has set to 0 still keeps the card's 20 above its foot (Astra's
+     second review: a negative margin there had left 4). */
+  .basalt-form:has(> :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)) { gap: 0; }
+  .basalt-form:has(> :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)) > :not(.basalt-card-header, .basalt-card-content, .basalt-card-footer) + *,
+  .basalt-form:has(> :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)) > * + :not(.basalt-card-header, .basalt-card-content, .basalt-card-footer) { margin-block-start: var(--basalt-space-4); }
 
   /* ---- Choice card: a native radio or checkbox wearing a card ----
      The whole card is the label; the input is visually hidden (it covers the card, invisible, so it stays focusable) and a real
@@ -10673,7 +10679,9 @@
   }
   /* In a card the grid is 36 throughout (take A′, item 2), in columns and stacked alike: a switch's row is as tall as the lg controls beside it (32 under
      compact). On touch and under 720 the touch floor's 44 stands (this block is fine-pointer only). Astra's review of PR 2: stacked, it had stayed 28. */
-  .basalt-form-grid[data-card-form] .basalt-choice { min-height: var(--_basalt-control-lg, var(--basalt-size-control-lg)); }
+  /* The grid's own switch rows only, never a switch a Composer's actions hold inside a cell (Astra's second review). */
+  .basalt-form-grid[data-card-form] > .basalt-form-grid-item > .basalt-choice,
+  .basalt-form-grid[data-card-form] > .basalt-form-grid-item > .basalt-switch-field > .basalt-choice { min-height: var(--_basalt-control-lg, var(--basalt-size-control-lg)); }
   }
 
   /* ==== The conversation stream (the second gaps batch, B2): messages, notes, quotes, the entry you came to, the disclosure row, the activity list and

@@ -23,7 +23,7 @@ import { numberShaped } from "./number-shape";
 import { isComposingKey } from "./platform";
 import { useFieldDraft } from "./field";
 import { join, withClass } from "./utils";
-import { useCardForm, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
+import { outOfCardForm, useCardForm, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
 import { EDGE_PADDING, usePopupInput } from "./popup-input";
 import { formWaitChanged, isThenable, useJoinedRef, waitFor } from "./wait";
 import { usePortalScope } from "./palette-scope";
@@ -48,9 +48,10 @@ export type FormProps<Values extends Record<string, unknown> = Record<string, un
 };
 
 export function Form<Values extends Record<string, unknown> = Record<string, unknown>>({ reserveErrors, ...rest }: FormProps<Values>) {
-  // In a card a form is one step up (take A′, item 2): what it holds takes lg where it names no size.
+  // In a card a form is one step up (take A′, item 2): what it holds takes lg where it names no size. A search form (role="search") is never a card form:
+  // what it holds takes its ordinary size, as a SearchField's own form does (the decider's answer on PR 2; Astra's second review).
   const cardForm = useCardForm();
-  const form = cardForm.wrap(<FormBody<Values> {...rest} />);
+  const form = rest.role === "search" ? outOfCardForm(<FormBody<Values> {...rest} />) : cardForm.wrap(<FormBody<Values> {...rest} />);
   return reserveErrors === undefined ? form : <ReserveErrorsContext.Provider value={reserveErrors}>{form}</ReserveErrorsContext.Provider>;
 }
 

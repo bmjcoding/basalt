@@ -27,10 +27,14 @@ const BODY = `<main class="page stack">
     </form>
     <div class="cluster"><button class="btn" id="toolbar">Refresh</button></div>
     <div class="field"><label for="plan">Floor plan</label><span class="file-field" id="ff"><input type="file" id="plan"></span></div>
+    <div class="field"><label for="plan-md">Kept at md</label><span class="file-field" data-size="md" id="ff-md"><input type="file" id="plan-md"></span></div>
+    <div class="field"><label for="bare">A bare file input</label><input type="file" id="bare"></div>
     <form role="search" class="cluster" id="search-form"><input class="input" type="search" aria-label="Search the shelf" id="search"><button class="btn" id="search-go">Search</button></form>
   </div>
   <div class="field"><label for="out" id="out-label">Outside</label><input class="input" id="out"></div>
   <div style="display: flex; width: 120px"><span>A long line of words that has to wrap</span><button class="btn" data-icon-only aria-label="Copy" id="icon"><i data-icon="Copy"></i></button></div>
+  <dialog open id="dlg" style="position: static"><div class="card" id="card-in-dialog"><div class="field"><label for="in-dlg" id="in-dlg-label">In a card in a dialog</label><input class="input" id="in-dlg"></div></div></dialog>
+  <div class="card"><div class="field"><label for="d-open">Opens a dialog</label><input class="input" id="d-open"><dialog open style="position: static"><div class="field"><label for="dlg-in-card" id="dlg-in-card-label">In a dialog in a card's field</label><input class="input" id="dlg-in-card"></div></dialog></div></div>
 </main>`;
 
 const page = async (extra = {}) => {
@@ -113,6 +117,27 @@ describe("A′ PR 2 in the skill: a form in a card", () => {
     const { page: p, context } = await page();
     assert.equal((await box(p, "#search")).height, 32);
     assert.equal((await box(p, "#search-go")).height, 32);
+    await context.close();
+  });
+
+  // Astra's second review of PR 2.
+  test("a card inside a dialog makes its own card form (36, label 14/20); a dialog inside a card's field does not (32, 13/18)", async () => {
+    const { page: p, context } = await page();
+    assert.equal((await box(p, "#in-dlg")).height, 36);
+    assert.equal((await box(p, "#in-dlg-label")).font, "14px");
+    assert.equal((await box(p, "#d-open")).height, 36, "the card's own field");
+    assert.equal((await box(p, "#dlg-in-card")).height, 32);
+    assert.equal((await box(p, "#dlg-in-card-label")).font, "13px");
+    await context.close();
+  });
+
+  test("a file field before its script runs shows the native button at 36; a .file-field with data-size keeps 32; a bare file input's button is 36", async () => {
+    const { page: p, context } = await page();
+    const button = (sel) => p.locator(sel).evaluate((el) => parseFloat(getComputedStyle(el, "::file-selector-button").height));
+    assert.equal(await button("#bare"), 36, "the bare input's button");
+    assert.equal((await box(p, "#ff-md")).height, 32, "an explicit data-size on the wrapper wins");
+    await p.locator("#ff").evaluate((el) => el.removeAttribute("data-ready"));
+    assert.equal(await button("#plan"), 36, "before enhancement the visible control is the native button, one step up");
     await context.close();
   });
 

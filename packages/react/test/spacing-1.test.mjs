@@ -66,8 +66,10 @@ describe("O2: a card header that ends the card", () => {
 
   // Take A′ PR 2 (the a2 council's item 2): the card's inset is 20 (from 16), and its foot is an actions row with no rule and no top padding.
   test("a header-only card's description ends 20 above the inner rim", async () => {
-    const { page } = await open(CARD(`<B.CardHeader><B.CardTitle>Overnight rye</B.CardTitle><B.CardDescription id="d">Fed at nine, shaped at six, baked at seven.</B.CardDescription></B.CardHeader>`));
-    near((await box(page, "#card")).bottom - (await box(page, "#d")).bottom, 20, "description to the bottom rim");
+    const { page } = await open(CARD(`<B.CardHeader id="h"><B.CardTitle>Overnight rye</B.CardTitle><B.CardDescription id="d">Fed at nine, shaped at six, baked at seven.</B.CardDescription></B.CardHeader>`));
+    // The header's own bottom is the card's inner edge (the 1px rim is outside it), so the inset is measured there (Astra's second review).
+    near((await box(page, "#h")).bottom - (await box(page, "#d")).bottom, 20, "description to the inner bottom edge");
+    near((await box(page, "#card")).bottom - (await box(page, "#d")).bottom, 21, "and 21 to the outer edge, the rim included");
     await page.close();
   });
 

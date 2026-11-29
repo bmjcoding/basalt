@@ -243,7 +243,7 @@ function Forms({ state }: { state: string }) {
             <CardFooter><Button variant="primary">Send the plans</Button></CardFooter>
           </C>
           <C before={before}>
-            <CardHeader><CardTitle>Shelf search</CardTitle><CardDescription>A search over a list, in no Field, beside a toolbar button: both keep 32.</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Shelf search</CardTitle><CardDescription>A search over a list, in no Field, beside a toolbar button: both keep their ordinary size (32; 28 compact, 44 on touch).</CardDescription></CardHeader>
             <CardContent style={{ display: "grid", gap: "var(--basalt-space-3)" }}>
               <div style={{ display: "flex", gap: "var(--basalt-space-2)", alignItems: "center" }}>
                 <div style={{ flex: "1 1 auto", minWidth: 0 }}><SearchField label="Search the shelf" placeholder="Title or author" value="" onValueChange={() => {}} /></div>

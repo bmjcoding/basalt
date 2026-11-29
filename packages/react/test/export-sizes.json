@@ -120,7 +120,7 @@
   "FilterResult": 1039,
   "FilterToolbar": 23130,
   "FlowchartDiagram": 118754,
-  "Form": 9118,
+  "Form": 9363,
   "FormGrid": 829,
   "FormGridItem": 628,
   "FormPreview": 801,
@@ -495,11 +495,11 @@
   }
  },
  "package": {
-  "bytes": 1191358,
-  "gzip": 396728
+  "bytes": 1191398,
+  "gzip": 396766
  },
  "styles": {
-  "bytes": 670156,
-  "gzip": 84047
+  "bytes": 670564,
+  "gzip": 84083
  }
 }

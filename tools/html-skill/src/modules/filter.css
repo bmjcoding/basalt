@@ -49,7 +49,8 @@
   }
   /* In a .field or a form in a .card (take A′, item 2) the chips take the card's step, as the seven-or-more trigger (a .btn) does: 36, radius 8, as the
      touch chip is. Not inside what leaves the flow. */
-  .card :is(.field, form:not([role="search"])) .chip:not(:is(.float, [popover], dialog, form[role="search"]) *) { height: var(--basalt-size-control-lg); border-radius: var(--basalt-radius-md); }
+  .card :is(.field, form:not([role="search"])) .chip:not(:is(.float, [popover], dialog, form[role="search"]) *),
+  :is(.float, [popover], dialog, form[role="search"]) .card :is(.field, form:not([role="search"])) .chip:not(:is(.float, [popover], dialog, form[role="search"]) .card :is(.float, [popover], dialog, form[role="search"]) *) { height: var(--basalt-size-control-lg); border-radius: var(--basalt-radius-md); }
 
   .chip > .chip-input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border-radius: inherit; opacity: 0; cursor: inherit; }
   .chip > .chip-input:focus-visible { outline: none; }

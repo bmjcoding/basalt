@@ -1383,7 +1383,8 @@ approval is the PR that builds it; the implementation has not been reviewed.
   inside a `Composer` takes the size it takes outside a card (Send at `md`, the app's actions as written, a `Field` among them), wherever the composer sits.
   A `Form` laid out from a card's parts keeps the parts' own insets between them (its `space-4` gap stands between anything else). In the skill, a `.field` or
   a `form` in a `.card` steps its controls without `data-size` (chips and a `.file-field` too) and its label up the same way, and never what leaves the flow (a
-  `.float`, a native popover or dialog opened from it). A `role="search"` form is never a card form, in React (a `SearchField`'s own form) or the skill.
+  `.float`, a native popover or dialog opened from it). A `role="search"` form is never a card form, in React (a `Form role="search"`, a `SearchField`'s own form) or the skill, and in the skill a
+  `.card` inside a `.float`, a popover or a dialog makes its own card form again.
   The two named additions (FileInput and SearchField, and the skill's `.panel-head` at 20 on every panel) are the decider's answers on PR 2, ruled alone.
 - **Position is a context.** `Card` gives what it holds the card context, as it gives its level; a modal or a popup resets it wherever it resets the level, so
   a dialog or a menu opened from a card holds no card form.
