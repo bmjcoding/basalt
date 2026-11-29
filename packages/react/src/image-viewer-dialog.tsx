@@ -96,15 +96,17 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
   const [into] = React.useState<HTMLElement | null>(() => host?.current ?? null);
   // The direction the dialog reads in, always written: the opener's (or what held focus at the request), else that of the place it is written into (a
   // modal's popup or the body), which it would inherit anyway. The arrows and the words that describe them both read this one value.
-  const [dir] = React.useState<"rtl" | "ltr">(() => {
-    const from = opener?.current ?? returnTo ?? into ?? document.body;
+  const resolveDir = (): "rtl" | "ltr" => {
+    const from = openerRef.current?.current ?? returnRef.current ?? into ?? document.body;
     return getComputedStyle(from).direction === "rtl" ? "rtl" : "ltr";
-  });
+  };
   // Where focus returns: the opener, else what held focus when the viewer was asked to open. Held in refs, so a new ref object changes nothing.
   const openerRef = React.useRef(opener);
   openerRef.current = opener;
   const returnRef = React.useRef(returnTo ?? null);
   returnRef.current = returnTo ?? returnRef.current;
+  // Read at each opening (the first, and a reopen during an exit, which may come from a thumbnail of the other direction).
+  const [dir, setDir] = React.useState<"rtl" | "ltr">(resolveDir);
 
   // ---- The zoom: the stage, the sizer and the layer, wired once the dialog's content exists ----
   React.useLayoutEffect(() => {
@@ -247,12 +249,32 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
     const d = dialogRef.current;
     if (!d) return;
     const run = ++exit.current;
+    const restore = () => { const to = openerRef.current?.current ?? returnRef.current; if (to?.isConnected) to.focus({ preventScroll: true }); };
     if (open) {
-      if (!d.open) { d.showModal(); stageRef.current?.focus({ preventScroll: true }); }
+      if (!d.open) {
+        // An opening: the first, or one asked for during the last one's exit (which `run` has just cancelled). Each opening starts as the first did, at Fit
+        // from the image's start and in its opener's direction, whatever the last opening was zoomed to or read in. Within an opening, a gallery update
+        // keeps the reader's zoom (the sizing effect above).
+        // The direction first (written on the element now, as React writes it next), so Fit's start is the new opening's start edge.
+        const next = resolveDir();
+        d.dir = next;
+        setDir(next);
+        zoomRef.current?.size(width, height, true);
+        try {
+          d.showModal();
+        } catch {
+          // Still in the top layer through its exit (the `overlay` transition), where a browser may refuse to show it again: the exit is ended at once
+          // (`run` has already cancelled its completion), and it is shown.
+          for (const a of d.getAnimations({ subtree: true })) if ((a.effect as KeyframeEffect | null)?.target === d) a.finish();
+          d.showModal();
+        }
+        stageRef.current?.focus({ preventScroll: true });
+      }
       return;
     }
-    // Closed by the app while open: the close event restores focus (and asks no one, since `open` is already false).
-    if (d.open) d.close();
+    // Closed by the app while open: focus goes back to the opener here, now, before an exit with no transitions can unmount the dialog and its queued
+    // close event with it (that event, if it runs, restores the same place and asks no one, since `open` is already false).
+    if (d.open) { d.close(); restore(); }
     // Its exit: the box's and the scrim's transitions, or at once where there are none. Only this exit may finish, and only while still closed.
     const exits = d.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.target === d);
     const done = () => { if (run === exit.current && !d.open) onExitedRef.current(); };
@@ -295,7 +317,7 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
           <div ref={stageRef} className={`${P}-stage`} tabIndex={0} role="group" aria-label="Zoomed image" aria-describedby={`${levelId} ${keysId}`} data-level={2}>
             <div ref={sizerRef} className={`${P}-sizer`}>
               <div ref={layerRef} className={`${P}-layer`}>
-                <img key={`${index} ${image.src}`} className={`${P}-img`} src={image.src} alt={image.alt} width={width} height={height} draggable={false} decoding="async" />
+                <img key={image.src} className={`${P}-img`} src={image.src} alt={image.alt} width={width} height={height} draggable={false} decoding="async" />
               </div>
             </div>
           </div>

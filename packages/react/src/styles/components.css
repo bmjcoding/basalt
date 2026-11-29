@@ -7234,6 +7234,9 @@
   .basalt-image-viewer-hint > [data-off] { visibility: hidden; }
   .basalt-image-viewer-title { overflow-wrap: anywhere; }
   .basalt-image-viewer-step:dir(rtl) svg { transform: scaleX(-1); }
+  /* Closed and running its exit, the dialog is still drawn but takes no press: the page behind is live again, so a thumbnail under it opens the viewer
+     again (a reopen during the exit). No pixel changes. */
+  dialog.basalt-dialog.basalt-image-viewer:not([open]), dialog.basalt-dialog.basalt-image-viewer:not([open])::backdrop { pointer-events: none; }
   /* On a row of its own (under the zoom controls, in a narrow window), the end group's first glyph (Previous) is on the line Zoom out's glyph is hung on: the group
      is moved toward the start by Previous's inset, never past the room the foot declares. Moved by relative position, not a margin, so it changes no
      layout and cannot change whether the row wraps. The script marks the row's wrap (data-wrapped). */

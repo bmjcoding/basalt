@@ -456,17 +456,87 @@ describe("fix pass 1 (Astra's review of PR 192)", () => {
     assert.ok(gone - t0 >= out * 0.9, `gone after ${gone - t0}ms; the exit lasts ${out}ms`);
     await page.close();
   });
+  /**
+   * Closes the open viewer with Esc and holds its exit part-way: waits for the app to be asked, pauses every running transition on the dialog (the box and
+   * the scrim), and returns a handle that finishes them. The dialog is then closed and still drawn.
+   */
+  const holdExit = async (page) => {
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => window.__log.some((e) => e[0] === "close"));
+    const held = await page.evaluate((P) => {
+      const d = document.querySelector(`dialog.${P}`);
+      window.__held = d.getAnimations({ subtree: true }).filter((a) => a.effect?.target === d);
+      for (const a of window.__held) a.pause();
+      return { count: window.__held.length, drawn: d.isConnected, open: d.open };
+    }, P);
+    assert.ok(held.count > 0, "the exit has transitions to hold");
+    assert.deepEqual([held.drawn, held.open], [true, false], "closed, and still drawn through its exit");
+    return { finish: () => page.evaluate(() => { for (const a of window.__held) a.finish(); }) };
+  };
+  /** Presses a thumbnail with the pointer, after proving it is what the pointer hits there (the closing dialog takes no press). */
+  const pressThumb = async (page, i) => {
+    const box = await page.locator(`#thumb-${i}`).boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    assert.equal(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, { x, y }), `thumb-${i}`);
+    await page.mouse.click(x, y);
+  };
   test("a thumbnail pressed during the exit opens the viewer on its image, and the exit that was running never closes it", async () => {
     const { page } = await viewerPage();
     await open(page, 0);
-    await page.keyboard.press("Escape");
-    // The page behind is live again at once: the second thumbnail, pressed while the first image's exit runs.
-    await page.locator("#thumb-1").click();
-    await page.waitForTimeout(800);
+    const exit = await holdExit(page);
+    await pressThumb(page, 1);
+    await page.waitForSelector(`dialog.${P}[open]`);
+    assert.equal(await page.evaluate(() => window.__index()), 1);
+    // The first image's exit, released now, ends after the reopening: it must not close it.
+    await exit.finish();
+    await page.waitForTimeout(400);
     assert.equal(await page.locator(`dialog.${P}[open]`).count(), 1);
     assert.equal(await page.evaluate(() => window.__index()), 1);
     assert.equal(await page.locator(".basalt-dialog-title").textContent(), "small-drawing.svg");
     assert.equal(await page.evaluate(() => window.__log.filter((e) => e[0] === "close").length), 1);
+    await page.close();
+  });
+  test("reopened during the exit, an opening starts as the first did: at Fit (not the last opening's zoom) and in the new opener's direction", async () => {
+    const { page } = await viewerPage();
+    await open(page, 0);
+    const fit = await level(page);
+    await button(page, "Actual size").click();
+    assert.equal(await level(page), 100);
+    let exit = await holdExit(page);
+    // The same thumbnail again: Fit, from the image's start.
+    await pressThumb(page, 0);
+    await page.waitForSelector(`dialog.${P}[open]`);
+    await exit.finish();
+    await frames(page, 3);
+    assert.equal(await level(page), fit);
+    assert.deepEqual(await page.locator(`.${P}-stage`).evaluate((s) => [s.scrollLeft, s.scrollTop]), [0, 0]);
+    assert.equal(await page.locator(`dialog.${P}`).getAttribute("dir"), "ltr");
+    // Now the thread reads right to left, and a thumbnail is pressed during the exit: the reopened dialog reads right to left, words and arrows.
+    exit = await holdExit(page);
+    await page.evaluate(() => window.__set({ threadDir: "rtl" }));
+    await pressThumb(page, 0);
+    await page.waitForSelector(`dialog.${P}[open]`);
+    await exit.finish();
+    await frames(page, 3);
+    assert.equal(await page.locator(`dialog.${P}`).getAttribute("dir"), "rtl");
+    const keys = await page.locator(`.${P}-stage`).evaluate((s) => document.getElementById(s.getAttribute("aria-describedby").split(" ")[1]).textContent);
+    assert.match(keys, /the right and left arrows/);
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(() => window.__index() === 1);
+    await page.close();
+  });
+  test("closed by the app with no exit to run (no transitions), focus still returns to the opener given, not to what the browser restores", async () => {
+    const { page } = await viewerPage();
+    // No transitions at all: the dialog's exit is empty, so it is unmounted at once.
+    await page.addStyleTag({ content: `dialog.${P}, dialog.${P}::backdrop { transition: none !important; }` });
+    await page.locator("#elsewhere").focus();
+    await page.locator("#thumb-1").evaluate((b) => b.click());
+    await page.waitForSelector(`dialog.${P}[open] .${P}-img`);
+    await frames(page, 3);
+    await page.evaluate(() => window.__close());
+    await frames(page, 3);
+    assert.equal(await page.locator(`dialog.${P}`).count(), 0, "unmounted at once");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "thumb-1");
     await page.close();
   });
   for (const theme of ["dark", "light"]) {
