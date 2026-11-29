@@ -2974,6 +2974,12 @@
   .basalt-card-header[data-action] { display: flex; align-items: flex-start; gap: var(--basalt-space-3); }
   .basalt-card-header-words { flex: 1 1 auto; min-width: 0; }
   .basalt-card-header-action { display: flex; flex: none; align-items: center; gap: var(--basalt-space-2); }
+  /* The head's quiet action (the owner's change on PR 2): an icon-only control is centred on the title's first line (its margin box is the title's
+     line, so it never pushes the title down or the head taller), and a ghost one hangs into the head's padding by the edge mechanism, so its glyph's end
+     edge is the card's inset; the head declares that room. Its 32 (44 on touch) target and its +2 ring are kept: at 20 of room the hung box keeps 12
+     (6 on touch) from the rim. */
+  .basalt-card-header[data-action] { --basalt-edge-room: var(--_card-inset, var(--basalt-space-4)); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
+  .basalt-card-header-action > .basalt-button[data-icon-only] { margin-block: calc((var(--basalt-text-md-line-height) - var(--_drawn)) / 2); }
 
   /* In a Card (take A′, the a2 council's item 2): the inset is space-5 (20) at every density and width, through one private property its readers follow
      (a flat table's inset is the content's, framed art's corner, social links' and a composer's edge room). The parts own the space between them as

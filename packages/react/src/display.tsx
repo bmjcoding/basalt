@@ -116,16 +116,25 @@ export interface CardHeaderProps extends React.ComponentProps<"div"> {
    */
   divided?: boolean;
   /**
-   * One control at the head's end (an `IconButton`, a `Button`, a `Menu`'s trigger), top-aligned with the title, `space-3` from the words. The words
-   * wrap and the control never shrinks.
+   * One control at the head's end, `space-3` from the words; the words wrap and the control never shrinks. An `IconButton` (ghost, its default) is the
+   * head's quiet action (the owner's change on PR 2): no border or fill at rest, its glyph in secondary ink, and ghost's own hover (the glyph lifts to primary over the hover wash), centred on the title's first line,
+   * and hung into the head's padding (`edge="end"`) so its glyph's end edge is the card's inset. An app's own variant or `edge` wins.
    */
   action?: React.ReactNode;
+}
+
+/** An IconButton-shaped element (an icon and a label) whose variant is ghost or unset and whose edge is unset: the head hangs it at its end. */
+function hungAction(action: React.ReactNode): React.ReactNode {
+  if (!React.isValidElement(action)) return action;
+  const props = action.props as { icon?: unknown; label?: unknown; variant?: string; edge?: unknown };
+  if (props.icon === undefined || props.label === undefined || props.edge !== undefined || (props.variant !== undefined && props.variant !== "ghost")) return action;
+  return React.cloneElement(action as React.ReactElement<{ edge?: "end" }>, { edge: "end" });
 }
 
 export function CardHeader({ divided = false, action, className, children, ...props }: CardHeaderProps) {
   return (
     <div {...props} data-divided={divided ? "" : undefined} data-action={action ? "" : undefined} className={join("basalt-card-header", className)}>
-      {action ? <><div className="basalt-card-header-words">{children}</div><div className="basalt-card-header-action">{action}</div></> : children}
+      {action ? <><div className="basalt-card-header-words">{children}</div><div className="basalt-card-header-action">{hungAction(action)}</div></> : children}
     </div>
   );
 }

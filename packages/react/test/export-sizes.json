@@ -52,7 +52,7 @@
   "CardContent": 247,
   "CardDescription": 249,
   "CardFooter": 511,
-  "CardHeader": 482,
+  "CardHeader": 678,
   "CardTitle": 271,
   "ChartGroup": 713,
   "CheckGlyph": 2813,
@@ -498,11 +498,11 @@
   }
  },
  "package": {
-  "bytes": 1211341,
-  "gzip": 403989
+  "bytes": 1211543,
+  "gzip": 404049
  },
  "styles": {
-  "bytes": 681562,
-  "gzip": 85389
+  "bytes": 681856,
+  "gzip": 85420
  }
 }

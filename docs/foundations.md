@@ -1384,8 +1384,10 @@ approval is the PR that builds it; the implementation has not been reviewed.
   has none. `CardFooter divided` restores the rule for a foot that is a section of its own (a note, a count), with `space-3` above and below. The rule goes by
   what the foot is, never by whether a `form` element is present.
 - **The head.** `CardHeader divided` draws the rule under the head: a ruled head is a band, and its words take the card's 20 on all four sides, so a
-  description has 20 under its last line. `CardHeader action` puts one control at the head's end, top-aligned with the title, `space-3` from the words: the
-  words wrap and the control never shrinks. An icon-only Button never shrinks anywhere (`flex: none`), in React and the skill.
+  description has 20 under its last line. `CardHeader action` puts one control at the head's end, `space-3` from the words: the
+  words wrap and the control never shrinks. **The head's action is a ghost icon on the title's line** (the owner's change on PR 2): an `IconButton`, ghost
+  unless the app names a variant, with no border or fill at rest, its glyph secondary, and ghost's own hover and press unchanged (the glyph lifts to primary over the hover wash), centred on the title's first line and hung by
+  `edge="end"` into the head's padding so its glyph's end edge is the card's inset (its 32, 44 on touch, and its +2 ring kept). An icon-only Button never shrinks anywhere (`flex: none`), in React and the skill.
 - **A form in a card is one step up.** Where the app names no size, a control inside a `Field` or a `Form` in a card, and a button in `CardFooter` (its
   buttons alone: another control in a foot keeps its size), is `lg` (36, radius 8), and a field's label is 14/20 at 500. It covers Button, IconButton, Input, Select, Combobox, NumberField, MultiSelect (its chips and its
   trigger), FileInput (its Clear keeps `xs`), a SearchField in a `Field` (over a list, in no `Field`, it keeps its size), a Textarea's corner, and a segmented control (32px segments in a 36px track). A `FormGrid` in a card is 36 throughout, in columns and stacked. An explicit size wins;

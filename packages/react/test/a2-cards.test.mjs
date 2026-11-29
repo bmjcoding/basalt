@@ -473,3 +473,59 @@ describe("A′ PR 2, Astra's fifth review: a choice card's own type, a card in a
     assert.equal((await box(page, "#in-field")).height, 36);
   });
 });
+
+// The owner's change on PR 2 (his thumbs up, 29 Nov 2026): "these card icon buttons (history and copy) - icon should be in the upper right of the card, same
+// level/height as the title (workshop notes) and no border. the icon contrast would brighten on hover but there shouldn't be a visible bordered button."
+describe("A′ PR 2, the owner's change: the head's action is a ghost icon on the title's line", () => {
+  const HEAD = (dir = "ltr", extra = "") => `<div dir="${dir}"><B.Card id="card" style={{ width: 340, maxWidth: "100%" }}><B.CardHeader divided action={<B.IconButton id="act" icon={B.HistoryGlyph} label="Show earlier messages" ${extra} />}><B.CardTitle id="title">Workshop notes</B.CardTitle><B.CardDescription id="desc">What the mechanic found on the bench, newest first, with the parts it needs.</B.CardDescription></B.CardHeader><B.CardContent><span id="body">Body</span></B.CardContent></B.Card></div>`;
+  const read = (page) => page.evaluate(() => {
+    const act = document.getElementById("act"); const glyph = act.querySelector("svg, .basalt-icon"); const s = getComputedStyle(act);
+    const a = act.getBoundingClientRect(); const g = glyph.getBoundingClientRect(); const t = document.getElementById("title").getBoundingClientRect(); const c = document.getElementById("card").getBoundingClientRect();
+    return { border: s.borderTopWidth, shadow: s.boxShadow, bg: s.backgroundColor, colour: getComputedStyle(glyph).color, edge: act.getAttribute("data-edge"), variant: act.getAttribute("data-variant"), a: { top: a.top, bottom: a.bottom, height: a.height, left: a.left, right: a.right }, g: { left: g.left, right: g.right }, t: { top: t.top }, c: { left: c.left, right: c.right } };
+  });
+  const colour = (page, css) => page.evaluate((v) => { const i = document.createElement("i"); i.style.color = v; document.body.append(i); const out = getComputedStyle(i).color; i.remove(); return out; }, css);
+
+  for (const [name, options] of [["1440", DESKTOP], ["390", PHONE]]) {
+    test(`${name}: ghost at rest (no border, fill or edge), its glyph's box centred on the title's first line, its glyph's end edge on the card's 20`, async () => {
+      const { page } = await open(HEAD(), options);
+      const r = await read(page);
+      assert.deepEqual([r.variant, r.edge], ["ghost", "end"], "ghost, hung at the end");
+      assert.equal(r.bg, "rgba(0, 0, 0, 0)", "no fill at rest");
+      assert.ok(invisible(r.shadow) && (r.border === "0px"), "no border at rest");
+      assert.equal(r.colour, await colour(page, "var(--basalt-text-secondary)"), "the glyph in secondary ink");
+      assert.equal(Math.round((r.a.top + r.a.bottom) / 2), Math.round(r.t.top + 12), "centred on the title's first 24px line");
+      assert.equal(Math.round(r.c.right - 1 - r.g.right), 20, "the glyph's end edge on the card's 20");
+      assert.equal(Math.round(r.a.height), name === "390" ? 44 : 32, "the target kept");
+      const desc = await box(page, "#desc");
+      const head = await box(page, "#card .basalt-card-header");
+      assert.equal(Math.round(head.bottom - desc.bottom), 20, "the divided head's 20 under the description is unchanged");
+    });
+  }
+
+  test("hover lifts the glyph to primary (ghost's own hover)", async () => {
+    const { page } = await open(HEAD());
+    await page.locator("#act").hover();
+    await settle(page);
+    assert.equal((await read(page)).colour, await colour(page, "var(--basalt-text-primary)"));
+  });
+
+  test("right to left: the action sits at the start-side rim with its glyph on the card's 20", async () => {
+    const { page } = await open(HEAD("rtl"));
+    const r = await read(page);
+    assert.equal(Math.round(r.g.left - (r.c.left + 1)), 20);
+  });
+
+  test("an app's own variant wins: an outline action keeps its edge and is not hung", async () => {
+    const { page } = await open(HEAD("ltr", `variant="outline"`));
+    const r = await read(page);
+    assert.deepEqual([r.variant, r.edge], ["outline", null]);
+  });
+
+  test("the action never pushes the title down or the head taller", async () => {
+    const { page } = await open(`<B.Card id="card"><B.CardHeader id="h" action={<B.IconButton icon={B.CopyGlyph} label="Copy" />}><B.CardTitle id="t">Notes</B.CardTitle></B.CardHeader><B.CardContent><span id="b">Body</span></B.CardContent></B.Card>`);
+    const t = await box(page, "#t");
+    const card = await box(page, "#card");
+    assert.equal(Math.round(t.top - card.top), 21, "the title 20 under the rim");
+    assert.equal(Math.round((await box(page, "#b")).top - t.bottom), 20, "and the body 20 under the title");
+  });
+});

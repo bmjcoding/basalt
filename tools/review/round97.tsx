@@ -149,8 +149,8 @@ function Log({ lines }: { lines: string[] }) {
 
 function Head({ state }: { state: string }) {
   const before = isBefore(state);
-  const desk = { title: "Ask the front desk", description: "Reserve a study room, renew a loan or ask about the late opening.", action: <IconButton icon={HistoryGlyph} label="Show earlier messages" variant="outline" size="sm" />, lines: ["You: Is room 4 free on Saturday morning?", "Desk: Room 4 is free from nine. Shall we hold it for two hours?"] };
-  const bench = { title: "Workshop notes", description: "What the mechanic found on the bench, newest first, with the parts it needs.", action: <IconButton icon={CopyGlyph} label="Copy the notes" variant="outline" size="sm" />, lines: ["Rear hub bearings worn; new set ordered.", "Chain at 0.75 stretch; replace with the cassette."] };
+  const desk = { title: "Ask the front desk", description: "Reserve a study room, renew a loan or ask about the late opening.", action: <IconButton icon={HistoryGlyph} label="Show earlier messages" />, lines: ["You: Is room 4 free on Saturday morning?", "Desk: Room 4 is free from nine. Shall we hold it for two hours?"] };
+  const bench = { title: "Workshop notes", description: "What the mechanic found on the bench, newest first, with the parts it needs.", action: <IconButton icon={CopyGlyph} label="Copy the notes" />, lines: ["Rear hub bearings worn; new set ordered.", "Chain at 0.75 stretch; replace with the cassette."] };
   return (
     <div style={stack}>
       <Banner before={before} />
@@ -172,7 +172,7 @@ function Head({ state }: { state: string }) {
           </C>
         ))}
       </div>
-      <p style={label}>{before ? "Main: an app writes its own row for a head with a control, with no rule under it." : "After: CardHeader divided and action. The words take the card's 20 on every side, so a two-line description has 20 under it before the rule; the control is top-aligned, space-3 from the words, and keeps its square."}</p>
+      <p style={label}>{before ? "Main: an app writes its own row for a head with a control, with no rule under it." : "After: CardHeader divided and action. The words take the card's 20 on every side, so a two-line description has 20 under it before the rule; the action is a ghost icon on the title's line, its glyph on the card's 20 at the end, no border or fill at rest; hover lifts the glyph to primary over ghost's hover wash."}</p>
     </div>
   );
 }
@@ -389,7 +389,7 @@ export const ROUND_97: Round = {
     {
       id: "head",
       name: "Before and after: the divided head and its action (the owner's fault in A′)",
-      intro: "CardHeader divided draws the rule under the head: a ruled head is a band, and its words take the card's 20 on every side, so a two-line description has 20 under it. CardHeader action puts one control at the head's end, top-aligned, space-3 from the words; the words wrap and the control keeps its square. An icon-only Button never shrinks anywhere.",
+      intro: "CardHeader divided draws the rule under the head: a ruled head is a band, and its words take the card's 20 on every side, so a two-line description has 20 under it. CardHeader action puts one control at the head's end, space-3 from the words; the words wrap and the control keeps its square. An IconButton there is a ghost icon (the owner's change): no border or fill at rest, centred on the title's first line, its glyph's end edge on the card's 20; ghost's own hover lifts the glyph to primary over the hover wash. An icon-only Button never shrinks anywhere.",
       decisions: ["Decided: symmetric space-5 for a ruled head (Astra's 0px under the description, accepted).", "Before is the composition an app writes on main, as A′ did: main has no action and no ruled head.", NOT_REVIEWED],
       tryIt: ["Narrow the window: the words wrap, the control stays 32 square (44 on touch)."],
       states: BEFORE_AFTER,
