@@ -66,7 +66,7 @@ test("a page composed with --palettes is its default with no script, and carries
 
 test("the command palette comes with <script data-palette>, not with a palette scope's data-palette", () => {
   assert.ok(compose('<script type="application/json" data-palette>{"groups":[]}</script>', { fonts: false }).modules.includes("palette"));
-  assert.ok(!compose('<div data-palette="beryl"><p>Scoped</p></div>', { fonts: false }).modules.includes("palette"));
+  assert.ok(!compose('<div class="palette-scope" data-palette="beryl"><p>Scoped</p></div>', { fonts: false }).modules.includes("palette"));
   assert.ok(compose('<div class="palette-choice"><span class="palette-choice-label">Palette</span></div>', { fonts: false }).modules.includes("palettes"));
 });
 
@@ -89,7 +89,8 @@ test("fix pass 2: a command-menu page composed with --palettes keeps its command
 
 test("fix pass 3: under a palette a primary a disabled fieldset turns off reads the disabled pair, falling back to what it draws today", () => {
   const rules = fs.readFileSync(path.join(root, "tools", "html-skill", "src", "palette-rules.css"), "utf8");
-  assert.match(rules, /\.btn\.btn\[data-variant="primary"\]:disabled:not\(\[disabled\]\) \{\s*background: var\(--basalt-button-primary-fill-disabled, var\(--basalt-button-primary-fill, var\(--basalt-action-primary\)\)\)/);
+  // T10 build answer 2: not inside a basalt scope under a tint (the exclusion sits before the brace).
+  assert.match(rules, /\.btn\.btn\[data-variant="primary"\]:disabled:not\(\[disabled\]\):not\(:where\(\[data-palette\]:not\(\[data-palette="basalt"\]\) \[data-palette="basalt"\] \*\)\) \{\s*background: var\(--basalt-button-primary-fill-disabled, var\(--basalt-button-primary-fill, var\(--basalt-action-primary\)\)\)/);
 });
 
 test("Basalt ships no palette: compose takes basalt or a path, and a bare id names the path to give", async () => {

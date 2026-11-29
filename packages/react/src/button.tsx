@@ -2,7 +2,7 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import * as React from "react";
 
 import { CheckGlyph } from "./glyphs/check";
-import { ControlIcon, useGlyphSlot } from "./control-icon";
+import { ControlIcon, useGlyphSlot, willMorph } from "./control-icon";
 import { useIcon } from "./icon-set";
 import type { SystemIconSlot } from "./icon-set";
 import { changes, glyphOf } from "./control-seat";
@@ -269,8 +269,11 @@ function DoneSeat({ icon: given, doneIcon: givenDone, done, size, selected, fill
   const icon = resolved || !looked ? given : looked;
   const doneIcon = useIcon(givenDone);
   const [Morph, from] = useGlyphSlot(done ? { icon: doneIcon, selected: false } : { icon, selected }, Boolean(glyphOf(icon) && glyphOf(doneIcon)));
+  // Whether rest and done morph (the engine in hand, the pair allowed), decided while rendering, so the confirmation ink's colour takes the morph's
+  // duration-slow from the same commit as data-confirm, never the crossfade's 100ms first (DECISIONS 468; Neon's review of #200).
+  const morph = willMorph({ icon, selected }, { icon: doneIcon, selected: false });
   return (
-    <span className="basalt-button-swap" aria-hidden="true">
+    <span className="basalt-button-swap" aria-hidden="true" data-morph={morph ? "" : undefined}>
       <IconDrawing icon={icon} size={size} selected={selected} fillSafe={fillSafe} />
       <IconDrawing icon={doneIcon} size={size} />
       {Morph ? <Morph overlay icon={done ? doneIcon : icon} selected={done ? false : selected} size={size} from={from} /> : null}

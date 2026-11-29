@@ -38,7 +38,11 @@ test("a fixture with a white resting underline, B's press fill and a pale primar
   assert.ok(subjects.has("link.underline"), "the white underline");
   assert.ok(subjects.has("button.primary.ink at 0.72"), "B's press fill: the amount at 0.72 under 4.5");
   assert.ok(subjects.has("button.primary.fill"), "a pale primary with no edge is under 3:1 on the page");
-  for (const s of subjects) assert.ok(["link.underline", "button.primary.ink at 0.72", "button.primary.fill", "button.primary.fillHover"].includes(s), `unexpected failure: ${s}`);
+  // T10 adds three subjects on the same fills: selected text on them, where neither band holds (the inverse band 1.059:1 from the pale fill, the ordinary
+  // band's ink 4.237:1), as the band failure (button.primary) and its pairs (primary-band); and the press fill, which T10's primary-fills row measures on
+  // every ground (light #c49642 is 2.0 to 2.7:1 there).
+  assert.ok(failsOn(bad).some((p) => p.kind === "band" && p.subject === "button.primary" && p.theme === "light"), "no selection band holds on the light fills");
+  for (const s of subjects) assert.ok(["link.underline", "button.primary.ink at 0.72", "button.primary.fill", "button.primary.fillHover", "button.primary.fillPress", "button.primary", "primary-band"].includes(s), `unexpected failure: ${s}`);
 });
 
 test("a brand outline ink fails at 0.72; a chosen ink with no fill fails on the hovered page and the strong well though it passes the pill", () => {
@@ -80,8 +84,10 @@ test("every palette block declares every hook, inside one @supports block, and r
   assert.equal(paletteDeclarations(undefined).length, HOOKS.length);
   for (const [, value] of paletteDeclarations(undefined)) assert.equal(value, "initial");
   for (const name of MORE_CONTRAST_RESET) assert.match(css, new RegExp(`prefers-contrast: more\\) \\{ \\[data-palette="beryl"\\] \\{[^}]*${name}: initial`));
-  assert.equal(COLOR_HOOKS.length, 31, "take A′, PR 1, adds button-secondary-fill-hover");
-  assert.equal(HOOKS.length, 36, "31 colours, 4 corners and the private duration (the press scale hook is gone, DECISIONS 456)");
+  assert.equal(COLOR_HOOKS.length, 32, "take A′, PR 1, adds button-secondary-fill-hover; DECISIONS 468 adds confirm.mark");
+  // T10 (DECISIONS 422): T9's 36, the 28 token hooks, the 5 derived properties (the plates and the chrome) and the 2 computed for the primary Button.
+  // T10 build answer 4: the Secondary's hover pill edge, a 72nd. The press scale hook is gone (DECISIONS 456). DECISIONS 468: the confirmation mark, a 73rd.
+  assert.equal(HOOKS.length, 73, "32 colours, 4 corners, the private duration, 28 token hooks, 5 derived and 3 computed (the press scale hook is gone, DECISIONS 456; confirm.mark, DECISIONS 468)");
   assert.ok(!HOOKS.includes("--basalt-button-press-scale"), "no press hook");
   // Basalt's own block: every hook initial.
   const own = basaltPaletteCss();
@@ -249,8 +255,8 @@ test("confirm.mark meets the status distance like every other hook", () => {
 test("a palette that leaves confirm.mark unset writes currentColor (its check keeps its own ink); Basalt's own block writes initial (Basalt's blue)", () => {
   const block = Object.fromEntries(paletteDeclarations(definePalette({ id: "no-mark" })));
   assert.equal(block["--basalt-confirm-mark"], "currentColor");
-  // Every other unset hook is still initial.
-  for (const [name, value] of Object.entries(block)) if (name !== "--basalt-confirm-mark") assert.equal(value, "initial", name);
+  // Every other unset colour hook is still initial (the computed ones, like the action ink, are T10's own).
+  for (const [, name] of COLOR_HOOKS) if (name !== "--basalt-confirm-mark") assert.equal(block[name], "initial", name);
   assert.equal(Object.fromEntries(paletteDeclarations(undefined))["--basalt-confirm-mark"], "initial");
   assert.match(basaltPaletteCss(), /--basalt-confirm-mark: initial;/);
   const set = Object.fromEntries(paletteDeclarations(definePalette({ id: "mark", confirm: { mark: { light: "#1D43B5", dark: "#618DF3" } } })));

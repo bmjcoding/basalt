@@ -12,6 +12,10 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const PRELUDE = `
+import { loadFlight } from "./dist/control-icon.js";
+window.loadFlight = loadFlight;
+// React's scheduler runs on a MessageChannel, which the virtual clock leaves alone: a state set when the engine arrives has been drawn after this.
+window.idle = async () => { for (let i = 0; i < 4; i++) await new Promise((resolve) => { const c = new MessageChannel(); c.port1.onmessage = () => resolve(); c.port2.postMessage(0); }); };
 const pick = (x) => (typeof x === "string" ? B[x] : x);
 const root = createRoot(document.getElementById("root"));
 window.mount = (kind, props, wrap) => flushSync(() => {
@@ -105,6 +109,32 @@ for (const theme of ["light", "dark"]) {
       assert.equal(await seatInk(page), await blue(page));
       await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true });
       assert.equal(await seatInk(page), await blue(page));
+    });
+
+    test("the colour takes the glyph's time from the same commit as data-confirm: duration-slow where the pair morphs (data-morph), 100ms with the crossfade", async () => {
+      const { page } = await open("", { theme });
+      const seat = () => page.locator(".basalt-button-swap").evaluate((el) => ({ morph: el.hasAttribute("data-morph"), duration: getComputedStyle(el).transitionDuration, confirm: el.parentElement.getAttribute("data-confirm") }));
+      // Copy and Check morph once the engine is in hand: the seat says so while rendering, in the commit that sets data-confirm.
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: false });
+      await page.evaluate(async () => { await window.loadFlight(); await window.idle(); });
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true });
+      assert.deepEqual(await seat(), { morph: true, duration: "0.2s", confirm: "in" });
+      // On the way out too.
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: false });
+      assert.deepEqual(await seat(), { morph: true, duration: "0.2s", confirm: "out" });
+      // Download and Check are no pair: the 100ms crossfade, and the colour with it.
+      await page.clock.runFor(300);
+      await mount(page, "IconButton", { icon: "DownloadGlyph", label: "Save", done: false });
+      await mount(page, "IconButton", { icon: "DownloadGlyph", label: "Save", done: true });
+      assert.deepEqual(await seat(), { morph: false, duration: "0.1s", confirm: "in" });
+    });
+
+    test("reduced motion: the colour rides the 100ms crossfade (duration-slow is 100ms there)", async () => {
+      const { page } = await open("", { theme, reducedMotion: "reduce" });
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: false });
+      await page.evaluate(async () => { await window.loadFlight(); await window.idle(); });
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true });
+      assert.equal(await page.locator(".basalt-button-swap").evaluate((el) => getComputedStyle(el).transitionDuration), "0.1s");
     });
 
     test("forced colours: no confirmation ink", async () => {

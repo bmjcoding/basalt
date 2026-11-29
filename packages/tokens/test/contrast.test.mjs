@@ -800,16 +800,23 @@ for (const theme of THEMES) {
     for (const level of levels) assert.ok(ratio(over(color(theme, "text-tertiary"), surface(level)), surface(level)) >= 4.5, `${theme}: the hint on level ${level}`);
   });
 
-  test(`${theme}: a pressed toggle's primary ink and check hold 4.5:1 on its solid plate over every level, and the plate is a step from the level`, () => {
+  test(`${theme}: a latched toggle's primary ink, check and note hold 4.5:1 on its press fill over every level, the two inks are the ink step apart, and the press fill is a step from the level and from the plate`, () => {
     for (const level of levels) {
       const plate = solid(level);
-      assert.ok(ratio(color(theme, "text-primary"), plate) >= 4.5, `${theme}: primary on the plate over level ${level}`);
-      assert.ok(ratio(color(theme, "text-secondary"), plate) >= 4.5, `${theme}: secondary on the plate over level ${level}`);
-      // the ink step is the cue the plate alone (about 1.2:1) cannot carry: primary is a real step above the unpressed ghost's secondary.
-      // DECISIONS 166: the floor was 1.4x; the lifted dark inks measure 1.359 to 1.298 across the levels, so it is that worst rounded down to
-      // two places, 1.29x, and any further dimming fails.
-      assert.ok(ratio(color(theme, "text-primary"), plate) / ratio(over(color(theme, "text-secondary"), surface(level)), surface(level)) >= 1.29, `${theme}: the ink step at level ${level}`);
-      assert.ok(ratio(plate, surface(level)) >= 1.1, `${theme}: the plate is a visible step from level ${level}`);
+      // The press fill: the level's plate under the selected wash, what a latched toggle paints since take A′, PR 1 (#183, 3ee1d58a).
+      const fill = over(color(theme, "state-selected"), plate);
+      assert.ok(ratio(color(theme, "text-primary"), fill) >= 4.5, `${theme}: primary on the press fill over level ${level}`);
+      assert.ok(ratio(color(theme, "text-secondary"), fill) >= 4.5, `${theme}: secondary on the press fill over level ${level}`);
+      // The ink step: the latched label's primary ink against the resting label's secondary ink, the step foundations states (1.75:1 in dark, 2.12:1 in
+      // light), at the 1.5 floor its sister rows hold. History: the step was primary on the plate over secondary on the level, at 1.4x, then 1.29x under
+      // DECISIONS 166 (the lifted dark inks' worst, rounded down). This test kept measuring the plate after #183 moved the toggle onto the press fill, a
+      // fill no toggle paints, so it passed on the wrong subject. On the painted fill that quotient is about 1 in dark (0.98 to 1.04), because the fill
+      // itself now carries more of the state: no fill one rung above the plate can hold 1.29 in dark. The decider retired the 1.29 toggle floor and
+      // corrected the subject (T10 build answer 5, ghost-step-ruling.md); menu-lift keeps 1.29 as the inks' tripwire.
+      const resting = over(color(theme, "text-secondary"), surface(level));
+      assert.ok(ratio(over(color(theme, "text-primary"), surface(level)), surface(level)) / ratio(resting, surface(level)) >= 1.5, `${theme}: the ink step at level ${level}`);
+      assert.ok(ratio(fill, surface(level)) >= 1.1, `${theme}: the press fill is a visible step from level ${level}`);
+      assert.ok(ratio(fill, plate) >= 1.1, `${theme}: the press fill is a visible step from the plate at level ${level} (never a resting Secondary)`);
     }
   });
 
@@ -1630,7 +1637,10 @@ for (const theme of THEMES) {
     test(`${theme}${mode}: the quiet dash holds 3:1 against the drag wash, over surface-raised and over surface-1`, () => {
       for (const ground of ["surface-raised", "surface-1"]) {
         const wash = over({ ...color(theme, theme === "dark" ? "neutral-100" : "neutral-0"), alpha: theme === "dark" ? 0.06 : 0.04 }, color(theme, ground));
-        const dash = mode ? ink(theme, "text-primary") : over(ink(theme, "border-field"), color(theme, ground));
+        // T10 build answer 8: the dash is the edge ink stroked inside the box, over the drag wash, so it is mixed over the wash, as the CSS paints it
+        // (3.305:1 in light and 3.572:1 in dark on Basalt). It was mixed over the box's fill, the resting edge, a colour not on screen under a drag
+        // (3.069:1 and 3.122:1): this corrects what is measured, and loosens nothing. The round's own picture holds #707070 on the #191919 wash in dark.
+        const dash = mode ? ink(theme, "text-primary") : ink(theme, "border-field");
         const r = ratio(over(dash, wash), wash);
         assert.ok(r >= 3, `${theme}${mode}: the dash against the wash over ${ground} is ${fmt(r)}:1, needs 3:1`);
       }
@@ -1725,6 +1735,15 @@ for (const theme of THEMES) {
     }
   });
 }
+
+// ---- cimip-gaps-3 T10 (DECISIONS 422, section 4): the pair table ----
+// Every floor, order and step above is also a row of src/contrast-pairs.mjs, which the palette verifier runs on a palette's effective colours; here the
+// same rows run on Basalt's own base (contrast-pairs.test.mjs maps them one by one). Written by the builder; not run under the pause (DECISIONS 359).
+test("the pair table holds on Basalt's own base in both themes and under more contrast", async () => {
+  const { verifyBasalt } = await import("../dist/js/palettes.js");
+  const { ok, failures } = verifyBasalt();
+  assert.ok(ok, failures.map((f) => `${f.theme} ${f.mode} ${f.reader}: ${f.subject} on ${f.on} ${fmt(f.ratio)}`).join("\n"));
+});
 
 // ---- The confirmation ink (DECISIONS 468): deep cobalt, the check of a finished action as it lands ----
 // A glyph only, so its floor is 3:1 (1.4.11), raw, on every ground a reader can draw it on: every level and well, bare and under the hover and the selected

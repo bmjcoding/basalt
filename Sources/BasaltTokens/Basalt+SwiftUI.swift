@@ -69,6 +69,11 @@
       value(hook, contrast: contrast) ?? token
     }
 
+    /// A colour token under this palette and the contrast setting (cimip-gaps-3 T10): the generated resolver, with Increase Contrast read as SwiftUI has it.
+    public func color(_ token: Token, contrast: ColorSchemeContrast) -> Basalt.ThemedColor {
+      color(token, increased: contrast == .increased)
+    }
+
     /// A Button's corner where Basalt draws `basalt` (`Radius.sm` takes the first step, `Radius.md` the second).
     public func buttonCorner(_ basalt: Double) -> Double {
       basalt == Basalt.Radius.sm ? (buttonRadius ?? basalt) : basalt == Basalt.Radius.md ? (buttonRadiusLarge ?? basalt) : basalt
@@ -93,7 +98,8 @@
   }
 
   extension View {
-    /// Draws Basalt's controls here in `palette`: its fills, inks, edges, corners and press; never status colours, the focus ring or type.
+    /// Draws Basalt's views here in `palette`: its fills, inks, edges, corners and press, and (T10) its surfaces, inks, chart and art steps, plates and the
+    /// status lightness correction; never type. An app's own view that reads `Basalt.Colors` directly does not follow it: read `palette.color(_:contrast:)`.
     public func basaltPalette(_ palette: Basalt.Palette) -> some View {
       environment(\.basaltPalette, palette)
     }

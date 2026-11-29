@@ -6,9 +6,9 @@ import BasaltTokens
 final class CalloutTests: XCTestCase {
   /// DECISIONS 138 and 139 (E8): a status callout's rim is the status colour at 45% mixed in sRGB over its own level, one solid colour.
   func testStatusRimIsFortyFivePercentOverTheCalloutsLevel() {
-    XCTAssertNil(BasaltStatus.info.rim, "info keeps the neutral rim")
+    XCTAssertNil(BasaltStatus.info.rim(), "info keeps the neutral rim")
     for (status, color) in [(BasaltStatus.success, Basalt.Colors.statusSuccess), (.warning, Basalt.Colors.statusWarning), (.danger, Basalt.Colors.statusDanger)] {
-      let rim = status.rim
+      let rim = status.rim()
       XCTAssertNotNil(rim)
       for (got, ink, level) in [(rim!.light, color.light, Basalt.Colors.surfaceRaised.light), (rim!.dark, color.dark, Basalt.Colors.surfaceRaised.dark)] {
         XCTAssertEqual(got.red, ink.red * 0.45 + level.red * 0.55, accuracy: 1e-9)

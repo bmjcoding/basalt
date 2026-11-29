@@ -44,7 +44,7 @@ const plateSeen = (p) => {
 
 test("1: a label cut in a light Beryl scope on a dark Basalt page opens a light Beryl plate, its ink at 4.5:1 or more on the plate's fill", async () => {
   const { page, context, errors } = await open(
-    `<main><div data-palette="beryl" data-theme="light" style="width:160px;padding:16px;background:var(--basalt-surface-page);color:var(--basalt-text-primary)"><p data-lines="1">A long label that is cut well before it ends</p></div></main>`,
+    `<main><div class="palette-scope" data-palette="beryl" data-theme="light" style="width:160px;padding:16px;background:var(--basalt-surface-page);color:var(--basalt-text-primary)"><p data-lines="1">A long label that is cut well before it ends</p></div></main>`,
   );
   await page.locator("[data-lines][data-cut]").waitFor();
   await page.keyboard.press("Tab");
@@ -62,7 +62,7 @@ test("1: a label cut in a light Beryl scope on a dark Basalt page opens a light 
 
 test("1 (fix pass 4): a label cut in a light Beryl primary button on a dark page reads at 4.5:1 or more on its plate, in the plate's own ink", async () => {
   const { page, context, errors } = await open(
-    `<main><div data-palette="beryl" data-theme="light" style="padding:16px;background:var(--basalt-surface-page);color:var(--basalt-text-primary)"><button type="button" class="btn" data-variant="primary" style="width:140px"><span data-lines="1">A long label that is cut well before it ends</span></button></div></main>`,
+    `<main><div class="palette-scope" data-palette="beryl" data-theme="light" style="padding:16px;background:var(--basalt-surface-page);color:var(--basalt-text-primary)"><button type="button" class="btn" data-variant="primary" style="width:140px"><span data-lines="1">A long label that is cut well before it ends</span></button></div></main>`,
   );
   await page.locator("[data-lines][data-cut], .btn [data-lines]").first().waitFor();
   await page.hover(".btn");
@@ -89,7 +89,7 @@ test("1: a label on the page itself opens a plate with no scope attribute (the p
 const MENU = `<script type="application/json" data-palette>{"groups":[{"label":"Go","items":[{"label":"Home","href":"#"}]}]}</script>`;
 
 test("2: a click on a scoped trigger with focus on the body keeps the trigger's palette and theme", async () => {
-  const { page, context, errors } = await open(`<main><div data-palette="beryl" data-theme="light"><button type="button" data-open-palette>Commands</button></div></main>${MENU}`);
+  const { page, context, errors } = await open(`<main><div class="palette-scope" data-palette="beryl" data-theme="light"><button type="button" data-open-palette>Commands</button></div></main>${MENU}`);
   await page.evaluate(() => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     document.querySelector("[data-open-palette]").click();
@@ -103,7 +103,7 @@ test("2: a click on a scoped trigger with focus on the body keeps the trigger's 
 
 test("2: the shortcut takes the scope of the element it fired in, not of another element holding no focus", async () => {
   const { page, context } = await open(
-    `<main><div data-palette="beryl" data-theme="light"><button type="button" data-open-palette>Commands</button></div><input aria-label="Search" id="plain"></main>${MENU}`,
+    `<main><div class="palette-scope" data-palette="beryl" data-theme="light"><button type="button" data-open-palette>Commands</button></div><input aria-label="Search" id="plain"></main>${MENU}`,
   );
   await page.locator("#plain").focus();
   await page.keyboard.press("ControlOrMeta+K");
