@@ -200,16 +200,20 @@ function HalfWay() {
   const queue = useFileQueue(nouns);
   const root = useOnce((el) => {
     const box = el.querySelector(".basalt-file-input");
-    box?.setAttribute("data-drag", "");
-    window.requestAnimationFrame(() => {
-      for (const a of document.getAnimations()) {
-        const target = (a.effect as KeyframeEffect | null)?.target;
-        if (!(target instanceof Element) || !el.contains(target)) continue;
-        const total = Number(a.effect?.getComputedTiming().duration ?? 0);
-        a.pause();
-        a.currentTime = total / 2;
-      }
-    });
+    // After the rest look has been painted (two frames), the drag starts its transitions; a frame later they are paused half-way.
+    const frame = (run: () => void) => window.requestAnimationFrame(run);
+    frame(() => frame(() => {
+      box?.setAttribute("data-drag", "");
+      frame(() => {
+        for (const a of document.getAnimations()) {
+          const target = (a.effect as KeyframeEffect | null)?.target;
+          if (!(target instanceof Element) || !el.contains(target)) continue;
+          const total = Number(a.effect?.getComputedTiming().duration ?? 0);
+          a.pause();
+          a.currentTime = total / 2;
+        }
+      });
+    }));
   });
   return (
     <div ref={root} style={{ maxWidth: 520 }}>
@@ -313,11 +317,11 @@ export const ROUND_102: Round = {
       intro: "The fill, the hairline fading out, the dash fading in and the face crossfading, held half-way through duration-base. Nothing moves under reduced motion.",
       decisions: [PICKS, NOT_REVIEWED],
       tryIt: ["Drag a file in and out slowly."],
-      states: ["drag-fade"],
+      states: ["drag-halfway"],
       widths: [1440, 390],
       touch: true,
       pages: true,
-      demo: ({ state }) => (state === "drag-fade" ? <HalfWay /> : <p style={label}>The half-way strip is the drag-fade picture.</p>),
+      demo: ({ state }) => (state === "drag-halfway" ? <HalfWay /> : <p style={label}>The half-way strip is the drag-halfway picture.</p>),
     },
     {
       id: "rows",
