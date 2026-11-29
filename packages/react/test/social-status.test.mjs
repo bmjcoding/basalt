@@ -86,8 +86,8 @@ describe("Badge: no status, neutral by name, running", () => {
       const s = await style(page, "#edge", "boxSizing", "borderTopWidth", "borderTopStyle", "borderTopColor", "boxShadow", "paddingLeft", "paddingRight", "height");
       assert.deepEqual([s.boxSizing, s.borderTopWidth, s.borderTopStyle, s.boxShadow], ["border-box", "1px", "solid", "none"]);
       assert.equal(s.borderTopColor, await colourOf(page, "var(--basalt-border-hairline)"), "the edge's colour is the hairline it was");
-      assert.deepEqual([s.paddingLeft, s.paddingRight], ["7px", "7px"], "the padding is reduced by the hairline");
-      // width is the old content-box arithmetic: 2 x space-2 (8) + dot + gap + the word; height is size-badge
+      assert.deepEqual([s.paddingLeft, s.paddingRight], ["9px", "9px"], "the padding is reduced by the hairline: space-2-5 outer (spacing round 1, O1)");
+      // width is 2 x space-2-5 (10, spacing round 1, O1) + dot + gap + the word; height is size-badge
       const dims = await page.locator("#edge").evaluate((el) => {
         const text = [...el.childNodes].find((n) => n.nodeType === 3);
         const range = document.createRange(); range.selectNodeContents(text);
@@ -95,7 +95,7 @@ describe("Badge: no status, neutral by name, running", () => {
         return { width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, text: range.getBoundingClientRect().width, dot: dot.width, gap: Number.parseFloat(getComputedStyle(el).columnGap) };
       });
       assert.equal(dims.height, Number.parseFloat(await page.evaluate(() => { const p = document.createElement("i"); p.style.width = "var(--basalt-size-badge)"; document.body.append(p); const w = getComputedStyle(p).width; p.remove(); return w; })), "the height is size-badge");
-      assert.ok(Math.abs(dims.width - (16 + dims.dot + dims.gap + dims.text)) < 0.01, `${dims.width} is 16 + ${dims.dot} + ${dims.gap} + ${dims.text}`);
+      assert.ok(Math.abs(dims.width - (20 + dims.dot + dims.gap + dims.text)) < 0.01, `${dims.width} is 20 + ${dims.dot} + ${dims.gap} + ${dims.text}`);
       // and the hairline's pixels are where the shadow drew them: the box's outermost ring
       const ring = await pixels(page, { x: Math.floor((await rect(page, "#edge")).x), y: Math.floor((await rect(page, "#edge")).y) + 10, width: 3, height: 1 });
       const page0 = await pixels(page, { x: 2, y: 2, width: 1, height: 1 });
