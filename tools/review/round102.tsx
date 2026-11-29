@@ -204,15 +204,15 @@ function HalfWay() {
     const frame = (run: () => void) => window.requestAnimationFrame(run);
     frame(() => frame(() => {
       box?.setAttribute("data-drag", "");
-      frame(() => {
-        for (const a of document.getAnimations()) {
-          const target = (a.effect as KeyframeEffect | null)?.target;
-          if (!(target instanceof Element) || !el.contains(target)) continue;
-          const total = Number(a.effect?.getComputedTiming().duration ?? 0);
-          a.pause();
-          a.currentTime = total / 2;
-        }
-      });
+      // Reading every part's style starts its transitions now, in this task, so each one is caught at its start and set to its half.
+      for (const node of [box, ...(box?.querySelectorAll("*") ?? [])]) if (node) void getComputedStyle(node).opacity;
+      for (const a of document.getAnimations()) {
+        const target = (a.effect as KeyframeEffect | null)?.target;
+        if (!(target instanceof Element) || !el.contains(target)) continue;
+        const total = Number(a.effect?.getComputedTiming().duration ?? 0);
+        a.pause();
+        a.currentTime = total / 2;
+      }
     }));
   });
   return (
@@ -314,7 +314,7 @@ export const ROUND_102: Round = {
     {
       id: "drag-half",
       name: "The drag, half-way",
-      intro: "The fill, the hairline fading out, the dash fading in and the face crossfading, held half-way through duration-base. Nothing moves under reduced motion.",
+      intro: "The fill, the hairline fading out, the dash fading in and the face crossfading, held half-way through duration-base in time (an ease-out entry is near its end by then, an ease-in exit about a third of the way). Nothing moves under reduced motion.",
       decisions: [PICKS, NOT_REVIEWED],
       tryIt: ["Drag a file in and out slowly."],
       states: ["drag-halfway"],
