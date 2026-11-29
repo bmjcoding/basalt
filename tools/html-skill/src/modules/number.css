@@ -11,9 +11,8 @@
   /* stylelint-disable-next-line unit-disallowed-list -- room for six digits of the field's own font, so it follows the text size; no token holds a width in characters */
   .number-field > .input { flex: none; width: calc(6ch + 2 * var(--basalt-space-2)); padding-inline: var(--basalt-space-2); border-radius: 0; background: transparent; box-shadow: inset var(--basalt-size-hairline) 0 0 var(--basalt-border-hairline), inset calc(-1 * var(--basalt-size-hairline)) 0 0 var(--basalt-border-hairline); text-align: center; font-variant-numeric: tabular-nums; }
   .number-field > .input:focus-visible { outline: none; }
-  /* The steppers are ghost icon buttons that keep the colour step and never scale. */
+  /* The steppers are ghost icon buttons; a press is their colour step. */
   .number-field > .btn { flex: none; height: auto; align-self: stretch; }
-  .number-field > .btn:active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]) { transform: none; }
   @media (pointer: coarse), (width < %bp-md%) { .number-field { border-radius: var(--basalt-field-radius-lg, var(--basalt-radius-md)); } }
 
   /* Forced colours: the group is a real border, and the value keeps only its two dividers. */

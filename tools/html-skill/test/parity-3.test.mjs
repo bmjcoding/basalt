@@ -319,7 +319,7 @@ describe("icon only, in the skill: a row made entirely of marks", () => {
     <li><a class="btn" data-variant="ghost" data-icon-only id="m2" href="https://example.test/x" target="_blank" aria-label="X"><i data-icon="XLogo"></i></a></li>
     <li><a class="btn" data-variant="ghost" data-icon-only id="m3" href="https://example.test/li" aria-label="LinkedIn"><i data-icon="LinkedinLogo"></i></a></li></ul>`;
 
-  test("32px ghost buttons rendered as links, space-1 apart, each named for its service, with the .98 press; a new-tab mark has no arrow and keeps the phrase", async () => {
+  test("32px ghost buttons rendered as links, space-1 apart, each named for its service, with the ghost press wash and no scale; a new-tab mark has no arrow and keeps the phrase", async () => {
     const { page, context, errors } = await open(MARKS, { scheme: "dark" });
     await page.evaluate(() => document.addEventListener("click", (e) => e.preventDefault(), true));
     const links = await page.locator("#m1, #m2, #m3").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, x: r.x, right: r.right, label: el.getAttribute("aria-label"), arrows: el.querySelectorAll(".ext").length }; }));
@@ -328,10 +328,16 @@ describe("icon only, in the skill: a row made entirely of marks", () => {
     assert.deepEqual(links.map((l) => l.arrows), [0, 0, 0]);
     assert.equal(Math.round((links[1].x - links[0].right) * 100) / 100, 4);
     const b = await page.locator("#m1").boundingBox();
+    const rectOf = (el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; };
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await settle(page);
+    const rest = await page.locator("#m1").evaluate(rectOf);
     await page.mouse.down();
     await settle(page);
-    assert.equal(await page.locator("#m1").evaluate((el) => getComputedStyle(el).transform), "matrix(0.98, 0, 0, 0.98, 0, 0)", "the button's .98 press");
+    const held = await page.locator("#m1").evaluate((el) => ({ transform: getComputedStyle(el).transform, fill: getComputedStyle(el).backgroundColor }));
+    assert.equal(held.transform, "none", "no press scale (DECISIONS 456)");
+    assert.deepEqual(await page.locator("#m1").evaluate(rectOf), rest, "the held mark keeps its rest box");
+    assert.equal(held.fill, await resolve(page, "var(--basalt-state-selected)", "background-color"), "the ghost press wash, over the hover");
     await page.mouse.up();
     await settle(page);
     assert.deepEqual(errors, []);
