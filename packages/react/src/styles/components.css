@@ -222,7 +222,7 @@
     .basalt-disclosure-row, .basalt-prose-disclosure-trigger,
     .basalt-nav-item, .basalt-site-link, .basalt-tabbar-item, .basalt-notification,
     .basalt-stat-hint, .basalt-stream-more, .basalt-tray-band, button.basalt-run-stage-line, .basalt-run-stage-node, .basalt-open-button,
-    .basalt-share-item[data-acts], .basalt-site-footer-toggle) {
+    .basalt-share-item[data-acts], .basalt-site-footer-toggle, .basalt-calendar-day, .basalt-calendar-row) {
     -webkit-user-select: none;
     user-select: none;
     touch-action: manipulation;
@@ -2949,7 +2949,8 @@
      on the foot, a foot of space-3 and space-4 with its rule. Nothing outside a Card moves (Astra's fourth review). */
   .basalt-card-header { padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
   .basalt-card-header:is(:last-child, :has(+ .basalt-card-footer)) { padding-bottom: var(--basalt-space-4); }
-  .basalt-card-content { padding: var(--basalt-space-4); }
+  /* The content publishes its inline inset (no pixel): a calendar flush on it may take the inset back (blocks H1, 2.5). */
+  .basalt-card-content { padding: var(--basalt-space-4); --_inset-back-start: var(--_card-inset, var(--basalt-space-4)); --_inset-back-end: var(--_card-inset, var(--basalt-space-4)); }
   .basalt-card-footer {
     display: flex;
     justify-content: flex-end;
@@ -3732,6 +3733,14 @@
   }
   .basalt-option-chip[data-checked] .basalt-option-chip-seat > .basalt-icon { opacity: 1; }
   .basalt-option-chip-note { font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+  /* Equal widths (`equalWidth`, blocks H1 fix pass 6): each label is a cell that also holds every other option's label unseen (not read, not selectable), so every
+     chip is the widest label's width with no measuring. The label is centred in its cell (a one-digit hour sits 4 or 5 in from each side, not a fat end), in tabular
+     figures. A reason is said under the group, one line a reason, 13/18 in secondary ink, 8 under the chips. */
+  .basalt-option-chips[data-equal-width] .basalt-option-chip-label { display: inline-grid; justify-items: center; font-variant-numeric: tabular-nums; }
+  .basalt-option-chips[data-equal-width] .basalt-option-chip-label > * { grid-area: 1 / 1; }
+  .basalt-option-chip-label-seat { visibility: hidden; user-select: none; }
+  .basalt-option-chips-reasons { margin-top: var(--basalt-space-2); color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); }
+  .basalt-option-chips-reasons > p { margin: 0; }
   @media (hover: hover) {
     .basalt-option-chip:hover:not([data-unavailable]):not([data-disabled]) { color: var(--basalt-text-primary); border-color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
   }
@@ -8458,12 +8467,58 @@
   .basalt-file-input:has(> .basalt-file-input-native[data-invalid]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-status-danger); }
   .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) { color: var(--basalt-text-disabled); background: var(--basalt-surface-sunken); cursor: not-allowed; }
   .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) :is(.basalt-file-input-line, .basalt-file-input-choose, .basalt-file-input-size, .basalt-icon) { color: var(--basalt-text-disabled); }
+  /* A drag that carries files (the owner's pick, 29 Nov: V1, the quiet dash; one look on FileInput, FileDrop and the skill's file field): the wash over the
+     raised fill, and in place of the hairline a 1px edge dashed 4 on 3 off (size-drop-dash, -gap) in the resting edge's own ink, drawn by the box's
+     DropRing (an SVG rect: a dashed border cannot set its dash), its corner the box's own radius less half a hairline. An invalid box's danger hairline fades
+     out with the rest and the dash is drawn over it. In over duration-base on ease-out; out at 0.75 of it on ease-in; at once under reduced motion. The box's
+     fill and hairline take these timings for its hover and press too. In forced colours the ring is not drawn: the real ButtonText border turns dashed, 2px. */
+  .basalt-file-input {
+    --_drop-radius: var(--_field-corner);
+    --_drop-ink: var(--_field-edge, var(--basalt-border-field));
+  }
+  .basalt-file-input[data-size="lg"] { --_drop-radius: var(--_field-corner-large); }
+  .basalt-file-input:is([data-size="xl"], [data-size="2xl"], [data-size="3xl"], [data-size="4xl"], [data-size="5xl"]) { --_drop-radius: var(--_field-corner-lg); }
+  .basalt-input.basalt-file-input {
+    transition: background-color calc(var(--basalt-duration-base) * 0.75) var(--basalt-ease-in), box-shadow calc(var(--basalt-duration-base) * 0.75) var(--basalt-ease-in);
+  }
+  .basalt-input.basalt-file-input[data-drag] {
+    transition: background-color var(--basalt-duration-base) var(--basalt-ease-out), box-shadow var(--basalt-duration-base) var(--basalt-ease-out);
+  }
   .basalt-file-input[data-drag] {
     background: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--basalt-surface-raised)), color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--basalt-surface-raised)));
-    box-shadow: inset 0 0 0 var(--basalt-size-indicator) var(--basalt-text-primary);
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) transparent;
   }
-  /* An invalid box keeps its danger hairline at rest; a drag draws the drag edge over it, one look for the drag in every state (blocks H3). */
-  .basalt-file-input[data-drag]:has(> .basalt-file-input-native[data-invalid]) { box-shadow: inset 0 0 0 var(--basalt-size-indicator) var(--basalt-text-primary); }
+  .basalt-file-input[data-drag]:has(> .basalt-file-input-native[data-invalid]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) transparent; }
+  .basalt-drop-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity calc(var(--basalt-duration-base) * 0.75) var(--basalt-ease-in);
+  }
+  .basalt-drop-ring-edge {
+    x: calc(var(--basalt-size-hairline) / 2);
+    y: calc(var(--basalt-size-hairline) / 2);
+    width: calc(100% - var(--basalt-size-hairline));
+    height: calc(100% - var(--basalt-size-hairline));
+    rx: calc(var(--_drop-radius) - var(--basalt-size-hairline) / 2);
+    ry: calc(var(--_drop-radius) - var(--basalt-size-hairline) / 2);
+    fill: none;
+    stroke: var(--_drop-ink);
+    stroke-width: var(--basalt-size-hairline);
+    stroke-dasharray: var(--basalt-size-drop-dash) var(--basalt-size-drop-dash-gap);
+  }
+  .basalt-file-input[data-drag] > .basalt-drop-ring { opacity: 1; transition: opacity var(--basalt-duration-base) var(--basalt-ease-out); }
+  /* More contrast: the resting edge is already secondary ink there and hover is primary, so the dash is primary. */
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    .basalt-input.basalt-file-input { --_drop-ink: var(--basalt-text-primary); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .basalt-input.basalt-file-input, .basalt-input.basalt-file-input[data-drag], .basalt-drop-ring, .basalt-file-input[data-drag] > .basalt-drop-ring { transition: none; }
+  }
   @supports not (color: light-dark(white, black)) {
     .basalt-file-input[data-drag] { background: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--basalt-surface-raised)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--basalt-surface-raised))); }
   }
@@ -8480,51 +8535,306 @@
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
     .basalt-file-input .basalt-button.basalt-file-input-clear { min-width: 0; min-height: 0; }
+    /* The box is drawn at 44 here, radius 8: the ring's corner follows. */
+    .basalt-file-input, .basalt-file-input[data-size] { --_drop-radius: var(--_field-corner-lg); }
     .basalt-file-input .basalt-file-input-clear::before { content: ""; position: absolute; inset: calc((var(--basalt-size-control-xs) - var(--basalt-size-tap-min)) / 2 - var(--basalt-size-hairline)); }
   }
   @media (forced-colors: active) {
     .basalt-file-input:has(> .basalt-file-input-native:focus-visible) { outline-color: Highlight; }
-    /* No box shadow is drawn here, so a drag is a real 2px ButtonText border (blocks H3). The box is a fixed border-box height with no block padding, so its
-       centred content stays put; the inline padding gives up the hairline the border takes. */
-    .basalt-input.basalt-file-input:not(.basalt-file-drop)[data-drag] { border-width: var(--basalt-size-indicator); padding-inline: calc(var(--basalt-space-2-5) - var(--basalt-size-hairline)); }
+    /* No box shadow or ring is drawn here, so a drag is the real ButtonText border dashed and 2px. The box is a fixed border-box height with no block
+       padding, so its centred content stays put; the inline padding gives up the hairline the border takes. */
+    .basalt-drop-ring { display: none; }
+    .basalt-input.basalt-file-input:not(.basalt-file-drop)[data-drag] { border-style: dashed; border-width: var(--basalt-size-indicator); padding-inline: calc(var(--basalt-space-2-5) - var(--basalt-size-hairline)); }
     /* An SVG with a colour of its own keeps it here: the icon inherits the text's system colour beside it, and GrayText when the field is disabled. */
     .basalt-file-input-face > .basalt-icon { color: inherit; }
     .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) .basalt-file-input-face > .basalt-icon { color: GrayText; }
   }
 
-  /* ---- FileDrop and FileRows (blocks H3, Fable's decision): the file field's box drawn tall as a drop surface, and one band a file under it ----
-     The surface is FileInput's box (the same fill, field edge, focus ring, press, drag wash, invalid and disabled looks, from the classes it carries), with
-     space-4 of padding, radius 8 (field-radius-lg) and its height by its content (66 with today's line heights: 16, 18, 16, 16), at least size-tap-min. Inside, space-3 apart and start-aligned: Paperclip
-     at 20 in secondary ink and two lines, "Choose photos" (text-sm, 500, primary) over "or drop them here" (text-xs, 400, secondary). Each line is one grid cell
-     holding its rest, release and full words with one shown, so the box is one height in every state, wrapped or not. The edge ladder: the field's hairline at
-     rest, secondary ink at 1px on hover (drawn with no palette, as SwitchRow's and OptionChip's edges lift; a palette's field-edge-hover replaces it), 2px of
-     primary ink under a drag (the box's own boundary, inset, not an outline: it moves nothing, and the ring stays outside at +2). Full, it stops answering a
-     pointer (no hover, no press, not-allowed) and its ink stays live. Nothing dashed. */
+  /* ---- Dates: the calendar and the date field (blocks H1; decided by the council, the implementation hasn't been reviewed) ----
+     A month always six weeks tall, in a table whose columns are one target each (36 on a fine pointer from 720, 44 on touch or under 720), abutting; with
+     `fill` they stretch equally up to 56. The plate is drawn inside the cell, square and centred (32 with radius 6; 40 with radius 8 on touch). The chosen day
+     is the level's plate with its hairline and the numeral at 600; today is a 2px bar in primary ink in the last 2px of the numeral's line box, as wide as the
+     numeral at 400 and space-0-5 each side; a mark is a 6px disc space-0-5 under the line box. Nothing moves: a month change replaces the numerals at once. */
+  .basalt-calendar {
+    --_cell: var(--basalt-size-control-lg);
+    --_plate: var(--basalt-size-control-md);
+    --_plate-radius: var(--basalt-radius-sm);
+    /* The calendar's width: the grid's, seven targets, or with fill the room up to seven columns of 56. The head and the day line take it too, so the
+       chevrons end where the grid ends and no line runs past it. */
+    --_width: calc(7 * var(--_cell));
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--basalt-space-2);
+    min-width: 0;
+    color: var(--basalt-text-primary);
+    font-family: var(--basalt-font-family-sans);
+    font-size: var(--basalt-text-base-size);
+    line-height: var(--basalt-text-base-line-height);
+  }
+  /* A month not yet known (no month, value or today from the app: the device's month is read after mount) keeps its six weeks' room unseen, so a server
+     and a client draw the same markup and no wrong month is painted. */
+  .basalt-calendar[data-pending] { visibility: hidden; }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-calendar { --_cell: var(--basalt-size-tap-min); --_plate: var(--basalt-size-control-xl); --_plate-radius: var(--basalt-radius-md); }
+  }
+  /* The probe reads the inset a panel publishes (the card's content, the date popover, the sheet's body): it reaches that far past each side, and the
+     script compares it with the calendar's own box. No pixel. */
+  .basalt-calendar-probe {
+    position: absolute;
+    top: 0;
+    inset-inline: calc(-1 * var(--_inset-back-start, var(--basalt-space-0))) calc(-1 * var(--_inset-back-end, var(--basalt-space-0)));
+    height: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .basalt-calendar[data-fill] { --_width: max(calc(7 * var(--_cell)), min(100%, calc(7 * var(--basalt-size-control-5xl)))); }
+  .basalt-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--basalt-space-2); box-sizing: border-box; width: min(100%, var(--_width)); min-width: 0; }
+  .basalt-calendar-caption {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--basalt-font-weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+  .basalt-calendar-turn { display: flex; flex: none; gap: var(--basalt-space-1); }
+  /* The chevrons swap right to left: previous points to the start. */
+  .basalt-calendar-turn .basalt-icon:dir(rtl) { transform: scaleX(-1); }
+  .basalt-calendar-grid {
+    table-layout: fixed;
+    width: var(--_width);
+    margin: 0;
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+  .basalt-calendar-grid :is(th, td) { padding: 0; text-align: center; vertical-align: middle; }
+  .basalt-calendar-grid td { height: var(--_cell); }
+  .basalt-calendar-weekday {
+    height: var(--basalt-size-control-xs);
+    color: var(--basalt-text-tertiary);
+    font-size: var(--basalt-text-xs-size);
+    line-height: var(--basalt-text-xs-line-height);
+    font-weight: var(--basalt-font-weight-medium);
+  }
+  .basalt-calendar-day {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: var(--_cell);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--basalt-text-primary);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    outline: none;
+  }
+  .basalt-calendar-day::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%; /* physical: it is centred, in either direction */
+    width: var(--_plate);
+    height: var(--_plate);
+    border-radius: var(--_plate-radius);
+    transform: translate(-50%, -50%);
+    transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out);
+  }
+  /* The numeral and its seat for a mark are one stack, centred in the plate, so numerals share a line whether marked or not. Positioned, so it paints over the plate. */
+  .basalt-calendar-stack { position: relative; display: inline-grid; justify-items: center; }
+  .basalt-calendar[data-marks] .basalt-calendar-stack { grid-template-rows: var(--basalt-text-base-line-height) var(--basalt-size-dot); row-gap: var(--basalt-space-0-5); }
+  .basalt-calendar-numeral { display: inline-grid; justify-items: center; }
+  .basalt-calendar-numeral > * { grid-area: 1 / 1; }
+  /* Today's bar hangs from an unseen copy of the numeral at 400, so choosing today (600) does not widen it. */
+  .basalt-calendar-bar-seat { position: relative; visibility: hidden; font-weight: var(--basalt-font-weight-regular); }
+  .basalt-calendar-bar-seat::after,
+  .basalt-calendar-row-day::after {
+    content: "";
+    position: absolute;
+    inset-inline: calc(-1 * var(--basalt-space-0-5));
+    bottom: 0;
+    height: 0;
+    border-top: var(--basalt-size-indicator) solid var(--basalt-text-primary);
+    visibility: visible;
+  }
+  .basalt-calendar-dot { box-sizing: border-box; width: var(--basalt-size-dot); height: var(--basalt-size-dot); border-radius: var(--basalt-radius-full); }
+  .basalt-calendar-dot[data-on] { border: calc(var(--basalt-size-dot) / 2) solid var(--basalt-text-secondary); }
+  .basalt-calendar-day[data-outside] { color: var(--basalt-text-tertiary); }
+  .basalt-calendar-day[data-chosen] { color: var(--basalt-chosen-ink, var(--basalt-text-primary)); }
+  .basalt-calendar-day[data-chosen]::before,
+  .basalt-calendar-row[data-chosen] {
+    background-color: var(--basalt-chosen-fill, var(--basalt-plate));
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-chosen-edge, var(--basalt-border-hairline));
+  }
+  .basalt-calendar-day[data-chosen] .basalt-calendar-digits,
+  .basalt-calendar-row[data-chosen] .basalt-calendar-row-text { font-weight: var(--basalt-font-weight-semibold); }
+  /* Unavailable: the disabled ink an unavailable option chip takes, and the calendar's own mark, a 1px line through the numeral (its reason is in words). */
+  :is(.basalt-calendar-day, .basalt-calendar-row)[data-unavailable] { color: var(--basalt-text-disabled); cursor: not-allowed; }
+  .basalt-calendar-day[data-unavailable] .basalt-calendar-digits,
+  .basalt-calendar-row[data-unavailable] .basalt-calendar-row-text { text-decoration-line: line-through; text-decoration-thickness: var(--basalt-size-hairline); }
+  @media (hover: hover) {
+    .basalt-calendar-day:hover:not([data-unavailable], [data-chosen])::before,
+    .basalt-calendar-row:hover:not([data-unavailable], [data-chosen]) { background-color: var(--basalt-state-hover); }
+    .basalt-calendar-day[data-outside]:hover:not([data-unavailable], [data-chosen]) { color: var(--basalt-text-secondary); }
+  }
+  .basalt-calendar-day:active:not([data-unavailable], [data-chosen])::before,
+  .basalt-calendar-row:active:not([data-unavailable], [data-chosen]) { background-color: var(--basalt-state-selected); transition-duration: var(--basalt-duration-instant); }
+  /* The ring round the plate at offset 0, on the cell's edge: the cells abut, so +2 would cross a neighbour. */
+  .basalt-calendar-day:focus-visible::before { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: 0; }
+
+  /* The foot: the day line (only when a day can carry words), then the Today key. The line's room is the tallest of its unseen copies, in one cell; it never
+     sets a popover's width (it takes the grid's). */
+  .basalt-calendar-line {
+    display: grid;
+    width: 0;
+    min-width: min(100%, var(--_width));
+    color: var(--basalt-text-secondary);
+    font-size: var(--basalt-text-xs-size);
+    line-height: var(--basalt-text-xs-line-height);
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+  .basalt-calendar-line > * { grid-area: 1 / 1; min-width: 0; min-height: var(--basalt-text-xs-line-height); }
+  .basalt-calendar-line-copy { visibility: hidden; }
+  .basalt-calendar-today { display: flex; align-items: center; font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
+  .basalt-calendar-today-key { display: inline-flex; }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-calendar-today { min-height: var(--basalt-size-tap-min); }
+  }
+
+  /* Folded (less room than seven targets, its inset taken back): the caption as text and one secondary Button that opens the month. */
+  .basalt-calendar-fold { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--basalt-space-2) var(--basalt-space-3); }
+
+  /* The day list (a sheet whose safe width is under seven targets): the month as one column of 44px rows. */
+  .basalt-calendar-list { width: 100%; margin: 0; border-collapse: collapse; border-spacing: 0; }
+  .basalt-calendar-list td { padding: 0; }
+  .basalt-calendar-row {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--basalt-space-2);
+    align-items: start;
+    width: 100%;
+    min-height: var(--basalt-size-tap-min);
+    margin: 0;
+    padding: var(--basalt-space-3);
+    border: 0;
+    border-radius: var(--basalt-radius-md);
+    background: none;
+    color: var(--basalt-text-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out);
+  }
+  .basalt-calendar-row:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-calendar-row-date { grid-column: 1; font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); font-variant-numeric: tabular-nums; }
+  .basalt-calendar-row-day { position: relative; display: inline-block; }
+  .basalt-calendar-row:not([data-today]) .basalt-calendar-row-day::after { content: none; }
+  .basalt-calendar-row-words { grid-column: 1; color: var(--basalt-text-secondary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); overflow-wrap: break-word; }
+  .basalt-calendar-row > .basalt-calendar-dot { grid-column: 2; grid-row: 1; align-self: center; }
+
+  /* The date popover: space-3 inside, published so the coarse popover's grid runs edge to edge inside the rim. On a fine pointer it is as wide as the
+     field it opens from (the owner, 29 Nov: the anchor's width), its day columns stretching to match: never narrower than a 252 grid with its padding
+     and rim (278), never wider than columns of 56 allow (392 of grid: 418). On a coarse one it is 320 across. */
+  .basalt-popover.basalt-calendar-popover {
+    width: clamp(
+      calc(7 * var(--basalt-size-control-lg) + 2 * var(--basalt-space-3) + 2 * var(--basalt-size-hairline)),
+      var(--anchor-width, var(--basalt-space-0)),
+      calc(7 * var(--basalt-size-control-5xl) + 2 * var(--basalt-space-3) + 2 * var(--basalt-size-hairline))
+    );
+    max-width: var(--available-width);
+    padding: var(--basalt-space-3);
+    --_inset-back-start: var(--basalt-space-3);
+    --_inset-back-end: var(--basalt-space-3);
+  }
+  @media (pointer: coarse) {
+    .basalt-popover.basalt-calendar-popover { width: var(--basalt-size-popover-max); }
+  }
+  /* The sheet's calendar: space-4 under the head's divider and space-5 (or the home indicator's safe area) at the foot, as a sheet's foot keeps it. */
+  .basalt-sheet-body.basalt-calendar-sheet-body { padding-block: var(--basalt-space-4) max(var(--basalt-space-5), env(safe-area-inset-bottom)); }
+
+  /* The date field: one box drawn as Input, the calendar's button inside its end, space-1 in, as FileInput's Clear sits. */
+  .basalt-date-field { position: relative; display: block; min-width: 0; }
+  .basalt-input.basalt-date-field-input { padding-inline-end: calc(2 * var(--basalt-space-1) + var(--basalt-size-control-xs)); font-variant-numeric: tabular-nums; }
+  .basalt-button.basalt-date-field-open { position: absolute; top: calc(50% - var(--basalt-size-control-xs) / 2); inset-inline-end: var(--basalt-space-1); }
+  /* On touch the button keeps its 24 and takes its 44 as hit area, so the box never grows; it is drawn at 24, so its corner is the small one. */
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-date-field .basalt-button.basalt-date-field-open { min-width: 0; min-height: 0; --_radius: var(--_corner); }
+    .basalt-date-field .basalt-date-field-open::before { content: ""; position: absolute; inset: calc((var(--basalt-size-control-xs) - var(--basalt-size-tap-min)) / 2 - var(--basalt-size-hairline)); }
+  }
+
+  @media (forced-colors: active) {
+    /* Every day that can be pressed is CanvasText, neighbouring days included; unavailable days are GrayText and keep the line through; the chosen day is
+       Highlight with HighlightText (an unavailable chosen day too, line kept), so GrayText is never painted on Highlight. The bar and the dot are borders. */
+    :is(.basalt-calendar-day, .basalt-calendar-row) { color: CanvasText; }
+    :is(.basalt-calendar-day, .basalt-calendar-row)[data-unavailable] { color: GrayText; }
+    .basalt-calendar-day[data-chosen]::before,
+    .basalt-calendar-row[data-chosen] { forced-color-adjust: none; background-color: Highlight; box-shadow: none; }
+    :is(.basalt-calendar-day, .basalt-calendar-row)[data-chosen] { forced-color-adjust: none; color: HighlightText; }
+    :is(.basalt-calendar-bar-seat, .basalt-calendar-row-day)::after { border-top-color: CanvasText; }
+    .basalt-calendar-dot[data-on] { border-color: CanvasText; }
+    [data-chosen] :is(.basalt-calendar-bar-seat, .basalt-calendar-row-day)::after, [data-chosen] .basalt-calendar-dot[data-on] { border-color: HighlightText; }
+    /* A chosen row's second line is the row's ink on Highlight. */
+    .basalt-calendar-row[data-chosen] .basalt-calendar-row-words { color: HighlightText; }
+    /* The ring is the system's own colour, set where the chosen day's plate opts out of forced colours: Highlight round a day, and CanvasText round the
+       chosen one, whose plate is Highlight (a Highlight ring on it would merge with the plate). */
+    /* A pseudo-element cannot sit inside :is(), so the grid's ring (on the plate, ::before) and the row's are written apart. */
+    .basalt-calendar-day:focus-visible::before,
+    .basalt-calendar-row:focus-visible { outline-color: Highlight; }
+    .basalt-calendar-day[data-chosen]:focus-visible::before,
+    .basalt-calendar-row[data-chosen]:focus-visible { outline-color: CanvasText; }
+  }
+
+  /* ---- FileDrop and FileRows (blocks H3, Fable's decision; the owner's picks, 29 Nov): the file field's box drawn tall as a drop surface, and one band a
+     file under it ----
+     The surface is FileInput's box (the same fill, field edge, focus ring, press, drag wash and dash, invalid and disabled looks, from the classes it carries),
+     with space-5 block and space-4 inline of padding, radius 8 (field-radius-lg). Inside, one centred cell holds three things, one shown: the core plus at 24
+     in secondary ink at rest (primary on hover); under a drag two centred lines, "Drop to add them" (text-sm, 500, primary) over "They join the list below"
+     (text-xs, 400, secondary); when full, "12 files added" over "Remove one to add another". The cell is as tall as its tallest content, so the box is one
+     height in every state (74 with today's line heights: 20, the cell's 34, 20), a wrapped translation growing every state alike. No words at rest: the
+     field's hint says what the surface takes. The face crossfades by opacity alone, in over duration-base on ease-out, out at 0.75 of it on ease-in, at once
+     under reduced motion. The edge ladder: the field's hairline at rest, secondary ink at 1px on hover (drawn with no palette, as SwitchRow's and
+     OptionChip's edges lift; a palette's field-edge-hover replaces it), the quiet dash under a drag. Full, it stops answering a pointer (no hover, no press,
+     not-allowed) and its ink stays live. */
   .basalt-input.basalt-file-input.basalt-file-drop {
     height: auto;
     min-height: var(--basalt-size-tap-min);
-    padding: var(--basalt-space-4);
+    padding: var(--basalt-space-5) var(--basalt-space-4);
     border-radius: var(--_field-corner-lg);
-    transition: box-shadow var(--basalt-duration-fast) var(--basalt-ease-out), background-color var(--basalt-duration-fast) var(--basalt-ease-out);
     --_drop-hover: var(--basalt-text-secondary);
+    --_drop-radius: var(--_field-corner-lg);
   }
-  .basalt-file-drop-face { display: flex; flex: 1 1 auto; align-items: center; gap: var(--basalt-space-3); min-width: 0; pointer-events: none; }
-  .basalt-file-drop-face > .basalt-icon { flex: none; color: var(--basalt-text-secondary); }
-  .basalt-file-drop-words { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
-  .basalt-file-drop-line { display: grid; }
-  .basalt-file-drop-line > * { grid-area: 1 / 1; visibility: hidden; }
+  .basalt-file-drop-face { display: grid; flex: 1 1 auto; place-items: center; min-width: 0; text-align: center; pointer-events: none; }
+  .basalt-file-drop-face > * {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity calc(var(--basalt-duration-base) * 0.75) var(--basalt-ease-in), visibility var(--basalt-duration-instant) linear calc(var(--basalt-duration-base) * 0.75);
+  }
+  .basalt-file-drop:not([data-drag], [data-full]) .basalt-file-drop-face > [data-for="rest"],
+  .basalt-file-drop[data-drag] .basalt-file-drop-face > [data-for="release"],
+  .basalt-file-drop[data-full]:not([data-drag]) .basalt-file-drop-face > [data-for="full"] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity var(--basalt-duration-base) var(--basalt-ease-out), visibility var(--basalt-duration-instant) linear var(--basalt-duration-instant);
+  }
+  .basalt-file-drop-plus { display: flex; color: var(--basalt-text-secondary); }
+  .basalt-file-drop-words { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; overflow-wrap: break-word; }
   .basalt-file-drop-line[data-line="1"] { color: var(--basalt-text-primary); font: var(--basalt-font-weight-medium) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); }
   .basalt-file-drop-line[data-line="2"] { color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans); }
-  .basalt-file-drop:not([data-drag], [data-full]) .basalt-file-drop-line > [data-for="rest"],
-  .basalt-file-drop[data-drag] .basalt-file-drop-line > [data-for="release"],
-  .basalt-file-drop[data-full]:not([data-drag]) .basalt-file-drop-line > [data-for="full"] { visibility: visible; }
-  /* The glyph's lift to primary ink (a drag, below a hover) is an author colour: never in forced colours, where it keeps the words' system colour. */
-  @media (forced-colors: none) {
-    .basalt-file-drop[data-drag] .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
-  }
-  /* A refused surface keeps Input's danger hairline; a new drag draws the drag edge over it (FileInput's own rule, above). */
   .basalt-file-drop[data-full] { cursor: not-allowed; }
-  .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-face > .basalt-icon) { color: var(--basalt-text-disabled); }
+  .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-plus) { color: var(--basalt-text-disabled); }
   /* A disabled input takes no pointer, so a drag over it reaches the surface, which answers it with no drop effect, and the page guard. */
   .basalt-file-drop > .basalt-file-input-native:disabled { pointer-events: none; }
   @media (hover: hover) {
@@ -8532,25 +8842,32 @@
     .basalt-file-input.basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:is([data-disabled], [data-invalid], :disabled, :active))) {
       box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge-hover, var(--_drop-hover));
     }
+    /* The plus's lift to primary ink is an author colour: never in forced colours, where it keeps the face's system colour. */
     @media (forced-colors: none) {
-      .basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:disabled)) .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+      .basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:disabled)) .basalt-file-drop-plus { color: var(--basalt-text-primary); }
     }
   }
   /* More contrast: the resting edge is already secondary ink (the field alias), so hover steps to primary at 1px, and the press edge is primary too, so a
-     press never steps back from the hover it follows. The drag stays 2px. */
+     press never steps back from the hover it follows. The dash is primary (FileInput's rule, above). */
   @media (prefers-contrast: more) and (forced-colors: none) {
     .basalt-input.basalt-file-input.basalt-file-drop { --_drop-hover: var(--basalt-text-primary); }
     .basalt-file-input.basalt-file-drop:not([data-full]):has(> .basalt-file-input-native:active:not([data-disabled], :disabled, [data-invalid])) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-primary); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .basalt-input.basalt-file-input.basalt-file-drop { transition: none; }
+    .basalt-file-drop-face > *,
+    .basalt-file-drop:not([data-drag], [data-full]) .basalt-file-drop-face > [data-for="rest"],
+    .basalt-file-drop[data-drag] .basalt-file-drop-face > [data-for="release"],
+    .basalt-file-drop[data-full]:not([data-drag]) .basalt-file-drop-face > [data-for="full"] { transition: none; }
   }
   @media (forced-colors: active) {
-    /* The box keeps its 1px ButtonText border; a drag makes it 2px, with the padding a hairline less on every side, so nothing moves. Not Highlight: that is focus and chosen. */
-    .basalt-input.basalt-file-input.basalt-file-drop[data-drag] { border-width: var(--basalt-size-indicator); padding: calc(var(--basalt-space-4) - var(--basalt-size-hairline)); }
-    /* The paperclip inherits the words' system colour, as FileInput's (an SVG with a colour of its own would keep it), and GrayText when disabled. */
-    .basalt-file-drop-face > .basalt-icon { color: inherit; }
-    .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-face > .basalt-icon) { color: GrayText; }
+    /* The box keeps its 1px ButtonText border; a drag makes it dashed and 2px, with the padding a hairline less on every side, so nothing moves. Not
+       Highlight: that is focus and chosen. */
+    .basalt-input.basalt-file-input.basalt-file-drop[data-drag] { border-style: dashed; border-width: var(--basalt-size-indicator); padding: calc(var(--basalt-space-5) - var(--basalt-size-hairline)) calc(var(--basalt-space-4) - var(--basalt-size-hairline)); }
+    /* The plus inherits the face's system colour, and GrayText when disabled. */
+    .basalt-file-drop-plus, .basalt-file-drop-plus > .basalt-icon { color: inherit; }
+    /* The SVG itself is named here: FileInput's disabled rule colours every .basalt-icon in the box at (0,4,0), and an SVG keeps an author colour in this mode. */
+    .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) .basalt-file-drop-plus > .basalt-icon,
+    .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-plus) { color: GrayText; }
   }
 
   /* The rows: frameless bands divided by hairlines (a 1px divider above each, none under the last), never a panel inside the card. At least size-row (56):
@@ -8809,6 +9126,9 @@
     padding-inline: max(var(--basalt-space-5), var(--_inset-start)) max(var(--basalt-space-5), var(--_inset-end));
     /* The body clips what it scrolls: space-1-5 at each end keeps a focused control's ring (2px at +2) whole against the head and the foot. */
     padding-block: var(--basalt-space-1-5);
+    /* Its padding less the safe-area inset on each side, published (no pixel): a calendar may take it back without crossing a safe area (blocks H1, 2.5). */
+    --_inset-back-start: calc(max(var(--basalt-space-5), var(--_inset-start)) - var(--_inset-start));
+    --_inset-back-end: calc(max(var(--basalt-space-5), var(--_inset-end)) - var(--_inset-end));
   }
   .basalt-sheet-body[tabindex]:focus-visible { outline: none; }
   .basalt-sheet-foot {
@@ -11128,7 +11448,11 @@
      the last segment. fullWidth keeps its grid at 100%; the max-width above still holds a wider track to its column, where it scrolls in its port. */
   .basalt-segmented:not([data-full-width], [data-orientation="vertical"], .basalt-theme-choice .basalt-segmented, .basalt-palette-choice .basalt-segmented) { width: fit-content; }
   .basalt-segmented[data-overflow] { overflow: hidden; }
-  .basalt-segmented[data-overflow] > .basalt-segmented-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-behavior: auto; }
+  /* The port scrolls on the inline axis only. A label's unseen 600 copy hung a line below the label (the reserve above: 1lh tall, pulled back by -1lh), which
+     read as 8px of scrollable overflow under the track, so a wheel or trackpad could move the segments up out of it and a browser that draws a classic scrollbar
+     drew one at its end. In a segment the copy is 0 tall and clipped, as the HTML skill's is: it still sets the label's width, and nothing hangs below. */
+  .basalt-segmented .basalt-segment [data-label]::after { height: 0; margin-block-end: 0; overflow: hidden; }
+  .basalt-segmented[data-overflow] > .basalt-segmented-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-behavior: auto; }
   .basalt-segmented[data-overflow] > .basalt-segmented-scroll::-webkit-scrollbar { display: none; }
   .basalt-segmented[data-overflow] .basalt-segment { scroll-margin-inline: calc(var(--basalt-size-scroll-fade) + var(--basalt-space-1)); }
   .basalt-segmented[data-overflow] .basalt-segment:focus-visible { outline-offset: calc(-1 * var(--basalt-size-focus-width)); }

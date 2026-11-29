@@ -495,6 +495,15 @@ createRoot(document.getElementById("root")).render(<Demo />);`;
 });
 
 describe("chat PR 2: sizes", () => {
+  test("dist/composer-tray.js, which bundles Phosphor's icons, carries Phosphor's MIT notice as a legal comment", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const code = readFileSync(join(pkg, "dist", "composer-tray.js"), "utf8");
+    assert.match(code, /^"use client";\n\/\*! Bundles icons from @phosphor-icons\/react\./);
+    assert.match(code, /MIT License/);
+    assert.match(code, /Permission is hereby granted/);
+  });
+
   test("a composer with no queue loads no tray: the tray is its own chunk", async () => {
     const result = await esbuild.build({
       stdin: { contents: `import { Composer } from "./dist/index.js"; console.log(Composer);`, resolveDir: pkg, loader: "js" },

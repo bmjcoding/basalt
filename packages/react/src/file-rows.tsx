@@ -1,11 +1,13 @@
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { FileIcon } from "@phosphor-icons/react/dist/csr/File";
 import { ImageIcon } from "@phosphor-icons/react/dist/csr/Image";
 import { XCircleIcon } from "@phosphor-icons/react/dist/csr/XCircle";
 import * as React from "react";
 
-import { Button, IconButton } from "./button";
+import { IconButton } from "./button";
 import { Text } from "./composition";
+import type { TooltipProps } from "./display";
 import { Progress } from "./feedback";
 import { viewOf } from "./file-queue";
 import type { FileEntry, FileQueue } from "./file-queue";
@@ -20,10 +22,12 @@ export interface FileRowsProps {
   label: string;
   /** Called after Retry on a failed row: the entry is already `waiting` with no error, and focus is on its row's Remove. No Retry is drawn without it. */
   onRetry?: (entry: FileEntry) => void;
-  /** Retry's word. Default "Retry". */
+  /** Retry's word, shown in its tooltip; its name begins with it. Default "Retry". */
   retryText?: string;
   /** Retry's name, which begins with its word (WCAG 2.5.3). Default (name) => `Retry ${name}`. */
   retryLabel?: (name: string) => string;
+  /** Remove's tooltip word. Default "Remove". */
+  removeText?: string;
   /** Remove's name. Default (name) => `Remove ${name}`. */
   removeLabel?: (name: string) => string;
   /** The words for each state. Defaults: Waiting, Sending, Sent, Not sent. */
@@ -32,6 +36,44 @@ export interface FileRowsProps {
 }
 
 declare const process: { env: { NODE_ENV?: string } };
+
+// Retry's and Remove's tooltips, on demand (the composer's way, #196): Base UI's tooltip and its positioning are most of a tooltip's cost, so the rows' own
+// import stays as it was and the tooltip arrives once a list has mounted (the rail's tooltip module, which is Tooltip alone). Until it is there each button
+// stands alone with its name ("Retry scarlet-runner-bean.jpg"), so nothing a reader needs waits for it. Wrapping a button in the tooltip mounts a new
+// button, so a row takes it only while focus is not inside the row (a focused Remove that remounted would drop focus). Nothing runs when the module loads.
+type TipComponent = React.ComponentType<TooltipProps>;
+let tipChunk: Promise<TipComponent> | undefined;
+function loadTip() {
+  tipChunk ??= import("./rail-tooltip").then((module) => module.RailTooltip as TipComponent, (error) => {
+    tipChunk = undefined;
+    throw error;
+  });
+  return tipChunk;
+}
+function useTip(): TipComponent | null {
+  const [Tip, setTip] = React.useState<TipComponent | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    loadTip().then((loaded) => { if (live) setTip(() => loaded); }, () => {});
+    return () => { live = false; };
+  }, []);
+  return Tip;
+}
+/** The tooltip for one row, once it has loaded and while focus is not inside the row; until then, none. */
+function useRowTip(Tip: TipComponent | null, row: React.RefObject<HTMLElement | null>): TipComponent | null {
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => {
+    const el = row.current;
+    if (!Tip || ready || !el) return undefined;
+    let timer = 0;
+    const attempt = () => { if (!el.contains(el.ownerDocument.activeElement)) setReady(true); };
+    const later = () => { window.clearTimeout(timer); timer = window.setTimeout(attempt); };
+    attempt();
+    el.addEventListener("focusout", later);
+    return () => { el.removeEventListener("focusout", later); window.clearTimeout(timer); };
+  }, [Tip, ready, row]);
+  return ready ? Tip : null;
+}
 let warnedRetry = false;
 
 /** The words a row draws for each state. */
@@ -43,9 +85,10 @@ const STATE_WORDS = { waiting: "Waiting", sending: "Sending", sent: "Sent", fail
  * the queue only, in the order the files joined; nothing while the set is empty. A failed send stays failed until `update`, Retry or Remove ends it. Remove
  * focuses the Remove of the row that takes its place, else the previous row's, else the queue's input. A sibling of the `Field`, in the same column.
  */
-export function FileRows({ queue, label, onRetry, retryText = "Retry", retryLabel = (name) => `Retry ${name}`, removeLabel = (name) => `Remove ${name}`, stateLabels, className }: FileRowsProps) {
+export function FileRows({ queue, label, onRetry, retryText = "Retry", retryLabel = (name) => `Retry ${name}`, removeText = "Remove", removeLabel = (name) => `Remove ${name}`, stateLabels, className }: FileRowsProps) {
   const view = viewOf(queue);
   const list = React.useRef<HTMLUListElement | null>(null);
+  const Tip = useTip();
   const entries = queue.entries;
   if (!view || !entries.length) return null;
   const words = { ...STATE_WORDS, ...stateLabels };
@@ -86,8 +129,10 @@ export function FileRows({ queue, label, onRetry, retryText = "Retry", retryLabe
             off={off}
             retryText={onRetry && entry.state === "failed" ? retryText : undefined}
             retryName={retryName}
+            removeText={removeText}
             removeName={removeLabel(name)}
             onRetry={retry}
+            Tip={Tip}
             onRemove={remove}
           />
         );
@@ -103,13 +148,17 @@ interface FileRowProps {
   off: boolean;
   retryText: string | undefined;
   retryName: string;
+  removeText: string;
   removeName: string;
   onRetry: (entry: FileEntry, row: HTMLElement | null) => void;
   onRemove: (entry: FileEntry) => void;
+  Tip: TipComponent | null;
 }
 
-function FileRow({ entry, words, size, off, retryText, retryName, removeName, onRetry, onRemove }: FileRowProps) {
+function FileRow({ entry, words, size, off, retryText, retryName, removeText, removeName, onRetry, onRemove, Tip: loaded }: FileRowProps) {
   const row = React.useRef<HTMLLIElement | null>(null);
+  const Tip = useRowTip(loaded, row);
+  const tip = (content: string, button: React.ReactElement) => (Tip ? <Tip content={content}>{button}</Tip> : button);
   const { file, state } = entry;
   const image = file.type.toLowerCase().startsWith("image/");
   const sized = <span className="basalt-file-row-size"><bdi>{size}</bdi></span>;
@@ -118,7 +167,8 @@ function FileRow({ entry, words, size, off, retryText, retryName, removeName, on
     meta = (
       <span className="basalt-file-row-failed">
         <Icon icon={XCircleIcon} slot="status-danger" size={16} />
-        <span><span className="basalt-file-row-not-sent">{words.failed}</span>{entry.error ? <span className="basalt-file-row-reason">: {entry.error}</span> : null}</span>
+        {/* "Not sent:" is one phrase in the danger ink, its colon inside; then the reason in secondary. With no reason, no colon. */}
+        <span><span className="basalt-file-row-not-sent">{entry.error ? `${words.failed}:` : words.failed}</span>{entry.error ? <span className="basalt-file-row-reason"> {entry.error}</span> : null}</span>
       </span>
     );
   } else if (state === "sending") {
@@ -138,8 +188,10 @@ function FileRow({ entry, words, size, off, retryText, retryName, removeName, on
         <div className="basalt-file-row-meta">{meta}</div>
       </div>
       <span className="basalt-file-row-actions">
-        {retryText ? <Button size="sm" variant="secondary" aria-label={retryName} disabled={off} onClick={() => onRetry(entry, row.current)}>{retryText}</Button> : null}
-        <IconButton className="basalt-file-row-remove" size="sm" icon={CloseGlyph} label={removeName} edge="end" disabled={off} onClick={() => onRemove(entry)} />
+        {/* Retry is a ghost icon button (Phosphor Bold ArrowClockwise: Basalt's counter-clockwise clock already means history), its word in a tooltip and its
+            name the word and the file; Remove has its own tooltip beside it, so both icon-only controls answer a hover alike. */}
+        {retryText ? tip(retryText, <IconButton className="basalt-file-row-retry" size="sm" icon={ArrowClockwiseIcon} label={retryName} disabled={off} onClick={() => onRetry(entry, row.current)} />) : null}
+        {tip(removeText, <IconButton className="basalt-file-row-remove" size="sm" icon={CloseGlyph} label={removeName} edge="end" disabled={off} onClick={() => onRemove(entry)} />)}
       </span>
     </li>
   );

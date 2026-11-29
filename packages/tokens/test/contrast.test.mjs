@@ -1508,6 +1508,55 @@ for (const theme of THEMES) {
   });
 }
 
+// ---- Blocks H1: the calendar's pairs (the decision's contrast table), on levels 0 to 3, in both themes, at normal and more contrast ----
+// The grid can sit on the page (0), a card (1), a popover (1 to 3) and a sheet (1). The chosen day is the level's plate (plate-0 to plate-3) with the
+// hairline inside it; a neighbouring day and a weekday head are tertiary; the ring is border-focus; the mark is a text-secondary disc; today's bar is
+// primary ink; the day line is text-secondary at text-xs; a tertiary numeral steps to secondary on the hover wash. Written by the builder; not run under
+// the pause (DECISIONS 359).
+const CALENDAR_LEVELS = [0, 1, 2, 3];
+for (const theme of THEMES) {
+  for (const mode of ["", " under more contrast"]) {
+    const paint = (name) => (mode ? more(theme, name) : color(theme, name));
+    test(`${theme}${mode}: the calendar's gated pairs hold on every level it can sit on (blocks H1)`, () => {
+      for (const level of CALENDAR_LEVELS) {
+        const surface = color(theme, `surface-${level}`);
+        const plate = color(theme, `plate-${level}`);
+        const hover = over(color(theme, "state-hover"), surface);
+        const pairs = [
+          ["the chosen numeral (primary) on the plate", over(paint("text-primary"), plate), plate, 4.5],
+          ["a weekday head or neighbouring day (tertiary) on the surface", over(paint("text-tertiary"), surface), surface, 4.5],
+          ["the day line (secondary, text-xs) on the surface", over(paint("text-secondary"), surface), surface, 4.5],
+          ["a tertiary numeral stepped to secondary on the hover wash", over(paint("text-secondary"), hover), hover, 4.5],
+          ["the focus ring on the surface", over(paint("border-focus"), surface), surface, 3],
+          ["the mark (secondary) on the surface", over(paint("text-secondary"), surface), surface, 3],
+          ["the focus ring against the plate", over(paint("border-focus"), plate), plate, 3],
+          ["the mark against the plate", over(paint("text-secondary"), plate), plate, 3],
+          ["today's bar (primary) on the surface", over(paint("text-primary"), surface), surface, 3],
+          ["today's bar (primary) on the plate", over(paint("text-primary"), plate), plate, 3],
+        ];
+        for (const [what, fg, bg, min] of pairs) assert.ok(ratio(fg, bg) >= min, `${theme}${mode}: ${what} at level ${level} is ${fmt(ratio(fg, bg))}:1, needs ${min}:1`);
+      }
+    });
+  }
+
+  test(`${theme} under more contrast: the chosen plate's hairline (drawn as border-input) holds 3:1 on the plate at every level (blocks H1)`, () => {
+    for (const level of CALENDAR_LEVELS) {
+      const plate = color(theme, `plate-${level}`);
+      const edge = over(more(theme, "border-hairline"), plate);
+      assert.ok(ratio(edge, plate) >= 3, `${theme}: the plate's hairline on plate-${level} is ${fmt(ratio(edge, plate))}:1`);
+    }
+  });
+
+  test(`${theme}: the calendar's recorded pairs are what the decision recorded (not gated): the plate on a level-1 surface, and the unavailable ink (blocks H1)`, () => {
+    const surface = color(theme, "surface-1");
+    const plate = ratio(color(theme, "plate-1"), surface);
+    const off = ratio(over(color(theme, "text-disabled"), surface), surface);
+    const [plateWas, offWas] = theme === "dark" ? [1.31, 3.77] : [1.17, 2.52];
+    assert.ok(Math.abs(plate - plateWas) < 0.02, `${theme}: the plate on level 1 is ${fmt(plate)}:1, recorded as ${plateWas}:1; update foundations' Dates section if it moved`);
+    assert.ok(Math.abs(off - offWas) < 0.02, `${theme}: the unavailable ink on level 1 is ${fmt(off)}:1, recorded as ${offWas}:1; update foundations' Dates section if it moved`);
+  });
+}
+
 // ---- Blocks H3 (Fable's decision, revised after final positions): the file drop and the file rows ----
 // One named block, in both themes and again under the more-contrast aliases. The drop surface is FileInput's box (surface-raised); its drag wash is the hover
 // wash over it as one colour (4% black in light, 6% white in dark), its press the selected wash (7%, 9%). The resting edge (border-field) is mixed over the
@@ -1568,6 +1617,23 @@ for (const theme of THEMES) {
         for (const t of ["text-secondary", "status-danger"]) holds(ink(theme, t), bg, 3, `a ${t} glyph (paperclip, kind, CheckCircle, XCircle) on ${n}`);
       }
       for (const [n, bg] of [["surface-raised", raised], ["the drag wash", dragWash(theme)]]) holds(ink(theme, "text-secondary"), bg, 3, `the paperclip on ${n}`);
+    });
+  }
+}
+
+// ---- The owner's picks, 29 Nov, Build A: the quiet dash (V1) ----
+// Under a drag the file targets' edge is a 1px dash in the resting edge's ink (border-field, mixed over the box's own fill) on the drag wash (the hover wash
+// over surface-raised for FileDrop and FileInput, over surface-1 for the skill's file field), and primary ink under more contrast. The spec's fallback, if a
+// pair fails: the dash takes text-secondary, same width and dash. Written, not run (DECISIONS 359).
+for (const theme of THEMES) {
+  for (const [mode, ink] of CONTRASTS) {
+    test(`${theme}${mode}: the quiet dash holds 3:1 against the drag wash, over surface-raised and over surface-1`, () => {
+      for (const ground of ["surface-raised", "surface-1"]) {
+        const wash = over({ ...color(theme, theme === "dark" ? "neutral-100" : "neutral-0"), alpha: theme === "dark" ? 0.06 : 0.04 }, color(theme, ground));
+        const dash = mode ? ink(theme, "text-primary") : over(ink(theme, "border-field"), color(theme, ground));
+        const r = ratio(over(dash, wash), wash);
+        assert.ok(r >= 3, `${theme}${mode}: the dash against the wash over ${ground} is ${fmt(r)}:1, needs 3:1`);
+      }
     });
   }
 }

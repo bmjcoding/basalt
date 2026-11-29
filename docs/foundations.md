@@ -212,7 +212,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   never selected, active, current or pressed. Focus is a 2px ring at +2 outside the control, drawn inside at −2
   only where +2 would be cut or would cross a neighbour: a field or band flush with a clipping edge (the search dialog's
   band, a flush listbox, an inline-label row), a sortable header cell, a phone tab bar cell, a ghost control hung at an edge whose box ends less than 4 from the edge of its room, a segment of a track while it
-  scrolls (a track that fits keeps +2; cimip-gaps-3 t4), and a cut cell of a still table (a focus stop, which shows its own ring after Esc has closed its plate).
+  scrolls (a track that fits keeps +2; cimip-gaps-3 t4), a cut cell of a still table (a focus stop, which shows its own ring after Esc has closed its plate), and a
+  calendar's day (the cells abut: the ring is drawn round the day's plate, on the cell's edge; blocks H1).
   A focusable row (a link or button in a list, not a listbox option) takes the same control ring at +2, outside the
   row, and its list keeps at least `space-1-5` (6px) between a row and any clipping edge so the ring is never cut. A
   full-bleed band that holds its own control focuses that control. A band that is itself the link or button takes the
@@ -228,7 +229,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   list, not a plate: it runs full bleed and never lifts ink.
 - **Chosen, one of many** (a segment, a tab, the current page, a navigation item) is the label at 600 in primary ink,
   against 400 in secondary at rest, on the furniture's own shape: a raised pill in a track, the underline under a
-  horizontal tab, the plate under the current page. Every label reserves its 600 width (as navigation's label does), so
+  horizontal tab, the plate under the current page, the plate under a chosen day, with its hairline (blocks H1; a calendar's days rest in primary ink:
+  they are data, not a selector's labels, so the weight step stands without an ink step). Every label reserves its 600 width (as navigation's label does), so
   choosing moves nothing: every other item's box is exactly where it was. The weight is the cue that does not rest on
   colour (WCAG 1.4.1, technique G182): a wash alone is about 1.2:1, and the pill (1.14:1 in light, 1.35:1 in dark
   against its track) and the ink step (1.75:1 in dark, 2.12:1 in light) support it without carrying it. The information that must reach
@@ -246,7 +248,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   track reads as a pill and not as a wash; in light it is white on the track. **The pill's edge is its hairline and
   nothing else** (`border-hairline`, 1px, no offset and no blur): it sits in the flow, so it casts no shadow. Pagination
   is the weak case of the cue: a numeral at 600 against 400, and in dark the hover wash (`#0f0f0f`) is lighter than the
-  current page's plate (`#0a0a0a` on `#000`). **In forced colours** the chosen segment, the chosen vertical tab and the
+  current page's plate (`#0a0a0a` on `#000`). So is a calendar's chosen day: its plate is 1.31:1 on a dark card and 1.17:1 on a light one, so it
+  supports the state and does not carry it; the 600, the hairline, `aria-selected`, the field's text and the agenda's heading carry it. **In forced colours** the chosen segment, the chosen vertical tab and the
   current page are `Highlight` with `HighlightText`, the horizontal tab keeps its `Highlight` underline, and each keeps
   its 600; none draws an outline, so the focus ring shows on the chosen item as on any other, and the current page's box
   shadow is cleared. Status: decided by the council and approved by the owner (DECISIONS 138 and 139); the implementation hasn't been reviewed.
@@ -914,7 +917,12 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   flash), and an empty value while writing keeps the text shown until the next text arrives, so the field is never blanked between drafts;
   it never remounts. Under reduced motion and the hold the fill stands still at `surface-placeholder`, as a skeleton does; in forced colours
   its boundary is dashed in `ButtonText`, never `GrayText`. The state belongs to the control and not to `Field`, which also holds controls
-  nothing writes into (a segmented control, a select). The HTML skill's `.btn` has `aria-busy` (the mark at once, as `loading` draws it), and its
+  nothing writes into (a segmented control, a select). **A dashed field boundary has two named uses, and no component has both** (the owner's pick, 29 Nov).
+  A field being written into (`writing` on `Input`, `Textarea` and the search box): the boundary dashed in its own ink for as long as the writing lasts, with
+  dimmed words and the skeleton's fill; the shape of a wait. A file target under a drag that carries files (`FileDrop`, `FileInput`, the skill's file field):
+  1px, 4 on 3 off (`size-drop-dash`, `-gap`), in the resting edge's ink, on the drag wash, only while the drag is over the box; the shape of "drop here". The
+  two never meet on one control (a file field has no `writing`, and a text field takes no file drag), and they differ in all but the dash: one lasts for a
+  write and holds a pulsing fill and dimmed words, the other lasts for a pointer gesture and holds the wash. A third use is a design decision. The HTML skill's `.btn` has `aria-busy` (the mark at once, as `loading` draws it), and its
   `wait` module gives it the wait for a promise on the same two timings (`Basalt.wait`), which the toast's action and `toast.promise` use;
   TextButton's mark and the written field are React's alone, because the skill has no text button and no written field. Status: decided by Opus
   under the no-council path (DECISIONS 226, 260), with the owner's direction (DECISIONS 255); the implementation is reviewed by Astra.
@@ -928,11 +936,15 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
   chip, an option chip and a switch row; a popup's option rows (Menu, Select, Combobox, CommandMenu, the filter checklist, mentions) and an
   in-flow listbox option; the select, menu and search triggers, the file input and the file drop, a sort header, an accordion trigger and the disclosures; a
   nav item, a site link, a tab bar cell and a notification entry; and the button-rooted parts (a stat's hint, a stream's More, a tray's
-  band, a run stage's line and node, an open row's button, a share item that acts, the footer's toggle). Never in it: a text field, prose,
+  band, a run stage's line and node, an open row's button, a share item that acts, the footer's toggle), and a calendar's day and a day list's row
+  (blocks H1). Never in it: a text field, prose,
   code, a table cell or a linked row's cells, a static panel row, a field's label, description, hint or error, a scrollport, and a gesture
   surface (the slider, a chart, the heatmap, the diagram stage, a toast). React writes these rules on its classes, never on a bare
   `button` or `a`; the skill's core may name elements, because it owns its page. Content links (`Link`, rich text's anchors,
   breadcrumbs, link cards, directory and big link rows, tiles, social, profile, version and back links, the skip link) are a second list.
+- **A calendar's day** (blocks H1) is a 44 target on touch and under 720, 36 on a fine pointer from 720. With less room than seven targets the grid
+  takes back its panel's inset, and under that it folds to a button that opens the month; a sheet with less safe width than seven targets lists the
+  month's days, one row each. No column is ever narrowed.
 - **No selection on a control.** Every pressable computes `-webkit-user-select: none` and `user-select: none`, both, always: a click, a
   double click or a drag that starts on a control never paints its label. A choice card's description and body stay selectable (a
   time, a price): its title is the control. Content links, field labels and descriptions, a switch's description, table data and
@@ -3404,7 +3416,8 @@ never change; the key glyphs and service marks are never replaced. A diagram's s
   there means on.
 - **The long tail** is Phosphor Bold at 20 and up, as at 16, so its line is the core's. Fill only
   for selected navigation and object identities whose drawing keeps its silhouette (`fillSafe`).
-  Danger is the XCircle, everywhere.
+  Danger is the XCircle, everywhere. **Retry is `ArrowClockwise`, everywhere** (the owner's pick, 29 Nov): Basalt's `HistoryGlyph` is the counter-clockwise
+  clock, so that direction already means history.
 
 - **Site icons** (council, DECISIONS 106 and 107). The set for a site's links is Phosphor Bold's own logos, at 16, 20 and 24:
   GithubLogo, XLogo, LinkedinLogo, InstagramLogo, YoutubeLogo, and EnvelopeSimple for email, with TerminalWindow for a palette
@@ -3480,7 +3493,15 @@ broke a rule, and each change is named.
   count; a chip 44 tall, radius 8, padding 12 on both sides, 16px, 8px apart, with a round 16px seat every chip reserves (a ring at rest, filled
   with a 12px check when chosen). The chosen chip is the selected wash and primary ink and its edge does not change. A value that cannot be chosen
   takes `unavailable` (the words): the disabled look, its words kept, `aria-disabled` and reachable, never chosen by a click, Space or an arrow key
-  landing on it.
+  landing on it. **Values of one fixed form** (times, sizes, dates) take `equalWidth` (blocks H1, fix pass 6; React's alone, since option chips left the HTML skill in its audit): each
+  label sits in a cell that also holds every option's label unseen (`visibility: hidden`, `aria-hidden`, not selectable), so every chip is as wide as
+  the widest label with no measuring, right on the server's first frame in any font (where only some chips carry a count, every chip holds the
+  figure's seat and its gap, empty and not read on a chip with none, so the group stays one width); the chips still wrap and hug, so they line up in columns at every
+  width. The label is centred in its cell, in tabular figures. The legend's count is off there by default (beside a time it reads as a stray figure or
+  an hour); elsewhere it is on (DECISIONS 154). An unavailable chip keeps its place, its width and the disabled look, and its reason leaves the chip:
+  its name still ends with it, and under the chips one line a reason names its values in `text-sm` secondary ink, 8 below them ("Taken: 8:00 AM, 1:00
+  PM."), and describes the group. A calendar's unavailable day takes the same disabled ink and adds its own mark, a 1px line through its numeral, because a numeral has
+  no room for words: its reason is in the day's name and the day line (blocks H1). The line through is the calendar's, not an option chip's look.
 - **Link tabs (D12, A13, A14, A15).** `LinkTabs` and `LinkTab`: a `nav` of links on a hairline, the current one `aria-current="page"` with a real 2px
   underline element (`Highlight` in forced colours) that does not slide, the control ring at +2 outside (never an inset outline), 36, 48 or 56 tall
   (56 steps to 48 in a container under 640), 24px between two labels, every link keeping its padding on both sides and the row hung so each line's first label is on the content line, the underline as wide as the label (DECISIONS 358). **Under 720 wide the row is replaced by a `Select` of the
@@ -3731,11 +3752,14 @@ app's forms, toolbars and filters. No new tokens.
   `IconButton`, the core close, a 44 target on touch that does not grow the box). The box's height never changes. **The native input is the control:** it covers the box (all but
   Clear) unseen, so it is the one tab stop, the label's target, the form's value and the drop target, and its focus is the ring at +2 round the box. **What is drawn is only ever a
   reading of `input.files`**, on `change`, on mount and after the form's reset: `FileInput` never writes `input.files` and handles no drop (`FileDrop` is the one part that
-  does); Clear empties the input, sends one bubbling `change` and focuses it, so `onValueChange([])` is called once. A drag that carries files takes the hover wash and its
-  boundary at 2px in primary ink, tertiary ink stepping to secondary (blocks H3: the hairline's hover step it had was fainter than the resting edge); in forced colours the drag is a
-  real 2px `ButtonText` border, the inline padding a hairline less, so nothing moves. Nothing dashed (dashed is a field being written into). Invalid is `Input`'s danger hairline, and a drag draws its edge over it;
+  does); Clear empties the input, sends one bubbling `change` and focuses it, so `onValueChange([])` is called once. A drag that carries files takes the hover wash and, in
+  place of the hairline, the quiet dash (one of the two named uses of a dashed field boundary, with the written field above), tertiary ink stepping to secondary; it is drawn by
+  an SVG ring at the box's own radius, in over `duration-base` on `ease-out` and out at 0.75 of it on `ease-in`, at once under reduced motion, and primary under more contrast. In
+  forced colours the drag is the real `ButtonText` border dashed and 2px, the inline padding a hairline less, so nothing moves. Invalid is `Input`'s danger hairline, and a drag
+  draws the dash over it, the hairline fading out;
   disabled is `Input`'s look and refuses a press and a drop. No list, upload or preview of its own: `FileDrop` draws it tall as a drop surface and `FileRows` lists what it
-  holds. A wrong type or size is the app's check and the field's error. The HTML skill: `<span class="file-field"><input type="file"></span>` (`forms`), with the same drag edge.
+  holds. A wrong type or size is the app's check and the field's error. The HTML skill: `<span class="file-field"><input type="file"></span>` (`forms`), with the same drag edge
+  (its script adds the ring).
 - **The file drop** (`FileDrop`, with `useFileQueue`; blocks H3, Fable's decision; the implementation hasn't been reviewed). **One queue owns the set:** `useFileQueue` holds
   the files, `FileDrop` is the only part that writes them into its input (`new DataTransfer()`, then read back), and `FileRows` draws them, so the rows a reader sees and the
   files a form submits are one set through every pick, drop, refusal, remove and reset. A pick or a drop is the browser's own: it puts its batch in the input and fires `input`,
@@ -3751,17 +3775,19 @@ app's forms, toolbars and filters. No new tokens.
   JPEG or PNG; borage-label-scan.jpg is over 10 MB"; up to three names a clause, the limit counted), every name isolated (U+2068, U+2069). It clears on the next pick or drop,
   a reset, `clear()` and the form's submit, and **a Remove does not clear it**, on purpose: clearing would move every row up under a pointer pressing Remove down the list.
   So the field can stay invalid, and its input `aria-invalid`, while every file it holds is fine; the sentence is about the files refused, and it blocks no submit. **The
-  look:** `FileInput`'s box drawn tall, start-aligned: `space-4` of padding, radius 8, its height by its content (66 with today's line heights: 16, 18, 16, 16), Paperclip at 20 in secondary ink `space-3` before two
-  lines, "Choose photos" (`text-sm`, 500, primary) over "or drop them here" (`text-xs`, 400, secondary). Each line is one cell holding its rest, release and full words, so the
-  box is one height in every state. The edge ladder: the field's hairline at rest; on hover secondary ink at 1px and the glyph primary (drawn with no palette, the one
-  field-drawn box that lifts, as `SwitchRow` and `OptionChip` do); under a drag that carries files 2px (`size-indicator`) of primary ink inside, the drag wash, the glyph
-  primary, "Drop to add them" over "They join the list below". **The 2px edge is the box's own boundary, not an outline:** it is drawn inside, replaces the hairline, moves
-  nothing, and is never the focus ring's width; focus stays the ring outside at +2, and both can show at once. Nothing dashed. Refused is `Input`'s danger hairline, and a new
-  drag draws the drag edge over it. **Full** (`maxFiles` reached): the input stays enabled and in the tab order with `aria-disabled="true"`; a press, Enter, Space and the label
-  open no chooser (the click is canceled), a drag gets no drop effect, the words read "12 photos added" over "Remove one to add another", and the same words describe the
-  input ahead of its hint or error; no hover step, no press, the `not-allowed` cursor, its ink live. Disabled is `Input`'s look, takes no files, and its rows' actions are
-  off. Edge and fill change over `duration-fast` (`ease-out`), at once under reduced motion; the words swap at once. More contrast: hover and press edges at primary ink.
-  Forced colours: a drag is a 2px `ButtonText` border with the padding a hairline less; never `Highlight`. **The page guard** (`guardPage`, default true): while a surface is
+  look** (the owner's pick, 29 Nov, take B): `FileInput`'s box drawn tall, `space-5` block and `space-4` inline of padding, radius 8, around one centred cell holding three
+  things, one shown: the core plus at 24 at rest (secondary ink, primary on hover, disabled ink when disabled); under a drag two centred lines, "Drop to add them" (`text-sm`, 500,
+  primary) over "They join the list below" (`text-xs`, 400, secondary); when full, "12 files added" over "Remove one to add another". The cell is as tall as its tallest content,
+  so the box is one height in every state (74 with today's line heights: 20, the cell's 34, 20), a wrapped translation growing every state alike. **No words at rest, so the
+  field's hint carries the instruction:** "Choose or drop files. Up to 10 MB each." (development warns once when the input has no description). The default noun is files;
+  an app names its own (`noun`). The edge ladder: the field's hairline at rest; on hover secondary ink at 1px and the plus primary (drawn with no palette, the one field-drawn
+  box that lifts, as `SwitchRow` and `OptionChip` do); under a drag that carries files the quiet dash on the drag wash, as the file field above. The face crossfades by opacity
+  alone, in over `duration-base` on `ease-out`, out at 0.75 of it on `ease-in`; the box's fill and hairline take the same timings, for its hover and press too; nothing
+  moves under reduced motion. Focus stays the ring outside at +2, and the ring and the dash can show at once. Refused is `Input`'s danger hairline, and a new drag draws the
+  dash over it. **Full** (`maxFiles` reached): the input stays enabled and in the tab order with `aria-disabled="true"`; a press, Enter, Space and the label open no chooser
+  (the click is canceled), a drag gets no drop effect, the full words show in place of the plus, and the same words describe the input ahead of its hint or error; no hover
+  step, no press, the `not-allowed` cursor, its ink live. Disabled is `Input`'s look, takes no files, and its rows' actions are off. More contrast: hover and press edges and
+  the dash at primary ink. Forced colours: a drag is the real `ButtonText` border dashed and 2px, the padding a hairline less; never `Highlight`. **The page guard** (`guardPage`, default true): while a surface is
   mounted a file dropped elsewhere on the page is refused (`dragover` sets `dropEffect` to `"none"`, `drop` is canceled), only for a drag that carries files, that nobody
   has handled, and that is not over an enabled file input. **Always `multiple`:** a one-file field is `maxFiles: 1`. **What is spoken:** one polite status line a surface,
   the 400ms hold, and every event kept in the line until the region has shown a line that covers it (failures first, so no hold or clock drops one): "Added 3 photos.", "The limit of 12 is reached.", the refusal, "Removed
@@ -3775,9 +3801,11 @@ app's forms, toolbars and filters. No new tokens.
   first (tertiary, tabular, in a `<bdi>`); then "Waiting"; or "Sending" and the shipped `Progress` laid on the line (the track at least `space-16` and at most
   `size-slider-length`, the value in its reserved width; where the track cannot keep `space-16` beside the word, the track and the value drop together to
   a second line; the bar's name, "Sending" and the file, is its own label, read and not drawn); or the outline `CheckCircle` and "Sent" in secondary
-  (no success colour); or `XCircle` and "Not sent" at 500 in `status-danger`, then ": " and the reason in secondary, wrapping under "Not sent", never cut (the size gives up its
-  place). Remove is a ghost `IconButton` `sm` with the core close, hung at the end into the row's own padding (`edge="end"`), so its glyph is `space-4` from the row's end at 28
-  and at 44; Retry is a secondary `Button` `sm` `space-1-5` before it, only on a failed row with `onRetry`, its name beginning with its word. **A failed send stays failed**
+  (no success colour); or `XCircle` and "Not sent:" as one phrase at 500 in `status-danger`, its colon inside (with no reason there is no colon), then the reason in secondary,
+  wrapping under "Not sent:", never cut (the size gives up its place). Remove is a ghost `IconButton` `sm` with the core close and a "Remove" tooltip, hung at the end into the
+  row's own padding (`edge="end"`), so its glyph is `space-4` from the row's end at 28 and at 44; Retry is a ghost `IconButton` `sm` with Phosphor Bold `ArrowClockwise` at 16
+  and a "Retry" tooltip, `space-1-5` before it, only on a failed row with `onRetry`, its name the word and the file ("Retry scarlet-runner-bean.jpg"); both are 44 on touch and
+  under 720. **A failed send stays failed**
   until `update`, Retry or Remove ends it; nothing times it out, and "Sent" never fades. Remove focuses the Remove of the row that takes its place, else the previous row's,
   else the input; Retry focuses its row's Remove, then the entry waits again (so a second press cannot send twice); nothing else moves focus. **One column:** a row is read as
   a line, so the field and its rows sit in one column, a sibling `FormGridItem` under the field in a `FormGrid`, never across a card.
@@ -3855,7 +3883,8 @@ composes, and it never acts on a key meant for the candidate window (a composing
 a comment (it holds no text, or it only notes the last input). No pixel, ARIA or motion changes. Not verified with a real input method: the probes were synthetic events.
 
 **Never block a paste, a drop or an autofill; never drop or rewrite an entry without saying so** (micro-details m3, F3, DECISIONS 405 and 409). A field keeps what a person
-entered. `Input`, `Textarea`, `SearchField`, `Combobox` and `Composer` keep it; `NumberField` keeps it as a *draft*:
+entered. `Input`, `Textarea`, `SearchField`, `Combobox` and `Composer` keep it; `NumberField` and `DateField` keep it as a *draft* (the date field's
+words and grammar are in [Dates](#dates-the-calendar-and-the-date-field)):
 
 - **What counts as a number.** The text, with the white space round it ignored (a pasted ` 85 ` is 85, with no error, and blur writes `85`), is a number only when (1) Base UI
   reads it as one (every character in its alphabet for the field's locale and format, and its parser returns a number), (2) it holds at most one decimal separator, and
@@ -3908,6 +3937,7 @@ default; a caller's token, such as an address, and `inputProps` win) carry all f
 | Postal code | `text` | `postal-code` | | spellcheck and autocorrect off, capitals kept |
 | A number that is read back (a reference, a card number) | `text` | its token or `off` | `numeric` or `decimal` | off |
 | A number that is stepped | `NumberField` | | | |
+| A date | `text` (`DateField`) | `off` | none, so every keyboard can type the separators | off |
 | Search, filter, command | `search`, or the component | `off` | | by the rule above |
 | Prose | `text`, `textarea` | | | browser's |
 
@@ -3952,6 +3982,154 @@ ran as its query.
 a fine pointer and can hover: never on touch, where the keyboard rises unasked. `usePageAutoFocus(ref)` (React) and `data-autofocus` (the skill) do it once,
 after mount, with `preventScroll`, when the address has no fragment and nothing has focus yet. A bare `autofocus` is never used on a page. Focus that
 answers an action (a dialog's first focus, the command menu's field, a revealed editor) is not this rule.
+
+## Dates: the calendar and the date field
+
+**Status:** decided by the council (blocks H1: two drafts, a check, Fable decided, then revised after the three final positions); the implementation
+hasn't been reviewed. The tests are written and not run (DECISIONS 359).
+
+Two React components on one value type. `Calendar` is a month always six weeks tall; `DateField` is one text box with the calendar's button inside its
+end. A day is Basalt's own civil date, `CivilDate` (a year, a month and a day; no time, no zone; years 1000 to 9999, proleptic Gregorian), with
+`civilDate`, `civilDateFromISO`, `civilDateToISO`, `compareCivilDates`, `formatCivilDate` (long "Thursday, December 3, 2026", medium "Thu, Dec 3,
+2026", short "Thu, Dec 3") and `datePattern` ("MM/DD/YYYY"). No `Date` and no third-party type is in a signature; month lengths and weekdays are integer
+arithmetic, and `Intl` is asked only for names and digits, at noon UTC with `calendar: "gregory"`. The app supplies its own civil `today`; no day
+arithmetic, zone helper or text parser is exported. Out of the first version: ranges, two months, times, a Clear button, typed month names, a controlled
+`open`.
+
+### What the form submits
+
+- **One entry.** A date field contributes exactly one entry under its name: `YYYY-MM-DD`, or `""` when empty. `Form`'s `onFormSubmit` value for that name
+  and `new FormData(form).getAll(name)` hold the same single string. The name is the surrounding `Field`'s, else the field's own. The text box is never
+  named and never submitted. The named input is a twin, a visually hidden Base UI field control carrying the ISO string, the name, `form`, `required`
+  and `disabled`, as Base UI's own Select and NumberField carry theirs; focus that reaches it (a refused submit, the field's label) goes to the box.
+- **Outside a `Field`** the date field draws its own bare field root on the element it already draws (no label, no foot, no new element, no pixel), so a
+  Basalt `Form` lists and validates it. Its words there are the box's `validationMessage`; a Basalt `Form` shows none of its own, so the box asks the browser
+  to show it (`reportValidity()`) when a refused submit focuses it. Other Basalt controls outside a `Field` are neither validated by a Basalt `Form` nor in
+  its callback (Base UI registers only through a field root).
+- **A draft** (text that is not a date that can be chosen) leaves the entry at the last date accepted (`""` if none), and a validated submit is refused.
+  A native form that skips validation (`novalidate`, a `formnovalidate` submitter) sends the last date accepted; a Basalt `Form` validates every submit
+  and refuses a draft or an empty required field.
+- **Disabled** (the prop, a disabled `Field`, a Basalt `Fieldset`, a native `fieldset`, disabled before or after mount): no entry and no key in the
+  callback, and the button is off. Disabled is read from the page (`:disabled`, watched as `FileInput` watches it). **Recorded limit:** a `fieldset` the
+  field is moved into after mount is not watched.
+- **`form="id"`** sends the entry, the box's validity and its focus to that form; `onFormSubmit` follows the React tree. **Reset** returns an uncontrolled
+  field to `defaultValue` and keeps a controlled one's value; a draft ends. A new controlled value replaces the text while the box is not focused; while
+  it is focused the typed text stays until blur. A value the app sets that is out of range or unavailable is shown as given, invalid with the words a
+  typed one gets.
+
+### The grid
+
+- **Always six weeks,** inline and in a popup, so nothing under the grid moves when the month changes. Neighbouring days are real days in tertiary ink,
+  named in full, and can be chosen when available; choosing one shows its month and keeps focus on it.
+- **One tab stop** with a roving day: the day last focused, the chosen day, today, the first available day, the 1st, each only in the month shown. A head
+  button keeps the day's number, held to the month's length. The tab stops are previous, next, the grid and Today.
+- **Keys** (each returns first on a composing key): Left and Right a day (mirrored right to left, from the computed direction), Up and Down a week, Home
+  and End the row's ends by `weekStart`, Page Up and Down a month (January 31 to February 28), with Shift a year; Enter and Space choose. A key lands on a
+  date whose month can be shown (that month is shown), or on a date in view whose month cannot (the month stays), and otherwise does nothing; it is
+  never clamped to `min` or `max`, so every day in view is reachable, a day outside the range unavailable with the range's words ("Earliest day is Dec
+  1, 2026"). A month can be shown when one of its days is from `min` to `max`; the head's buttons stop there and keep focus (`aria-disabled`).
+- **At the ends of the calendar** the six rows stay: a cell whose date is before January 1, 1000 or after December 31, 9999 is empty (no numeral,
+  button, name or focus stop) and never reaches `day` or the value. The year range is fixed.
+- **Choosing.** A press or Enter on an available day chooses it; pressing the chosen day keeps it; a calendar never unchooses. An unavailable day is
+  `aria-disabled`, never `disabled`: a press chooses nothing, focus stays and the reason shows in the day line.
+- **The head:** the caption ("December 2026", 14/20 at 500, tabular, one line) at the start; previous and next at the end, ghost `IconButton`s (28, 44
+  on touch) with the core chevrons, `space-1` apart, swapped right to left.
+- **The day line**, drawn only when a day can carry words (`day`, `min` or `max`), reads the lit day (the keyboard's, else the pointer's, else the chosen
+  day, else today): "Thu, Nov 12 · 3 arrivals, 1 invoice due", or its reason, or the reason then the fact, in `text-xs` secondary, written with
+  `DotLine`, wrapping, `aria-hidden` (the day's name says it). Its room is the tallest line among the 42 days in view and today, held by unseen copies,
+  and it never sets a popover's width. **Recorded limit:** a month whose longest line wraps more than its neighbour's changes the foot's height at the
+  month change, never inside a month.
+- **The Today key** is under the day line and always shown: the word alone, a quiet `TextButton`, with no bar beside it (the owner, 29 Nov 2026;
+  today's own day keeps its bar under its numeral). It shows today's month and moves focus to today; it chooses nothing; while it has focus or the pointer the day line reads today.
+  When today's month cannot be shown and today is not in view it is `aria-disabled` and focusable, its reason in its name ("Today, unavailable,
+  Earliest day is Dec 1, 2026") and, on focus, the pointer or a press, in the day line.
+- **Today** is the app's `today`, else the device's date read after mount, so a server render draws no today mark.
+- **Announced:** a day reached by keys speaks its own name; a month turned by a head button is said once after 400ms ("December 2026"), one from the grid
+  is not; choosing says nothing of its own.
+
+### The field
+
+- **One box,** drawn as `Input` (32 at `md`, 44 on touch and under 720, 16px text on touch), with the calendar's button inside its end: a ghost `xs`
+  `IconButton` with the core `calendar` glyph, `space-1` in, its target 44 on touch without growing the box. No Clear button: emptying the text is the
+  clear. No `inputmode` (Apple's numeric keypad has no separators); correction, capitals and autofill are off. No placeholder.
+- **What is read:** the locale's numeric order with the locale's own separator, or any of `/ . -` or a space; and `YYYY-MM-DD` in every locale. One or
+  two digits for day and month, four for the year; the locale's digits and ASCII digits; bidi marks and outer white space are ignored. Month names,
+  two-digit years and eight run-together digits are not read. Nothing is ever rolled forward.
+- **The draft** is `NumberField`'s rule: the text stays exactly as typed, the value stays the last date accepted, `onValueChange` is not called, and both
+  inputs carry the words as custom validity at once; what is seen waits for blur or a refused submit. The change that makes the text a date that can be
+  chosen sets the value once; blur rewrites it in the locale's two-digit form ("12/03/2026"). Emptying the box (white space counts) sets `null`.
+- **The words:** "Enter a date as MM/DD/YYYY."; "Enter the year in full, as MM/DD/YYYY."; "There is no month 13. Enter a date as MM/DD/YYYY.";
+  "February 2027 has 28 days."; "Choose a day from Dec 1, 2026 to Jan 30, 2027." (or "Choose Dec 1, 2026 or a later day.", "Choose Jan 30, 2027 or
+  an earlier day."); "Sun, Dec 6: Closed Sundays and Mondays. Choose another day." Each is a function in `words`.
+- **The hint.** In a `Field` with no `description` of its own the field writes the pattern ("MM/DD/YYYY") while empty and the date in the medium form
+  ("Thu, Dec 3, 2026") once set; it shares the error's seat under `reserveError` and is the box's and the button's description.
+- **The popup:** the button, or Alt+Down in the box, opens it on the value's month, else today's, else `min`'s, with focus on the roving day. **From 720
+  a popover** on any pointer: non-modal, anchored to the box, 6 below it, start edges together, kept on its axis, its opener's level plus one; Esc or a
+  press outside changes nothing. **Under 720 the bottom sheet:** modal, level 1, titled with the field's label, `SheetHeader` with its 44px Close, no
+  foot; in a window shorter than the month its body scrolls. Choosing writes the text, sets the value and closes; focus returns to the actual opener (the
+  box for Alt+Down, the button, the folded calendar's button) on choosing, Esc, Close and the scrim alike. A read-only field opens nothing (the button
+  is `aria-disabled` and focusable); a disabled one has both off. The popup's code loads when a popup first opens.
+
+### Under seven targets
+
+A day's target is 36 on a fine pointer from 720 and 44 on touch or under 720, so the grid needs 252 or 308. A column is never narrowed. The calendar reads
+its own width before its first paint and takes the first step that fits:
+
+1. **It fits:** columns are one target each; with `fill` they stretch equally up to 56 (`size-control-5xl`; a grid of 392 at most) and the calendar sits on
+   the start edge.
+2. **It takes back its panel's inset.** The grid runs edge to edge of its panel, as a card's dividers do; the head and the foot stay on the inset. A panel
+   publishes its inline inset as a private custom property (the card's content, the date popover, the sheet's body, which publishes its padding less the
+   safe area on each side), and the calendar takes it only when it sits flush on that panel's content box.
+3. **It folds:** the caption as text and one secondary `Button`, "Show the month" (named by the label, the caption and the words), which opens the whole
+   calendar in the popup above, titled with `label`. The folded form holds no Today and no chevrons.
+
+**In the popup:** the fine popover is as wide as the field it opens from (the owner, 29 Nov 2026), its day columns stretching to match up to the 56 cap,
+the head and the grid taking its inner width: never narrower than a 252 grid (`space-3` each side and the rim: 278) and never wider than columns of 56
+allow (392 of grid: 418); the day line never widens it. The coarse popover from 720 is
+`size-popover-max` (320) across, the grid edge to edge inside the rim (45.4 a column). The sheet follows the calendar's own rule by the width it measures,
+never the window's: its calendar sits on the body's start edge, on the title's edge (never centred), columns stretching up to 56; with less than seven
+targets of body it takes back the body's inset inside the safe areas; with a safe width under 308 it lists the month's days. **The day list:** the head,
+then one row per day of the month shown, a button as wide as the body's content, at least 44 tall, radius 8, `space-3` inside: the short date (14/20,
+tabular), then its reason and fact in `text-xs` secondary; a mark at the row's end; chosen on the plate with its hairline at 600; today the bar under its
+numeral and "Today · Thu, Dec 3"; unavailable struck in the disabled ink. Up and Down move a day, Home and End to the month's ends; focus is a focusable
+row's ring at +2. **Recorded limit:** a server render draws the grid, so a folded calendar changes form once at hydration.
+
+**Locale:** default `"en-US"`, never the runtime's. Week start is `weekStart`, else Basalt's own table by the locale's region (CLDR's first-day data: en-US
+0, en-GB 1, he-IL 0, ar-EG 6); `getWeekInfo` is not called. Weekday heads are the short names (the narrow ones where a short name passes four
+characters), the full name the head's `abbr`. Digits are the locale's own in the grid and the box, and read back.
+
+### The look
+
+- **The cell** is the button and the target: 36 square on a fine pointer from 720, 44 on touch or under 720; rows and columns abut. **The plate** is drawn
+  inside it, square and centred: 32 at radius 6, 40 at radius 8 on touch. Numerals are 14/20 at 400 in primary ink, tabular; weekday heads 12/16 at 500
+  in tertiary on a 24 row that meets the grid. Head, weekday row, grid, day line and Today key are `space-2` apart.
+- **One start edge:** the caption, the day line and the Today key start on the calendar's start edge, which in a panel is its title's.
+- **The chosen day** is the level's plate (`--basalt-plate`) with the hairline inside it and the numeral at 600, reading the palette's chosen hooks.
+  The inverse fill was turned down: it is the primary action's and a checked box's, the focus ring fails on it (1.65:1 in dark, 2.12:1 in light), and
+  forced colours make the two identical.
+- **Today** is a bar 2px tall (`size-indicator`), as wide as the numeral at 400 plus `space-0-5` each side, in the last 2px of the numeral's line box, so
+  choosing today does not widen it; always primary ink, on a chosen and an unavailable day too. Never a ring, never a dot, never 600.
+- **The mark** is a 6px disc (`size-dot`) in secondary ink, `space-0-5` under the numeral's line box; with `marks` every cell holds numeral and seat as one
+  stack, so numerals share a line. Today, marked and chosen shows numeral, bar and dot.
+- **Neighbouring days** are tertiary; **unavailable days** are the disabled ink with a 1px line through the numeral and `not-allowed`, no hover; an
+  unavailable chosen day keeps the plate and the line.
+- **Hover** (only where a pointer hovers) is the plate in `state-hover` over `duration-fast`, a tertiary numeral stepping to secondary; a press is
+  `state-selected` at once; no scale; a chosen day does not change on hover. **Focus** is the 2px ring round the plate at offset 0, on the cell's edge.
+- **Surfaces:** an inline calendar draws no box of its own; the popover is `.basalt-popover` with `space-3` padding; the sheet is the shipped bottom
+  sheet. Nothing in the calendar moves: a month change replaces the numerals at once.
+- **Contrast** (worst case on levels 0 to 3, dark / light): the chosen numeral on its plate 12.68 / 14.70; tertiary heads and neighbouring days 6.11 /
+  5.11; the ring and the mark on the surface 9.27 / 8.10, against the plate 7.24 / 6.93; the plate's hairline under more contrast 3.36 / 3.24. Recorded,
+  not gated: the plate on a level-1 surface 1.31 / 1.17, and the unavailable ink 3.77 / 2.52 (an inactive control, its reason in words).
+- **More contrast:** no new colour; the plate's hairline and tertiary ink step with the aliases. **Forced colours:** the chosen day is `Highlight` with
+  `HighlightText`, 600 kept, no outline; every day that can be pressed is `CanvasText`, neighbours included; unavailable days are `GrayText` with the
+  line kept, and an unavailable chosen day is `HighlightText` on `Highlight`; the bar and the dot are borders (`CanvasText`, `HighlightText` when chosen).
+
+### Names
+
+The calendar is a `group` named by `label`; the grid a `table` with `role="grid"` named by the label and the caption, its heads `th scope="col"`. A day
+is a `gridcell` holding a `button`, `aria-selected` on the cell, `aria-current="date"` and `aria-disabled` on the button. A day's name is "Today, " when
+it is today, the long date, ", selected" when it is chosen, then ", unavailable, {reason}" and ", {fact}": "Thursday, November 12, 2026, selected, 3
+arrivals, 1 invoice due". The field's button is named by the field's label and "Choose date", described by the hint, `aria-haspopup="dialog"`.
 
 ## Lists and facts
 
@@ -4541,6 +4719,10 @@ bones until hydration. A prefilled region is drawn twice while it loads (the twi
 as if it were known, which Basalt can't detect.
 
 ## What the HTML skill does not draw
+
+`Calendar` and `DateField` (blocks H1) are React's alone until the skill's two modules ship, each tracked and published apart and only once its whole job
+works in a page composed offline: `calendar` (the grid) after React merges, then `date-field` (the picker). Until `date-field` ships the skill's `forms`
+keeps native date and time pickers; time pickers stay native after it.
 
 The log slots, the status bar, the command block, the event log, the source stamp, the inline-label rows, the filter toolbar, the notice bar, the listbox, the open list, the drawer and `Reflow` are React's alone: the HTML skill has no module for them (DECISIONS 167, Q8). So are `Pagination` and `ListBand` (DECISIONS 222: the skill has no pagination module and none is added). The skill's modules draw the rest (DECISIONS 230, the owner approved the caps): `select` has `data-numeric` (the width of its widest option, measured once fonts are ready; cap 9,000), `filter` has a toolbar trigger that holds its widest value (cap 17,450), and the form dialog is a module of its own, `dialog-form` (`data-form`: the 480 box, the held head and foot, the scrolling body, full screen under 720, the top held as it opens and first focus by the input that opened it; cap 2,200), so the plain and alert dialog keep `dialog`'s 5,150. React's alone: `FormGrid` and the rest of the form gaps (DECISIONS 242: the form grid, a segmented control's `fullWidth`, `required`, `invalid` and its tab stop on the chosen value, a `Switch` description, `TextButton` keeping focus and underlining a `Reserve`), the held top's re-measure on a window resize, and the scrim closing a form only while nothing has been entered (the skill's scrim closes it), a list's `scroller`, and an explainer on a header that does not sort. React's alone too: `LoadingShape` and its parts (DECISIONS 258; the skill's loading shape is a follow-up batch). React's alone too: `Composer`, `Mention` and `MentionPicker` (cimip-gaps-2, B3; see [Writing to someone](#writing-to-someone-the-composer-the-mention-and-the-picker)). So are the conversation stream's parts (`Stream` and its entries, `StreamQuote`, the arrived mark, `DisclosureRow`, `ActivityList` and `Presence`; round 56, a follow-up batch). So is the messenger (chat round, PR 1): `Messenger`, `Message`, `MessageBlock`, `MessageFile`, `MessageImage`, `useFollowEnd` and `JumpToLatest`; the skill has no chat module (`BACKLOG`, its own round). React's alone as well: `NotificationList` (the center's page form), a group's reveal track (the skill's group opens at once), and the search over a server (`SearchField`, `SearchPassages`, `SearchPassage`, `markMatches`); the skill's `notifications` module draws the pending ring and groups (cimip-gaps-2, B7). The app shell's gaps (cimip-gaps-2, B4) are in the skill: `data-capped` on `.app-shell` (the `app-shell` module, cap 4,300 from 3,250, the skip link on the brand's start edge included), `.app-heading` and `.app-facts` under the title, the primary kept under 720, `data-size="sm"` on a `.nav` (the `nav` module, cap 5,350 from 4,800), and the `pane` module (`.pane-layout`, cap 1,700), whose script makes an overflowing pane a tab stop, including when its content arrives or grows after the page. React's alone too: the parts of [Lists and facts](#lists-and-facts) (`PanelList`, `SelectableList`, `DescriptionList narrow`, `CodeBlock wrap` and `Select toolbar`); a later batch may bring them to the skill. The form dialog body's stack is in the skill's `dialog-form` since spacing round 1. The stages and runs (DECISIONS 316) are in the skill as states, not machinery: the `runs` module draws the seven marks (`.run-mark`), a stage list and a rail (`.run-stages`, `.run-rail`, `.run-stage`) and a timeline's full rows (`.run-steps`, `.run-step`), and `terminal` takes `data-stages` (a replay that is never a `log`), stage lines and no scrollbar on a replay's window. React's alone: the counter, a ticking `RunTimer`, `StageBadge`'s swap (the skill's `status` badge is swapped at once), `RunAnnouncer`, the held room and the focus rules. Whether the skill gets the links and the charts is not decided. React's alone too (micro-details m3): `usePageAutoFocus`, `useUnsavedChanges` and the early-text handoffs; the skill has `data-autofocus`, `data-submit-key`, `Basalt.waitForm` and the number field's text form. React's alone too: `pressedShortcut` and `isComposingKey` as exports (the skill's palette and command list run the same matcher inside them, and its core has the composition and platform tests). React's alone too (cimip-gaps-3 t6): the match marks in a command row (the skill's palette has no app matcher) and `SingleKeysMenuItem` (the skill has no single-key shortcuts). The skill does draw the palette's and the command list's foot, count, empty block (a `<template data-empty>`) and a row that cannot run, the loop hold as a menu's checkbox row, `.menu-text`, a code block's `data-line-numbers` and its sideways line, and `rich-text`. From cimip-gaps-3 T2 the skill's `stats` draws a stat that links, a value not observed and a hint, `runs` the warning state and the static `.run-place`, `terminal` the warning stage line, and `sparkline` the side scale, `times` and `marks`; React's alone: the share bar's new forms, `StaleNote`, the stage disclosure, `Heatmap` (an interactive heatmap in the skill is its own batch), the newest-first event log and `CountNames`. React's alone too (blocks H3): `useFileQueue`, `FileDrop` and `FileRows`; the skill's `files` module waits in `BACKLOG.md` until a composed page proves a pick, a drop, a refusal, Remove and Retry with focus, a reset and a submit of exactly the listed files. React's alone too (cimip-gaps-3 t4): `FormPreview`, `Reserve block`, the filter toolbar's fold and the stepper's gate; the skill draws the field's one seat (`.field-message`) and the file field in `forms` (cap 10,300 from 3,550; 10,349 since cimip-gaps-3 t8, for the search placeholder's ellipsis), the segment's dot and scrolling track (`segment`, cap 8,500 from 5,500), the chip count (`option-chips`, cap 7,850 from 6,900) and the result line's held width and spoken form (`filter`, cap 18,150 from 17,700), and the tab row's undrawn scrollbar, `space-6` reveal and clip at the column's edge (`tabs`, cap 5,400 from 4,600).
 

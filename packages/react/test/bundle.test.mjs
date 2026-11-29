@@ -209,7 +209,9 @@ for (const [name, limit] of [["SheetHeader", 82_000], ["SearchDialog", 100_706]]
 // own overrun, recorded here and not absorbed); m4 adds 3,135 (153,532), so the limit rises by that alone, 143,232 to 146,367. Fix pass 2 (Astra's re-review
 // of 54ecbb5f): the popup's document takes the opening event as its last input (popup-input.ts), the rows' controller is seeded from a key heard while it
 // loaded. 153,687 on the head, +3,290 over main, so 143,232 to 146,522.
-for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 38_945, true], ["LinkTabs", 147_431, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
+// Blocks H1 fix pass 6 (picks-29nov decision, section 4): OptionChips `equalWidth` (the unseen labels in each label cell, the reason line, the count's default).
+// Measured with the size table (npm run sizes) on the pass's merge base and on its head, 38,624 to 39,381 (+757); the limit rises by that alone, 38,945 to 39,702.
+for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 39_702, true], ["LinkTabs", 147_431, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 800, false], ["CONFIRM_MS", 400, false]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -445,7 +447,9 @@ test("no module in dist builds a registry or reads a primitive's part when it lo
     // (ariaHiddenCounterMap, uncontrolledElementsSet) allocated only when a hint or a rail's node first opens one.
     // A stream message's More popover (cimip-gaps-3 T5) is the fourth, the same way: its tables load only when a reader on touch first presses More.
     // A failed message's corner tooltip and popover (chat round, PR 1) are the fifth: their tables load only when a failed message is drawn.
-    if (["release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js"].includes(path.basename(file))) continue;
+    // The composer's tray (chat round, PR 2) is the sixth, built on its own with Phosphor inlined: its Maps are the icons' weight tables, allocated only
+    // when a composer with a queue first loads it.
+    if (["release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js", "composer-tray.js"].includes(path.basename(file))) continue;
     const source = fs.readFileSync(file, "utf8");
     // `var x = /* @__PURE__ */ new Set()` is still an allocation at load
     for (const match of source.matchAll(/^(?:var|let|const) \w+ = (?:\/\*.*?\*\/ )?(?:new (?:Map|Set|WeakMap|WeakSet|Intl\.\w+|RegExp)\(|Base\w+\.\w+;)/gm)) offenders.push(`${path.relative(dist, file)}: ${match[0]}`);
@@ -801,7 +805,7 @@ test("the whole package up front, tracked subpaths, and styles.css, minified and
 test("importing every file in dist allocates no registry or formatter, reads no browser global, and throws nothing", async () => {
   const { execFileSync } = await import("node:child_process");
   const dist = path.join(pkg, "dist");
-  const files = nodeFs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !["command-panel.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js"].includes(path.basename(f)) && !["head/theme.js", "head/loops.js"].includes(f.split(path.sep).join("/"))).sort((a, b) => Number(path.basename(b).startsWith("chunk-")) - Number(path.basename(a).startsWith("chunk-")) || a.localeCompare(b));
+  const files = nodeFs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !["command-panel.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js", "composer-tray.js"].includes(path.basename(f)) && !["head/theme.js", "head/loops.js"].includes(f.split(path.sep).join("/"))).sort((a, b) => Number(path.basename(b).startsWith("chunk-")) - Number(path.basename(a).startsWith("chunk-")) || a.localeCompare(b));
   assert.ok(files.length > 200, `${files.length} files in dist`);
   const script = `
     import { pathToFileURL } from "node:url";
@@ -1082,4 +1086,20 @@ test("PaletteChoiceControl alone, with splitting, carries no Base UI select up f
   const { bytes, inputs } = await graph("PaletteChoiceControl");
   assert.ok(bytes < 4_900, `PaletteChoiceControl: ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /@base-ui/.test(f)), []);
+});
+
+// The owner's picks, 29 Nov, Build A: Retry's and Remove's tooltips in FileRows load on demand (the composer's way, #196), so the rows' static graph stays
+// near its size before the tooltips (40,092 on origin/main 10614120; 39,736 measured with the tooltip on demand) and holds no Base UI tooltip; the tooltip
+// is still reachable as a lazy file (the positive control). Written and not run (DECISIONS 359).
+test("FileRows loads its tooltips only on demand: its static graph stays near 40 KB with no Base UI tooltip, and the tooltip is one lazy file away", async () => {
+  const { bytes, inputs } = await graph("FileRows");
+  assert.ok(bytes < 41_000, `FileRows: ${bytes} bytes up front (limit 41,000; it was 143,343 with the tooltip loaded up front)`);
+  assert.deepEqual(inputs.filter((f) => /@base-ui\/react\/tooltip\/|\/dist\/rail-tooltip\.js$/.test(f)), [], "no tooltip in what loads up front");
+  const result = await esbuild.build({
+    stdin: { contents: `import { FileRows } from "./dist/index.js"; console.log(FileRows);`, resolveDir: pkg, loader: "js" },
+    bundle: true, minify: true, format: "esm", splitting: true, outdir: path.join(pkg, ".bundle-check"), write: false, metafile: true,
+    external: ["react", "react-dom", "react/jsx-runtime"], logLevel: "silent",
+  });
+  const lazy = Object.values(result.metafile.outputs).filter((output) => Object.keys(output.inputs).some((input) => /dist\/rail-tooltip\.js$/.test(input)));
+  assert.ok(lazy.length >= 1, "the tooltip is reachable as a lazy file");
 });
