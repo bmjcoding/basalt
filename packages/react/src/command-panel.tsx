@@ -6,7 +6,7 @@ import * as React from "react";
 import { SearchGlyph } from "./glyphs/search";
 import { Button } from "./button";
 import type { CommandEmpty, CommandFilter, CommandGroup, CommandItem } from "./command";
-import { CommandHints, CommandRowContent, commandRowShape, commandValue } from "./command-row";
+import { CommandHints, CommandRowContent, commandKey, commandRowShape, commandValue } from "./command-row";
 import { FilterResult, StatusLine } from "./filter-result";
 import { ChevronLeftGlyph } from "./glyphs/chevron-left";
 import { Icon } from "./icon";
@@ -66,8 +66,8 @@ function shownGroups(groups: CommandGroup[], search: string, filter: CommandFilt
 // Control and N or J down, P or K up (Emacs and Vim), on every machine: one table, so a match by character wins over one by position (m3 K5).
 const ROW_KEYS = ["Ctrl+N", "Ctrl+J", "Ctrl+P", "Ctrl+K"] as const;
 
-/** The value cmdk keeps for a row (it trims what it is given), and what the lit row is held as. */
-const valueOf = (command: CommandItem) => commandValue(command).trim();
+/** The value cmdk keeps for a row (its id, trimmed as cmdk trims it), and what the lit row is held as. */
+const valueOf = commandKey;
 
 /** The rows drawn, in order: every row, available or not. The first is the one lit when the rows change. */
 function shownValues(shown: CommandGroup[]): string[] {
@@ -90,7 +90,7 @@ interface LitOptions {
   shown: CommandGroup[];
   search: string;
   list: React.RefObject<HTMLElement | null>;
-  /** Every command, by its value. */
+  /** Every command, by its key (its id). */
   commands: Map<string, CommandItem>;
   /** Whether the pointer lights a row (not beside a preview, where the plate marks what the pane shows). */
   pointer: boolean;
@@ -251,7 +251,7 @@ function useLitRow({ shown, search, list, commands, pointer, onEnter }: LitOptio
 
 const rowOf = (host: HTMLElement | null, value: string) => (value ? [...(host?.querySelectorAll<HTMLElement>("[cmdk-item]") ?? [])].find((row) => row.getAttribute("data-value") === value) ?? null : null);
 
-/** Every command, by the value cmdk keeps for it. */
+/** Every command, by the value cmdk keeps for it: its id, so two rows whose words run together are still two rows. */
 function byValue(groups: CommandGroup[]) {
   const out = new Map<string, CommandItem>();
   for (const group of groups) for (const command of group.commands) out.set(valueOf(command), command);
@@ -264,7 +264,7 @@ function CommandRow({ command, spoken, apple, chevron, onSelect }: { command: Co
   const keys = command.shortcut && !unavailable ? shortcutKeys(command.shortcut, apple, true) : [];
   return (
     <Command.Item
-      value={commandValue(command)}
+      value={commandKey(command)}
       keywords={keywordsOf(command)}
       disabled={unavailable}
       {...commandRowShape(command)}

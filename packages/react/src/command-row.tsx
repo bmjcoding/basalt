@@ -13,6 +13,13 @@ import { shortcutKeys, spokenShortcut } from "./shortcut";
 /** What a row is matched on: its label and id. Its keywords and description are matched too, after them. */
 export const commandValue = (command: CommandItem) => `${command.label} ${command.id}`;
 
+/**
+ * Who a row is: its id, which the app keeps unique, trimmed as cmdk trims a value. It is cmdk's `value` and `data-value`, and every map and DOM lookup
+ * keys on it. The matched words (`commandValue`) are not an identity: `{ label: "Open project", id: "today" }` and `{ label: "Open", id: "project today" }`
+ * run together into the same words, and Enter once ran the second while the first was lit.
+ */
+export const commandKey = (command: CommandItem) => command.id.trim();
+
 /** The attributes that shape a row (the stylesheet reads them), whatever element draws it. */
 export function commandRowShape(command: CommandItem) {
   const unavailable = command.unavailable !== undefined;
