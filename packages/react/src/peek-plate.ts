@@ -76,6 +76,12 @@ function wordsOf(el: Element | null): string {
   return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
+/** Whether an element's whole content is one `<bdi>` (whitespace aside). */
+function isOneIsolate(el: Element): boolean {
+  const nodes = Array.from(el.childNodes).filter((n) => !(n.nodeType === 3 && !(n.textContent ?? "").trim()));
+  return nodes.length === 1 && nodes[0] instanceof Element && nodes[0].localName === "bdi";
+}
+
 const FONT = ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "fontVariantNumeric"] as const;
 const CELL_STYLE = ["color", "display", "alignItems", "justifyContent", "gap", "textAlign", "whiteSpace", "overflow", "textOverflow", "visibility"] as const;
 
@@ -448,7 +454,9 @@ function textAdapter(text: HTMLElement, host: HTMLElement | null, cut: (el: Elem
       // instead (fix pass 4): a cut label in a palette's primary Button is in that button's ink, which is never the plate's (white on a light plate).
       const palette = text.closest("[data-palette]")?.getAttribute("data-palette");
       plate.style.color = palette && palette !== "basalt" ? "" : style.color;
-      const words = doc.createElement("span");
+      // A cut text whose whole content is one <bdi> (a file row's name, blocks H3) keeps the isolate on the plate: its words element is a <bdi> too, so a
+      // name of the other direction reads the same in its line and on its plate. Any other text writes plain words, as before.
+      const words = doc.createElement(isOneIsolate(text) ? "bdi" : "span");
       words.className = "basalt-peek-name";
       words.textContent = wordsOf(text);
       plate.append(words);

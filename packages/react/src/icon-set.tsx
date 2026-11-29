@@ -21,6 +21,8 @@ export type SystemIconSlot =
   | "status-skipped"
   | "status-canceled"
   | "attachment"
+  | "file"
+  | "file-image"
   | "theme-light"
   | "theme-dark"
   | "email";
