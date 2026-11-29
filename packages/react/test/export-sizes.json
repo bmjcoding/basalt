@@ -37,7 +37,7 @@
   "BadgePair": 411,
   "BigLinkList": 229,
   "BigLinkRow": 5215,
-  "Bones": 9174,
+  "Bones": 11414,
   "BrandSvg": 1136,
   "Breadcrumbs": 6116,
   "Button": 20401,
@@ -166,7 +166,7 @@
   "ListboxGroup": 377,
   "ListboxOption": 4560,
   "LivePreview": 52314,
-  "LoadingShape": 11753,
+  "LoadingShape": 13995,
   "LogFields": 414,
   "LogLine": 602,
   "LogSlots": 1703,
@@ -518,11 +518,11 @@
   }
  },
  "package": {
-  "bytes": 1270879,
-  "gzip": 425679
+  "bytes": 1272033,
+  "gzip": 426419
  },
  "styles": {
-  "bytes": 752538,
-  "gzip": 94340
+  "bytes": 752416,
+  "gzip": 94300
  }
 }

@@ -7,7 +7,7 @@
 - **At an edge:** a ghost `.btn` that starts or ends a head, bar or row takes `data-edge="start"` or `"end"`: its glyph or words sit on the head's line and its box hangs into the padding, only as far as the head's `--basalt-edge-room` (its padding less any safe area; a head of your own sets it, `style="--basalt-edge-room: var(--basalt-space-4)"`). A `.panel-head`'s last ghost `.btn`, and a `.page > .section > .section-head`'s, hang by themselves. Never a margin by hand.
 
 - **Busy** is `aria-busy="true"` on the button (label in a `<span>`): the label hides and a ring sits over it, so the width holds. It shows at once: set it while your own work runs and take it off after.
-- **Press:** a press is a colour step (100ms, ease-out), never when disabled, busy or showing its ring; nothing scales on press.
+- **Press:** a press is a colour step (100ms, ease-out), never when disabled, busy or showing its ring; nothing scales on press. A dropdown's opener (a select, a menu's or filter's trigger, the combobox caret, the palette's button) takes no press step.
 - **Links on touch:** a standalone link (a nav link, a footer link, a link on its own line) gets a 44px hit box on touch with no change to layout; a link inside running text (`p`, `li`, `.prose`, `.small`, `.hint`) stays inline. A link already 44px tall in its part (the bar, a nav row) needs nothing. Add `.tap` to a link the CSS can't tell is standalone.
 - **Skip link:** `<a class="skip-link" href="#main">Skip to content</a>`, first in `<body>`: unseen until focus, then floating, 8px under a top bar's real edge.
 - **Print:** the script prints in the light theme and goes back after; the skip link, theme toggle and copy buttons are not printed (the top bar is: static and opaque).

@@ -1343,6 +1343,13 @@ describe("the press: a colour step, and nothing moves (DECISIONS 456)", () => {
     }
   });
 
+  test("the rules say a dropdown's opener takes no press step (DECISIONS 476)", () => {
+    assert.match(usageOf("core"), /A dropdown's opener \(a select, a menu's or filter's trigger, the combobox caret, the palette's button\) takes no press step\./);
+    assert.match(skill, /A press is a colour step; nothing scales on press, and a dropdown's opener takes none \(`--usage core`\)/);
+    assert.match(usageOf("menu"), /The opener takes no press step: the script knows it by its target, and `aria-haspopup="menu"` on it \(as below\) says so before the script runs\./);
+    assert.match(usageOf("menu"), /<button class="btn" popovertarget="m" aria-haspopup="menu">Options<\/button>/);
+  });
+
   // DECISIONS 456, section 2 (a fix): ghost and danger press to the selected wash with the pointer still over them, as React does and foundations says.
   for (const scheme of ["light", "dark"]) {
     test(`${scheme}: hovered, then pressed, a ghost, a ghost icon-only and a danger .btn take the selected wash, not the hover wash, and release returns to hover`, async () => {
