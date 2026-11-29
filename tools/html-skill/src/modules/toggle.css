@@ -51,5 +51,7 @@
     /* A pressed toggle is Highlight with HighlightText for the fill, the label and the check, at rest, hovered, pressed and focused. */
     .btn.btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"], [data-variant="ghost"]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; box-shadow: none; color: HighlightText; }
     .btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"], [data-variant="ghost"]):not([disabled], [aria-disabled="true"], [aria-busy="true"]) { background: Highlight; color: HighlightText; }
+    /* It opts out of colour adjustment, so its ring is named: the system's, as a chosen segment's is. */
+    .btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"], [data-variant="ghost"]):focus-visible { outline-color: Highlight; }
   }
 }

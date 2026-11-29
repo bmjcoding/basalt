@@ -5779,6 +5779,12 @@
   .basalt-terminal .basalt-code-line[data-kind="stage"][data-state="failed"] :is(.basalt-terminal-mark, .basalt-code-text) { color: var(--basalt-status-danger); }
   /* A stage that ended with a warning: the triangle in status-warning in the gutter, the word first in primary at 500. */
   .basalt-terminal .basalt-code-line[data-kind="stage"][data-state="warning"] .basalt-terminal-mark { color: var(--basalt-status-warning); }
+  /* Forced colours: a stage's mark is an icon that would keep its colour (the state rules above outrank the terminal's forced-colours rule), so it takes
+     the system foreground as every other mark does; the shape and the word carry the state. */
+  @media (forced-colors: active) {
+    .basalt-terminal .basalt-code-line[data-kind="stage"][data-state] .basalt-terminal-mark,
+    .basalt-terminal .basalt-code-line[data-kind="stage"][data-state="failed"] .basalt-code-text { color: CanvasText; }
+  }
   .basalt-terminal .basalt-code-line[data-kind="stage"][data-state="warning"] .basalt-terminal-word { color: var(--basalt-text-primary); font-weight: var(--basalt-font-weight-medium); }
   .basalt-terminal-stage { display: flex; justify-content: space-between; gap: var(--basalt-space-4); }
   .basalt-code-pre[data-stages] > .basalt-code-lines { width: 100%; }
@@ -6141,6 +6147,8 @@
   @media (forced-colors: active) {
     .basalt-heatmap { --_hatch: repeating-linear-gradient(45deg, GrayText 0 var(--basalt-size-hairline), transparent var(--basalt-size-hairline) var(--basalt-size-hatch-pitch)); }
     .basalt-heatmap-cell, .basalt-heatmap-swatch { forced-color-adjust: none; background-color: Canvas; }
+    /* Levels 1 to 3 stand on Canvas: their heat fills are one attribute more specific than the rule above and would keep the greys under the marks. */
+    .basalt-heatmap-cell:is([data-level="1"], [data-level="2"], [data-level="3"]), .basalt-heatmap-swatch:is([data-level="1"], [data-level="2"], [data-level="3"]) { background-color: Canvas; }
     .basalt-heatmap-cell[data-level="0"], .basalt-heatmap-swatch[data-level="0"] { border-color: CanvasText; }
     .basalt-heatmap-cell:is([data-level="1"], [data-level="2"], [data-level="3"])::before, .basalt-heatmap-swatch:is([data-level="1"], [data-level="2"], [data-level="3"])::before { content: ""; position: absolute; inset: 0; margin: auto; inline-size: var(--basalt-size-dot); block-size: var(--basalt-size-dot); background: CanvasText; }
     .basalt-heatmap-cell[data-level="1"]::before, .basalt-heatmap-swatch[data-level="1"]::before { inline-size: var(--basalt-size-track); block-size: var(--basalt-size-track); border-radius: var(--basalt-radius-full); }
@@ -8062,6 +8070,9 @@
   }
   @media (forced-colors: active) {
     .basalt-file-input:has(> .basalt-file-input-native:focus-visible) { outline-color: Highlight; }
+    /* An SVG with a colour of its own keeps it here: the icon inherits the text's system colour beside it, and GrayText when the field is disabled. */
+    .basalt-file-input-face > .basalt-icon { color: inherit; }
+    .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) .basalt-file-input-face > .basalt-icon { color: GrayText; }
   }
 
   /* ---- Forms and editable choices ---- */
@@ -8591,6 +8602,8 @@
     .basalt-search-box { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; }
     .basalt-search-box:has(.basalt-search-box-input:focus-visible) { outline-color: Highlight; }
     .basalt-search-box:has(.basalt-search-box-input:is(:disabled, [data-disabled])) { border-color: GrayText; }
+    /* The glyph is an SVG with a colour of its own, which it would keep: it inherits the field's system colour, and GrayText when disabled. */
+    .basalt-search-box-glyph { color: inherit; }
     .basalt-search-box:has(.basalt-search-box-input:is(:disabled, [data-disabled])) .basalt-search-box-glyph { color: GrayText; }
     .basalt-search-box:has(.basalt-search-box-input[data-writing]) { border-style: dashed; animation: none; }
     .basalt-search-box:has(.basalt-search-box-input[data-writing]):not(:has(.basalt-search-box-input:focus-visible)) { outline: none; }
@@ -9651,6 +9664,9 @@
     /* The current page is Highlight with HighlightText, as a chosen segment is, with no box shadow (the plate's hairline); a page that is
        a link keeps its real border, now in Highlight. All three keep the 600, which forced colours never takes away. */
     .basalt-pagination :is(.basalt-page-link, .basalt-button)[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+    /* ...through hover and press: the ghost Button's hover and press outrank the rule above, and would paint their wash and ink on it. */
+    /* stylelint-disable-next-line basalt/hover-gate -- pins the current page's Highlight through hover and press; it adds no hover paint */
+    .basalt-pagination :is(.basalt-page-link, .basalt-button)[aria-current="page"]:is(:hover, :active):not([data-disabled]) { background: Highlight; color: HighlightText; border-color: Highlight; }
     .basalt-checkbox-indicator, .basalt-radio-indicator, .basalt-switch-thumb { forced-color-adjust: none; }
     .basalt-checkbox-indicator { color: HighlightText; }
     /* The lit row. Chromium paints a Canvas backplate behind text it forces, so on a Highlight fill the label renders
@@ -9727,6 +9743,19 @@
     .basalt-callout[data-status] .basalt-callout-icon { color: CanvasText; }
     /* ...and so does its rim: the status colours are author colours, and the rim goes back to a real CanvasText border. */
     .basalt-callout[data-status] { border-color: CanvasText; }
+    /* An icon that sets its own ink keeps it here, as an SVG with a colour of its own does, so each takes the system colour of the text beside it:
+       the empty state's, a text button's, the footer toggle's, the accordion's caret, the command block's and a menu row's chevron at rest, and the
+       sparkline's line, which draws in its SVG's colour. A lit or disabled row names its own. */
+    .basalt-empty-state-icon,
+    .basalt-text-button > .basalt-icon,
+    .basalt-site-footer-toggle > .basalt-icon,
+    .basalt-accordion-caret,
+    .basalt-command-block-chevron,
+    .basalt-menu-item-chevron,
+    .basalt-sparkline-plot svg { color: inherit; }
+    /* stylelint-disable-next-line basalt/hover-gate -- keeps the footer toggle's chevron and the accordion's caret inheriting through hover and press; it adds no hover paint */
+    .basalt-site-footer-toggle:is(:hover, :active) > .basalt-icon,
+    .basalt-accordion-trigger:active:not([data-disabled]) .basalt-accordion-caret { color: inherit; }
     /* A toast's mark keeps its shape here (the dots it replaced vanished): an icon is paths, and takes the system foreground. */
     .basalt-toast[data-status] .basalt-toast-seat,
     .basalt-toast[data-status] .basalt-toast-title { color: CanvasText; }
@@ -9760,7 +9789,10 @@
        glyphs) named HighlightText, and it stays Highlight on hover and while pressed; the check is a shape, so it shows. */
     .basalt-chip { color: ButtonText; }
     /* stylelint-disable-next-line basalt/hover-gate -- pins a checked chip's Highlight through hover and press; it adds no hover paint */
-    .basalt-chip[data-checked], .basalt-chip[data-checked]:hover, .basalt-chip[data-checked]:active { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    .basalt-chip[data-checked], .basalt-chip[data-checked]:hover, .basalt-chip[data-checked]:active,
+    .basalt-chip[data-checked]:active:not([data-disabled]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    /* The checked chip opts out of colour adjustment, so its ring is named: the system's, as a chosen segment's is. */
+    .basalt-chip[data-checked]:focus-visible { outline-color: Highlight; }
     .basalt-chip[data-checked] :is(.basalt-chip-label, .basalt-chip-seat, .basalt-icon) { color: HighlightText; }
     .basalt-chip[data-disabled], .basalt-chip[data-disabled] .basalt-chip-seat { color: GrayText; border-color: GrayText; }
     /* A pinned column's divider, and the sort seat: system colours, drawn only while scrolled. */
@@ -9789,6 +9821,8 @@
     .basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled]):not([data-loading]),
     .basalt-button[aria-pressed="true"][data-variant="ghost"]:not([data-disabled]):not([data-loading]) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
     .basalt-button[aria-pressed="true"] :is(.basalt-button-label, .basalt-button-check, .basalt-icon) { color: HighlightText; }
+    /* It opts out of colour adjustment, so its ring is named: the system's, as a chosen segment's is. */
+    .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):focus-visible { outline-color: Highlight; }
     /* A choice card keeps Canvas with a CanvasText edge (its panel border above): the wash drops. Its box is ButtonText off and
        Highlight with HighlightText on, as the checked control is. */
     .basalt-choice-card::before { display: none; }
@@ -10127,9 +10161,16 @@
     .basalt-switch-row[data-checked],
     .basalt-switch-row[data-checked]:hover,
     .basalt-switch-row[data-checked]:active,
+    .basalt-switch-row[data-checked]:active:not([data-disabled]),
     .basalt-option-chip[data-checked],
     .basalt-option-chip[data-checked]:hover,
-    .basalt-option-chip[data-checked]:active { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    .basalt-option-chip[data-checked]:active,
+    .basalt-option-chip[data-checked]:hover:not([data-unavailable]):not([data-disabled]),
+    .basalt-option-chip[data-checked]:active:not([data-unavailable]):not([data-disabled]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    /* The last three selectors above are as specific as the hover and press rules they follow, so those never paint their edge or wash here. Both opt
+       out of colour adjustment, so the ring is named: the system's, as a chosen segment's is. */
+    .basalt-switch-row[data-checked]:focus-visible,
+    .basalt-option-chip[data-checked]:focus-visible { outline-color: Highlight; }
     .basalt-switch-row[data-checked] :is(.basalt-switch-row-name, .basalt-switch-row-kind, .basalt-switch-row-seat, .basalt-icon) { color: HighlightText; }
     .basalt-option-chip[data-checked] :is(.basalt-option-chip-label, .basalt-option-chip-note) { color: HighlightText; }
     .basalt-option-chip .basalt-option-chip-figure { color: ButtonText; }

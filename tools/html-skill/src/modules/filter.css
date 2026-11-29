@@ -177,7 +177,11 @@
        and it stays Highlight on hover and while pressed; the check is a shape, so it shows. */
     .chip { color: ButtonText; }
     /* stylelint-disable-next-line basalt/hover-gate -- pins a checked chip's Highlight through hover and press; it adds no hover paint */
-    .chip:has(> .chip-input:checked), .chip:has(> .chip-input:checked):hover, .chip:has(> .chip-input:checked):active { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    .chip:has(> .chip-input:checked), .chip:has(> .chip-input:checked):hover, .chip:has(> .chip-input:checked):active,
+    .chip:has(> .chip-input:checked):active:not(:has(> .chip-input:disabled)) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    /* The last selector is as specific as the press rule it follows, so the press never paints its wash here. The checked chip opts out of colour
+       adjustment, so its ring is named: the system's, as a chosen segment's is. */
+    .chip:has(> .chip-input:checked):has(> .chip-input:focus-visible) { outline-color: Highlight; }
     .chip:has(> .chip-input:checked) :is(.chip-label, .chip-seat, svg) { color: HighlightText; }
     .chip:has(> .chip-input:disabled), .chip:has(> .chip-input:disabled) .chip-seat { color: GrayText; border-color: GrayText; }
     .filter-count, .filter-result { color: CanvasText; }

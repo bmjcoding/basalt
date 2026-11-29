@@ -114,5 +114,8 @@
     .file-field[data-ready] { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; }
     .file-field[data-ready]:has(> input:disabled) { border-color: GrayText; color: GrayText; }
     .file-field[data-ready]:has(> input[type="file"]:focus-visible) { outline-color: Highlight; }
+    /* The icon is an SVG with a colour of its own, which it would keep: it inherits the text's system colour beside it, and GrayText when disabled. */
+    .file-field-face > svg { color: inherit; }
+    .file-field[data-ready]:has(> input:disabled) .file-field-face > svg { color: GrayText; }
   }
 }

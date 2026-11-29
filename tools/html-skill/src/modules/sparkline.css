@@ -27,6 +27,8 @@
   @media (forced-colors: active) {
     .sparkline-value > [aria-hidden] { display: none; }
     .sparkline-text { display: inline; width: auto; color: inherit; forced-color-adjust: auto; }
+    /* The line draws in its SVG's colour, which an SVG with a colour of its own keeps: it inherits the system colour instead. */
+    .sparkline-plot svg { color: inherit; }
     /* stylelint-disable-next-line unit-disallowed-list -- one line of a digit strip is 1em, the digit's own font size, whatever size the number is set in; a fixed-length token cannot follow it */
     .sparkline-head > .sparkline-value > .sparkline-text { display: inline-block; height: 1em; overflow: clip; line-height: 1; }
   }
