@@ -217,7 +217,7 @@
   "PaletteChoiceControl": 4710,
   "PaletteMenuGroup": 183510,
   "PaletteProvider": 4131,
-  "PaletteScope": 1163,
+  "PaletteScope": 1648,
   "PaneLayout": 7599,
   "PanelList": 773,
   "PanelRow": 5938,
@@ -499,11 +499,11 @@
   }
  },
  "package": {
-  "bytes": 1214116,
-  "gzip": 404914
+  "bytes": 1214173,
+  "gzip": 404934
  },
  "styles": {
-  "bytes": 698359,
-  "gzip": 86706
+  "bytes": 695024,
+  "gzip": 86598
  }
 }

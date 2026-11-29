@@ -36,6 +36,7 @@ import { stripPaletteHooks } from "@srasyndicate/basalt-tokens/palettes";
 
 import { GLYPHS, NAMES, knockOf, loopsOf, slots } from "../../packages/react/glyphs/source.mjs";
 import { iconData } from "./icons.mjs";
+import { MAIN_PALETTE_SELECTORS, assertPaletteSelectors } from "../../scripts/palette-selectors.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..", "..");
@@ -506,8 +507,8 @@ export function withoutPaletteHooks(css) {
 
 /**
  * A palette scope's panel aliases (cimip-gaps-3 T10, DECISIONS 422, section 2.4): for every rule that sets --panel-bg, --panel-next, --panel-well or
- * --panel-plate on a selector S, the rule `S .palette-scope:not(%panel%, [data-palette="basalt"]), S .palette-scope<basalt at a boundary>:not(%panel%)`
- * with the same declarations, in source order and inside the same at-rules. A scope
+ * --panel-plate on a selector S, the rule `S .palette-scope:not(%panel%, [data-palette="basalt"], [data-palette=""]):where([data-palette])` with the
+ * same declarations, in source order and inside the same at-rules (build answer 6: a scope in a palette but basalt). A scope
  * then holds the aliases of the surface it sits in, resolved in its own palette, and a panel that is itself a scope keeps its own level. Never hand-listed.
  */
 export function scopeAliasRules(sheets) {
@@ -547,10 +548,8 @@ export function scopeAliasRules(sheets) {
       else {
         const decls = body.split(";").map((d) => d.trim()).filter((d) => ALIAS.test(d.split(":")[0].trim()));
         if (decls.length) {
-          // A tinted scope takes the aliases, and so does a basalt scope at a boundary (compose marks it: data-palette-under "tint", or "root" while
-          // :root's palette is a tint; fix pass 4). Any other basalt scope takes none and inherits, as on main.
-          const boundary = '[data-palette="basalt"]:is([data-palette-under="tint"], :root[data-palette]:not([data-palette="basalt"]) [data-palette-under="root"])';
-          const selector = splitTop(prelude).flatMap((sel) => [`${sel} .palette-scope:not(%panel%, [data-palette="basalt"])`, `${sel} .palette-scope${boundary}:not(%panel%)`]).join(", ");
+          // A scope in a palette but basalt takes the aliases (build answer 6: the rule names the scope's own palette; a basalt scope takes none).
+          const selector = splitTop(prelude).map((sel) => `${sel} .palette-scope:not(%panel%, [data-palette="basalt"], [data-palette=""]):where([data-palette])`).join(", ");
           let rule = `${selector} { ${decls.join("; ")}; }`;
           for (const w of [...wrappers].reverse()) rule = `${w} { ${rule} }`;
           out.push(rule);
@@ -655,6 +654,9 @@ export function build() {
   for (const file of usageFiles) if (!usageNames.includes(file.replace(/\.md$/, "")) || !file.endsWith(".md")) throw new Error(`html-skill: src/usage/${file} is not the usage of the core or a module in modules.json`);
   for (const name of usageNames) files[`parts/usage/${name}.md`] = src(`usage/${name}.md`);
   for (const name of fs.readdirSync(path.join(srcDir, "examples")).sort()) files[`examples/${name}`] = src(`examples/${name}`);
+  // The palette selector inventory (cimip-gaps-3 T10, build answer 6): every selector in the skill's CSS parts that names data-palette or a scope
+  // requires a palette other than basalt, or is one main has; the build throws otherwise, and on none at all.
+  assertPaletteSelectors(Object.entries(files).filter(([name]) => name.endsWith(".css")).map(([, text]) => text).join("\n"), MAIN_PALETTE_SELECTORS, "the skill's CSS parts");
   return files;
 }
 

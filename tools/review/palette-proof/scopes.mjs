@@ -37,7 +37,8 @@ const site = fs.mkdtempSync(path.join(path.dirname(out), ".palette-proof-scopes-
 const engine = await import(pathToFileURL(path.join(repo, "packages", "tokens", "dist", "js", "palettes.js")).href);
 const { hazeAccent } = await import(pathToFileURL(path.join(root, "packages", "tokens", "test", "palettes", "derived.mjs")).href);
 const haze = engine.derivePalette(hazeAccent).palette;
-fs.writeFileSync(path.join(site, "palettes.css"), engine.paletteCss([haze]));
+const ochre = (await import(pathToFileURL(path.join(root, "packages", "tokens", "test", "palettes", "ochre.mjs")).href)).default;
+fs.writeFileSync(path.join(site, "palettes.css"), engine.paletteCss([haze, ochre]));
 fs.writeFileSync(path.join(site, "entry.jsx"), `import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { Button, Card, Menu, MenuContent, MenuItem, MenuTrigger, PaletteScope, Popover, PopoverContent, PopoverTrigger, Select, Tooltip } from "@srasyndicate/basalt";
@@ -81,7 +82,7 @@ await esbuild.build({
 fs.copyFileSync(path.join(demo, "styles.css"), path.join(site, "styles.css"));
 fs.cpSync(path.join(demo, "fonts"), path.join(site, "fonts"), { recursive: true });
 fs.writeFileSync(path.join(site, "index.html"), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Scope proof</title>
-<script>(function(){var q=new URLSearchParams(location.search);var r=document.documentElement;r.setAttribute("data-theme",q.get("theme"));var m=q.get("mode");if(m==="nested"||m==="tint-root")r.setAttribute("data-palette",${JSON.stringify(haze.id)});if(q.get("root")==="basalt")r.setAttribute("data-palette","basalt");r.setAttribute("data-loops","held");})();</script>
+<script>(function(){var q=new URLSearchParams(location.search);var r=document.documentElement;r.setAttribute("data-theme",q.get("theme"));var m=q.get("mode");if(m==="nested")r.setAttribute("data-palette","ochre");if(m==="tint-root")r.setAttribute("data-palette",${JSON.stringify(haze.id)});if(q.get("root")==="basalt")r.setAttribute("data-palette","basalt");r.setAttribute("data-loops","held");})();</script>
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="palettes.css"><style>body{margin:0;background:var(--basalt-surface-page);color:var(--basalt-text-primary);font-family:var(--basalt-font-family-sans)}</style>
 </head><body><div id="root"></div><script type="module" src="entry.js"></script></body></html>`);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
@@ -94,24 +95,27 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch(launchOptions());
 
-// The condition's check, run in a page: every style rule (inside @media, @supports and @layer too) whose selector names a scope, its level or the
-// palette above it, and how many elements it matches.
-const MARKERS = ["palette-scope", "palette-under", "scope-level"];
-const matching = (page) => page.evaluate((markers) => {
+// The condition's check, run in a page: every selector (each of a rule's list, inside @media, @supports and @layer too) that names data-palette or a
+// scope, but main's own, and how many elements it matches.
+const { MAIN_PALETTE_SELECTORS } = await import(pathToFileURL(path.join(root, "scripts", "palette-selectors.mjs")).href);
+const matching = (page) => page.evaluate((main) => {
   const found = [];
+  const normal = (t) => t.replace(/\[\s*([\w-]+)\s*=\s*(["']?)([^\]"']*)\2\s*\]/g, "[$1=$3]").replace(/\s+/g, " ").trim();
   const walk = (rules) => {
     for (const rule of rules) {
       if (rule.cssRules && !(rule instanceof CSSStyleRule)) walk(rule.cssRules);
-      if (rule instanceof CSSStyleRule && markers.some((m) => rule.selectorText.includes(m))) {
+      if (!(rule instanceof CSSStyleRule)) continue;
+      for (const selector of rule.selectorText.split(/,(?![^(]*\))/).map((x) => x.trim())) {
+        if (!/data-palette(?![\w-])|palette-scope/.test(selector) || main.includes(normal(selector))) continue;
         let count = 0;
-        try { count = document.querySelectorAll(rule.selectorText).length; } catch { count = -1; }
-        found.push({ selector: rule.selectorText, count });
+        try { count = document.querySelectorAll(selector).length; } catch { count = -1; }
+        found.push({ selector, count });
       }
     }
   };
   for (const sheet of document.styleSheets) walk(sheet.cssRules);
   return found;
-}, MARKERS);
+}, MAIN_PALETTE_SELECTORS);
 
 let failures = 0;
 const report = [];
@@ -137,13 +141,14 @@ for (const theme of ["dark", "light"]) {
     const rules = await matching(page);
     const hits = rules.filter((r) => r.count !== 0);
     failures += hits.length;
-    report.push(`React, ${theme}, root ${rootPalette}: ${scopes} scopes, ${rules.length} scope rules, ${hits.length} matching${hits.length ? `: ${hits.map((h) => `${h.selector} (${h.count})`).join("; ")}` : ""}`);
+    report.push(`React, ${theme}, root ${rootPalette}: ${scopes} scopes, ${rules.length} palette selectors (main's own aside), ${hits.length} matching${hits.length ? `: ${hits.map((h) => `${h.selector} (${h.count})`).join("; ")}` : ""}`);
     await page.close();
   }
 }
 // The condition in the skill: a palette-enabled page with Basalt active and every shape of scope, its own scope rules run against it.
 const { compose, loadPalettes } = await import(pathToFileURL(path.join(repo, ".agent", "skills", "basalt-html", "compose.mjs")).href);
-const palettes = await loadPalettes(["basalt"], { derive: ["id=haze,hue=245,strength=50"] });
+// Basalt and Ochre (no neutral group): beside a palette that tints the ground compose refuses a basalt scope (build answer 6).
+const palettes = await loadPalettes(["basalt", path.join(root, "packages", "tokens", "test", "palettes", "ochre.mjs")]);
 const scope = (inner, extra = "") => `<div class="palette-scope" data-palette="basalt"${extra}>${inner}</div>`;
 const btn = '<button class="btn" data-variant="secondary">Save</button>';
 const skillShapes = [scope(btn), scope(scope(btn)), scope(scope(btn), ' data-theme="dark"'), scope(`<div>${scope(btn)}</div>`), scope(scope(scope(btn)))]
@@ -157,7 +162,7 @@ for (const theme of ["dark", "light"]) {
   const rules = await matching(page);
   const hits = rules.filter((r) => r.count !== 0);
   failures += hits.length + (active === "basalt" ? 0 : 1);
-  report.push(`skill, ${theme}, root ${active}: ${await page.locator(".palette-scope").count()} scopes, ${rules.length} scope rules, ${hits.length} matching${hits.length ? `: ${hits.map((h) => `${h.selector} (${h.count})`).join("; ")}` : ""}`);
+  report.push(`skill, ${theme}, root ${active}: ${await page.locator(".palette-scope").count()} scopes, ${rules.length} palette selectors (main's own aside), ${hits.length} matching${hits.length ? `: ${hits.map((h) => `${h.selector} (${h.count})`).join("; ")}` : ""}`);
   await page.close();
 }
 await browser.close();

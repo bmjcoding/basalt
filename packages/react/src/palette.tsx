@@ -62,6 +62,7 @@ function checkHead(config: PaletteConfig) {
 }
 
 let warnedGround = false;
+let warnedBasaltScope = false;
 
 /**
  * The browser's chrome follows the palette's ground (cimip-gaps-3 T10): the live theme-color tag carries the palette's pair as `data-light` and `data-dark`,
@@ -289,11 +290,11 @@ export interface PaletteScopeProps extends React.ComponentProps<"div"> {
  * palette block declares every hook, so nothing leaks in from the palette outside it. A popup opened from inside keeps the scope's palette and theme, and
  * the subtree takes the scope's palette's icons from the provider's config (Basalt's own for `basalt`, an id the config does not list, or no provider).
  *
- * A scope is a surface (cimip-gaps-3 T10): it stands on its own ground. It writes the level it sits in as `data-level` (the same level, not one more: a
- * scope is not a panel), so the level's aliases are recomputed in its own palette, and paints that level's fill with its palette's ink. A `basalt` scope
- * writes it as `data-scope-level` instead, which takes effect only where the nearest palette above is a tint: elsewhere it paints nothing and keeps the
- * level it inherits, as on main (fix pass 2). A `data-level` the host passes (a popup rendered through the scope) is kept, as on main (fix pass 4). It also
- * writes `data-palette-under`, the nearest palette above it (`basalt`, `tint`, or `root`), so the stylesheet decides a boundary with plain selectors. A raw
+ * A scope in any palette but `basalt` is a surface (cimip-gaps-3 T10): it stands on its own ground. It writes the level it sits in as `data-level` (the
+ * same level, not one more: a scope is not a panel), so the level's aliases are recomputed in its own palette, and paints that level's fill with its
+ * palette's ink; every rule that does this names the scope's own palette. A `basalt` scope is the plain element it was on main: it unsets the hooks and
+ * nothing else (build answer 6). Inside a palette that sets a `neutral` group that is not Basalt's look, because the tokens it inherits are the tint's: it
+ * is not supported yet, and in development the scope says so once. A `data-level` the host passes (a popup rendered through the scope) is kept. A raw
  * `data-palette` on an app's own element is not a scope and is unsupported.
  */
 export function PaletteScope({ palette, theme, children, className, ...props }: PaletteScopeProps): React.JSX.Element {
@@ -306,15 +307,31 @@ export function PaletteScope({ palette, theme, children, className, ...props }: 
   const Scope = paletteScopeContext();
   const level = React.useContext(SurfaceLevelContext);
   // A host's own level wins (fix pass 4, Astra's fourth review): a popup rendered through the scope (`render={<PaletteScope …/>}`) passes the popup's
-  // data-level, which is kept as main kept it, and the scope then needs no level of its own. Otherwise a tinted scope writes the level it sits in, and a
-  // basalt scope writes it as data-scope-level, which only the rules under a tint read.
-  // The nearest palette above the scope (fix pass 4): the enclosing scope's, which context carries through portals, else the root's. A basalt scope is a
-  // boundary only under a tint, or under a root whose palette is a tint (a selector on :root decides that one, since the root's choice can change).
-  const under = outer ? (outer.palette === "basalt" ? "basalt" : "tint") : "root";
+  // data-level, which is kept as main kept it. Otherwise a tinted scope writes the level it sits in; a basalt scope writes none, as on main.
   const own = (props as Record<string, unknown>)["data-level"];
   const hosted = own !== undefined && own !== null;
+  const element = React.useRef<HTMLDivElement | null>(null);
+  const page = usePalette().palette;
+  // Development only, once (build answer 6, item 5): a basalt scope whose DOM parent carries a tint's neutral hooks is the unsupported case. The DOM, not
+  // context, so an app's own portal and a raw tinted ancestor are read as they are drawn. One hook a group: a group is whole or absent.
+  React.useEffect(() => {
+    if (process.env.NODE_ENV === "production" || palette !== "basalt" || warnedBasaltScope) return;
+    const parent = element.current?.parentElement;
+    if (!parent) return;
+    const style = getComputedStyle(parent);
+    const tinted = ["surface-0", "text-primary", "action-primary", "chart-heat-1", "art-tone-1"].some((token) => style.getPropertyValue(`--basalt-palette-${token}`).trim() !== "");
+    if (!tinted) return;
+    warnedBasaltScope = true;
+    console.warn("Basalt PaletteScope: a basalt scope sits inside a palette that sets a neutral group, so it inherits that palette's surfaces and inks; this is not supported yet. For Basalt's colours on Basalt's ground there, scope a palette with no neutral group (definePalette({ id })) instead.");
+  }, [palette, page]);
+  const { ref: given, ...rest } = props as typeof props & { ref?: React.Ref<HTMLDivElement> };
+  const ref = React.useCallback((node: HTMLDivElement | null) => {
+    element.current = node;
+    if (typeof given === "function") given(node);
+    else if (given) (given as React.MutableRefObject<HTMLDivElement | null>).current = node;
+  }, [given]);
   return (
-    <div {...props} className={className ? `basalt-palette-scope ${className}` : "basalt-palette-scope"} data-level={hosted ? (own as string | number) : palette === "basalt" ? undefined : level} data-scope-level={!hosted && palette === "basalt" ? level : undefined} data-palette-under={under} data-palette={palette} data-theme={theme}>
+    <div {...rest} ref={ref} className={className ? `basalt-palette-scope ${className}` : "basalt-palette-scope"} data-level={hosted ? (own as string | number) : palette === "basalt" ? undefined : level} data-palette={palette} data-theme={theme}>
       <Scope.Provider value={scope}>
         <IconProvider icons={icons}>{children}</IconProvider>
       </Scope.Provider>

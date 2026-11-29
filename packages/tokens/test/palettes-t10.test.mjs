@@ -70,7 +70,11 @@ test("built CSS: the scope rule lists exactly the graph's closure, each as a lig
   assert.ok(scope.more.some(([n, v]) => n === "--basalt-text-tertiary" && v === "var(--basalt-ink-contrast)"));
   assert.ok(scope.more.some(([n, v]) => n === "--basalt-border-hover" && v === "var(--basalt-text-secondary)"));
   const css = basaltPaletteCss();
-  assert.ok(css.indexOf("[data-palette] {") > css.indexOf('[data-palette="basalt"] {') && css.includes("@media (prefers-contrast: more) {"));
+  // build answer 6: the scope rule and its more-contrast twin name a palette but basalt (never the bare attribute, never an empty one).
+  const SCOPE = '[data-palette]:where(:not([data-palette="basalt"], [data-palette=""])) {';
+  assert.ok(css.indexOf(SCOPE) > css.indexOf('[data-palette="basalt"] {') && css.includes("@media (prefers-contrast: more) {"));
+  assert.equal(css.split(SCOPE).length - 1, 2, "the rule and its more-contrast twin");
+  assert.ok(!/\[data-palette\] \{/.test(css), "never on the bare attribute");
 });
 
 test("verifier failures by name: fixed chart marks on a strong pinned ground, a mid-grey ground, levels out of order", () => {
@@ -234,4 +238,19 @@ test("T10 build answer 4: the Secondary's hover pill edge is secondary ink under
   // A pinned ground on which the rest edge fails is still refused, with that pair named.
   const grey = Object.fromEntries(["0", "1", "2", "3", "sunken", "sunkenStrong"].map((k) => [k, { light: "#9a9a9a", dark: "#5a5a5a" }]));
   assert.ok(verifyPalette(define({ id: "dimrest", neutral: { surface: grey } })).failures.some((f) => f.reader === "secondary-pill" && f.subject === "border-input"));
+});
+
+test("build answer 6: the palette selector inventory accepts a selector only when it requires a palette but basalt, or is main's own", async () => {
+  const { MAIN_PALETTE_SELECTORS, paletteSelectorFaults, requiresTint } = await import("../../../scripts/palette-selectors.mjs");
+  for (const selector of ["[data-palette]", ".x:not([data-palette]:not([data-palette=basalt]) *)", ".basalt-palette-scope", "[data-palette] .y:not([data-palette=basalt])", ".palette-scope:where([data-palette])", '[data-palette=""]']) {
+    assert.equal(requiresTint(selector), false, selector);
+  }
+  for (const selector of ['[data-palette="haze"]', ':where([data-palette]:not([data-palette="basalt"])) .x', '[data-palette]:where(:not([data-palette="basalt"], [data-palette=""]))', '.palette-scope:not(.card, [data-palette="basalt"], [data-palette=""]):where([data-palette])']) {
+    assert.equal(requiresTint(selector), true, selector);
+  }
+  assert.deepEqual(paletteSelectorFaults('[data-palette="basalt"] { --x: initial; } [data-palette-note][hidden] { display: none; }', MAIN_PALETTE_SELECTORS).faults, []);
+  assert.deepEqual(paletteSelectorFaults("[data-palette] { --x: 1; }", MAIN_PALETTE_SELECTORS).faults, ["[data-palette]"]);
+  // The tokens package's own sheets pass, as the build asserts.
+  const sheet = (name) => fs.readFileSync(path.join(here, "..", "dist", "css", name), "utf8");
+  assert.deepEqual(paletteSelectorFaults(`${sheet("tokens.css")}\n${sheet("shadcn.css")}\n${sheet("palette-base.css")}`, MAIN_PALETTE_SELECTORS).faults, []);
 });

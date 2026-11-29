@@ -247,6 +247,10 @@ function PopupsAndReset() {
           <MenuContent render={<PaletteScope palette="basalt" />}><MenuItem>Duplicate</MenuItem><MenuItem data-proof-highlight="">Rename</MenuItem></MenuContent>
         </Menu>
       </div>
+      {/* Astra's inherited-token case (review 5, finding 1; build answer 6): a section that sets primary ink to secondary, a basalt scope inside it. */}
+      <section style={{ ["--basalt-text-primary" as string]: "var(--basalt-text-secondary)", display: "grid", gap: 8 }}>
+        <PaletteScope palette="basalt"><Button variant="secondary">Inherited ink</Button></PaletteScope>
+      </section>
       <section id="t10-reset" style={{ display: "grid", gap: 8 }}>
         <div><p style={{ margin: 0 }}>A plain div under the page's own @layer reset rule</p></div>
         <PaletteScope palette="basalt"><p style={{ margin: 0 }}>A basalt scope under the same rule</p><Button variant="secondary">Save</Button></PaletteScope>

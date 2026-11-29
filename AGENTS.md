@@ -57,8 +57,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   two steps (0 to 12; a Button may be `full`). Never: status, danger, the focus ring, the 600 and the chosen shape, type, spacing,
   density, heights, motion. Every emitter verifies first, on the pair table the contrast tests run. T10 (DECISIONS 422): neutral hooks
   for the surfaces, inks, action set, chart marks and art tones, each token reading its hook with today's declaration as the fallback; a status may move
-  only by whole lightness steps for a tinted ground; a value the caller writes is pinned; focus follows the palette's secondary ink; a scope stands on its
-  own ground. Basalt ships no palette and no builder: an app defines one with `definePalette` or derives one with `derivePalette`, verified; the examples are
+  only by whole lightness steps for a tinted ground; a value the caller writes is pinned; focus follows the palette's secondary ink; a tinted scope stands on its
+  own ground, by rules that name its own palette; a `basalt` scope only unsets hooks, and inside a palette with a `neutral` group it is not supported yet. Basalt ships no palette and no builder: an app defines one with `definePalette` or derives one with `derivePalette`, verified; the examples are
   test fixtures, never exported.
 - **WCAG 2.2 AA everywhere:** 4.5:1 for text, 3:1 for boundaries, focus and icons, on every surface the pair can appear on, in both
   themes. One exception, by name: a `RunTimeline`'s tail recedes below 4.5:1 from its second row (`opacity-recede-2` to `-5`), because

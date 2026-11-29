@@ -275,8 +275,9 @@ for (const target of Object.values(SHADCN)) {
 }
 // A var() is substituted where it is declared, so the aliases are declared again on every selector that sets a theme: a theme nested
 // below the root then resolves them against its own tokens. At the root the output is the same as before.
-// [data-palette] too (cimip-gaps-3 T10): a palette scope restates the tokens in its own palette, so the aliases are declared again there.
-const shadcn = [header, "/* Load after tokens.css. */", ':root, [data-theme="light"], [data-theme="dark"], .light, .dark, [data-palette] {', ...Object.entries(SHADCN).map(([k, v]) => `  --${k}: var(--${PREFIX}-${v});`), "}", ""].join("\n");
+// A tinted palette scope too (cimip-gaps-3 T10; build answer 6: never a basalt element or an empty attribute): it restates the tokens in its own
+// palette, so the aliases are declared again there.
+const shadcn = [header, "/* Load after tokens.css. */", ':root, [data-theme="light"], [data-theme="dark"], .light, .dark, [data-palette]:where(:not([data-palette="basalt"], [data-palette=""])) {', ...Object.entries(SHADCN).map(([k, v]) => `  --${k}: var(--${PREFIX}-${v});`), "}", ""].join("\n");
 
 // The accent classes. A product sets one with data-accent on its root, or none; the rule writes --basalt-accent-ink as a light-dark()
 // pair, so each element picks its own theme's value and a nested theme root needs no restating. Behind @supports, a browser without
@@ -550,7 +551,14 @@ palettesKit.assertPalette((await import(pathToFileURL(path.join(here, "test", "p
   }
   if (palettesKit.derivePalette(derived.refused).ok) throw new Error("the refused example passes: a pale pinned underline must fail");
 }
-write("css/palette-base.css", `${header.replace("tokens/*.tokens.json", "src/palettes.mjs")}/* Basalt's own palette block (every hook initial, so basalt inside any palette is Basalt) and the palette choice's chosen word in the first frame for basalt and for a root with no attribute. */\n${palettesKit.basaltPaletteCss()}@layer basalt {\n${palettesKit.chosenWordCss("basalt")}\n}\n`);
+const paletteBaseCss = `${header.replace("tokens/*.tokens.json", "src/palettes.mjs")}/* Basalt's own palette block (every hook initial, so basalt inside a palette with no neutral group is Basalt) and the palette choice's chosen word in the first frame for basalt and for a root with no attribute. */\n${palettesKit.basaltPaletteCss()}@layer basalt {\n${palettesKit.chosenWordCss("basalt")}\n}\n`;
+write("css/palette-base.css", paletteBaseCss);
+// The palette selector inventory (cimip-gaps-3 T10, build answer 6): every selector the tokens package emits that names data-palette requires a palette
+// other than basalt, or is one main has (Basalt's own block, the chosen word for basalt); the build throws otherwise, and on none at all.
+{
+  const { assertPaletteSelectors, MAIN_PALETTE_SELECTORS } = await import("../../scripts/palette-selectors.mjs");
+  console.log(`palette selector inventory: ${assertPaletteSelectors(`${css}\n${shadcn}\n${paletteBaseCss}`, MAIN_PALETTE_SELECTORS, "the tokens package's CSS")} selectors, each requiring a tint or main's own`);
+}
 
 // ---- Swift: the tokens for the Apple apps, committed so SwiftPM can consume the repository.
 

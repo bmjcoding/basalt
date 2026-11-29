@@ -52,8 +52,9 @@ await esbuild.build({
   logLevel: "warning",
 });
 fs.copyFileSync(path.join(demo, "styles.css"), path.join(site, "styles.css"));
-// "nested": the fixture inside <PaletteScope palette="basalt"> inside a tint (T10: blue haze with a 255° accent, derived by the checkout's own engine; a
-// checkout without derivePalette, such as T9's base, uses Ochre, and one with no verifier draws it plain). Every pixel must be Basalt's: a palette's hooks,
+// "nested": the fixture inside <PaletteScope palette="basalt"> inside Ochre, a palette with no neutral group (build answer 6: a basalt scope inside a
+// palette that tints the ground is not supported in v1). "tint" uses blue haze with a 255° accent, derived by the checkout's own engine (a checkout
+// without derivePalette, such as T9's base, uses Ochre, and one with no verifier draws it plain). Every pixel must be Basalt's: a palette's hooks,
 // its token hooks and its rule-4 rules never reach through a basalt scope, popups included. "tint" (T10, forced colours only): the page in the tint with no
 // scope, compared with the page with no palette, since forced colours must not differ under a palette.
 let tint = "ochre";
@@ -77,7 +78,7 @@ fs.cpSync(path.join(demo, "fonts"), path.join(site, "fonts"), { recursive: true 
 fs.writeFileSync(
   path.join(site, "index.html"),
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Palette proof</title>
-<script>(function(){var q=new URLSearchParams(location.search);var r=document.documentElement;r.setAttribute("data-theme",q.get("theme"));var p=q.get("palette");if(p==="basalt")r.setAttribute("data-palette","basalt");if(p==="nested"||p==="tint")r.setAttribute("data-palette",${JSON.stringify(tint)});r.setAttribute("data-loops","held");})();</script>
+<script>(function(){var q=new URLSearchParams(location.search);var r=document.documentElement;r.setAttribute("data-theme",q.get("theme"));var p=q.get("palette");if(p==="basalt")r.setAttribute("data-palette","basalt");if(p==="nested")r.setAttribute("data-palette","ochre");if(p==="tint")r.setAttribute("data-palette",${JSON.stringify(tint)});r.setAttribute("data-loops","held");})();</script>
 <style>@layer reset, basalt;</style><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="palettes.css"><style>body{margin:0;background:var(--basalt-surface-page);color:var(--basalt-text-primary);font-family:var(--basalt-font-family-sans)}#root{padding:24px}@layer reset{#t10-reset>div{background-color:var(--basalt-surface-raised);color:var(--basalt-text-secondary);padding:12px}}</style>
 </head><body><div id="root"></div><script type="module" src="fixture.js"></script></body></html>`,
 );

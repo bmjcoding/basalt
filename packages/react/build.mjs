@@ -522,6 +522,12 @@ const tokens = fs.readFileSync(require.resolve("@srasyndicate/basalt-tokens/toke
 // The two style sheets ship without their comments and whitespace (minify-css.mjs); the commented source stays in the repository and in the demo page below.
 fs.writeFileSync(path.join(dist, "components.css"), minifyCss(components));
 fs.writeFileSync(path.join(dist, "styles.css"), minifyCss(`${tokens}\n${components}`));
+// The palette selector inventory (cimip-gaps-3 T10, build answer 6): every selector the stylesheet holds that names data-palette or a scope requires a
+// palette other than basalt, or is one main has; the build throws otherwise, and on none at all.
+{
+  const { assertPaletteSelectors, MAIN_PALETTE_SELECTORS } = await import("../../scripts/palette-selectors.mjs");
+  console.log(`palette selector inventory: ${assertPaletteSelectors(fs.readFileSync(path.join(dist, "styles.css"), "utf8"), MAIN_PALETTE_SELECTORS, "styles.css")} selectors in styles.css, each requiring a tint or main's own`);
+}
 // The consumer lint's view of this release (lint/manifest.mjs): every component, its props and the values its fix-it messages print, so `basalt-lint`
 // and the shareable Stylelint config read the same contract without a parser. No module imports it.
 {

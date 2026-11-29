@@ -112,7 +112,9 @@ export async function loadPalettes(names, { url = true, parts = path.join(here, 
   const metas = [`<meta name="basalt-palettes" content="${ids.join(" ")}">`, `<meta name="basalt-palette-default" content="${ids[0]}">`, ...(url ? [] : ['<meta name="basalt-palette-url" content="off">']), ...(anyGround ? [`<meta name="basalt-palette-grounds" content="${Object.entries(grounds).map(([id, [l, d]]) => `${id}:${l}:${d}`).join(" ")}">`] : [])];
   // An own entry only (fix pass 2): a palette named `constructor` must not read an inherited property as its ground.
   const themeColor = Object.hasOwn(grounds, ids[0]) ? [`<meta name="theme-color" media="(prefers-color-scheme: light)" content="${grounds[ids[0]][0]}" data-basalt-theme-color>`, `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${grounds[ids[0]][1]}" data-basalt-theme-color>`] : null;
-  return { ids, default: ids[0], url, css, metas, themeColor, head: paletteInit(ids, ids[0], url, anyGround ? grounds : null), advisories };
+  // Whether any composed palette tints the ground (a neutral group; a status step needs one): compose then refuses a basalt scope (build answer 6).
+  const tints = defs.some((def) => def.neutral != null);
+  return { ids, default: ids[0], url, css, metas, themeColor, head: paletteInit(ids, ids[0], url, anyGround ? grounds : null), advisories, tints };
 }
 
 /** `id=haze,hue=245,strength=50[,accent=255][,correct=false]` as derivePalette's input. */
@@ -719,41 +721,20 @@ function drawsMono(held, styles, modules, manifest, { all, scriptsDrawMono }) {
  * off that one rule, never the static ones. For a build that knows its scripts, not for an agent writing a page).
  * Returns { html, modules, icons, glyphs, built, external, mono, bytes } (mono: whether the Geist Mono face is inlined) (external: what the body references that leaves the file; built: { module: the module whose script builds it } for a module the body never triggers). Throws an Error with a plain message for input it can't use.
  */
-/**
- * Marks each palette scope with the nearest palette above it (cimip-gaps-3 T10, fix pass 4): `data-palette-under="basalt"` inside a basalt scope,
- * `"tint"` inside a tinted one, `"root"` with none, the page's root palette then deciding (palette-rules.css reads :root, which a reader's choice can
- * change). A scope is a <div> (compose refuses one on another element), so the nesting of divs in the markup is the nesting of scopes. Written into the
- * markup only; a page with no scope is unchanged byte for byte.
- */
-function markPaletteUnder(markup) {
-  if (!/class\s*=\s*["']?[^"'>]*palette-scope/.test(markup)) return markup;
-  const stack = [];
-  let out = "";
-  let at = 0;
+/** The palette scope checks on one piece of markup (see compose): real start tags only, so tag-looking text inside an attribute value is never read. */
+function checkPaletteScopes(text, tints) {
   let tagEnd = 0;
-  for (const m of markup.matchAll(/<(\/?)div(?=[\s/>])/gi)) {
-    if (m.index < tagEnd) continue;
-    if (m[1]) {
-      stack.pop();
-      tagEnd = m.index + m[0].length;
-      continue;
-    }
-    const tag = readTag(markup, m.index);
-    tagEnd = tag.end ?? m.index + m[0].length;
-    const palette = tag.attrs.find((a) => a[0] === "data-palette")?.[1];
-    const cls = String(tag.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/);
-    const scope = palette && String(palette).trim() && cls.includes("palette-scope") ? String(palette).trim() : null;
-    if (scope) {
-      const above = [...stack].reverse().find(Boolean);
-      const under = above === undefined ? "root" : above === "basalt" ? "basalt" : "tint";
-      const insert = m.index + m[0].length;
-      out += `${markup.slice(at, insert)} data-palette-under="${under}"`;
-      at = insert;
-    }
-    // A self-closed or void-looking div still opens an element in HTML, so it is pushed like any other.
-    stack.push(scope);
+  for (const tag of text.matchAll(/<([a-zA-Z][\w-]*)/g)) {
+    if (tag.index < tagEnd) continue;
+    const read = readTag(text, tag.index);
+    tagEnd = read.end;
+    const named = read.attrs.find((a) => a[0] === "data-palette");
+    if (!named || !named[1] || !String(named[1]).trim()) continue;
+    const id = String(named[1]).trim();
+    const cls = read.attrs.find((a) => a[0] === "class")?.[1] ?? "";
+    if (!String(cls).split(/\s+/).includes("palette-scope")) throw new Error(`<${tag[1]} data-palette="${id}"> names a palette without class="palette-scope": a scope is an element with class="palette-scope" and data-palette="${id}"`);
+    if (tints && id === "basalt") throw new Error(`<${tag[1]} data-palette="basalt">: a basalt scope on a page composed with a palette that tints the ground (one with a neutral group) is not supported yet, because it would inherit that palette's surfaces and inks. For Basalt's colours on Basalt's ground there, scope a palette with no neutral group (a definition with an id alone) and name it instead.`);
   }
-  return out + markup.slice(at);
 }
 
 export function compose(body, { fonts = true, lang = "en", all = false, parts = path.join(here, "parts"), baseDir = process.cwd(), scriptsDrawMono = true, palettes = null } = {}) {
@@ -787,18 +768,13 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
     return ws;
   });
   for (const name of use) if (!(name in manifest.modules)) throw new Error(`basalt:use names "${name}", which is not a module (modules: ${Object.keys(manifest.modules).join(", ")})`);
-  // A palette scope (cimip-gaps-3 T10) is <div class="palette-scope" data-palette="…">: an element that names a palette by value without the class would inherit
-  // the outer palette's surfaces and paint no ground of its own. An attribute with no value (the command menu's <script type="application/json" data-palette>) names none.
-  for (const tag of markup.matchAll(/<([a-zA-Z][\w-]*)/g)) {
-    const { attrs } = readTag(markup, tag.index);
-    const named = attrs.find((a) => a[0] === "data-palette");
-    if (!named || !named[1] || !String(named[1]).trim()) continue;
-    const cls = attrs.find((a) => a[0] === "class")?.[1] ?? "";
-    if (!String(cls).split(/\s+/).includes("palette-scope")) throw new Error(`<${tag[1]} data-palette="${named[1]}"> names a palette without class="palette-scope": a scope is <div class="palette-scope" data-palette="${named[1]}">`);
-    if (tag[1].toLowerCase() !== "div") throw new Error(`<${tag[1]} class="palette-scope"> is a scope on a ${tag[1]}: a scope is a <div class="palette-scope" data-palette="${named[1]}"> (compose reads the nesting of divs to find the palette above it)`);
-    if (attrs.some((a) => a[0] === "data-palette-under")) throw new Error(`<div data-palette="${named[1]}"> carries data-palette-under, which compose writes`);
-  }
-  markup = markPaletteUnder(markup);
+  // A palette scope (cimip-gaps-3 T10) is any element with class="palette-scope" and a named palette: an element that names a palette by value without the
+  // class would inherit the outer palette's surfaces and paint no ground of its own. An attribute with no value (the command menu's
+  // <script type="application/json" data-palette>) names none. A basalt scope on a page composed with a palette that tints the ground (a neutral group)
+  // is not supported yet (build answer 6): any composed palette can become the root, so the check reads no nesting. Both checks read the body's real
+  // tags and each held <template>'s, never text inside an attribute value.
+  const templates = held.saved.flatMap((item, k) => (item.kind === "template" ? [held.restore(`${held.mark}${k}${held.mark}`, true)] : []));
+  for (const text of [markup, ...templates]) checkPaletteScopes(text, Boolean(palettes?.tints));
   // A page composed with --palettes carries the palettes' runtime (another tab's choice, the link's palette cleared by a choice), with or without a chooser.
   if (palettes && "palettes" in manifest.modules) use.push("palettes");
 

@@ -5,13 +5,12 @@
 @layer basalt {
   /* A palette scope (cimip-gaps-3 T10): <div class="palette-scope" data-palette="…">. A scope is a surface: it paints the fill of the level it sits in
      (--panel-bg, which the generated rules after this sheet restate on it in its own palette) and sets its palette's ink, as React's PaletteScope does. */
-  /* The condition (fix pass 4, Astra's fourth review; React's components.css states it in full): a scope rule applies only to a tinted scope or to a basalt
-     scope at a boundary, which compose marks with the nearest palette above it (data-palette-under: "tint", or "root" while :root's palette is a tint). On
-     a page with no tint anywhere neither holds, so no scope rule matches and a basalt scope is the div it was on main (a rule of the page's own, in
-     @layer reset or any other, keeps its paint); one whose nearest palette is basalt matches nothing under a tint either. Never in forced colours (a paint
-     Basalt does not draw today), at zero specificity (a card, panel, well or field that is also a scope keeps its own paint). */
+  /* A tinted scope's paint (cimip-gaps-3 T10; build answer 6): an element with class="palette-scope" and a named palette but basalt paints its level's
+     fill (--panel-bg, which the generated rules after this sheet restate on it in its own palette) and sets its palette's ink, as React's PaletteScope
+     does. The rule names the scope's own palette, so on a page where nothing names a palette but basalt it matches nothing; a basalt scope is main's
+     element, unsetting the hooks only. Never in forced colours, at zero specificity (a card, panel, well or field that is also a scope keeps its own). */
   @media (forced-colors: none) {
-    :where(.palette-scope:not([data-palette="basalt"]), .palette-scope[data-palette="basalt"][data-palette-under="tint"], :root[data-palette]:not([data-palette="basalt"]) .palette-scope[data-palette="basalt"][data-palette-under="root"]) { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
+    :where(.palette-scope[data-palette]:not([data-palette="basalt"], [data-palette=""])) { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
   }
   /* From core.css. */
   /* A palette's primary edge (cimip-gaps-3 T9, rule 4): only under a palette, never in forced colours, only while the button is enabled; after the hover

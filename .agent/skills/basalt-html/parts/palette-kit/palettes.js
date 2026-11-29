@@ -786,8 +786,9 @@ export function basaltPaletteCss() {
     "@layer basalt {",
     "  @supports (color: light-dark(white, black)) {",
     block('[data-palette="basalt"]', paletteDeclarations(undefined), "    "),
-    block("[data-palette]", SCOPE.rule, "    "),
-    `    @media (prefers-contrast: more) {\n${block("[data-palette]", SCOPE.more, "      ")}\n    }`,
+    // A scope in a palette but basalt (build answer 6): a basalt element takes Basalt's own block only, and an empty attribute names no palette.
+    block('[data-palette]:where(:not([data-palette="basalt"], [data-palette=""]))', SCOPE.rule, "    "),
+    `    @media (prefers-contrast: more) {\n${block('[data-palette]:where(:not([data-palette="basalt"], [data-palette=""]))', SCOPE.more, "      ")}\n    }`,
     "  }",
     "}",
     "",

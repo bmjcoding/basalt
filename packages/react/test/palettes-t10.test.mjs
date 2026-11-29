@@ -3,14 +3,16 @@
 // more contrast and forced colours; first paint and the browser's chrome; the two script readers. On the built stylesheet with the palettes' CSS written
 // by paletteCss. Written by the builder; not run under the pause (DECISIONS 359).
 import assert from "node:assert/strict";
+import * as esbuild from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
 import ochre from "../../tokens/test/palettes/ochre.mjs";
 import { hazeAccent, haze as hazeInput, strong as strongInput } from "../../tokens/test/palettes/derived.mjs";
-import { derivePalette, derivedColors, paletteCss, paletteGround, statusHex } from "../../tokens/dist/js/palettes.js";
+import { definePalette, derivePalette, derivedColors, paletteCss, paletteGround, statusHex } from "../../tokens/dist/js/palettes.js";
 import { bundleFixture, launch, pkg, settle } from "./support.mjs";
+import { MAIN_PALETTE_SELECTORS } from "../../../scripts/palette-selectors.mjs";
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -19,7 +21,8 @@ after(async () => { await browser?.close(); });
 const accented = derivePalette(hazeAccent).palette;
 const haze = derivePalette(hazeInput).palette;
 const strong = derivePalette(strongInput).palette;
-const PALETTES = paletteCss([accented, haze, strong, ochre]);
+const plain = definePalette({ id: "plain" });
+const PALETTES = paletteCss([accented, haze, strong, ochre, plain]);
 const index = await import(path.join(pkg, "dist", "index.js"));
 const rgb = (hex) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
 
@@ -186,19 +189,15 @@ window.__export = async () => {
 
 describe("a scope is a surface (test 8)", () => {
   for (const level of [0, 1, 2, 3]) {
-    test(`a tint inside Basalt and basalt inside a tint, at level ${level}: the scope paints its level's fill in its own palette, with its own ink`, async () => {
+    test(`a tint inside Basalt at level ${level}: the scope paints its level's fill in its own palette, with its own ink`, async () => {
+      // build answer 6: a basalt scope inside a tint is the deferred case, so only the tinted scope is a surface.
       const wrap = (inner) => Array.from({ length: level }).reduce((acc) => `<B.Card>${acc}</B.Card>`, inner);
-      for (const [outer, inner, def] of [[null, accented.id, accented], [accented.id, "basalt", null]]) {
-        const { page } = await palettePage(wrap(`<B.PaletteScope palette="${inner}" id="scope"><B.Button variant="secondary" id="b">Go</B.Button></B.PaletteScope>`), { palette: outer });
-        // A tinted scope writes data-level; a basalt scope writes data-scope-level, which holds only where its nearest palette is a tint (fix pass 2).
-        assert.equal(await page.getAttribute("#scope", inner === "basalt" ? "data-scope-level" : "data-level"), String(level));
-        assert.equal(await page.getAttribute("#scope", inner === "basalt" ? "data-level" : "data-scope-level"), null);
-        assert.match(await page.getAttribute("#scope", "class"), /basalt-palette-scope/);
-        const want = def ? rgb(get(def, `neutral.surface.${level || 0}`).light) : await page.evaluate(() => null);
-        if (want) assert.equal(await style(page, "#scope", "background-color"), want);
-        assert.equal(await style(page, "#scope", "color"), await painted(page, "text-primary", "#scope"));
-        await page.close();
-      }
+      const { page } = await palettePage(wrap(`<B.PaletteScope palette="${accented.id}" id="scope"><B.Button variant="secondary" id="b">Go</B.Button></B.PaletteScope>`));
+      assert.equal(await page.getAttribute("#scope", "data-level"), String(level));
+      assert.match(await page.getAttribute("#scope", "class"), /basalt-palette-scope/);
+      assert.equal(await style(page, "#scope", "background-color"), rgb(get(accented, `neutral.surface.${level || 0}`).light));
+      assert.equal(await style(page, "#scope", "color"), await painted(page, "text-primary", "#scope"));
+      await page.close();
     });
   }
 
@@ -214,9 +213,9 @@ describe("a scope is a surface (test 8)", () => {
     await page.close();
   });
 
-  test("a primary Button's count and note inside basalt inside a tint, enabled and fieldset-disabled, are the default page's", async () => {
+  test("a primary Button's count and note inside basalt inside Ochre (a palette with no neutral group), enabled and fieldset-disabled, are the default page's", async () => {
     const jsx = `<B.PaletteScope palette="basalt"><B.Button variant="primary" count={3} id="c">Basket</B.Button><B.Button variant="primary" note="Two days" id="n">Standard</B.Button><fieldset disabled><B.Button variant="primary" count={2} id="dc">Held</B.Button><B.Button variant="primary" note="Monday" id="dn">Booking</B.Button></fieldset></B.PaletteScope>`;
-    const { page } = await palettePage(jsx, { palette: accented.id });
+    const { page } = await palettePage(jsx, { palette: "ochre" });
     const { page: plain } = await palettePage(jsx.replace(`<B.PaletteScope palette="basalt">`, "<div>").replace("</B.PaletteScope>", "</div>"));
     for (const sel of ["#c .basalt-button-count > span", "#n .basalt-button-note", "#dc .basalt-button-count > span", "#dn .basalt-button-note"]) {
       for (const prop of ["color", "box-shadow"]) assert.equal(await style(page, sel, prop), await style(plain, sel, prop), `${sel} ${prop}`);
@@ -235,14 +234,15 @@ describe("a basalt scope with no tint above it is no boundary (fix pass 1, Astra
       assert.equal(await style(page, "#t", "color"), await style(page, "#well", "color"), `${root ?? "no attribute"}: the well's ink`);
       await page.close();
     }
-    // At a real boundary it paints: a basalt scope under a tint stands on Basalt's ground.
-    const { page } = await palettePage(well(`<B.PaletteScope palette="basalt" id="s"><p id="t">Words</p></B.PaletteScope>`), { palette: accented.id });
-    assert.notEqual(await style(page, "#s", "background-color"), "rgba(0, 0, 0, 0)");
+    // Under Ochre (no neutral group) a basalt scope paints nothing either: it unsets the hooks only (build answer 6).
+    const { page } = await palettePage(well(`<B.PaletteScope palette="basalt" id="s"><p id="t">Words</p></B.PaletteScope>`), { palette: "ochre" });
+    assert.equal(await style(page, "#s", "background-color"), "rgba(0, 0, 0, 0)");
+    assert.equal(await style(page, "#t", "color"), await style(page, "#well", "color"));
     await page.close();
   });
 });
 
-describe("a basalt scope off a tint keeps main's paint, and the nearest palette decides a boundary (fix pass 2, Astra's second review)", () => {
+describe("a basalt scope off a tint keeps main's paint (fix passes 2 and 3; build answer 6)", () => {
   // main's PaletteScope was a bare div with data-palette and data-theme; the same markup is the reference, so this compares with main's paint.
   for (const theme of ["dark", "light"]) for (const level of [0, 1, 2, 3]) {
     test(`a Secondary in a ${theme} basalt scope inside ${level} card${level === 1 ? "" : "s"}, on a page with no palette, paints what main's scope paints`, async () => {
@@ -269,39 +269,27 @@ describe("a basalt scope off a tint keeps main's paint, and the nearest palette 
       await page.close(); await main.close();
     });
   }
-  test("two directly nested basalt scopes under a tinted root: the inner keeps the outer's Basalt level, no cycle", async () => {
-    const jsx = `<B.Card><B.PaletteScope palette="basalt" id="o"><B.PaletteScope palette="basalt" id="s"><B.Button variant="secondary" id="b">Save</B.Button></B.PaletteScope></B.PaletteScope></B.Card>`;
-    const { page } = await palettePage(jsx, { palette: accented.id, theme: "dark" });
-    assert.equal(await style(page, "#s", "background-color"), "rgba(0, 0, 0, 0)", "the inner scope's nearest palette is basalt: no paint of its own");
-    assert.equal(await page.locator("#b").evaluate((n) => getComputedStyle(n).getPropertyValue("--basalt-plate").trim() !== ""), true, "a plate, never invalid");
-    assert.notEqual(await style(page, "#b", "background-color"), "rgba(0, 0, 0, 0)");
-    await page.close();
-  });
-
-  test("basalt inside haze inside basalt inside a tinted root: the innermost basalt scope stands on Basalt's ground with Basalt's ink, as the outer one does", async () => {
-    const jsx = `<B.PaletteScope palette="basalt" id="outer"><B.PaletteScope palette="${haze.id}" id="mid"><B.PaletteScope palette="basalt" id="inner"><p>Words</p></B.PaletteScope></B.PaletteScope></B.PaletteScope>`;
-    const { page } = await palettePage(jsx, { palette: accented.id, theme: "dark" });
-    assert.notEqual(await style(page, "#inner", "background-color"), "rgba(0, 0, 0, 0)", "the innermost basalt scope is a boundary: its nearest palette is haze");
-    assert.equal(await style(page, "#inner", "background-color"), await style(page, "#outer", "background-color"), "Basalt's ground, as the outer scope's");
-    assert.equal(await style(page, "#inner", "color"), await painted(page, "text-primary", "#outer"), "Basalt's ink, not haze's");
-    assert.notEqual(await style(page, "#inner", "color"), await painted(page, "text-primary", "#mid"));
-    await page.close();
-  });
 });
 
 describe("the condition (fix pass 4): on a page with no tint anywhere no T10 scope rule matches", () => {
-  const MARKERS = ["palette-scope", "palette-under", "scope-level"];
-  const matching = (page) => page.evaluate((markers) => {
+  // Every selector that names data-palette or a scope (build answer 6: [data-palette] itself included), each of a rule's list read on its own, but main's
+  // own (Basalt's block and the chosen word for basalt, which match on such a page as they did on main).
+  const matching = (page) => page.evaluate((main) => {
     const found = [];
+    const normal = (t) => t.replace(/\[\s*([\w-]+)\s*=\s*(["']?)([^\]"']*)\2\s*\]/g, "[$1=$3]").replace(/\s+/g, " ").trim();
     const walk = (rules) => {
       for (const rule of rules) {
         if (rule.cssRules && !(rule instanceof CSSStyleRule)) walk(rule.cssRules);
-        if (rule instanceof CSSStyleRule && markers.some((m) => rule.selectorText.includes(m))) found.push({ selector: rule.selectorText, count: document.querySelectorAll(rule.selectorText).length });
+        if (!(rule instanceof CSSStyleRule)) continue;
+        for (const selector of rule.selectorText.split(/,(?![^(]*\))/).map((x) => x.trim())) {
+          if (!/data-palette(?![\w-])|palette-scope/.test(selector) || main.includes(normal(selector))) continue;
+          found.push({ selector, count: document.querySelectorAll(selector).length });
+        }
       }
     };
     for (const sheet of document.styleSheets) walk(sheet.cssRules);
     return found;
-  }, MARKERS);
+  }, MAIN_PALETTE_SELECTORS);
   for (const root of [null, "basalt"]) {
     test(`root ${root ?? "with no palette"}: basalt scopes of every shape, a menu rendered through one, and not one scope rule matches an element`, async () => {
       const S = (inner, theme = "") => `<B.PaletteScope palette="basalt"${theme ? ` theme="${theme}"` : ""}>${inner}</B.PaletteScope>`;
@@ -336,9 +324,72 @@ describe("the condition (fix pass 4): on a page with no tint anywhere no T10 sco
   });
 });
 
+describe("build answer 6: a scope reads only its own palette", () => {
+  test("Astra's inherited-token case: a section that sets primary ink to secondary, a Secondary in a basalt scope inside it, draws what main draws", async () => {
+    const jsx = (scope) => `<section style={{ "--basalt-text-primary": "var(--basalt-text-secondary)" }}>${scope}</section>`;
+    const button = `<B.Button variant="secondary" id="b">Save</B.Button>`;
+    for (const root of [null, "basalt", "ochre"]) {
+      const { page } = await palettePage(jsx(`<B.PaletteScope palette="basalt" id="s">${button}</B.PaletteScope>`), { palette: root, theme: "dark" });
+      const { page: main } = await palettePage(jsx(`<div data-palette="basalt" id="s">${button}</div>`), { palette: root, theme: "dark", bare: root !== "ochre" });
+      for (const prop of ["background-color", "color"]) assert.equal(await style(page, "#b", prop), await style(main, "#b", prop), `${root ?? "no palette"}: ${prop}`);
+      await page.close(); await main.close();
+    }
+  });
+  test("a tinted scope is right by its own attribute: cloned, moved by script, and in an app's own portal", async () => {
+    const body = `const { createPortal } = await import("react-dom");
+function App() {
+  return <><div id="home"><B.PaletteScope palette="${haze.id}" id="t"><p>Haze</p></B.PaletteScope></div><div id="away" />{createPortal(<B.PaletteScope palette="${haze.id}" id="p"><p>Portal</p></B.PaletteScope>, document.body)}</>;
+}
+createRoot(document.getElementById("root")).render(<App />);`;
+    const { page } = await palettePage("", { body: body.replace("const { createPortal } = await import(\"react-dom\");", 'import { createPortal } from "react-dom";'), theme: "light" });
+    await page.locator("#t").waitFor();
+    const want = rgb(haze.neutral.surface["0"].light);
+    assert.equal(await style(page, "#t", "background-color"), want, "in place");
+    assert.equal(await style(page, "#p", "background-color"), want, "in an app's own portal");
+    await page.evaluate(() => { const c = document.getElementById("t").cloneNode(true); c.id = "c"; document.getElementById("away").append(c); });
+    assert.equal(await style(page, "#c", "background-color"), want, "a clone");
+    await page.evaluate(() => document.getElementById("away").append(document.getElementById("t")));
+    assert.equal(await style(page, "#t", "background-color"), want, "moved by script");
+    await page.close();
+  });
+  test("an id-only palette inside haze stands on Basalt's ground with Basalt's ink", async () => {
+    const { page } = await palettePage(`<B.PaletteScope palette="plain" id="p"><p id="t">Words</p></B.PaletteScope>`, { palette: haze.id, theme: "dark" });
+    const { page: main } = await palettePage(`<p id="t">Words</p>`, { theme: "dark", bare: true });
+    const surface = await main.evaluate(() => { const i = document.createElement("i"); i.style.backgroundColor = "var(--basalt-surface-0)"; document.body.append(i); return getComputedStyle(i).backgroundColor; });
+    assert.equal(await style(page, "#p", "background-color"), surface, "Basalt's level-0 fill");
+    assert.equal(await style(page, "#t", "color"), await style(main, "#t", "color"), "Basalt's primary ink");
+    await page.close(); await main.close();
+  });
+  // The warning is development-only, so these pages bundle the fixture with NODE_ENV set to development.
+  const devPage = async (jsx, { palette = null, theme = "dark" } = {}) => {
+    const page = await browser.newPage();
+    const warnings = [];
+    page.on("console", (m) => { if (m.type() === "warning" && m.text().includes("PaletteScope")) warnings.push(m.text()); });
+    const css = fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8");
+    const built = await esbuild.build({ stdin: { contents: `import * as React from "react"; import { createRoot } from "react-dom/client"; import { createPortal } from "react-dom"; import * as B from "./dist/index.js"; createRoot(document.getElementById("root")).render(<>${jsx}</>);`, resolveDir: pkg, loader: "tsx" }, bundle: true, format: "iife", write: false, jsx: "automatic", platform: "browser", logLevel: "silent", define: { "process.env.NODE_ENV": '"development"' } });
+    await page.setContent(`<!doctype html><html data-theme="${theme}"${palette ? ` data-palette="${palette}"` : ""}><head><style>${css}</style><style>${PALETTES}</style></head><body><div id="root"></div></body></html>`);
+    await page.addScriptTag({ content: built.outputFiles[0].text });
+    await page.waitForTimeout(300);
+    return { page, warnings };
+  };
+  for (const [name, jsx, palette, fires] of [
+    ["under a tinted root", `<B.PaletteScope palette="basalt">x</B.PaletteScope>`, haze.id, true],
+    ["in a tinted scope", `<B.PaletteScope palette="${haze.id}"><B.PaletteScope palette="basalt">x</B.PaletteScope></B.PaletteScope>`, null, true],
+    ["in a body portal on a tinted root", `{createPortal(<B.PaletteScope palette="basalt">x</B.PaletteScope>, document.body)}`, haze.id, true],
+    ["under Ochre", `<B.PaletteScope palette="basalt">x</B.PaletteScope>`, "ochre", false],
+    ["on a page with no tint", `<B.PaletteScope palette="basalt">x</B.PaletteScope>`, null, false],
+  ]) {
+    test(`a basalt scope ${name}: the development warning ${fires ? "fires once" : "stays silent"}`, async () => {
+      const { page, warnings } = await devPage(jsx, { palette });
+      assert.equal(warnings.length, fires ? 1 : 0, warnings.join("\n"));
+      await page.close();
+    });
+  }
+});
+
 describe("a scope's paint is never drawn in forced colours (fix pass 2)", () => {
   test("a tinted scope and a basalt scope under a tint paint no fill of their own in forced colours, so a card's rim beside them is untouched", async () => {
-    const jsx = `<B.Card><B.PaletteScope palette="basalt" theme="dark" id="b"><B.Button variant="secondary">Save</B.Button></B.PaletteScope></B.Card><B.PaletteScope palette="${haze.id}" id="h"><p>Words</p></B.PaletteScope>`;
+    const jsx = `<B.Card><B.PaletteScope palette="${haze.id}" theme="dark" id="b"><B.Button variant="secondary">Save</B.Button></B.PaletteScope></B.Card><B.PaletteScope palette="${haze.id}" id="h"><p>Words</p></B.PaletteScope>`;
     const { page } = await palettePage(jsx, { palette: accented.id, theme: "light", forcedColors: "active" });
     for (const sel of ["#b", "#h"]) assert.equal(await style(page, sel, "background-color"), "rgba(0, 0, 0, 0)", `${sel} paints nothing in forced colours`);
     await page.close();
@@ -346,9 +397,9 @@ describe("a scope's paint is never drawn in forced colours (fix pass 2)", () => 
 });
 
 describe("the fieldset-disabled primary inside a basalt scope (the decider's build answer 2)", () => {
-  test("hovered inside basalt inside a tint it paints the default page's hover fill; a tint under a basalt root keeps the palette's disabled pair", async () => {
+  test("hovered inside basalt inside Ochre it paints the default page's hover fill; a tint under a basalt root keeps the palette's disabled pair", async () => {
     const button = `<fieldset disabled><B.Button variant="primary" id="d">Held</B.Button></fieldset>`;
-    const { page } = await palettePage(`<B.PaletteScope palette="basalt">${button}</B.PaletteScope>`, { palette: accented.id });
+    const { page } = await palettePage(`<B.PaletteScope palette="basalt">${button}</B.PaletteScope>`, { palette: "ochre" });
     const { page: plain } = await palettePage(button);
     for (const p of [page, plain]) await p.hover("#d", { force: true });
     assert.equal(await style(page, "#d", "background-color"), await style(plain, "#d", "background-color"));
@@ -381,11 +432,11 @@ describe("a Secondary's count pill on its hover fill (T10 build answer 4)", () =
     });
   }
 
-  test("inside a basalt scope in the tint, and under Ochre (no surfaces), hovered: the input boundary, equal to the default page's", async () => {
+  test("inside a basalt scope under Ochre, and under Ochre (no surfaces), hovered: the input boundary, equal to the default page's", async () => {
     const { page: plain } = await palettePage(jsx);
     await plain.hover("#c3");
     const want = await edge(plain, "#c3");
-    for (const [palette, body] of [[strong.id, `<B.PaletteScope palette="basalt">${jsx}</B.PaletteScope>`], ["ochre", jsx]]) {
+    for (const [palette, body] of [["ochre", `<B.PaletteScope palette="basalt">${jsx}</B.PaletteScope>`], ["ochre", jsx]]) {
       const { page } = await palettePage(body, { palette });
       await page.hover("#c3");
       assert.equal(await edge(page, "#c3"), want, palette);

@@ -90,7 +90,7 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **ambient** `data-ambient`: one loop a page, in art only, opacity only; the page then needs the `loops` toggle.
 - **copy** `data-copy`: a button with an icon and a `<span>` label.
 - **theme** `.theme-choice`, `data-theme-menu`: the footer's three words, or an icon and a menu.
-- **palettes** `.palette-choice`, `data-palette-group`: `--palettes ./own.mjs` or `--derive-palette id=,hue=,strength=`; a scope is `div.palette-scope`; never danger.
+- **palettes** `.palette-choice`, `data-palette-group`: `--palettes ./own.mjs` or `--derive-palette id=,hue=,strength=`; a scope: `.palette-scope` with a named palette; never danger.
 - **popover** `popovertarget`: the popup goes right after its opener, titled; never for a decision; a key opens it with no motion.
 - **menu** `.menu`: rows are `button.menu-item` with a role; a radio sits in a `role="group"`; labels in `.menu-item-label` (a cut one reads on its plate).
 - **combobox** `.combobox`: an `input.input` and a `ul` of `li`; the script builds the popup, caret, value and row plates.
