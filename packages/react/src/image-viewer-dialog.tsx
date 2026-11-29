@@ -1,0 +1,260 @@
+import * as React from "react";
+import { createPortal } from "react-dom";
+
+import { Button, IconButton } from "./button";
+import { attachZoom } from "./diagram-zoom-core";
+import type { ZoomController, ZoomState } from "./diagram-zoom-core";
+import { DotSep } from "./dot-sep";
+import { ChevronLeftGlyph } from "./glyphs/chevron-left";
+import { ChevronRightGlyph } from "./glyphs/chevron-right";
+import { CloseGlyph } from "./glyphs/close";
+import { DownloadGlyph } from "./glyphs/download";
+import { MinusGlyph } from "./glyphs/minus";
+import { PlusGlyph } from "./glyphs/plus";
+import type { ImageViewerImage } from "./image-viewer";
+import { inPopupLevel } from "./layers";
+import { usePortalScope } from "./palette-scope";
+import { safeHref } from "./safe-href";
+
+// The image viewer's dialog (the chat round, PR 3; Fable's decision 2.8 and 6.2 B1), loaded on demand by `ImageViewer` (image-viewer.tsx) and not exported
+// from the package. It is the diagram viewer's dialog with an image in it: the form dialog's box on a native modal <dialog> (the window less space-4 from 720,
+// the whole window under it), the sheet's head, body and foot, and the diagram viewer's zoom controller (`attachZoom`) with the image as its layer. It is
+// built on its own (build.mjs), with the buttons inlined, for the reason the diagram viewer is: no Base UI dialog, and no chunk shared with the static graph.
+// The implementation has not been reviewed.
+//
+// Fit never enlarges an image past 100% (the controller's `fitCap`); the range is Fit or 100%, whichever is less, to 400%, on the shared ladder. The image
+// is bare in the stage: no radius and no edge of its own, since the stage cuts it square once it is zoomed.
+
+const P = "basalt-image-viewer";
+/** Two presses this close in time (ms) and space (px) are a double press: between Fit and Actual size. A platform's own double-click time, not a motion. */
+const DOUBLE_MS = 400;
+const DOUBLE_TRAVEL = 24;
+
+const EMPTY: ZoomState = { zoom: 1, level: 100, fit: 1, min: 1, max: 4, atMin: false, atMax: false, atFit: true, atActual: true, listOpen: false };
+
+export interface ImageViewerDialogProps {
+  images: readonly ImageViewerImage[];
+  index: number;
+  onIndexChange: (index: number) => void;
+  onClose: () => void;
+  onDownload?: (image: ImageViewerImage, index: number) => void;
+  opener?: React.RefObject<HTMLElement | null>;
+  /** The popup of the Basalt modal the opener sits in (layers.ts, ModalHost), read by `ImageViewer` in the static graph and handed over. */
+  host?: React.RefObject<HTMLElement | null> | null;
+}
+
+/** A key chip as `Kbd` draws a chip whose child is not a string: the hint is `aria-hidden`, so no spoken words go with it. */
+const Key = ({ k }: { k: string }) => <kbd className="basalt-kbd"><kbd className="basalt-kbd-key" translate="no">{k}</kbd></kbd>;
+
+/** A whole number of CSS pixels at least 1, from the app's width or height. */
+const px = (n: number) => (Number.isFinite(n) && n >= 1 ? Math.round(n) : 1);
+
+export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDownload, opener, host }: ImageViewerDialogProps) {
+  const portalScope = usePortalScope();
+  const image = images[index]!;
+  const count = images.length;
+  const many = count > 1;
+  const width = px(image.width), height = px(image.height);
+  const base = React.useId();
+  const titleId = `${base}-title`, descId = `${base}-facts`, keysId = `${base}-keys`;
+
+  const dialogRef = React.useRef<HTMLDialogElement>(null);
+  const stageRef = React.useRef<HTMLDivElement>(null);
+  const sizerRef = React.useRef<HTMLDivElement>(null);
+  const layerRef = React.useRef<HTMLDivElement>(null);
+  const statusRef = React.useRef<HTMLSpanElement>(null);
+  const zoomRef = React.useRef<ZoomController | null>(null);
+  const [zoom, setZoom] = React.useState<ZoomState>(EMPTY);
+  // The direction the opener reads in: the dialog is written at the end of the body (or a modal's popup), so it takes it from there.
+  const [dir] = React.useState<"rtl" | "ltr" | undefined>(() => {
+    const from = opener?.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    return from && getComputedStyle(from).direction === "rtl" ? "rtl" : undefined;
+  });
+  // Where focus returns: the opener, else what held focus as the viewer opened (read before the stage takes it).
+  const [prior] = React.useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null));
+  const [into] = React.useState<HTMLElement | null>(() => host?.current ?? null);
+
+  // ---- The zoom: the stage, the sizer and the layer, wired once the dialog's content exists ----
+  React.useLayoutEffect(() => {
+    const stage = stageRef.current, sizer = sizerRef.current, layer = layerRef.current, status = statusRef.current;
+    if (!stage || !sizer || !layer || !status) return undefined;
+    const rest = Number.parseFloat(getComputedStyle(stage).getPropertyValue("--_rest")) || 300;
+    const z = attachZoom({ stage, sizer, layer, status, rest, fitCap: 1, onChange: setZoom });
+    zoomRef.current = z;
+    return () => { z.destroy(); zoomRef.current = null; };
+  }, []);
+
+  // A new image opens at Fit from its start, whatever the last one was zoomed to; its name and place are said once.
+  const first = React.useRef(true);
+  React.useLayoutEffect(() => {
+    zoomRef.current?.size(width, height, true);
+    if (first.current) { first.current = false; return; }
+    if (statusRef.current) statusRef.current.textContent = `${image.name}, ${index + 1} of ${count}`;
+  }, [index, width, height, image.name, count]);
+
+  const hasEnd = many || Boolean(onDownload) || (image.href !== false && safeHref(image.href ?? image.src) !== null);
+  // Whether the end group is on a row of its own (a phone): its first glyph then hangs on Zoom out's line (the stylesheet's data-wrapped).
+  const zoomGroupRef = React.useRef<HTMLDivElement>(null);
+  const endRef = React.useRef<HTMLDivElement>(null);
+  const [wrapped, setWrapped] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const zoomGroup = zoomGroupRef.current, end = endRef.current;
+    if (!zoomGroup || !end) return undefined;
+    const read = () => setWrapped(end.offsetTop > zoomGroup.offsetTop + zoomGroup.offsetHeight / 2);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(end.parentElement ?? end);
+    return () => observer.disconnect();
+  }, [many, hasEnd]);
+
+  const go = React.useCallback((step: 1 | -1) => { if (many) onIndexChange((index + step + count) % count); }, [many, index, count, onIndexChange]);
+  const goRef = React.useRef(go);
+  goRef.current = go;
+
+  // ---- The stage's own keys and presses: the arrows at Fit, and a double press between Fit and Actual size ----
+  React.useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return undefined;
+    // m3 X1: no composition guard: the stage holds no text.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      // At Fit nothing scrolls, so the inline arrows go to the previous and next image, mirrored right to left. Zoomed, they scroll the stage (the browser's own).
+      if (!zoomRef.current?.state().atFit || !many) return;
+      e.preventDefault();
+      const rtl = getComputedStyle(stage).direction === "rtl";
+      goRef.current((e.key === "ArrowRight") !== rtl ? 1 : -1);
+    };
+    let last: { t: number; x: number; y: number } | null = null;
+    // A press that travelled is a pan: the controller stops its click before this sees it.
+    const onClick = (e: MouseEvent) => {
+      const now = e.timeStamp;
+      if (last && now - last.t <= DOUBLE_MS && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= DOUBLE_TRAVEL) {
+        last = null;
+        const z = zoomRef.current;
+        if (!z) return;
+        const s = z.state();
+        if (s.atFit && !s.atActual) z.actual({ x: e.clientX, y: e.clientY }); else if (!s.atFit) z.fit();
+        return;
+      }
+      last = { t: now, x: e.clientX, y: e.clientY };
+    };
+    stage.addEventListener("keydown", onKey);
+    stage.addEventListener("click", onClick);
+    return () => { stage.removeEventListener("keydown", onKey); stage.removeEventListener("click", onClick); };
+  }, [many]);
+
+  // ---- The dialog: shown as a modal when it mounts; Esc (the browser's cancel), Close and a press on the scrim close it after its exit; focus returns ----
+  const closing = React.useRef(false);
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
+  const close = React.useCallback(() => {
+    const d = dialogRef.current;
+    if (!d || closing.current) return;
+    closing.current = true;
+    if (d.open) d.close();
+  }, []);
+  React.useLayoutEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return undefined;
+    if (!d.open) d.showModal();
+    stageRef.current?.focus({ preventScroll: true });
+    let timer = 0;
+    const onClosed = () => {
+      closing.current = true;
+      const back = opener?.current ?? prior;
+      if (back?.isConnected) back.focus({ preventScroll: true });
+      const out = Number.parseFloat(getComputedStyle(d).getPropertyValue("--_out")) || 0;
+      timer = window.setTimeout(() => onCloseRef.current(), out);
+    };
+    let down = false;
+    const outside = (e: MouseEvent) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+    const onDown = (e: PointerEvent) => { down = e.target === d && outside(e); };
+    const onScrim = (e: MouseEvent) => { if (down && e.target === d && outside(e)) close(); down = false; };
+    // m3 X1: no composition guard: the viewer holds no text field.
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || e.defaultPrevented) return;
+      const all = Array.from(d.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter((n) => n.getClientRects().length && !n.closest("[hidden]"));
+      if (!all.length) return;
+      const head = all[0]!, tail = all[all.length - 1]!, at = document.activeElement;
+      if (e.shiftKey && (at === head || at === d)) { e.preventDefault(); tail.focus(); } else if (!e.shiftKey && at === tail) { e.preventDefault(); head.focus(); }
+    };
+    d.addEventListener("close", onClosed);
+    d.addEventListener("pointerdown", onDown);
+    d.addEventListener("click", onScrim);
+    d.addEventListener("keydown", onTab);
+    // In a modal, the viewer closes as the modal starts to close (Base UI marks its popup `data-closed`), so the two leave together.
+    const parent = into ? new MutationObserver(() => { if (into.hasAttribute("data-closed")) close(); }) : null;
+    if (into) parent?.observe(into, { attributes: true, attributeFilter: ["data-closed"] });
+    return () => { parent?.disconnect(); clearTimeout(timer); d.removeEventListener("close", onClosed); d.removeEventListener("pointerdown", onDown); d.removeEventListener("click", onScrim); d.removeEventListener("keydown", onTab); if (d.open) d.close(); };
+  }, [opener, prior, close, into]);
+
+  const z = () => zoomRef.current;
+  const href = image.href === false ? null : safeHref(image.href ?? image.src);
+  const download = onDownload ? (
+    <Button variant="secondary" size="sm" icon={DownloadGlyph} aria-label={`Download ${image.name}`} onClick={() => onDownload(image, index)}>Download</Button>
+  ) : href ? (
+    // The link's address passed safeHref (relative, http or https); `download` names the file, and a cross-origin address opens as the browser chooses.
+    <Button variant="secondary" size="sm" icon={DownloadGlyph} aria-label={`Download ${image.name}`} nativeButton={false} render={<a href={href} download={image.name} />}>Download</Button>
+  ) : null;
+  const keys = many
+    ? "Plus and minus zoom, zero fits the image, and at Fit the left and right arrows go to the previous and next image. Escape closes the viewer."
+    : "Plus and minus zoom, zero fits the image. Escape closes the viewer.";
+
+  return createPortal(
+    // In a modal, Esc closes the viewer alone (the browser's cancel): the key goes no further, so the modal's own dismissal never sees it.
+    <dialog ref={dialogRef} {...portalScope} dir={dir} className={`basalt-dialog ${P}`} data-form="" data-level={1} aria-labelledby={titleId} aria-describedby={descId} onKeyDown={into ? stopEscape : undefined}>
+      {inPopupLevel(1, <>
+        <header className="basalt-sheet-head">
+          <div className="basalt-sheet-head-text">
+            <h2 id={titleId} className={`basalt-dialog-title ${P}-title`} tabIndex={-1}><bdi>{image.name}</bdi></h2>
+            <p id={descId} className={`basalt-dialog-description ${P}-facts`}>
+              {(image.facts ?? []).map((fact, i) => <React.Fragment key={i}>{i ? <DotSep spaced /> : null}<bdi>{fact}</bdi></React.Fragment>)}
+              {many ? <>{image.facts?.length ? <DotSep spaced /> : null}<bdi>{`${index + 1} of ${count}`}</bdi></> : null}
+            </p>
+          </div>
+          <IconButton icon={CloseGlyph} label="Close" edge="end" className="basalt-sheet-close" onClick={close} />
+        </header>
+        <div ref={stageRef} className={`${P}-stage`} tabIndex={0} role="group" aria-label="Zoomed image" aria-describedby={keysId} data-level={2}>
+          <div ref={sizerRef} className={`${P}-sizer`}>
+            <div ref={layerRef} className={`${P}-layer`}>
+              <img key={index} className={`${P}-img`} src={image.src} alt={image.alt} width={width} height={height} draggable={false} decoding="async" />
+            </div>
+          </div>
+        </div>
+        <span id={keysId} hidden>{keys}</span>
+        <footer className={`basalt-sheet-foot ${P}-foot`}>
+          <div className={`${P}-row`}>
+            <div ref={zoomGroupRef} className={`${P}-zoom`}>
+              {/* At a limit a control is disabled as Basalt's are: it stays mounted and focusable, loses its ink and takes no hover or press. Fit and Actual
+                  size are actions, never drawn pressed; the level is the only number. */}
+              <IconButton icon={MinusGlyph} size="sm" edge="start" label="Zoom out" disabled={zoom.atMin} focusableWhenDisabled onClick={() => { if (!zoom.atMin) z()?.zoomOut(); }} />
+              <span className={`${P}-level`} aria-hidden="true" data-reserve="400%"><span>{`${zoom.level}%`}</span></span>
+              <IconButton icon={PlusGlyph} size="sm" label="Zoom in" disabled={zoom.atMax} focusableWhenDisabled onClick={() => { if (!zoom.atMax) z()?.zoomIn(); }} />
+              <Button variant="secondary" size="sm" disabled={zoom.atFit} focusableWhenDisabled onClick={() => { if (!zoom.atFit) z()?.fit(); }}>Fit</Button>
+              <Button variant="secondary" size="sm" disabled={zoom.atActual} focusableWhenDisabled onClick={() => { if (!zoom.atActual) z()?.actual(); }}>Actual size</Button>
+            </div>
+            <p className={`${P}-hint`} data-kbd-hint="" aria-hidden="true">
+              <span><Key k="+" /> <Key k="−" /> zoom</span>
+              <span><Key k="0" /> fit</span>
+              {many ? <span><Key k="←" /> <Key k="→" /> previous, next</span> : null}
+              <span><Key k="Esc" /> close</span>
+            </p>
+            {many || download ? (
+              <div ref={endRef} className={`${P}-end`} data-steps={many ? "" : undefined} data-wrapped={wrapped ? "" : undefined}>
+                {many ? <IconButton icon={ChevronLeftGlyph} size="sm" label="Previous image" className={`${P}-step`} onClick={() => go(-1)} /> : null}
+                {many ? <IconButton icon={ChevronRightGlyph} size="sm" label="Next image" className={`${P}-step`} onClick={() => go(1)} /> : null}
+                {download}
+              </div>
+            ) : null}
+          </div>
+          <span ref={statusRef} className="basalt-visually-hidden" role="status" />
+        </footer>
+      </>)}
+    </dialog>,
+    into ?? document.body,
+  );
+}
+
+// m3 X1: no composition guard: it only stops an Esc from reaching the modal round the viewer, which holds no text field.
+const stopEscape = (event: React.KeyboardEvent) => { if (event.key === "Escape") event.stopPropagation(); };
