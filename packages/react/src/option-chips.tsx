@@ -38,13 +38,25 @@ export interface OptionChipsProps extends PartProps<"fieldset", "defaultValue" |
   name?: string;
   disabled?: boolean;
   required?: boolean;
-  /** Show how many values there are after the legend, small and tertiary (hidden from assistive technology). Default true. */
+  /** Show how many values there are after the legend, small and tertiary (hidden from assistive technology). Default true, and false with `equalWidth`. */
   count?: boolean;
+  /**
+   * Every chip as wide as the widest label, for values of one fixed form (times, sizes, dates): each label sits in a cell that also holds every option's
+   * label unseen, centred, in tabular figures, so the chips line up in columns at every width and still wrap and hug (blocks H1, fix pass 6). No measuring:
+   * right on the server's first frame, in any font. Where only some chips carry a `count`, every chip holds the figure's seat (empty and not read on one with none). An unavailable chip keeps its place, its width and the disabled look, and its reason leaves the chip
+   * for a line under the group ("Taken: 8:00 AM, 1:00 PM."), one line a reason, which describes the group; the chip's name still ends with its reason.
+   */
+  equalWidth?: boolean;
+  /** With `equalWidth`, the line under the group for one reason and the labels it holds. Default: "{reason}: {label}, {label}." */
+  reasonLine?: (reason: string, labels: readonly string[]) => string;
   /** The largest count a chip may show: its figures are every counted chip's seat. Default: the largest `count` given. */
   countSeat?: number;
   /** What is said for a chip's count ("18 jobs"), after its label. Default: the figure. */
   countLabel?: (count: number) => string;
 }
+
+/** The line under an equal-width group for one reason: "Taken: 8:00 AM, 1:00 PM." */
+const lineOf = (reason: string, labels: readonly string[]) => `${reason}: ${labels.join(", ")}.`;
 
 let figures: Intl.NumberFormat | undefined;
 /** A count as it is drawn: en-US grouping. Built on first use, so loading the module does nothing. */
@@ -77,9 +89,16 @@ function arrowKeys(event: React.KeyboardEvent<HTMLElement>) {
  * seat that every chip reserves; the chosen chip is the selected wash in primary ink with a check in its seat, and its edge does not change.
  * It is a fieldset with a legend, one tab stop and the arrow keys, as a radio group is. A value that cannot be chosen takes `unavailable`.
  */
-export function OptionChips({ legend, options, value, defaultValue, onValueChange, name, disabled = false, required, count = true, countSeat, countLabel, className, ...props }: OptionChipsProps) {
+export function OptionChips({ legend, options, value, defaultValue, onValueChange, name, disabled = false, required, count: countProp, equalWidth = false, reasonLine = lineOf, countSeat, countLabel, className, ...props }: OptionChipsProps) {
   const fieldsetDisabled = useFieldsetDisabled();
   const legendId = React.useId();
+  const reasonsId = React.useId();
+  // Beside a time or a size the group's count reads as a stray figure (block 17's "Drop-off time 8"), so a group of one fixed form draws none unless asked.
+  const count = countProp ?? !equalWidth;
+  // With equal widths a reason never widens its chip: the reasons are said under the group, one line a reason, in the order the chips first give them.
+  const reasons = new Map<string, string[]>();
+  if (equalWidth) for (const option of options) if (option.unavailable) reasons.set(option.unavailable, [...(reasons.get(option.unavailable) ?? []), option.label]);
+  const describedBy = [props["aria-describedby"], reasons.size ? reasonsId : undefined].filter(Boolean).join(" ") || undefined;
   const counts = options.flatMap((option) => (option.count === undefined ? [] : [option.count]));
   // The seat's figures: the widest drawn form among the largest given (or `countSeat`) and every count, since a minus sign or a grouping comma is a character too.
   const seat = counts.length ? [countSeat ?? Math.max(...counts), ...counts].map(figure).reduce((a, b) => (b.length > a.length ? b : a)) : "";
@@ -90,6 +109,8 @@ export function OptionChips({ legend, options, value, defaultValue, onValueChang
       onKeyDownCapture={arrowKeys}
       render={<fieldset />}
       aria-labelledby={legendId}
+      aria-describedby={describedBy}
+      data-equal-width={equalWidth ? "" : undefined}
       name={name}
       required={required}
       disabled={disabled || fieldsetDisabled}
@@ -115,7 +136,14 @@ export function OptionChips({ legend, options, value, defaultValue, onValueChang
             className="basalt-option-chip"
           >
             <span className="basalt-option-chip-seat" aria-hidden="true"><Icon icon={CheckGlyph} /></span>
-            <span className="basalt-option-chip-label">{option.label}</span>
+            {equalWidth ? (
+              <span className="basalt-option-chip-label">
+                <span>{option.label}</span>
+                {options.map((other) => (other === option ? null : <span key={other.value} className="basalt-option-chip-label-seat" aria-hidden="true">{other.label}</span>))}
+              </span>
+            ) : (
+              <span className="basalt-option-chip-label">{option.label}</span>
+            )}
             {option.count !== undefined ? (
               <>
                 <span className="basalt-visually-hidden">{`, ${countLabel ? countLabel(option.count) : figure(option.count)}`}</span>
@@ -124,8 +152,16 @@ export function OptionChips({ legend, options, value, defaultValue, onValueChang
                   <span className="basalt-option-chip-figure-seat">{seat}</span>
                 </span>
               </>
+            ) : equalWidth && counts.length ? (
+              // An equal-width group where some chips count: a chip with no count holds the same figure seat and its gap, empty and not read, so every
+              // chip in the group is one width (Astra's final red team of #188).
+              <span className="basalt-option-chip-figure" aria-hidden="true">
+                <span />
+                <span className="basalt-option-chip-figure-seat">{seat}</span>
+              </span>
             ) : null}
-            {option.unavailable ? (
+            {option.unavailable && equalWidth ? <span className="basalt-visually-hidden">{`, ${option.unavailable}`}</span> : null}
+            {option.unavailable && !equalWidth ? (
               <span className="basalt-option-chip-note">
                 <DotSep spaced />
                 {option.unavailable}
@@ -134,6 +170,11 @@ export function OptionChips({ legend, options, value, defaultValue, onValueChang
           </BaseRadio.Root>
         ))}
       </div>
+      {reasons.size ? (
+        <div id={reasonsId} className="basalt-option-chips-reasons">
+          {[...reasons].map(([reason, labels]) => <p key={reason}>{reasonLine(reason, labels)}</p>)}
+        </div>
+      ) : null}
     </BaseRadioGroup>
   );
 }
