@@ -153,7 +153,7 @@ describe("CommandMenu when its chunk fails", () => {
       assert.equal(ring.aria, "true");
       assert.equal(ring.role, null, "the ring says nothing; the input's description does");
       assert.equal(ring.color, ring.tertiary, "text-tertiary");
-      assert.equal(ring.atEnd, 16, "at the band's inline end, inside its padding");
+      assert.equal(ring.atEnd, 10, "at the well's inline end, inside its space-2-5 padding (DECISIONS 497)");
       assert.deepEqual(await band(), waiting, "the ring changes nothing about the band");
       // what is typed is kept, and is the panel's first search
       await page.keyboard.type("zz");

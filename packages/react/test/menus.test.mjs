@@ -207,7 +207,7 @@ describe("the lift: rest rows are secondary, the active row goes to primary, wit
       const ink = async (locator) => rgba(page, (await style(locator, "color")).color);
       const first = popup.locator(".basalt-menu-item").nth(0);
       assert.deepEqual(await ink(first), secondary, "a rest label is secondary");
-      assert.deepEqual(await ink(first.locator(".basalt-kbd")), secondary, "a rest shortcut chip is secondary");
+      assert.deepEqual(await ink(first.locator(".basalt-kbd")), await token(page, "text-tertiary"), "a rest shortcut's plain keys are tertiary (DECISIONS 497, rule 1)");
       const restWeight = (await style(first, "fontWeight")).fontWeight;
       assert.equal(restWeight, "400");
       assert.equal((await style(first, "fontSize")).fontSize, "14px", "popup rows are 14/20");
@@ -216,7 +216,7 @@ describe("the lift: rest rows are secondary, the active row goes to primary, wit
       assert.equal(await popup.locator(".basalt-menu-check").evaluate((el) => getComputedStyle(el).fontWeight), "400", "and adds no weight");
       await light(page, popup, 0);
       assert.deepEqual(await ink(first), primary, "the lit label is primary");
-      assert.deepEqual(await ink(first.locator(".basalt-kbd")), primary, "and so is its chip");
+      assert.deepEqual(await ink(first.locator(".basalt-kbd")), secondary, "and its plain keys lift to secondary (rule 1)");
       assert.equal((await style(first, "fontWeight")).fontWeight, restWeight, "no weight change");
       assert.equal((await style(first, "outlineStyle")).outlineStyle, "none", "no outline");
       assert.deepEqual(await ink(popup.locator(".basalt-menu-item").nth(1)), await token(page, "status-danger"), "danger at rest");
@@ -240,14 +240,17 @@ describe("the lift: rest rows are secondary, the active row goes to primary, wit
     await page.close();
   });
 
-  test("Select and Combobox: a chosen value is a check in primary ink; the lit row lifts", async () => {
+  test("Select and Combobox: a chosen value is a check in primary ink (at the row's start in Select, at its end in Combobox, DECISIONS 497); the lit row lifts", async () => {
     for (const [fixture, popup] of [[`<B.Select aria-label="Region" defaultOpen defaultValue="a" options={[{value:"a",label:"Alpha"},{value:"b",label:"Beta"}]} />`, ".basalt-select-popup"], [`<B.Combobox aria-label="Zone" defaultOpen defaultValue="x" options={[{value:"x",label:"X-ray"},{value:"y",label:"Yankee"}]} />`, ".basalt-combobox-popup"]]) {
       const { page } = await fixturePage(browser, render(fixture), { theme: "dark" });
       await settle(page);
       const check = page.locator(`${popup} .basalt-select-check`);
       assert.equal(await check.count(), 1, popup);
       assert.deepEqual(await rgba(page, (await style(check, "color")).color), await token(page, "text-primary"));
-      assert.ok(await check.evaluate((el) => el.getBoundingClientRect().right <= el.closest(".basalt-menu-item").querySelector(".basalt-menu-item-label").getBoundingClientRect().left), `${popup}: the check is at the row's start, as drawn`);
+      const atStart = await check.evaluate((el) => el.getBoundingClientRect().right <= el.closest(".basalt-menu-item").querySelector(".basalt-menu-item-label").getBoundingClientRect().left);
+      const atEnd = await check.evaluate((el) => el.getBoundingClientRect().left >= el.closest(".basalt-menu-item").querySelector(".basalt-menu-item-label").getBoundingClientRect().right);
+      if (popup === ".basalt-select-popup") assert.ok(atStart, `${popup}: the check is at the row's start, as drawn`);
+      else assert.ok(atEnd, `${popup}: the check is at the row's end (DECISIONS 497)`);
       const labels = page.locator(`${popup} .basalt-menu-item-label`);
       assert.deepEqual(await rgba(page, (await style(labels.nth(1), "color")).color), await token(page, "text-secondary"), "a rest label is secondary");
       await light(page, page.locator(popup), 1);
@@ -514,8 +517,9 @@ describe("forced colours: the lit row is Highlight with HighlightText, never a b
     assert.equal((await pseudo(row, "::before", "backgroundColor", "backgroundImage")).backgroundColor, c.Highlight);
     assert.equal((await pseudo(row, "::before", "backgroundColor", "backgroundImage")).backgroundImage, "none");
     assert.equal((await style(row.locator(".basalt-menu-item-label"), "color")).color, c.HighlightText);
-    const chip = await style(row.locator(".basalt-kbd-key").first(), "color", "borderTopColor", "backgroundColor");
-    assert.deepEqual([chip.color, chip.borderTopColor, chip.backgroundColor], [c.HighlightText, c.HighlightText, c.Highlight]);
+    // Plain keys (DECISIONS 497, rule 1): the keys in HighlightText on the plate, no fill and no edge of their own.
+    const chip = await style(row.locator(".basalt-kbd-key").first(), "color", "borderTopWidth", "backgroundColor");
+    assert.deepEqual([chip.color, chip.borderTopWidth, chip.backgroundColor], [c.HighlightText, "0px", "rgba(0, 0, 0, 0)"]);
     const panel = await style(page.locator(".basalt-menu"), "borderTopColor", "borderTopWidth", "backgroundColor");
     assert.deepEqual(panel, { borderTopColor: c.CanvasText, borderTopWidth: "1px", backgroundColor: c.Canvas });
     await assertLabelOnPlate(page, row, "Menu");
@@ -549,8 +553,8 @@ describe("forced colours: the lit row is Highlight with HighlightText, never a b
     const row = page.locator("[cmdk-item][data-selected='true']");
     assert.deepEqual(await style(row, "forcedColorAdjust", "color"), { forcedColorAdjust: "none", color: c.HighlightText });
     assert.equal((await pseudo(row, "::before", "backgroundColor")).backgroundColor, c.Highlight);
-    const kbd = await style(row.locator(".basalt-kbd-key").first(), "color", "borderTopColor", "backgroundColor");
-    assert.deepEqual([kbd.color, kbd.borderTopColor, kbd.backgroundColor], [c.HighlightText, c.HighlightText, c.Highlight]);
+    const kbd = await style(row.locator(".basalt-kbd-key").first(), "color", "borderTopWidth", "backgroundColor");
+    assert.deepEqual([kbd.color, kbd.borderTopWidth, kbd.backgroundColor], [c.HighlightText, "0px", "rgba(0, 0, 0, 0)"], "plain keys keep no fill and no edge (rule 1)");
     assert.deepEqual(await style(page.locator(".basalt-command"), "borderTopColor", "backgroundColor"), { borderTopColor: c.CanvasText, backgroundColor: c.Canvas });
     await assertLabelOnPlate(page, row, "CommandMenu");
     // moving the selection moves the plate: the old row is no longer Highlight

@@ -358,3 +358,163 @@ describe("Combobox: the trailing check, groups and chips", () => {
     await page.close();
   });
 });
+
+// ---- The review round (Neon and Astra on #219): the blocking items, each held here ----
+
+/** A colour expression as the browser resolves it for text, inside `host` (so it reads the host's own custom properties). */
+const inkIn = (page, host, css) => page.evaluate(([host, css]) => { const p = document.createElement("span"); p.style.color = css; document.querySelector(host).append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, [host, css]);
+const systemColour = (page, name) => page.evaluate((name) => { const p = document.createElement("span"); p.style.color = name; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, name);
+
+describe("review: ContextMenu waits for an item's answer and opens from the keys as a key", () => {
+  const AREA = (item) => `function App() {
+    return <B.ContextMenu><B.ContextMenuTrigger><button id="area" style={{ width: 300, height: 120 }}>Run 482</button></B.ContextMenuTrigger>
+      <B.ContextMenuContent>${item}</B.ContextMenuContent></B.ContextMenu>;
+  } ${render("<App />")}`;
+
+  test("an item whose onClick returns a promise keeps the menu shut until it settles, so reopening never runs it twice; waitForAnswer={false} opts out", async () => {
+    const { page } = await fixturePage(browser, `window.runs = 0; window.settle = null; ${AREA(`<B.MenuItem danger onClick={() => { window.runs += 1; return new Promise((r) => { window.settle = r; }); }}>Revoke build</B.MenuItem>`)}`, { theme: "dark", ...DESKTOP });
+    const area = await page.locator("#area").boundingBox();
+    await page.mouse.click(area.x + 40, area.y + 30, { button: "right" });
+    await page.getByRole("menuitem", { name: "Revoke build" }).click();
+    await page.locator(".basalt-context-menu").waitFor({ state: "detached" });
+    // the answer is still to come: a second right click opens nothing, and nothing runs again
+    await page.mouse.click(area.x + 40, area.y + 30, { button: "right" });
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator(".basalt-context-menu").count(), 0, "the menu stays shut while the answer is pending");
+    assert.equal(await page.evaluate(() => window.runs), 1);
+    await page.evaluate(() => window.settle());
+    await page.waitForTimeout(50);
+    await page.mouse.click(area.x + 40, area.y + 30, { button: "right" });
+    await page.locator(".basalt-context-menu").waitFor();
+    await page.close();
+    const loose = await fixturePage(browser, `window.runs = 0; ${AREA(`<B.MenuItem waitForAnswer={false} onClick={() => { window.runs += 1; return new Promise(() => {}); }}>Ping</B.MenuItem>`)}`, { theme: "dark", ...DESKTOP });
+    const box = await loose.page.locator("#area").boundingBox();
+    for (let n = 0; n < 2; n += 1) {
+      await loose.page.mouse.click(box.x + 40, box.y + 30, { button: "right" });
+      await loose.page.getByRole("menuitem", { name: "Ping" }).click();
+      await loose.page.locator(".basalt-context-menu").waitFor({ state: "detached" });
+    }
+    assert.equal(await loose.page.evaluate(() => window.runs), 2, "the opt-out calls the handler on every choice");
+    await loose.page.close();
+  });
+
+  for (const key of ["Shift+F10", "ContextMenu"]) {
+    test(`${key} on a focused element opens the menu once, at the element, with no motion (data-input="key")`, async () => {
+      const { page } = await fixturePage(browser, `window.opens = 0; ${AREA(`<B.MenuItem>Copy commit SHA</B.MenuItem>`)}
+        document.addEventListener("contextmenu", () => { window.opens += 1; }, true);`, { theme: "dark", ...DESKTOP });
+      await page.focus("#area");
+      await page.keyboard.press(key);
+      const popup = page.locator(".basalt-context-menu");
+      await popup.waitFor();
+      assert.equal(await popup.getAttribute("data-input"), "key", "a key's opening runs no transition");
+      assert.equal(await page.evaluate(() => window.opens), 1, "one contextmenu: the browser's own for the key is held off");
+      const [menu, area] = [await popup.boundingBox(), await page.locator("#area").boundingBox()];
+      assert.ok(Math.abs(menu.y - (area.y + area.height)) <= 1 && Math.abs(menu.x - area.x) <= 1, "at the focused element's bottom start corner");
+      await page.close();
+    });
+  }
+
+  test("a right click is the pointer's: the opening keeps its motion", async () => {
+    const { page } = await fixturePage(browser, AREA(`<B.MenuItem>Copy commit SHA</B.MenuItem>`), { theme: "dark", ...DESKTOP });
+    await page.keyboard.press("Tab");
+    const area = await page.locator("#area").boundingBox();
+    await page.mouse.click(area.x + 40, area.y + 30, { button: "right" });
+    await page.locator(".basalt-context-menu").waitFor();
+    assert.equal(await page.locator(".basalt-context-menu").getAttribute("data-input"), null);
+    await page.close();
+  });
+});
+
+describe("review: the multiple Combobox's whole field is the text entry's target", () => {
+  test("on touch a press in the frame's padding, above or below the chips, focuses the input; a chip's remove and Clear keep their own actions", async () => {
+    const { page } = await fixturePage(browser, render(`<div style={{ width: 300 }}><B.Combobox multiple aria-label="Regions" options={${REGIONS}} /></div>`), { theme: "dark", ...PHONE });
+    await settle(page);
+    const frame = await page.locator(".basalt-combobox-multiple").boundingBox();
+    assert.ok(frame.height >= 44, `the empty field is 44 tall on touch (${frame.height})`);
+    for (const y of [frame.y + 3, frame.y + frame.height - 3]) {
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.click(frame.x + frame.width / 2 - 40, y);
+      assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-combobox-chips-input")), true, `a press at y ${Math.round(y - frame.y)} reaches the input`);
+    }
+    await page.close();
+  });
+});
+
+describe("review: Command rows, legend, column and forced colours", () => {
+  const ICONS = `import { PlusIcon } from "@phosphor-icons/react"; `;
+  test("a resting row's plain keys stay tertiary: cmdk's data-selected=\"false\" is not lit", async () => {
+    const { page } = await fixturePage(browser, render(`<B.CommandMenu open onOpenChange={() => {}} groups={[{label:"G",commands:[{id:"a",label:"Alpha",shortcut:"⌘A"},{id:"b",label:"Beta",shortcut:"⌘B"}]}]} />`), { theme: "light", ...DESKTOP });
+    await page.waitForSelector("[cmdk-item]");
+    const rest = page.locator("[cmdk-item][data-selected='false'] .basalt-kbd");
+    assert.equal(await rest.evaluate((el) => getComputedStyle(el).color), await inkIn(page, ".basalt-command-list", "var(--basalt-text-tertiary)"));
+    const lit = page.locator("[cmdk-item][data-selected='true'] .basalt-kbd");
+    assert.equal(await lit.evaluate((el) => getComputedStyle(el).color), await inkIn(page, ".basalt-command-list", "var(--basalt-text-secondary)"));
+    await page.close();
+  });
+
+  test("CommandList with hints: the field is described by the legend while it shows, and not on touch until a hardware key", async () => {
+    const jsx = render(`<B.CommandList hints label="Console" groups={${GROUPS}} />`);
+    const desk = await fixturePage(browser, jsx, { theme: "dark", ...DESKTOP });
+    await desk.page.waitForSelector("[cmdk-item]");
+    const id = await desk.page.locator("[cmdk-input]").getAttribute("aria-describedby");
+    assert.ok(id, "described");
+    assert.equal(await desk.page.locator(`[id="${id}"]`).evaluate((el) => el.classList.contains("basalt-command-hints")), true, "by the legend");
+    await desk.page.close();
+    const touch = await fixturePage(browser, jsx, { theme: "dark", ...PHONE });
+    await touch.page.waitForSelector("[cmdk-item]");
+    assert.equal(await touch.page.locator("[cmdk-input]").getAttribute("aria-describedby"), null, "hidden legend, no description");
+    await touch.page.close();
+  });
+
+  test("in a group that mixes rows with and without a glyph, every label starts on one line, and the heading with them", async () => {
+    const { page } = await fixturePage(browser, `${ICONS}${render(`<B.CommandList label="Console" groups={[{label:"Workspace",commands:[{id:"a",label:"Start",icon:PlusIcon},{id:"b",label:"Stop"}]}]} />`)}`, { theme: "dark", ...DESKTOP });
+    await page.waitForSelector("[cmdk-item]");
+    const starts = await page.evaluate(() => [...document.querySelectorAll("[cmdk-group-heading], [cmdk-item] .basalt-menu-item-label")].map((el) => { const r = document.createRange(); r.selectNodeContents(el); return Math.round(r.getBoundingClientRect().left); }));
+    assert.equal(new Set(starts).size, 1, `one start: ${starts}`);
+    await page.close();
+  });
+
+  test("forced colours: the search well keeps a 1px boundary, and a lit row's plain keys have no fill", async () => {
+    const { page } = await fixturePage(browser, render(`<B.CommandMenu open onOpenChange={() => {}} groups={${GROUPS}} />`), { theme: "dark", ...DESKTOP });
+    await page.waitForSelector("[cmdk-item]");
+    await page.emulateMedia({ forcedColors: "active" });
+    await settle(page);
+    const well = await page.locator(".basalt-command-search").evaluate((el) => [getComputedStyle(el).borderTopWidth, getComputedStyle(el).borderTopStyle, el.getBoundingClientRect().height]);
+    assert.deepEqual(well, ["1px", "solid", 32], "a real boundary, inside the 32");
+    const key = await page.locator("[cmdk-item][data-selected='true'] .basalt-kbd-key").first().evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopWidth]);
+    assert.deepEqual(key, ["rgba(0, 0, 0, 0)", "0px"]);
+    await page.close();
+  });
+});
+
+describe("review: forced colours on an open submenu trigger and an open MenubarTrigger", () => {
+  test("a submenu trigger stays Highlight while its submenu is open and the keys are inside it", async () => {
+    const { page } = await fixturePage(browser, render(`<B.Menu defaultOpen modal={false}><B.MenuTrigger>Actions</B.MenuTrigger><B.MenuContent><B.MenuItem>Copy</B.MenuItem>
+      <B.MenuSubmenu><B.MenuSubmenuTrigger>Move to</B.MenuSubmenuTrigger><B.MenuContent><B.MenuItem>Archive</B.MenuItem></B.MenuContent></B.MenuSubmenu></B.MenuContent></B.Menu>`), { theme: "dark", ...DESKTOP });
+    await page.emulateMedia({ forcedColors: "active" });
+    await settle(page);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("menuitem", { name: "Archive" }).waitFor();
+    await page.keyboard.press("ArrowDown");
+    const trigger = page.locator(".basalt-menu-submenu-trigger");
+    assert.equal(await trigger.getAttribute("data-popup-open"), "");
+    const paint = await trigger.evaluate((el) => [getComputedStyle(el, "::before").backgroundColor, getComputedStyle(el).color]);
+    assert.deepEqual(paint, [await systemColour(page, "Highlight"), await systemColour(page, "HighlightText")]);
+    await page.close();
+  });
+
+  test("an open MenubarTrigger's focus ring is Highlight", async () => {
+    const { page } = await fixturePage(browser, render(`<B.Menubar aria-label="Editor" modal={false}><B.Menu><B.MenubarTrigger>File</B.MenubarTrigger><B.MenuContent><B.MenuItem>New</B.MenuItem></B.MenuContent></B.Menu></B.Menubar>`), { theme: "light", ...DESKTOP });
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.locator(".basalt-menubar-trigger").focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("menuitem", { name: "New" }).waitFor();
+    await page.locator(".basalt-menubar-trigger").focus();
+    await page.keyboard.press("Shift");
+    const ring = await page.locator(".basalt-menubar-trigger").evaluate((el) => [el.matches(":focus-visible"), getComputedStyle(el).outlineColor]);
+    if (ring[0]) assert.equal(ring[1], await systemColour(page, "Highlight"));
+    await page.close();
+  });
+});

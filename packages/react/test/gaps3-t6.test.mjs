@@ -143,8 +143,8 @@ ${render("<App />")}`);
     assert.equal(shape.cut, false);
     assert.equal(shape.wraps, "normal");
     assert.ok(shape.lines >= 2, `the reason takes ${shape.lines} lines at 390`);
-    // 62 for one line of reason (58 plate and 2 above and below), plus 18 a line; the coarse floor is the touch row's.
-    assert.ok(shape.row >= 62 + 18 * (shape.lines - 1) - 0.5, `the row is ${shape.row} tall for ${shape.lines} lines`);
+    // 54 for one line of reason (the one popup row's 50 plate and 2 above and below, DECISIONS 497), plus 18 a line; the coarse floor is the touch row's.
+    assert.ok(shape.row >= 54 + 18 * (shape.lines - 1) - 0.5, `the row is ${shape.row} tall for ${shape.lines} lines`);
     await page.close();
   });
 
@@ -326,14 +326,14 @@ ${render(`<B.CommandMenu open onOpenChange={() => {}} groups={RECIPES} />`)}`);
     await page.close();
   });
 
-  test("the modal's field takes the −2 ring only while the empty block holds a stop", async () => {
+  test("the modal's well takes the control ring at +2 only while the empty block holds a stop (DECISIONS 497)", async () => {
     const { page } = await open(`${BUILDS}${render(`<B.CommandMenu open onOpenChange={() => {}} groups={BUILDS} />`)}`);
     await page.waitForSelector("[cmdk-item]");
     const ring = () => page.locator(".basalt-dialog .basalt-command-search").evaluate((el) => ({ style: getComputedStyle(el).outlineStyle, offset: getComputedStyle(el).outlineOffset }));
     assert.equal((await ring()).style, "none", "rows shown: the field is the modal's only stop");
     await page.keyboard.type("zzq");
     await settle(page);
-    assert.deepEqual(await ring(), { style: "solid", offset: "-2px" }, "the block's Clear search is a second stop");
+    assert.deepEqual(await ring(), { style: "solid", offset: "2px" }, "the block's Clear search is a second stop");
     await page.keyboard.press("Backspace");
     await page.keyboard.press("Backspace");
     await page.keyboard.press("Backspace");

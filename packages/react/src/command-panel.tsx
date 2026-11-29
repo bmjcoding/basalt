@@ -469,6 +469,8 @@ const tokenPx = (el: HTMLElement, name: string, fallback: number) => {
 export function CommandListPanel({ groups, label, placeholder, noun, count, empty, level, bandLevel, onSelect, detail, className, initialSearch = "", focusHandoff, hints = false }: CommandListPanelProps) {
   const ids = { hint: React.useId(), pane: React.useId(), heading: React.useId(), list: React.useId() };
   const apple = useApplePlatform();
+  // With `hints` the legend describes the field, only while it is drawn (hidden on a touch device with no keyboard), as the modal's does.
+  const chipsShow = useShortcutsVisible();
   const [search, setSearch] = React.useState("");
   const [focused, setFocused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
@@ -711,6 +713,7 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
           className="basalt-command-input"
           placeholder={placeholder}
           aria-label={placeholder}
+          aria-describedby={hints && chipsShow ? ids.hint : undefined}
           // A command field is matched, not read: the browser's correction is off (m3 F5).
           autoComplete="off"
           autoCorrect="off"

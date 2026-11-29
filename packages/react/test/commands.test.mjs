@@ -322,12 +322,12 @@ describe("the command list in the page", () => {
     await loose.page.close();
   });
 
-  test("rows are the modal's: a 40px plate in a 44px row, group labels 12/16 at 500, danger keeps its ink, the chip is aria-hidden and the row is described by it", async () => {
+  test("rows are the modal's, the one popup row: a 32px plate in a 36px row, group labels 12/16 at 500, danger keeps its ink, the keys are aria-hidden and the row is described by them", async () => {
     const { page } = await open(listFixture());
     await ready(page);
     const one = page.locator("[cmdk-item]", { hasText: "Rename" });
-    assert.equal((await box(one)).h, 44);
-    assert.equal((await pseudo(one, "::before", "height")).height, "40px");
+    assert.equal((await box(one)).h, 36);
+    assert.equal((await pseudo(one, "::before", "height")).height, "32px");
     const chip = page.locator("[cmdk-item]", { hasText: "New sandbox" }).locator(".basalt-kbd");
     assert.equal(await chip.getAttribute("aria-hidden"), "true");
     const heading = await style(page.locator("[cmdk-group-heading]").first(), "fontSize", "lineHeight", "fontWeight");

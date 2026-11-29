@@ -265,7 +265,16 @@ export function Combobox(props: ComboboxProps) {
       itemToStringLabel={(value: string) => labelOf(value)}
     >
       {multiple ? (
-        <div ref={frame} className={join("basalt-combobox basalt-combobox-multiple", className)}>
+        <div
+          ref={frame}
+          className={join("basalt-combobox basalt-combobox-multiple", className)}
+          // The whole field is the text entry's target (44 tall on touch): a press on its padding, or anywhere that is not a chip, a remove or Clear, goes
+          // to the input, as a field's own box does.
+          onClick={(event) => {
+            if ((event.target as Element).closest("button, input, .basalt-combobox-chip")) return;
+            frame.current?.querySelector<HTMLInputElement>(".basalt-combobox-chips-input")?.focus();
+          }}
+        >
           <BaseCombobox.Chips className="basalt-combobox-chips">
             <BaseCombobox.Value>
               {(values: string[]) => (

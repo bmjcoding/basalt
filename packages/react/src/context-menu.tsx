@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { MenuPort } from "./fade-port";
 import { inPopupLevel, useFloatingLayer, usePopupLevel } from "./layers";
-import { MenuTextHost, useDescribedBy } from "./menu";
+import { MenuTextHost, MenuWaitContext, useDescribedBy, useMenuWait } from "./menu";
 import { usePortalScope } from "./palette-scope";
 import { GlidePlate } from "./plate";
 import { EDGE_PADDING, KEEP_AXIS, PopupInputContext, usePopupInput } from "./popup-input";
@@ -35,20 +35,58 @@ export interface ContextMenuProps {
  * the one popup row, as Menu's are. Everything it offers must also be reachable another way: a long press is not every reader's gesture.
  */
 export function ContextMenu({ onOpenChange, onOpenChangeComplete, ...props }: ContextMenuProps) {
+  // Menu's own wait (DECISIONS 260): an item whose `onClick` returns a promise keeps the menu shut until it settles, so reopening never runs it twice;
+  // `waitForAnswer={false}` on an item still opts out.
+  const [wait, pending] = useMenuWait();
   // A key that opens or closes the menu runs no transition; a pointer runs the shipped one (micro-details m4, K8), as Menu's does.
   const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
   return (
-    <PopupInputContext.Provider value={mark}>
-      <BaseContextMenu.Root {...props} onOpenChange={(open, details) => mark.change(open, details as unknown as OpenChangeDetails)} onOpenChangeComplete={mark.complete} />
-    </PopupInputContext.Provider>
+    <MenuWaitContext.Provider value={wait}>
+      <PopupInputContext.Provider value={mark}>
+        <BaseContextMenu.Root
+          {...props}
+          onOpenChange={(open, details) => {
+            if (open && pending()) {
+              details.cancel();
+              return;
+            }
+            mark.change(open, details as unknown as OpenChangeDetails);
+          }}
+          onOpenChangeComplete={mark.complete}
+        />
+      </PopupInputContext.Provider>
+    </MenuWaitContext.Provider>
   );
 }
 
 export type ContextMenuTriggerProps = PartProps<"div">;
 
-/** The area a right click or a long press opens the menu over. It draws nothing of its own: its children are the area. */
-export function ContextMenuTrigger({ className, ...props }: ContextMenuTriggerProps) {
-  return <BaseContextMenu.Trigger {...props} className={withClass("basalt-context-menu-trigger", className)} />;
+/** Shift+F10 or the context-menu key, on a focused element in the area. */
+const isMenuKey = (event: React.KeyboardEvent) => event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey);
+
+/**
+ * The area a right click or a long press opens the menu over. It draws nothing of its own: its children are the area. Shift+F10 and the context-menu key
+ * on a focused element inside it open the menu at that element's bottom start corner on every platform, as one key input (no motion, micro-details m4,
+ * K8); the browser's own opening for the same key is held off, so the menu opens once.
+ */
+export function ContextMenuTrigger({ className, onKeyDown, ...props }: ContextMenuTriggerProps) {
+  return (
+    <BaseContextMenu.Trigger
+      {...props}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (event.defaultPrevented || !isMenuKey(event)) return;
+        // The key's own contextmenu event (where the platform sends one) is held off, and the menu is asked for once, from the focused element. The key
+        // was the last input, so the opening is judged a key's (popup-input.ts reads a contextmenu event by the last input).
+        event.preventDefault();
+        const target = event.target as HTMLElement;
+        const box = target.getBoundingClientRect();
+        const rtl = getComputedStyle(target).direction === "rtl";
+        target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: rtl ? box.right : box.left, clientY: box.bottom }));
+      }}
+      className={withClass("basalt-context-menu-trigger", className)}
+    />
+  );
 }
 
 export interface ContextMenuContentProps extends PartProps<"div">, PlacementProps {

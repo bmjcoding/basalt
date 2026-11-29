@@ -47,17 +47,14 @@ interface MenuWait {
   pending(): boolean;
   begin(result: PromiseLike<unknown>): void;
 }
-const MenuWaitContext = /* @__PURE__ */ React.createContext<MenuWait | null>(null);
+export const MenuWaitContext = /* @__PURE__ */ React.createContext<MenuWait | null>(null);
 
 /**
- * A menu of actions. Compose `Menu`, `MenuTrigger`, `MenuContent` and `MenuItem`s. An item whose `onClick` returns a promise closes the menu as
- * any item does, and the menu waits for the answer (DECISIONS 260): its trigger is busy (the ring after 300ms, on a `Button` or `IconButton`
- * trigger) and the menu does not open again until it settles, so the item is never pressed twice.
+ * A menu root's wait (DECISIONS 260), shared by `Menu` and `ContextMenu`: the wait its items hand their answers to, and whether one is still to come,
+ * read when the menu would open, so a menu whose item is still waiting stays shut and the item is never chosen twice. Not exported from the package.
  */
-export function Menu({ onOpenChange, onOpenChangeComplete, ...props }: MenuProps) {
+export function useMenuWait(): [MenuWait, () => boolean] {
   const [waiting, setWaiting] = React.useState(0);
-  // A key that opens or closes the menu runs no transition; a pointer runs the shipped one (micro-details m4, K8).
-  const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
   const now = React.useRef(0);
   const wait = React.useMemo<MenuWait>(() => ({
     waiting,
@@ -65,6 +62,18 @@ export function Menu({ onOpenChange, onOpenChangeComplete, ...props }: MenuProps
     // A rejection ends the wait and is passed on, as a button's is.
     begin: (result) => waitFor(result, (step) => setWaiting((now.current += step))),
   }), [waiting]);
+  return [wait, wait.pending];
+}
+
+/**
+ * A menu of actions. Compose `Menu`, `MenuTrigger`, `MenuContent` and `MenuItem`s. An item whose `onClick` returns a promise closes the menu as
+ * any item does, and the menu waits for the answer (DECISIONS 260): its trigger is busy (the ring after 300ms, on a `Button` or `IconButton`
+ * trigger) and the menu does not open again until it settles, so the item is never pressed twice.
+ */
+export function Menu({ onOpenChange, onOpenChangeComplete, ...props }: MenuProps) {
+  const [wait, pending] = useMenuWait();
+  // A key that opens or closes the menu runs no transition; a pointer runs the shipped one (micro-details m4, K8).
+  const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
   return (
     <MenuWaitContext.Provider value={wait}>
       <PopupInputContext.Provider value={mark}>
@@ -72,7 +81,7 @@ export function Menu({ onOpenChange, onOpenChangeComplete, ...props }: MenuProps
           {...props}
           onOpenChange={(open, details) => {
             // While an item's answer is still to come the menu stays shut, so the item cannot be chosen twice.
-            if (open && now.current > 0) {
+            if (open && pending()) {
               details.cancel();
               return;
             }
@@ -260,7 +269,7 @@ export function MenuGroup({ "aria-describedby": describedBy, ...props }: PartPro
 export type MenuTextProps = React.ComponentProps<"div">;
 
 /**
- * A line of words in a menu that is not a row: 13/18 at 400 in tertiary, the group label's edge (`space-3` at each side), `space-1` below, wrapping
+ * A line of words in a menu that is not a row: 13/18 at 400 in tertiary, the group label's edge (`space-2` at each side, past the column when the menu has one), `space-1` below, wrapping
  * inside the menu's 320. It is never lit, has no plate, no tab stop and no disabled state, and the arrows and type-ahead skip it: it is not an item.
  * Put it under a `MenuGroupLabel`: in a `MenuGroup` it describes the group (`aria-describedby`, wired by the group); with no group it describes the menu.
  */

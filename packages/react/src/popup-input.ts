@@ -61,6 +61,11 @@ export function byKey(event: Event | undefined, reason?: string): boolean {
   const type = event.type;
   if (type === "keydown" || type === "keyup" || type === "keypress") return true;
   if (type === "click") return (event as MouseEvent).detail === 0;
+  // A context menu opened from the keyboard (Shift+F10, the context-menu key) comes as a contextmenu event; the last input says whose it was.
+  if (type === "contextmenu") {
+    const doc = docOf(event);
+    return doc ? lastInputWasKey(doc) : false;
+  }
   if (type === "input" || type === "beforeinput" || type === "change" || type === "compositionend") return true;
   if (type === "focusout" || type === "blur" || type === "focusin" || type === "focus" || reason === "focus-out") {
     const doc = docOf(event);

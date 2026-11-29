@@ -3016,7 +3016,8 @@
      stay Phosphor's at 12. A key on its own (in text, a legend, a trigger) stays a chip. */
   .basalt-kbd[data-plain] { color: var(--basalt-text-tertiary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
   .basalt-kbd[data-plain] > .basalt-kbd-key { height: auto; min-width: 0; padding-inline: 0; border-radius: 0; background: none; }
-  :is([data-highlighted], [data-popup-open], [data-selected="true"], [data-selected]) > .basalt-kbd[data-plain] { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
+  /* cmdk writes data-selected="false" on every resting row, so only the value "true" is lit. */
+  :is([data-highlighted], [data-popup-open], [data-selected="true"]) > .basalt-kbd[data-plain] { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
   .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable]) > .basalt-kbd[data-plain] { color: var(--basalt-text-secondary); }
   .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) > .basalt-kbd[data-plain] { color: var(--basalt-text-tertiary); }
 
@@ -3525,7 +3526,7 @@
     /* Highlight over an opaque Canvas: a system Highlight may be translucent (Chromium's is at 80%), and the plate covers the rows under it. */
     .basalt-peek[data-lit] { forced-color-adjust: none; background: linear-gradient(Highlight, Highlight), Canvas; border-color: CanvasText; color: HighlightText; }
     .basalt-peek[data-lit] :is(.basalt-peek-name, .basalt-peek-detail, .basalt-icon, .basalt-menu-check, .basalt-select-check, .basalt-menu-item-chevron, .basalt-kbd, .basalt-badge, .basalt-text) { color: HighlightText !important; }
-    .basalt-peek[data-lit] .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
+    .basalt-peek[data-lit] .basalt-kbd:not([data-plain]) > .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
     /* An entry's copy takes the pressed entry's inks, and the plate alone is its Highlight (a second translucent Highlight would draw a second shade). */
     .basalt-peek[data-kind="entry"] .basalt-notification { background: transparent; }
   }
@@ -4623,6 +4624,10 @@
   @media (prefers-contrast: more) {
     .basalt-command-search { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-field); }
   }
+  /* Forced colours drop the fill and the shadow: the well keeps a real 1px boundary (inside its box, so 32 and 44 stay exact), as a field does. */
+  @media (forced-colors: active) {
+    .basalt-command-search { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; }
+  }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
     .basalt-command-search { height: var(--basalt-size-tap-min); border-radius: var(--basalt-radius-md); }
@@ -4677,6 +4682,8 @@
     font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
     color: var(--basalt-text-tertiary);
   }
+  /* The list's column (DECISIONS 336, M-2, as a menu's): when any row has a glyph, a row without one keeps its 16px seat, so every label starts on one line. */
+  .basalt-command .basalt-command-list:has(.basalt-menu-item > .basalt-icon:not(.basalt-menu-item-chevron):first-child) .basalt-menu-item:not(:has(> .basalt-icon:not(.basalt-menu-item-chevron):first-child)) { padding-inline-start: calc(var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--_gap)); }
   /* A heading starts where its rows' text does (DECISIONS 500): past the glyph column when a row in the list has a glyph. */
   .basalt-command .basalt-command-list:has(.basalt-menu-item > .basalt-icon:not(.basalt-menu-item-chevron):first-child) [cmdk-group-heading] { padding-inline-start: calc(var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--basalt-space-2)); }
   /* Rows are the one popup row (DECISIONS 497): the 32px plate, radius 8, the gap and the ink step, all shared with Menu above. cmdk keeps the
@@ -4696,9 +4703,9 @@
   .basalt-command .basalt-menu-item:is([data-danger], [data-unavailable]) > .basalt-menu-item-label .basalt-search-match { color: inherit; }
 
   /* ---- The command list in the page, and list plus preview ----
-     CommandMenu's panel set in the page: a level-1 panel in the flow with its rim and no scrim or shadow. The band, the rows and
-     the plate are the modal's. What differs: the field is one stop among many, so it shows the flush-field ring (inset, −2);
-     the plate shows only while the list is in use; the list holds its unfiltered height; and a foot counts what is shown. */
+     CommandMenu's panel set in the page: a level-1 panel in the flow with its rim and no scrim or shadow. The well, the rows and
+     the plate are the modal's. What differs: the field is one stop among many, so its well shows the control ring at +2;
+     the plate shows only while the list is in use; the list holds its unfiltered height; and with `hints` a foot counts what is shown. */
   .basalt-command-host { display: block; min-width: 0; }
   .basalt-command-host[data-pane] { container-type: inline-size; }
   .basalt-command-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--basalt-space-4); align-items: stretch; min-width: 0; }
@@ -10972,9 +10979,12 @@
        like a chosen value; the chosen value keeps its system foreground. */
     .basalt-select-value[data-placeholder] { color: GrayText; }
     .basalt-menu-item[data-highlighted],
+    .basalt-menu-submenu-trigger[data-popup-open],
     .basalt-command .basalt-menu-item[data-selected="true"] { forced-color-adjust: none; color: HighlightText; }
     .basalt-menu-item[data-highlighted]::before,
+    .basalt-menu-submenu-trigger[data-popup-open]::before,
     .basalt-command .basalt-menu-item[data-selected="true"]::before { background-color: Highlight; }
+    .basalt-menu-submenu-trigger[data-popup-open] :is(.basalt-menu-item-label, .basalt-menu-item-description, .basalt-menu-item-chevron, .basalt-icon, .basalt-text, .basalt-badge, .basalt-kbd),
     .basalt-menu-item[data-highlighted] :is(.basalt-menu-item-label, .basalt-menu-item-description, .basalt-menu-item-chevron, .basalt-menu-check, .basalt-select-check, .basalt-icon, .basalt-text, .basalt-badge),
     .basalt-command .basalt-menu-item[data-selected="true"] :is(.basalt-menu-item-label, .basalt-menu-item-description, .basalt-menu-item-chevron, .basalt-menu-check, .basalt-select-check, .basalt-icon, .basalt-text, .basalt-badge) { color: HighlightText; }
     /* A lit command row's description is lifted to secondary ink while the list is in use (above), which outranks the rule just above and left it dim on Highlight:
@@ -10984,10 +10994,10 @@
     .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) { forced-color-adjust: auto; color: CanvasText; }
     .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing])::before { background-color: transparent; }
     .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) :is(.basalt-menu-item-label, .basalt-menu-item-description, .basalt-menu-item-chevron, .basalt-menu-check, .basalt-icon, .basalt-text) { color: CanvasText; }
-    .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) .basalt-kbd-key { background: Canvas; border-color: GrayText; color: CanvasText; }
+    .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) .basalt-kbd:not([data-plain]) > .basalt-kbd-key { background: Canvas; border-color: GrayText; color: CanvasText; }
     .basalt-command .basalt-command-list[data-idle] .basalt-menu-item[data-selected="true"]:not(:active, [data-pressing]) .basalt-kbd { color: CanvasText; }
-    .basalt-menu-item[data-highlighted] .basalt-kbd-key,
-    .basalt-command .basalt-menu-item[data-selected="true"] .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
+    .basalt-menu-item[data-highlighted] .basalt-kbd:not([data-plain]) > .basalt-kbd-key,
+    .basalt-command .basalt-menu-item[data-selected="true"] .basalt-kbd:not([data-plain]) > .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
     .basalt-menu-item[data-highlighted] .basalt-kbd,
     .basalt-command .basalt-menu-item[data-selected="true"] .basalt-kbd { color: HighlightText; }
     /* Danger overrides: the danger colour is an author colour, and on a Highlight plate it has no guaranteed
@@ -10998,7 +11008,7 @@
     .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable]) { forced-color-adjust: none; color: HighlightText; }
     .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable])::before { background-color: Highlight; }
     .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable]) :is(.basalt-menu-item-label, .basalt-menu-item-description, .basalt-menu-item-chevron, .basalt-menu-check, .basalt-select-check, .basalt-icon, .basalt-text, .basalt-badge, .basalt-kbd) { color: HighlightText; }
-    .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable]) .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
+    .basalt-menu-item:is(:active, [data-pressing]):not([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"], [data-unavailable]) .basalt-kbd:not([data-plain]) > .basalt-kbd-key { background: Highlight; border-color: HighlightText; color: HighlightText; }
     /* A command row's marks: CanvasText at 600 at rest, HighlightText on the lit row. A row that cannot run: at rest its title and glyph are GrayText
        and the reason (with its marks) CanvasText; lit, every part is HighlightText on Highlight. */
     .basalt-command .basalt-menu-item .basalt-search-match { color: CanvasText; }
@@ -14051,6 +14061,8 @@
   @media (forced-colors: active) {
     .basalt-menubar { border-color: CanvasText; }
     .basalt-menubar .basalt-button.basalt-button[data-variant="ghost"][data-popup-open]:not([data-disabled], :disabled) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    /* Its ring is a system colour too, as a latched toggle's is: forced-color-adjust: none would leave the author's grey. */
+    .basalt-menubar .basalt-button.basalt-button[data-variant="ghost"][data-popup-open]:focus-visible { outline-color: Highlight; }
   }
 
 }
