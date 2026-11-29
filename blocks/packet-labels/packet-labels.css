@@ -1,0 +1,2 @@
+/* Packet labels: the field and its rows one form gap apart. */
+.packet-labels { display: flex; flex-direction: column; gap: var(--basalt-space-4); }

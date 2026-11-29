@@ -116,7 +116,9 @@
   "ExternalGlyph": 2830,
   "Field": 30400,
   "Fieldset": 6390,
-  "FileInput": 44588,
+  "FileDrop": 34488,
+  "FileInput": 44651,
+  "FileRows": 40092,
   "FilterResult": 1039,
   "FilterToolbar": 23130,
   "FlowchartDiagram": 118754,
@@ -143,7 +145,7 @@
   "Input": 27274,
   "JourneyDiagram": 126602,
   "KEEP": 68,
-  "KanbanDiagram": 125932,
+  "KanbanDiagram": 125930,
   "Kbd": 10862,
   "KeyboardGlyph": 2993,
   "LOOPS_TOGGLE_DESCRIPTION": 85,
@@ -284,7 +286,7 @@
   "SendGlyph": 2867,
   "Separator": 4531,
   "SequenceDiagram": 118730,
-  "ServiceBlueprintDiagram": 130453,
+  "ServiceBlueprintDiagram": 130451,
   "SettingsGlyph": 3100,
   "ShareBar": 8832,
   "Sheet": 70793,
@@ -334,7 +336,7 @@
   "StatusBar": 9866,
   "StatusLine": 504,
   "Stepper": 29439,
-  "StoryMapDiagram": 127559,
+  "StoryMapDiagram": 127557,
   "Stream": 297,
   "StreamArrivedWord": 484,
   "StreamBlock": 2802,
@@ -459,6 +461,7 @@
   "typingStatus": 195,
   "useApplePlatform": 272,
   "useConfirm": 269,
+  "useFileQueue": 8499,
   "useFocusNet": 1549,
   "useGlide": 1355,
   "useIconSet": 212,
@@ -495,11 +498,11 @@
   }
  },
  "package": {
-  "bytes": 1191452,
-  "gzip": 396791
+  "bytes": 1211341,
+  "gzip": 403989
  },
  "styles": {
-  "bytes": 671730,
-  "gzip": 84224
+  "bytes": 681562,
+  "gzip": 85389
  }
 }

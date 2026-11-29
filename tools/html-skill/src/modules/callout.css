@@ -25,5 +25,7 @@
     /* The status colours are author colours: the icon and the rim go back to the system foreground, and the status is the icon's shape and the words. */
     .callout[data-status] { border-color: CanvasText; }
     .callout[data-status] > svg { color: CanvasText; }
+    /* A plain note's icon inherits the text's system colour: an SVG with a colour of its own would keep it. */
+    .callout > svg { color: inherit; }
   }
 }

@@ -82,7 +82,9 @@
   .file-field[data-ready]:has(> input[aria-invalid="true"]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-status-danger); }
   .file-field[data-ready]:has(> input:disabled) { color: var(--basalt-text-disabled); background: var(--basalt-surface-sunken); cursor: not-allowed; }
   .file-field[data-ready]:has(> input:disabled) :is(.file-field-line, .file-field-size, svg) { color: var(--basalt-text-disabled); }
-  .file-field[data-drag] { background: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--basalt-surface-1)), color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--basalt-surface-1))); box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
+  /* A drag that carries files: the hover wash and the boundary at 2px in primary ink, inset (React's FileInput, blocks H3). */
+  .file-field[data-drag] { background: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--basalt-surface-1)), color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--basalt-surface-1))); box-shadow: inset 0 0 0 var(--basalt-size-indicator) var(--basalt-text-primary); }
+  .file-field[data-drag]:has(> input[aria-invalid="true"]) { box-shadow: inset 0 0 0 var(--basalt-size-indicator) var(--basalt-text-primary); }
   .file-field[data-drag] :is(.file-field-line[data-empty], .file-field-size) { color: var(--basalt-text-secondary); }
   /* A press (m1, P8), from the native input only (never from Clear): the selected wash over the fill as one colour, the edge at secondary ink (an
      invalid box keeps its danger edge), and the empty line and the size at secondary on it. */
@@ -134,5 +136,10 @@
     .file-field[data-ready] { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; }
     .file-field[data-ready]:has(> input:disabled) { border-color: GrayText; color: GrayText; }
     .file-field[data-ready]:has(> input[type="file"]:focus-visible) { outline-color: Highlight; }
+    /* A drag is a real 2px ButtonText border; the inline padding gives up the hairline (the box is a fixed height with no block padding, so nothing moves). */
+    .file-field[data-ready][data-drag] { border-width: var(--basalt-size-indicator); padding-inline: calc(var(--basalt-space-2-5) - var(--basalt-size-hairline)); }
+    /* The icon is an SVG with a colour of its own, which it would keep: it inherits the text's system colour beside it, and GrayText when disabled. */
+    .file-field-face > svg { color: inherit; }
+    .file-field[data-ready]:has(> input:disabled) .file-field-face > svg { color: GrayText; }
   }
 }

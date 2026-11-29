@@ -125,6 +125,34 @@ describe("The edge rule is one rule", () => {
       assert.equal(b[0], a[0]);
     });
   }
+  // A latched ghost toggle's forced-colours ring (PR #185) writes the edge offset again as --_ring-at, to choose between the Highlight outline and the
+  // HighlightText inset band: each copy must be the edge rule's own offset, start for start and end for end, in React and in the skill.
+  for (const [side, reactSel, skillSel, skillBase] of [
+    ["start", '.basalt-button[aria-pressed="true"][data-variant="ghost"][data-edge="start"]:focus-visible', '.btn[aria-pressed="true"][data-variant="ghost"][data-edge="start"]:focus-visible', '[data-edge="start"]:focus-visible'],
+    ["end", '.basalt-button[aria-pressed="true"][data-variant="ghost"][data-edge="end"]:focus-visible', `.btn[aria-pressed="true"][data-variant="ghost"]${skillEnd}:focus-visible`, `${skillEnd}:focus-visible`],
+  ]) {
+    test(`the forced-colours ring's ${side} offset is the edge rule's ${side} offset, in React and in the skill`, () => {
+      const base = decl(reactEdge(`[data-edge="${side}"]:focus-visible`)[0].body, "outline-offset");
+      const react = ruleFor(REACT, reactSel).map((r) => decl(r.body, "--_ring-at")).filter(Boolean);
+      assert.equal(react.length, 1, `React writes --_ring-at once on ${reactSel}`);
+      assert.equal(react[0], base);
+      const skillOffset = decl(skillEdge(skillBase)[0].body, "outline-offset");
+      const skill = ruleFor(SKILL["tools/html-skill/src/modules/toggle.css"], skillSel).map((r) => decl(r.body, "--_ring-at")).filter(Boolean);
+      assert.equal(skill.length, 1, `the skill writes --_ring-at once on ${skillSel}`);
+      assert.equal(skill[0], skillOffset);
+      assert.ok(base.includes(`--basalt-edge-room-${side}`) && !base.includes(`--basalt-edge-room-${side === "start" ? "end" : "start"}`), `the ${side} offset reads the ${side} room only`);
+    });
+  }
+  test("the forced-colours ring's offset and band read the same --_ring-at", () => {
+    const react = ruleFor(REACT, '.basalt-button[aria-pressed="true"][data-variant="ghost"][data-edge]:focus-visible')[0].body;
+    const skill = ruleFor(SKILL["tools/html-skill/src/modules/toggle.css"], `.btn.btn.btn[aria-pressed="true"][data-variant="ghost"]${skillAny}:focus-visible`)[0].body;
+    for (const body of [react, skill]) {
+      assert.equal(decl(body, "outline-offset"), "var(--_ring-at)");
+      assert.equal(decl(body, "outline-width"), "var(--_ring-out)");
+      assert.ok(decl(body, "--_ring-out").includes("var(--_ring-at)"));
+      assert.ok(decl(body, "box-shadow").includes("var(--_ring-out)"));
+    }
+  });
   test("the hang is min(inset, room), and the room falls back to nothing", () => {
     assert.equal(decl(reactEdge('[data-edge="end"]')[0].body, "--_hang"), "min(var(--_inset), var(--basalt-edge-room-end, var(--basalt-edge-room, var(--basalt-space-0))))");
     assert.equal(decl(reactEdge("[data-icon-only][data-edge]")[0].body, "--_inset"), "calc((var(--_drawn) - var(--_glyph)) / 2)");

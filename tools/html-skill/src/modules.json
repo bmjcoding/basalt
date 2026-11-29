@@ -88,12 +88,13 @@
         "site-footer-legal-row",
         "topbar-account"
       ],
-      "budget": 21005,
+      "budget": 21100,
       "usage": 3350,
       "attrs": [
         "data-phase-after"
       ],
-      "usageReason": "m7 (DECISIONS 405, 409; the skill's budgets are soft): 3200 to 3350 for the sentence on scroll restoration."
+      "usageReason": "m7 (DECISIONS 405, 409; the skill's budgets are soft): 3200 to 3350 for the sentence on scroll restoration.",
+      "budgetReason": "Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 21005 to 21100 bytes, measured, so the footer toggle's chevron inherits the system colour at rest, hovered and pressed."
     },
     "kbd": {
       "classes": [
@@ -160,9 +161,9 @@
         "select",
         "textarea"
       ],
-      "budget": 14951,
+      "budget": 15353,
       "usage": 1846,
-      "budgetReason": "cimip-gaps-3 t8 (DECISIONS 407; the skill's budgets are soft): 10300 to 10349 bytes, measured, for the search field's placeholder ellipsis. micro-details m3 PR 3, forms (F1, F5, F6, F11, L6; DECISIONS 405, 409; the skill's budgets are soft), measured: 11039 to 14315 bytes, for data-submit-key (Mod+Enter presses the form's one action, by the core's isModKey and composing test, a page with no key chip included), Basalt.waitForm (the submit as the one guard, the buttons that can be pressed marked busy not disabled, each mark owned by one wait and given back value for value, a bare label wrapped so the ring stands in its place) and data-autofocus (a fine pointer, no fragment, nothing focused). micro-details m3 PR 3 fix pass 1 (Astra's review; the skill's budgets are soft), measured: Basalt.waitForm moved to the wait module (one ring owner for both helpers), so 14315 to 12685 bytes; its usage line moved too, 1847 to 1623. Take A′ PR 2, cards (the a2 council's item 2; soft), measured: 12685 on origin/main 3ee1d58a to 13116 bytes (+431), for a .field's label (and a .label) at 14/20 in a .card and its unsized fields one step up (36, radius 8; a textarea's corner; a number field's group), with touch keeping 44. Cap 12685 to 13116. Then, after Astra's review of PR 2, 13116 to 13296 (+180): the card's step does not reach a field inside what leaves the flow (a .float, a native popover or dialog). Cap 13116 to 13296. Then the decider's answers on PR 2 (Fable, not reviewed by the seats): a form[role=\"search\"] is never a card form, and the card form stops at a .float, a popover, a dialog or a search form; a .file-field and a bare file input's button in a card's form at 36 (44 on touch): 13296 to 14082 (+786), measured. Cap 13296 to 14082. Then Astra's second review of PR 2: a .card inside a .float, a popover, a dialog or a search form makes its own card form again (each card-form rule gains a second selector for a card inside an overlay, as React re-establishes the card context there), and a file field's native button before its script runs, and an explicit data-size, are handled: 14082 to 16053 (+1971), measured; the overlay list repeats in each of the module's nine card-form rules. Cap 14082 to 16053. Then Astra's third review: the card form is decided by position through two inherited properties (--_cf, set by a .card and cleared by a .float, a popover, a dialog or a search form; --_cff, set by a .field or a form), so the nearest card or overlay decides at any depth, and each card-form rule is one selector again; a file input's own data-size is carried through enhancement (:has): 16053 to 14808 (-1245), measured. Cap 16053 to 14808. Then Astra's fourth review: a card inside a card's form stays in that form (as React), a .number-field's value stays square on touch, and a .segment or .number-field with its own data-size keeps it: 14808 to 14951 (+143), measured. Cap 14808 to 14951.",
+      "budgetReason": "cimip-gaps-3 t8 (DECISIONS 407; the skill's budgets are soft): 10300 to 10349 bytes, measured, for the search field's placeholder ellipsis. micro-details m3 PR 3, forms (F1, F5, F6, F11, L6; DECISIONS 405, 409; the skill's budgets are soft), measured: 11039 to 14315 bytes, for data-submit-key (Mod+Enter presses the form's one action, by the core's isModKey and composing test, a page with no key chip included), Basalt.waitForm (the submit as the one guard, the buttons that can be pressed marked busy not disabled, each mark owned by one wait and given back value for value, a bare label wrapped so the ring stands in its place) and data-autofocus (a fine pointer, no fragment, nothing focused). micro-details m3 PR 3 fix pass 1 (Astra's review; the skill's budgets are soft), measured: Basalt.waitForm moved to the wait module (one ring owner for both helpers), so 14315 to 12685 bytes; its usage line moved too, 1847 to 1623. Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 12685 to 12801 bytes, measured, so the file field's icon inherits the text's system colour, GrayText when disabled. Blocks H3 (Fable's decision; the skill's budgets are soft), measured on the tree merged with origin/main 8fa49560: 12801 to 13087 bytes (+286), for the file field's drag edge at 2px of primary ink (over an invalid field's danger hairline too) and its 2px ButtonText border in forced colours, as React's FileInput. Take A′ PR 2, cards (the a2 council's item 2; soft), measured: 12685 on origin/main 3ee1d58a to 13116 bytes (+431), for a .field's label (and a .label) at 14/20 in a .card and its unsized fields one step up (36, radius 8; a textarea's corner; a number field's group), with touch keeping 44. Cap 12685 to 13116. Then, after Astra's review of PR 2, 13116 to 13296 (+180): the card's step does not reach a field inside what leaves the flow (a .float, a native popover or dialog). Cap 13116 to 13296. Then the decider's answers on PR 2 (Fable, not reviewed by the seats): a form[role=\"search\"] is never a card form, and the card form stops at a .float, a popover, a dialog or a search form; a .file-field and a bare file input's button in a card's form at 36 (44 on touch): 13296 to 14082 (+786), measured. Cap 13296 to 14082. Then Astra's second review of PR 2: a .card inside a .float, a popover, a dialog or a search form makes its own card form again (each card-form rule gains a second selector for a card inside an overlay, as React re-establishes the card context there), and a file field's native button before its script runs, and an explicit data-size, are handled: 14082 to 16053 (+1971), measured; the overlay list repeats in each of the module's nine card-form rules. Cap 14082 to 16053. Then Astra's third review: the card form is decided by position through two inherited properties (--_cf, set by a .card and cleared by a .float, a popover, a dialog or a search form; --_cff, set by a .field or a form), so the nearest card or overlay decides at any depth, and each card-form rule is one selector again; a file input's own data-size is carried through enhancement (:has): 16053 to 14808 (-1245), measured. Cap 16053 to 14808. Then Astra's fourth review: a card inside a card's form stays in that form (as React), a .number-field's value stays square on touch, and a .segment or .number-field with its own data-size keeps it: 14808 to 14951 (+143), measured. Cap 14808 to 14951.",
       "attrs": [
         "data-submit-key",
         "data-autofocus"
@@ -249,8 +250,8 @@
       "textWords": [
         "a .btn with aria-pressed"
       ],
-      "budget": 3107,
-      "budgetReason": "Take A′ PR 1 (the a2 council's buttons; soft): 2386 bytes on origin/main d58634b3 to 2548 (+162) for the latched .btn one rung up (the press fill, a ghost's from the plate, the tripled class over the new hover) and its more-contrast edge. Cap 2400 to 2548. Then 2548 to 3009 after Astra's review: the latched ghost's press fill (with its no-light-dark form) moved here from the core, a disabled latched .btn (disabled, aria-disabled or a fieldset's) drawing disabled and keeping its more-contrast edge, and the paint kept out of forced colours. Cap 2548 to 3009. Then 3009 to 3107 after Astra's re-review: a latched .btn showing its ring (data-loading, or a static aria-busy) keeps its resting fill and edge. Cap 3009 to 3107. Usage 900 to 938: main's text was already 925, and the pressed line now says the press fill is a rung up.",
+      "budget": 4521,
+      "budgetReason": "Take A′ PR 1 (the a2 council's buttons; soft): 2386 bytes on origin/main d58634b3 to 2548 (+162) for the latched .btn one rung up (the press fill, a ghost's from the plate, the tripled class over the new hover) and its more-contrast edge. Cap 2400 to 2548. Then 2548 to 3009 after Astra's review: the latched ghost's press fill (with its no-light-dark form) moved here from the core, a disabled latched .btn (disabled, aria-disabled or a fieldset's) drawing disabled and keeping its more-contrast edge, and the paint kept out of forced colours. Cap 2548 to 3009. Then 3009 to 3107 after Astra's re-review: a latched .btn showing its ring (data-loading, or a static aria-busy) keeps its resting fill and edge. Cap 3009 to 3107. Usage 900 to 938: main's text was already 925, and the pressed line now says the press fill is a rung up. Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 3107 to 4490 bytes, measured, so a latched toggle's ring is named Highlight, and a latched ghost toggle hung at an edge keeps a ring at -2 (a HighlightText inset band, the edge rule's clamp written again). Fix pass 2 (PR #185): 4490 to 4521 bytes, measured, so the latched ghost toggle's offset reads the same --_ring-at as its band.",
       "usage": 938
     },
     "rows": {
@@ -461,7 +462,7 @@
         "plus",
         "check"
       ],
-      "budget": 21789,
+      "budget": 22109,
       "usage": 2160,
       "builds": [
         "popover",
@@ -469,7 +470,7 @@
         "glyph",
         "choice"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 18150 to 18751 bytes, measured, for the checklist's fade and clearance, and a port for a popup with no checklist. T7 fix pass 1 (Astra): 18751 to 18811 bytes, measured, for the glide host chosen where the plate lives and the port's plate rule. m7 (DECISIONS 405, 409; the skill's budgets are soft): 18811 to 19223 bytes, measured, for Basalt.setFilter. micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft), measured on the tree merged with origin/main 091bbd19, cap set to the measure: 19978 to 20018 bytes, for the composition guard on the checklist group and its search band (m3 X1). micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 20018 on origin/main 8213e73b to 20871 bytes, measured on the merged tree, for the checklist's width cap, growing rows, the cut gated where a plate can answer, and the row plate wired. Cap 20018 to 20871. micro-details m3 PR 3, forms (F5, F11; DECISIONS 405, 409; the skill's budgets are soft), measured on the tree merged with origin/main e77b083e: 20871 to 20892 bytes, for autocapitalize off on the search band. Take A′ PR 1 (the decider's filter-trigger ruling; soft): 20892 on origin/main af3ade02 to 21307 (+415) for a trigger with values chosen as core's press fill at rest, hovered, pressed and open, its more-contrast edge at border-hover, and the disabled trigger's value in disabled ink. Cap 20892 to 21307. Take A′ PR 2, cards (Astra's review; soft): 21307 on origin/main 3ee1d58a to 21447 bytes (+140), for chips (six or fewer values) in a .field or a form in a .card at the card's step, 36 and radius 8, as the seven-or-more trigger is. Cap 21307 to 21447. Then the decider's answers on PR 2 (Fable, not reviewed by the seats): a form[role=\"search\"] is never a card form, and the card form stops at a .float, a popover, a dialog or a search form, 21447 to 21484 (+37). Cap 21447 to 21484. Then Astra's second review of PR 2: a .card inside a .float, a popover, a dialog or a search form makes its own card form again (each card-form rule gains a second selector for a card inside an overlay, as React re-establishes the card context there), and a file field's native button before its script runs, and an explicit data-size, are handled: 21484 to 21686 (+202). Cap 21484 to 21686. Then Astra's third review: the card form is decided by position through two inherited properties (--_cf, set by a .card and cleared by a .float, a popover, a dialog or a search form; --_cff, set by a .field or a form), so the nearest card or overlay decides at any depth, and each card-form rule is one selector again, with the touch chip kept at 36: 21686 to 21789 (+103). Cap 21686 to 21789.",
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 18150 to 18751 bytes, measured, for the checklist's fade and clearance, and a port for a popup with no checklist. T7 fix pass 1 (Astra): 18751 to 18811 bytes, measured, for the glide host chosen where the plate lives and the port's plate rule. m7 (DECISIONS 405, 409; the skill's budgets are soft): 18811 to 19223 bytes, measured, for Basalt.setFilter. micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409; the skill's budgets are soft), measured on the tree merged with origin/main 091bbd19, cap set to the measure: 19978 to 20018 bytes, for the composition guard on the checklist group and its search band (m3 X1). micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 20018 on origin/main 8213e73b to 20871 bytes, measured on the merged tree, for the checklist's width cap, growing rows, the cut gated where a plate can answer, and the row plate wired. Cap 20018 to 20871. micro-details m3 PR 3, forms (F5, F11; DECISIONS 405, 409; the skill's budgets are soft), measured on the tree merged with origin/main e77b083e: 20871 to 20892 bytes, for autocapitalize off on the search band. Take A′ PR 1 (the decider's filter-trigger ruling; soft): 20892 on origin/main af3ade02 to 21307 (+415) for a trigger with values chosen as core's press fill at rest, hovered, pressed and open, its more-contrast edge at border-hover, and the disabled trigger's value in disabled ink. Cap 20892 to 21307. Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 21307 to 21627 bytes, measured, so a checked chip keeps Highlight through a press, rings in Highlight, and is GrayText on Canvas when disabled. Take A′ PR 2, cards (Astra's review; soft): 21307 on origin/main 3ee1d58a to 21447 bytes (+140), for chips (six or fewer values) in a .field or a form in a .card at the card's step, 36 and radius 8, as the seven-or-more trigger is. Cap 21307 to 21447. Then the decider's answers on PR 2 (Fable, not reviewed by the seats): a form[role=\"search\"] is never a card form, and the card form stops at a .float, a popover, a dialog or a search form, 21447 to 21484 (+37). Cap 21447 to 21484. Then Astra's second review of PR 2: a .card inside a .float, a popover, a dialog or a search form makes its own card form again (each card-form rule gains a second selector for a card inside an overlay, as React re-establishes the card context there), and a file field's native button before its script runs, and an explicit data-size, are handled: 21484 to 21686 (+202). Cap 21484 to 21686. Then Astra's third review: the card form is decided by position through two inherited properties (--_cf, set by a .card and cleared by a .float, a popover, a dialog or a search form; --_cff, set by a .field or a form), so the nearest card or overlay decides at any depth, and each card-form rule is one selector again, with the touch chip kept at 36: 21686 to 21789 (+103). Cap 21686 to 21789.",
       "usageReason": "m7 (DECISIONS 405, 409; the skill's budgets are soft): 1790 to 2100 for Basalt.setFilter. Take A′ PR 1: 2086 to 2160 for the line that the trigger with values chosen is the press fill, never aria-pressed. Cap 2100 to 2160."
     },
     "option-chips": {
@@ -484,8 +485,9 @@
         "option-chip-note",
         "option-chip-figure"
       ],
-      "budget": 7883,
-      "usage": 1580
+      "budget": 8680,
+      "usage": 1580,
+      "budgetReason": "Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 7883 to 8530 bytes, measured, so a checked option chip keeps Highlight through a press, rings in Highlight, and is GrayText on Canvas when disabled. Fix pass 2 (PR #185): 8530 to 8680 bytes, measured, so a checked chip that is unavailable (aria-disabled, by the script's attribute or :has()) is GrayText on Canvas too."
     },
     "code": {
       "classes": [
@@ -529,8 +531,8 @@
         "callout-head",
         "callout-meta"
       ],
-      "budget": 1521,
-      "budgetReason": "micro-details m2 (DECISIONS 419; the skill's budgets are soft): 1439 to 1474 bytes, measured on origin/main 79453efb and the m2 head, for the balanced title and the pretty body. Cap 1450 to 1474.",
+      "budget": 1548,
+      "budgetReason": "micro-details m2 (DECISIONS 419; the skill's budgets are soft): 1439 to 1474 bytes, measured on origin/main 79453efb and the m2 head, for the balanced title and the pretty body. Cap 1450 to 1474. Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 1521 to 1548 bytes, measured, so a plain note's icon inherits the text's system colour.",
       "usage": 900
     },
     "status": {
@@ -1299,9 +1301,9 @@
       "textWords": [
         "a call to Basalt.sparkline"
       ],
-      "budget": 8700,
+      "budget": 8740,
       "usage": 1260,
-      "budgetReason": "Micro-details m6 (DECISIONS 420): the number under the strips stays transparent when selected: 8603 to 8676 bytes (+73), cap 8650 to 8700."
+      "budgetReason": "Micro-details m6 (DECISIONS 420): the number under the strips stays transparent when selected: 8603 to 8676 bytes (+73), cap 8650 to 8700. Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 8700 to 8740 bytes, measured, so the line inherits the system colour."
     },
     "palette": {
       "classes": [
@@ -1468,12 +1470,13 @@
         "Sun",
         "Moon"
       ],
-      "budget": 5900,
+      "budget": 6263,
       "usage": 2200,
       "classes": [
         "theme-choice",
         "theme-choice-label"
-      ]
+      ],
+      "budgetReason": "Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 5900 to 6263 bytes, measured, so the chosen word's ring is named again after this module's own focus shorthand (Highlight, HighlightText in an overflowing track)."
     },
     "palettes": {
       "classes": [
@@ -1486,9 +1489,9 @@
         "data-palette-note",
         "data-palette-value"
       ],
-      "budget": 4380,
+      "budget": 4796,
       "usage": 2000,
-      "budgetReason": "cimip-gaps-3 T9 (DECISIONS 403): the palette choice and the menu group (React's PaletteChoiceControl and PaletteMenuGroup), measured at 4285 bytes. cimip-gaps-3 T9 (DECISIONS 403; the skill's budgets are soft): 4285 to 4344 bytes, measured on the tree merged with origin/main 091bbd19, for the palettes (a popup built on the body copies its opener's data-palette). A plain page's stylesheets are main's to the byte: the hooked ones are in parts/palettes/, for a page composed with --palettes."
+      "budgetReason": "cimip-gaps-3 T9 (DECISIONS 403): the palette choice and the menu group (React's PaletteChoiceControl and PaletteMenuGroup), measured at 4285 bytes. cimip-gaps-3 T9 (DECISIONS 403; the skill's budgets are soft): 4285 to 4344 bytes, measured on the tree merged with origin/main 091bbd19, for the palettes (a popup built on the body copies its opener's data-palette). A plain page's stylesheets are main's to the byte: the hooked ones are in parts/palettes/, for a page composed with --palettes. Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 4380 to 4678 bytes, measured, so the chosen word's ring is named again after this module's own focus shorthand (Highlight, HighlightText in an overflowing track). Fix pass 2 (PR #185): 4678 to 4796 bytes, measured, so an overflowing track's rings are inside at -2 in forced colours, as the segment module draws them."
     },
     "popover": {
       "classes": [

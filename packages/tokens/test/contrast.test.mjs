@@ -1507,3 +1507,67 @@ for (const theme of THEMES) {
     assert.equal(pct("state-selected"), theme === "dark" ? "9%" : "7%");
   });
 }
+
+// ---- Blocks H3 (Fable's decision, revised after final positions): the file drop and the file rows ----
+// One named block, in both themes and again under the more-contrast aliases. The drop surface is FileInput's box (surface-raised); its drag wash is the hover
+// wash over it as one colour (4% black in light, 6% white in dark), its press the selected wash (7%, 9%). The resting edge (border-field) is mixed over the
+// box's own fill, so it is measured against the fill and against every level the box can sit on; the hover edge (secondary), the drag edge (primary, 2px),
+// the danger hairline and the focus ring the same. The rows sit on the page or a card (levels 0 to 3). The disabled look is exempt and a divider is not a
+// boundary. Written, not run (DECISIONS 359).
+const dragWash = (theme) => over({ ...color(theme, theme === "dark" ? "neutral-100" : "neutral-0"), alpha: theme === "dark" ? 0.06 : 0.04 }, color(theme, "surface-raised"));
+
+for (const theme of THEMES) {
+  for (const [mode, ink] of CONTRASTS) {
+    const raised = color(theme, "surface-raised");
+    const levels = LEVELS.map((level) => [level, color(theme, level)]);
+    const grounds = [["surface-raised", raised], ...levels];
+    const holds = (fg, bg, min, what) => {
+      const r = ratio(over(fg, bg), bg);
+      assert.ok(r >= min, `${theme}${mode}: ${what} is ${fmt(r)}:1, needs ${min}:1`);
+    };
+
+    test(`${theme}${mode}: the file drop's words (primary, secondary) hold 4.5:1 on surface-raised, the drag wash and the press fill`, () => {
+      for (const [n, bg] of [["surface-raised", raised], ["the drag wash", dragWash(theme)], ["the press fill", raisedPress(theme)]]) {
+        for (const t of ["text-primary", "text-secondary"]) holds(ink(theme, t), bg, 4.5, `${t} on ${n}`);
+      }
+    });
+
+    test(`${theme}${mode}: a file row's name, state and size (primary, secondary, tertiary) and the danger words hold 4.5:1 on levels 0 to 3, and the error seat's danger on surface-raised`, () => {
+      for (const [n, bg] of levels) for (const t of ["text-primary", "text-secondary", "text-tertiary", "status-danger"]) holds(ink(theme, t), bg, 4.5, `${t} on ${n}`);
+      holds(ink(theme, "status-danger"), raised, 4.5, "status-danger on surface-raised");
+    });
+
+    test(`${theme}${mode}: the file drop's resting edge (border-field over the box's fill) holds 3:1 against the fill and against levels 0 to 3`, () => {
+      const edge = over(ink(theme, "border-field"), raised);
+      for (const [n, bg] of grounds) {
+        const r = ratio(edge, bg);
+        assert.ok(r >= 3, `${theme}${mode}: the resting edge against ${n} is ${fmt(r)}:1, needs 3:1`);
+      }
+    });
+
+    test(`${theme}${mode}: the hover edge (secondary), the drag edge (primary), the danger hairline and the focus ring hold 3:1 on every ground they meet`, () => {
+      for (const [n, bg] of grounds) {
+        holds(ink(theme, "text-secondary"), bg, 3, `the hover edge against ${n}`);
+        holds(ink(theme, "text-primary"), bg, 3, `the drag edge against ${n}`);
+        holds(ink(theme, "status-danger"), bg, 3, `the danger hairline against ${n}`);
+      }
+      holds(ink(theme, "text-primary"), dragWash(theme), 3, "the drag edge against its wash");
+      for (const [n, bg] of levels) holds(ink(theme, "border-focus"), bg, 3, `the focus ring (outside the box) against ${n}`);
+      if (mode) {
+        holds(ink(theme, "text-primary"), raised, 3, "the hover edge under more contrast (primary) against surface-raised");
+        holds(ink(theme, "text-primary"), raisedPress(theme), 3, "the press edge under more contrast (primary) against the press fill");
+      }
+    });
+
+    test(`${theme}${mode}: a row's sending bar (the Progress track and indicator) and its glyphs hold 3:1`, () => {
+      for (const [n, bg] of levels) {
+        const track = over(ink(theme, "border-input"), bg);
+        assert.ok(ratio(track, bg) >= 3, `${theme}${mode}: the track against ${n} is ${fmt(ratio(track, bg))}:1`);
+        const r = ratio(ink(theme, "action-primary"), track);
+        assert.ok(r >= 3, `${theme}${mode}: the indicator against its track over ${n} is ${fmt(r)}:1`);
+        for (const t of ["text-secondary", "status-danger"]) holds(ink(theme, t), bg, 3, `a ${t} glyph (paperclip, kind, CheckCircle, XCircle) on ${n}`);
+      }
+      for (const [n, bg] of [["surface-raised", raised], ["the drag wash", dragWash(theme)]]) holds(ink(theme, "text-secondary"), bg, 3, `the paperclip on ${n}`);
+    });
+  }
+}
