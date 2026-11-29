@@ -793,7 +793,7 @@ const SURFACES = `function App() { const q = B.useFileQueue(); return <div><B.Fi
 const edgeOf = (page, locator) => locator.evaluate((el) => getComputedStyle(el).boxShadow);
 
 describe("the look", () => {
-  test("the surface is one height at rest, under a drag, refused, full and disabled: its padding and its two lines (66 with today's line heights; the decision's 68 is for the decider)", async () => {
+  test("the surface is one height at rest, under a drag, refused, full and disabled: its padding and its two lines (66 with today's line heights)", async () => {
     const { page } = await open(STATES);
     await page.evaluate(() => {
       const put = (cell, names) => { const input = document.querySelector(`#${cell} input`); const t = new DataTransfer(); for (const n of names) t.items.add(window.mk(n, n.endsWith(".jpg") ? "image/jpeg" : "text/plain")); input.files = t.files; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); };
