@@ -9,6 +9,7 @@ export const SUITES = [
   { label: "brand", command: "npm run test:brand" },
   { label: "sites", command: "npm run test:sites" },
   { label: "changelog tool", command: "npm run test:changelog" },
+  { label: "review hub", command: "npm run test:review-hub" },
 ];
 
 if (isMain(import.meta.url)) await runSteps(SUITES, { title: "npm test" });
