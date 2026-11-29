@@ -8,11 +8,12 @@
   /* The browser's own marker (a triangle) gives way to the chevron. */
   details > summary { list-style: none; }
   details > summary::-webkit-details-marker { display: none; }
-  /* The chevron is the core set's, 16px, drawn as a mask in the ink of the row, and turned 180 degrees when open, as React's accordion does (DECISIONS 167, Q7a). */
+  /* The chevron is the core set's, 16px, drawn as a mask in the ink of the row, and turned 180 degrees when open over duration-slow on ease-out, as React's
+     accordion does (DECISIONS 167, Q7a; the timing DECISIONS 468). */
   /* It rests in secondary ink, as every icon outside a sidebar or rail does, and lifts to primary on a press (m1, P8), as the footer toggle's does:
      the row has no hover step of its own. A disabled row's chevron follows its disabled ink and takes no press. */
-  .disclosure::after, details > summary::after { content: ""; flex: none; margin-inline-start: auto; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); background: var(--basalt-text-secondary); mask: url("%glyph-mask:chevron-down%") center / contain no-repeat; transition: transform var(--basalt-duration-base) var(--basalt-ease-out), background-color var(--basalt-duration-fast) var(--basalt-ease-out); }
-  .disclosure:active:not(:disabled, [data-prose])::after, details:not([data-prose]) > summary:active::after { background: var(--basalt-text-primary); transition-duration: var(--basalt-duration-base), var(--basalt-duration-instant); }
+  .disclosure::after, details > summary::after { content: ""; flex: none; margin-inline-start: auto; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); background: var(--basalt-text-secondary); mask: url("%glyph-mask:chevron-down%") center / contain no-repeat; transition: transform var(--basalt-duration-slow) var(--basalt-ease-out), background-color var(--basalt-duration-fast) var(--basalt-ease-out); }
+  .disclosure:active:not(:disabled, [data-prose])::after, details:not([data-prose]) > summary:active::after { background: var(--basalt-text-primary); transition-duration: var(--basalt-duration-slow), var(--basalt-duration-instant); }
   .disclosure:disabled::after { background: currentColor; }
   .disclosure:disabled { cursor: not-allowed; }
   .disclosure[aria-expanded="true"]::after, details[open] > summary::after { transform: rotate(180deg); }
@@ -25,8 +26,9 @@
      is 500 in primary at the size of where it sits and wraps. Hover lifts the chevron and underlines the words; no wash. At least 28 tall (44 on touch), the ring at +2,
      radius 6 (8 at 44). The detail (the next element, or the details' content) is indented to the words' edge, space-2 under them. */
   :is(.disclosure[data-prose], details[data-prose] > summary) { box-sizing: border-box; display: inline-flex; align-items: flex-start; width: fit-content; max-width: 100%; min-height: var(--basalt-size-control-sm); padding: max(var(--basalt-space-0), calc((var(--basalt-size-control-sm) - 1lh) / 2)) 0; gap: var(--basalt-space-2); border-radius: var(--basalt-radius-sm); font: inherit; font-weight: var(--basalt-font-weight-medium); color: var(--basalt-text-primary); overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: var(--basalt-size-hairline); text-underline-offset: var(--basalt-size-underline-offset); }
-  /* The row's own chevron (the core chevron-down mask), moved to lead and turned: to the end while closed (mirrored right to left), down while open. */
-  :is(.disclosure[data-prose], details[data-prose] > summary)::after { order: -1; margin-inline-start: 0; height: 1lh; background: var(--basalt-text-secondary); mask-size: var(--basalt-size-icon-sm); transform: rotate(-90deg); transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out); }
+  /* The row's own chevron (the core chevron-down mask), moved to lead and turned: to the end while closed (mirrored right to left), down while open. The one
+     chevron turns a quarter over duration-slow on ease-out, as React's prose Disclosure's does (DECISIONS 468); under reduced motion it is there at once. */
+  :is(.disclosure[data-prose], details[data-prose] > summary)::after { order: -1; margin-inline-start: 0; height: 1lh; background: var(--basalt-text-secondary); mask-size: var(--basalt-size-icon-sm); transform: rotate(-90deg); transition: transform var(--basalt-duration-slow) var(--basalt-ease-out), background-color var(--basalt-duration-fast) var(--basalt-ease-out); }
   :is(.disclosure[data-prose], details[data-prose] > summary):dir(rtl)::after { transform: rotate(90deg); }
   :is(.disclosure[data-prose][aria-expanded="true"], details[data-prose][open] > summary)::after { transform: none; }
   @media (hover: hover) {
@@ -58,6 +60,7 @@
     /* The chevron keeps its colour step (m1, P8): opacity and colour are what this mode keeps. */
     .disclosure::after, details > summary::after { transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out); }
     .disclosure:active:not(:disabled, [data-prose])::after, details:not([data-prose]) > summary:active::after { transition-duration: var(--basalt-duration-instant); }
+    :is(.disclosure[data-prose], details[data-prose] > summary)::after { transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out); }
     .reveal, .reveal-clip { transition: none; }
   }
 }

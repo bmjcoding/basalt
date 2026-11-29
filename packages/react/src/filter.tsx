@@ -8,7 +8,7 @@ import { ChevronDownGlyph } from "./glyphs/chevron-down";
 import { SearchGlyph } from "./glyphs/search";
 import { Button, type ButtonEdge, type ControlSize } from "./button";
 import { CheckGlyph } from "./glyphs/check";
-import { PlusGlyph } from "./glyphs/plus";
+import { CheckSeat } from "./check-seat";
 import { Icon } from "./icon";
 import { heldForComposition, isComposingKey } from "./keyboard";
 import { inPopupLevel, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
@@ -123,11 +123,9 @@ export function MultiSelect({ label, options, value, defaultValue, onValueChange
       <BaseCheckboxGroup value={ordered} onValueChange={set} disabled={disabled} aria-labelledby={ids.label} aria-describedby={ids.count} className="basalt-filter-chips">
         {options.map((o) => (
           <BaseCheckbox.Root key={o.value} inputRef={markMirror} value={o.value} disabled={o.disabled} nativeButton render={<button type="button" />} data-size={controlSize === "md" ? undefined : controlSize} data-card-form={ownSize === undefined && controlSize === "lg" ? "" : undefined} className="basalt-chip">
-            {/* One 16px seat on every chip, with both glyphs stacked in it: the plus and the check cross-fade, so turning a chip on moves nothing. */}
-            <span className="basalt-chip-seat" aria-hidden="true">
-              <Icon icon={PlusGlyph} className="basalt-chip-plus" />
-              <Icon icon={CheckGlyph} className="basalt-chip-check" />
-            </span>
+            {/* One 16px seat on every chip, with both glyphs stacked in it, so turning a chip on moves nothing: the plus morphs to the check (DECISIONS 468),
+                and crossfades over 100ms under reduced motion. The checked state is Base UI's, read through the indicator, which stays mounted. */}
+            <BaseCheckbox.Indicator keepMounted className="basalt-chip-seat" aria-hidden="true" render={(p, state) => <span {...p}><CheckSeat on={state.checked} plusClass="basalt-chip-plus" checkClass="basalt-chip-check" /></span>} />
             <span className="basalt-chip-label">{o.label}</span>
           </BaseCheckbox.Root>
         ))}

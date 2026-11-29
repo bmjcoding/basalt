@@ -5,7 +5,8 @@ import * as React from "react";
 import { ArrowDownGlyph } from "./glyphs/arrow-down";
 import { ArrowUpGlyph } from "./glyphs/arrow-up";
 import { CheckGlyph } from "./glyphs/check";
-import { Icon } from "./icon";
+import { Icon, IconDrawing } from "./icon";
+import { useIcon } from "./icon-set";
 import { Kbd } from "./kbd";
 import { useCellPeek } from "./cell-peek";
 import { inCardLevel, inLevel, useCardFoot, useFloatingLayer, usePanelLevel } from "./layers";
@@ -509,6 +510,22 @@ export interface TableHeadProps extends Omit<React.ComponentProps<"th">, "onClic
 }
 
 /**
+ * The direction arrow of a sortable header (DECISIONS 468): one arrow, the up drawing, that the stylesheet turns half a turn for descending, so a change
+ * of direction is the arrow turning, never a swap. Under an icon set that replaces either arrow the two are drawn as given and swap, as before.
+ */
+function SortArrows() {
+  const up = useIcon(ArrowUpGlyph);
+  const down = useIcon(ArrowDownGlyph);
+  if (up === ArrowUpGlyph && down === ArrowDownGlyph) return <IconDrawing icon={ArrowUpGlyph} className="basalt-sort-arrow" />;
+  return (
+    <>
+      <IconDrawing icon={up} className="basalt-sort-up" />
+      <IconDrawing icon={down} className="basalt-sort-down" />
+    </>
+  );
+}
+
+/**
  * The header of one column. Sortable when `onSortChange` is set: it then reserves the indicator's seat after the label, so a sort
  * moves no column. In a numeric (end-aligned) column the label rests on the numbers' edge and moves aside, by a transform, while the
  * indicator shows.
@@ -518,14 +535,14 @@ export function TableHead({ numeric, sort, onSortChange, firstSort, explainer, c
   const first: SortDirection = firstSort ?? (numeric ? "descending" : "ascending");
   const next: SortDirection | undefined = sort === undefined ? first : sort === first ? (first === "ascending" ? "descending" : "ascending") : undefined;
   return (
-    <th scope="col" {...props} aria-sort={sort} data-sortable="" data-numeric={numeric ? "" : undefined} className={className}>
+    // The first direction is written on the cell (DECISIONS 468), so the stylesheet can turn a hidden arrow to the way its first sort will go.
+    <th scope="col" {...props} aria-sort={sort} data-sortable="" data-first-sort={first} data-numeric={numeric ? "" : undefined} className={className}>
       <button type="button" className="basalt-sort" onClick={() => onSortChange(next)}>
         <span className="basalt-sort-label">{children}</span>
         {/* The seat is 16px on every sortable header, whatever it shows, so the indicator arriving moves no column. */}
         <span className="basalt-sort-seat" aria-hidden="true">
           <Icon icon={CaretUpDownIcon} slot="sort-caret" className="basalt-sort-caret" />
-          <Icon icon={ArrowUpGlyph} className="basalt-sort-up" />
-          <Icon icon={ArrowDownGlyph} className="basalt-sort-down" />
+          <SortArrows />
         </span>
       </button>
       {explainer}

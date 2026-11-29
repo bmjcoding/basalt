@@ -266,7 +266,7 @@ describe("the sort control: the whole header cell is the button, ascending, desc
         const t = document.querySelector("#runs thead th:nth-child(1)");
         const b = t.querySelector(".sort");
         const op = (c) => getComputedStyle(t.querySelector(c)).opacity;
-        return { ink: getComputedStyle(b).color, weight: getComputedStyle(b).fontWeight, wash: getComputedStyle(b).backgroundColor, cell: getComputedStyle(t).backgroundColor, caret: op(".sort-caret"), up: op(".sort-up"), down: op(".sort-down"), seat: getComputedStyle(t.querySelector(".sort-seat")).color };
+        return { ink: getComputedStyle(b).color, weight: getComputedStyle(b).fontWeight, wash: getComputedStyle(b).backgroundColor, cell: getComputedStyle(t).backgroundColor, caret: op(".sort-caret"), arrow: op(".sort-arrow"), turn: getComputedStyle(t.querySelector(".sort-arrow")).rotate, seat: getComputedStyle(t.querySelector(".sort-seat")).color };
       });
       const rest = await read();
       assert.equal(rest.caret, "0", "the caret is hidden at rest");
@@ -289,12 +289,12 @@ describe("the sort control: the whole header cell is the button, ascending, desc
       await page.mouse.move(0, 0);
       await settled(page);
       const sorted = await read();
-      assert.deepEqual([sorted.up, sorted.down, sorted.caret], ["1", "0", "0"], "ascending: the up arrow replaces the caret");
+      assert.deepEqual([sorted.arrow, sorted.turn, sorted.caret], ["1", "0deg", "0"], "ascending: the arrow, pointing up, replaces the caret");
       assert.deepEqual([sorted.weight], [rest.weight], "a sorted header does not change weight");
       assert.equal(sorted.ink, sorted.seat, "sorted, the label and the arrow are primary together");
       await sort.click();
       await settled(page);
-      assert.deepEqual([(await read()).up, (await read()).down], ["0", "1"], "descending: the down arrow");
+      assert.deepEqual([(await read()).arrow, (await read()).turn], ["1", "180deg"], "descending: the same arrow, turned half a turn (DECISIONS 468)");
       await context.close();
     });
   }

@@ -349,7 +349,8 @@
       "tags": [
         "details"
       ],
-      "budget": 6778,
+      "budget": 6981,
+      "budgetReason": "Icon details PR 2 (DECISIONS 468; the skill's budgets are soft): 6778 to 6981 bytes, measured, for the chevrons' turn at duration-slow and the prose disclosure's one chevron turning (with its reduced-motion rule) instead of jumping. Cap 6778 to 6981.",
       "usage": 1250
     },
     "table": {

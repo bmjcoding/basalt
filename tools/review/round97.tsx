@@ -51,6 +51,7 @@ import {
   TableRow,
   Textarea,
   TimeChart,
+  useConfirm,
 } from "../../packages/react/src/index";
 import { CardContext } from "../../packages/react/src/layers";
 import type { Round } from "./rounds";
@@ -147,10 +148,18 @@ function Log({ lines }: { lines: string[] }) {
   return <div style={{ display: "grid", gap: "var(--basalt-space-2)" }}>{lines.map((line) => <p key={line} style={body}>{line}</p>)}</div>;
 }
 
+// The bench's copy is wired (DECISIONS 468): a press writes the notes, and the copy glyph morphs to the check and back after duration-confirm. A refused write
+// shows nothing here: it is a review example, and the refusal's close is the copy buttons' own (CodeBlock, Terminal).
+function CopyNotes({ lines }: { lines: readonly string[] }) {
+  const [done, confirm] = useConfirm();
+  return <IconButton icon={CopyGlyph} label="Copy the notes" done={done} onClick={() => navigator.clipboard?.writeText(lines.join("\n")).then(confirm, () => {})} />;
+}
+
 function Head({ state }: { state: string }) {
   const before = isBefore(state);
   const desk = { title: "Ask the front desk", description: "Reserve a study room, renew a loan or ask about the late opening.", action: <IconButton icon={HistoryGlyph} label="Show earlier messages" />, lines: ["You: Is room 4 free on Saturday morning?", "Desk: Room 4 is free from nine. Shall we hold it for two hours?"] };
-  const bench = { title: "Workshop notes", description: "What the mechanic found on the bench, newest first, with the parts it needs.", action: <IconButton icon={CopyGlyph} label="Copy the notes" />, lines: ["Rear hub bearings worn; new set ordered.", "Chain at 0.75 stretch; replace with the cassette."] };
+  const benchLines = ["Rear hub bearings worn; new set ordered.", "Chain at 0.75 stretch; replace with the cassette."];
+  const bench = { title: "Workshop notes", description: "What the mechanic found on the bench, newest first, with the parts it needs.", action: <CopyNotes lines={benchLines} />, lines: benchLines };
   return (
     <div style={stack}>
       <Banner before={before} />
