@@ -114,12 +114,15 @@ const skillPages = {
   ...(!wanted.length || wanted.includes("93") ? (await import("./round93-skill.mjs")).skillPages93() : {}),
   ...(!wanted.length || wanted.includes("94") ? (await import("./round94-skill.mjs")).skillPages94() : {}),
   ...(!wanted.length || wanted.includes("95") ? (await import("./round95-skill.mjs")).skillPages95() : {}),
+  ...(!wanted.length || wanted.includes("97") ? (await import("./round97-skill.mjs")).skillPages97() : {}),
 };
 
 // A round that names a base commit draws its "before" states with that commit's own stylesheet, the same fixture and framing (round 95, Astra's
 // review: no hand emulation). Its loader builds the base in a temporary worktree and returns the base's generated CSS, its components and its skill pages.
 const base95 = !wanted.length || wanted.includes("95") ? await (await import("./round95-before.mjs")).baseBuild95(repo) : null;
 if (base95) Object.assign(skillPages, base95.skillPages);
+const base97 = !wanted.length || wanted.includes("97") ? await (await import("./round97-before.mjs")).baseBuild97(repo) : null;
+if (base97) Object.assign(skillPages, base97.skillPages);
 
 const bundle = await esbuild.build({
   entryPoints: [path.join(here, "walkthrough.tsx")],
@@ -172,7 +175,7 @@ const css = sheet({
   accents: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/accents.css"), "utf8"),
   paletteBase: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/palette-base.css"), "utf8"),
 });
-const baseCss = base95 ? { 95: sheet(base95) } : {};
+const baseCss = { ...(base95 ? { 95: sheet(base95) } : {}), ...(base97 ? { 97: sheet(base97) } : {}) };
 
 const pages = {};
 for (const id of rounds) {
