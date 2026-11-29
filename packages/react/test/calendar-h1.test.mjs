@@ -168,6 +168,39 @@ describe("the month and its bounds (section 2.1)", () => {
     await page.page.close();
   });
 
+  test("bounds changed while shown: a correction is kept (uncontrolled) and told (controlled) every time it happens, the same one again included", async () => {
+    for (const controlled of [false, true]) {
+      const { page } = await fixturePage(browser, `
+        const NOV = { year: 2026, month: 11 };
+        function App() {
+          const [min, setMin] = React.useState(null);
+          const [month, setMonth] = React.useState(NOV);
+          window.told = window.told ?? [];
+          window.bound = (on) => setMin(on ? { year: 2026, month: 12, day: 1 } : null);
+          window.back = () => setMonth(NOV);
+          return <B.Calendar label="Held" today={{ year: 2026, month: 12, day: 3 }} ${controlled ? "month={month}" : "defaultMonth={NOV}"} min={min ?? undefined} onMonthChange={(m) => { window.told.push(m); ${controlled ? "setMonth(m);" : ""} }} />;
+        }
+        createRoot(document.getElementById("root")).render(<App />);`, DESKTOP);
+      await settle(page);
+      const step = async (run) => { await page.evaluate(run); await page.waitForTimeout(30); };
+      assert.equal(await caption(page), "November 2026");
+      await step(() => window.bound(true));
+      assert.equal(await caption(page), "December 2026");
+      await step(() => window.bound(false));
+      assert.equal(await caption(page), "December 2026", "the correction was kept");
+      if (controlled) await step(() => window.back());
+      else await page.getByRole("button", { name: "Previous month" }).click();
+      assert.equal(await caption(page), "November 2026");
+      await step(() => window.bound(true));
+      assert.equal(await caption(page), "December 2026");
+      await step(() => window.bound(false));
+      assert.equal(await caption(page), "December 2026", "the same correction, made a second time, was kept too");
+      const told = await page.evaluate(() => window.told.filter((m) => m.month === 12).length);
+      assert.equal(told, 2, "each correction was told once");
+      await page.close();
+    }
+  });
+
   test("an uncontrolled calendar keeps its clamp when min moves past the month shown", async () => {
     const page = await open(`<B.Calendar label="Held" today={{ year: 2026, month: 12, day: 3 }} defaultMonth={{ year: 2026, month: 12 }} min={{ year: 2027, month: 2, day: 1 }} />`);
     assert.equal(await caption(page), "February 2027");
@@ -594,14 +627,18 @@ describe("axe, forced colours, more contrast, reduced motion", () => {
     await page.locator(".basalt-date-field-open").click();
     await page.locator(".basalt-calendar-sheet").waitFor();
     await settle(page);
+    // The sheet's first focus is the chosen row; the keys move away and back, so focus is the keyboard's (focus-visible).
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowUp");
     const row = page.locator('.basalt-calendar-row[data-date="2026-12-18"]');
-    const [words, ring, system] = await row.evaluate((el) => {
-      el.focus();
-      const read = (c) => { const i = document.createElement("i"); i.style.color = c; document.body.append(i); const v = getComputedStyle(i).color; i.remove(); return v; };
-      return [getComputedStyle(el.querySelector(".basalt-calendar-row-words")).color, getComputedStyle(el).outlineColor, { HighlightText: read("HighlightText"), CanvasText: read("CanvasText") }];
+    const read = await row.evaluate((el) => {
+      const sys = (c) => { const i = document.createElement("i"); i.style.color = c; document.body.append(i); const v = getComputedStyle(i).color; i.remove(); return v; };
+      const style = getComputedStyle(el);
+      return { active: document.activeElement === el, visible: el.matches(":focus-visible"), words: getComputedStyle(el.querySelector(".basalt-calendar-row-words")).color, outline: [style.outlineStyle, style.outlineWidth, style.outlineColor], system: { HighlightText: sys("HighlightText"), CanvasText: sys("CanvasText") } };
     });
-    assert.equal(words, system.HighlightText);
-    assert.equal(ring, system.CanvasText);
+    assert.ok(read.active && read.visible, "the chosen row has keyboard focus");
+    assert.equal(read.words, read.system.HighlightText);
+    assert.deepEqual(read.outline, ["solid", "2px", read.system.CanvasText], "a painted 2px ring in the system's colour");
     await page.close();
   });
 
@@ -631,11 +668,14 @@ describe("the bundle (section 7)", () => {
     return result;
   };
 
-  test("an app importing neither component pays nothing for them (no byte of theirs in the emitted file)", async () => {
-    const result = await measure(`import { Button } from "./dist/index.js"; console.log(Button);`);
+  test("an app importing neither component pays nothing for them (no byte of their sources in the emitted file)", async () => {
+    // Bundled from the sources (src/index.ts), so every emitted byte is attributed to the source file that wrote it, whatever chunk the built package
+    // would have carried it in.
+    const result = await esbuild.build({ stdin: { contents: `import { Button } from "./src/index.ts"; console.log(Button);`, resolveDir: pkg, loader: "ts" }, bundle: true, minify: true, format: "esm", write: false, jsx: "automatic", loader: { ".css": "empty" }, external: ["react", "react-dom", "react/jsx-runtime", "@base-ui/react", "@base-ui/react/*", "@phosphor-icons/react", "@phosphor-icons/react/*"], plugins: [{ name: "lazy", setup(build) { build.onResolve({ filter: /.*/ }, (args) => (args.kind === "dynamic-import" ? { path: args.path, external: true } : undefined)); } }], logLevel: "silent", metafile: true });
     const [output] = Object.values(result.metafile.outputs);
     const contributed = Object.entries(output.inputs).filter(([, input]) => input.bytesInOutput > 0).map(([file]) => file);
-    assert.ok(!contributed.some((file) => /dist\/(calendar|date-field|date-popup|civil-date|calendar-parts|lazy-date-popup)\.js$/.test(file)), contributed.filter((f) => /calendar|date/.test(f)).join(", "));
+    assert.ok(contributed.some((file) => /src\/button\.tsx$/.test(file)), "the measure attributes bytes to sources");
+    assert.ok(!contributed.some((file) => /src\/(calendar|calendar-parts|date-field|date-popup|civil-date|lazy-date-popup)\.tsx?$/.test(file)), contributed.filter((f) => /calendar|date/.test(f)).join(", "));
   });
 
   test("an inline calendar loads no popup code: Base UI's popover and dialog arrive only with the popup", async () => {

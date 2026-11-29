@@ -1,5 +1,6 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import { useFieldRootContext } from "@base-ui/react/internals/field-root-context";
+import { useFormContext } from "@base-ui/react/internals/form-context";
 import * as React from "react";
 import { flushSync } from "react-dom";
 
@@ -166,6 +167,8 @@ function DateFieldBody({
   const field = useFieldDraft();
   const group = React.useContext(FieldGroupContext);
   const root = useFieldRootContext();
+  // The Basalt Form the field is rendered in (by the React tree), for its submit: Base UI's own form context, a published export.
+  const formContext = useFormContext();
   const words: DateFieldWords = { ...DATE_FIELD_WORDS, ...wordsProp };
   const pattern = datePattern(locale, words.letters);
   const required = requiredProp ?? (group?.required || undefined);
@@ -200,16 +203,20 @@ function DateFieldBody({
     for (let set = element.closest("fieldset"); set; set = set.parentElement?.closest("fieldset") ?? null) watch.observe(set, { attributes: true, attributeFilter: ["disabled"] });
     // A fieldset disabled (or enabled) in the same task as a submit is seen by FormData at once, before the observer runs: the form's submit is heard at the form
     // itself, before the page's handlers, and the twin's registration is brought in line synchronously, so the callback lists the field exactly when FormData does.
-    // Both forms are heard: the one the box belongs to (`form="…"` may name another) and the one it sits in, whose Basalt Form lists it by the React tree.
-    const targets = [...new Set([element.form, element.closest("form")].filter((target): target is HTMLFormElement => target !== null))];
-    const beforeSubmit = () => {
+    // Every form that can read the field is heard: the one the box belongs to (`form="…"` may name another), the one it sits in, and the Basalt Form it is
+    // rendered in by the React tree (which a portal can put anywhere in the page). The document hears a submit first, in its capture phase, before any form's
+    // own handlers.
+    const doc = element.ownerDocument;
+    const beforeSubmit = (event: Event) => {
+      const target = event.target;
+      if (target !== element.form && target !== element.closest("form") && target !== formContext.elementRef.current) return;
       const now = element.matches(":disabled");
       if (now !== disabledNow.current) flushSync(() => setPageDisabled(now));
     };
-    for (const target of targets) target.addEventListener("submit", beforeSubmit, true);
+    doc.addEventListener("submit", beforeSubmit, true);
     return () => {
       watch.disconnect();
-      for (const target of targets) target.removeEventListener("submit", beforeSubmit, true);
+      doc.removeEventListener("submit", beforeSubmit, true);
     };
   }, [form]);
   const boxDisabled = disabled || Boolean(root.disabled);
@@ -234,34 +241,38 @@ function DateFieldBody({
   const refusal = draft?.words ?? appRefusal;
   const shown = Boolean(draft?.said) || appRefusal !== null;
 
-  // Both inputs carry the words as custom validity at once (set as NumberField does, on both), so Enter and a submit are refused.
-  // Only the date field's own words are ever cleared: a Field's `validate` puts its refusal on the twin too, and that stays until Base UI takes it away.
-  const owned = React.useRef("");
-  const setValidity = React.useCallback((message: string) => {
-    for (const input of [box.current, twin.current]) {
-      if (!input) continue;
-      if (message) input.setCustomValidity(message);
-      else if (owned.current && input.validationMessage === owned.current) input.setCustomValidity("");
-    }
-    owned.current = message;
-  }, []);
-  // What the twin refuses that the box does not (a required value white space left empty, a Field validator's words) is carried on the box, so a native
-  // submit is refused on the control a person sees, in the same words; it goes when the twin's refusal goes.
-  const mirrored = React.useRef("");
-  React.useLayoutEffect(() => {
-    if (refusal) {
-      setValidity(refusal);
-      return;
-    }
-    setValidity("");
+  // Custom validity (the audit's table is in the PR). The date field's own refusal (a draft's words, or a value the app set that cannot be chosen) is "ours".
+  // - The twin carries ours while there is one, so a Basalt Form and a native form refuse a submit. When ours ends it is taken off the twin, by a flag that
+  //   says the twin's message is ours (never by reading `validationMessage`, which a disabled input hides), and a field Base UI holds invalid is validated
+  //   again after the commit: a Field validator's refusal that ours displaced comes back, and a refusal that was only ours goes.
+  // - The box is the date field's alone: it carries ours, else whatever the twin refuses that the box cannot see (a required value white space left empty,
+  //   a Field validator's words), else nothing; it is written on every render, so no stale message survives a disable, a read-only spell or a reset.
+  const twinMine = React.useRef(false);
+  const revalidateAfter = React.useRef(false);
+  const applyValidity = React.useCallback((ours: string | null) => {
     const shadow = twin.current;
     const element = box.current;
-    if (!shadow || !element) return;
-    if (mirrored.current && element.validationMessage === mirrored.current) element.setCustomValidity("");
-    mirrored.current = "";
-    if (!shadow.validity.valid && element.validity.valid) {
-      mirrored.current = shadow.validationMessage;
-      element.setCustomValidity(mirrored.current);
+    if (shadow) {
+      if (ours) {
+        shadow.setCustomValidity(ours);
+        twinMine.current = true;
+      } else if (twinMine.current) {
+        shadow.setCustomValidity("");
+        twinMine.current = false;
+        revalidateAfter.current = true;
+      }
+    }
+    if (element) {
+      const carried = !ours && shadow && shadow.willValidate && !shadow.validity.valid ? shadow.validationMessage : "";
+      element.setCustomValidity(ours ?? carried);
+    }
+  }, []);
+  const setValidity = React.useCallback((message: string) => applyValidity(message || null), [applyValidity]);
+  React.useLayoutEffect(() => {
+    applyValidity(refusal);
+    if (revalidateAfter.current) {
+      revalidateAfter.current = false;
+      if (root.state.valid === false || root.invalid === true) validatePending.current = true;
     }
   });
 
@@ -286,6 +297,8 @@ function DateFieldBody({
     if (!validatePending.current) return;
     validatePending.current = false;
     validateNow();
+    // Validation may have put a Field validator's words on the twin: the box carries them at once (before a key can submit).
+    applyValidity(refusal);
   });
 
   const commit = (date: CivilDate | null, event: Event, reason: string) => {

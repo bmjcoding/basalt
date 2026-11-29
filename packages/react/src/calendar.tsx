@@ -199,7 +199,12 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   const told = React.useRef("");
   const correction = held ? `${given.year}-${given.month}>${month.year}-${month.month}` : "";
   React.useEffect(() => {
-    if (!correction || told.current === correction) return;
+    // A month in bounds ends the correction: the same one, asked again later (a bound applied, relaxed and applied again), is a new correction and is told.
+    if (!correction) {
+      told.current = "";
+      return;
+    }
+    if (told.current === correction) return;
     told.current = correction;
     onMonth(month);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the correction is the only cause

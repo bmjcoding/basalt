@@ -43,11 +43,18 @@ export interface DatePopupProps {
 /** The roving day (or the day list's row): where focus goes when the popup opens. */
 const rovingDay = (popup: HTMLElement | null) => popup?.querySelector<HTMLElement>(":is(.basalt-calendar-day, .basalt-calendar-row)[tabindex=\"0\"]") ?? true;
 
-export default function DatePopup({ depth, host, ...props }: DatePopupProps) {
+export default function DatePopup({ depth, host, open, ...props }: DatePopupProps) {
+  // The module loads when a popup is first asked for, so it mounts with `open` already true, and a root that mounts open runs no entrance. It mounts
+  // closed and opens a frame later, so the first opening takes the shipped entrance (a pointer's) or none (a key's), as every later one does.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => {
+    const frame = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   return (
     <ModalDepth.Provider value={depth}>
       <ModalHost.Provider value={host}>
-        <Popup {...props} />
+        <Popup {...props} open={open && mounted} />
       </ModalHost.Provider>
     </ModalDepth.Provider>
   );
