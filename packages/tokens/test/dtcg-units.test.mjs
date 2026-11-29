@@ -13,13 +13,14 @@ function* tokens(node, at = [], inherited) {
   for (const [key, child] of Object.entries(node)) if (!key.startsWith("$") && child && typeof child === "object") yield* tokens(child, [...at, key], type);
 }
 
-// size.display-measure is 13em (a headline's measure follows its own type size, so it cannot be px or rem): the one dimension left in a unit DTCG lacks.
-// It is the council's to type (a new kind of token is design), not this fix's.
-const KNOWN = ["size.display-measure"];
+// size.display-measure is 13em (a headline's measure follows its own type size, so it cannot be px or rem), and the messenger's two measures (chat
+// round, PR 1) are 54ch and 44ch (a bubble's measure follows its words' own size): the dimensions left in a unit DTCG lacks. They are the council's to
+// type (a new kind of token is design), not this fix's.
+const KNOWN = ["size.display-measure (em)", "size.message-measure (ch)", "size.message-measure-sm (ch)"];
 
-test("no dimension token uses a unit DTCG's dimension does not have, except the one listed", () => {
+test("no dimension token uses a unit DTCG's dimension does not have, except the ones listed", () => {
   const odd = FILES.flatMap((file) => [...tokens(read(file))].filter(({ type, value }) => type === "dimension" && typeof value === "object" && !["px", "rem"].includes(value.unit)).map(({ path, value }) => `${path} (${value.unit})`));
-  assert.deepEqual(odd, KNOWN.map((name) => `${name} (em)`));
+  assert.deepEqual(odd, KNOWN);
 });
 
 test("every tracking token is a plain number in the source, and a dimension in em in what is built", () => {

@@ -673,6 +673,11 @@ export interface TooltipProps {
   shortcut?: string;
   /** Passed through to the control, merged with its own and `shortcut`'s (an `ActionShortcut` round a tooltip hands its keys here). */
   "aria-keyshortcuts"?: string;
+  /**
+   * Closed and not opened, with the trigger's description cleared: for a control whose own popup is open over where the tooltip would be (a failed
+   * message's corner control while its popover is open). No other tooltip is touched.
+   */
+  disabled?: boolean;
 }
 
 /** Keyshortcut lists joined, space-separated, each once; undefined when there are none. */
@@ -696,9 +701,12 @@ export function TooltipProvider(props: TooltipProviderProps) {
   return <BaseTooltip.Provider {...props} />;
 }
 
-export function Tooltip({ content, children, side = "top", defaultOpen, shortcut, "aria-keyshortcuts": given }: TooltipProps) {
+export function Tooltip({ content, children, side = "top", defaultOpen, shortcut, disabled = false, "aria-keyshortcuts": given }: TooltipProps) {
   const portalScope = usePortalScope();
-  const [open, setOpen] = React.useState(defaultOpen ?? false);
+  const [opened, setOpen] = React.useState(defaultOpen ?? false);
+  const open = opened && !disabled;
+  // Disabling closes it for good: it opens again only from a new hover or focus once enabled, never because it was open when it was disabled.
+  React.useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
   const id = React.useId();
   const trigger = children as React.ReactElement<{ "aria-describedby"?: string; "aria-keyshortcuts"?: string }>;
   // The pinned primitive supplies neither a tooltip role nor its trigger description.
@@ -706,7 +714,7 @@ export function Tooltip({ content, children, side = "top", defaultOpen, shortcut
   const apple = useApplePlatform();
   const keys = shortcut ? shortcutKeys(shortcut, apple, true) : [];
   return (
-    <BaseTooltip.Root open={open} onOpenChange={setOpen}>
+    <BaseTooltip.Root open={open} onOpenChange={(next) => setOpen(next && !disabled)} disabled={disabled}>
       {/* The trigger's own aria-keyshortcuts is kept: with no shortcut and none given, the prop is not passed at all (Neon's finding: it was written as
           undefined over the child's). */}
       <BaseTooltip.Trigger render={React.cloneElement(trigger, { "aria-describedby": description, ...(keys.length || given ? { "aria-keyshortcuts": mergeShortcuts(trigger.props["aria-keyshortcuts"], given, keys.length ? ariaShortcut(keys) : undefined) } : {}) } as object)} />

@@ -1,7 +1,7 @@
 // Micro-details m3, PR 1: keys (DECISIONS 405, 409; .review/council/micro-details/m3/decision.md), in the HTML skill and against React.
 // K5: one table of key events against one table of shortcuts, run through React's pressedShortcut (in Node, the platform stubbed) and through the skill's
 //     matcher (Basalt._.palette.match, in Chromium, the platform stubbed before the page's scripts): the two must give the same answer for every case.
-// X1: the skill's combobox, filter band and group, palette and command list do nothing on a composing key (isComposing, keyCode 229, key "Process"),
+// X1: the skill's combobox, filter band and group and palette do nothing on a composing key (isComposing, keyCode 229, key "Process"),
 //     and prevent nothing; the same keys sent plain act as before.
 // X2: a bound chip (data-kbd without data-doc, an item's chips) names this machine's keys; a data-doc chip is drawn as written; the foot legends are lone keys
 //     and the same on every machine.
@@ -150,21 +150,6 @@ describe("K5 in the palette", () => {
       await context.close();
     });
   }
-
-  test("the command list's Mod K, on a page with no palette, is this machine's and finds the K key on a Cyrillic layout", async () => {
-    for (const p of [MACOS, WINDOWS]) {
-      const body = `<main><button id="elsewhere">elsewhere</button><div class="command-list" data-label="Console"><script type="application/json" data-commands>${JSON.stringify({ groups: [{ label: "Go", items: [{ id: "a", label: "Alpha", href: "#a" }] }] })}</script></div></main>`;
-      const { page: pg, context } = await page(body, p);
-      await pg.focus("#elsewhere");
-      const mod = p.apple ? { metaKey: true } : { ctrlKey: true };
-      const other = p.apple ? { ctrlKey: true } : { metaKey: true };
-      assert.equal(await dispatch(pg, "#elsewhere", { key: "k", code: "KeyK", ...other }), false);
-      assert.equal(await pg.evaluate(() => document.activeElement?.id), "elsewhere", `${p.name}: the other chord is left alone`);
-      assert.equal(await dispatch(pg, "#elsewhere", { key: "л", code: "KeyK", ...mod }), true);
-      assert.equal(await pg.evaluate(() => !!document.activeElement?.closest(".command-list")), true, `${p.name}: л on the K key focuses the list`);
-      await context.close();
-    }
-  });
 });
 
 // ---- X1 in the skill ----
@@ -221,11 +206,11 @@ describe("X1 in the skill: a composing key is the input method's", () => {
     await context.close();
   });
 
-  test("the palette and the command list keep their query and lit row and run nothing on a composing key", async () => {
+  test("the palette keeps its query and lit row and runs nothing on a composing key", async () => {
     const items = [{ label: "Alpha", href: "#alpha" }, { label: "Alpine", href: "#alpine" }];
-    const body = `${PALETTE(items).replace("</main>", "")}<div class="command-list" data-label="Console"><script type="application/json" data-commands>${JSON.stringify({ groups: [{ label: "Go", items: [{ id: "a", label: "Alpha", href: "#la" }, { id: "b", label: "Alpine", href: "#lb" }] }] })}</script></div></main>`;
+    const body = PALETTE(items);
     const { page: pg, context } = await page(body, WINDOWS);
-    for (const [where, field] of [["the command list", ".command-list input"], ["the palette", ".palette input"]]) {
+    for (const [where, field] of [["the palette", ".palette input"]]) {
       if (where === "the palette") { await pg.locator("#open").click(); await pg.locator(field).waitFor(); }
       await pg.focus(field);
       await pg.locator(field).fill("al");

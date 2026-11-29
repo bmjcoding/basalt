@@ -1,7 +1,7 @@
-// Forced-colours fixes on main in the HTML skill (the T10 decider's ruling 1, build-answers.md section 1), as React's: a checked filter chip and option
-// chip keep Highlight through a press and ring in Highlight; the file field's icon takes the system colour of the text beside it, GrayText when
-// disabled; a pressed toggle rings in Highlight, a latched ghost one hung at an edge at +2 or as a HighlightText band at -2; a checked chip that is disabled or
-// unavailable is GrayText on Canvas; the palette choice's chosen word rings at +2 in Highlight, and at -2 in HighlightText while its track scrolls. Composed pages in Chromium, both themes. Written by the builder; not run under the pause (DECISIONS 359).
+// Forced-colours fixes on main in the HTML skill (the T10 decider's ruling 1, build-answers.md section 1), as React's: a checked filter chip keeps
+// Highlight through a press and rings in Highlight (the option chip's half left with its module, the HTML skill audit); the file field's icon takes the system colour of the text beside it, GrayText when
+// disabled; a pressed toggle rings in Highlight, a latched ghost one hung at an edge at +2 or as a HighlightText band at -2; a checked chip that is disabled is
+// GrayText on Canvas; the palette choice's chosen word rings at +2 in Highlight, and at -2 in HighlightText while its track scrolls. Composed pages in Chromium, both themes. Written by the builder; not run under the pause (DECISIONS 359).
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
@@ -44,13 +44,9 @@ const paint = (page, selector) => page.locator(selector).first().evaluate((n) =>
 });
 const settle = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
 
-const chip = (name, value, label, extra = "") => `<label class="option-chip"><input class="option-chip-input" type="radio" name="${name}" value="${value}" ${extra}><span class="option-chip-seat" aria-hidden="true"><span data-glyph="check"></span></span><span>${label}</span></label>`;
 const edge = (id, side, start, end, dir = "ltr") => `<div dir="${dir}" style="display: flex; justify-content: ${side === "start" ? "flex-start" : "flex-end"}; padding-inline: 44px; --basalt-edge-room-start: ${start}px; --basalt-edge-room-end: ${end}px"><button class="btn" data-variant="ghost" data-edge="${side}" id="${id}" aria-pressed="true">Pause</button></div>`;
 const BODY = `
   <div class="filter" data-label="Status"><label><input type="checkbox" value="passed" checked> Passed</label><label><input type="checkbox" value="failed"> Failed</label><label><input type="checkbox" value="held" checked disabled> Held</label></div>
-  <fieldset class="option-chips"><legend class="option-chips-legend">Flavour</legend><div class="option-chips-list">${chip("f", "v", "Vanilla", "checked")}${chip("f", "c", "Chocolate")}</div></fieldset>
-  <fieldset class="option-chips"><legend class="option-chips-legend">Size</legend><div class="option-chips-list">${chip("s", "l", "Large", "checked disabled")}</div></fieldset>
-  <fieldset class="option-chips"><legend class="option-chips-legend">Finish</legend><div class="option-chips-list">${chip("u", "m", "Matte", 'checked aria-disabled="true"')}${chip("u", "g", "Gloss")}</div></fieldset>
   <div id="on" class="field"><label for="photo">Photo</label><span class="file-field"><input type="file" id="photo" name="photo"></span></div>
   <div id="off" class="field"><label for="photo-off">Photo</label><span class="file-field"><input type="file" id="photo-off" name="photo" disabled></span></div>
   <button class="btn" id="held" aria-pressed="true">Pause</button>
@@ -67,7 +63,7 @@ const ground = (page, selector) => page.locator(selector).first().evaluate((n) =
 
 describe("skill, forced colours: a checked chip rings in Highlight and keeps Highlight through a press", () => {
   for (const theme of THEMES) {
-    for (const [box, input] of [[".chip:has(> .chip-input:checked:not(:disabled))", ".chip-input:checked:not(:disabled)"], ['.option-chip:has(> .option-chip-input[name="f"]:checked)', '.option-chip-input[name="f"]:checked']]) {
+    for (const [box, input] of [[".chip:has(> .chip-input:checked:not(:disabled))", ".chip-input:checked:not(:disabled)"]]) {
       test(`${theme}: ${box}`, async () => {
         const { page, context } = await open(BODY, theme);
         const [highlight, text] = [await system(page, "Highlight"), await system(page, "HighlightText")];
@@ -91,13 +87,11 @@ describe("skill, forced colours: a checked chip rings in Highlight and keeps Hig
       });
     }
 
-    test(`${theme}: a checked chip that is disabled, and a checked option chip that is disabled or unavailable, are GrayText on Canvas with their check`, async () => {
+    test(`${theme}: a checked chip that is disabled is GrayText on Canvas with its check`, async () => {
       const { page, context } = await open(BODY, theme);
       const [gray, canvas] = [await system(page, "GrayText"), await canvasOf(page)];
       for (const [box, label] of [
         [".chip:has(> .chip-input:checked:disabled)", ".chip-label"],
-        [".option-chip:has(> .option-chip-input:checked:disabled)", ":scope > span:last-child"],
-        ['.option-chip:has(> .option-chip-input[aria-disabled="true"]:checked)', ":scope > span:last-child"],
       ]) {
         assert.equal(await page.locator(box).count(), 1, `${box}: drawn`);
         assert.equal(await ground(page, box), canvas, `${theme} ${box}: on Canvas, no Highlight fill`);
@@ -109,12 +103,6 @@ describe("skill, forced colours: a checked chip rings in Highlight and keeps Hig
         assert.ok(shown.length >= 1, `${theme} ${box}: its check is drawn`);
         for (const c of shown) assert.equal(c.colour, gray, `${theme} ${box}: its check is GrayText`);
       }
-      // The unavailable one is still reached by the keys, and keeps its Highlight ring.
-      await focusByKeys(page, '.option-chip-input[aria-disabled="true"]');
-      const ring = await paint(page, '.option-chip:has(> .option-chip-input[aria-disabled="true"])');
-      assert.equal(ring.outlineStyle, "solid");
-      assert.equal(ring.outlineWidth, "2px");
-      assert.equal(ring.outline, await system(page, "Highlight"), `${theme}: the unavailable chosen chip's ring`);
       await context.close();
     });
 

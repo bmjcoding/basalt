@@ -1,4 +1,4 @@
-// The first parity PR, in a browser: the number field, the textarea, the native chrome Basalt has a design for (range, search clear, file,
+// The first parity PR, in a browser: a bare number input (the number field left with its module, the HTML skill audit, 29 Nov 2026), the textarea, the native chrome Basalt has a design for (range, search clear, file,
 // details), braille (the six-dot cell), the ring, the accent reader, the council's rulings and the forced-colours borders. The parity test
 // compares computed styles with React; this file pins the behaviour and the geometry it can't read that way.
 import assert from "node:assert/strict";
@@ -14,97 +14,10 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const page = (body, options) => openHtml(browser, compose(`<title>t</title>${body}`, { fonts: false }).html, options);
-const NUMBER = '<div class="field"><label for="n">Count</label><span class="number-field"><input class="input num" id="n" type="number" value="3" min="0" max="12" step="1"></span></div>';
-
-describe("the number field", () => {
-  test("is [-] value [+]: two stepper buttons that are not tab stops and are named, the input 6 digits wide", async () => {
-    const { page: p, context, errors } = await page(NUMBER);
-    const out = await p.evaluate(() => {
-      const box = document.querySelector(".number-field");
-      const [down, input, up] = box.children;
-      return {
-        tags: [...box.children].map((c) => c.tagName), tab: [down.tabIndex, up.tabIndex], names: [down.getAttribute("aria-label"), up.getAttribute("aria-label")],
-        height: box.getBoundingClientRect().height, display: getComputedStyle(box).display, steppers: [down.getBoundingClientRect().width, up.getBoundingClientRect().width],
-        // The script makes the field a text field that keeps what was typed (micro-details m3, F3): no native spin buttons, a spinbutton by role.
-        spin: [input.type, input.getAttribute("role")], svgs: box.querySelectorAll("button svg").length,
-      };
-    });
-    assert.deepEqual(out.tags, ["BUTTON", "INPUT", "BUTTON"]);
-    assert.deepEqual([out.tab, out.names, out.height, out.display, out.steppers, out.spin, out.svgs], [[-1, -1], ["Decrease value", "Increase value"], 32, "flex", [32, 32], ["text", "spinbutton"], 2]);
-    assert.deepEqual(errors, []);
-    await context.close();
-  });
-
-  test("the buttons step once a click, honour min and max, fire input and change, and disable at the ends", async () => {
-    const { page: p, context } = await page(NUMBER);
-    await p.evaluate(() => { window.__events = []; const i = document.getElementById("n"); i.addEventListener("input", () => window.__events.push("input")); i.addEventListener("change", () => window.__events.push("change")); });
-    const up = p.getByRole("button", { name: "Increase value" });
-    const down = p.getByRole("button", { name: "Decrease value" });
-    await up.click();
-    assert.equal(await p.inputValue("#n"), "4");
-    assert.deepEqual(await p.evaluate(() => window.__events), ["input", "change"]);
-    for (let i = 0; i < 12; i++) await up.click({ force: true });
-    assert.equal(await p.inputValue("#n"), "12", "stops at max");
-    assert.equal(await up.isDisabled(), true, "disabled at max");
-    assert.equal(await down.isDisabled(), false);
-    await p.fill("#n", "0");
-    assert.equal(await down.isDisabled(), true, "disabled at min once the value is typed");
-    assert.equal(await up.isDisabled(), false);
-    await context.close();
-  });
-
-  test("keyboard: arrows step one (the script), Shift or Page Up and Down step ten, and a press does not take focus from the field", async () => {
-    const { page: p, context } = await page(NUMBER.replace('max="12"', 'max="100"'));
-    await p.locator("#n").focus();
-    await p.keyboard.press("ArrowUp");
-    assert.equal(await p.inputValue("#n"), "4");
-    await p.keyboard.press("Shift+ArrowUp");
-    assert.equal(await p.inputValue("#n"), "14");
-    await p.keyboard.press("PageDown");
-    assert.equal(await p.inputValue("#n"), "4");
-    await p.keyboard.press("ArrowDown");
-    assert.equal(await p.inputValue("#n"), "3");
-    await p.getByRole("button", { name: "Increase value" }).click();
-    assert.equal(await p.evaluate(() => document.activeElement.id), "n", "the field keeps focus");
-    await p.keyboard.press("Tab");
-    assert.equal(await p.evaluate(() => document.activeElement.tagName), "BODY", "Tab skips the steppers");
-    await context.close();
-  });
-
-  test("a stepper keeps its colour step and never scales while pressed", async () => {
-    const { page: p, context } = await page(NUMBER + '<button class="btn" id="plain">Plain</button>');
-    for (const [selector, scales] of [[".number-field button:last-child", false], ["#plain", true]]) {
-      const box = await p.locator(selector).boundingBox();
-      await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await p.mouse.down();
-      const out = await p.evaluate((sel) => { const s = getComputedStyle(document.querySelector(sel)); return [s.transform, s.backgroundColor]; }, selector);
-      await p.mouse.up();
-      assert.equal(out[0] !== "none", scales, `${selector} transform ${out[0]}`);
-      assert.notEqual(out[1], "rgba(0, 0, 0, 0)", `${selector} takes the pressed wash`);
-    }
-    await context.close();
-  });
-
-  test("on touch the input is 16px and the steppers are 44px", async () => {
-    const { page: p, context } = await page(NUMBER, { width: 390, touch: true });
-    const out = await p.evaluate(() => {
-      const [down, input, up] = document.querySelector(".number-field").children;
-      return [getComputedStyle(input).fontSize, ...[down, up].map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })];
-    });
-    assert.deepEqual(out, ["16px", [44, 44], [44, 44]]);
-    await context.close();
-  });
-
-  test("an invalid or disabled field draws its state on the group, and a bare number input has no browser steppers", async () => {
-    const { page: p, context } = await page(`${NUMBER.replace('type="number"', 'type="number" aria-invalid="true"')}<input class="input" id="bare" type="number" value="1"><span class="number-field"><input class="input" id="off" type="number" disabled></span>`);
-    const out = await p.evaluate(() => {
-      const boxes = document.querySelectorAll(".number-field");
-      return { invalid: getComputedStyle(boxes[0]).boxShadow, off: getComputedStyle(boxes[1]).backgroundColor, bare: getComputedStyle(document.getElementById("bare")).appearance, disabled: [...boxes[1].querySelectorAll("button")].map((b) => b.disabled) };
-    });
-    assert.match(out.invalid, /inset/);
-    assert.notEqual(out.off, "rgba(0, 0, 0, 0)");
-    assert.equal(out.bare, "textfield");
-    assert.deepEqual(out.disabled, [true, true]);
+describe("a bare number input", () => {
+  test("has no browser steppers", async () => {
+    const { page: p, context } = await page(`<input class="input" id="bare" type="number" value="1" aria-label="Count">`);
+    assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById("bare")).appearance), "textfield");
     await context.close();
   });
 });
@@ -341,18 +254,17 @@ describe("the accent reader", () => {
 });
 
 describe("forced colours: real borders on fields and badges", () => {
-  test(".input and a number group draw a ButtonText border, and .badge a real border, instead of a box-shadow", async () => {
+  test(".input draws a ButtonText border, and .badge a real border, instead of a box-shadow", async () => {
     const context = await browser.newContext({ forcedColors: "active" });
     const p = await context.newPage();
-    await p.route("https://basalt.test/**", (route) => route.fulfill({ contentType: "text/html", body: compose(`<title>t</title><input class="input" id="i" aria-label="x"><input class="input" id="d" disabled aria-label="y"><span class="badge" id="b">Plain</span>${NUMBER}`, { fonts: false }).html }));
+    await p.route("https://basalt.test/**", (route) => route.fulfill({ contentType: "text/html", body: compose(`<title>t</title><input class="input" id="i" aria-label="x"><input class="input" id="d" disabled aria-label="y"><span class="badge" id="b">Plain</span>`, { fonts: false }).html }));
     await p.goto("https://basalt.test/");
     const out = await p.evaluate(() => {
       const s = (el) => { const c = getComputedStyle(el); return [c.borderTopWidth, c.borderTopStyle, c.borderTopColor, c.boxShadow]; };
-      return { input: s(document.getElementById("i")), disabled: s(document.getElementById("d")), badge: s(document.getElementById("b")), group: s(document.querySelector(".number-field")), inner: getComputedStyle(document.querySelector(".number-field input")).borderTopWidth };
+      return { input: s(document.getElementById("i")), disabled: s(document.getElementById("d")), badge: s(document.getElementById("b")) };
     });
-    for (const k of ["input", "badge", "group"]) { assert.deepEqual([out[k][0], out[k][1], out[k][3]], ["1px", "solid", "none"], k); }
+    for (const k of ["input", "badge"]) { assert.deepEqual([out[k][0], out[k][1], out[k][3]], ["1px", "solid", "none"], k); }
     assert.notEqual(out.disabled[2], out.input[2], "a disabled field takes GrayText");
-    assert.equal(out.inner, "0px", "the value inside the group has no border of its own");
     await context.close();
   });
 });

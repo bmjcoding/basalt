@@ -28,6 +28,19 @@ test/                      html-skill (behaviour, both themes, axe), compose (de
 The sources stay readable, with their comments. `build.mjs` minifies each file with esbuild (a dev dependency in the root
 `package.json`) and keeps legal comments (`/*!`), which is where Phosphor's and Geist's licences ride.
 
+## What joins the skill
+
+The skill draws what a static page an agent writes needs: a report, an explanation, a mockup, a dashboard or a small tool that works offline. A
+part that only makes sense in a running app (one that needs an app's state, a server, a stream, a session or a live feed) is React's alone, and a
+prototype of a React component is built in React (`.review/director/dev.mjs`), not as a skill page. A React component gets a module here only when
+such a page needs it (owner, 29 Nov 2026, the HTML skill audit, item 4).
+
+By that rule the audit took out eleven modules: `notifications`, `toast`, `wait`, `command-list`, `search`, `selection`, `option-chips`,
+`choice-card`, `number`, `app-tile` and `captioned`. Their names, the classes, attributes and calls that brought them in, and what to write instead
+are under `removed` in `src/modules.json`. `compose.mjs` refuses a `<!-- basalt:use NAME -->` or `--usage NAME` of one, and warns by name when a
+body still uses one (the page is written; that markup is neither styled nor run). The owner kept `combobox`, the palette (⌘K), `link-rows`,
+`link-tabs` and `tab-bar` (the app shell's phone form needs it), and `pane` stays because the `release` page is laid out in one.
+
 ## Add a module
 
 1. Write `src/modules/<name>.css` (inside `@layer basalt { }`; element rules inside `@layer reset { }`), and `<name>.js` if it needs
@@ -51,6 +64,9 @@ The sources stay readable, with their comments. `build.mjs` minifies each file w
 5. `npm run build`, then `npm run test:html-skill`. Rendered output must match React: add the component to `test/parity.test.mjs`.
 
 ## Parity with React
+
+The rounds below are the parity history. The modules the audit took out (above) left with their parity cases and behaviour tests, so the
+rounds that ported them (the overlays, forms and selection, commands and the controls port) now hold only what remains.
 
 `test/parity.test.mjs` renders each component in Chromium next to its React counterpart in both themes and compares computed styles
 (height, padding, radius; font size, weight, line height; text, fill and border colours; the focus outline). Every difference that
@@ -127,7 +143,7 @@ Foreign elements keep their actual namespace, regardless of their spelling. HTML
 
 Automatic init detection is a lexical convenience, not a JavaScript parser. It recognises a direct `Basalt.init(...)` or `Basalt?.init(...)` call in an inline executable HTML script, including an HTML integration point but excluding an inert template. Comments, quoted strings, template literals and regular expressions are not calls. Script types must be literal, and a literal direct init call in an event handler is refused; put that call in an inline HTML script instead. An author-owned init call must actually execute exactly once. The composer does not evaluate JavaScript: it cannot prove conditional execution, follow aliases or computed names, inspect template substitutions or external scripts, or protect its suffix from `document.write`, document replacement, or code that changes Basalt. Those cases and JavaScript grammar beyond this lexical scan have no automatic exactly-once guarantee. For example, `if (false) Basalt.init()` suppresses the automatic call but never initialises the page. Make the direct call unconditional, or let the composer add it.
 
-The toast region follows the focused modal (a native dialog or sheet, or the palette), retaining the last live modal when document focus is lost. On the page the palette keeps its original scrim and painting. Inside a native modal, its scrim uses a manual top-layer popover to escape clipping and transforms while retaining the host’s focus scope. Its logical host closes it when that host closes or is removed. Dialogs and sheets may open above a palette; their keys belong to them, and closing them resumes the palette. Open these overlays after the init steps have run (after `DOMContentLoaded` if `Basalt.init()` was called while parsing), so the toast module observes their focus from the start. Keyboard events keep their real composition state. When focus started on the palette input, Shift+Tab from the region or first toast returns to that input in both implementations. The skill keeps the palette, dialogs and sheets open on Escape from the region or a toast action; when focus arrived by F6, it returns to that control. Current React closes its `CommandMenu`, `Dialog` or `Sheet` on these Escape paths, so Escape parity is not claimed. Ordinary Tab from the last control in a skill dialog reaches its toast, and Shift+Tab returns to that control without F6. React’s dialog trap currently wraps to its first control before its portaled toast; that entry route is recorded separately, not claimed as parity.
+The palette keeps its original scrim and painting on the page. Inside a native modal, its scrim uses a manual top-layer popover to escape clipping and transforms while retaining the host’s focus scope. Its logical host closes it when that host closes or is removed. Dialogs and sheets may open above a palette; their keys belong to them, and closing them resumes the palette.
 
 ## Budgets
 

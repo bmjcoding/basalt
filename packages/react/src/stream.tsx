@@ -175,9 +175,10 @@ const loadQuiet = () => (quietLoading ??= import("./stream-more").catch((error) 
 /**
  * The quiet actions' touch form: one More control (an ellipsis at 16 in secondary, no plate at rest, `aria-haspopup="dialog"`) that opens the same
  * controls in a popover, its opener's level plus one. Esc and a press outside close it and focus returns to More; a press on a control in it closes
- * it, unless that control opens a popup of its own. With a fine pointer from 720 the stylesheet hides it and shows the inline controls.
+ * it, unless that control opens a popup of its own. With a fine pointer from 720 the stylesheet hides it and shows the inline controls. Exported inside
+ * the package for the messenger's More seat (messenger.tsx), which sizes and shows it by its own rules; not part of the public index.
  */
-function QuietMore({ label, children }: { label: string; children: React.ReactNode }) {
+export function QuietMore({ label, children }: { label: string; children: React.ReactNode }) {
   const [Popup, setPopup] = React.useState<QuietModule["QuietPopup"] | null>(null);
   const [open, setOpen] = React.useState(false);
   const layer = useFloatingLayer();
@@ -223,7 +224,8 @@ export function StreamNote({ children, mark, time, dateTime, arrived, arrivedLab
       <span className="basalt-stream-gutter" aria-hidden="true">{mark}</span>
       <div className="basalt-stream-note-line">
         <span className="basalt-stream-note-text">{children}</span>
-        {time ? <time className="basalt-stream-time" dateTime={dateTime}>{time}</time> : null}
+        {/* Isolated, so a time keeps its own order in a sentence of the other direction ("8:26 AM", never "AM 8:26"). */}
+        {time ? <bdi className="basalt-stream-time-isolate"><time className="basalt-stream-time" dateTime={dateTime}>{time}</time></bdi> : null}
         {arrival.ever ? <ArrivedWord on={arrival.on} label={arrivedLabel} /> : null}
       </div>
     </li>
@@ -311,7 +313,7 @@ export function StreamQuote({ cite, time, dateTime, className, children, ...prop
         <figcaption className="basalt-stream-quote-cite">
           {cite}
           {cite && time ? <DotSep spaced /> : null}
-          {time ? <time dateTime={dateTime}>{time}</time> : null}
+          {time ? <bdi><time dateTime={dateTime}>{time}</time></bdi> : null}
         </figcaption>
       ) : null}
       <blockquote className="basalt-stream-quote-text">{inLevel(level, children)}</blockquote>

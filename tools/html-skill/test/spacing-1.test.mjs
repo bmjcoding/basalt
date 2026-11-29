@@ -95,23 +95,6 @@ describe("S1: the popover", () => {
     await context.close();
   });
 
-  test("the notification centre's head: its count stays centred on its title, with no top margin (the rule is for direct children only)", async () => {
-    const { page: p, context } = await page(`<div class="cluster" style="justify-content: flex-end"><span id="bell"></span></div>
-<script>window.centre = Basalt.notifications("#bell", { entries: [
-  { id: "a", title: "Proof finished", description: "Walk-in room, rack two", time: "4:41\u00a0AM", status: "success", unread: true },
-  { id: "b", title: "North gauge read low", description: "Outer harbour", time: "3:10\u00a0AM", status: "warning", unread: true }
-], onMarkAllRead: function () {} });</script>`);
-    await p.locator("#bell button").first().click();
-    await p.waitForSelector(".notifications-head .popover-title", { state: "visible" });
-    await p.waitForFunction(() => /unread/.test(document.querySelector(".notifications-count")?.textContent ?? ""));
-    await p.evaluate(() => new Promise((res) => setTimeout(res, 300)));
-    const title = await box(p, ".notifications-head .popover-title");
-    const count = await box(p, ".notifications-count");
-    near((count.top + count.bottom) / 2, (title.top + title.bottom) / 2, "count centre against title centre");
-    assert.equal(await p.$eval(".notifications-count", (el) => getComputedStyle(el).marginTop), "0px", "the count takes no top margin");
-    await context.close();
-  });
-
   test("an explainer's own gaps are unchanged: 4 under its title, 8 between its lines", async () => {
     const { page: p, context } = await page(`<table><thead><tr><th scope="col"><button class="th-sort">Yield</button><div class="explainer"><p class="explainer-title" id="et">Yield</p><p id="e1">Grams a tray.</p><p id="e2">Weighed dry.</p></div></th></tr></thead><tbody><tr><td>12</td></tr></tbody></table>`);
     assert.equal(await p.$eval("#e2", (el) => getComputedStyle(el).marginBlockStart), "8px", "the explainer's body gap");

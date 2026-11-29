@@ -197,31 +197,6 @@ describe("the tables and filters page matches its recorded baseline, pixel for p
 
 // The ninth parity PR (commands): the command list in the page at rest (idle, the first row lit but not shown) and a list with a preview (side by side at 1440, the list alone at
 // 390 where it pushes). The existing baselines above did not move; this one is new.
-describe("the commands page matches its recorded baseline, pixel for pixel", () => {
-  let scratch;
-  before(async () => { scratch = await browser.newPage(); });
-  after(async () => { await scratch?.close(); });
-  const body = read(here, "fixtures", "commands.body.html");
-  for (const scheme of ["dark", "light"]) {
-    for (const width of [1440, 390]) {
-      test(`${scheme}, ${width}px, at rest`, async () => {
-        const pictures = {};
-        for (const [which, html] of Object.entries({ composed: compose(body).html, baseline: baseline("commands") })) {
-          const { page, context, errors } = await openHtml(browser, html, { scheme, width, touch: width === 390 });
-          assert.deepEqual(errors, [], `${which} logged errors`);
-          await page.evaluate(() => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }));
-          pictures[which] = await shot(page, width);
-          await context.close();
-        }
-        const result = await differing(scratch, pictures.composed, pictures.baseline);
-        assert.equal(result.count, 0, `${result.count} pixels differ (${result.size.join("x")})`);
-      });
-    }
-  }
-});
-
-// The tenth parity PR (art): the stage under the site header with paired art, and framed art in every aspect, a card, and a failure, at rest. The existing baselines above did not move
-// but for the status callouts: a success, warning or danger callout's rim is now the status colour at 45% (DECISIONS 82), so the pages that draw one were re-recorded (see the PR).
 describe("the art page matches its recorded baseline, pixel for pixel", () => {
   let scratch;
   before(async () => { scratch = await browser.newPage(); });

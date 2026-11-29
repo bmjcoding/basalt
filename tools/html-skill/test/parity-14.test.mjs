@@ -1,11 +1,11 @@
-// The thirteenth parity PR (the controls port, DECISIONS 154): the skill's option chips (D9b) and link tabs (D12) rendered beside React's OptionChips and
-// LinkTabs in Chromium in both themes, and compared by computed style; then their behaviour (the arrow keys landing on an unavailable chip without choosing it,
-// a click that cannot choose it, the chosen chip's box unmoved) and forced colours. The switch row, the buttons and the tabs' panels are React's alone.
+// The thirteenth parity PR (the controls port, DECISIONS 154): the skill's link tabs (D12) rendered beside React's LinkTabs in Chromium in both themes, and
+// compared by computed style; then their behaviour and forced colours. The switch row, the buttons and the tabs' panels are React's alone, and so are the option
+// chips (D9b) since the HTML skill audit (29 Nov 2026) took their module out.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
 import { compose } from "../../../.agent/skills/basalt-html/compose.mjs";
-import { fixturePage, launch as launchReact, settle } from "../../../packages/react/test/support.mjs";
+import { fixturePage, launch as launchReact } from "../../../packages/react/test/support.mjs";
 import { launch, openHtml } from "./support.mjs";
 
 let browser;
@@ -18,7 +18,6 @@ const THEMES = ["dark", "light"];
 const BASE = "*, ::before, ::after { box-sizing: border-box; } body { margin: 0; background: var(--basalt-surface-page); color: var(--basalt-text-primary); font: 400 14px / 20px var(--basalt-font-family-sans); }";
 const reactPage = async (body, options) => { const r = await fixturePage(reactBrowser, body, options); await r.page.addStyleTag({ content: BASE }); return r; };
 const BOX = ["width", "height", "paddingTop", "paddingRight", "paddingLeft", "borderTopLeftRadius", "borderTopColor", "borderTopWidth", "borderTopStyle", "backgroundColor", "color", "boxShadow", "fontSize", "fontWeight", "lineHeight", "opacity", "gap", "cursor"];
-const OUTLINE = ["outlineStyle", "outlineWidth", "outlineColor", "outlineOffset"];
 
 const measure = (page, selector, props, pseudo) => page.evaluate(({ selector, props, pseudo }) => {
   const el = document.querySelector(selector);
@@ -39,13 +38,6 @@ async function compare(react, skill, [r, s], props, label) {
   assert.deepEqual(b, a, label);
 }
 
-const REACT_CHIPS = `createRoot(document.getElementById("root")).render(<div style={{ padding: 16, width: 420 }}><B.OptionChips legend="Flavour" defaultValue="v" options={[{ value: "v", label: "Vanilla" }, { value: "c", label: "Chocolate" }, { value: "b", label: "Berry", unavailable: "sold out at the brand" }]} /></div>);`;
-const SEAT = `<span class="option-chip-seat" aria-hidden="true"><span data-glyph="check"></span></span>`;
-const SKILL_CHIPS = `<div style="padding: 16px; width: 420px"><fieldset class="option-chips"><legend class="option-chips-legend">Flavour<span class="option-chips-count" aria-hidden="true">3</span></legend><div class="option-chips-list">
-<label class="option-chip"><input class="option-chip-input" type="radio" name="f" value="v" checked>${SEAT}<span>Vanilla</span></label>
-<label class="option-chip"><input class="option-chip-input" type="radio" name="f" value="c">${SEAT}<span>Chocolate</span></label>
-<label class="option-chip"><input class="option-chip-input" type="radio" name="f" value="b" aria-disabled="true">${SEAT}<span>Berry</span><span class="option-chip-note"><span aria-hidden="true"> · </span><span class="visually-hidden">, </span>sold out at the brand</span></label>
-</div></fieldset></div>`;
 const REACT_LINKS = (size) => `createRoot(document.getElementById("root")).render(<div style={{ padding: "0 16px", width: 600 }}><B.LinkTabs aria-label="What it is"${size ? ` size="${size}"` : ""}><B.LinkTab href="#a" current>Everything</B.LinkTab><B.LinkTab href="#b">Protein</B.LinkTab><B.LinkTab href="#c">Creatine</B.LinkTab></B.LinkTabs></div>);`;
 const SKILL_LINKS = (size) => `<div style="padding: 0 16px; width: 600px"><nav class="link-tabs" aria-label="What it is"${size ? ` data-size="${size}"` : ""}><ul>
 <li><a class="link-tab" href="#a" aria-current="page"><span>Everything</span><span class="link-tab-line" aria-hidden="true"></span></a></li>
@@ -53,74 +45,6 @@ const SKILL_LINKS = (size) => `<div style="padding: 0 16px; width: 600px"><nav c
 <li><a class="link-tab" href="#c"><span>Creatine</span><span class="link-tab-line" aria-hidden="true"></span></a></li></ul>
 <div class="link-tabs-select"><span class="select"><span class="link-tabs-select-label" aria-hidden="true">Go to</span><select class="input" data-size="lg" aria-label="Go to Everything"><option value="#a" selected>Everything</option><option value="#b">Protein</option><option value="#c">Creatine</option></select></span></div></nav></div>`;
 const page = (body) => compose(`<title>Parity</title>${body}`, { fonts: false }).html;
-
-describe("option chips, against React's", () => {
-  for (const theme of THEMES) {
-    test(`the legend, the count, a resting chip, the chosen chip, an unavailable chip and their seats match in ${theme}`, async () => {
-      const react = await reactPage(REACT_CHIPS, { theme, viewport: { width: 600, height: 400 } });
-      const skill = await openHtml(browser, page(SKILL_CHIPS), { scheme: theme, width: 600 });
-      await react.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      const pairs = [
-        ["legend", ".basalt-option-chips-legend", ".option-chips-legend"], ["count", ".basalt-option-chips-count", ".option-chips-count"],
-        ["list", ".basalt-option-chips-list", ".option-chips-list"],
-        ["chosen chip", ".basalt-option-chip[data-checked]", ".option-chip:first-child"],
-        ["resting chip", ".basalt-option-chip:not([data-checked]):not([data-unavailable])", ".option-chip:nth-child(2)"],
-        ["unavailable chip", ".basalt-option-chip[data-unavailable]", ".option-chip:nth-child(3)"],
-        ["note", ".basalt-option-chip-note", ".option-chip-note"],
-      ];
-      for (const [label, r, s] of pairs) await compare(react.page, skill.page, [r, s], BOX, label);
-      const seats = [["chosen seat", ".basalt-option-chip[data-checked] .basalt-option-chip-seat", ".option-chip:first-child .option-chip-seat"], ["resting seat", ".basalt-option-chip:not([data-checked]):not([data-unavailable]) .basalt-option-chip-seat", ".option-chip:nth-child(2) .option-chip-seat"], ["unavailable seat", ".basalt-option-chip[data-unavailable] .basalt-option-chip-seat", ".option-chip:nth-child(3) .option-chip-seat"]];
-      for (const [label, r, s] of seats) await compare(react.page, skill.page, [r, s], ["width", "height", "borderTopLeftRadius", "backgroundColor", "boxShadow", "color"], label);
-      await compare(react.page, skill.page, [".basalt-option-chip[data-checked] .basalt-option-chip-seat > svg", ".option-chip:first-child .option-chip-seat > svg"], ["width", "height", "opacity"], "chosen check");
-      await compare(react.page, skill.page, [".basalt-option-chip:not([data-checked]):not([data-unavailable]) .basalt-option-chip-seat > svg", ".option-chip:nth-child(2) .option-chip-seat > svg"], ["opacity"], "resting check");
-      assert.deepEqual(skill.errors, []);
-    });
-  }
-
-  test("the focus ring is +2 outside, as React's", async () => {
-    const react = await reactPage(REACT_CHIPS, { viewport: { width: 600, height: 400 } });
-    const skill = await openHtml(browser, page(SKILL_CHIPS), { width: 600 });
-    await react.page.keyboard.press("Tab");
-    await skill.page.keyboard.press("Tab");
-    const a = await measure(react.page, ".basalt-option-chip:focus", OUTLINE);
-    const b = await measure(skill.page, ".option-chip:has(> :focus-visible)", OUTLINE);
-    assert.deepEqual(b, a);
-    assert.equal(b.outlineOffset, "2px");
-  });
-
-  test("choosing moves no chip (0px), an unavailable chip is reachable by the arrows and never chosen, and a click cannot choose it", async () => {
-    const skill = await openHtml(browser, page(SKILL_CHIPS), { width: 600 });
-    const p = skill.page;
-    const boxes = () => p.evaluate(() => [...document.querySelectorAll(".option-chip")].map((c) => { const r = c.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
-    const before = await boxes();
-    await p.locator(".option-chip:nth-child(2)").click();
-    assert.equal(await p.locator("input[value=c]").isChecked(), true);
-    assert.deepEqual(await boxes(), before);
-    await p.locator(".option-chip:nth-child(3)").click({ force: true });
-    assert.equal(await p.locator("input[value=b]").isChecked(), false, "a click cannot choose it");
-    await p.locator("input[value=v]").focus();
-    await p.keyboard.press("ArrowRight");
-    assert.equal(await p.locator("input[value=c]").isChecked(), true);
-    await p.keyboard.press("ArrowRight");
-    assert.equal(await p.evaluate(() => document.activeElement.value), "b", "the arrow lands on it");
-    assert.equal(await p.locator("input[value=b]").isChecked(), false, "and does not choose it");
-    assert.equal(await p.locator("input[value=c]").isChecked(), true, "the choice stays");
-    await p.keyboard.press("Space");
-    assert.equal(await p.locator("input[value=b]").isChecked(), false, "Space does not choose it");
-    await p.keyboard.press("ArrowRight");
-    assert.equal(await p.locator("input[value=v]").isChecked(), true, "the next arrow wraps on and chooses");
-  });
-
-  test("forced colours: the chosen chip is Highlight with HighlightText and an unavailable one is GrayText", async () => {
-    const skill = await openHtml(browser, page(SKILL_CHIPS), { width: 600 });
-    await skill.page.emulateMedia({ forcedColors: "active" });
-    await settleAnimations(skill.page);
-    const c = await skill.page.evaluate(() => { const p = document.createElement("div"); document.body.append(p); const bg = (v) => { p.style.backgroundColor = v; return getComputedStyle(p).backgroundColor; }; const fg = (v) => { p.style.color = v; return getComputedStyle(p).color; }; return { Highlight: bg("Highlight"), HighlightText: fg("HighlightText"), GrayText: fg("GrayText") }; });
-    const on = await measure(skill.page, ".option-chip:first-child", ["backgroundColor", "color", "outlineStyle"]);
-    assert.deepEqual(on, { backgroundColor: c.Highlight, color: c.HighlightText, outlineStyle: "none" });
-    assert.equal((await measure(skill.page, ".option-chip:nth-child(3)", ["color"])).color, c.GrayText);
-  });
-});
 
 describe("link tabs, against React's", () => {
   for (const theme of THEMES) for (const size of ["", "3xl", "5xl"]) {
@@ -254,43 +178,6 @@ describe("the skill's link-tabs select follows aria-current when it is needed (r
       await compare(react.page, skill.page, [".basalt-select-trigger", ".link-tabs select"], ["height", "borderTopLeftRadius", "fontSize"], `select at ${size || "36"}`);
     }
   });
-});
-
-describe("option chips need no :has() (return 3)", () => {
-  // A browser without :has() drops every selector that holds one. Renaming the pseudo-class to one that does not exist makes this browser do exactly that.
-  const without = (html) => html.replaceAll(":has(", ":no-such-has(");
-  const read = (p) => p.evaluate(() => [...document.querySelectorAll(".option-chip")].map((c) => { const s = getComputedStyle(c), seat = getComputedStyle(c.querySelector(".option-chip-seat")), check = getComputedStyle(c.querySelector(".option-chip-seat > svg")); return [s.backgroundColor, s.color, s.borderTopColor, s.outlineStyle, s.cursor, seat.backgroundColor, check.opacity]; }));
-  for (const theme of THEMES) {
-    test(`the chosen, resting and unavailable chips draw the same without :has() as with it, and a choice, the focus ring and the arrow keys follow (${theme})`, async () => {
-      const html = page(SKILL_CHIPS);
-      const withHas = await openHtml(browser, html, { scheme: theme, width: 600 });
-      const bare = await openHtml(browser, without(html), { scheme: theme, width: 600 });
-      assert.deepEqual(await bare.page.evaluate(() => CSS.supports("selector(:has(*))")), true, "Chromium supports it: the test removes it from the stylesheet instead");
-      assert.equal(await bare.page.evaluate(() => [...document.styleSheets].flatMap((s) => [...s.cssRules]).flatMap((r) => [r, ...(r.cssRules ?? [])]).some((r) => r.selectorText?.includes(":has("))), false, "no :has() rule is left in the page");
-      await settle(withHas.page); await settle(bare.page);
-      assert.deepEqual(await read(bare.page), await read(withHas.page), "at rest");
-      const on = await read(bare.page);
-      assert.notEqual(on[0][0], "rgba(0, 0, 0, 0)", "the chosen chip is filled");
-      assert.equal(on[0][6], "1", "its check shows");
-      assert.equal(on[1][6], "0");
-      // a choice moves the look to the other chip, and a keyboard focus draws the ring
-      await bare.page.locator(".option-chip:nth-child(2)").click();
-      await withHas.page.locator(".option-chip:nth-child(2)").click();
-      await settle(withHas.page); await settle(bare.page);
-      assert.deepEqual(await read(bare.page), await read(withHas.page), "after choosing the second");
-      assert.equal((await read(bare.page))[0][6], "0", "the first chip is unchosen");
-      for (const p of [bare.page, withHas.page]) { await p.locator("input[value=c]").focus(); await p.keyboard.press("ArrowLeft"); }
-      await settle(withHas.page); await settle(bare.page);
-      const ring = (p) => p.evaluate(() => { const c = document.querySelector(".option-chip[data-focus], .option-chip:focus-within"); const s = getComputedStyle(c); return [s.outlineStyle, s.outlineWidth, s.outlineOffset]; });
-      assert.deepEqual(await ring(bare.page), ["solid", "2px", "2px"]);
-      assert.deepEqual(await ring(bare.page), await ring(withHas.page));
-      await bare.page.keyboard.press("ArrowRight");
-      await bare.page.keyboard.press("ArrowRight");
-      assert.equal(await bare.page.evaluate(() => document.activeElement.value), "b", "the arrow lands on the unavailable chip");
-      assert.equal(await bare.page.evaluate(() => document.querySelector(".option-chip[data-focus]")?.querySelector("input").value), "b", "and the ring follows it");
-      assert.deepEqual(bare.errors, []);
-    });
-  }
 });
 
 describe("the skill's select says where choosing goes, and only a real choice navigates (DECISIONS 158, Q2)", () => {
