@@ -1121,7 +1121,9 @@ Mono.
 
 Show a chip only for a real shortcut the app binds, at most one shortcut per row, at the row's end
 in Menu and CommandMenu, in the CommandMenu footer and in tooltips; never on the primary fill (the
-chip is 2.23:1 there). The chip is `aria-hidden`. The item carries `aria-keyshortcuts` ("Meta+K")
+chip is 2.23:1 there). **An icon-only control's shortcut is in its tooltip** (`Tooltip shortcut`), never in chips beside it (the owner's pick for
+the composer's Send, 29 Nov, Build C): the tooltip shows the control's name and the key, and writes `aria-keyshortcuts` on the control beside any
+it already carries. `ActionShortcut`'s chips beside a control stay for a control with words (a form's "Save" with ⌘↵). The chip is `aria-hidden`. The item carries `aria-keyshortcuts` ("Meta+K")
 and an `aria-describedby` that says it in words ("Command K"), so the name stays "Copy" and not
 "Copy C".
 
@@ -4801,7 +4803,7 @@ implementation hasn't been reviewed by the panel). Candidates D14a, D14b, D15, X
   columns of at least 480px. The facts' column gap is 32 (the prototype's 4ch is about 34).
 - **Inline-label rows** (`InlineFields`, `InlineField`; V10, R12): V10 had no majority, so option (a) stands. A label in `size-field-label-inline` (80), then a bare field; each row's bottom line is
   `border-field` (equal to `border-input` outside more contrast, so a field's boundary steps with the others); on focus a real 2px outline at −2 inset round the row; at least 44 tall, a textarea grows its row; 16px on touch.
-- **The Send hint** (`ActionShortcut`; V11): Send stays primary with `aria-keyshortcuts="Meta+Enter"`; the two chips stand beside it as a hint, hidden on touch until a hardware key.
+- **The shortcut hint** (`ActionShortcut`; V11): a worded action (a form's "Save") stays primary with `aria-keyshortcuts="Meta+Enter"`; the two chips stand beside it as a hint, hidden on touch until a hardware key. An icon-only control carries its key in its tooltip instead (Keyboard keys); the composer's Send is one.
 - **Single-key shortcuts** (`useShortcuts`, `useSingleKeys`, `SingleKeysSwitch`, `ShortcutList`; V12): an app-level hook that ignores keys with a modifier, keys typed in a field, anything inside
   `[data-own-keys]` and a key pressed inside a dialog, sheet, popover, the command menu, a menu or a listbox (an app's own `role="dialog"` too; a toast is not one; back on the page the keys run), plus a "Single-key shortcuts" Switch in the help dialog (default on, stored lazily as `basalt-keys`; off takes every key, `?` included), or in a menu its row, `SingleKeysMenuItem` (a `MenuCheckboxItem`, "Single-key shortcuts", checked while on, one line, on the same store; never a `Switch` in a menu; cimip-gaps-3 t6). The help dialog also has a visible opener that is not a single key.
 - **Route focus** (`useRouteFocus`; X10, m7): the key is the page, not the address. A change of query on one page (a filter, a page number, a sort, a mirrored tab) and a
@@ -4852,17 +4854,47 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   the text (an app's attachments) sits in the same frame, never in a second box. It says its own room (`--basalt-edge-room`, its `space-3`), so its first ghost
   action hangs into it. Growth, sending, mentions, the status and the action sizes are as below, in a card's form too (it resets the card form).
 - **The composer** (`Composer`). The field is Basalt's `Textarea` with an accessible name (`label`) and no visible label; the placeholder says where the message goes too. Under it a row:
-  the app's own actions at its start (ghost `sm` buttons: attach, a format toggle) and Send, a primary Button, always the row's last, at its end. The status is in that row, after the app's actions: `text-xs` in tertiary ink, one line, cut with an ellipsis (the live region holds
+  the app's own actions at its start (ghost `sm` buttons: attach, a format toggle) and Send, always the row's last, at its end. **Send is a square primary `IconButton`**
+  with the core arrow up at 16, named by `sendLabel` ("Send"; the owner's pick, 29 Nov, Build C; up never mirrors). **The row keeps its sizes:** Send at md (32,
+  radius 6) on a pointer and 44 with radius 8 on touch, the app's actions as written (the owner chose md over the row at 44 on every pointer, DECISIONS 465). The status is in that row, after the app's actions: `text-xs` in tertiary ink, one line, cut with an ellipsis (the live region holds
   the whole text), a live region that is always mounted and polite while the field has focus (`statusLive`: `"focus"` by default, `"always"` or `"off"`), so "is typing" reaches the
   person writing and not one reading round it: who is typing (`typingStatus`: "Ana is typing", "Ana and Ben are typing", "Ana, Ben, and Cy are typing", "4 people
   are typing") or anything the app says there. When its words do not fit beside the actions it takes a row of its own under them, and Send stays on the first row. With no status no line
   is held. The first of the app's actions, when ghost, takes `edge="start"`: its glyph is on the text's start line, hung into the frame's padding. The field starts at `rows` lines (default 2, the textarea's own least) and grows with its text a line at a time
   to `maxRows` (default 8), then scrolls; it has no resize handle, since its height is its text's. Where the browser cannot size a field to its content (`field-sizing`), it is measured, within
   the same bounds.
-- **Sending.** Enter sends and Shift+Enter is a new line (the soft keyboard's key says Send), or with `sendKey="Mod+Enter"` Enter is a new line and the platform's modifier with Enter sends,
-  shown as chips beside Send (`ActionShortcut`). A key never sends, and never picks a name, while an input method is composing (`isComposing`, or the key code 229 some engines send instead). The key presses Send, so a key and a press are one send and the button's own wait
+- **Sending.** Enter sends and Shift+Enter is a new line (the soft keyboard's key says Send), or with `sendKey="Mod+Enter"` Enter is a new line and the platform's modifier with Enter sends.
+  **The key is in Send's tooltip, in both modes** ("Send" with "Enter", or "Send ⌘↵" and "Send Ctrl Enter"), on hover and on keyboard focus, never chips beside Send; Send carries it as
+  `aria-keyshortcuts` at all times. The tooltip loads on demand once a composer has mounted (the rail's tooltip module), so the composer's own import does not carry it. A key never sends, and never picks a name, while an input method is composing (`isComposing`, or the key code 229 some engines send instead). The key presses Send, so a key and a press are one send and the button's own wait
   (`waitForAnswer`) guards both: a second Enter while a message is out sends nothing. On success the field is cleared, unless its text changed while the send was out; a refusal (a
   rejection, or `false`) keeps the words. A press on Send keeps focus, and a phone's keyboard, in the field; after a keyboard press on Send, focus goes back to the field.
+- **The tray** (`Composer`'s `queue`, a `useFileQueue`; the chat round's decision, 2.7, and B9 after the final positions): the files a message will carry, drawn
+  inside the frame above the text (the frame's `space-2-5` to it), one wrapping list on one floor (bottom-aligned), its items `space-3` apart both ways, so
+  Remove's disc and ring (10px past a tile) cross nothing. **An image is a tile:** `size-thumb` (64) square, border-box, radius 8, the rim (an image's frame
+  is the object), the image covering. Ready (attached or sent), the tile is a button that opens the app's viewer (`onPreview`, given the image's object URL
+  and its own size, read from the image, never a fixed one, and the tile for focus to return to). Waiting or sending, the image is dimmed under a `Spinner`
+  at 16. **Failed, the whole tile is the Retry button**, named "Retry {name}: Not sent", the same dim with XCircle and "Retry" (text-xs, 500) on a
+  `surface-top` chip, and the 45% danger hairline over the frame's fill: no red wash. **Any other file is a chip:** 32 tall, radius 6, the hairline (a chip
+  is not a panel), the kind glyph at 16, the name at `text-xs` 500 cut with an ellipsis, its size and kind in secondary and the state's word, then a ghost
+  `xs` Retry when it failed (the clockwise arrow, Basalt's one Retry glyph, with "Retry" in its tooltip) and a ghost `xs` Remove (with "Remove" in its tooltip); failed, the danger hairline and "Not sent" in `status-danger`. Where the facts do not fit beside the name (a narrow tray, a phone's 44px actions), they take a second line under it, so the name is never cut to a letter and the state's word is never cut. The state words are the queue's
+  (`FileRows`': "Waiting", "Sending", "Sent", "Not sent"). **Remove on a tile** is a 20px disc (`size-icon-md`) at its top end corner, `space-1-5` outside
+  it on both sides, `surface-top` with the hairline, the core close at 16; its ring is the disc's, and its hit box is 24 on a fine pointer. **At touch
+  size** (a coarse pointer, or a window under 720) the disc is drawn where it is and its 44 by 44 box lies along the row: 24px past the tile's end edge and
+  20 inside it, 6 above its top edge and 38 below it, so each tile keeps a band 44 wide and 64 tall at its start side for Preview or Retry. The column gap
+  is then `space-6` (the box ends where the next item begins), the row gap stays `space-3` and a row keeps `space-6` after its last item; the chip is 44
+  tall with radius 8 and its Retry and Remove are 44 by 44 inside it. Mirrored right to left. Focus after Remove goes to the next item's Remove, else the
+  previous one's, else the composer's first action (its text when it has none); after Retry, to that item's Remove. The composer holds the queue's input
+  (hidden; one surface a queue): the app's attach action opens it (`fileInputRef`), and files pasted into the text or dropped on the frame join through the
+  queue's own checks, refusals and line. The tray's IconButtons and glyphs are a chunk the composer loads only when it has a queue.
+- **Send with a file.** Send is enabled with text, or with at least one file in the queue that has not failed; `onSend` is given the text and those files.
+  The queue is the app's, so the app clears it when its send is done.
+- **The context** (`ComposerContext`, `Composer`'s `context`; B6): what the text is for while it is not a new message, an edit or a reply, as one band on
+  one line across the frame's top with a divider under it, 36 tall (44 on touch), the frame's 12 from it to the text: a glyph at 16 (the core `edit` while
+  editing), the title at `text-xs` 500 in secondary ("Editing message"), the time in tertiary in a `bdi`, and Cancel (ghost `xs`) with an Esc chip
+  (`data-shortcut`) at the end. No excerpt when editing (the text already holds the words); one cut line of the other person's words for a reply. Not a box:
+  no fill, no rim, no plate. Esc in the text cancels as Cancel does (a mention picker's own Esc is taken first, and a dialog round the composer stays
+  open), and focus goes back to the text. The band's title and time describe the text. The app keeps the draft and its files when an edit opens, and a
+  message's status comes only from its own result.
 - **A mention** (`Mention`) is the trigger and the name, "@Ana Ruiz", at 500 in primary ink: a glyph and a weight mark it, never a colour, and it wraps with its text. The trigger is a prop
   ("#billing"). A mention that calls on the reader (`you`) also sits on its level's plate (`--basalt-plate`), radius 4, 2px each side of its own (given back by a margin, the plate ate half the space before it), drawn on
   every line it wraps to; in forced colours it is `Mark` with `MarkText`, and in print the plate is dropped.
@@ -4953,6 +4985,10 @@ transparency, more contrast gives the opaque bar; it claims no more than that.
 
 The conversation stream (messages, notes, quotes, the entry you came to, the disclosure row, the activity list and presence) was decided and built by Opus on the
 no-council path (DECISIONS 226 and 265), with no council vote; its implementation is reviewed by Astra, and the owner sees round 56's pictures before merge.
+
+The composer's tray and its context (the chat round's PR 2) were decided by the council (Neon and Opus drafted, Astra checked, Fable decided, then revised
+after the final positions) and port the prototype the owner approved (DECISIONS 442, 443, 446, 451); B6 and B9 change that look and wait for his eye. Their
+implementation has not been reviewed.
 
 Loading in the page's own shape (`LoadingShape` and its parts) was decided by Opus and approved by the owner (DECISIONS 247, 248, 249b and 258), with no
 council vote; its implementation is reviewed by Astra.

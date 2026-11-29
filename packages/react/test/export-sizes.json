@@ -23,7 +23,7 @@
   "AppSection": 548,
   "AppSectionHead": 991,
   "AppSections": 233,
-  "AppShell": 104648,
+  "AppShell": 104794,
   "AppTile": 1112,
   "ArchitectureDiagram": 118816,
   "ArrowDownGlyph": 2868,
@@ -74,7 +74,8 @@
   "CommandBlock": 5333,
   "CommandList": 39245,
   "CommandMenu": 90982,
-  "Composer": 58196,
+  "Composer": 51777,
+  "ComposerContext": 32171,
   "ConnectionBar": 19494,
   "CopyButton": 20316,
   "CopyGlyph": 2884,
@@ -118,7 +119,7 @@
   "ExternalGlyph": 2830,
   "Field": 30668,
   "Fieldset": 6390,
-  "FileDrop": 34527,
+  "FileDrop": 34671,
   "FileInput": 44915,
   "FileRows": 39736,
   "FilterResult": 1039,
@@ -205,7 +206,7 @@
   "MultiSelect": 163657,
   "Nav": 5942,
   "NavGroup": 492,
-  "NavItem": 112821,
+  "NavItem": 113158,
   "NoticeBar": 788,
   "NotificationCenter": 169370,
   "NotificationCentre": 169380,
@@ -313,9 +314,9 @@
   "SingleKeysSwitch": 17082,
   "SiteBrand": 1302,
   "SiteFooter": 17693,
-  "SiteHeader": 194479,
+  "SiteHeader": 194816,
   "SiteLockupDefs": 694,
-  "SiteMenu": 186675,
+  "SiteMenu": 187012,
   "SiteNav": 6268,
   "SiteNavLink": 411,
   "SiteNavList": 6278,
@@ -386,7 +387,7 @@
   "Text": 2439,
   "TextButton": 11840,
   "TextMorph": 4681,
-  "Textarea": 29210,
+  "Textarea": 29252,
   "ThemeChoiceControl": 5926,
   "ThemeMenu": 220126,
   "TimeChart": 49829,
@@ -399,8 +400,8 @@
   "ToolbarInput": 43724,
   "ToolbarLink": 27100,
   "ToolbarSeparator": 21471,
-  "Tooltip": 110249,
-  "TooltipProvider": 97618,
+  "Tooltip": 110578,
+  "TooltipProvider": 97764,
   "TrashGlyph": 2906,
   "TravelSpinner": 2100,
   "Tray": 105022,
@@ -516,11 +517,11 @@
   }
  },
  "package": {
-  "bytes": 1257725,
-  "gzip": 420275
+  "bytes": 1263227,
+  "gzip": 423317
  },
  "styles": {
-  "bytes": 720132,
-  "gzip": 90387
+  "bytes": 729421,
+  "gzip": 91636
  }
 }
