@@ -27,8 +27,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **The council.** When the owner asks for the council, read `.agent/skills/council/SKILL.md`: it names the seats
   (drafters, a checker and a decider), the light and heavy tiers, and how a round runs. On a council round the council replaces the two-reviewer
   panel above. When the owner hands a question or a stream of work to the council, its decision stands in for his approval
-  before building; he sees only objections the council couldn't settle and failures, and sees each built PR before it
-  merges. When he only asks what the council thinks, its result is a proposal he approves before anything is built.
+  before building; he sees only objections the council couldn't settle and failures, and gives each new component or
+  new look a thumbs up before it merges (a fix, or a build of what he already decided, merges without one). When he only asks what the council thinks, its result is a proposal he approves before anything is built.
 - **The owner's word is in the conversation or on the PR.** A merge of a PR means
   approval to go ahead with what it described, nothing more.
 - **Where the line falls.** A change that alters any rendered pixel is visual, even inside
@@ -467,10 +467,11 @@ Never skip, weaken or delete a test to get green. Fix the cause.
 1. A branch and a draft PR. The description says what the panel and the owner decided,
    with links, and anything that skipped review.
 2. Tests for new behaviour, and `npm run check` passing.
-3. A walkthrough and screenshots for the owner: `npm run review -- <round>` writes
-   `basalt-round-<n>-walkthrough.html` and the screenshots zip under `.review/`. Look at
-   your own screenshots first, at 2x in both themes and at 390px wide. Make sure the review
-   page's own CSS can't override `@layer basalt`: a stray unlayered rule there once made
-   correct breadcrumbs look broken.
+3. Pictures for the owner. A new component or a new look gets a walkthrough and screenshots:
+   `npm run review -- <round>` writes `basalt-round-<n>-walkthrough.html` and the screenshots
+   zip under `.review/`. A fix or engineering gets no walkthrough; when it changes a pixel, the
+   PR carries before and after pictures. Look at your own screenshots first, at 2x in both
+   themes and at 390px wide. Make sure the review page's own CSS can't override
+   `@layer basalt`: a stray unlayered rule there once made correct breadcrumbs look broken.
 4. After merge: republish the hosted reference (`tools/artifact/README.md`), unless the owner has paused it. He paused it on
    9 Nov 2026 ("dont need the hosted reference I don't think").
