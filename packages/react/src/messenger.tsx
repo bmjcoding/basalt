@@ -300,7 +300,7 @@ export interface MessageImageProps extends Omit<React.ComponentProps<"figure">, 
   /** Its facts, in the caption after the name ("3.9 KB · 850 × 1600"). */
   facts?: string;
   /**
-   * The press: the app opens its viewer. The button is passed, so focus can return to it. Without it the image is not a control: a still picture with no
+   * The press: the app opens its viewer (`ImageViewer`). The button is passed, so focus can return to it (the viewer's `opener`). Without it the image is not a control: a still picture with no
    * button, no expand cue and no zoom cursor, so nothing offers an action that does nothing.
    */
   onOpen?: (opener: HTMLButtonElement) => void;

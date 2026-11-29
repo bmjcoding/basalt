@@ -136,6 +136,7 @@
   "Icon": 745,
   "IconButton": 17573,
   "IconProvider": 259,
+  "ImageViewer": 1086,
   "InlineCode": 248,
   "InlineField": 25894,
   "InlineFields": 210,
@@ -450,6 +451,7 @@
   "paletteBootstrap": 990,
   "paletteMetas": 1068,
   "preloadCodeLanguages": 2143,
+  "preloadImageViewer": 191,
   "pressedShortcut": 2189,
   "rememberCount": 352,
   "rememberedCount": 401,
@@ -506,11 +508,11 @@
   }
  },
  "package": {
-  "bytes": 1223809,
-  "gzip": 407703
+  "bytes": 1224949,
+  "gzip": 408173
  },
  "styles": {
-  "bytes": 703780,
-  "gzip": 88222
+  "bytes": 706974,
+  "gzip": 88639
  }
 }

@@ -17,17 +17,13 @@ import {
   CardTitle,
   CodeBlock,
   CopyGlyph,
-  Dialog,
-  DialogActions,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
   DisclosureRow,
   EditGlyph,
   EmptyState,
   EventLogRule,
   Icon,
   IconButton,
+  ImageViewer,
   JumpToLatest,
   LoadingShape,
   Mention,
@@ -36,6 +32,7 @@ import {
   MessageFile,
   MessageImage,
   Messenger,
+  preloadImageViewer,
   Presence,
   SettingsGlyph,
   StatusLine,
@@ -45,7 +42,7 @@ import {
   useCopyResult,
   useFollowEnd,
 } from "../../packages/react/src/index";
-import type { MessageJoin, MessengerSize } from "../../packages/react/src/index";
+import type { ImageViewerImage, MessageJoin, MessengerSize } from "../../packages/react/src/index";
 import { PICTURES } from "./assets/round-102/index";
 import type { Round } from "./rounds";
 
@@ -215,27 +212,39 @@ function Port({ size = "md", dir, height = 560, at = "end", children, arrived, a
   );
 }
 
-/** An image in a message, opened by the example's opener. */
-function Picture(props: Omit<React.ComponentProps<typeof MessageImage>, "onOpen">) {
-  return <MessageImage {...props} onOpen={React.useContext(OpenContext)} />;
+/** An image in a message, opened by the example's viewer; the viewer's dialog starts loading on the thumbnail's first hover, focus or touch. */
+function Picture({ name, facts, ...props }: Omit<React.ComponentProps<typeof MessageImage>, "onOpen">) {
+  return <MessageImage {...props} name={name} facts={facts} data-name={name} data-facts={facts} onOpen={React.useContext(OpenContext)} onPointerEnter={preloadImageViewer} onFocus={preloadImageViewer} onTouchStart={preloadImageViewer} />;
 }
 const OpenContext = React.createContext<(opener: HTMLButtonElement) => void>(() => {});
 
-/** An image's opener for the examples: the viewer is PR 3, so a plain dialog shows the image whole and gives focus back to the thumbnail. */
+/**
+ * The examples' viewer: Basalt's `ImageViewer` (chat PR 3). Its gallery is the thread's images in order, read from the thumbnails when one is pressed, and
+ * focus goes back to the thumbnail that opened it. The images are the page's own `data:` drawings, which Download will not draw as a link, so Download
+ * says what it was asked through the thread's status line, as round 103 does.
+ */
 function Opener({ children }: { children: React.ReactNode }) {
-  const [shown, setShown] = React.useState<{ src: string; alt: string } | null>(null);
-  const open = React.useCallback((opener: HTMLButtonElement) => { const img = opener.querySelector("img"); if (img) setShown({ src: img.src, alt: img.alt }); }, []);
+  const root = React.useRef<HTMLDivElement>(null);
+  const opener = React.useRef<HTMLElement | null>(null);
+  const say = React.useContext(SaidContext);
+  const [images, setImages] = React.useState<ImageViewerImage[]>([]);
+  const [index, setIndex] = React.useState<number | null>(null);
+  const open = React.useCallback((button: HTMLButtonElement) => {
+    const buttons = [...(root.current?.querySelectorAll<HTMLButtonElement>("button.basalt-message-image-open") ?? [])];
+    setImages(buttons.map((b) => {
+      const img = b.querySelector("img");
+      const figure = b.closest("figure");
+      const facts = figure?.dataset.facts;
+      return { src: img?.getAttribute("src") ?? "", alt: img?.alt ?? "", width: Number(img?.getAttribute("width")) || 1, height: Number(img?.getAttribute("height")) || 1, name: figure?.dataset.name ?? "Image", facts: facts ? facts.split(" · ") : undefined };
+    }));
+    opener.current = button;
+    setIndex(Math.max(0, buttons.indexOf(button)));
+  }, []);
   return (
-    <>
+    <div ref={root} style={{ display: "contents" }}>
       <OpenContext.Provider value={open}>{children}</OpenContext.Provider>
-      <Dialog open={shown !== null} onOpenChange={(next) => { if (!next) setShown(null); }}>
-        <DialogContent>
-          <DialogTitle>Image</DialogTitle>
-          {shown ? <img src={shown.src} alt={shown.alt} style={{ display: "block", maxWidth: "100%", height: "auto" }} /> : null}
-          <DialogActions><DialogClose render={<Button>Close</Button>} /></DialogActions>
-        </DialogContent>
-      </Dialog>
-    </>
+      <ImageViewer images={images} index={index} onIndexChange={setIndex} onClose={() => setIndex(null)} opener={opener} onDownload={(image) => say(`Download asked for ${image.name}`)} />
+    </div>
   );
 }
 
@@ -418,8 +427,13 @@ function Pane360({ state }: { state: string }) {
 
 function Portrait({ state }: { state: string }) {
   if (state === "before") return <Before name="portrait" note="an image's size set to 850 by 1600 in place" />;
+  if (state === "open") return <Marks press=".basalt-message-image-open"><PortraitThread note="pressed: Basalt's ImageViewer opens on it at Fit" /></Marks>;
+  return <PortraitThread note="850 by 1600, capped at 360 on its longer side" />;
+}
+
+function PortraitThread({ note }: { note: string }) {
   return (
-    <After note="850 by 1600, capped at 360 on its longer side"><Opener>
+    <After note={note}><Opener>
       <Messenger label="Dispatch">
         <ActedMessage author="Nadia Osei" time="8:31 AM" text="Bow line on the port cleat.">
           <p>Bow line on the port cleat.</p>
@@ -644,10 +658,10 @@ export const ROUND_102: Round = {
     {
       id: "portrait",
       name: "A portrait image at 390 (B12)",
-      intro: "An image is at most 360 on its longer side: the prototype's 850 by 1600 stood 678 tall; it is 191 by 360 now.",
+      intro: "An image is at most 360 on its longer side: the prototype's 850 by 1600 stood 678 tall; it is 191 by 360 now. A press opens it in Basalt's ImageViewer, now that it ships.",
       decisions: ["The caption's two parts stand space-0-5 apart when they wrap.", NOT_REVIEWED],
-      tryIt: ["Hover the image: the expand cue shows (no shadow)."],
-      states: ["before"],
+      tryIt: ["Hover the image: the expand cue shows (no shadow) and the cursor is zoom-in.", "Press it: Basalt's ImageViewer (chat PR 3) opens on it at Fit, full screen under 720; Close or Esc gives focus back to the thumbnail."],
+      states: ["before", "open"],
       widths: [390],
       touch: true,
       fit: true,
