@@ -5,9 +5,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, settle } from "./support.mjs";
+import * as esbuild from "esbuild";
+
+import { fixturePage, launch, pkg, settle } from "./support.mjs";
 
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const AXE = { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] };
@@ -71,13 +74,21 @@ describe("FramedArt: any ratio, any child", () => {
     assert.ok(Math.abs(frame.height - frame.width / 2) < 1, `2:1, measured ${frame.width}×${frame.height}`);
   });
 
-  test("a ratio that is not positive and finite keeps the aspect and is reported once", async () => {
-    const { page } = await fixturePage(browser, `window.warned=[];const w=console.warn;console.warn=(...a)=>{window.warned.push(a.join(" "));w(...a);};${render(`<div style={{ width: 300 }}><B.FramedArt data-testid="a" ratio={0} art={${ART}} /><B.FramedArt data-testid="b" ratio={"4 / 0"} art={${ART}} /></div>`)}`);
+  test("a ratio that is not positive and finite keeps the aspect and is reported once (a development bundle: the warning is not in a production one)", async () => {
+    const body = render(`<div style={{ width: 300 }}><B.FramedArt data-testid="a" ratio={0} art={${ART}} /><B.FramedArt data-testid="b" ratio={"4 / 0"} art={${ART}} /></div>`);
+    const result = await esbuild.build({ stdin: { contents: `import * as React from "react"; import { createRoot } from "react-dom/client"; import * as B from "./dist/index.js"; ${body}`, resolveDir: pkg, loader: "tsx" }, bundle: true, format: "iife", write: false, jsx: "automatic", platform: "browser", logLevel: "silent", define: { "process.env.NODE_ENV": '"development"' } });
+    const page = await browser.newPage();
+    const warnings = [];
+    page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+    await page.setContent(`<html data-theme="light"><head><style>${fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8")}</style></head><body><div id="root"></div></body></html>`);
+    await page.addScriptTag({ content: result.outputFiles[0].text });
     await settle(page);
     assert.equal(await page.getByTestId("a").getAttribute("data-aspect"), "photo");
+    assert.equal(await page.getByTestId("b").getAttribute("data-aspect"), "photo");
     const frame = await box(page.getByTestId("a").locator(".basalt-framed-frame"));
     assert.ok(Math.abs(frame.width / frame.height - 1.5) < 0.01, "the photo aspect, 3:2");
-    assert.equal((await page.evaluate(() => window.warned)).filter((m) => m.includes("Basalt FramedArt: ratio")).length, 1);
+    assert.equal(warnings.filter((m) => m.includes("Basalt FramedArt: ratio")).length, 1, warnings.join("\n"));
+    await page.close();
   });
 
   for (const theme of THEMES) {
