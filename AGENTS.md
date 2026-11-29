@@ -192,6 +192,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   (`data-kbd-hint`) hide on touch until a hardware key is pressed; a bare `Kbd` in text stays. **One modifier across platforms** (DECISIONS 244): write
   a shortcut with `Mod` ("Mod+Enter"), Command on Apple's systems (⌘, `Meta` in `aria-keyshortcuts`) and Control on Windows, Linux and ChromeOS ("Ctrl", `Control`); bind it with
   `pressedShortcut(event, shortcuts)` or `isModKey(event)`, from the same `isApplePlatform()`, so the hint and the binding agree. A client render is right on its first frame; a server-rendered page's `Mod` chips settle at hydration (the server's answer is Control).
+- **A text area's grip:** the browser's own vertical resize, bounded from `rows` to `maxRows` (16; `autosize` keeps 8), under Phosphor's
+  Notches at 16 in secondary ink, `space-0-5` inside the bottom end corner, paint only. None on touch, in print, right to left, in Firefox (each keeps
+  the browser's own), with `autosize` or in `Composer`. A spanning `FormGrid` cell fills until dragged, then grows below its neighbours. No key resizes it.
 - **Radius by role,** by the size a box is drawn at (a 32px control drawn at 44 on touch is 8; a `NumberField` group drawn at
   40 is 8): 2 (a coverage strip's cells, a message bubble's joined corner), 4 (badges, checkboxes), 6 (controls up to 32px), 8 (36px and up, code blocks
   and callouts), 12 (cards, menus, dialogs, message bubbles), 16 (bottom sheets), full (avatars, dots, the navigation hover pill, the switch, the radio, the slider's track and

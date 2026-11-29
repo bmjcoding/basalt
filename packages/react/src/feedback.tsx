@@ -4,6 +4,7 @@ import { Popover as BasePopover } from "@base-ui/react/popover";
 import { Progress as BaseProgress } from "@base-ui/react/progress";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { InfoIcon } from "@phosphor-icons/react/dist/csr/Info";
+import { NotchesIcon } from "@phosphor-icons/react/dist/csr/Notches";
 import { WarningIcon } from "@phosphor-icons/react/dist/csr/Warning";
 import { XCircleIcon } from "@phosphor-icons/react/dist/csr/XCircle";
 import * as React from "react";
@@ -33,15 +34,23 @@ import { usePortalScope } from "./palette-scope";
 
 export interface TextareaProps extends Omit<React.ComponentProps<"textarea">, "className"> {
   className?: string;
-  /** Visible rows before it scrolls. With `autosize`, the rows it starts at and never goes under. */
+  /** The lines it shows, and the least it is ever drawn at: with `autosize` the rows it starts at, otherwise the floor of a drag. Default 4. */
   rows?: number;
   /**
    * The field grows with its text, a line at a time, from `rows` to `maxRows`, then scrolls, as `Composer`'s field does; it takes no resize handle,
    * since its height is the text's. Where the browser cannot size a field to its content (`field-sizing`), it is measured, within the same bounds.
    */
   autosize?: boolean;
-  /** With `autosize`, the lines it grows to before it scrolls. Default 8 (never under `rows`). */
+  /**
+   * The most lines it is drawn at before its text scrolls. With `autosize`, the lines it grows to: default 8. Otherwise the cap of a drag on its grip:
+   * default 16. Never under `rows`; equal to `rows`, the field cannot be resized and has no grip.
+   */
   maxRows?: number;
+  /**
+   * The reader can make the field taller, between `rows` and `maxRows`, by the browser's own vertical resize, with Basalt's grip drawn over its handle in
+   * the bottom end corner (DECISIONS 463). `false`: fixed at `rows`, no grip. Default true; ignored with `autosize`, whose height is its text's.
+   */
+  resizable?: boolean;
   /**
    * Something else is writing into the field: an agent's draft, a summary written again (DECISIONS 260). It is read-only and `aria-busy` at
    * once, until the writing ends; after 300ms its words dim to secondary ink, its boundary turns dashed and its fill takes the skeleton's calm pulse, for at least 400ms. It is not disabled: the
@@ -95,16 +104,21 @@ export function useFitToText(field: React.RefObject<HTMLTextAreaElement | null>,
   }, [value]);
 }
 
-export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, id, name, value, defaultValue, disabled, autoFocus, required, readOnly, writing = false, writingEmpty, submitOnModEnter: modEnter = false, onKeyDown, ref, style, ...props }: TextareaProps) {
+export function Textarea({ className, rows = 4, autosize = false, maxRows, resizable = true, id, name, value, defaultValue, disabled, autoFocus, required, readOnly, writing = false, writingEmpty, submitOnModEnter: modEnter = false, onKeyDown, ref, style, ...props }: TextareaProps) {
   const own = React.useRef<HTMLTextAreaElement | null>(null);
+  const box = React.useRef<HTMLSpanElement | null>(null);
   const written = useWriting(writing, value, own, writingEmpty);
   const inRequiredField = useInRequiredField();
   // In a card's form its corner is a large field's (take A′, item 2): radius 8, 6 under compact. It names no size of its own.
   const large = useControlSize(undefined) === "lg";
   useFitToText(own, autosize, written.value);
-  // The bounds are the stylesheet's, from the rows the component is given.
-  const sized = autosize ? ({ ...style, "--_rows": rows, "--_max-rows": Math.max(rows, maxRows) } as React.CSSProperties) : style;
-  return (
+  // The bounds are the stylesheet's, from the rows the component is given: the least it is drawn at and the cap of a drag (or of autosize's growth).
+  const most = Math.max(rows, maxRows ?? (autosize ? 8 : 16));
+  // A field the reader can drag taller: not autosize (its height is its text's), not fixed, and with room between its rows and its cap.
+  const grip = !autosize && resizable && most > rows;
+  useSpanRoom(box, own, grip);
+  const bounds = { "--_rows": rows, "--_max-rows": most } as React.CSSProperties;
+  const control = (
     <BaseField.Control
       id={id}
       name={name}
@@ -115,9 +129,46 @@ export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, i
       required={required ?? (inRequiredField || undefined)}
       readOnly={written.busy || readOnly}
       className={join("basalt-input basalt-textarea", className)}
-      render={<textarea rows={rows} data-card-form={large ? "" : undefined} {...props} onKeyDown={modEnter ? (event) => { onKeyDown?.(event); submitOnModEnter(event, written.busy); } : onKeyDown} style={sized} ref={useJoinedRef(ref, own)} aria-busy={written.busy ? true : props["aria-busy"]} data-writing={written.shown ? "" : undefined} data-autosize={autosize ? "" : undefined} />}
+      render={<textarea rows={rows} data-card-form={large ? "" : undefined} {...props} onKeyDown={modEnter ? (event) => { onKeyDown?.(event); submitOnModEnter(event, written.busy); } : onKeyDown} style={{ ...bounds, ...style }} ref={useJoinedRef(ref, own)} aria-busy={written.busy ? true : props["aria-busy"]} data-writing={written.shown ? "" : undefined} data-autosize={autosize ? "" : undefined} data-fixed={!autosize && !grip ? "" : undefined} />}
     />
   );
+  if (!grip) return control;
+  // The grip is paint over the browser's own handle: a box that draws and clips nothing holds the field and the glyph, which takes no pointer events, so a
+  // press on it reaches the handle under it. It is not drawn on touch, in print, or where the browser's own mark cannot be cleared (Firefox).
+  return (
+    <span ref={box} className="basalt-textarea-box" style={bounds}>
+      {control}
+      <Icon icon={NotchesIcon} slot="resize" size={16} className="basalt-textarea-grip" />
+    </span>
+  );
+}
+
+/**
+ * A spanning cell of a `FormGrid` (DECISIONS 463): its box fills the tracks between its label and its hint and asks for no more, so the grid never sees a
+ * drag. A field dragged past the box overflows it downward, and the overflow is written to the cell (`--_fg-grow`), where the last hint track takes it
+ * (a spacer, and the field's own hint and error after it): the room opens below the cells beside it, never between a neighbour's label, control and hint.
+ * The box's height never depends on the overflow, so the observer cannot loop. Outside a spanning cell it does nothing.
+ */
+function useSpanRoom(box: React.RefObject<HTMLSpanElement | null>, field: React.RefObject<HTMLTextAreaElement | null>, on: boolean) {
+  React.useLayoutEffect(() => {
+    const frame = box.current;
+    const element = field.current;
+    const cell = frame?.parentElement;
+    if (!on || !frame || !element || !cell?.hasAttribute("data-span") || typeof ResizeObserver === "undefined") return undefined;
+    const write = () => {
+      const over = element.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom;
+      if (over > 0.5) cell.style.setProperty("--_fg-grow", `${over}px`);
+      else cell.style.removeProperty("--_fg-grow");
+    };
+    const watch = new ResizeObserver(write);
+    watch.observe(frame);
+    watch.observe(element);
+    write();
+    return () => {
+      watch.disconnect();
+      cell.style.removeProperty("--_fg-grow");
+    };
+  }, [box, field, on]);
 }
 
 // ---- Popover ----

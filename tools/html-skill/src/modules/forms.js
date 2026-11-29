@@ -113,6 +113,16 @@
     action.click();
   }
 
+  /* ---- A textarea's bounds (DECISIONS 463): its rows are the least it is drawn at, data-max-rows (else 16) the most ---- */
+  _.step(91, 'textareaBounds', function () {
+    document.querySelectorAll('textarea.input').forEach(function (field) {
+      var rows = field.rows || 2, most = Math.max(rows, parseInt(field.getAttribute('data-max-rows'), 10) || 16);
+      field.style.setProperty('--_rows', rows);
+      field.style.setProperty('--_max-rows', most);
+      field.toggleAttribute('data-fixed', most <= rows);
+    });
+  });
+
   _.step(92, 'formKeys', function () {
     document.querySelectorAll('textarea[data-submit-key="mod-enter"]').forEach(function (field) {
       if (field.__bhModEnter) return;

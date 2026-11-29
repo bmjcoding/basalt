@@ -194,6 +194,9 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
         ref={joined}
         value={text}
         rows={min}
+        maxRows={max}
+        // Its height is its text's, and the frame's bottom end corner is Send's: no resize and no grip (DECISIONS 463).
+        resizable={false}
         placeholder={placeholder}
         disabled={disabled}
         aria-label={label}
