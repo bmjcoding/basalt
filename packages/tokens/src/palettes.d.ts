@@ -189,6 +189,12 @@ export declare function basaltPaletteCss(): string;
 export declare function paletteSwift(def: PaletteDefinition, options?: PalettePolicy): string;
 /** The frozen definition, its ground, the policy and the engine's version, as JSON; verifies first under the policy. */
 export declare function paletteJson(def: PaletteDefinition, options?: PalettePolicy, extra?: { moves?: readonly PaletteMove[]; input?: object }): string;
+/** The plates (opaque hex) and the chrome (the page at its alpha) a palette's surfaces give, in one theme. */
+export declare function derivedColors(def: PaletteDefinition, theme: "light" | "dark"): Record<string, string | { hex: Hex; alpha: number }>;
+/** A status colour moved by whole lightness steps from Basalt's own, as hex. */
+export declare function statusHex(token: "status-danger" | "status-warning" | "status-success", theme: "light" | "dark", steps: number): Hex;
+/** Every result of the pair table on a definition (or on Basalt's own base, with null), both themes and both modes. */
+export declare function measurePalette(def: PaletteDefinition | null, options?: VerifyOptions): (PaletteFinding & { pass: boolean; key: string })[];
 /** The page colour a palette sets, or null for one that sets no surface. */
 export declare function paletteGround(def: PaletteDefinition): { light: Hex; dark: Hex } | null;
 /** A palette from a ground hue and strength and an optional accent hue; invalid input throws a PaletteInputError. */

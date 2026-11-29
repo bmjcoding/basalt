@@ -85,6 +85,7 @@ const RANK = [
 const RANK_OF = new Map(RANK);
 const ORDER = RANK.map(([path]) => path);
 const GROUND = /^(surface-|state-hover$|state-selected$|plate-|pill$|white$|black$)/;
+const TOKEN_PATH = new Map(NEUTRAL_HOOKS.map(([path, token]) => [token, path]));
 
 const get = (node, path) => path.split(".").reduce((n, k) => (n == null ? undefined : n[k]), node);
 const set = (node, path, value) => {
@@ -366,8 +367,10 @@ function statusGuardFails(def, theme, path) {
 
 /** A failure whose only parties are pinned (or the ground) carries the nearest passing lightness of the pinned value, as a suggestion. */
 function suggest(f, palette, pinned) {
-  if (f.kind !== "contrast" || !f.fg?.layers) return f;
-  const fgPath = f.fg.layers[0]?.startsWith("hook:") ? f.fg.layers[0].slice(5).split("@")[0] : null;
+  if ((f.kind !== "contrast" && f.kind !== "step") || !f.fg?.layers) return f;
+  // A pinned neutral is read through its token (text-primary), a pinned brand hook through its path (hook:link.ink).
+  const top = f.fg.layers[0]?.split("@")[0] ?? "";
+  const fgPath = top.startsWith("hook:") ? top.slice(5) : TOKEN_PATH.get(top) ?? null;
   if (!fgPath || !pinned.has(fgPath)) return f;
   const hex = get(palette, fgPath)?.[f.theme];
   if (!hex) return f;
@@ -378,7 +381,8 @@ function suggest(f, palette, pinned) {
       const next = L + dir * k * STEP;
       if (next < 0 || next > 1) continue;
       const candidate = oklchToHex(fitChroma([next, C, h]));
-      if (contrast(fromHex(candidate), bg) >= f.floor) return { ...f, suggestion: { path: fgPath, theme: f.theme, hex: candidate, lightness: Math.round(next * 1e4) / 1e4, note: "the nearest lightness that passes this pair; not applied (a pinned value is never moved)" } };
+      const ratio = contrast(fromHex(candidate), bg) / (f.kind === "step" ? f.den.ratio : 1);
+      if (ratio >= f.floor) return { ...f, suggestion: { path: fgPath, theme: f.theme, hex: candidate, lightness: Math.round(next * 1e4) / 1e4, note: "the nearest lightness that passes this pair; not applied (a pinned value is never moved)" } };
     }
   }
   return f;

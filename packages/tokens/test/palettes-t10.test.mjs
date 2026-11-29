@@ -1,0 +1,147 @@
+// T10's verifier, CSS and routes (cimip-gaps-3 T10, DECISIONS 422, tests 2, 6 and 11): the built token sheet's wrappers, every palette block's 71
+// properties, the scope rule's list, the verifier's failures by name, and every emitter refusing a failing palette under one policy. On the built
+// module (npm run build first). Written by the builder; not run under the pause (DECISIONS 359).
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import ochre from "./palettes/ochre.mjs";
+import { haze, hazeAccent, strong } from "./palettes/derived.mjs";
+import { HOOKS, ON_INK, SELECTION_FILL, assertPalette, basaltPaletteCss, definePalette, derivePalette, paletteCss, paletteDeclarations, paletteGround, paletteJson, paletteSwift, primarySelectionBand, stripPaletteHooks, verifyPalette } from "../dist/js/palettes.js";
+import { NEUTRAL_HOOKS, STATUS_HOOKS, FOLLOWERS, DERIVED_TOKENS, hookName } from "../dist/js/palette-hooks.js";
+import { scope } from "../dist/js/palette-base.js";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const tokensCss = fs.readFileSync(path.join(here, "..", "dist", "css", "tokens.css"), "utf8");
+const pair = (light, dark = light) => ({ light, dark });
+const readers = (r) => new Set(r.failures.map((f) => f.reader));
+
+test("built CSS: every wrapper's fallback is the declaration before T10, and the sheet with them off has no hook left", () => {
+  const plain = stripPaletteHooks(tokensCss);
+  assert.ok(!plain.includes("--basalt-palette-"));
+  // Each wrapped declaration is var(--basalt-palette-<a hooked token or a followed one>, <its own declaration>).
+  const hooked = new Set([...NEUTRAL_HOOKS, ...STATUS_HOOKS].map(([, t]) => t).concat(DERIVED_TOKENS));
+  for (const m of tokensCss.matchAll(/(--basalt-[\w-]+): var\(--basalt-palette-([\w-]+), /g)) {
+    const [, prop, hook] = m;
+    const token = prop.slice("--basalt-".length);
+    const follows = FOLLOWERS.light[token] ?? FOLLOWERS.dark[token];
+    assert.ok(hooked.has(token) ? hook === token : follows === hook, `${prop} reads ${hook}`);
+  }
+  for (const token of hooked) assert.ok(tokensCss.includes(`--basalt-${token}: var(${hookName(token)}, `), `${token} is wrapped`);
+  assert.match(tokensCss, /--basalt-shadow-hairline: 0px 0px 0px 1px oklch\(0 0 0 \/ 0\.08\), 0px 0px 0px 1px var\(--basalt-palette-surface-0, oklch\(0\.9851 0 0\)\);/);
+});
+
+test("built CSS: every palette block names all 71 properties; Basalt's declares each initial; no private copy of a token exists", () => {
+  assert.equal(HOOKS.length, 71);
+  for (const def of [ochre, derivePalette(hazeAccent).palette]) {
+    const lines = paletteDeclarations(def);
+    assert.deepEqual(lines.map(([n]) => n), [...HOOKS]);
+  }
+  for (const [, value] of paletteDeclarations(undefined)) assert.equal(value, "initial");
+  const own = basaltPaletteCss();
+  for (const name of HOOKS) assert.ok(own.includes(`${name}: initial;`), name);
+  // The private properties are the edge duration and the on-ink, each declared by every block; nothing copies a token into a private name.
+  const privates = [...new Set([...own.matchAll(/(--_[\w-]+):/g)].map((m) => m[1]))].sort();
+  assert.deepEqual(privates, ["--_basalt-palette-edge-duration", ON_INK].sort());
+  // The on-ink of a named palette is its button ink, else its action ink as a light-dark pair; the band property is initial while both themes keep the inverse.
+  const ochreLines = Object.fromEntries(paletteDeclarations(ochre));
+  assert.match(ochreLines[ON_INK], /^var\(--basalt-button-primary-ink, light-dark\(/);
+  assert.equal(ochreLines[SELECTION_FILL], "light-dark(var(--basalt-black-24), var(--basalt-black-24))", "Ochre: the ordinary band in light, the inverse in dark");
+  assert.equal(Object.fromEntries(paletteDeclarations(derivePalette(haze).palette))[SELECTION_FILL], "initial");
+});
+
+test("built CSS: the scope rule lists exactly the graph's closure, each as a light-dark pair of the two blocks' declarations, and its more-contrast twin", () => {
+  const names = scope.rule.map(([n]) => n.slice("--basalt-".length));
+  for (const token of [...NEUTRAL_HOOKS, ...STATUS_HOOKS].map(([, t]) => t).concat(DERIVED_TOKENS, Object.keys(FOLLOWERS.light), Object.keys(FOLLOWERS.dark))) assert.ok(names.includes(token), `${token} is restated`);
+  for (const follower of ["surface-page", "surface-raised", "chart-observed", "syntax-comment", "diagram-focal", "selection-ink", "art-quiet-limit"]) assert.ok(names.includes(follower), `${follower} follows a hooked token`);
+  for (const independent of ["state-hover", "state-selected", "border-input", "border-rim", "selection-fill", "surface-kbd"]) assert.ok(!names.includes(independent), `${independent} reads no hook`);
+  const light = Object.fromEntries([...tokensCss.match(/:root, \[data-theme="light"\], \.light \{([\s\S]*?)\n\}/)[1].matchAll(/(--basalt-[\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]));
+  for (const [name, value] of scope.rule) if (!name.endsWith("shadow-hairline")) assert.ok(value === light[name] || value.startsWith(`light-dark(${light[name]}, `), `${name}: ${value}`);
+  assert.ok(scope.more.some(([n, v]) => n === "--basalt-text-tertiary" && v === "var(--basalt-ink-contrast)"));
+  assert.ok(scope.more.some(([n, v]) => n === "--basalt-border-hover" && v === "var(--basalt-text-secondary)"));
+  const css = basaltPaletteCss();
+  assert.ok(css.indexOf("[data-palette] {") > css.indexOf('[data-palette="basalt"] {') && css.includes("@media (prefers-contrast: more) {"));
+});
+
+test("verifier failures by name: fixed chart marks on a strong pinned ground, a mid-grey ground, levels out of order", () => {
+  const surfaces = derivePalette(strong).palette.neutral.surface;
+  const fixed = readers(verifyPalette(definePalette({ id: "fixed", neutral: { surface: surfaces } })));
+  for (const reader of ["heat-marks", "chart-lit"]) assert.ok(fixed.has(reader), `Basalt's fixed ${reader} on the strong ground`);
+  const grey = Object.fromEntries(["0", "1", "2", "3", "sunken", "sunkenStrong"].map((k) => [k, pair("#808080")]));
+  assert.equal(verifyPalette(definePalette({ id: "grey", neutral: { surface: grey } })).ok, false);
+  const flip = structuredClone(derivePalette(haze).palette);
+  flip.id = "flip";
+  [flip.neutral.surface["1"].dark, flip.neutral.surface["3"].dark] = [flip.neutral.surface["3"].dark, flip.neutral.surface["1"].dark];
+  assert.ok(readers(verifyPalette(definePalette(flip))).has("depth-dark"));
+});
+
+test("verifier failures by name: a status written as a colour, a step with no surface, 13 steps, a step larger than needed", () => {
+  const surface = derivePalette(haze).palette.neutral.surface;
+  assert.throws(() => definePalette({ id: "x", neutral: { surface }, status: { danger: { light: "#ff0000" } } }), /status colours are never a palette's/);
+  assert.throws(() => definePalette({ id: "x", status: { danger: { light: 2 } } }), /needs neutral\.surface/);
+  assert.throws(() => definePalette({ id: "x", neutral: { surface }, status: { danger: { light: 13 } } }), /-12 to 12/);
+  assert.throws(() => definePalette({ id: "x", neutral: { surface }, status: { danger: { light: 1.5 } } }), /whole number/);
+  const big = definePalette({ ...structuredClone(derivePalette(haze).palette), id: "big", status: { warning: { light: -3 } } });
+  assert.ok(verifyPalette(big).failures.some((f) => f.kind === "guard" && f.reader === "status-step" && f.subject === "status.warning"));
+});
+
+test("verifier: an accent class is an advisory, and a failure when the caller names it; primary fills on which neither band holds fail with both bands' numbers", () => {
+  // A dark ground lifted to the accent's own lightness: cobalt cannot read on it.
+  const lifted = structuredClone(derivePalette(haze).palette);
+  lifted.id = "lifted";
+  for (const k of Object.keys(lifted.neutral.surface)) lifted.neutral.surface[k].dark = "#5a6a8a";
+  const def = definePalette(lifted);
+  assert.ok(verifyPalette(def).advisories.some((a) => a.reader === "accent-class"));
+  assert.ok(!verifyPalette(def).failures.some((a) => a.reader === "accent-class"));
+  assert.ok(verifyPalette(def, { accentClass: "cobalt" }).failures.some((a) => a.reader === "accent-class"));
+  const grey = pair("#8a8a8a");
+  const neither = definePalette({ id: "neither", button: { primary: { fill: grey, fillHover: grey, fillPress: grey, ink: pair("#000000") } } });
+  const band = verifyPalette(neither).failures.filter((f) => f.kind === "band");
+  assert.equal(band.length, 2);
+  assert.ok(band[0].worst.inverse.show < 1.5 && band[0].worst.ordinary.ink < 4.5);
+  assert.equal(primarySelectionBand(neither, "light").band, null);
+});
+
+test("a finding names the theme, the mode, the reader, both sides' layers and composited hex, the value and the floor, and keeps T9's subject and on", () => {
+  const off = derivePalette({ ...haze, id: "off", correct: false });
+  const f = off.failures.find((x) => x.reader === "warning-washes");
+  assert.equal(f.theme, "light");
+  assert.equal(f.mode, "rest");
+  assert.equal(f.subject, "status-warning");
+  assert.equal(f.on, "state-selected over surface-sunken-strong");
+  assert.deepEqual(f.bg.layers, ["state-selected", "surface-sunken-strong"]);
+  assert.match(f.bg.hex, /^#[0-9a-f]{6}$/);
+  assert.equal(f.floor, 3);
+});
+
+test("routes: every emitter refuses a failing palette under the same policy; the JSON records the policy, the ground and the engine", () => {
+  const failing = derivePalette({ ...haze, id: "failing", correct: false }).palette;
+  for (const emit of [() => paletteCss([failing]), () => paletteSwift(failing), () => paletteJson(failing), () => assertPalette(failing)]) assert.throws(emit, /fails/);
+  const good = derivePalette(hazeAccent).palette;
+  const json = JSON.parse(paletteJson(good, { own: false }));
+  assert.deepEqual(json.ground, paletteGround(good));
+  assert.deepEqual(json.policy, { own: false, accentClass: null });
+  assert.match(json.engine, /T10/);
+  assert.match(paletteSwift(good), /surface0: Basalt\.ThemedColor\(/);
+  assert.match(paletteSwift(good), /statusWarning: Basalt\.ThemedColor\(light: Basalt\.RGBA\([^)]*\), dark: Basalt\.Colors\.statusWarning\.dark\)/, "the side that did not move is Basalt's own token");
+  assert.equal(paletteGround(ochre), null);
+});
+
+test("the CLI: --derive writes the three files, exits 1 and writes nothing on a failing palette, 2 on an invalid input", () => {
+  const bin = path.join(here, "..", "bin", "basalt-palette.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "t10-cli-"));
+  execFileSync(process.execPath, [bin, "--derive", "--id", "haze", "--hue", "245", "--strength", "50", "--accent", "255", "--out", path.join(dir, "haze"), "--swift"]);
+  for (const f of ["haze.css", "haze.palette.json", "haze.swift"]) assert.ok(fs.existsSync(path.join(dir, f)), f);
+  const run = (args) => {
+    try { execFileSync(process.execPath, [bin, ...args], { stdio: "pipe" }); return 0; } catch (error) { return error.status; }
+  };
+  assert.equal(run(["--derive", "--id", "bad", "--hue", "245", "--strength", "50", "--no-correct", "--out", path.join(dir, "bad")]), 1);
+  assert.ok(!fs.existsSync(path.join(dir, "bad.css")), "a failing palette writes nothing");
+  assert.equal(run(["--derive", "--id", "bad", "--hue", "245", "--strength", "500", "--out", path.join(dir, "x")]), 2);
+  assert.equal(run(["--derive", "--id", "Bad", "--out", path.join(dir, "x")]), 2);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

@@ -42,7 +42,8 @@ test("at the root the aliases still resolve to the root's theme, and the declara
   }
   const css = dist("css/shadcn.css");
   const block = /\{([^}]*)\}/.exec(css)[1];
-  assert.match(css, /^:root, \[data-theme="light"\], \[data-theme="dark"\], \.light, \.dark \{$/m);
+  // cimip-gaps-3 T10: a palette scope restates the tokens in its own palette, so the aliases are declared again there too.
+  assert.match(css, /^:root, \[data-theme="light"\], \[data-theme="dark"\], \.light, \.dark, \[data-palette\] \{$/m);
   assert.match(block, /--background: var\(--basalt-surface-page\);/);
   assert.match(block, /--radius: var\(--basalt-radius-md\);/);
   assert.equal(css.match(/\{/g).length, 1, "one rule; no alias is added or moved");

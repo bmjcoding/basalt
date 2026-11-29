@@ -76,7 +76,8 @@ test("every palette block declares every hook, inside one @supports block, and r
   for (const [, value] of paletteDeclarations(undefined)) assert.equal(value, "initial");
   for (const name of MORE_CONTRAST_RESET) assert.match(css, new RegExp(`prefers-contrast: more\\) \\{ \\[data-palette="beryl"\\] \\{[^}]*${name}: initial`));
   assert.equal(COLOR_HOOKS.length, 30);
-  assert.equal(HOOKS.length, 36, "30 colours, 4 corners, the press scale and the private duration");
+  // T10 (DECISIONS 422): T9's 36, the 28 token hooks, the 5 derived properties (the plates and the chrome) and the 2 computed for the primary Button.
+  assert.equal(HOOKS.length, 71, "30 colours, 4 corners, the press scale, the private duration, 28 token hooks, 5 derived and 2 computed");
   // Basalt's own block: every hook initial.
   const own = basaltPaletteCss();
   for (const hook of HOOKS) assert.ok(own.includes(`${hook}: initial;`));

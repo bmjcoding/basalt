@@ -1427,3 +1427,12 @@ for (const theme of THEMES) {
     });
   }
 }
+
+// ---- cimip-gaps-3 T10 (DECISIONS 422, section 4): the pair table ----
+// Every floor, order and step above is also a row of src/contrast-pairs.mjs, which the palette verifier runs on a palette's effective colours; here the
+// same rows run on Basalt's own base (contrast-pairs.test.mjs maps them one by one). Written by the builder; not run under the pause (DECISIONS 359).
+test("the pair table holds on Basalt's own base in both themes and under more contrast", async () => {
+  const { verifyBasalt } = await import("../dist/js/palettes.js");
+  const { ok, failures } = verifyBasalt();
+  assert.ok(ok, failures.map((f) => `${f.theme} ${f.mode} ${f.reader}: ${f.subject} on ${f.on} ${fmt(f.ratio)}`).join("\n"));
+});
