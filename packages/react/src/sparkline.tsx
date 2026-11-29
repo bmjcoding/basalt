@@ -89,15 +89,19 @@ export function Sparkline({ data, loading = false, paused = false, label, empty 
   const floorEased = -useEased(-extent.low, { growth: "snap", paused });
   const progress = useEased(loading ? 0 : 1, { paused });
   const latest = data.at(-1) ?? 0;
+  const reduced = useReducedMotion();
+  const quiet = !loading && data.length === 0;
+  const timed = times !== undefined && times.length === data.length && data.length > 0;
+  // A timed series that changes length lands at once, paused or not: its eased snapshot would keep the old length for a commit (and while paused, until
+  // it resumed) against the new times, the time lane and the key, so a point would have no moment (NaN) and a mark no line (shadcn logic audit, item 16).
+  const eased = useEasedSamples(data.length ? data : [0, 0], { paused, snap: loading || progress < 1, reshape: timed });
+  const reshaped = timed && eased.length !== data.length;
+  const samples = reshaped ? data : eased;
   // The headline is part of the morph: while paused it keeps the value it had, so it never says a number the held line does not reach.
   const held = React.useRef(latest);
-  const reduced = useReducedMotion();
-  if (!paused || reduced) held.current = latest;
-  const quiet = !loading && data.length === 0;
-  const samples = useEasedSamples(data.length ? data : [0, 0], { paused, snap: loading || progress < 1 });
+  if (!paused || reduced || reshaped) held.current = latest;
 
   // ---- times and marks
-  const timed = times !== undefined && times.length === data.length && data.length > 0;
   if (process.env.NODE_ENV !== "production" && times !== undefined && times.length !== data.length) console.warn(`Basalt Sparkline: \`times\` has ${times.length} moments for ${data.length} samples; no time axis is drawn.`);
   const moments = timed ? times.map((t) => new Date(t).getTime()) : null;
   const first = moments?.[0] ?? 0;

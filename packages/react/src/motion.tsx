@@ -60,22 +60,23 @@ export function useEased(target: number, { growth = "ease", paused = false }: Ea
 /**
  * The same glide for a list of samples (Sparkline's line): each sample that had a place travels to its new value; one with no previous
  * place is simply there. `paused` holds what is drawn, and resuming continues from it. `snap` lands the new samples at once, for a
- * change something else is already easing (the line rising out of its loading state). Equivalent samples in a fresh array change
+ * change something else is already easing (the line rising out of its loading state); `reshape` lands a change of length at once (a timed line,
+ * whose samples are tied to their moments). Equivalent samples in a fresh array change
  * nothing, so a parent that rebuilds its data while the line travels does not restart or stall it. Reduced motion snaps.
  */
-export function useEasedSamples(target: readonly number[], { paused = false, snap = false }: { paused?: boolean; snap?: boolean } = {}) {
+export function useEasedSamples(target: readonly number[], { paused = false, snap = false, reshape = false }: { paused?: boolean; snap?: boolean; reshape?: boolean } = {}) {
   const reduced = useReducedMotion();
   const key = target.join(",");
   const [value, setValue] = React.useState<readonly number[]>(target);
   const shown = React.useRef<readonly number[]>(target);
-  const latest = React.useRef({ target, snap });
-  latest.current = { target, snap };
+  const latest = React.useRef({ target, snap, reshape });
+  latest.current = { target, snap, reshape };
   React.useEffect(() => {
     const goal = latest.current.target;
     const land = () => { shown.current = goal; setValue(goal); };
     if (shown.current.join(",") === key) return undefined;
     if (paused) return undefined;
-    if (reduced || latest.current.snap) { land(); return undefined; }
+    if (reduced || latest.current.snap || (latest.current.reshape && shown.current.length !== goal.length)) { land(); return undefined; }
     const from = shown.current;
     const { duration, curve } = glideTiming();
     const start = performance.now();
