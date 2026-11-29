@@ -151,3 +151,11 @@ test("the CLI: --derive writes the three files, exits 1 and writes nothing on a 
   assert.equal(run(["--derive", "--id", "Bad", "--out", path.join(dir, "x")]), 2);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("the shipped verifier carries no row descriptions and reads the colour table's leaves only (the trims after #183's merge)", () => {
+  const dist = (name) => fs.readFileSync(path.join(here, "..", "dist", "js", name), "utf8");
+  for (const name of ["palettes.js", "contrast-pairs.js", "derive.js", "palette-base.js"]) assert.ok(!dist(name).includes("text meets 4.5:1 on every surface (1.4.3)"), `${name} carries a row's sentence`);
+  assert.ok(!dist("palettes.js").includes("contrast-pairs-from"), "the verifier does not load the map from the tests to the rows");
+  assert.match(dist("palettes.js"), /import \{ leaves as BASALT,/);
+  assert.match(dist("palette-base.js"), /export const base = \/\* @__PURE__ \*\/ expandBase\(\);/);
+});

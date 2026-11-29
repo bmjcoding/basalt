@@ -485,8 +485,9 @@ const scopeMore = [
   ...Object.entries(MORE_CONTRAST).filter(([token, alias]) => closure.has(token) || closure.has(alias)).map(([token, alias]) => [varName(["color", token]), `var(${varName(["color", alias])})`]),
   [varName(["shadow", "hairline"]), `0px 0px 0px 1px var(${varName(["color", "line-contrast"])}), 0px 0px 0px 1px var(${varName(["color", "surface-0"])})`],
 ];
-write("js/palette-base.js", `${header}/** Basalt's resolved colours, as sRGB floats [r, g, b, alpha], for the palette verifier; every name the pair table reads, with its alias chain. */
-export const base = ${JSON.stringify(paletteBase)};
+write("js/palette-base.js", `${header}/** Basalt's resolved colours, as sRGB floats [r, g, b, alpha], for the palette verifier: every leaf the pair table reaches through its alias chain. */
+export const leaves = ${JSON.stringify({ ...paletteBase, ...Object.fromEntries(THEMES.map((theme) => [theme, Object.fromEntries(Object.entries(paletteBase[theme]).filter(([name]) => !paletteGraph[theme][name]))])) })};
+
 /** The alias graph per theme: a token that is \`var(--basalt-<target>)\` in the sheet, by name. */
 export const graph = ${JSON.stringify(paletteGraph)};
 /** What each alias replaces under more contrast. */
@@ -497,10 +498,27 @@ export const seeds = ${JSON.stringify(paletteSeeds)};
 export const selectionBands = ${JSON.stringify(selectionBands)};
 /** The accent classes Basalt ships. */
 export const accentClasses = ${JSON.stringify(accentNames)};
-/** The scope rule's declarations, and its more-contrast twin's (section 2.3). */
+/** The scope rule's declarations, and its more-contrast twin's (section 2.3): read only by basaltPaletteCss. */
 export const scope = ${JSON.stringify({ rule: scopeRule, more: scopeMore })};
+/** The action ink as the scope rule restates it: the fallback of a palette's on-ink. */
+export const onInkFallback = ${JSON.stringify(scopeRule.find(([prop]) => prop === "--basalt-action-primary-text")[1])};
+/** Every name, aliases included (the alias's own floats are its target's): for tests and readers that index the table by name. Pure, so a bundle that does not read it drops it. */
+export const base = /* @__PURE__ */ expandBase();
+function expandBase() {
+  const out = { ...leaves };
+  for (const theme of ["light", "dark"]) {
+    const colors = { ...leaves[theme] };
+    for (const name of Object.keys(graph[theme])) {
+      let at = name;
+      while (!leaves[theme][at] && graph[theme][at]) at = graph[theme][at];
+      if (leaves[theme][at]) colors[name] = leaves[theme][at];
+    }
+    out[theme] = colors;
+  }
+  return out;
+}
 `);
-for (const name of ["palette-hooks.mjs", "contrast-pairs.mjs", "derive.mjs"]) write(`js/${name.replace(/\.mjs$/, ".js")}`, `${header.replace("tokens/*.tokens.json", `src/${name}`)}${fs.readFileSync(path.join(here, "src", name), "utf8")}`);
+for (const name of ["palette-hooks.mjs", "contrast-pairs.mjs", "contrast-pairs-from.mjs", "derive.mjs"]) write(`js/${name.replace(/\.mjs$/, ".js")}`, `${header.replace("tokens/*.tokens.json", `src/${name}`)}${fs.readFileSync(path.join(here, "src", name), "utf8")}`);
 write("js/palettes.js", `${header.replace("tokens/*.tokens.json", "src/palettes.mjs")}${fs.readFileSync(path.join(here, "src", "palettes.mjs"), "utf8")}`);
 write("js/palettes.d.ts", fs.readFileSync(path.join(here, "src", "palettes.d.ts"), "utf8"));
 const palettesKit = await import(pathToFileURL(path.join(dist, "js", "palettes.js")).href);

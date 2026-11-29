@@ -55,7 +55,7 @@ export interface PaletteFinding {
   mode?: "rest" | "more";
   /** The row of the pair table (or the guard) that measured it. */
   reader?: string;
-  /** The assertion the row comes from. */
+  /** Not set by the verifier: the assertion a row comes from is in contrast-pairs-from.js (ROW_FROM), out of the shipped bundle. */
   from?: string;
   /** The colour measured: a definition path (`link.ink`) or a Basalt token (`border-focus`). */
   subject: string;

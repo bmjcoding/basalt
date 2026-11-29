@@ -8,7 +8,7 @@
 //
 // Nothing here runs at import beyond defining constants and functions; the pair table and its expansion are made at the first verification.
 
-import { base as BASALT, graph as GRAPH, moreContrast as MORE, seeds as SEEDS, selectionBands as BANDS, accentClasses as ACCENT_CLASSES, scope as SCOPE } from "./palette-base.js";
+import { leaves as BASALT, graph as GRAPH, moreContrast as MORE, seeds as SEEDS, selectionBands as BANDS, accentClasses as ACCENT_CLASSES, scope as SCOPE, onInkFallback as ON_INK_FALLBACK } from "./palette-base.js";
 import { contrastRows } from "./contrast-pairs.js";
 import { NEUTRAL_HOOKS, NEUTRAL_GROUPS, STATUS_HOOKS, FOLLOWERS, DERIVED_TOKENS, SELECTION_FILL, ON_INK, hookName, stripPaletteHooks } from "./palette-hooks.js";
 
@@ -276,6 +276,14 @@ const STATUS_PATH = Object.fromEntries(STATUS_HOOKS.map(([path, token]) => [toke
 const DERIVED = new Set(DERIVED_TOKENS);
 const PLATE_UNDER = { light: ["surface-0", "surface-1", "surface-2", "surface-3"], dark: ["surface-1", "surface-2", "surface-3", "surface-3"] };
 
+/** A colour of a base by name, following the alias graph where the base holds only the leaves (the shipped table keeps no alias's own floats). */
+function pickColor(base, theme, name) {
+  let at = name;
+  for (let i = 0; i < 16 && !base[theme][at] && GRAPH[theme][at]; i++) at = GRAPH[theme][at];
+  if (!base[theme][at]) throw new Error(`palette verifier: the base has no colour ${name}`);
+  return base[theme][at];
+}
+
 /** A status colour moved by whole lightness steps from Basalt's own (hue and chroma held, chroma refitted to sRGB), as `#rrggbb`. */
 export function statusHex(token, theme, steps) {
   const [L, C, h] = SEEDS[theme][token];
@@ -286,7 +294,7 @@ const statusSteps = (def, token, theme) => get(def, STATUS_PATH[token])?.[theme]
 /** The plates and the chrome a palette's surfaces give, as emitted: opaque hex plates, and the page at the chrome's alpha. */
 export function derivedColors(def, theme, base = BASALT) {
   const surface = (token) => fromHex(get(def, HOOKED_PATH[token])[theme]);
-  const selected = base[theme]["state-selected"];
+  const selected = pickColor(base, theme, "state-selected");
   const out = {};
   PLATE_UNDER[theme].forEach((under, level) => { out[`plate-${level}`] = toHex(over(selected, surface(under))); });
   out["surface-chrome"] = { hex: get(def, HOOKED_PATH["surface-0"])[theme].toLowerCase(), alpha: base.chromeAlpha[theme] };
@@ -388,7 +396,7 @@ export function primarySelectionBand(def, theme, options = {}) {
   const ink = fromHex(get(def, "button.primary.ink")[theme]);
   const worst = {};
   for (const band of ["inverse", "ordinary"]) {
-    const wash = base[theme][band === "inverse" ? "selection-fill-inverse" : "selection-fill"];
+    const wash = pickColor(base, theme, band === "inverse" ? "selection-fill-inverse" : "selection-fill");
     let show = Infinity;
     let read = Infinity;
     for (const fill of fills) {
@@ -460,7 +468,7 @@ function runTable(def, theme, mode, options) {
     if (!row.modes.includes(mode)) continue;
     if (row.when && !row.when(ctx)) continue;
     if (row.hook && !def) continue;
-    const base = { theme, mode, reader: row.id, from: row.from, gate: row.gate, advisory: row.advisory };
+    const base = { theme, mode, reader: row.id, gate: row.gate, advisory: row.advisory };
     if (row.kind === "floor") {
       for (const pair of items) {
         const m = measure(value, pair);
@@ -653,7 +661,6 @@ const rgbAlpha = (hex, alpha) => {
   const [r, g, b] = fromHex(hex).slice(0, 3).map(byte);
   return `rgb(${r} ${g} ${b} / ${alpha})`;
 };
-const scopeDecl = (name) => SCOPE.rule.find(([prop]) => prop === name)?.[1];
 
 /** The declarations of one palette block: every hook (72), `initial` for those the palette leaves unset. `def` undefined is Basalt's own block. */
 export function paletteDeclarations(def) {
@@ -683,7 +690,8 @@ export function paletteDeclarations(def) {
   }
   const bands = THEMES.map((theme) => (def ? primarySelectionBand(def, theme).band ?? "inverse" : "inverse"));
   lines.push([SELECTION_FILL, bands.every((b) => b === "inverse") ? "initial" : `light-dark(${THEMES.map((theme, i) => `var(--basalt-${BANDS[theme][bands[i]]})`).join(", ")})`]);
-  lines.push([ON_INK, def ? `var(--basalt-button-primary-ink, ${scopeDecl("--basalt-action-primary-text")})` : "initial"]);
+  // The action ink as the scope rule restates it (a constant, so a bundle that never writes Basalt's own block drops the scope rule's strings).
+  lines.push([ON_INK, def ? `var(--basalt-button-primary-ink, ${ON_INK_FALLBACK})` : "initial"]);
   return lines;
 }
 

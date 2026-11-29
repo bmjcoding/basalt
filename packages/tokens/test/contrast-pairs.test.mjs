@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { contrastRows, LEVELS, SURFACES } from "../dist/js/contrast-pairs.js";
+import { ROW_FROM, rowFrom } from "../dist/js/contrast-pairs-from.js";
 import { measurePalette, verifyBasalt } from "../dist/js/palettes.js";
 
 const rows = contrastRows();
@@ -15,7 +16,8 @@ test("every row is a floor, an order, a step or an equality, names the assertion
   const ids = new Set();
   for (const row of rows) {
     assert.ok(["floor", "step", "order", "equal"].includes(row.kind), `${row.id}: ${row.kind}`);
-    assert.ok(typeof row.from === "string" && row.from.length > 10, `${row.id} names no assertion`);
+    // The assertion a row comes from is in contrast-pairs-from.js (kept out of the verifier's bundle), by id; every row has one.
+    assert.ok(typeof rowFrom(row.id) === "string" && rowFrom(row.id).length > 10, `${row.id} names no assertion`);
     assert.ok(row.modes.length && row.modes.every((m) => m === "rest" || m === "more"), `${row.id}: modes ${row.modes}`);
     assert.ok(!ids.has(row.id), `${row.id} twice`);
     ids.add(row.id);
@@ -25,6 +27,11 @@ test("every row is a floor, an order, a step or an equality, names the assertion
 test("Basalt's own base passes every row in both themes and both modes (the tokens build gates on the same call)", () => {
   const { ok, failures } = verifyBasalt();
   assert.ok(ok, failures.map((f) => `${f.theme} ${f.mode} ${f.reader} ${f.subject} on ${f.on}: ${f.ratio}`).join("\n"));
+});
+
+test("the map from the tests to the rows names no row that does not exist", () => {
+  const ids = new Set(rows.map((r) => r.id));
+  for (const id of Object.keys(ROW_FROM)) assert.ok(ids.has(id), `ROW_FROM names ${id}, which is not a row`);
 });
 
 test("the ink order is strict at rest, and under more contrast tertiary equals secondary (a strict order there would fail Basalt itself)", () => {
