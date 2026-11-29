@@ -74,7 +74,7 @@
   "CommandBlock": 5333,
   "CommandList": 39245,
   "CommandMenu": 90982,
-  "Composer": 58538,
+  "Composer": 58543,
   "ConnectionBar": 19494,
   "CopyButton": 20316,
   "CopyGlyph": 2884,
@@ -386,7 +386,7 @@
   "Text": 2439,
   "TextButton": 11840,
   "TextMorph": 4681,
-  "Textarea": 33218,
+  "Textarea": 33223,
   "ThemeChoiceControl": 5926,
   "ThemeMenu": 220126,
   "TimeChart": 49829,
@@ -516,11 +516,11 @@
   }
  },
  "package": {
-  "bytes": 1260507,
-  "gzip": 421090
+  "bytes": 1260512,
+  "gzip": 421104
  },
  "styles": {
-  "bytes": 722606,
-  "gzip": 90827
+  "bytes": 722730,
+  "gzip": 90831
  }
 }

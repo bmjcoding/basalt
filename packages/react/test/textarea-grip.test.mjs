@@ -184,7 +184,7 @@ createRoot(document.getElementById("root")).render(<App />);`);
       if (next.autosize) {
         await page.focus("#t");
         await page.keyboard.press("End");
-        for (let i = 0; i < 3; i++) { await page.keyboard.press("Shift+Enter"); await page.keyboard.type("Another line"); }
+        for (let i = 0; i < 5; i++) { await page.keyboard.press("Shift+Enter"); await page.keyboard.type("Another line"); }
         assert.ok(await height(page) > rest, "and it follows its text");
       }
       assert.deepEqual(errors, []);
@@ -192,25 +192,31 @@ createRoot(document.getElementById("root")).render(<App />);`);
     });
   }
 
-  test("an app's own height is kept through the change", async () => {
-    const { page } = await open(`
+  for (const [name, next] of [["resizable={false}", { resizable: false }], ["autosize", { autosize: true }]]) {
+    test(`an app's own height (150), dragged to 210, then ${name}: the app's 150 comes back`, async () => {
+      const { page } = await open(`
 function App() {
   const [p, setP] = React.useState({});
   window.setP = setP;
   return <div style={{ width: 420 }}><B.Textarea id="t" aria-label="Notes" rows={4} style={{ height: 150 }} {...p} /></div>;
 }
 createRoot(document.getElementById("root")).render(<App />);`);
-    await page.evaluate(() => window.setP({ resizable: false }));
-    await settle(page);
-    assert.equal(await page.locator("#t").evaluate((el) => el.style.height), "150px");
-    await page.close();
-  });
+      assert.equal(await height(page), 150);
+      await drag(page, 60);
+      assert.equal(await height(page), 210, "the drag wrote 210 over the app's 150");
+      await page.evaluate((n) => window.setP(n), next);
+      await settle(page);
+      assert.equal(await page.locator("#t").evaluate((el) => el.style.height), "150px");
+      await page.close();
+    });
+  }
 });
 
 describe("3. where the grip is drawn", () => {
   test("fields of different heights side by side (a FormGrid row, a flex row): each is as tall as the row, as before the box, and each glyph is on its own field's corner, over its handle", async () => {
     const { page } = await open(render(`<div style={{ width: 900 }}>
       <B.FormGrid><B.Field column={1} row={1} label="Short"><B.Textarea id="a" rows={4} /></B.Field><B.Field column={2} row={1} label="Tall"><B.Textarea id="b" rows={8} /></B.Field></B.FormGrid>
+      <B.FormGrid><B.Field column={1} row={1} label="Capped"><B.Textarea id="e" rows={4} maxRows={6} /></B.Field><B.Field column={2} row={1} label="Tall"><B.Textarea id="f" rows={8} /></B.Field></B.FormGrid>
       <div style={{ display: "flex", gap: 8, marginTop: 16 }}><B.Textarea id="c" aria-label="C" rows={4} /><B.Textarea id="d" aria-label="D" rows={8} /></div>
     </div>`));
     for (const [short, tall] of [["#a", "#b"], ["#c", "#d"]]) {
@@ -225,6 +231,14 @@ describe("3. where the grip is drawn", () => {
       await drag(page, 80, { selector: short });
       assert.ok(await height(page, short) > start, `dragging ${short} from its glyph's corner resizes it`);
     }
+    // A field capped under its row's height (six rows beside eight): it stops at its cap, and its glyph stays on its own corner, over its handle.
+    const line = await page.locator("#e").evaluate((el) => { const s = getComputedStyle(el); return { line: Number.parseFloat(s.lineHeight), pad: Number.parseFloat(s.paddingTop) + Number.parseFloat(s.paddingBottom) }; });
+    assert.equal(await height(page, "#e"), 6 * line.line + line.pad, "the capped field is six rows");
+    assert.ok(await height(page, "#f") > await height(page, "#e"), "its neighbour is taller");
+    const capped = await grip(page, "#e");
+    assert.deepEqual([capped.end, capped.bottom], [2, 2], "the capped field's glyph is on its own corner");
+    const hit = await page.evaluate(() => { const g = document.querySelector("#e").parentElement.querySelector(".basalt-textarea-grip").getBoundingClientRect(); return document.elementFromPoint(g.left + g.width / 2, g.top + g.height / 2)?.id; });
+    assert.equal(hit, "e", "a press on its glyph lands on it");
     await page.close();
   });
 

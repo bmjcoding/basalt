@@ -4676,7 +4676,15 @@
      the corner), so the spec's fallback applies by direction, since CSS can tell neither the engine nor the scrollbar theme. */
   /* The box is a column whose field fills it: where the box is stretched (a FormGrid row or a flex row beside a taller control) the field is as tall as it
      was as the parent's own child, and the glyph, pinned to the box's corner, is on the field's own corner, over its handle. */
-  .basalt-textarea-box[data-grip] { position: relative; display: flex; flex-direction: column; width: 100%; min-width: 0; }
+  .basalt-textarea-box[data-grip] {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    /* Never stretched past the field's own cap, so beside a taller control a capped field's glyph stays on its corner (the cap binds no field at rest by default). */
+    max-block-size: calc(var(--basalt-text-base-line-height) * var(--_max-rows, 16) + var(--basalt-space-4));
+  }
   .basalt-textarea-box[data-grip] > .basalt-textarea { flex: 1 0 auto; }
   /* Without a grip (fixed, autosize) the box is there only so a change of props never remounts the field: it lays out as if the field were its parent's. */
   .basalt-textarea-box:not([data-grip]) { display: contents; }
@@ -11363,6 +11371,7 @@
          differently, and drew block 8's field 15px taller at rest. */
       contain-intrinsic-block-size: calc(var(--basalt-text-base-line-height) * var(--_rows, 2) + var(--basalt-space-4));
       min-block-size: 0;
+      max-block-size: none;
     }
     .basalt-form-grid > [data-span] > .basalt-textarea-box[data-grip] > .basalt-textarea { min-block-size: max(100%, calc(var(--basalt-text-base-line-height) * var(--_rows, 2) + var(--basalt-space-4))); }
     .basalt-form-grid > [data-span] > .basalt-textarea-box[data-grip] > .basalt-textarea-grip { inset-block-end: calc(var(--basalt-space-0-5) - var(--_fg-grow, var(--basalt-space-0))); }

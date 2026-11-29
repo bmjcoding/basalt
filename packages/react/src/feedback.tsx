@@ -123,14 +123,15 @@ export function TextareaControl({ className, rows = 4, autosize = false, maxRows
   const large = useControlSize(undefined) === "lg";
   // The bounds are the stylesheet's, from the rows the component is given: the least it is drawn at and the cap of a drag (or of autosize's growth).
   const { most, grip } = textareaBounds(rows, maxRows, autosize, resizable);
-  // A drag writes the field's inline height. When the field stops being resizable (fixed, or autosize), that height is let go, so a fixed field is its
-  // rows and an autosized one its text's; an app's own height (`style`) is kept. Before useFitToText, so it never keeps the drag as the height to give back.
+  // A drag writes the field's inline height over the app's own. When the field stops being resizable (fixed, or autosize), the app's height is put back
+  // (its `style.height`, or none, so its `blockSize` or the field's rows and text apply again). Before useFitToText, so it never keeps the drag as the height to give back.
   const resizedBefore = React.useRef(grip);
+  const authored = style?.height === undefined ? "" : typeof style.height === "number" ? `${style.height}px` : String(style.height);
   React.useLayoutEffect(() => {
     const element = own.current;
-    if (resizedBefore.current && !grip && element && style?.height === undefined && style?.blockSize === undefined) element.style.removeProperty("height");
+    if (resizedBefore.current && !grip && element) element.style.height = authored;
     resizedBefore.current = grip;
-  }, [grip, style?.height, style?.blockSize]);
+  }, [grip, authored]);
   useFitToText(own, autosize, written.value);
   return (
     <BaseField.Control
