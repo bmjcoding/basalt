@@ -279,7 +279,8 @@
   .basalt-button[data-size="3xl"] { --_h: var(--_basalt-control-3xl, var(--basalt-size-control-3xl)); --_px: var(--basalt-space-5); --_radius: var(--_corner-lg); --_font: var(--_basalt-control-font, var(--basalt-text-md-size)); --_weight: var(--basalt-font-weight-semibold); gap: var(--basalt-space-3); }
   .basalt-button[data-size="4xl"] { --_h: var(--_basalt-control-4xl, var(--basalt-size-control-4xl)); --_px: var(--basalt-space-5); --_radius: var(--_corner-lg); --_font: var(--_basalt-control-font, var(--basalt-text-md-size)); --_weight: var(--basalt-font-weight-semibold); gap: var(--basalt-space-3); }
   .basalt-button[data-size="5xl"] { --_h: var(--_basalt-control-5xl, var(--basalt-size-control-5xl)); --_px: var(--basalt-space-5); --_radius: var(--_corner-lg); --_font: var(--_basalt-control-font, var(--basalt-text-md-size)); --_weight: var(--basalt-font-weight-semibold); gap: var(--basalt-space-3); }
-  .basalt-button[data-icon-only] { width: var(--_h); padding: 0; }
+  /* An icon-only button keeps its square: it never shrinks in a row whose words wrap (take A′, item 2: a card head's action had shrunk to 26×32). */
+  .basalt-button[data-icon-only] { flex: none; width: var(--_h); padding: 0; }
   /* A Button that is part of a field (a NumberField stepper, the Combobox trigger, a field's Clear) follows its field's corners (cimip-gaps-3 T9). */
   :is(.basalt-number-group, .basalt-combobox, .basalt-search-box, .basalt-file-input) .basalt-button {
     --_corner: var(--basalt-field-radius, var(--basalt-radius-sm));
@@ -1515,6 +1516,9 @@
     transition-timing-function: var(--basalt-ease-out);
   }
 
+  /* In a card's form (take A′, item 2) the control is one step up: 32px segments in a 36px track. Compact steps it to 28 in 32; touch keeps 44. */
+  .basalt-segmented[data-size="lg"] .basalt-segment { height: var(--_basalt-control-md, var(--basalt-size-control-md)); }
+
   @media (hover: hover) {
     .basalt-segment:hover:not([data-pressed]):not([data-disabled]) { color: var(--basalt-text-primary); }
   }
@@ -2400,7 +2404,7 @@
      (DECISIONS 336, the open items' ruling). The main and the foot say theirs, their padding less the side insets, to their direct children only, so a
      control deeper in never hangs into room that is not its own. */
   .basalt-app-main > :is(.basalt-drawer, .basalt-release-notes, .basalt-pane-layout), .basalt-app-foot > .basalt-composer { --basalt-edge-room-start: calc(var(--_pad-start) - var(--_inset-start)); --basalt-edge-room-end: calc(var(--_pad-end) - var(--_inset-end)); --basalt-edge-room: initial; }
-  .basalt-card-content > .basalt-composer { --basalt-edge-room: var(--basalt-space-4); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
+  .basalt-card-content > .basalt-composer { --basalt-edge-room: var(--_card-inset); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
 
   /* ---- An app page's rhythm (cimip-gaps-3 T5, item 1) ----
      The ladder: the h1 at 18/26 and 600 (the bar's title, and AppPageHead's), a section at 16/24 and 600, a sub-section at 14/20 and 600. A head's
@@ -2952,31 +2956,48 @@
     font-family: var(--basalt-font-family-sans);
   }
 
-  .basalt-card-header { padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
-  /* A header that ends the card, or sits on the footer's divider, keeps the card's inset below it (spacing round 1, O2). */
-  .basalt-card-header:is(:last-child, :has(+ .basalt-card-footer)) { padding-bottom: var(--basalt-space-4); }
-  .basalt-card-content { padding: var(--basalt-space-4); }
+  /* The card's inset (take A′, the a2 council's item 2): space-5 (20) on its header, content and footer, at every density and width, through one private
+     property its readers follow (a flat table's inset is the content's, framed art's corner, social links' and a composer's edge room). */
+  .basalt-card { --_card-inset: var(--basalt-space-5); }
+  .basalt-card-header { padding: var(--_card-inset) var(--_card-inset) 0; }
+  /* A header that ends the card, or sits on the footer, keeps the card's inset below it (spacing round 1, O2). */
+  .basalt-card-header:is(:last-child, :has(+ .basalt-card-footer)) { padding-bottom: var(--_card-inset); }
+  /* A divided head is a band: its words take the card's inset on every side, then the rule (the owner's fault in A′: 0px under a two-line description). */
+  .basalt-card-header[data-divided] { padding-bottom: var(--_card-inset); box-shadow: inset 0 calc(-1 * var(--basalt-size-hairline)) 0 var(--basalt-border-divider); }
+  /* A head with one control at its end: the words wrap, the control is top-aligned with the title, space-3 from the words, and never shrinks. */
+  .basalt-card-header[data-action] { display: flex; align-items: flex-start; gap: var(--basalt-space-3); }
+  .basalt-card-header-words { flex: 1 1 auto; min-width: 0; }
+  .basalt-card-header-action { display: flex; flex: none; align-items: center; gap: var(--basalt-space-2); }
+  .basalt-card-content { padding: var(--_card-inset); }
+  /* The foot is the card's actions row and draws no rule, as a dialog's actions row has none: it sits the card's inset under what is above it (the
+     content's own padding, or the header's), and the inset from the rim. A divided foot is a section of its own (a note, a count): the rule, space-3
+     above and below. */
   .basalt-card-footer {
     display: flex;
     justify-content: flex-end;
     gap: var(--basalt-space-2);
-    padding: var(--basalt-space-3) var(--basalt-space-4);
-    box-shadow: inset 0 var(--basalt-size-hairline) 0 var(--basalt-border-divider);
+    padding: 0 var(--_card-inset) var(--_card-inset);
   }
+  .basalt-card-footer[data-divided] { padding-block: var(--basalt-space-3); box-shadow: inset 0 var(--basalt-size-hairline) 0 var(--basalt-border-divider); }
 
   .basalt-card-title {
     margin: 0;
-    font: var(--basalt-font-weight-semibold) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans);
+    font: var(--basalt-font-weight-medium) var(--basalt-text-md-size) / var(--basalt-text-md-line-height) var(--basalt-font-family-sans);
+    letter-spacing: var(--basalt-text-md-tracking);
     text-wrap: balance;
   }
 
   .basalt-card-description {
-    margin: var(--basalt-space-0-5) 0 0;
-    font-size: var(--basalt-text-sm-size);
-    line-height: var(--basalt-text-sm-line-height);
+    margin: var(--basalt-space-1) 0 0;
+    font-size: var(--basalt-text-base-size);
+    line-height: var(--basalt-text-base-line-height);
     color: var(--basalt-text-secondary);
     text-wrap: pretty;
   }
+
+  /* A form in a card is one step up (take A′, item 2): a field's label is 14/20 at 500. Its controls take lg by the card context (React), and a form
+     grid's switch row is as tall as its lg controls. */
+  .basalt-field[data-card-form] .basalt-field-label { font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); }
 
   /* ---- Choice card: a native radio or checkbox wearing a card ----
      The whole card is the label; the input is visually hidden (it covers the card, invisible, so it stays focusable) and a real
@@ -3546,6 +3567,12 @@
     .basalt-chip::before { content: ""; position: absolute; inset: calc((var(--basalt-size-control-lg) - var(--basalt-size-tap-min)) / 2 - var(--basalt-size-hairline)) 0; }
   }
 
+  /* A chip at lg (a MultiSelect in a card's form, take A′, item 2): 36, radius 8; compact steps it to 32 and 6. On touch it is the touch chip (36 in its 44). */
+  .basalt-chip[data-size="lg"] { height: var(--_basalt-control-lg, var(--basalt-size-control-lg)); border-radius: var(--_basalt-control-lg-radius, var(--basalt-radius-md)); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-chip[data-size="lg"] { height: var(--basalt-size-control-lg); border-radius: var(--basalt-radius-md); }
+  }
   /* A chip at 44 and up (MultiSelect's controlSize, DECISIONS 154): its height, radius 8 and 16px text; on touch the box is already the target. */
   .basalt-chip[data-size="2xl"] { height: var(--_basalt-control-2xl, var(--basalt-size-control-2xl)); }
   .basalt-chip[data-size="3xl"] { height: var(--_basalt-control-3xl, var(--basalt-size-control-3xl)); }
@@ -9154,7 +9181,7 @@
   .basalt-social-links[data-icon-only] { column-gap: var(--basalt-space-1); }
   /* An icon-only row's first link is hung at the start, its glyph on the line, only where the box round it declares room: a card's space-4
      (DECISIONS 336, S9). A row that ends a card hangs its spare half into the card's padding, so the glyph's foot is the card's line. */
-  .basalt-card-content > .basalt-social-links[data-icon-only] { --basalt-edge-room: var(--basalt-space-4); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
+  .basalt-card-content > .basalt-social-links[data-icon-only] { --basalt-edge-room: var(--_card-inset); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
   /* Every icon-only link carries edge="start"; only the first rendered item has the room, so the rest stand where they are. */
   .basalt-social-links[data-icon-only] > .basalt-social-item:not(:first-child) { --basalt-edge-room: initial; --basalt-edge-room-start: initial; }
   .basalt-card-content:last-child > .basalt-social-links[data-icon-only]:last-child { margin-block-end: calc((var(--basalt-size-icon-sm) - var(--basalt-size-control-md)) / 2); }
@@ -9904,14 +9931,14 @@
   .basalt-framed[data-aspect="photo"] { --_aspect: var(--basalt-aspect-photo); }
   .basalt-framed[data-aspect="screen"] { --_aspect: var(--basalt-aspect-screen); }
   .basalt-framed[data-aspect="wide"] { --_aspect: var(--basalt-aspect-wide); }
-  .basalt-card-content { --_panel-pad: var(--basalt-space-4); }
+  .basalt-card-content { --_panel-pad: var(--_card-inset); }
   .basalt-framed-frame {
     position: relative;
     box-sizing: border-box;
     width: 100%;
     aspect-ratio: var(--_aspect);
     overflow: hidden;
-    /* 12 on the page; inside a panel the outer radius less the padding (a card's 12 less its 16 is square). */
+    /* 12 on the page; inside a panel the outer radius less the padding (a card's 12 less its 20 is square). */
     border-radius: max(var(--basalt-space-0), calc(var(--basalt-radius-lg) - var(--_panel-pad, var(--basalt-space-0))));
     background-color: var(--basalt-surface-placeholder);
   }
@@ -10633,6 +10660,8 @@
   /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container-lg (640px); a container query cannot read a custom property */
   @container basalt-form-grid (width >= 640px) {
     .basalt-form-grid .basalt-choice { min-height: var(--_basalt-control-md, var(--basalt-size-control-md)); }
+    /* In a card the grid is 36 throughout (take A′, item 2): a switch's row is as tall as the lg controls beside it. */
+    .basalt-form-grid[data-card-form] .basalt-choice { min-height: var(--_basalt-control-lg, var(--basalt-size-control-lg)); }
   }
   }
 

@@ -8,7 +8,7 @@ import { CheckGlyph } from "./glyphs/check";
 import { Icon } from "./icon";
 import { Kbd } from "./kbd";
 import { useCellPeek } from "./cell-peek";
-import { inLevel, useFloatingLayer, usePanelLevel } from "./layers";
+import { inCardLevel, inLevel, useCardForm, useFloatingLayer, usePanelLevel } from "./layers";
 import { EDGE_PADDING, KEEP_AXIS } from "./popup-input";
 import { useApplePlatform } from "./keyboard";
 import { ariaShortcut, shortcutKeys, spokenShortcut } from "./shortcut";
@@ -99,18 +99,39 @@ export function BadgePair({ name, status, fact, className, ...props }: BadgePair
 
 // ---- Card ----
 
+/**
+ * A distinct object on its level, its header, content and footer each inset `space-5` (20). Inside it a form is one step up: a control in a `Field`
+ * or a `Form`, and a button in `CardFooter`, takes `lg` (36, radius 8) where the app names no size, and a field's label is 14/20 (take A′, item 2).
+ */
 export function Card({ className, children, ...props }: React.ComponentProps<"div">) {
   // A panel is one level above what it sits in (the page is 0), and 3 is the cap.
   const level = usePanelLevel();
-  return <div {...props} data-level={level} className={join("basalt-card", className)}>{inLevel(level, children)}</div>;
+  return <div {...props} data-level={level} className={join("basalt-card", className)}>{inCardLevel(level, children)}</div>;
 }
 
-export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div {...props} className={join("basalt-card-header", className)} />;
+export interface CardHeaderProps extends React.ComponentProps<"div"> {
+  /**
+   * A rule under the head, for a head that is a band of its own (a title over a conversation, a log): the words keep the card's `space-5` on every
+   * side, so a description has 20 under its last line before the rule.
+   */
+  divided?: boolean;
+  /**
+   * One control at the head's end (an `IconButton`, a `Button`, a `Menu`'s trigger), top-aligned with the title, `space-3` from the words. The words
+   * wrap and the control never shrinks.
+   */
+  action?: React.ReactNode;
+}
+
+export function CardHeader({ divided = false, action, className, children, ...props }: CardHeaderProps) {
+  return (
+    <div {...props} data-divided={divided ? "" : undefined} data-action={action ? "" : undefined} className={join("basalt-card-header", className)}>
+      {action ? <><div className="basalt-card-header-words">{children}</div><div className="basalt-card-header-action">{action}</div></> : children}
+    </div>
+  );
 }
 
 export interface CardTitleProps extends React.ComponentProps<"h3"> {
-  /** The title's heading level in the page outline, 3 by default; its size stays the same at every level. */
+  /** The title's heading level in the page outline, 3 by default; its size stays the same at every level (16/24 at 500). */
   level?: 2 | 3 | 4 | 5 | 6;
 }
 
@@ -126,8 +147,18 @@ export function CardContent({ className, ...props }: React.ComponentProps<"div">
   return <div {...props} className={join("basalt-card-content", className)} />;
 }
 
-export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div {...props} className={join("basalt-card-footer", className)} />;
+export interface CardFooterProps extends React.ComponentProps<"div"> {
+  /**
+   * A rule above the foot, for a foot that is a section of its own (a note, a count), `space-3` above and below. Without it the foot is the card's
+   * actions row and draws no rule, as a dialog's actions row has none.
+   */
+  divided?: boolean;
+}
+
+/** The card's actions row, end-aligned. A button in it takes `lg` where the app names no size. */
+export function CardFooter({ divided = false, className, children, ...props }: CardFooterProps) {
+  const form = useCardForm();
+  return <div {...props} data-divided={divided ? "" : undefined} className={join("basalt-card-footer", className)}>{form.wrap(children)}</div>;
 }
 
 export interface ChoiceCardProps extends Omit<React.ComponentProps<"input">, "type" | "title" | "children" | "size" | "onChange"> {

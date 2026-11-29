@@ -34,7 +34,7 @@ export interface ViewerKit {
   figureList: typeof figureList;
   hintEntries: typeof hintEntries;
   toHtml: typeof toHtml;
-  /** The figure's own surface-level context: the viewer's content is level 1, as a modal's is. */
+  /** The figure's own surface-level context: the viewer's content is level 1, as a modal's is, and not in a card. */
   inLevel: (level: 1, children: React.ReactNode) => React.ReactNode;
   measureFigure: typeof measureFigure;
 }

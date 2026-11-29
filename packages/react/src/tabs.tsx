@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { ChosenLabel } from "./chosen";
 import { FieldGroupContext } from "./field-group";
+import { useControlSize } from "./layers";
 import { useMergedRef } from "./merged-ref";
 import { Pill } from "./pill";
 import { watchScrollFade } from "./scroll-fade";
@@ -390,6 +391,8 @@ export function SegmentedControl({ value, defaultValue, onValueChange, className
   const [direction, setDirection] = React.useState<"" | "forward" | "back">("");
   const [inside, setInside] = React.useState(false);
   const field = React.useContext(FieldGroupContext);
+  // In a card's form the control is one step up (take A′, item 2): 32px segments in a 36px track. It names no size of its own.
+  const large = useControlSize(undefined) === "lg";
   const hidden = React.useId();
   const required = requiredProp ?? field?.required ?? false;
   const invalid = invalidProp ?? field?.invalid ?? false;
@@ -458,6 +461,7 @@ export function SegmentedControl({ value, defaultValue, onValueChange, className
     <SegmentStop.Provider value={stop}>
     <SegmentRadio.Provider value={checked}>
     <ToggleGroup
+      data-size={large ? "lg" : undefined}
       {...props}
       {...(radio ? { role: "radiogroup" } : {})}
       ref={groupRef}

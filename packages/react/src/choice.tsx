@@ -17,7 +17,7 @@ import { Icon } from "./icon";
 import { GlidePlate } from "./plate";
 import { MenuPort } from "./fade-port";
 import { join, withClass } from "./utils";
-import { useFloatingLayer, usePopupLevel } from "./layers";
+import { useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
 import { usePortalScope } from "./palette-scope";
 import { EDGE_PADDING, usePopupInput } from "./popup-input";
 import { usePeekPlate } from "./use-peek";
@@ -240,7 +240,8 @@ export interface SelectProps {
  * One choice from a list too long for radios. Inside a `Field` it takes the field's label, and, in a required field, `required`.
  * The list opens below the trigger, like a menu.
  */
-export function Select({ options, placeholder = "Select…", controlSize = "md", className, "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-labelledby": labelledBy, "aria-invalid": ariaInvalid, valuePrefix, numeric, toolbar, inputRef, onOpenChange, onOpenChangeComplete, ...props }: SelectProps) {
+export function Select({ options, placeholder = "Select…", controlSize: ownSize, className, "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-labelledby": labelledBy, "aria-invalid": ariaInvalid, valuePrefix, numeric, toolbar, inputRef, onOpenChange, onOpenChangeComplete, ...props }: SelectProps) {
+  const controlSize = useControlSize(ownSize);
   const portalScope = usePortalScope();
   // A key that opens or closes the list runs no transition; a pointer runs the shipped one (micro-details m4, K8).
   const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);

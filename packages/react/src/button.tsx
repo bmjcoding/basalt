@@ -11,6 +11,7 @@ import { NewTabGlyph, NewTabWords, newTabRender, newTabWords } from "./new-tab";
 import { Reserve } from "./reserve";
 import { Spinner } from "./spinner";
 import type { IconComponent, PartProps } from "./types";
+import { useControlSize } from "./layers";
 import { withClass } from "./utils";
 import { takeClick, useJoinedRef, usePressWait } from "./wait";
 
@@ -132,7 +133,9 @@ function edgeOf(edge: ButtonEdge | undefined, variant: ButtonVariant): ButtonEdg
 }
 
 /** A button. Its label says what happens: "Deploy", not "OK". */
-export function Button({ variant = "secondary", size = "md", fullWidth, edge, icon, iconEnd, fillSafe, done, doneIcon = CheckGlyph, pressed, amount, amountReserve, count, note, loading: loadingProp = false, waitForAnswer = true, disabled, onClick, className, children, newTabLabel, render, ref, ...props }: ButtonProps) {
+export function Button({ variant = "secondary", size: ownSize, fullWidth, edge, icon, iconEnd, fillSafe, done, doneIcon = CheckGlyph, pressed, amount, amountReserve, count, note, loading: loadingProp = false, waitForAnswer = true, disabled, onClick, className, children, newTabLabel, render, ref, ...props }: ButtonProps) {
+  // Where the app names no size, a card's form makes it lg (the card context); elsewhere md.
+  const size = useControlSize(ownSize);
   // A button rendered as a link that opens a new tab draws the arrow in its trailing slot and says so in its name.
   // A handler on the rendered element is taken into the press, so the wait guards it too.
   const [rendered, handler] = takeClick(render, onClick);
@@ -270,7 +273,8 @@ function DoneSeat({ icon: given, doneIcon: givenDone, done, size, selected, fill
 }
 
 /** A square button with only an icon. As a toggle it has no check: the plate, the ink step and the glyph's selected form say pressed. */
-export function IconButton({ variant = "ghost", size = "md", fullWidth, edge, icon, iconSlot, done, doneIcon = CheckGlyph, fillSafe, pressed, label, loading: loadingProp = false, waitForAnswer = true, disabled, onClick, className, newTabLabel, render, ref, ...props }: IconButtonProps) {
+export function IconButton({ variant = "ghost", size: ownSize, fullWidth, edge, icon, iconSlot, done, doneIcon = CheckGlyph, fillSafe, pressed, label, loading: loadingProp = false, waitForAnswer = true, disabled, onClick, className, newTabLabel, render, ref, ...props }: IconButtonProps) {
+  const size = useControlSize(ownSize);
   // A handler on the rendered element is taken into the press, so the wait guards it too.
   const [rendered, handler] = takeClick(render, onClick);
   const link = newTabRender(rendered);

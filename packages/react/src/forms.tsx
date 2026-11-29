@@ -23,7 +23,7 @@ import { numberShaped } from "./number-shape";
 import { isComposingKey } from "./platform";
 import { useFieldDraft } from "./field";
 import { join, withClass } from "./utils";
-import { useFloatingLayer, usePopupLevel } from "./layers";
+import { useCardForm, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
 import { EDGE_PADDING, usePopupInput } from "./popup-input";
 import { formWaitChanged, isThenable, useJoinedRef, waitFor } from "./wait";
 import { usePortalScope } from "./palette-scope";
@@ -48,7 +48,9 @@ export type FormProps<Values extends Record<string, unknown> = Record<string, un
 };
 
 export function Form<Values extends Record<string, unknown> = Record<string, unknown>>({ reserveErrors, ...rest }: FormProps<Values>) {
-  const form = <FormBody<Values> {...rest} />;
+  // In a card a form is one step up (take A′, item 2): what it holds takes lg where it names no size.
+  const cardForm = useCardForm();
+  const form = cardForm.wrap(<FormBody<Values> {...rest} />);
   return reserveErrors === undefined ? form : <ReserveErrorsContext.Provider value={reserveErrors}>{form}</ReserveErrorsContext.Provider>;
 }
 
@@ -166,7 +168,8 @@ export interface ComboboxProps {
 }
 
 /** A searchable Select. The chosen value must come from the supplied options. Label it with Field; in a required field it carries `required`. */
-export function Combobox({ options, placeholder = "Search…", emptyMessage = "No options match.", controlSize = "md", className, inputProps, modal = false, inputRef, autoComplete = "off", "aria-label": label, onOpenChange, onOpenChangeComplete, ...props }: ComboboxProps) {
+export function Combobox({ options, placeholder = "Search…", emptyMessage = "No options match.", controlSize: ownSize, className, inputProps, modal = false, inputRef, autoComplete = "off", "aria-label": label, onOpenChange, onOpenChangeComplete, ...props }: ComboboxProps) {
+  const controlSize = useControlSize(ownSize);
   const portalScope = usePortalScope();
   // Typing or a key that opens or closes the list runs no transition; a pointer runs the shipped one (micro-details m4, K8).
   const mark = usePopupInput<OpenChangeDetails>(onOpenChange, onOpenChangeComplete);
@@ -271,7 +274,8 @@ function focusedIn(doc: Document): Element | null {
  * number stays in the box as it was entered (a draft), the field keeps the last number it accepted, and the draft is invalid at once (Enter and a
  * submit are refused) and said at blur ("Enter a number."). A step, a reset, or a new value from the app while the field is not focused ends it.
  */
-export function NumberField({ controlSize = "md", className, inputProps, "aria-label": label, decrementLabel = "Decrease value", incrementLabel = "Increase value", inputRef, invalidNumberMessage = "Enter a number.", onValueChange, onValueCommitted, ...props }: NumberFieldProps) {
+export function NumberField({ controlSize: ownSize, className, inputProps, "aria-label": label, decrementLabel = "Decrease value", incrementLabel = "Increase value", inputRef, invalidNumberMessage = "Enter a number.", onValueChange, onValueCommitted, ...props }: NumberFieldProps) {
+  const controlSize = useControlSize(ownSize);
   const hidden = React.useRef<HTMLInputElement | null>(null);
   const visible = React.useRef<HTMLInputElement | null>(null);
   const mirror = useMirrorRef(inputRef);

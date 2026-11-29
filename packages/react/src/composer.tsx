@@ -5,6 +5,7 @@ import { Button } from "./button";
 import { Textarea, useFitToText } from "./feedback";
 import { EARLY_ATTRIBUTE, readEarlyTextarea, restoreSelection } from "./early-text";
 import { isComposingKey } from "./keyboard";
+import { outOfCardForm } from "./layers";
 import { isModKey } from "./platform";
 import { isThenable, useJoinedRef } from "./wait";
 import { join } from "./utils";
@@ -159,7 +160,8 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
       {sendLabel}
     </Button>
   );
-  return (
+  // A composer resets the card's form (take A′, item 2): what it holds takes the size it takes outside a card (Send at md, the app's actions as written).
+  return outOfCardForm(
     <div
       {...props}
       className={join("basalt-composer", className)}
@@ -192,6 +194,6 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
         </div>
         {sendKey === "Mod+Enter" ? <ActionShortcut shortcut="Mod+Enter" className="basalt-composer-send-group">{button}</ActionShortcut> : button}
       </div>
-    </div>
+    </div>,
   );
 }
