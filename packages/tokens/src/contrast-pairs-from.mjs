@@ -113,6 +113,7 @@ export const ROW_FROM = {
   "press-washes": "a pressed page link, in-flow listbox option, choice card and notification entry keep 4.5:1 for primary and secondary ink on the selected wash over every surface and level",
   "press-option-plate": "a pressed option row's plate holds 4.5:1 for primary ink, its description at secondary and danger, at levels 1 to 3",
   "press-raised": "a pressed select trigger and file input (the selected wash over the raised fill, one colour) hold 4.5:1 for primary and secondary ink",
+  "file-drop-dash": "the quiet dash holds 3:1 against the drag wash, over surface-raised and over surface-1",
   "file-drop-dash-more": "the quiet dash holds 3:1 against the drag wash, over surface-raised and over surface-1 (under more contrast, primary ink)",
   "calendar-texts": "the calendar's gated pairs hold on every level it can sit on (blocks H1): the chosen numeral, a weekday head or neighbouring day, the day line, a tertiary numeral stepped to secondary on the hover wash",
   "calendar-marks": "the calendar's gated pairs hold on every level it can sit on (blocks H1): the focus ring, the mark and today's bar on the surface and against the plate",

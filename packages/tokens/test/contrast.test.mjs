@@ -1637,7 +1637,10 @@ for (const theme of THEMES) {
     test(`${theme}${mode}: the quiet dash holds 3:1 against the drag wash, over surface-raised and over surface-1`, () => {
       for (const ground of ["surface-raised", "surface-1"]) {
         const wash = over({ ...color(theme, theme === "dark" ? "neutral-100" : "neutral-0"), alpha: theme === "dark" ? 0.06 : 0.04 }, color(theme, ground));
-        const dash = mode ? ink(theme, "text-primary") : over(ink(theme, "border-field"), color(theme, ground));
+        // T10 build answer 8: the dash is the edge ink stroked inside the box, over the drag wash, so it is mixed over the wash, as the CSS paints it
+        // (3.305:1 in light and 3.572:1 in dark on Basalt). It was mixed over the box's fill, the resting edge, a colour not on screen under a drag
+        // (3.069:1 and 3.122:1): this corrects what is measured, and loosens nothing. The round's own picture holds #707070 on the #191919 wash in dark.
+        const dash = mode ? ink(theme, "text-primary") : ink(theme, "border-field");
         const r = ratio(over(dash, wash), wash);
         assert.ok(r >= 3, `${theme}${mode}: the dash against the wash over ${ground} is ${fmt(r)}:1, needs 3:1`);
       }

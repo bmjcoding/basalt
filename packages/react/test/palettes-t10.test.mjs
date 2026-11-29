@@ -387,6 +387,37 @@ createRoot(document.getElementById("root")).render(<App />);`;
   }
 });
 
+describe("T10 build answer 8: the file drop's dash under a drag, painted against predicted", () => {
+  test("strong blue, dark: the dash on FileInput's drag wash (surface-raised) is the ratio the row predicts", async () => {
+    const { measurePalette } = await import("../../tokens/dist/js/palettes.js");
+    const predicted = measurePalette(strong).find((m) => m.reader === "file-drop-dash" && m.theme === "dark" && m.on === "the drag wash over surface-raised").ratio;
+    const { page } = await palettePage(`<B.Field label="Photo"><B.FileInput id="f" /></B.Field>`, { palette: strong.id, theme: "dark" });
+    await page.evaluate(() => {
+      const input = document.querySelector("#f input[type=file], .basalt-file-input input[type=file]");
+      const t = new DataTransfer();
+      t.items.add(new File(["x"], "a.jpg", { type: "image/jpeg" }));
+      input.dispatchEvent(new DragEvent("dragenter", { bubbles: true, cancelable: true, dataTransfer: t }));
+    });
+    await page.locator(".basalt-file-input[data-drag]").waitFor();
+    await page.waitForTimeout(400);
+    // The stroke as painted over the box's background, composited on a canvas: the 8-bit pair a reader sees.
+    const painted = await page.evaluate(() => {
+      const box = document.querySelector(".basalt-file-input[data-drag]");
+      const edge = box.querySelector(".basalt-drop-ring-edge");
+      const c = document.createElement("canvas").getContext("2d");
+      c.fillStyle = getComputedStyle(box).backgroundColor; c.fillRect(0, 0, 2, 1);
+      c.fillStyle = getComputedStyle(edge).stroke; c.fillRect(1, 0, 1, 1);
+      const [b, d] = [[...c.getImageData(0, 0, 1, 1).data], [...c.getImageData(1, 0, 1, 1).data]];
+      const lum = ([r, g, bl]) => [r, g, bl].map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const [l1, l2] = [lum(d), lum(b)].sort((x, y) => y - x);
+      return (l1 + 0.05) / (l2 + 0.05);
+    });
+    assert.ok(Math.abs(painted - predicted) < 0.03, `painted ${painted.toFixed(3)}:1, the row predicts ${predicted.toFixed(3)}:1`);
+    assert.ok(painted >= 3);
+    await page.close();
+  });
+});
+
 describe("a scope's paint is never drawn in forced colours (fix pass 2)", () => {
   test("a tinted scope and a basalt scope under a tint paint no fill of their own in forced colours, so a card's rim beside them is untouched", async () => {
     const jsx = `<B.Card><B.PaletteScope palette="${haze.id}" theme="dark" id="b"><B.Button variant="secondary">Save</B.Button></B.PaletteScope></B.Card><B.PaletteScope palette="${haze.id}" id="h"><p>Words</p></B.PaletteScope>`;

@@ -164,6 +164,38 @@ test("build answer 6: beside a palette that tints the ground, compose refuses a 
   assert.doesNotThrow(() => compose('<div class="palette-scope" data-palette="haze">x</div><template><div class="palette-scope" data-palette="haze">y</div></template>', { fonts: false, palettes: tinting }));
 });
 
+test("T10 build answer 8: strong blue, dark: the skill file field's dash on its drag wash (surface-1) is the ratio the row predicts", async () => {
+  const strongOnly = await loadPalettes([], { derive: ["id=strong,hue=245,strength=100"] });
+  const kit = await import("../../../.agent/skills/basalt-html/parts/palette-kit/palettes.js");
+  const def = kit.derivePalette({ id: "strong", ground: { hue: 245, strength: 100 } }).palette;
+  const predicted = kit.measurePalette(def).find((m) => m.reader === "file-drop-dash" && m.theme === "dark" && m.on === "the drag wash over surface-1").ratio;
+  const page = await (await browser.newContext({ colorScheme: "dark" })).newPage();
+  await page.setContent(compose('<div class="field"><label for="p">Photo</label><div class="file-field"><input type="file" id="p"></div></div>', { fonts: false, palettes: strongOnly }).html);
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-palette")), "strong");
+  await page.waitForSelector(".file-field[data-ready]");
+  await page.evaluate(() => {
+    const t = new DataTransfer();
+    t.items.add(new File(["x"], "a.jpg", { type: "image/jpeg" }));
+    document.querySelector(".file-field input").dispatchEvent(new DragEvent("dragenter", { bubbles: true, cancelable: true, dataTransfer: t }));
+  });
+  await page.waitForSelector(".file-field[data-drag]");
+  await page.waitForTimeout(400);
+  const painted = await page.evaluate(() => {
+    const box = document.querySelector(".file-field[data-drag]");
+    const edge = box.querySelector(".file-field-ring-edge");
+    const c = document.createElement("canvas").getContext("2d");
+    c.fillStyle = getComputedStyle(box).backgroundColor; c.fillRect(0, 0, 2, 1);
+    c.fillStyle = getComputedStyle(edge).stroke; c.fillRect(1, 0, 1, 1);
+    const [b, d] = [[...c.getImageData(0, 0, 1, 1).data], [...c.getImageData(1, 0, 1, 1).data]];
+    const lum = ([r, g, bl]) => [r, g, bl].map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const [l1, l2] = [lum(d), lum(b)].sort((x, y) => y - x);
+    return (l1 + 0.05) / (l2 + 0.05);
+  });
+  assert.ok(Math.abs(painted - predicted) < 0.03, `painted ${painted.toFixed(3)}:1, the row predicts ${predicted.toFixed(3)}:1`);
+  assert.ok(painted >= 3);
+  await page.close();
+});
+
 test("a groundless default palette named constructor (fix pass 2): no static theme-color pair is read from an inherited property", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "t10-constructor-"));
   fs.writeFileSync(path.join(dir, "constructor.mjs"), "export default { id: \"constructor\" };\n");

@@ -440,9 +440,12 @@ export function contrastRows() {
 
     // ---- The quiet dash (#197; the owner's picks, 29 Nov, Build A): under a drag the file targets' edge is a 1px dash in the resting edge's ink over the box's
     // own fill, on the drag wash over surface-raised (FileDrop, FileInput) and over surface-1 (the skill's file field); primary ink under more contrast ----
-    // Held for a ruling (T10 build question 8): the resting dash (border-field over the box's fill, on the drag wash) as a row is 2.949:1 against 3 in dark
-    // on every ground at strength 100, which refuses all 120 of them, the strong blue example and all 24 accents on the strong ground; the correction
-    // cannot move it. Until it is ruled, the resting dash is not verified under a palette. Basalt's own holds at 3.069:1.
+    // T10 build answer 8: the dash is the field's edge ink (an alpha colour) stroked inside the box, over the drag wash, so it is measured on that stack
+    // (border-field over the wash over the ground), not over the resting fill. It gates Basalt and every palette.
+    floor("file-drop-dash", 3, REST, (theme) => ["surface-raised", "surface-1"].map((ground) => {
+      const wash = [theme === "dark" ? "neutral-100@0.06" : "neutral-0@0.04", ground];
+      return { on: `the drag wash over ${ground}`, fg: ["border-field", ...wash], bg: wash };
+    })),
     floor("file-drop-dash-more", 3, ["more"], (theme) => on("text-primary", ["surface-raised", "surface-1"].map((ground) => [`the drag wash over ${ground}`, [theme === "dark" ? "neutral-100@0.06" : "neutral-0@0.04", ground]]))),
 
     // ---- Blocks H1, the calendar (#188; its contrast tests, merged into T10): the grid on levels 0 to 3, the chosen day on the level's plate ----
@@ -548,6 +551,11 @@ function hookRows() {
     row("button.ghost.ink", 4.5, has("button.ghost.ink"), () => on(hook("button.ghost.ink"), S.all)),
     row("button.ghost.inkHover", 4.5, has("button.ghost.inkHover"), () => on(hook("button.ghost.inkHover"), S.all)),
     row("field.edge", 3, has("field.edge"), () => on(hook("field.edge"), S.all)),
+    // T10 build answer 8: where a palette sets field.edge the file drop's dash under a drag is that colour, over the drag wash (surface-raised, surface-1).
+    row("field.edge on the drag wash", 3, has("field.edge"), (theme) => ["surface-raised", "surface-1"].map((ground) => {
+      const wash = [theme === "dark" ? "neutral-100@0.06" : "neutral-0@0.04", ground];
+      return { on: `the drag wash over ${ground}`, fg: [hook("field.edge"), ...wash], bg: wash };
+    })),
     row("field.edgeHover", 3, has("field.edgeHover"), () => on(hook("field.edgeHover"), S.all)),
     row("field.edgeActive", 3, has("field.edgeActive"), () => on(hook("field.edgeActive"), S.all)),
   ];
