@@ -44,7 +44,6 @@ window.engine = async () => { await loadFlight(); await idle(); return true; };
 
 const open = (options = {}) => fixturePage(browser, PRELUDE, { clock: true, ...options });
 const frames = (page, seat) => page.locator(`${seat} > .basalt-glyph-frame`).count();
-const opacity = (page, sel) => page.locator(sel).evaluate((el) => Number(getComputedStyle(el).opacity));
 
 for (const [kind, control, seat, check] of [["chips", ".basalt-chip", ".basalt-chip-seat", ".basalt-chip-check"], ["row", ".basalt-switch-row", ".basalt-switch-row-seat", ".basalt-switch-row-check"]]) {
   describe(`${kind}: plus to check`, () => {
@@ -66,16 +65,18 @@ for (const [kind, control, seat, check] of [["chips", ".basalt-chip", ".basalt-c
     });
 
     test("under reduced motion it is the 100ms crossfade, with no frame", async () => {
-      const { page } = await open({ reducedMotion: "reduce" });
+      // A real clock: the crossfade is a CSS transition, and settle() waits on animation frames that a paused clock would never run.
+      const { page } = await open({ clock: false, reducedMotion: "reduce" });
       await page.evaluate((k) => window.mount(k), kind);
       await page.evaluate(() => window.engine());
-      await page.locator(control).first().click();
+      const clicked = page.locator(control).first();
+      await clicked.click();
       assert.equal(await frames(page, seat), 0, "no morph under reduced motion");
-      const fade = await page.locator(`${control} ${check}`).first().evaluate((el) => getComputedStyle(el).transitionDuration);
-      assert.equal(fade, "0.1s", "the check fades in over duration-fast");
-      // The crossfade is a CSS transition, which the virtual clock does not move: let it finish.
+      // The check of the chip or row that was pressed (the fixture's chips each have one).
+      const itsCheck = clicked.locator(check);
+      assert.equal(await itsCheck.evaluate((el) => getComputedStyle(el).transitionDuration), "0.1s", "the check fades in over duration-fast");
       await settle(page);
-      assert.equal(await opacity(page, `${control} ${check}`), 1);
+      assert.equal(await itsCheck.evaluate((el) => Number(getComputedStyle(el).opacity)), 1);
     });
   });
 }
@@ -106,7 +107,8 @@ describe("Stepper: Next's chevron-right to Done's check, both ways", () => {
 describe("TableHead: the sort arrow turns", () => {
   test("one arrow; the first direction is on the th; the hidden arrow is pre-turned; sorted it turns over duration-slow; at once under reduced motion", async () => {
     for (const reducedMotion of ["no-preference", "reduce"]) {
-      const { page } = await open({ reducedMotion });
+      // A real clock: the turn is a CSS transition, and settle() waits on animation frames that a paused clock would never run.
+      const { page } = await open({ clock: false, reducedMotion });
       await page.evaluate(() => window.mount("table"));
       const [name, count] = [page.locator("th").nth(0), page.locator("th").nth(1)];
       assert.equal(await name.getAttribute("data-first-sort"), "ascending");
@@ -121,7 +123,6 @@ describe("TableHead: the sort arrow turns", () => {
       assert.equal(await transition(), reducedMotion === "reduce" ? "none 0s" : "rotate 0.2s");
       await name.locator("button").click();
       assert.equal(await name.getAttribute("aria-sort"), "descending");
-      // The turn is a CSS transition, which the virtual clock does not move: let it finish.
       await settle(page);
       assert.equal(await turn(name), "180deg", "descending: the same arrow, turned");
       await page.close();

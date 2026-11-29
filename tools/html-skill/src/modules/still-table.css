@@ -88,9 +88,10 @@
   @media (hover: none), (pointer: coarse) { th:not([aria-sort]) .sort-caret { opacity: 1; } }
   th[aria-sort] .sort, th[aria-sort] .sort-seat { color: var(--basalt-text-primary); }
   /* The direction arrow turns (DECISIONS 468), as React's does: the up drawing, half a turn for descending, over duration-slow on ease-out on the sorted header
-     only, on touch too, at once under reduced motion. Unsorted, the hidden arrow already points the way its first sort goes (data-first-sort) and has no
-     transition, so a first sort never spins and an arrow that leaves drops at once. */
-  th[data-first-sort="descending"] .sort-arrow { rotate: 180deg; }
+     only, on touch too, at once under reduced motion. Unsorted, the hidden arrow already points the way its first sort goes and has no transition, so a first
+     sort never spins and an arrow that leaves drops at once. The way is the author's data-first-sort, else descending for a header that is data-numeric now
+     (read live, as the press reads it: a page may change a header's type). */
+  th:not([aria-sort]):is([data-first-sort="descending"], [data-numeric]:not([data-first-sort])) .sort-arrow { rotate: 180deg; }
   th[aria-sort="ascending"] .sort-arrow { rotate: 0deg; }
   th[aria-sort="descending"] .sort-arrow { rotate: 180deg; }
   th[aria-sort] .sort-seat > .sort-arrow { opacity: 1; transition: rotate var(--basalt-duration-slow) var(--basalt-ease-out); }
