@@ -581,6 +581,7 @@ extension Basalt {
     public let buttonPrimaryFillDisabled: ThemedColor?
     public let buttonPrimaryInkDisabled: ThemedColor?
     public let buttonSecondaryFill: ThemedColor?
+    public let buttonSecondaryFillHover: ThemedColor?
     public let buttonSecondaryFillPress: ThemedColor?
     public let buttonSecondaryInk: ThemedColor?
     public let buttonSecondaryEdge: ThemedColor?
@@ -619,6 +620,7 @@ extension Basalt {
       buttonPrimaryFillDisabled: ThemedColor? = nil,
       buttonPrimaryInkDisabled: ThemedColor? = nil,
       buttonSecondaryFill: ThemedColor? = nil,
+      buttonSecondaryFillHover: ThemedColor? = nil,
       buttonSecondaryFillPress: ThemedColor? = nil,
       buttonSecondaryInk: ThemedColor? = nil,
       buttonSecondaryEdge: ThemedColor? = nil,
@@ -656,6 +658,7 @@ extension Basalt {
       self.buttonPrimaryFillDisabled = buttonPrimaryFillDisabled
       self.buttonPrimaryInkDisabled = buttonPrimaryInkDisabled
       self.buttonSecondaryFill = buttonSecondaryFill
+      self.buttonSecondaryFillHover = buttonSecondaryFillHover
       self.buttonSecondaryFillPress = buttonSecondaryFillPress
       self.buttonSecondaryInk = buttonSecondaryInk
       self.buttonSecondaryEdge = buttonSecondaryEdge

@@ -116,7 +116,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   is sized for its longest form under WCAG 1.4.12 spacing, and so is a header's label for its column (a sortable header is its own
   button and opens no plate).
 - **The multi-select filter:** any-of-many is chips with no track (a check on, a plus off, a 100ms crossfade, kept under reduced motion), checkboxes
-  in a labelled group; seven or more values, or a toolbar, are a trigger and a checklist, by count and never viewport.
+  in a labelled group; seven or more values, or a toolbar, are a trigger and a checklist, by count and never viewport. A trigger with values chosen is its Secondary one rung up: the press fill, with no edge.
   Clear stays mounted and `aria-disabled` at zero, keeping focus. One debounced polite result line is what is spoken.
 - **The skip link and the required mark:** a focused skip link hangs under a sticky bar, `space-2` below its line, on the brand's start
   edge, floating (level 3, the rim, `shadow-overlay`, radius 8). A required field shows "Required" directly after its label in tertiary
@@ -124,6 +124,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **A `NumberTicker`** draws its digits and never selects them; the number is in the sentence's flow under them, transparent, and is
   what a selection paints and copies, once, on the sentence's line. Under reduced motion and in forced colours the digits do not roll: the number is plain text.
 - **Danger is text plus a hairline in the danger colour,** never a red fill.
+- **The button ladder:** primary, secondary, outline, ghost. Secondary is its level's plate with no edge, its hover and press the plate under the two washes
+  as one colour; a latched toggle (secondary or ghost) is the press fill, one rung up; outline is transparent with the hairline inside its box (decorative).
+  A secondary holds no tertiary ink. In light the plate nearly matches a sunken ground: use outline there.
 - **A control that asks the server is busy until the answer, and never sends twice:** a `Button`, `IconButton` or `TextButton` whose `onClick`
   returns a promise ignores presses until it settles (`aria-busy`, focus, label and width kept, its own `disabled` untouched), a `Form`'s promise
   does the same for its submits and a `MenuItem`'s for its menu's trigger; the mark shows after 300ms and stays at least 400ms (the shaped
@@ -190,7 +193,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **More contrast** (`prefers-contrast: more`; Increase Contrast on Apple platforms): three aliases and no new colour. Lines
   (the hairline, the divider, the rim, the pill's hairline) step to `border-input`, tertiary ink to `text-secondary`, a
   hovered edge (`border-hover`) to `text-secondary`, and a field's boundary (`border-field`, equal to `border-input` outside the
-  mode) to `text-secondary`, and a diagram card's arrival rim (`diagram-hit`) to `text-primary`; the input boundary itself, and so a progress or slider track and a link's underline, does not step. It works in both themes and under a theme chosen with the toggle, and the contrast
+  mode) to `text-secondary`, and a diagram card's arrival rim (`diagram-hit`) to `text-primary`; the input boundary itself, and so a progress or slider track and a link's underline, does not step. A secondary Button gains a 1px inset edge in every state there (the variant's, never the state's: a latched ghost gains none), and a palette's outline edges are reset. It works in both themes and under a theme chosen with the toggle, and the contrast
   tests prove every text pair at 4.5:1 and every boundary at 3:1 in the mode.
 - **Pointer and touch:** hover paint sits under `@media (hover: hover)` (the lint `basalt/hover-gate`; `:active` and `:focus-visible` never
   gated); a pressable shows the hand and `not-allowed` when it can't run, an option row keeps the arrow, and the cursor never replaces the words

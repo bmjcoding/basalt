@@ -30,6 +30,8 @@ public struct BasaltCard<Content: View>: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Basalt.Space.s4) { content }
+      // What it holds sits on level 1 (its fill is surface-raised), so a Secondary Button in it takes plate-1.
+      .basaltSurfaceLevel(1)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(Basalt.Space.s4)
       .background(Basalt.Colors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: Basalt.Radius.lg))
@@ -83,7 +85,8 @@ public struct BasaltCallout<Actions: View>: View {
       VStack(alignment: .leading, spacing: Basalt.Space.s1) {
         Text(title).basaltType(Basalt.TypeScale.sm, weight: .medium).foregroundStyle(status == .danger ? Basalt.Colors.statusDanger.color : Basalt.Colors.textPrimary.color)
         if let description { Text(description).basaltType(Basalt.TypeScale.sm).foregroundStyle(Basalt.Colors.textSecondary.color) }
-        actions
+        // Its actions sit on the callout's own surface (surface-raised, level 1), so a Secondary action takes plate-1, not the page's plate.
+        actions.basaltSurfaceLevel(1)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }

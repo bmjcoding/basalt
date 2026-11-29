@@ -1,6 +1,7 @@
 // Palettes (cimip-gaps-3 T9, DECISIONS 403, tests 2, 3 and 6): the definer, the verifier and the emitter, on the built module (npm run build first).
 // Ratios are raw, never rounded up. Written by the builder; not run under the pause (DECISIONS 359).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import beryl from "./palettes/beryl.mjs";
@@ -49,9 +50,13 @@ test("a brand outline ink fails at 0.72; a chosen ink with no fill fails on the 
   assert.ok(!chosen.some((p) => p.on === "the pill"), "it passes the pill");
 });
 
-test("the sets that come together throw: a secondary fill with no press fill, a primary ink with no fill, a checked fill with no ink", () => {
+test("the sets that come together throw: a secondary fill with no ink, a hover or press fill with no fill, a primary ink with no fill, a checked fill with no ink", () => {
   const pair = { light: "#101010", dark: "#f0f0f0" };
-  assert.throws(() => definePalette({ id: "a", button: { secondary: { fill: pair, ink: pair } } }), /fillPress/);
+  // Take A′, PR 1: a Secondary fill needs its ink; its hover and press steps are each optional and each needs the fill.
+  assert.throws(() => definePalette({ id: "a", button: { secondary: { fill: pair } } }), /button\.secondary\.fill needs button\.secondary\.ink/);
+  assert.throws(() => definePalette({ id: "a2", button: { secondary: { fillHover: pair, ink: pair } } }), /fillHover needs button\.secondary\.fill/);
+  assert.throws(() => definePalette({ id: "a3", button: { secondary: { fillPress: pair, ink: pair } } }), /fillPress needs button\.secondary\.fill/);
+  assert.doesNotThrow(() => definePalette({ id: "a4", button: { secondary: { fill: pair, ink: pair } } }), "a fill and its ink are enough: hover and press are derived");
   assert.throws(() => definePalette({ id: "b", button: { primary: { ink: pair } } }), /all four or none/);
   assert.throws(() => definePalette({ id: "c", checked: { fill: pair } }), /both or neither/);
   assert.throws(() => definePalette({ id: "d", button: { danger: { fill: pair } } }), /danger has no hook/);
@@ -75,8 +80,8 @@ test("every palette block declares every hook, inside one @supports block, and r
   assert.equal(paletteDeclarations(undefined).length, HOOKS.length);
   for (const [, value] of paletteDeclarations(undefined)) assert.equal(value, "initial");
   for (const name of MORE_CONTRAST_RESET) assert.match(css, new RegExp(`prefers-contrast: more\\) \\{ \\[data-palette="beryl"\\] \\{[^}]*${name}: initial`));
-  assert.equal(COLOR_HOOKS.length, 30);
-  assert.equal(HOOKS.length, 36, "30 colours, 4 corners, the press scale and the private duration");
+  assert.equal(COLOR_HOOKS.length, 31, "take A′, PR 1, adds button-secondary-fill-hover");
+  assert.equal(HOOKS.length, 37, "31 colours, 4 corners, the press scale and the private duration");
   // Basalt's own block: every hook initial.
   const own = basaltPaletteCss();
   for (const hook of HOOKS) assert.ok(own.includes(`${hook}: initial;`));
@@ -104,4 +109,90 @@ test("fix pass 1: a palette that sets only the disabled primary pair, equal to B
   const pair = (name) => ({ light: hex(base.light[name]), dark: hex(base.dark[name]) });
   const def = definePalette({ id: "same", button: { primary: { fillDisabled: pair("action-primary"), inkDisabled: pair("action-primary-text") } } });
   assert.ok(failsOn(def).some((p) => p.kind === "identical"));
+});
+
+// ---- Take A′, PR 1 (the a2 council's decision, revised after final positions): Secondary on the plate, a quieter Outline ----
+
+/** The wash `name` over `c`, opaque, as the CSS mixes it (color-mix in srgb at the wash's own alpha). */
+const washOver = (base, theme, name, c) => {
+  const w = base[theme][name];
+  return [0, 1, 2].map((i) => w[i] * w[3] + c[i] * (1 - w[3])).concat(1);
+};
+const toHex = (c) => `#${c.slice(0, 3).map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("")}`;
+
+test("A′ PR 1: the new hook button-secondary-fill-hover is a colour hook, after the fill and before the press, and Swift's palette names it", () => {
+  const at = COLOR_HOOKS.findIndex(([path]) => path === "button.secondary.fillHover");
+  assert.ok(at > 0, "the hook exists");
+  assert.deepEqual(COLOR_HOOKS[at], ["button.secondary.fillHover", "--basalt-button-secondary-fill-hover"]);
+  assert.equal(COLOR_HOOKS[at - 1][0], "button.secondary.fill");
+  assert.equal(COLOR_HOOKS[at + 1][0], "button.secondary.fillPress");
+  const pair = { light: "#e4e4e4", dark: "#2a2a2a" };
+  const swift = paletteSwift(definePalette({ id: "h", button: { secondary: { fill: pair, fillHover: { light: "#dddddd", dark: "#303030" }, ink: { light: "#111111", dark: "#f2f2f2" } } } }));
+  assert.match(swift, /buttonSecondaryFillHover: Basalt\.ThemedColor\(/);
+});
+
+test("A′ PR 1: a palette that sets only the resting Secondary fill (and its ink) is proved on three fills, the hover and press fills derived from Basalt's washes", async () => {
+  const { base } = await import("../dist/js/palette-base.js");
+  const pair = { light: "#e6e6e6", dark: "#2b2b2b" };
+  const def = definePalette({ id: "rest", button: { secondary: { fill: pair, ink: { light: "#111111", dark: "#f2f2f2" } } } });
+  const result = verifyPalette(def);
+  assert.equal(result.ok, true, result.failures.map(pairKey).join("\n"));
+  // A dark fill that leaves secondary ink under 4.5:1 fails, and the derived press fill (the fill under 9% white) is among the fills it fails on.
+  const fragile = definePalette({ id: "fragile", button: { secondary: { fill: { light: "#e6e6e6", dark: "#4a4a4a" }, ink: { light: "#111111", dark: "#f2f2f2" } } } });
+  const failures = failsOn(fragile);
+  assert.ok(failures.some((p) => p.theme === "dark" && p.subject === "text-secondary" && p.on === "the fill under state-selected"), failures.map(pairKey).join("\n"));
+  // The derived fills are the fill under the wash at the wash's own alpha.
+  const dark = [0x4a / 255, 0x4a / 255, 0x4a / 255, 1];
+  const press = washOver(base, "dark", "state-selected", dark);
+  assert.ok(failures.some((p) => p.on === "the fill under state-selected" && Math.abs(p.ratio - contrastOf(base.dark["text-secondary"], press)) < 1e-9));
+});
+
+/** The raw WCAG ratio, as the verifier measures it. */
+function contrastOf(a, b) {
+  const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+test("A′ PR 1: the count pill's edge is the input boundary on the rest and hover fills and secondary ink on the press fill, so a press fill that drops the input boundary under 3:1 passes", async () => {
+  const { base } = await import("../dist/js/palette-base.js");
+  // Basalt's own dark plate-2 as the palette's fill: its derived press fill holds border-input at 2.97:1, which a pill no longer draws there.
+  const plate2 = base.dark["plate-2"];
+  const fill = { light: toHex(base.light["plate-2"]), dark: toHex(plate2) };
+  const def = definePalette({ id: "pill", button: { secondary: { fill, ink: { light: "#171717", dark: "#f3f3f3" } } } });
+  const failures = failsOn(def);
+  assert.ok(!failures.some((p) => p.subject === "border-input"), failures.map(pairKey).join("\n"));
+  assert.ok(!failures.some((p) => /count pill/.test(p.subject)), failures.map(pairKey).join("\n"));
+  // The pill's edge on the press fill is measured: a press fill that leaves secondary ink under 3:1 fails on it.
+  const dim = definePalette({ id: "dim", button: { secondary: { fill, fillPress: { light: "#5a5a5a", dark: "#8a8a8a" }, ink: { light: "#ffffff", dark: "#000000" } } } });
+  assert.ok(failsOn(dim).some((p) => /count pill/.test(p.subject)), failsOn(dim).map(pairKey).join("\n"));
+});
+
+test("A′ PR 1: a palette that sets only a Secondary ink is proved on plate-0 to plate-3 and their derived hover and press fills, not on surface-raised", () => {
+  const def = definePalette({ id: "ink", button: { secondary: { ink: { light: "#1e7985", dark: "#5ccfdd" } } } });
+  const ons = new Set(verifyPalette(def).failures.filter((p) => p.subject.startsWith("button.secondary.ink")).map((p) => p.on));
+  for (const on of ons) assert.match(on, /^(state-(hover|selected) over )?plate-[0-3]$/, `measured on ${on}`);
+  // A quiet ink fails on a plate, so the plates are where it is measured.
+  const quiet = definePalette({ id: "quiet", button: { secondary: { ink: { light: "#8a8a8a", dark: "#6a6a6a" } } } });
+  const on = verifyPalette(quiet).failures.filter((p) => p.subject.startsWith("button.secondary.ink")).map((p) => p.on);
+  assert.ok(on.includes("plate-1") && on.includes("state-selected over plate-2"), on.join(", "));
+  assert.ok(!on.includes("surface-raised"), "no longer measured on surface-raised");
+});
+
+test("A′ PR 1: Outline's edges are decorative (a 1.2:1 edge passes) and step under more contrast: reset in the CSS and dropped by Swift's resolver", () => {
+  const quiet = definePalette({ id: "quiet-outline", button: { outline: { edge: { light: "#dcdcdc", dark: "#2e2e2e" }, edgeHover: { light: "#c8c8c8", dark: "#3c3c3c" } } } });
+  const result = verifyPalette(quiet, { own: false });
+  assert.ok(!result.failures.some((p) => p.subject.startsWith("button.outline.edge")), result.failures.map(pairKey).join("\n"));
+  assert.ok(MORE_CONTRAST_RESET.includes("--basalt-button-outline-edge"));
+  assert.ok(MORE_CONTRAST_RESET.includes("--basalt-button-outline-edge-hover"));
+  const css = paletteCss([quiet]);
+  assert.match(css, /prefers-contrast: more\) \{ \[data-palette="quiet-outline"\] \{[^}]*--basalt-button-outline-edge: initial;[^}]*--basalt-button-outline-edge-hover: initial;/);
+  // Swift: steppingLines (Basalt+SwiftUI.swift) names the two hooks, so `value(_:contrast: .increased)` is nil for them.
+  const swift = readFileSync(new URL("../../../Sources/BasaltTokens/Basalt+SwiftUI.swift", import.meta.url), "utf8");
+  // The initializer, not the type: `steppingLines: [KeyPath<…>] = [ … ]`, read from its "= [" to the bracket that closes it.
+  const open = swift.indexOf("= [", swift.indexOf("static let steppingLines"));
+  assert.ok(open > 0, "steppingLines has an initializer");
+  const lines = swift.slice(open, swift.indexOf("]", open + 3));
+  for (const name of ["buttonOutlineEdge", "buttonOutlineEdgeHover"]) assert.match(lines, new RegExp(`\\\\\\.${name}\\b`));
 });

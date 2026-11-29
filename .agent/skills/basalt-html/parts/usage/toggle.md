@@ -8,5 +8,5 @@ A pressed toggle is a `.btn` with `aria-pressed`. Only the secondary (default) a
 ```
 
 - A text toggle's 16px `.btn-check` seat holds its glyph (`data-glyph`): the glyph at rest, its selected form while pressed, or the check where it has none. An icon-only toggle has none.
-- A click doesn't switch it. Your script sets `aria-pressed="true"` or `"false"`. Pressed is a solid plate and primary ink, never a bar.
+- A click doesn't switch it. Your script sets `aria-pressed="true"` or `"false"`. Pressed is the press fill, a rung up, and primary ink; never a bar.
 - Name it with a fixed label, not one that flips with the state. For on/off text with no button look, use a switch (see choice).

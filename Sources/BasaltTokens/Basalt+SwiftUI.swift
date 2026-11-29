@@ -52,9 +52,10 @@
   // every hook unset, so a control draws Basalt's own tokens. The resolver returns the palette's value or Basalt's token, and drops the hooks that stand in for
   // a line that steps under Increase Contrast (`colorSchemeContrast == .increased`), as the web's more-contrast block does.
   extension Basalt.Palette {
-    /// The hooks that stand in for a line that steps under more contrast: Basalt's own there.
+    /// The hooks that stand in for a line that steps under more contrast: Basalt's own there. Outline's two edges are decorative (no 3:1 floor, take A′ PR 1),
+    /// so a palette may set a quiet one, and it still steps: Swift draws no Outline, and the resolver drops them as the web's reset does.
     static let steppingLines: [KeyPath<Basalt.Palette, Basalt.ThemedColor?>] = [
-      \.chosenEdge, \.buttonSecondaryEdge, \.buttonSecondaryEdgeHover, \.fieldEdge, \.fieldEdgeHover, \.fieldEdgeActive,
+      \.chosenEdge, \.buttonSecondaryEdge, \.buttonSecondaryEdgeHover, \.buttonOutlineEdge, \.buttonOutlineEdgeHover, \.fieldEdge, \.fieldEdgeHover, \.fieldEdgeActive,
     ]
 
     /// The palette's colour for `hook`, or nil where it sets none (or where the hook is a stepping line and contrast is increased).

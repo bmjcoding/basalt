@@ -73,12 +73,18 @@
 
   .filter-clear[aria-disabled="true"] { box-shadow: none; }
 
-  /* The trigger and the checklist. The trigger is a secondary button: it reads the label, then its value, then a caret, and takes the selected wash while
-     it filters. The popup is a menu's popup: popup rows, a 36px plate in a 40px row. */
+  /* The trigger and the checklist. The trigger is a secondary button: it reads the label, then its value, then a caret. With values chosen it is its Secondary one
+     rung up (take A′ PR 1, the decider's ruling): core's press fill, no edge, at rest, hovered, pressed and while open, never aria-pressed and never Highlight;
+     under more contrast the edge at border-hover; disabled, a disabled .btn with its value in disabled ink. The popup is a menu's popup: popup rows, a 36px plate
+     in a 40px row. */
   .filter[data-popup] { flex-direction: row; align-items: center; }
   .filter-trigger-value { color: var(--basalt-text-secondary); }
   .filter-trigger[data-active] .filter-trigger-value { color: var(--basalt-text-primary); }
-  .filter-trigger[data-active]:not(:active) { background: var(--basalt-state-selected); }
+  .btn.filter-trigger[data-active]:not([disabled], :disabled, [aria-disabled="true"]) { background: var(--_btn-press); box-shadow: 0 0 0 var(--basalt-size-hairline) transparent; }
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    .btn.filter-trigger[data-active]:not([disabled], :disabled, [aria-disabled="true"]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
+  }
+  .filter-trigger:is([disabled], :disabled, [aria-disabled="true"]) .filter-trigger-value { color: var(--basalt-text-disabled); }
   .filter-trigger-value:has(> .filter-trigger-sizer) { display: inline-grid; justify-items: start; }
   .filter-trigger-value > * { grid-area: 1 / 1; }
   .filter-trigger-sizer { visibility: hidden; user-select: none; }

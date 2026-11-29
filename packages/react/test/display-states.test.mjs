@@ -529,9 +529,12 @@ describe("the pressed toggle", () => {
       await page.close();
     });
 
-    test(`${theme}: pressed is the selected plate as one solid fill at the level, primary ink, the check swapped in, and no weight change`, async () => {
+    // Take A′, PR 1: latched is one rung up, the press fill (the level's plate under the selected wash, one colour), for secondary and ghost alike, with no edge.
+    // Written, not run (DECISIONS 359). Colours are compared as painted (a canvas pixel), since a color-mix's computed text is not always rgb().
+    test(`${theme}: pressed is the press fill (the plate under the selected wash) as one solid fill at the level, primary ink, the check swapped in, no edge and no weight change`, async () => {
       const { page } = await open(TOGGLES, { theme, ...DESKTOP });
-      const paint = (id) => page.locator(id).evaluate((node) => { const s = getComputedStyle(node); const probe = document.createElement("i"); probe.style.backgroundColor = "var(--basalt-plate)"; node.parentElement.append(probe); const plate = getComputedStyle(probe).backgroundColor; probe.remove(); const seat = node.querySelector(".basalt-button-check .basalt-icon"); return { bg: s.backgroundColor, image: s.backgroundImage, colour: s.color, weight: s.fontWeight, radius: s.borderRadius, shadow: s.boxShadow, plate, check: seat ? getComputedStyle(seat).opacity : null }; });
+      const PRESS = "light-dark(color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--basalt-plate)), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-plate)))";
+      const paint = (id) => page.locator(id).evaluate((node, PRESS) => { const s = getComputedStyle(node); const probe = document.createElement("i"); probe.style.backgroundColor = PRESS; node.parentElement.append(probe); const raw = getComputedStyle(probe).backgroundColor; probe.remove(); const px = (value) => { const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d"); x.fillStyle = value; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].join(","); }; const plate = px(raw); const seat = node.querySelector(".basalt-button-check .basalt-icon"); return { bg: px(s.backgroundColor), image: s.backgroundImage, colour: s.color, weight: s.fontWeight, radius: s.borderRadius, shadow: s.boxShadow, plate, check: seat ? getComputedStyle(seat).opacity : null }; }, PRESS);
       const secOff = await paint("#t-sec");
       const ghostOff = await paint("#t-ghost");
       assert.equal(secOff.check, "0");
@@ -542,16 +545,18 @@ describe("the pressed toggle", () => {
       const sec = await paint("#t-sec");
       const ghost = await paint("#t-ghost");
       for (const [name, on, off] of [["secondary", sec, secOff], ["ghost", ghost, ghostOff]]) {
-        assert.equal(on.bg, on.plate, `${name}: the plate`);
+        assert.equal(on.bg, on.plate, `${name}: the press fill`);
         assert.equal(on.image, "none", `${name}: never a layered wash`);
         assert.equal(on.colour, await colourOf(page, "var(--basalt-text-primary)"), `${name}: the label steps to primary`);
         assert.equal(on.weight, off.weight, `${name}: no weight change`);
         assert.equal(on.radius, off.radius, `${name}: the radius does not change`);
         assert.equal(on.check, "1", `${name}: the check shows`);
       }
-      assert.ok(sec.shadow.includes(await colourOf(page, "var(--basalt-border-hover)")), "a secondary's hairline steps to border-hover");
+      assert.ok(!sec.shadow.includes(await colourOf(page, "var(--basalt-border-hover)")), "a latched secondary draws no edge: an edge that appears only when on would be an outline");
+      assert.ok(sec.shadow === "none" || /rgba\(0, 0, 0, 0\)/.test(sec.shadow), `a latched secondary has no visible edge: ${sec.shadow}`);
+      assert.notEqual(sec.bg, secOff.bg, "latched is a rung above a resting secondary (its plate)");
       assert.notEqual(ghost.bg, ghostOff.bg, "a ghost gains its rectangle");
-      // the momentary press stays Button's: .98 while held, and the fill stays the plate
+      // the momentary press stays Button's: .98 while held, and the fill stays the press fill
       await page.locator("#t-sec").hover();
       await page.mouse.down();
       await settle(page);
@@ -581,16 +586,17 @@ describe("the pressed toggle", () => {
     });
   }
 
-  test("on the page itself a pressed toggle takes the page's own plate: about #e8e8e8 in light, the next level plus the wash in dark", async () => {
+  // Take A′, PR 1: the press fill on the page is plate-0 (about #e8e8e8 in light) under the selected wash, about #d8d8d8; in dark plate-0 plus 9% white.
+  test("on the page itself a pressed toggle takes the page's own press fill: plate-0 under the selected wash, about #d8d8d8 in light, plate-0 plus the wash in dark", async () => {
     const body = `const { Button } = B; ${render(`<div style={{ padding: 16 }}><Button id="p" pressed>Mute</Button></div>`)}`;
-    for (const [theme, expected] of [["light", [232, 232, 232]], ["dark", null]]) {
+    for (const [theme, expected] of [["light", [216, 216, 216]], ["dark", null]]) {
       const { page } = await open(body, { theme, ...DESKTOP });
       const bg = await page.locator("#p").evaluate((n) => getComputedStyle(n).backgroundColor);
       // Read as painted (the plate is the token plate-0 now, written in oklch, so its computed text is not rgb()).
       const painted = (css) => page.evaluate((value) => { const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d"); x.fillStyle = value; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); }, css);
       const rgb = await painted(bg);
       if (expected) rgb.forEach((c, i) => assert.ok(Math.abs(c - expected[i]) <= 1, `${theme}: ${bg}`));
-      else assert.deepEqual(rgb, await painted(await fillOf(page, "color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-1))")), "dark: unchanged");
+      else assert.deepEqual(rgb, await painted(await fillOf(page, "color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-plate-0))")), "dark: plate-0 under the selected wash");
       assert.ok(!/\/|rgba/.test(bg), `opaque: ${bg}`);
       await page.close();
     }

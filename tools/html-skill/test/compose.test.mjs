@@ -599,7 +599,9 @@ describe("budgets", () => {
     // micro-details m1 (DECISIONS 405, 409) adds the pressable set's touch-action and tap highlight on elements, summary's user-select, the bare link's hover
     // gate and press, and the passive touchstart listener, which the decision puts in core: 44388 to 44775 bytes on the merged tree (with m5), under the same
     // soft-budget rule (budgets.coreReason); the 44 KiB line holds.
-    assert.ok(bytes < 44 * 1024, "well under 80 KiB");
+    // Take A′ PR 1 (the a2 council's buttons): the default .btn on its plate, outline and the more-contrast edge take the core from 45225 (origin/main d58634b3,
+    // already past the 44 KiB line after m4) to 48274 bytes, under the same soft-budget rule (budgets.coreReason); the line moves to 48 KiB.
+    assert.ok(bytes < 48 * 1024, "well under 80 KiB");
   });
 
   for (const name of modules) {
