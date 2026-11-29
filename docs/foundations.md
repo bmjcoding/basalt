@@ -3535,21 +3535,23 @@ never change; the key glyphs and service marks are never replaced. A diagram's s
     set's own component that drops the attribute stays centred.
   - *Three cases, and nowhere else.* **A head's icon-only action group** beside a one-line title moves as one, glyph, plate, ring and hit area
     (`CardHeader`'s action, `AppSectionHead` and a sub-section's head while the actions are beside the title, the drawer's head, `Stat`'s hint);
-    every icon-only group lifts, whatever it holds, a lone close or More included, so the actions of two heads side by side stay level, and a
-    group that holds a text button stays. `AppPageHead` and the sheet heads are 18px and up: no lift. **A tall glyph on a line of a text block**
+    every icon-only group lifts, whatever it holds, a lone close or More included, straight in the group or in a `Cluster`, so the actions of two
+    heads side by side stay level, and a group that holds a text button stays. `AppPageHead` and the sheet heads are 18px and up: no lift. **A tall glyph on a line of a text block**
     moves alone: the status mark of `Callout`, `Toast` and a notification, `FileRows`' Sent and Not sent marks, the terminal head's state (a code
     caption's) and the terminal's tall gutter marks, `DisclosureRow`'s lead mark and `PanelRow`'s glyph lead; `StageMark` in `StageList`,
-    `RunTimeline` and the rail's list form lifts as a seat, its ring with it, so a stage never hops between states, and each connector takes the
-    same `translate`, so the gaps stay `space-1`. **A link's logo or leading glyph** moves alone: `SocialLinks`, `ProfileLinks`, a tall glyph in a
-    `Link` or a `TextButton`. The HTML skill draws the same where it has the part (`.panel-head` and `.section-head`, `.callout`, the terminal,
+    `RunTimeline` and the rail's list form lifts as a seat, its ring with it, so a stage never hops between states (a run step's own finding mark
+    lifts only when it is tall), and each end of a connector follows the seat beside it, so the gaps stay `space-1`. **A link's logo or leading
+    glyph** beside its words moves alone: `SocialLinks`, `ProfileLinks`, a tall glyph in a `Link` or a `TextButton`; a link that is only a glyph
+    is an icon alone. The HTML skill draws the same where it has the part (a `.panel-head`, a `.section-head` laid out as a `.cluster` (a plain one
+    stacks its button under the title), `.callout`, the terminal,
     `.run-stages`, `.run-steps` and a rail's rows, `.links`, `.profile-links`).
   - *Never:* a glyph centred in a control never moves (the owner: "centered.", DECISIONS 470): `Button`, `ToolbarButton`, a chip, a segment, a
     tab, `NavItem`, a popup row, a trigger, a field's adornment, `SwitchRow`, an accordion trigger, a one-line band, `Badge`. Nor does a mark
     (except inside a head's group, which moves as one), an icon alone, an icon above its label (`TabBar`, the horizontal `StageRail`), an icon
     centred on a block of several lines, a drawn form control, a dot, braille, `Kbd`, a swatch, an avatar, an app's own node in an `IconButton`,
     or `Toast`'s close.
-  - *The new-tab arrow* is a mark, so it centres on the capitals at every text size, as it does in a `Button` and a `LinkCard`: its box's centre
-    half the cap height (`font-cap-height`, 0.71, Geist's own, sans and mono) above the baseline. The move grows with the text: about 3px at
+  - *The new-tab arrow* is a mark, so it centres on the capitals at every text size, as it does in a `Button` and a `LinkCard`: its box's centre,
+    worked from the size it is drawn at, half the cap height (`font-cap-height`, 0.71, Geist's own, sans and mono) above the baseline. The move grows with the text: about 3px at
     14px, 4px at 16, 6px at 24 and 30px at 72, where the arrow's centre used to sit under the baseline.
 - **Site icons** (council, DECISIONS 106 and 107). The set for a site's links is Phosphor Bold's own logos, at 16, 20 and 24:
   GithubLogo, XLogo, LinkedinLogo, InstagramLogo, YoutubeLogo, and EnvelopeSimple for email, with TerminalWindow for a palette
