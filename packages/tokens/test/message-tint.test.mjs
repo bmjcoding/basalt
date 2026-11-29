@@ -16,7 +16,7 @@ const HOOKS = [
   "--basalt-message-own-mark", "--basalt-message-own-failed-rim", "--basalt-message-own-selection", "--basalt-message-their-fill", "--basalt-message-their-well",
 ];
 
-test("the presets: six, pinned, each passing every gated pair in both themes, none corrected but Stone, none within the status distance", async () => {
+test("the presets: six, pinned, each passing every pair in both themes as pinned, none corrected, none within the status distance", async () => {
   const { messageTint, messageTintPresets } = await kit("message-tint.js");
   assert.deepEqual(messageTintPresets().map((p) => p.id), ["neutral", "cobalt", "slate", "stone", "pine", "plum"]);
   assert.deepEqual(messageTintPresets().map((p) => p.name), ["Neutral", "Cobalt", "Slate", "Stone", "Pine", "Plum"]);
@@ -24,14 +24,17 @@ test("the presets: six, pinned, each passing every gated pair in both themes, no
     const r = messageTint({ preset: preset.id });
     assert.equal(r.ok, true, preset.id);
     assert.deepEqual(r.advisories, [], `${preset.id}: status distance`);
-    for (const p of r.pairs.filter((x) => x.gate)) assert.ok(p.pass, `${preset.id} ${p.theme}: ${p.subject} on ${p.on} ${p.ratio}`);
-    // Stone is the one preset the build corrects (a step lighter in light, for success on its arrived fill); the PR asks the decider to rule on it.
-    assert.deepEqual(r.corrected.map((c) => `${c.theme} ${c.direction}`), preset.id === "stone" ? ["light lighter"] : [], preset.id);
+    for (const p of r.pairs) assert.ok(p.pass, `${preset.id} ${p.theme}: ${p.subject} on ${p.on} ${p.ratio}`);
+    // A preset is Basalt's own colour and passes as pinned (the decider's ruling 2 on #206): nothing in `corrected`, Stone included.
+    assert.deepEqual(r.corrected, [], preset.id);
   }
   // The pinned fills, as the decision gives them (Pine at 165°, one value in both themes).
   const fill = (id, theme) => messageTint({ preset: id }).colors[theme]["--basalt-message-own-fill"];
   assert.equal(fill("pine", "light"), "#00563c");
   assert.equal(fill("pine", "dark"), "#00563c");
+  // Stone is pinned in light at #f5e4d3, three steps lighter than the curve's #f0dfce (success on its arrived fill 2.99:1 there, 3.13:1 here).
+  assert.equal(fill("stone", "light"), "#f5e4d3");
+  assert.ok(messageTint({ preset: "stone" }).pairs.find((p) => p.theme === "light" && p.subject === "status-success" && p.on === "your fill under the selected wash").ratio > 3.1);
   assert.equal(messageTint({ preset: "neutral" }).colors, null);
 });
 
@@ -42,7 +45,7 @@ test("Pine moved from 154° to 165°: at 154° a light fill there is within the 
   assert.ok(!messageTint({ preset: "pine" }).advisories.length);
 });
 
-test("the sweep: hue every 5° by strength every 5, both themes: none refused, every gated row at or over its floor as painted, corrections lightness only", async () => {
+test("the sweep: hue every 5° by strength every 5, both themes: none refused, every row (the filled band's 1.5:1 included) at or over its floor as painted, corrections lightness only", async () => {
   const { messageTint } = await kit("message-tint.js");
   const { fromHex, toOklch } = await kit("color.js");
   let refused = 0;
@@ -51,7 +54,7 @@ test("the sweep: hue every 5° by strength every 5, both themes: none refused, e
       const r = messageTint({ hue, strength });
       if (!r.ok) { refused++; continue; }
       assert.equal(r.kind, strength <= 45 ? "quiet" : "filled");
-      for (const p of r.pairs.filter((x) => x.gate)) assert.ok(p.ratio >= p.floor, `${hue}/${strength} ${p.theme}: ${p.subject} on ${p.on} ${p.ratio}`);
+      for (const p of r.pairs) assert.ok(p.ratio >= p.floor, `${hue}/${strength} ${p.theme}: ${p.subject} on ${p.on} ${p.ratio}`);
       for (const c of r.corrected) {
         // Hue held (chroma refitted): the corrected fill's hue is the chosen one, within the rounding of an 8-bit hex at low chroma.
         const [, chroma, h] = toOklch(fromHex(c.to.hex));
@@ -62,22 +65,23 @@ test("the sweep: hue every 5° by strength every 5, both themes: none refused, e
     }
   }
   assert.equal(refused, 0, `${refused} choices refused`);
+  // Every filled tint's band, on the fill, the well and the arrived fill, shows 1.5:1 or more (1.54:1 at worst on the decider's half-step sweep).
+  for (let hue = 0; hue <= 360; hue += 5) for (let strength = 50; strength <= 100; strength += 5) for (const p of messageTint({ hue, strength }).pairs.filter((x) => x.row === "selection-band")) assert.ok(p.ratio >= 1.5, `${hue}/${strength} ${p.theme}: ${p.on} ${p.ratio}`);
 });
 
-test("the selected-text band on every preset: black at 24% on a filled tint (the hook), the bubble's own band elsewhere; the ink at 4.5:1 on it everywhere", async () => {
+test("the selected-text band on every preset: black at 60% on a filled tint (the hook), 1.5:1 from every ground, the bubble's own band elsewhere; the ink at 4.5:1 on it everywhere", async () => {
   const { messageTint, messageTintPresets } = await kit("message-tint.js");
   for (const preset of messageTintPresets().filter((p) => p.id !== "neutral")) {
     const r = messageTint({ preset: preset.id });
-    for (const theme of ["light", "dark"]) assert.equal(r.colors[theme]["--basalt-message-own-selection"], r.kind === "filled" ? "rgb(0 0 0 / 0.24)" : null, `${preset.id} ${theme}`);
+    for (const theme of ["light", "dark"]) assert.equal(r.colors[theme]["--basalt-message-own-selection"], r.kind === "filled" ? "rgb(0 0 0 / 0.6)" : null, `${preset.id} ${theme}`);
     const rows = r.pairs.filter((p) => p.row === "selection");
     assert.equal(rows.length, 12, preset.id);
     for (const p of rows) assert.ok(p.ratio >= 4.5, `${preset.id} ${p.theme}: ${p.on} ${p.ratio}`);
-    // The band's 1.5:1 from its ground gates the quiet and the neutral bands; on a filled tint it is reported until the decider rules (it measures
-    // 1.22:1 to 1.44:1 on Cobalt, Pine and Plum).
-    for (const p of r.pairs.filter((x) => x.row === "selection-band")) {
-      if (r.kind === "filled" && p.on.startsWith("your")) assert.equal(p.gate, false);
-      else { assert.equal(p.gate, true); assert.ok(p.pass, `${preset.id} ${p.theme}: ${p.on} ${p.ratio}`); }
-    }
+    // The band shows 1.5:1 from every ground it is drawn over, a filled tint's black at 60% included (the decider's ruling 1 on #206: at 24% it was the
+    // well's own colour, 1.22:1 to 1.44:1); every row gates, and nothing is held.
+    const bands = r.pairs.filter((x) => x.row === "selection-band");
+    assert.equal(bands.length, 12, preset.id);
+    for (const p of bands) assert.ok(p.pass, `${preset.id} ${p.theme}: ${p.on} ${p.ratio}`);
   }
 });
 
@@ -120,7 +124,7 @@ test("determinism, validation and the emitter: the same choice gives the same re
   assert.deepEqual(messageTintStyle(null), {});
   const style = messageTintStyle(proved);
   for (const name of Object.keys(style)) assert.ok(HOOKS.includes(name), name);
-  for (const value of Object.values(style)) assert.match(value, /^light-dark\((#[0-9a-f]{6}|var\(--basalt-[a-z0-9-]+\)|rgb\(0 0 0 \/ 0\.24\)), (#[0-9a-f]{6}|var\(--basalt-[a-z0-9-]+\)|rgb\(0 0 0 \/ 0\.24\))\)$/);
+  for (const value of Object.values(style)) assert.match(value, /^light-dark\((#[0-9a-f]{6}|var\(--basalt-[a-z0-9-]+\)|rgb\(0 0 0 \/ 0\.6\)), (#[0-9a-f]{6}|var\(--basalt-[a-z0-9-]+\)|rgb\(0 0 0 \/ 0\.6\))\)$/);
 });
 
 test("the hue's scale: twelve stops from 0° to 360°, each the fill shown at strength 65 in each theme", async () => {

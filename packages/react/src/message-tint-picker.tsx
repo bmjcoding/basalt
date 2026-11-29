@@ -44,8 +44,8 @@ export interface MessageTintWords {
 const NAMES: Record<MessageTintPresetId | "custom", string> = { neutral: "Neutral", cobalt: "Cobalt", slate: "Slate", stone: "Stone", pine: "Pine", plum: "Plum", custom: "Custom" };
 const ADVISORY = {
   danger: "Close to the error color. A failed message keeps its icon and “Not sent”.",
-  warning: "Close to the warning color. A warning keeps its icon and its words.",
-  success: "Close to the success color. A success keeps its icon and its words.",
+  warning: "Close to the warning color. Warnings keep their icon and words.",
+  success: "Close to the success color. A success mark keeps its word.",
 } as const;
 
 const DEFAULT_WORDS: MessageTintWords = {

@@ -102,7 +102,7 @@ core.)
 (`text-primary`), on every surface. On an inverse fill (a primary button, a focal diagram card) the fill is `selection-fill-inverse` and the
 ink the surface's own. In forced colours it is the system's `Highlight` and `HighlightText`, and more contrast does not step it. The page
 base and the skill's core draw it. A component never repaints a page's selection, with one exception: a message bubble's bare words take the bubble's own
-band, the page's in light and white at 18% in dark, and a filled tint's black at 24% in both themes (chat PR 4, closing T10 build answer 7; see [The message
+band, the page's in light and white at 18% in dark, and a filled tint's black at 60% in both themes (chat PR 4, closing T10 build answer 7; see [The message
 tint](#the-message-tint)). (DECISIONS 420: the ink holds 5.81:1 or better on the band
 over every ground, and every band shows at least 1.7:1 against its ground.)
 
@@ -1224,11 +1224,15 @@ them (the inks, a link's underline and ring, the well, the failure glyph, the se
 - **One function derives and proves it:** `messageTint({ preset } | { hue, strength })` (`@srasyndicate/basalt-tokens/palettes`, or `/message-tint` alone)
   fits each colour into sRGB on T10's colour math, writes it as 8-bit hex, and proves the pair table on the hex that is painted, in both themes: your
   inks on your fill, your well and your arrived fill (4.5); `text-primary` and `text-secondary` on theirs, their well and their arrived fill (4.5); the
-  ink on the selected-text band over each (4.5); the underline and the input boundary, the focus ring of a bare link (your ink on a filled tint), and the
+  ink on the selected-text band over each (4.5) and the band 1.5:1 from each of those grounds (a filled tint's band is black at 60% in both themes, on
+  the fill, the well and the arrived fill alike: 1.54:1 to 2.65:1 on every filled tint); the underline and the input boundary, the focus ring of a bare link (your ink on a filled tint), and the
   success and danger dots, each also under the selected wash (3). A pair under its floor steps the fill's lightness away from the ink (hue held, chroma
   refitted), aiming 0.1 over each floor, never under 0.24; a choice that cannot pass is `ok: false` and the thread stays neutral.
 - **Strength 0 is Neutral; 1 to 45 a quiet tint** on Basalt's own inks; **46 to 100 a filled one** with white ink, its muted ink, underline and well
-  derived from the fill. Presets are pinned: Neutral, Cobalt, Slate, Stone, Pine (165°) and Plum.
+  derived from the fill. Presets are pinned and pass as pinned, with nothing corrected (a build test): Neutral, Cobalt, Slate, Stone (pinned in light at
+  `#f5e4d3`), Pine (165°) and Plum.
+- **One stated limit:** a tint is proved on Basalt's own inks. A quiet tint under a palette that sets `neutral.text` is not proved on the palette's inks
+  (`BACKLOG`: `messageTint` takes a `base`, as `verifyPalette` does).
 - **`messageTintStyle` is the only emitter**, and it writes only a result the engine proved in the page (`ok`, frozen, made by `messageTint`): the hooks
   (`--basalt-message-own-fill`, `-own-ink`, `-own-ink-muted`, `-own-line`, `-own-well`, `-own-mark`, `-own-failed-rim`, `-own-selection`,
   `--basalt-message-their-fill`, `-their-well`) as `light-dark()` pairs on a `Messenger` root (its `tint`) and the setting's preview, nowhere else. Each
@@ -1242,7 +1246,10 @@ them (the inks, a link's underline and ring, the well, the failure glyph, the se
   (mounted, `aria-disabled` on Neutral); the preview (a theirs and a yours `sm` bubble on the popup's ground, no box), "Theirs · Yours" and the choice's
   name; the presets as one radio group (two columns, the hairline at rest and chosen, chosen the plate, 600 with its width reserved and the core check;
   the swatch two 12px squares, theirs then yours); Custom, "Hue" (0 to 360, read "85°") with the engine's twelve-stop scale under it and "Strength" (0 to
-  100, "95%"; Hue moved from Neutral lands on 30); and a last seat, a warning `Callout` with the correction or the advisory, taking no room when there is
+  100, "95%"; Hue moved from Neutral lands on 30); and a last seat, a warning `Callout` with the correction (only one that cleared a text pair: "Darkened so text stays readable (2.6:1 as chosen, 4.6:1
+  as shown).", the worst text pair across both themes; a lift for a 3:1 mark stays in `corrected` and is not said) or the advisory (one at a time,
+  danger first: "Close to the error color. A failed message keeps its icon and “Not sent”.", "Close to the warning color. Warnings keep their icon
+  and words.", "Close to the success color. A success mark keeps its word."), taking no room when there is
   nothing to say, with one debounced polite line saying the same. `useMessageTint` keeps a validated choice in `localStorage` and loads the engine on
   demand, so a neutral thread never loads it.
 

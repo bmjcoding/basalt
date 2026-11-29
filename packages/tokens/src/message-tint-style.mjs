@@ -31,7 +31,7 @@ export function markProved(result) {
   return result;
 }
 
-const VALUE = /^(#[0-9a-f]{6}|var\(--basalt-[a-z0-9-]+\)|rgb\(0 0 0 \/ 0\.24\))$/;
+const VALUE = /^(#[0-9a-f]{6}|var\(--basalt-[a-z0-9-]+\)|rgb\(0 0 0 \/ 0\.6\))$/;
 
 /** A proved result, or null. */
 function proved(result) {

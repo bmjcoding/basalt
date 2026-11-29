@@ -12005,7 +12005,7 @@
     --_ink-muted: var(--basalt-message-own-ink-muted, var(--basalt-text-secondary));
     --_link-line: var(--basalt-message-own-line, var(--basalt-border-input));
     --_message-well: var(--basalt-message-own-well, light-dark(var(--basalt-surface-raised), var(--_next)));
-    /* A filled tint's own band (black at 24% in both themes, the decision's 2.3); a quiet tint and the neutral plate keep the bubble's. */
+    /* A filled tint's own band (black at 60% in both themes, the decider's ruling 1 on #206); a quiet tint and the neutral plate keep the bubble's. */
     --_selection: var(--basalt-message-own-selection, light-dark(var(--basalt-selection-fill), color-mix(in srgb, var(--basalt-neutral-100) 18%, transparent)));
   }
   /* The join: radius-2xs on the sender's side (the end for yours, the start for theirs); first its block-end corner, last its block-start, middle both. */

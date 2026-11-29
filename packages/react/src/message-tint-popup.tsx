@@ -85,12 +85,13 @@ const tenth = (ratio: number) => (Math.floor(ratio * 10) / 10).toFixed(1);
 function said(result: MessageTint | null, words: MessageTintWords): string[] {
   if (!result) return [];
   const out: string[] = [];
-  let worst: { direction: "darker" | "lighter"; chosen: number; shown: number; text: boolean; short: number } | null = null;
+  // Only a correction that cleared a text pair (floor 4.5) is announced (the decider's ruling 2 on #206): a lift for a 3:1 mark (the success dot on your
+  // arrived fill) is the curve's own fit, kept in `corrected` and not said. The words quote the worst text pair across both themes.
+  let worst: { direction: "darker" | "lighter"; chosen: number; shown: number } | null = null;
   for (const c of result.corrected) {
     for (const p of c.pairs) {
-      const text = p.floor >= 4.5;
-      const short = p.chosen / p.floor;
-      if (!worst || (text && !worst.text) || (text === worst.text && short < worst.short)) worst = { direction: c.direction, chosen: p.chosen, shown: p.shown, text, short };
+      if (p.floor < 4.5 || p.chosen >= p.floor) continue;
+      if (!worst || p.chosen < worst.chosen) worst = { direction: c.direction, chosen: p.chosen, shown: p.shown };
     }
   }
   if (worst) out.push(words.corrected(worst.direction, tenth(worst.chosen), tenth(worst.shown)));

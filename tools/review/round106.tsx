@@ -145,7 +145,7 @@ export const ROUND_106: Round = {
       id: "setting",
       name: "The setting, and a correction (B4, B5)",
       intro: "The setting from the card head: a popover from 720 and a bottom sheet under it. Hue 85° at strength 95% is darkened until every pair passes, and the last seat says so.",
-      decisions: ["Words: \"Bubble colors\"; the presets Neutral, Cobalt, Slate, Stone, Pine and Plum; \"Custom\"; the correction as \"Darkened so text stays readable (2.8:1 as chosen, 4.6:1 as shown).\", the worst pair before and after.", "The preview loses its box (A3); the sliders read 85° and 95% (A9); the swatch is two squares (B3); under 720 it is a sheet (B5).", NOT_REVIEWED],
+      decisions: ["Words: \"Bubble colors\"; the presets Neutral, Cobalt, Slate, Stone, Pine and Plum; \"Custom\"; the correction as \"Darkened so text stays readable (2.6:1 as chosen, 4.6:1 as shown).\", the worst text pair before and after; only a correction that cleared a text pair is said (rulings 2, 4 and 5).", "The preview loses its box (A3); the sliders read 85° and 95% (A9); the swatch is two squares (B3); under 720 it is a sheet (B5).", NOT_REVIEWED],
       tryIt: ["Pick each preset with the arrow keys.", "Drag Hue and Strength; watch the last seat."],
       states: ["before", "corrected", "before-corrected"],
       widths: [1440, 390],
@@ -163,16 +163,17 @@ export const ROUND_106: Round = {
       id: "presets",
       name: "Each preset on the thread; Pine before (154°) and after (165°)",
       intro: "Cobalt, Slate, Stone, Pine and Plum on the dispatch thread, and Neutral. Pine moves to 165°: at 154° its light fill is within the status distance of success.",
-      decisions: ["Presets are pinned and proved at build: every pair in both themes, and T9's status distance. Stone is the one preset the build corrects (a step lighter in light: success on its arrived fill was 2.99:1); the PR asks the decider to rule on it.", NOT_REVIEWED],
+      decisions: ["Presets are pinned and proved at build: every pair in both themes, T9's status distance, and nothing corrected. Stone is pinned in light at #f5e4d3, three steps lighter than the curve's #f0dfce, where success on its arrived fill was 2.99:1 (the decider's ruling 2 on #206): before and after.", NOT_REVIEWED],
       tryIt: ["Compare yours and theirs in each: theirs carries the hue at a whisper."],
-      states: ["slate", "stone", "pine", "before-pine", "plum", "before-cobalt", "neutral"],
+      states: ["slate", "stone", "before-stone", "pine", "before-pine", "plum", "before-cobalt", "neutral"],
       widths: [1440],
       pages: true,
       height: 900,
       demo: ({ state }) => {
         if (state === "before-pine") return <Before name="thread-pine" note="Pine at 154°" />;
         if (state === "before-cobalt") return <Before name="thread-cobalt" />;
-        return <After note={state === "pine" ? "Pine at 165°" : undefined}><Desk key={state} choice={PRESET(state === "default" ? "cobalt" : state)} /></After>;
+        if (state === "before-stone") return <Before name="thread-stone" note="Stone on the curve, #f0dfce in light" />;
+        return <After note={state === "pine" ? "Pine at 165°" : state === "stone" ? "Stone pinned at #f5e4d3 in light" : undefined}><Desk key={state} choice={PRESET(state === "default" ? "cobalt" : state)} /></After>;
       },
     },
     {
@@ -206,8 +207,8 @@ export const ROUND_106: Round = {
     {
       id: "selection",
       name: "Selected text: Cobalt, Plum, and the neutral thread (T10 build answer 7)",
-      intro: "On a filled tint the selected-text band is black at 24% in both themes. Everywhere else a bubble's band is the page's in light and white at 18% in dark (it was the page's 24%), so primary ink keeps 4.5:1 on an arrived plate under every palette.",
-      decisions: ["Never shown before: the band on a filled tint. Black at 24% keeps white ink at 7.5:1 or more, but shows only 1.22:1 to 1.44:1 against Cobalt, Pine and Plum, under the 1.5:1 T10's answer asks: the PR asks the decider to rule.", "The neutral thread's dark band is a change to Basalt's own page: before and after.", NOT_REVIEWED],
+      intro: "On a filled tint the selected-text band is black at 60% in both themes, on the fill, the well and the arrived fill alike. Everywhere else a bubble's band is the page's in light and white at 18% in dark (it was the page's 24%), so primary ink keeps 4.5:1 on an arrived plate under every palette.",
+      decisions: ["Never shown before: the band on a filled tint. Black at 60% shows 1.54:1 to 2.65:1 from every filled ground and raises white ink's contrast (the decider's ruling 1 on #206; at 24% it was the well's own colour, 1.22:1 to 1.44:1).", "Theirs takes the bubble's band too, so a selection that runs across both sides keeps one weight. The neutral thread's dark band is a change to Basalt's own page: before and after (ruling 3).", NOT_REVIEWED],
       tryIt: ["Select words in your bubble and in theirs."],
       states: ["plum", "neutral", "before-neutral"],
       widths: [1440],
@@ -255,7 +256,7 @@ export const ROUND_106: Round = {
       id: "advisory",
       name: "A status advisory",
       intro: "Hue 20° at 60% passes every pair but is close to the error color in light. A custom choice says so in words; a preset that close fails the build.",
-      decisions: ["\"Close to the error color. A failed message keeps its icon and “Not sent”.\" (B4). The warning and success forms are new words, seen by no seat.", NOT_REVIEWED],
+      decisions: ["\"Close to the error color. A failed message keeps its icon and “Not sent”.\" (B4). The others, one at a time after danger: \"Close to the warning color. Warnings keep their icon and words.\" and \"Close to the success color. A success mark keeps its word.\" (the decider's ruling 6 on #206).", NOT_REVIEWED],
       tryIt: ["Move Hue away: the seat empties and takes no room."],
       widths: [1440, 390],
       touch: true,

@@ -101,7 +101,7 @@ describe("Messenger's tint", () => {
     assert.ok(sizes.MessageTintPicker <= 21_200, `MessageTintPicker ${sizes.MessageTintPicker}`);
   });
 
-  test("selected text: bare words read the bubble's band (white at 18% in dark, the hook's black at 24% on a filled tint); every panel restates the standard pair", async () => {
+  test("selected text: bare words read the bubble's band (white at 18% in dark, the hook's black at 60% on a filled tint); every panel restates the standard pair", async () => {
     const page = await open(render(`<div><div id="n">${THREAD("null")}</div><div id="c">${THREAD(`messageTint({ preset: "cobalt" })`)}</div></div>`));
     const r = await page.evaluate(() => {
       const sel = (s) => getComputedStyle(document.querySelector(s), "::selection").backgroundColor;
@@ -109,12 +109,12 @@ describe("Messenger's tint", () => {
       return {
         neutralYours: sel("#n #y .basalt-message-text"), neutralTheirs: sel("#n #t .basalt-message-text"),
         cobaltYours: sel("#c #y .basalt-message-text"), cobaltCode: sel("#c #y .basalt-code pre"), cobaltBlock: sel("#c #block"), cobaltTheirs: sel("#c #t .basalt-message-text"),
-        white18: probe("rgb(255 255 255 / 0.18)"), black24: probe("rgb(0 0 0 / 0.24)"), standard: probe("var(--basalt-selection-fill)"),
+        white18: probe("rgb(255 255 255 / 0.18)"), black60: probe("rgb(0 0 0 / 0.6)"), standard: probe("var(--basalt-selection-fill)"),
       };
     });
     assert.equal(r.neutralYours, r.white18);
     assert.equal(r.neutralTheirs, r.white18);
-    assert.equal(r.cobaltYours, r.black24);
+    assert.equal(r.cobaltYours, r.black60);
     assert.equal(r.cobaltTheirs, r.white18);
     assert.equal(r.cobaltCode, r.standard, "code is a panel");
     assert.equal(r.cobaltBlock, r.standard, "an inset is a panel");
@@ -261,8 +261,21 @@ describe("MessageTintPicker", () => {
     await page.waitForSelector(".basalt-tint-said");
     const words = await page.evaluate(() => document.querySelector(".basalt-tint-said").textContent);
     assert.match(words, /^Darkened so text stays readable \(\d\.\d:1 as chosen, \d\.\d:1 as shown\)\./);
-    assert.match(words, /Close to the warning color/);
+    assert.match(words, /Close to the warning color\. Warnings keep their icon and words\./);
     await page.close();
+    // A correction that cleared only a 3:1 mark (the success dot on your arrived fill: hue 0° at 30% is lifted in light) is kept in `corrected` and not
+    // said (the decider's ruling 2 on #206); the seat takes no room.
+    const lifted = await open(render(PICKER, STATE(`{ hue: 0, strength: 30 }`)));
+    await lifted.getByRole("button", { name: "Bubble colors" }).click();
+    await lifted.waitForSelector(".basalt-tint-presets");
+    assert.equal(await lifted.locator(".basalt-tint-said").count(), 0);
+    await lifted.close();
+    // The advisories' words, one at a time, danger first.
+    const near = await open(render(PICKER, STATE(`{ hue: 20, strength: 60 }`)));
+    await near.getByRole("button", { name: "Bubble colors" }).click();
+    await near.waitForSelector(".basalt-tint-said");
+    assert.equal((await near.evaluate(() => document.querySelector(".basalt-tint-said .basalt-callout-title").textContent)), "Close to the error color. A failed message keeps its icon and “Not sent”.");
+    await near.close();
     const quiet = await open(render(PICKER, STATE(`{ preset: "slate" }`)));
     await quiet.getByRole("button", { name: "Bubble colors" }).click();
     await quiet.waitForSelector(".basalt-tint-presets");

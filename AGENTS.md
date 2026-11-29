@@ -262,7 +262,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   only home is the page closes when the page changes; under 720 the toast stack hangs from the bar, `space-2` below it (DECISIONS 274).
 - **Both themes, always.** Every visual change is previewed and contrast-tested in dark and
   light. Selected text is the selection wash with primary ink (the inverse pair on an inverse fill); a message bubble's bare words take the bubble's own
-  band (white at 18% in dark; black at 24% on a filled tint), a gate under every palette (chat PR 4).
+  band (white at 18% in dark; black at 60% on a filled tint), a gate under every palette (chat PR 4).
 - **Styling comes from tokens.** No raw colours in component CSS. Lengths come from
   `--basalt-*` tokens; a raw length needs a lint exception that says why (see Checks).
 - **Don't copy another system's values.** Vercel, Linear, GitHub Primer and the rest

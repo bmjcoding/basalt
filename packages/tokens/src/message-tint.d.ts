@@ -17,8 +17,6 @@ export interface MessageTintPair {
   /** The WCAG ratio, raw. */
   readonly ratio: number;
   readonly floor: number;
-  /** False for a row measured and reported, not gated (the filled band's 1.5:1 from its ground, until the decider rules). */
-  readonly gate: boolean;
   readonly pass: boolean;
 }
 
@@ -57,10 +55,9 @@ export interface MessageTint {
   readonly colors: { readonly light: MessageTintColors; readonly dark: MessageTintColors } | null;
   readonly corrected: readonly MessageTintCorrection[];
   readonly advisories: readonly MessageTintAdvisory[];
-  /** The gated pairs still under their floor when `ok` is false. */
+  /** The pairs still under their floor when `ok` is false. */
   readonly failures: readonly MessageTintPair[];
   readonly pairs: readonly MessageTintPair[];
-  readonly reported: readonly MessageTintPair[];
   /** Per theme, whether the failure glyph and the failed rim under more contrast are `status-danger` (true) or the bubble's ink and the mode's rim. */
   readonly marks: Readonly<Record<MessageTintTheme, { readonly danger: boolean; readonly onFill: number; readonly onWash: number }>>;
 }

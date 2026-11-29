@@ -31,6 +31,8 @@ const SHOTS = [
   // Pine at 154° on the thread, and the other presets the prototype draws.
   { name: "thread-pine", width: 1440, query: "preset=pine&scrollBottom=1", clip: ".ca-main-scroller" },
   { name: "thread-cobalt", width: 1440, query: "preset=cobalt&scrollBottom=1", clip: ".ca-main-scroller" },
+  // Stone on the prototype's curve (#f0dfce in light), which this build pins three steps lighter (the decider's ruling 2 on #206).
+  { name: "thread-stone", width: 1440, query: "preset=stone&scrollBottom=1", clip: ".ca-main-scroller" },
 ];
 
 fs.rmSync(OUT, { recursive: true, force: true });

@@ -551,16 +551,16 @@ for (const name of ["palette-hooks.mjs", "contrast-pairs.mjs", "contrast-pairs-f
 write("js/palettes.js", `${header.replace("tokens/*.tokens.json", "src/palettes.mjs")}${fs.readFileSync(path.join(here, "src", "palettes.mjs"), "utf8")}`);
 write("js/palettes.d.ts", fs.readFileSync(path.join(here, "src", "palettes.d.ts"), "utf8"));
 for (const name of ["message-tint.d.ts", "message-tint-style.d.ts"]) write(`js/${name}`, fs.readFileSync(path.join(here, "src", name), "utf8"));
-// The message tint (chat round, PR 4): every preset derives and passes its pair table in both themes, uncorrected where the decision pinned it, and stands
-// at T9's status distance from danger, warning and success; a preset that does not stops the build (the decision's section 2.9).
+// The message tint (chat round, PR 4): every preset derives and passes its pair table in both themes as pinned, with nothing in `corrected` (the decider's
+// ruling 2 on #206: a preset is Basalt's own colour), and stands at T9's status distance from danger, warning and success; a preset that does not stops the
+// build (the decision's section 2.9).
 {
   const tint = await import(pathToFileURL(path.join(dist, "js", "message-tint.js")).href);
   for (const preset of tint.messageTintPresets()) {
     const result = tint.messageTint({ preset: preset.id });
     if (!result.ok) throw new Error(`the message tint's ${preset.name} fails:\n${result.failures.map((p) => `  ${p.theme}: ${p.subject} on ${p.on} ${p.ratio.toFixed(3)}:1 (floor ${p.floor})`).join("\n")}`);
     if (result.advisories.length) throw new Error(`the message tint's ${preset.name} is within the status distance:\n${result.advisories.map((a) => `  ${a.theme}: ${a.status} ${a.distance.toFixed(3)} (floor ${a.floor.toFixed(3)})`).join("\n")}`);
-    for (const c of result.corrected) console.log(`message tint: ${preset.name} corrected in ${c.theme}, ${c.direction} (${c.from.hex} to ${c.to.hex}): ${c.pairs.map((p) => `${p.subject} on ${p.on} ${p.chosen.toFixed(2)} to ${p.shown.toFixed(2)}`).join("; ")}`);
-    if (result.reported.length) console.log(`message tint: ${preset.name}, the filled band's 1.5:1 from its ground, reported and not gated until the decider rules: ${Math.min(...result.reported.map((p) => p.ratio)).toFixed(2)}:1 to ${Math.max(...result.reported.map((p) => p.ratio)).toFixed(2)}:1 on ${result.reported.length} grounds`);
+    if (result.corrected.length) throw new Error(`the message tint's ${preset.name} is corrected; a preset passes as pinned:\n${result.corrected.map((c) => `  ${c.theme}, ${c.direction} (${c.from.hex} to ${c.to.hex}): ${c.pairs.map((p) => `${p.subject} on ${p.on} ${p.chosen.toFixed(2)} to ${p.shown.toFixed(2)}`).join("; ")}`).join("\n")}`);
   }
 }
 const palettesKit = await import(pathToFileURL(path.join(dist, "js", "palettes.js")).href);
