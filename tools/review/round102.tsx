@@ -367,7 +367,22 @@ function Lane640() {
   );
 }
 
-function FailedQuote() {
+function FailedQuote({ state }: { state: string }) {
+  if (state === "sm") {
+    return (
+      <After note="sm, for the decider: the control rests 6 from the top on an 18px line, so on a fine pointer it reaches 4px into the second line's end (the decision's one short line), and a leading quote clears it at 22 (30 decided for md; 32 at touch)">
+        <div style={{ maxWidth: 360 }}>
+          <Messenger label="Dispatch" size="sm">
+            <Message own author={YOU} time="8:29 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Acts who={YOU} text="Holding the north gate." own />}>
+              <StreamQuote cite="Maren Solberg" time="8:14 AM">Kestrel is ten minutes out.</StreamQuote>
+              <p>Holding the north gate.</p>
+            </Message>
+            <Message own author={YOU} time="8:30 AM" failed={{ reason: "The dock relay timed out.", actions: RETRY }} actions={<Acts who={YOU} text="Holding the north gate open for the crew until half past nine tonight." own />}>Holding the north gate open for the crew until half past nine tonight.</Message>
+          </Messenger>
+        </div>
+      </After>
+    );
+  }
   return (
     <After note="a failed message that begins with a quote: the quote starts under the control's line">
       <div style={{ maxWidth: 720 }}>
@@ -604,7 +619,8 @@ export const ROUND_102: Round = {
       touch: true,
       fit: true,
       pages: true,
-      demo: () => <FailedQuote />,
+      states: ["sm"],
+      demo: ({ state }) => <FailedQuote state={state} />,
     },
     {
       id: "pane-360",

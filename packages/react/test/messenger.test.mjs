@@ -708,3 +708,11 @@ describe("fix pass 1", () => {
     await page.close();
   });
 });
+
+test("an image in a narrow bubble at 390 stays inside the bubble, its ratio kept", async () => {
+  const page = await open(render(`<B.Messenger label="x"><B.Message id="m" own author="Theo Vance" time="8:17 AM"><p>Staged the layout.</p><B.MessageImage src="data:," alt="A diagram" width={1600} height={850} onOpen={() => {}} /></B.Message></B.Messenger>`), PHONE);
+  const r = await page.evaluate(() => ({ frame: document.querySelector("#m .basalt-message-image-frame").getBoundingClientRect(), bubble: document.querySelector("#m .basalt-message-bubble").getBoundingClientRect() }));
+  assert.ok(r.frame.right <= r.bubble.right - 1, "inside the bubble's rim and padding");
+  assert.ok(Math.abs(r.frame.width / r.frame.height - 1600 / 850) < 0.02);
+  await page.close();
+});

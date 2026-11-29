@@ -11241,7 +11241,8 @@
   /* An image: a button holding a frame at the image's own ratio, at most size-message-image-width on its longer side, radius 8, the rim, border-hover on
      hover; the expand cue a 24 chip with the hairline at its top end on hover and focus (no shadow: it does not float); the caption under it. */
   :where(.basalt-message-image) { margin: 0; }
-  .basalt-message-image { display: grid; justify-items: start; gap: var(--basalt-space-1-5); min-width: 0; }
+  /* One track as wide as the words' column (never the image's own 360), so a frame in a narrow bubble shrinks with it, its ratio kept. */
+  .basalt-message-image { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--basalt-space-1-5); min-width: 0; }
   .basalt-message-image-open { position: relative; display: block; box-sizing: border-box; width: calc(var(--basalt-size-message-image-width) * min(1, var(--_ratio))); max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--basalt-radius-md); background: none; color: inherit; font: inherit; cursor: zoom-in; }
   .basalt-message-image-open[data-static] { cursor: auto; }
   .basalt-message-image-open:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
