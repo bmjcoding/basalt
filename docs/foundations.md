@@ -482,9 +482,9 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   it is on touch), and the head's padding is the same on both sides. It hangs only into room the head says it has: the head's padding
   on that side less any safe-area inset there (`--basalt-edge-room`, or `-start` and `-end`), and never by more than that room, so the
   whole target stays inside the padding and clear of a notch or a corner. A head that says nothing gives no room, and nothing hangs.
-  A part with no padding of its own (a drawer, a release, a composer) is not a head: its edge control hangs into the room of the box the part
-  sits in, where that box says so (`AppShell`'s main and foot for a drawer, release notes and a composer directly inside them; a card's content
-  for a composer; the skill's page for release notes), and stands on the line with its edge anywhere else.
+  A part with no padding of its own (a drawer, a release) is not a head: its edge control hangs into the room of the box the part
+  sits in, where that box says so (`AppShell`'s main for a drawer and release notes directly inside it; the skill's page for release notes), and stands
+  on the line with its edge anywhere else. A composer is a head since take A′ (item 5): its frame has padding and says its own room.
   `edge="start"` or `"end"` does it (`data-edge` in the skill); no component writes a margin for it. The hang is plate and hit area,
   never layout, and stops inside the box's rim. Its focus ring follows the rule every control has: at +2 where the hung box keeps 4
   from the edge of its room, inside at −2 only where it does not (a 44px control on a 16px line). On touch a hung control with words is
@@ -4600,12 +4600,21 @@ implementation hasn't been reviewed by the panel). Candidates D14a, D14b, D15, X
 Found by an app's message stream (cimip-gaps-2, batch B3; the no-council path, DECISIONS 226 and 265: decided and built by Opus, the code reviewed by Astra and the pixels checked by
 the lead; the owner sees the pictures before merge). Every part serves any app where people write to each other: a support inbox, a build's comments, a team chat, a shared document.
 
+- **The composer is one field in one frame** (take A′, the a2 council's item 5; the owner: "the message text box has a box inside a box"). The frame is the field:
+  `surface-raised`, a 1px `border-field` edge through the field hooks (a palette's resting, hover and active edges), radius 8, `space-3` inside, the text and the row
+  under it `space-2-5` apart. The text inside is transparent with no edge, no padding and no ring in any state (hover, focus, disabled, forced colours): the frame
+  draws the 2px ring at +2 while the text has focus, over its edge, which stays (every focused field is its edge plus the ring), and each action keeps its own
+  ring. **Its height is its lines:** `rows` and `maxRows` lines exactly, the frame's padding outside them. **Disabled:** the frame is `surface-sunken` with
+  `text-disabled` and Basalt's own boundary, never a palette's edge, as a disabled `Input`. In forced colours the frame is a real `ButtonText` border (`GrayText`
+  disabled), its hairline taken from the padding. A press on the frame's own padding puts the caret in the text. The frame is a grid of rows, so a row above
+  the text (an app's attachments) sits in the same frame, never in a second box. It says its own room (`--basalt-edge-room`, its `space-3`), so its first ghost
+  action hangs into it. Growth, sending, mentions, the status and the action sizes are as below, in a card's form too (it resets the card form).
 - **The composer** (`Composer`). The field is Basalt's `Textarea` with an accessible name (`label`) and no visible label; the placeholder says where the message goes too. Under it a row:
   the app's own actions at its start (ghost `sm` buttons: attach, a format toggle) and Send, a primary Button, always the row's last, at its end. The status is in that row, after the app's actions: `text-xs` in tertiary ink, one line, cut with an ellipsis (the live region holds
   the whole text), a live region that is always mounted and polite while the field has focus (`statusLive`: `"focus"` by default, `"always"` or `"off"`), so "is typing" reaches the
   person writing and not one reading round it: who is typing (`typingStatus`: "Ana is typing", "Ana and Ben are typing", "Ana, Ben, and Cy are typing", "4 people
   are typing") or anything the app says there. When its words do not fit beside the actions it takes a row of its own under them, and Send stays on the first row. With no status no line
-  is held. The first of the app's actions, when ghost, takes `edge="start"`: its glyph is on the field's line. The field starts at `rows` lines (default 2, the textarea's own least) and grows with its text a line at a time
+  is held. The first of the app's actions, when ghost, takes `edge="start"`: its glyph is on the text's start line, hung into the frame's padding. The field starts at `rows` lines (default 2, the textarea's own least) and grows with its text a line at a time
   to `maxRows` (default 8), then scrolls; it has no resize handle, since its height is its text's. Where the browser cannot size a field to its content (`field-sizing`), it is measured, within
   the same bounds.
 - **Sending.** Enter sends and Shift+Enter is a new line (the soft keyboard's key says Send), or with `sendKey="Mod+Enter"` Enter is a new line and the platform's modifier with Enter sends,

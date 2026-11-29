@@ -2412,11 +2412,10 @@
     padding-inline: var(--_pad-start) var(--_pad-end);
   }
   .basalt-app-shell[data-capped] .basalt-app-main { max-width: none; }
-  /* A part with no padding of its own (a drawer, release notes, a composer) is not a head: its edge control hangs into the room of the box it sits in
-     (DECISIONS 336, the open items' ruling). The main and the foot say theirs, their padding less the side insets, to their direct children only, so a
-     control deeper in never hangs into room that is not its own. */
-  .basalt-app-main > :is(.basalt-drawer, .basalt-release-notes, .basalt-pane-layout), .basalt-app-foot > .basalt-composer { --basalt-edge-room-start: calc(var(--_pad-start) - var(--_inset-start)); --basalt-edge-room-end: calc(var(--_pad-end) - var(--_inset-end)); --basalt-edge-room: initial; }
-  .basalt-card-content > .basalt-composer { --basalt-edge-room: var(--_card-inset, var(--basalt-space-4)); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
+  /* A part with no padding of its own (a drawer, release notes) is not a head: its edge control hangs into the room of the box it sits in
+     (DECISIONS 336, the open items' ruling). The main says its own, its padding less the side insets, to its direct children only, so a control deeper in
+     never hangs into room that is not its own. A composer is a framed field with its own padding now (take A′, item 5), so it says its own room. */
+  .basalt-app-main > :is(.basalt-drawer, .basalt-release-notes, .basalt-pane-layout) { --basalt-edge-room-start: calc(var(--_pad-start) - var(--_inset-start)); --basalt-edge-room-end: calc(var(--_pad-end) - var(--_inset-end)); --basalt-edge-room: initial; }
 
   /* ---- An app page's rhythm (cimip-gaps-3 T5, item 1) ----
      The ladder: the h1 at 18/26 and 600 (the bar's title, and AppPageHead's), a section at 16/24 and 600, a sub-section at 14/20 and 600. A head's
@@ -4689,17 +4688,71 @@
   }
 
   /* ---- Composer, Mention and MentionPicker (cimip-gaps-2, B3) ----
-     A composer is the textarea, a row of actions under it with Send last, and a status line under that. The field has no visible label
-     (its name is the aria-label) and grows with its text, a line at a time, from --_rows to --_max-rows (set by the component), then
-     scrolls; it never takes a resize handle, since its height is the text's. The status is text-xs in tertiary ink, in the actions row. */
-  .basalt-composer { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--basalt-space-2); min-width: 0; }
+     A composer is one field in one frame (take A′, the a2 council's item 5; the owner: "the message text box has a box inside a box"). The frame is the
+     field: surface-raised, a 1px border-field edge through the field hooks (a palette's resting, hover and active edges), radius 8, space-3 inside, the
+     text and the row of actions under it space-2-5 apart. The textarea in it is transparent with no edge, no padding and no ring in any state: the frame
+     draws the ring at +2 while the text has focus, over its edge, which stays (every focused field is its edge plus the ring); each action keeps its own
+     ring. The field has no visible label (its name is the aria-label) and grows with its text, a line at a time, from --_rows to --_max-rows exactly
+     (set by the component), then scrolls; it never takes a resize handle. The status is text-xs in tertiary ink, in the actions row. The frame is a
+     grid of rows, so a row above the text (an app's attachments) sits inside the same frame, never in a second box. Disabled, the frame is surface-sunken
+     with disabled ink and Basalt's own boundary, never a palette's edge, as a disabled Input. The frame says its own room (its padding), so its first
+     ghost action hangs into it. */
+  .basalt-composer {
+    --basalt-edge-room: var(--basalt-space-3);
+    --basalt-edge-room-start: initial;
+    --basalt-edge-room-end: initial;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--basalt-space-2-5);
+    min-width: 0;
+    padding: var(--basalt-space-3);
+    border-radius: var(--basalt-field-radius-lg, var(--basalt-radius-md));
+    background: var(--basalt-surface-raised);
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--_frame-edge, var(--basalt-border-field));
+    color: var(--basalt-text-primary);
+    cursor: text;
+    transition: box-shadow var(--basalt-duration-fast) var(--basalt-ease-out);
+  }
+  /* The frame's state is its text's (Astra's review of PR 3): disabled when the text is disabled by the composer, a Field or a fieldset; invalid when the
+     text is (a Field's invalid, aria-invalid). Its palette edge is its own property (--_frame-edge), so nothing it holds (a disabled Input among the
+     actions) inherits it. */
+  .basalt-composer:not([data-disabled], :has(> .basalt-composer-field:is(:disabled, [data-disabled]))) { --_frame-edge: var(--basalt-field-edge); }
+  .basalt-composer:has(> .basalt-composer-field:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-composer:is([data-disabled], :has(> .basalt-composer-field:is(:disabled, [data-disabled]))) { background: var(--basalt-surface-sunken); color: var(--basalt-text-disabled); cursor: not-allowed; }
+  .basalt-composer:has(> .basalt-composer-field:is([data-invalid], [aria-invalid="true"])) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-status-danger); }
+  .basalt-composer > .basalt-composer-actions { cursor: auto; }
+  /* Its height is its lines, in units of the text's own line height (1lh), so a reader's larger line spacing (WCAG 1.4.12) never cuts a line at the cap. */
   .basalt-input.basalt-textarea.basalt-composer-field {
-    --_line: var(--basalt-text-base-line-height);
     resize: none;
     field-sizing: content;
-    min-height: calc(var(--_line) * var(--_rows, 2) + var(--basalt-space-4));
-    max-height: calc(var(--_line) * var(--_max-rows, 8) + var(--basalt-space-4));
+    min-height: calc(1lh * var(--_rows, 2));
+    max-height: calc(1lh * var(--_max-rows, 8));
     overflow-y: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+    color: inherit;
+  }
+  .basalt-input.basalt-textarea.basalt-composer-field:is(:focus, :focus-visible, [data-disabled], :disabled, [data-invalid]) { background: transparent; box-shadow: none; outline: none; }
+  /* A palette's hover and active edges, on the frame (as a field's): hover over the frame, active while the text has focus. Never disabled or invalid,
+     never in forced colours. */
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      :where([data-palette]:not([data-palette="basalt"])) .basalt-composer:not([data-disabled], :has(> .basalt-composer-field:is(:disabled, [data-disabled]))):hover { --_frame-edge: var(--basalt-field-edge-hover, var(--basalt-field-edge)); }
+    }
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-composer:not([data-disabled], :has(> .basalt-composer-field:is(:disabled, [data-disabled]))):has(> .basalt-composer-field:focus) { --_frame-edge: var(--basalt-field-edge-active, var(--basalt-field-edge)); }
+  }
+  /* Forced colours: the frame is a real ButtonText border (GrayText when disabled), its hairline taken from the padding (and from the room it lends a hung
+     action, so the action stops inside the border) so nothing moves; the text has none. The ring is the system's Highlight, as a field's. */
+  @media (forced-colors: active) {
+    .basalt-composer { --basalt-edge-room: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; padding: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); }
+    .basalt-composer:is([data-disabled], :has(> .basalt-composer-field:is(:disabled, [data-disabled]))) { border-color: GrayText; }
+    .basalt-composer:has(> .basalt-composer-field:focus-visible) { outline-color: Highlight; }
+    .basalt-input.basalt-textarea.basalt-composer-field { border: 0; }
   }
   /* The row: a start group (the app's actions, then the status) and Send, which stays on the first row at the row's end (DECISIONS 336, Q4). The start
      group is at least Send's height and wraps: the status sits beside the actions while its words fit and takes a row of its own under them when they
