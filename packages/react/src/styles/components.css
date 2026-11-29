@@ -8304,7 +8304,9 @@
        Highlight: that is focus and chosen. */
     .basalt-input.basalt-file-input.basalt-file-drop[data-drag] { border-style: dashed; border-width: var(--basalt-size-indicator); padding: calc(var(--basalt-space-5) - var(--basalt-size-hairline)) calc(var(--basalt-space-4) - var(--basalt-size-hairline)); }
     /* The plus inherits the face's system colour, and GrayText when disabled. */
-    .basalt-file-drop-plus { color: inherit; }
+    .basalt-file-drop-plus, .basalt-file-drop-plus > .basalt-icon { color: inherit; }
+    /* The SVG itself is named here: FileInput's disabled rule colours every .basalt-icon in the box at (0,4,0), and an SVG keeps an author colour in this mode. */
+    .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) .basalt-file-drop-plus > .basalt-icon,
     .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-plus) { color: GrayText; }
   }
 

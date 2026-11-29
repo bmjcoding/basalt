@@ -79,3 +79,28 @@ describe("the paperclip in forced colours", () => {
     await page.close();
   });
 });
+
+// Neon's review of PR 197: a disabled FileDrop's plus is an SVG inside a span, and FileInput's disabled rule colours every .basalt-icon in the box, so in
+// forced colours the SVG itself is named GrayText; the box's border is GrayText too. Written and not run (DECISIONS 359).
+describe("a disabled FileDrop in forced colours", () => {
+  for (const theme of ["dark", "light"]) {
+    test(`its plus is GrayText, as its border (${theme})`, async () => {
+      const body = `function App() { const q = B.useFileQueue(); return <main><h1>Labels</h1><div id="off"><B.Field label="Label photos" description="Choose or drop label photos." disabled><B.FileDrop queue={q} /></B.Field></div></main>; } createRoot(document.getElementById("root")).render(<App />);`;
+      const { page, errors } = await fixturePage(browser, body, { theme, viewport: { width: 1000, height: 700 }, forcedColors: "active", colorScheme: theme });
+      await settle(page);
+      const got = await page.evaluate(() => {
+        const probe = document.createElement("span");
+        probe.style.color = "GrayText";
+        document.body.append(probe);
+        const gray = getComputedStyle(probe).color;
+        probe.remove();
+        const box = document.querySelector("#off .basalt-file-drop");
+        return { gray, icon: getComputedStyle(box.querySelector(".basalt-file-drop-plus > .basalt-icon")).color, border: getComputedStyle(box).borderTopColor };
+      });
+      assert.equal(got.icon, got.gray, `the plus (${got.icon}) is GrayText (${got.gray})`);
+      assert.equal(got.border, got.gray, "the border is GrayText");
+      assert.deepEqual(errors, []);
+      await page.close();
+    });
+  }
+});
