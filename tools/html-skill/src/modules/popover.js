@@ -173,7 +173,20 @@
     pop.__had = false;
   }
 
+  // A dropdown's opener takes no press (DECISIONS 476), and the CSS knows a menu's opener by aria-haspopup="menu". opened() writes it only when the menu
+  // opens, after the first press, so every invoker of a menu is marked here, before any press can happen. An author's own value is kept.
+  function markMenuOpeners() {
+    document.querySelectorAll('.menu[popover][id]').forEach(function (menu) {
+      var id = CSS.escape(menu.id);
+      document.querySelectorAll('[popovertarget="' + id + '"], [commandfor="' + id + '"]').forEach(function (el) {
+        if (el.hasAttribute('popovertarget') ? el.getAttribute('popovertargetaction') === 'hide' : !/^(toggle|show)-popover$/.test(el.getAttribute('command') || '')) return;
+        if (!el.hasAttribute('aria-haspopup')) el.setAttribute('aria-haspopup', 'menu');
+      });
+    });
+  }
+
   _.step(120, 'wirePopover', function () {
+    markMenuOpeners();
     if (document.documentElement.__bhPopover) return;
     document.documentElement.__bhPopover = true;
     ['keydown', 'keyup', 'input', 'click'].forEach(function (t) { document.addEventListener(t, byKey, true); });

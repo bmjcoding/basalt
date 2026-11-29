@@ -47,9 +47,10 @@
   .skip-link { position: fixed; top: calc(var(--basalt-sticky-top, var(--basalt-sticky-offset)) + var(--basalt-space-2)); inset-inline-start: var(--bh-pad-start); transform: none; }
   :root:has(.topbar) .skip-link { inset-inline-start: max(var(--bh-pad-start), calc((100% - var(--basalt-size-page-width)) / 2 + var(--bh-pad-start))); }
   .skip-link:not(:focus) { clip-path: inset(50%); }
-  /* Only primary and secondary ink may sit on it: tertiary is promoted to secondary. A pressed ghost button takes primary ink (on its wash). */
+  /* Only primary and secondary ink may sit on it: tertiary is promoted to secondary. A pressed ghost button takes primary ink (on its wash); a dropdown's opener takes no wash
+     and keeps its own ink (DECISIONS 476). */
   :is(.topbar, .app-header) :is(.faint, .necessity) { color: var(--basalt-text-secondary); }
-  :is(.topbar, .app-header) .btn[data-variant="ghost"]:active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]) { color: var(--basalt-text-primary); }
+  :is(.topbar, .app-header) .btn[data-variant="ghost"]:active:not([disabled], [aria-disabled="true"], [aria-busy="true"], [data-loading]):not(:where(.combobox-trigger, .filter-trigger, [data-open-palette], [aria-haspopup="menu"], [popovertarget]:not([popovertargetaction="hide"]):has(+ .menu))) { color: var(--basalt-text-primary); }
   /* The opaque form of the bar, for a page whose content does not scroll under it: the same bar on the page colour, with no filter. */
   :is(.topbar, .app-header)[data-solid] { background: var(--basalt-surface-page); -webkit-backdrop-filter: none; backdrop-filter: none; }
   /* No backdrop-filter, or the reader asks for less transparency or more contrast: the page colour, opaque, with no filter. */

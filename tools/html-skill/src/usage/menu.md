@@ -1,6 +1,6 @@
 # menu
 
-A popup of actions: the opener is a `popovertarget` button, the menu comes right after it. Needs the popover rules too (`--usage popover`).
+A popup of actions: the opener is a `popovertarget` button, the menu comes right after it. Needs the popover rules too (`--usage popover`). The opener takes no press step; write `aria-haspopup="menu"` on it when the menu is not the next element.
 
 ```html
 <button class="btn" popovertarget="m">Options</button>

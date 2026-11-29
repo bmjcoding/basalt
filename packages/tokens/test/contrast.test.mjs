@@ -1388,7 +1388,7 @@ for (const theme of THEMES) {
 // more contrast. The surfaces are every role and well, and levels 0 to 3; the wash grounds are state-selected over each of them.
 const PRESS_GROUNDS = (theme) => [...surfaces(theme), ...LEVELS.map((level) => [level, color(theme, level)])];
 const selectedOver = (theme) => PRESS_GROUNDS(theme).map(([n, s]) => [`state-selected over ${n}`, over(color(theme, "state-selected"), s)]);
-/** The select trigger's and the file input's press: the selected wash over the raised fill as one colour (7% black in light, 9% white in dark). */
+/** The file input's press: the selected wash over the raised fill as one colour (7% black in light, 9% white in dark). The select trigger takes no press (DECISIONS 476). */
 const raisedPress = (theme) => over({ ...color(theme, theme === "dark" ? "neutral-100" : "neutral-0"), alpha: theme === "dark" ? 0.09 : 0.07 }, color(theme, "surface-raised"));
 
 for (const theme of THEMES) {
@@ -1425,7 +1425,7 @@ for (const theme of THEMES) {
       }
     });
 
-    test(`${theme}${mode}: a pressed select trigger and file input (the selected wash over the raised fill, one colour) hold 4.5:1 for primary and secondary ink`, () => {
+    test(`${theme}${mode}: a pressed file input (the selected wash over the raised fill, one colour) holds 4.5:1 for primary and secondary ink`, () => {
       const fill = raisedPress(theme);
       for (const t of ["text-primary", "text-secondary"]) {
         const r = ratio(over(ink(theme, t), fill), fill);

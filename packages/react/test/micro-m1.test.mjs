@@ -104,6 +104,16 @@ const style = (page, selector, props, pseudo = null) => page.evaluate(([s, p, ps
 const resolve = (page, css) => page.evaluate((c) => { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = "#000"; x.fillStyle = c; return x.fillStyle; }, css);
 const token = (page, name) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
 const centre = (page, selector) => page.locator(selector).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+/** Forces :active (and :hover when asked) on a closed element through CDP, reads, and clears it: a pointer-down opener cannot race the read (DECISIONS 476). */
+async function forced(page, selector, classes, read) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("DOM.enable"); await cdp.send("CSS.enable");
+  const { root } = await cdp.send("DOM.getDocument");
+  const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+  await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: classes });
+  await settle(page);
+  try { return await read(); } finally { await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] }); await cdp.detach(); await settle(page); }
+}
 /** Holds a mouse press on an element's centre, reads, and lets go. */
 async function pressed(page, selector, read) {
   const { x, y } = await centre(page, selector);
@@ -242,20 +252,20 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
 
-    test("tabs, segments, TextButton, a link, a page link, the select trigger, the search trigger and the accordion caret take their decided press", async () => {
+    test("tabs, segments, TextButton, a link, a page link and the accordion caret take their decided press; the select trigger takes none", async () => {
       const { page } = await open(render(`<div style={{ display: "grid", gap: 12, width: 520 }}>
         <B.Tabs defaultValue="a"><B.TabsList aria-label="Views"><B.Tab value="a">Packets</B.Tab><B.Tab value="b" id="tab-b">Bulk</B.Tab></B.TabsList></B.Tabs>
         <B.SegmentedControl aria-label="Crossing" defaultValue="am"><B.Segment value="am">Morning</B.Segment><B.Segment value="pm" id="seg-pm">Evening</B.Segment></B.SegmentedControl>
         <B.TextButton quiet id="quiet">Show fares</B.TextButton>
         <B.Link href="#x" id="link">Sowing guide</B.Link>
         <B.Select aria-label="Pier" placeholder="Choose a pier" id="sel" options={[{ value: "n", label: "North pier" }]} />
+        <span id="bad"><B.Select aria-label="Berth" invalid placeholder="Choose a berth" options={[{ value: "b", label: "Berth 2" }]} /></span>
         <B.SearchTrigger />
         <B.Accordion><B.AccordionItem value="a" title="Timetable">Body</B.AccordionItem></B.Accordion>
         <B.Pagination aria-label="Pages" page={2} pageCount={5} hrefForPage={(n) => "#p" + n} />
       </div>`), FINE, theme);
       const primary = await resolve(page, await token(page, "--basalt-text-primary"));
-      const secondary = await resolve(page, await token(page, "--basalt-text-secondary"));
-      const selected = await resolve(page, await token(page, "--basalt-state-selected"));
+            const selected = await resolve(page, await token(page, "--basalt-state-selected"));
       for (const sel of ["#tab-b", "#seg-pm", "#quiet"]) {
         const s = await pressed(page, sel, () => style(page, sel, ["color", "background-color"]));
         assert.equal(await resolve(page, s.color), primary, `${sel} lifts to primary`);
@@ -267,24 +277,47 @@ for (const theme of ["dark", "light"]) {
       const pl = await pressed(page, pageLink, () => style(page, pageLink, ["color", "background-color"]));
       assert.equal(await resolve(page, pl.color), primary);
       assert.equal(await resolve(page, pl["background-color"]), selected);
-      const trigger = await pressed(page, ".basalt-select-trigger", () => style(page, ".basalt-select-trigger", ["background-color"]));
-      assert.match(trigger["background-color"], /^(rgb\(|color\(srgb [\d.]+ [\d.]+ [\d.]+\)$)/, "one opaque colour, not a translucent wash");
-      const placeholder = await pressed(page, ".basalt-select-trigger", () => style(page, ".basalt-select-value[data-placeholder]", ["color"]));
-      assert.equal(await resolve(page, placeholder.color), secondary, "the placeholder goes to secondary on the press fill");
+      // No press on the select trigger (DECISIONS 476): held (a forced :active on the closed trigger), it equals itself unheld, an invalid one keeps its
+      // danger edge, and the placeholder stays tertiary.
+      const tertiary = await resolve(page, await token(page, "--basalt-text-tertiary"));
+      for (const sel of [".basalt-select-trigger", "#bad .basalt-select-trigger"]) {
+        const rest = await style(page, sel, ["background-color", "box-shadow"]);
+        assert.deepEqual(await forced(page, sel, ["active"], () => style(page, sel, ["background-color", "box-shadow"])), rest, `${sel} held equals it unheld`);
+      }
+      const danger = await resolve(page, await token(page, "--basalt-status-danger"));
+      const badEdge = (await forced(page, "#bad .basalt-select-trigger", ["active"], () => style(page, "#bad .basalt-select-trigger", ["box-shadow"])))["box-shadow"];
+      assert.equal(await resolve(page, badEdge.match(/^(rgba?\([^)]*\)|color\([^)]*\))/)[1]), danger, `an invalid trigger keeps its danger edge: ${badEdge}`);
+      const placeholder = await forced(page, ".basalt-select-trigger", ["active"], () => style(page, ".basalt-select-value[data-placeholder]", ["color"]));
+      assert.equal(await resolve(page, placeholder.color), tertiary, "the placeholder stays tertiary");
       const caret = await pressed(page, ".basalt-accordion-trigger", () => style(page, ".basalt-accordion-caret", ["color"]));
       assert.equal(await resolve(page, caret.color), primary);
       assert.equal(await page.locator("#tab-b").evaluate((el) => getComputedStyle(el).transform), "none");
       await page.close();
     });
 
-    test("the search trigger presses to the selected wash under 720 and to primary ink on a clear ground from 720", async () => {
-      for (const [opts, wash] of [[{ viewport: { width: 390, height: 844 } }, true], [FINE, false]]) {
+    test("the search trigger takes no press", async () => {
+      // Under 720: held, it is transparent unhovered and the hover wash hovered. From 720: held unhovered is its rest (transparent, secondary ink), held
+      // hovered is its hover (primary ink). DECISIONS 476.
+      const narrow = { viewport: { width: 390, height: 844 } };
+      const coarseNarrow = { ...narrow, hasTouch: true, isMobile: true };
+      const coarseWide = { viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: true };
+      for (const [opts, wide] of [[coarseNarrow, false], [narrow, false], [coarseWide, true], [FINE, true]]) {
         const { page } = await open(render(`<B.SearchTrigger />`), opts, theme);
-        const s = await pressed(page, ".basalt-search-trigger", () => style(page, ".basalt-search-trigger", ["background-color", "color"]));
-        if (wash) assert.equal(await resolve(page, s["background-color"]), await resolve(page, await token(page, "--basalt-state-selected")));
-        else {
-          assert.equal(await resolve(page, s["background-color"]), await resolve(page, "transparent"));
-          assert.equal(await resolve(page, s.color), await resolve(page, await token(page, "--basalt-text-primary")));
+        const sel = ".basalt-search-trigger";
+        const transparent = await resolve(page, "transparent");
+        const hoverWash = await resolve(page, await token(page, "--basalt-state-hover"));
+        const primary = await resolve(page, await token(page, "--basalt-text-primary"));
+        const secondary = await resolve(page, await token(page, "--basalt-text-secondary"));
+        const hovers = !opts.hasTouch;
+        const held = await forced(page, sel, ["active"], () => style(page, sel, ["background-color", "color"]));
+        assert.equal(await resolve(page, held["background-color"]), transparent, "held unhovered: no wash");
+        if (wide) assert.equal(await resolve(page, held.color), secondary, "held unhovered from 720: its resting secondary ink");
+        if (hovers) {
+          const both = await forced(page, sel, ["active", "hover"], () => style(page, sel, ["background-color", "color"]));
+          if (wide) {
+            assert.equal(await resolve(page, both["background-color"]), transparent);
+            assert.equal(await resolve(page, both.color), primary, "held hovered from 720: its hover's primary ink");
+          } else assert.equal(await resolve(page, both["background-color"]), hoverWash, "held hovered under 720: the hover wash");
         }
         await page.close();
       }
