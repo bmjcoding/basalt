@@ -103,9 +103,9 @@ export interface TextProps extends React.ComponentProps<"p"> {
    */
   lines?: number;
   /**
-   * While the text is cut, its whole text opens over it on the level-3 plate. The text is the focus stop; inside a control (a link, a button, a summary, a
-   * label or a widget role), that control is, and the plate opens from its hover and keyboard focus. Without hover there is no plate inside a control: the
-   * text shows whole at rest. Default true. Set false only for an excerpt whose whole text is one press away (a card or row that links to it). Read only
+   * While the text is cut, its whole text opens over it on the level-3 plate. The text is the focus stop, and the plate opens on hover, keyboard focus and,
+   * on touch, a hold of 500ms; inside a control (a link, a button, a summary, a label or a widget role), that control is the stop, the plate opens from its
+   * hover and keyboard focus, and a long press stays the control's. Without hover there is no plate inside a control: the text shows whole at rest. Default true. Set false only for an excerpt whose whole text is one press away (a card or row that links to it). Read only
    * with `lines`.
    */
   peek?: boolean;

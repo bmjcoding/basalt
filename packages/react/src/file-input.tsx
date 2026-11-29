@@ -5,6 +5,8 @@ import * as React from "react";
 import { IconButton } from "./button";
 import type { ControlSize } from "./button";
 import { useInRequiredField } from "./field-group";
+import { carriesFiles, useInputOff } from "./file-field";
+import { formatFileSize } from "./file-size";
 import { CloseGlyph } from "./glyphs/close";
 import { Icon } from "./icon";
 import type { PartProps } from "./types";
@@ -30,18 +32,6 @@ export interface FileInputProps extends Omit<PartProps<"input">, "type" | "value
 
 const defaultFiles = (count: number) => `${count} files chosen`;
 
-/** Bytes in decimal units (kB is 1000 bytes, as the browser's own file sizes are written), one decimal at most. Built on use. */
-function defaultSize(bytes: number) {
-  const units = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
-  let at = 0;
-  let value = bytes;
-  while (value >= 1000 && at < units.length - 1) {
-    value /= 1000;
-    at += 1;
-  }
-  return new Intl.NumberFormat("en-US", { style: "unit", unit: units[at], unitDisplay: "short", maximumFractionDigits: 1 }).format(value);
-}
-
 /**
  * A file field (cimip-gaps-3 t4, item 4), a control for `Field`: one box drawn as `Input` is, a paperclip, the file line, and at its end "Choose file" (or, once chosen,
  * one file's size and Clear). The native input is the control: it covers the box (all but Clear) unseen, so it is the one tab stop, the label's target, the form's
@@ -57,7 +47,7 @@ export function FileInput({
   emptyLabel = "No file chosen",
   clearLabel = multiple ? "Clear chosen files" : "Clear chosen file",
   filesLabel = defaultFiles,
-  formatSize = defaultSize,
+  formatSize = formatFileSize,
   className,
   style,
   required,
@@ -100,17 +90,7 @@ export function FileInput({
     };
   }, [read]);
   // Whether the input is disabled now, whatever made it so (this prop, a disabled Field or Fieldset, a native fieldset): Clear and the look follow the input.
-  const [inputDisabled, setInputDisabled] = React.useState(false);
-  React.useLayoutEffect(() => {
-    const element = input.current;
-    if (!element) return undefined;
-    const read = () => setInputDisabled(element.matches(":disabled"));
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(element, { attributes: true, attributeFilter: ["disabled", "data-disabled"] });
-    for (let set = element.closest("fieldset"); set; set = set.parentElement?.closest("fieldset") ?? null) watch.observe(set, { attributes: true, attributeFilter: ["disabled"] });
-    return () => watch.disconnect();
-  }, []);
+  const inputDisabled = useInputOff(input);
   const off = Boolean(disabled) || inputDisabled;
   const clear = () => {
     const element = input.current;
@@ -119,7 +99,6 @@ export function FileInput({
     element.dispatchEvent(new Event("change", { bubbles: true }));
     element.focus();
   };
-  const carriesFiles = (event: React.DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
   const one = files.length === 1 ? files[0] : undefined;
   return (
     <span

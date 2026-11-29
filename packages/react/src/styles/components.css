@@ -8008,7 +8008,8 @@
      Inside, space-2 apart: the paperclip at 16 in secondary ink, the file line (one line, cut with an ellipsis), then at the end "Choose file" while empty, or one
      file's size and Clear once chosen. The box's height never changes (Clear's 44 on touch is hit area, not layout). The native input covers the box, all but Clear:
      it is the tab stop, the label's target, the form's value and the drop target, and its focus is the control ring at +2 round the box. A drag that carries files
-     takes the hover wash (one colour over the raised fill) and the boundary's hover step. Nothing dashed: a dashed boundary is a field being written into. */
+     takes the hover wash (one colour over the raised fill) and its boundary at 2px (size-indicator) in primary ink, inset, as the file drop's (blocks H3): the
+     hairline's hover step it had was fainter than the resting edge. Nothing dashed: a dashed boundary is a field being written into. */
   .basalt-input.basalt-file-input {
     position: relative;
     display: flex;
@@ -8049,19 +8050,21 @@
   .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) :is(.basalt-file-input-line, .basalt-file-input-choose, .basalt-file-input-size, .basalt-icon) { color: var(--basalt-text-disabled); }
   .basalt-file-input[data-drag] {
     background: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--basalt-surface-raised)), color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--basalt-surface-raised)));
-    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover);
+    box-shadow: inset 0 0 0 var(--basalt-size-indicator) var(--basalt-text-primary);
   }
+  /* An invalid box keeps its danger hairline at rest; a drag draws the drag edge over it, one look for the drag in every state (blocks H3). */
+  .basalt-file-input[data-drag]:has(> .basalt-file-input-native[data-invalid]) { box-shadow: inset 0 0 0 var(--basalt-size-indicator) var(--basalt-text-primary); }
   @supports not (color: light-dark(white, black)) {
     .basalt-file-input[data-drag] { background: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--basalt-surface-raised)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--basalt-surface-raised))); }
   }
   .basalt-file-input[data-drag] :is(.basalt-file-input-line[data-empty], .basalt-file-input-size) { color: var(--basalt-text-secondary); }
   /* A press (m1, P8), from the native input only, so pressing Clear presses Clear and not the field: the select trigger's one colour, its edge
      at secondary ink (an invalid box keeps its danger edge), and the empty line and the size at secondary on it. */
-  .basalt-file-input:has(> .basalt-file-input-native:active:not([data-disabled], :disabled)) { background: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--basalt-surface-raised)), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-raised))); }
-  .basalt-file-input:has(> .basalt-file-input-native:active:not([data-disabled], :disabled, [data-invalid])) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-secondary); }
-  .basalt-file-input:has(> .basalt-file-input-native:active:not([data-disabled], :disabled)) :is(.basalt-file-input-line[data-empty], .basalt-file-input-size) { color: var(--basalt-text-secondary); }
+  .basalt-file-input:not([data-full]):has(> .basalt-file-input-native:active:not([data-disabled], :disabled)) { background: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--basalt-surface-raised)), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-raised))); }
+  .basalt-file-input:not([data-full]):has(> .basalt-file-input-native:active:not([data-disabled], :disabled, [data-invalid])) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-secondary); }
+  .basalt-file-input:not([data-full]):has(> .basalt-file-input-native:active:not([data-disabled], :disabled)) :is(.basalt-file-input-line[data-empty], .basalt-file-input-size) { color: var(--basalt-text-secondary); }
   @supports not (color: light-dark(white, black)) {
-    .basalt-file-input:has(> .basalt-file-input-native:active:not([data-disabled], :disabled)) { background: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-raised)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--basalt-surface-raised))); }
+    .basalt-file-input:not([data-full]):has(> .basalt-file-input-native:active:not([data-disabled], :disabled)) { background: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-raised)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--basalt-surface-raised))); }
   }
   /* On touch Clear keeps its 24 and takes its 44 as hit area (46: a hairline more on each side, so the press's .98 never takes it under 44), so the box never grows. */
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
@@ -8071,6 +8074,9 @@
   }
   @media (forced-colors: active) {
     .basalt-file-input:has(> .basalt-file-input-native:focus-visible) { outline-color: Highlight; }
+    /* No box shadow is drawn here, so a drag is a real 2px ButtonText border (blocks H3). The box is a fixed border-box height with no block padding, so its
+       centred content stays put; the inline padding gives up the hairline the border takes. */
+    .basalt-input.basalt-file-input:not(.basalt-file-drop)[data-drag] { border-width: var(--basalt-size-indicator); padding-inline: calc(var(--basalt-space-2-5) - var(--basalt-size-hairline)); }
     /* An SVG with a colour of its own keeps it here: the icon inherits the text's system colour beside it, and GrayText when the field is disabled. */
     .basalt-file-input-face > .basalt-icon { color: inherit; }
     .basalt-file-input:is([data-disabled], :has(> .basalt-file-input-native[data-disabled])) .basalt-file-input-face > .basalt-icon { color: GrayText; }
@@ -8305,8 +8311,133 @@
     .basalt-calendar-row[data-chosen] .basalt-calendar-row-words { color: HighlightText; }
     /* The ring is the system's own colour, set where the chosen day's plate opts out of forced colours: Highlight round a day, and CanvasText round the
        chosen one, whose plate is Highlight (a Highlight ring on it would merge with the plate). */
-    :is(.basalt-calendar-day:focus-visible::before, .basalt-calendar-row:focus-visible) { outline-color: Highlight; }
-    :is(.basalt-calendar-day[data-chosen]:focus-visible::before, .basalt-calendar-row[data-chosen]:focus-visible) { outline-color: CanvasText; }
+    /* A pseudo-element cannot sit inside :is(), so the grid's ring (on the plate, ::before) and the row's are written apart. */
+    .basalt-calendar-day:focus-visible::before,
+    .basalt-calendar-row:focus-visible { outline-color: Highlight; }
+    .basalt-calendar-day[data-chosen]:focus-visible::before,
+    .basalt-calendar-row[data-chosen]:focus-visible { outline-color: CanvasText; }
+  }
+
+  /* ---- FileDrop and FileRows (blocks H3, Fable's decision): the file field's box drawn tall as a drop surface, and one band a file under it ----
+     The surface is FileInput's box (the same fill, field edge, focus ring, press, drag wash, invalid and disabled looks, from the classes it carries), with
+     space-4 of padding, radius 8 (field-radius-lg) and its height by its content (66 with today's line heights: 16, 18, 16, 16), at least size-tap-min. Inside, space-3 apart and start-aligned: Paperclip
+     at 20 in secondary ink and two lines, "Choose photos" (text-sm, 500, primary) over "or drop them here" (text-xs, 400, secondary). Each line is one grid cell
+     holding its rest, release and full words with one shown, so the box is one height in every state, wrapped or not. The edge ladder: the field's hairline at
+     rest, secondary ink at 1px on hover (drawn with no palette, as SwitchRow's and OptionChip's edges lift; a palette's field-edge-hover replaces it), 2px of
+     primary ink under a drag (the box's own boundary, inset, not an outline: it moves nothing, and the ring stays outside at +2). Full, it stops answering a
+     pointer (no hover, no press, not-allowed) and its ink stays live. Nothing dashed. */
+  .basalt-input.basalt-file-input.basalt-file-drop {
+    height: auto;
+    min-height: var(--basalt-size-tap-min);
+    padding: var(--basalt-space-4);
+    border-radius: var(--_field-corner-lg);
+    transition: box-shadow var(--basalt-duration-fast) var(--basalt-ease-out), background-color var(--basalt-duration-fast) var(--basalt-ease-out);
+    --_drop-hover: var(--basalt-text-secondary);
+  }
+  .basalt-file-drop-face { display: flex; flex: 1 1 auto; align-items: center; gap: var(--basalt-space-3); min-width: 0; pointer-events: none; }
+  .basalt-file-drop-face > .basalt-icon { flex: none; color: var(--basalt-text-secondary); }
+  .basalt-file-drop-words { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
+  .basalt-file-drop-line { display: grid; }
+  .basalt-file-drop-line > * { grid-area: 1 / 1; visibility: hidden; }
+  .basalt-file-drop-line[data-line="1"] { color: var(--basalt-text-primary); font: var(--basalt-font-weight-medium) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); }
+  .basalt-file-drop-line[data-line="2"] { color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans); }
+  .basalt-file-drop:not([data-drag], [data-full]) .basalt-file-drop-line > [data-for="rest"],
+  .basalt-file-drop[data-drag] .basalt-file-drop-line > [data-for="release"],
+  .basalt-file-drop[data-full]:not([data-drag]) .basalt-file-drop-line > [data-for="full"] { visibility: visible; }
+  .basalt-file-drop[data-drag] .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+  /* A refused surface keeps Input's danger hairline; a new drag draws the drag edge over it (FileInput's own rule, above). */
+  .basalt-file-drop[data-full] { cursor: not-allowed; }
+  .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-face > .basalt-icon) { color: var(--basalt-text-disabled); }
+  /* A disabled input takes no pointer, so a drag over it reaches the surface, which answers it with no drop effect, and the page guard. */
+  .basalt-file-drop > .basalt-file-input-native:disabled { pointer-events: none; }
+  @media (hover: hover) {
+    /* Never while pressed: the press's own edge (secondary ink, primary under more contrast) follows the hover, a palette's hover hook or not. */
+    .basalt-file-input.basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:is([data-disabled], [data-invalid], :disabled, :active))) {
+      box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge-hover, var(--_drop-hover));
+    }
+    .basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:disabled)) .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+  }
+  /* More contrast: the resting edge is already secondary ink (the field alias), so hover steps to primary at 1px, and the press edge is primary too, so a
+     press never steps back from the hover it follows. The drag stays 2px. */
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    .basalt-input.basalt-file-input.basalt-file-drop { --_drop-hover: var(--basalt-text-primary); }
+    .basalt-file-input.basalt-file-drop:not([data-full]):has(> .basalt-file-input-native:active:not([data-disabled], :disabled, [data-invalid])) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-primary); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .basalt-input.basalt-file-input.basalt-file-drop { transition: none; }
+  }
+  @media (forced-colors: active) {
+    /* The box keeps its 1px ButtonText border; a drag makes it 2px, with the padding a hairline less on every side, so nothing moves. Not Highlight: that is focus and chosen. */
+    .basalt-input.basalt-file-input.basalt-file-drop[data-drag] { border-width: var(--basalt-size-indicator); padding: calc(var(--basalt-space-4) - var(--basalt-size-hairline)); }
+    /* The paperclip inherits the words' system colour, as FileInput's (an SVG with a colour of its own would keep it), and GrayText when disabled. */
+    .basalt-file-drop-face > .basalt-icon { color: inherit; }
+    .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-face > .basalt-icon) { color: GrayText; }
+  }
+
+  /* The rows: frameless bands divided by hairlines (a 1px divider above each, none under the last), never a panel inside the card. At least size-row (56):
+     space-4 inline and space-2-5 block, space-1-5 block on touch so a row with its 44 targets is still 56. A 20px seat, the text and the actions, space-3 apart,
+     so the seat and the name start where the surface's glyph and words start. Remove is a ghost IconButton hung at the end (edge="end") into the row's own
+     padding, so its glyph's end edge is space-4 from the row's end at 28 and at 44, the inset the kind glyph keeps at the start. */
+  .basalt-file-rows { min-width: 0; margin: 0; padding: 0; list-style: none; }
+  .basalt-file-row {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: var(--basalt-size-icon-md) minmax(0, 1fr) auto;
+    column-gap: var(--basalt-space-3);
+    align-items: center;
+    min-height: var(--basalt-size-row);
+    padding: var(--basalt-space-2-5) var(--basalt-space-4);
+    border-top: var(--basalt-size-hairline) solid var(--basalt-border-divider);
+    --basalt-edge-room-end: var(--basalt-space-4);
+    --basalt-edge-room: initial;
+    --basalt-edge-room-start: initial;
+  }
+  .basalt-file-row-seat { display: flex; align-items: center; color: var(--basalt-text-secondary); }
+  .basalt-file-row-text { display: flex; flex-direction: column; min-width: 0; }
+  .basalt-file-row-name { color: var(--basalt-text-primary); }
+  .basalt-file-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--basalt-space-2);
+    min-width: 0;
+    min-height: var(--basalt-text-xs-line-height);
+    color: var(--basalt-text-secondary);
+    font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
+  }
+  .basalt-file-row-size { flex: none; color: var(--basalt-text-tertiary); font-variant-numeric: tabular-nums; }
+  .basalt-file-row-state { display: inline-flex; align-items: center; gap: var(--basalt-space-1); color: var(--basalt-text-secondary); }
+  .basalt-file-row-failed { display: flex; align-items: flex-start; gap: var(--basalt-space-1); min-width: 0; }
+  .basalt-file-row-failed > .basalt-icon { flex: none; color: var(--basalt-status-danger); }
+  .basalt-file-row-not-sent { color: var(--basalt-status-danger); font-weight: var(--basalt-font-weight-medium); }
+  .basalt-file-row-reason { color: var(--basalt-text-secondary); }
+  .basalt-file-row-actions { display: flex; align-items: center; gap: var(--basalt-space-1-5); }
+  /* A send's progress, laid on the meta line after the size and "Sending" (a word of the row's own, secondary, 400): the track (size-track, at least space-16,
+     at most size-slider-length), then the value in its shipped reserved width, as one grid line. Progress's own label holds the bar's name for assistive
+     technology only, so it takes no place. Where the track cannot keep space-16 beside the word, the track and the value drop together to the meta line's
+     second line, under the size. Progress gets no prop and no variant. */
+  .basalt-progress.basalt-file-row-progress {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: minmax(var(--basalt-space-16), var(--basalt-size-slider-length)) auto;
+    justify-content: start;
+    align-items: center;
+    gap: 0 var(--basalt-space-2);
+    width: auto;
+    min-width: min-content;
+  }
+  .basalt-file-row-progress > .basalt-progress-head { display: contents; font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
+  .basalt-file-row-progress .basalt-progress-label { position: absolute; }
+  .basalt-file-row-progress > .basalt-progress-track { grid-area: 1 / 1; }
+  .basalt-file-row-progress .basalt-progress-value { grid-area: 1 / 2; }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    /* The hairline above is inside the 56: 1, 5, the 44 target, 6. */
+    .basalt-file-row { padding-block: calc(var(--basalt-space-1-5) - var(--basalt-size-hairline)) var(--basalt-space-1-5); }
+  }
+  @media (forced-colors: active) {
+    /* A failed row's XCircle and "Not sent" are CanvasText: the glyph's shape and the words carry the state, as a terminal's failed line. */
+    .basalt-file-row-failed > .basalt-icon, .basalt-file-row-not-sent { color: CanvasText; }
   }
 
   /* ---- Forms and editable choices ---- */
@@ -8801,7 +8932,7 @@
     :where([data-palette]:not([data-palette="basalt"])) :is(.basalt-select-trigger, .basalt-number-group) { transition: box-shadow var(--_basalt-palette-edge-duration, var(--basalt-duration-instant)) var(--basalt-ease-out); }
     @media (hover: hover) {
       :where([data-palette]:not([data-palette="basalt"])) .basalt-input:not(.basalt-search-box-input, .basalt-number-input, .basalt-file-input):hover:not(:disabled, [data-disabled], [data-invalid], [data-writing]),
-      :where([data-palette]:not([data-palette="basalt"])) .basalt-file-input:hover:not([data-disabled], [data-drag], :has(> .basalt-file-input-native:is([data-disabled], [data-invalid]))),
+      :where([data-palette]:not([data-palette="basalt"])) .basalt-file-input:hover:not([data-disabled], [data-drag], [data-full], :has(> .basalt-file-input-native:is([data-disabled], [data-invalid]))),
       :where([data-palette]:not([data-palette="basalt"])) :is(.basalt-select-trigger, .basalt-number-group):hover:not([data-disabled], :disabled, [data-invalid], :has(.basalt-number-input:disabled)),
       :where([data-palette]:not([data-palette="basalt"])) .basalt-search-box:hover:not(:has(.basalt-search-box-input:is(:disabled, [data-disabled], [data-invalid], [data-writing]))),
       :where([data-palette]:not([data-palette="basalt"])) .basalt-search-trigger:hover:not(:disabled) {
