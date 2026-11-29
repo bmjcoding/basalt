@@ -282,7 +282,7 @@
   /* ---- Pointer and touch (foundations, "Pointer and touch"; DECISIONS 405, 409, m1) ----
      The pressable set: an element whose whole box does one thing on press. Its label never paints a selection (both lines, always), a second
      tap presses again instead of zooming, and the tap highlight is transparent because each has its own press paint. Written early and in
-     :where(), so any part's own rule wins (a choice card's description, which stays selectable). Never a field, prose, a table cell, a linked row's
+     :where(), so any part's own rule wins. Never a field, prose, a table cell, a linked row's
      cells, a static row, a scrollport or a gesture surface. Content links take the last two and stay selectable. A link inside a sentence is a
      non-replaced inline box, which `touch-action` does not apply to (Pointer Events 3, 8.1): Basalt promises nothing there and keeps its wrap. */
   :where(.basalt-button, .basalt-text-button, .basalt-tab, .basalt-link-tab, .basalt-segment, .basalt-page-link,
@@ -3172,9 +3172,11 @@
      apart, as the skill's choice card draws them, though its parts carry CardTitle's and CardDescription's classes (Astra's fifth review). */
   .basalt-choice-card .basalt-choice-card-title { font: var(--basalt-font-weight-semibold) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); letter-spacing: normal; }
   .basalt-choice-card .basalt-choice-card-description { margin-top: var(--basalt-space-0-5); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
-  /* The title is the control; the description and body are words a reader may copy (a time, a price), so they stay selectable (m1, P1). */
-  .basalt-choice-card-description { display: block; padding-inline: var(--basalt-space-4); -webkit-user-select: text; user-select: text; }
-  .basalt-choice-card-body { display: block; padding: var(--basalt-space-4) var(--basalt-space-4) 0; -webkit-user-select: text; user-select: text; }
+  /* The whole card is the control, as a native label is: its description and body take the card's user-select none, so a press, a double click or a
+     drag that starts on them chooses and never paints a selection (DECISIONS 502; they were selectable from m1, P1, and a press on "paper" highlighted
+     "pa"). The input names and describes the card by id, so assistive technology still reads the description. */
+  .basalt-choice-card-description { display: block; padding-inline: var(--basalt-space-4); }
+  .basalt-choice-card-body { display: block; padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
   .basalt-choice-card-box {
     box-sizing: border-box;
     display: inline-flex;
@@ -3207,7 +3209,10 @@
 
   /* ---- Table ---- */
 
+  /* Positioned so it is the containing block of what is absolute inside it (a visually hidden header label): the port then clips that 1px box too, and it
+     cannot widen the page past a scrolled table (315px of sideways scroll at 390). Nothing visible inside is placed against it, so no pixel moves. */
   .basalt-table-container {
+    position: relative;
     overflow-x: auto;
     border-radius: var(--basalt-radius-lg);
     background: var(--_surface, var(--basalt-surface-raised));
@@ -12811,6 +12816,98 @@
   @media (forced-colors: active) {
     .basalt-activity-dot { background: CanvasText; }
     .basalt-activity-step[data-status="waiting"] .basalt-activity-dot { background: transparent; border-color: CanvasText; }
+  }
+
+  /* ---- The agent trace, PR 1: the rows (the agent-trace council, decision.md; DECISIONS 478, 482, 486) ----
+     Every row is DisclosureRow's row (the shared shell): the mark's 16px seat, space-2, the sentence, the meta and the 16px end seat, on every row. A
+     fold is DisclosureRow itself; a link, an overlay opener and a plain row draw the same shell in an `a`, a `button` and a `div`, and always wrap. The
+     sentence's ink is the state's (primary while unfinished, secondary once ended, tertiary not started, skipped or canceled); hover and a press lift it
+     to primary and the meta to secondary, on interactive rows only. No gap, divider, wash, rim or fill. The root list is the trace's container. */
+  .basalt-trace-list { display: grid; min-width: 0; margin: 0; padding: 0; list-style: none; }
+  .basalt-trace-list[data-root] { container: basalt-trace / inline-size; }
+  .basalt-trace-step { --_ink: var(--basalt-text-secondary); min-width: 0; margin: 0; }
+  .basalt-trace-step:is([data-state="queued"], [data-state="running"], [data-state="retrying"]) { --_ink: var(--basalt-text-primary); }
+  .basalt-trace-step:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { --_ink: var(--basalt-text-tertiary); }
+  .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row { color: var(--_ink); text-decoration: none; }
+  @media (hover: hover) {
+    .basalt-trace-step:not([data-form="plain"]) > .basalt-disclosure > .basalt-disclosure-row:hover { color: var(--basalt-text-primary); }
+  }
+  .basalt-trace-step:not([data-form="plain"]) > .basalt-disclosure > .basalt-disclosure-row:active { color: var(--basalt-text-primary); }
+  /* A plain row is not a control: no pointer, no lift, and its words select as any text does. A link row's words select too. */
+  .basalt-trace-step[data-form="plain"] > .basalt-disclosure > .basalt-disclosure-row { cursor: auto; -webkit-user-select: text; user-select: text; touch-action: auto; }
+  /* Only DisclosureRow's hover and press lift is undone on a plain row's meta, so forced colours and an arrived stream still reach it at rest. */
+  @media (hover: hover) { .basalt-trace-step[data-form="plain"] > .basalt-disclosure > .basalt-disclosure-row:hover > .basalt-disclosure-meta { color: var(--basalt-text-tertiary); } }
+  .basalt-trace-step[data-form="plain"] > .basalt-disclosure > .basalt-disclosure-row:active > .basalt-disclosure-meta { color: var(--basalt-text-tertiary); }
+  .basalt-trace-step[data-form="link"] > .basalt-disclosure > .basalt-disclosure-row { -webkit-user-select: text; user-select: text; }
+  /* The end seat's cue takes the row's ink (its state's, the hover and press lift, LinkText in forced colours) and sits centred in the seat, not on the
+     prose line the new-tab arrow drops to inside a sentence. Only a fold's chevron mirrors right to left: the same-tab arrow turns itself (GoArrow), and
+     the new-tab and overlay arrows never mirror. */
+  .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-chevron > :is(.basalt-go-arrow, .basalt-external) { display: inline-flex; align-items: center; color: inherit; }
+  .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-chevron > .basalt-external > .basalt-icon { vertical-align: baseline; margin-block: 0; }
+  .basalt-trace-step:not([data-form="fold"]) > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-chevron:dir(rtl) { transform: none; }
+  /* The drawn word, before the sentence with its colon: RunStep's inks (primary at 500; failed in status-danger at 500; not started, skipped and canceled
+     tertiary at 400). Warning's word is never warning ink. */
+  .basalt-trace-word { color: var(--basalt-text-primary); font-weight: var(--basalt-font-weight-medium); }
+  .basalt-trace-word[data-state="failed"] { color: var(--basalt-status-danger); }
+  .basalt-trace-word:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { color: var(--basalt-text-tertiary); font-weight: var(--basalt-font-weight-regular); }
+  /* On an arrived entry's plate (the stream's arrival, a bubble's) tertiary is under 4.5:1 in light, so what a trace draws in tertiary steps to secondary,
+     as the stream's own tertiary text does: a not started, skipped or canceled sentence and its word, and a plain row's facts held at rest under a hover
+     or a press. An interactive row's sentence still lifts to primary. */
+  :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-step:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { --_ink: var(--basalt-text-secondary); }
+  :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-word:is([data-state="idle"], [data-state="skipped"], [data-state="canceled"]) { color: var(--basalt-text-secondary); }
+  :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-step[data-form="plain"] > .basalt-disclosure > .basalt-disclosure-row:active > .basalt-disclosure-meta { color: var(--basalt-text-secondary); }
+  @media (hover: hover) {
+    :is(.basalt-stream-message, .basalt-stream-note, .basalt-stream-entry, .basalt-stream-block, .basalt-message-bubble)[data-arrived] .basalt-trace-step[data-form="plain"] > .basalt-disclosure > .basalt-disclosure-row:hover > .basalt-disclosure-meta { color: var(--basalt-text-secondary); }
+  }
+  .basalt-trace-step .basalt-disclosure-title code { font-family: var(--basalt-font-family-mono); font-variant-ligatures: none; font-size: inherit; line-height: inherit; }
+  /* The meta: a result in tertiary at text-xs (sans, tabular), then the time in RunTimer's seat. It takes at most half the row, and a result too long for
+     that wraps inside it, so nothing leaves the row's surface. The time follows the meta's ink, so a hover lifts it with the result. */
+  .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-meta { display: flex; flex: 0 1 auto; align-items: baseline; justify-content: flex-end; min-width: 0; max-inline-size: 50%; font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-sm-line-height); white-space: normal; }
+  .basalt-trace-result { min-width: 0; overflow-wrap: anywhere; text-align: end; }
+  .basalt-trace-step .basalt-disclosure-meta .basalt-run-timer { flex: none; color: inherit; line-height: inherit; }
+  .basalt-trace-diff { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* Under the hold a step's running time hides with its seat kept, and the dot before it goes with it. */
+  .basalt-disclosure-meta:has(> .basalt-run-timer[data-held]) > .basalt-trace-dot { visibility: hidden; }
+  /* A detail that holds a list keeps space-1-5 above and below it, so the first and last row's ring is never clipped (the panel already reaches space-1-5
+     past it at the sides). It is read from the rendered list, at any depth of the app's own wrappers: any trace list inside a step's detail is that step's
+     own list or lies inside it. */
+  .basalt-trace-step .basalt-disclosure-detail:has(.basalt-trace-list) { padding-block: var(--basalt-space-1-5); }
+  /* A thought: secondary at text-sm, paragraphs space-2 apart, at most the prose measure. No caret while it streams. */
+  .basalt-trace-thought { display: grid; gap: var(--basalt-space-2); min-width: 0; max-inline-size: var(--basalt-size-prose-width); color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); overflow-wrap: anywhere; }
+  .basalt-trace-thought > p { margin: 0; }
+  /* From 340 of the trace's width the facts end the line: no dot is drawn before the time, whose seat starts space-3 after the result (the comma is still
+     said). Under 340 they go under the sentence, start-aligned on its edge, a middle dot between them; the end seat stays on the first line. */
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container-sm (340px); a container query cannot read a custom property */
+  @container basalt-trace (width >= 340px) {
+    .basalt-trace-dot[data-spaced]::before { content: none; }
+    .basalt-trace-dot + .basalt-run-timer { margin-inline-start: var(--basalt-space-3); }
+  }
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container-sm (340px); a container query cannot read a custom property */
+  @container basalt-trace (width < 340px) {
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row { display: grid; grid-template-columns: var(--basalt-size-icon-sm) minmax(0, 1fr) var(--basalt-size-icon-sm); column-gap: var(--basalt-space-2); row-gap: 0; }
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-mark { grid-area: 1 / 1; }
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-title { grid-area: 1 / 2; }
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-chevron { grid-area: 1 / 3; }
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-meta { display: block; grid-area: 2 / 2; justify-self: start; max-inline-size: none; text-align: start; }
+    .basalt-trace-result { text-align: start; }
+    .basalt-trace-step .basalt-disclosure-meta .basalt-run-timer > .basalt-reserve { justify-items: start; }
+    /* On touch a stacked row is space-1 above and below: one sentence line and one facts line make exactly 44 (4 + 18 + 18 + 4), not DisclosureRow's 62.
+       With a fine pointer it keeps DisclosureRow's padding (46). Both are minimums: more lines grow the row. */
+    /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+    @media (pointer: coarse), (width < 720px) {
+      .basalt-trace-step[data-facts] > .basalt-disclosure > .basalt-disclosure-row { padding-block: var(--basalt-space-1); }
+    }
+  }
+  /* Forced colours: marks and glyphs are currentColor (StageMark's rule); words keep their weight and take their row's ink, CanvasText (the danger ink
+     drops; the word and XCircle stay) or LinkText in a link row; nothing steps back. */
+  @media (forced-colors: active) {
+    .basalt-trace-step { --_ink: CanvasText; }
+    .basalt-trace-step[data-form="link"] { --_ink: LinkText; }
+    /* The word takes its row's ink: CanvasText, or LinkText in a link row, so the link reads as one. */
+    .basalt-trace-word[data-state] { color: inherit; }
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-meta,
+    .basalt-trace-step[data-form] > .basalt-disclosure > .basalt-disclosure-row:active > .basalt-disclosure-meta { color: CanvasText; }
+    @media (hover: hover) { .basalt-trace-step[data-form] > .basalt-disclosure > .basalt-disclosure-row:hover > .basalt-disclosure-meta { color: CanvasText; } }
   }
 
   /* ---- What is pinned over the page, measured (usePinnedEdges) ----

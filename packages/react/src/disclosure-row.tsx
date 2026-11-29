@@ -35,6 +35,22 @@ export interface DisclosureRowProps extends Omit<React.ComponentProps<"div">, "t
   hiddenUntilFound?: boolean;
 }
 
+/**
+ * The row's inside, shared inside the package so every row drawn on this grid is the same row (the agent trace's link, overlay and plain rows; the
+ * agent-trace decision, section 4): the mark's 16px seat, the line, the meta and the end seat. `DisclosureRow` puts the chevron in the end seat. The
+ * end seat is always drawn and `aria-hidden`; what it holds is a cue, said elsewhere. Not exported from the package.
+ */
+export function DisclosureShell({ mark, title, meta, end }: { mark?: React.ReactNode; title: React.ReactNode; meta?: React.ReactNode; end?: React.ReactNode }) {
+  return (
+    <>
+      {mark ? <span className="basalt-disclosure-mark">{mark}</span> : null}
+      <span className="basalt-disclosure-title">{title}</span>
+      {meta ? <span className="basalt-disclosure-meta">{meta}</span> : null}
+      <span className="basalt-disclosure-chevron" aria-hidden="true">{end}</span>
+    </>
+  );
+}
+
 /** A line that opens to its detail. See the module note. */
 export function DisclosureRow({ title, mark, meta, children, wrap = false, open: controlled, defaultOpen = false, onOpenChange, disabled, hiddenUntilFound, className, ...props }: DisclosureRowProps) {
   const [inner, setInner] = React.useState(defaultOpen);
@@ -52,10 +68,7 @@ export function DisclosureRow({ title, mark, meta, children, wrap = false, open:
       data-marked={mark ? "" : undefined}
     >
       <BaseCollapsible.Trigger className="basalt-disclosure-row" onPointerEnter={() => void loadFlight()} onFocus={() => void loadFlight()}>
-        {mark ? <span className="basalt-disclosure-mark">{mark}</span> : null}
-        <span className="basalt-disclosure-title">{title}</span>
-        {meta ? <span className="basalt-disclosure-meta">{meta}</span> : null}
-        <span className="basalt-disclosure-chevron" aria-hidden="true"><ControlIcon icon={open ? ChevronDownGlyph : ChevronRightGlyph} size={16} /></span>
+        <DisclosureShell mark={mark} title={title} meta={meta} end={<ControlIcon icon={open ? ChevronDownGlyph : ChevronRightGlyph} size={16} />} />
       </BaseCollapsible.Trigger>
       <BaseCollapsible.Panel className="basalt-disclosure-panel" hiddenUntilFound={hiddenUntilFound}>
         <div className="basalt-disclosure-detail">{inList ? <InDisclosureList.Provider value={false}>{children}</InDisclosureList.Provider> : children}</div>

@@ -196,7 +196,8 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
   // What is typed after the trigger, read from the field on every change of its text or caret.
   const read = React.useCallback(() => {
     const element = field.current;
-    if (!element || document.activeElement !== element || !writable(element)) { setQuery(null); return; }
+    // Focus is read from the field's own root, so a field inside a shadow root is focused when that root says so (the document names only the host).
+    if (!element || (element.getRootNode() as Document | ShadowRoot).activeElement !== element || !writable(element)) { setQuery(null); return; }
     const next = liveQuery(element, trigger);
     if (next && dismissed.current === next.at) { setQuery(null); return; }
     if (!next) dismissed.current = null;
@@ -294,7 +295,8 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
     // The text is read once the app has heard it: on the document, after React's own listener at the root has taken the change. Read on the
     // field itself, a state change here would draw a controlled field before React had its new value, and the keystroke would be undone.
     const doc = element.ownerDocument;
-    const onInput = (event: Event) => { if (event.target === element) read(); };
+    // The path's first entry is the field even inside a shadow root, where the document sees the event retargeted to the host.
+    const onInput = (event: Event) => { if (event.composedPath()[0] === element) read(); };
     element.addEventListener("keydown", onKey);
     doc.addEventListener("input", onInput);
     element.addEventListener("keyup", read);
@@ -302,7 +304,7 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
     element.addEventListener("focus", read);
     element.addEventListener("blur", onBlur);
     // A selection or caret the app moved without an input event (a value it set) is read too.
-    const onSelection = () => { if (doc.activeElement === element) read(); };
+    const onSelection = () => { if ((element.getRootNode() as Document | ShadowRoot).activeElement === element) read(); };
     doc.addEventListener("selectionchange", onSelection);
     saveAria(element);
     element.setAttribute("aria-autocomplete", "list");

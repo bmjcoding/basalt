@@ -33,12 +33,22 @@ export type RunTimeScale = "seconds" | "minutes" | "hours";
  */
 export type RunTimeGrain = "exact" | "minute";
 
+/** How `formatRunTime` writes a length under a minute at the exact grain. */
+export interface RunTimeForm {
+  /**
+   * Whole seconds, cut and never rounded ("45 s", "0 s"), the form a rail at the minutes scale draws (and a trace's head from one second). Its
+   * `dateTime` stays to the tenth. Left out, tenths ("45.3 s").
+   */
+  whole?: boolean;
+}
+
 /**
  * A length of work as a person reads it ("12.3 s", "12 min 34 s", "12 hr 34 min", "3 days"), and its ISO 8601 duration. US English. At the `minute`
  * grain the length is floored to the whole minute ("<1 min", "4 min"), its `dateTime` floored with it (`PT0M`, `PT4M`), and `spoken` is set for the
- * under-a-minute form ("less than 1 minute"), whose drawn "<1 min" is short for the ear. Each value is glued to its unit by a no-break space.
+ * under-a-minute form ("less than 1 minute"), whose drawn "<1 min" is short for the ear. Each value is glued to its unit by a no-break space. `form.whole`
+ * writes the exact grain's under-a-minute form in whole seconds ("45 s"), its `dateTime` kept to the tenth.
  */
-export function formatRunTime(ms: number, grain: RunTimeGrain = "exact"): { text: string; dateTime: string; spoken?: string } {
+export function formatRunTime(ms: number, grain: RunTimeGrain = "exact", form?: RunTimeForm): { text: string; dateTime: string; spoken?: string } {
   const t = Number.isFinite(ms) ? Math.max(0, ms) : 0;
   if (grain === "minute" && t < 3_600_000) {
     const m = Math.floor(t / 60_000);
@@ -48,7 +58,7 @@ export function formatRunTime(ms: number, grain: RunTimeGrain = "exact"): { text
   if (t < 60_000) {
     // Tenths, cut and never rounded up: 59.96 s is "59.9 s", never "60.0 s".
     const tenths = Math.floor(t / 100);
-    const text = `${Math.floor(tenths / 10)}.${tenths % 10}${NB}s`;
+    const text = form?.whole ? `${Math.floor(t / 1000)}${NB}s` : `${Math.floor(tenths / 10)}.${tenths % 10}${NB}s`;
     return { text, dateTime: `PT${Math.floor(tenths / 10)}.${tenths % 10}S` };
   }
   const s = Math.floor(t / 1000);
