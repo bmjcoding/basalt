@@ -8,4 +8,5 @@ export const PolicyGlyph = /* @__PURE__ */ glyph({
   rest: { 1: [19, 8.25, 19, 11] },
   loops: [[0,1,2,3,4]],
   knock: [5,6],
+  tall: true,
 });

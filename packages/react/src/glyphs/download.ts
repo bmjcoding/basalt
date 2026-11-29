@@ -5,4 +5,5 @@ import { glyph } from "../glyph";
 export const DownloadGlyph = /* @__PURE__ */ glyph({
   name: "download",
   selected: [[17, 8.5, 12, 14.5], [12, 14.5, 7, 8.5], [12, 3.5, 12, 14.5], [5, 20, 19, 20]],
+  tall: true,
 });

@@ -8,7 +8,7 @@ import type { SystemIconSlot } from "./icon-set";
 import { changes, glyphOf } from "./control-seat";
 import type { Shown } from "./control-seat";
 import { isConfirmCheck, useConfirmPhase } from "./confirm-ink";
-import { Icon, IconDrawing } from "./icon";
+import { Icon, IconDrawing, tallOf } from "./icon";
 import { NewTabGlyph, NewTabWords, newTabRender, newTabWords } from "./new-tab";
 import { Reserve } from "./reserve";
 import { Spinner } from "./spinner";
@@ -286,9 +286,9 @@ function DoneSeat({ icon: given, doneIcon: givenDone, done, size, selected, fill
   const morph = willMorph(at.from, at.to);
   return (
     <span className="basalt-button-swap" aria-hidden="true" data-morph={morph ? "" : undefined}>
-      <IconDrawing icon={icon} size={size} selected={selected} fillSafe={fillSafe} />
+      <IconDrawing icon={icon} size={size} selected={selected} fillSafe={fillSafe} tall={tallOf(given, slot)} />
       {/* Keyed by the in-place changes, so a done glyph that replaced another while done stayed on fades in over 100ms as the old one fades out. */}
-      <IconDrawing key={at.n} icon={doneIcon} size={size} className={at.n ? "basalt-button-swap-arriving" : undefined} />
+      <IconDrawing key={at.n} icon={doneIcon} size={size} className={at.n ? "basalt-button-swap-arriving" : undefined} tall={tallOf(givenDone)} />
       {Morph ? <Morph overlay icon={done ? doneIcon : icon} selected={done ? false : selected} size={size} from={from} /> : null}
       {at.leaving ? <IconDrawing key={`leaving-${at.n}`} icon={at.leaving} size={size} className="basalt-button-swap-leaving" /> : null}
     </span>

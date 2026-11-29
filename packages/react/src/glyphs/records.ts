@@ -8,4 +8,5 @@ export const RecordsGlyph = /* @__PURE__ */ glyph({
   rest: { 1: [17.005, 6.505, 19, 8.5] },
   loops: [[0,1,2,3,4]],
   knock: [5,6],
+  tall: true,
 });
