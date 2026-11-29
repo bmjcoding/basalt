@@ -25,5 +25,13 @@
     :root[data-theme-choice="light"] .theme-choice [data-value="light"],
     :root[data-theme-choice="dark"] .theme-choice [data-value="dark"],
     :root:not([data-theme-choice]) .theme-choice [data-value="system"] { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
+    /* The ring above (this module's focus shorthand) ties the segment module's system ring and comes later: the chosen word opts out of colour
+       adjustment, so its ring is named again here, Highlight outside and HighlightText inside an overflowing track's -2. */
+    .theme-choice .segment:not([data-overflow]) button:is([aria-pressed="true"], [aria-checked="true"]):focus-visible,
+    :root[data-theme-choice="system"] .theme-choice .segment:not([data-overflow]) [data-value="system"]:focus-visible,
+    :root[data-theme-choice="light"] .theme-choice .segment:not([data-overflow]) [data-value="light"]:focus-visible,
+    :root[data-theme-choice="dark"] .theme-choice .segment:not([data-overflow]) [data-value="dark"]:focus-visible,
+    :root:not([data-theme-choice]) .theme-choice .segment:not([data-overflow]) [data-value="system"]:focus-visible { outline-color: Highlight; }
+    .theme-choice .segment[data-overflow] button:is([aria-pressed="true"], [aria-checked="true"]):focus-visible { outline-color: HighlightText; }
   }
 }
