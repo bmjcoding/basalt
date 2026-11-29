@@ -255,21 +255,42 @@ test("build answer 6: the palette selector inventory accepts a selector only whe
   assert.deepEqual(paletteSelectorFaults(`${sheet("tokens.css")}\n${sheet("shadcn.css")}\n${sheet("palette-base.css")}`, MAIN_PALETTE_SELECTORS).faults, []);
 });
 
-test("T10 build answer 7: selected text in an arrived bubble is a held row: it gates Basalt's own base, and under a palette it is an advisory that moves nothing", async () => {
+test("T10 build answer 7, closed by chat PR 4: selected text in a bubble is a gate under every palette, fixed in the bubble's band, never in primary ink", async () => {
   const { verifyBasalt } = await import("../dist/js/palettes.js");
-  const held = (r) => r.advisories.filter((a) => a.reader === "messenger-selection");
-  // Basalt's own base holds it (4.690 at worst) and gates it.
+  // Basalt's own base holds both rows, the ink on the band and the band from its ground.
   assert.ok(verifyBasalt().ok);
-  assert.ok(measurePalette(null).filter((m) => m.reader === "messenger-selection").every((m) => m.pass));
-  // Under a palette it is never a failure; the ruling's numbers: strong blue three advisories, warm two, haze none, every one in dark on an arrived plate.
+  for (const reader of ["messenger-selection", "messenger-selection-band"]) assert.ok(measurePalette(null).filter((m) => m.reader === reader).length && measurePalette(null).filter((m) => m.reader === reader).every((m) => m.pass), reader);
+  // The rows gate: no row is held any more, and none is an advisory.
   const derived = await import("./palettes/derived.mjs");
-  for (const [input, count] of [[derived.strong, 3], [derived.warm, 2], [haze, 0]]) {
+  for (const input of [derived.strong, derived.warm, haze]) {
     const r = derivePalette(input);
     assert.equal(r.ok, true, input.id);
-    assert.ok(!r.failures.some((f) => f.reader === "messenger-selection"), `${input.id}: never a failure`);
-    assert.equal(held(r).length, count, `${input.id}: ${held(r).map((a) => `${a.on} ${a.ratio}`).join("; ")}`);
-    for (const a of held(r)) assert.ok(a.theme === "dark" && /arrived/.test(a.on), `${input.id}: ${a.theme} ${a.on}`);
+    assert.ok(!r.advisories.some((a) => a.reader?.startsWith("messenger-selection")), `${input.id}: no advisory`);
+    assert.ok(!r.failures.some((f) => f.reader?.startsWith("messenger-selection")), `${input.id}: no failure`);
   }
-  // It moves nothing: no move clears it, and the moves are the build's (the recorded outcomes in derive.test.mjs are unchanged).
-  assert.ok(!derivePalette(derived.strong).moves.some((m) => m.cleared.some((c) => c.reader === "messenger-selection")));
+  // The answer's proof: none of the 480 grounds and none of the 24 accents refused; dark primary ink moves three steps at most (109, 276, 92, 3, as built);
+  // every swept ground holds primary ink at 4.5:1 on the band (4.90:1 at worst) and the band 1.5:1 from its ground (1.63:1 at worst).
+  const steps = {};
+  let ink = Infinity;
+  let band = Infinity;
+  for (const strength of [25, 50, 75, 100]) {
+    for (let i = 0; i < 120; i++) {
+      const r = derivePalette({ id: "s", ground: { hue: i * 3, strength } });
+      assert.equal(r.ok, true, `${i * 3}° at ${strength}`);
+      const moved = r.moves.find((m) => m.theme === "dark" && m.path === "neutral.text.primary")?.steps ?? 0;
+      steps[moved] = (steps[moved] ?? 0) + 1;
+      for (const m of measurePalette(r.palette)) {
+        if (m.reader === "messenger-selection") ink = Math.min(ink, m.ratio);
+        if (m.reader === "messenger-selection-band") band = Math.min(band, m.ratio);
+      }
+    }
+  }
+  for (let i = 0; i < 24; i++) assert.equal(derivePalette({ id: "a", ground: { hue: 245, strength: 100 }, accent: i * 15 }).ok, true, `accent ${i * 15}°`);
+  assert.deepEqual(steps, { 0: 109, 1: 276, 2: 92, 3: 3 });
+  assert.ok(ink > 4.89, `ink ${ink} (the floor is 4.5; the answer measured 4.90)`);
+  assert.ok(band > 1.62, `band ${band} (the floor is 1.5; the answer measured 1.63)`);
+  // Haze, strong blue and warm keep their moves: primary ink 1, 2 and 1 steps in dark, and no move clears a selection row.
+  const primary = (input) => derivePalette(input).moves.find((m) => m.theme === "dark" && m.path === "neutral.text.primary")?.steps;
+  assert.deepEqual([primary(haze), primary(derived.strong), primary(derived.warm)], [1, 2, 1]);
+  assert.ok(!derivePalette(derived.strong).moves.some((m) => m.cleared.some((c) => c.reader.startsWith("messenger-selection"))));
 });

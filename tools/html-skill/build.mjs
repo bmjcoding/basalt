@@ -638,8 +638,9 @@ export function build() {
   // T10: a palette scope's panel aliases, generated from every rule in the core and the modules that sets one (scopeAliasRules), after the hand-written rules.
   const sheets = [src("core.css"), ...Object.keys(manifest.modules).map((name) => path.join(srcDir, "modules", `${name}.css`)).filter((file) => fs.existsSync(file)).map((file) => fs.readFileSync(file, "utf8"))];
   files["parts/palette-rules.css"] = minifyCss(`${src("palette-rules.css")}\n${scopeAliasRules(sheets)}`);
-  // The kit's modules (T10: the hooks, the pair table and the derivation beside the verifier), so --palettes and --derive-palette need no other file.
-  for (const name of ["palettes.js", "palette-base.js", "palette-hooks.js", "contrast-pairs.js", "derive.js"]) files[`parts/palette-kit/${name}`] = fs.readFileSync(path.join(path.dirname(require.resolve("@srasyndicate/basalt-tokens/palettes")), name), "utf8");
+  // The kit's modules (T10: the hooks, the pair table and the derivation beside the verifier), so --palettes and --derive-palette need no other file. Chat PR 4
+  // moved the colour arithmetic into color.js (palettes.js imports and re-exports it) and re-exports the message tint from palettes.js, so the kit carries both.
+  for (const name of ["palettes.js", "palette-base.js", "palette-hooks.js", "contrast-pairs.js", "derive.js", "color.js", "message-tint.js", "message-tint-style.js"]) files[`parts/palette-kit/${name}`] = fs.readFileSync(path.join(path.dirname(require.resolve("@srasyndicate/basalt-tokens/palettes")), name), "utf8");
   // The icon paths are Phosphor's (MIT), so a page that draws them carries Phosphor's whole notice, as a legal comment a minifier keeps.
   const notice = licenceComment(path.join(findPackage("@phosphor-icons/react"), "LICENSE"), "The icon paths below are from Phosphor Icons (@phosphor-icons/react):");
   files["parts/icons.json"] = `${JSON.stringify({ notice, icons: iconData(JSON.parse(src("icons.json"))) })}\n`;

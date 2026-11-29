@@ -15,7 +15,8 @@
 //   equal  equals(theme) → [{ on, a: stack, b: stack }]; the same colour as painted (8-bit sRGB).
 // modes: "rest" and "more" (prefers-contrast: more). when(ctx): the row applies (a palette's hook rows). gate: "palette" rows gate a named palette
 // and are only reported on Basalt's own base. advisory: an accent class's rows (a failure only when the caller names the class or verifies Basalt's own);
-// "held" (T10 build answer 7): a row that gates Basalt's own base and is only reported under a palette, never corrected.
+// "held" (T10 build answer 7): a row that gates Basalt's own base and is only reported under a palette, never corrected. No row carries it since chat PR 4
+// made the bubble's selected text a gate; the tag stays so a later held row has its machinery.
 //
 // Nothing here runs at import beyond defining constants and functions.
 
@@ -421,18 +422,12 @@ export function contrastRows() {
       ]),
       ...[1, 2, 3].flatMap((level) => many(["border-input", "border-focus"], [[`surface-${level}`, [`surface-${level}`]], [`state-selected over surface-${level}`, ["state-selected", `surface-${level}`]]])),
     ]),
-    // Held (T10 build answer 7): selected text in a bubble. It gates Basalt's own base; under a palette it is measured and reported as an advisory with its
-    // number, never a failure, and it moves nothing (outside the derivation's failing set and every guard). In dark, your own arrived bubble falls to 4.19:1
-    // at worst on the swept grounds; chat PR 4 makes it a gate.
-    floor("messenger-selection", 4.5, REST, (theme) => {
-      const well = (level) => (theme === "light" ? ["surface-raised"] : [`surface-${Math.min(3, level + 1)}`]);
-      return [0, 1, 2, 3].flatMap((level) => {
-        /** @type {{ name: string, stack: string[] }[]} */
-        const grounds = [{ name: `plate-${level}`, stack: [`plate-${level}`] }, { name: `plate-${level} arrived`, stack: latchedOf(level) }, { name: `the well over plate-${level}`, stack: well(level + 1) }];
-        if (level > 0) grounds.push({ name: `surface-${level}`, stack: [`surface-${level}`] }, { name: `surface-${level} arrived`, stack: ["state-selected", `surface-${level}`] });
-        return grounds.map(({ name, stack }) => ({ on: `the selection band over ${name}`, fg: ["text-primary"], bg: ["selection-fill", ...stack] }));
-      });
-    }, { advisory: "held" }),
+    // Selected text in a bubble (T10 build answer 7, closed by the chat round's PR 4): primary ink on the bubble's own band over the fill, the arrived fill and
+    // the well, yours and theirs, at every level, and the band 1.5:1 from each of those grounds. A gate under every palette. The band is the bubble's (the
+    // stylesheet's `--_selection`): black at 24% in light, white at 18% in dark, weaker than the page's 24% in dark, so the arrived plate's 8.06:1 primary ink
+    // keeps 4.5:1 on it on every swept ground (4.90:1 at worst) and the band stays 1.63:1 or more from its ground; nothing moves in the derivation.
+    floor("messenger-selection", 4.5, REST, (theme) => bubbleSelection(theme).map(({ name, stack }) => ({ on: `the selection band over ${name}`, fg: ["text-primary"], bg: [bubbleBand(theme), ...stack] }))),
+    floor("messenger-selection-band", 1.5, REST, (theme) => bubbleSelection(theme).map(({ name, stack }) => ({ on: name, fg: [bubbleBand(theme), ...stack], bg: stack }))),
     floor("messenger-quote", 4.5, REST, (theme) => [1, 2, 3].flatMap((level) => on("text-secondary", [
       ["your well", theme === "light" ? ["surface-raised"] : [`surface-${Math.min(3, level + 1)}`]],
       ["their well", theme === "light" ? ["surface-sunken-strong"] : [`surface-${Math.min(3, level + 1)}`]],
@@ -486,6 +481,20 @@ export function contrastRows() {
     ...hookRows(),
   ];
   return rows;
+}
+
+/** Selected text in a message bubble (chat PR 4): the bubble's band, black at 24% in light (the page's) and white at 18% in dark. */
+const bubbleBand = (theme) => (theme === "light" ? "selection-fill" : "neutral-100@0.18");
+
+/** The grounds of a bubble's bare words: yours on the plate, the arrived plate and the well at levels 0 to 3; theirs on the surface and the arrived surface at 1 to 3. */
+function bubbleSelection(theme) {
+  const well = (level) => (theme === "light" ? ["surface-raised"] : [`surface-${Math.min(3, level + 1)}`]);
+  return [0, 1, 2, 3].flatMap((level) => {
+    /** @type {{ name: string, stack: string[] }[]} */
+    const grounds = [{ name: `plate-${level}`, stack: [`plate-${level}`] }, { name: `plate-${level} arrived`, stack: latchedOf(level) }, { name: `the well over plate-${level}`, stack: well(level + 1) }];
+    if (level > 0) grounds.push({ name: `surface-${level}`, stack: [`surface-${level}`] }, { name: `surface-${level} arrived`, stack: ["state-selected", `surface-${level}`] });
+    return grounds;
+  });
 }
 
 /** The grounds selected text sits on: levels 0 to 3, sunken and sunken-strong, each also under the two washes, and the plates. */
