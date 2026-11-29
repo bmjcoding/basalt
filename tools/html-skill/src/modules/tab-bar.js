@@ -19,8 +19,9 @@
         var wide = matchMedia('(width >= %bp-md%)');
         wide.addEventListener('change', function () {
           if (!wide.matches || !sheet.open) return;
-          var shell = bar.closest('.app-shell');
-          var drawn = function (el) { return el && el.getClientRects().length > 0 ? el : null; };
+          // The bar may sit beside the shell rather than in it; a link in the closing sheet is never the target (it goes with the sheet).
+          var shell = bar.closest('.app-shell') || document.querySelector('.app-shell');
+          var drawn = function (el) { return el && !sheet.contains(el) && el.getClientRects().length > 0 ? el : null; };
           var back = shell && ([].filter.call(shell.querySelectorAll('a[aria-current="page"]'), function (a) { return !a.closest('.tab-bar') && drawn(a); })[0] || drawn(shell.querySelector('.app-brand a')));
           if (back) sheet.__opener = back;
           sheet.close();
