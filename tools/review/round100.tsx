@@ -90,8 +90,9 @@ function DateDemo({ state, chosen = OPEN_DAY }: { state: string; chosen?: CivilD
   useAfterMount(state === "default" ? null : () => {
     press(".basalt-date-field-open");
     if (state === "unavailable") {
-      // The keys from the chosen day (a Thursday) to the Sunday after it: an unavailable day, its reason in the day line.
-      window.setTimeout(() => key("ArrowRight", 3), 400);
+      // Two keys from the chosen day (Thursday the 10th) to Saturday the 12th, a full day: unavailable, its reason in the day line.
+      window.setTimeout(() => key("ArrowRight"), 400);
+      window.setTimeout(() => key("ArrowRight"), 500);
     }
   });
   return (

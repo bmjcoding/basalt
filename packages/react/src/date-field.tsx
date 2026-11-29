@@ -467,7 +467,8 @@ function DateFieldBody({
               max,
               day,
               marks: false,
-              fill: true,
+              // The popover never stretches (252 of grid); the sheet always does (CalendarView fills in a sheet).
+              fill: false,
               words,
             }}
           />

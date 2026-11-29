@@ -44,6 +44,7 @@
   "CONFIRM_MS": 31,
   "COPIED_MS": 35,
   "CSPProvider": 449,
+  "Calendar": 38018,
   "CalendarGlyph": 2974,
   "Callout": 12332,
   "CaptionedColumn": 350,
@@ -82,6 +83,7 @@
   "CoverageStrip": 2297,
   "DataFlowDiagram": 118458,
   "DateAge": 7589,
+  "DateField": 50498,
   "DeploymentDiagram": 121636,
   "DescriptionColumns": 216,
   "DescriptionItem": 650,
@@ -114,7 +116,7 @@
   "EventText": 385,
   "EventTime": 830,
   "ExternalGlyph": 2830,
-  "Field": 30116,
+  "Field": 30387,
   "Fieldset": 6390,
   "FileInput": 44393,
   "FilterResult": 1039,
@@ -158,7 +160,7 @@
   "Listbox": 10056,
   "ListboxGroup": 377,
   "ListboxOption": 4414,
-  "LivePreview": 50622,
+  "LivePreview": 50890,
   "LoadingShape": 11753,
   "LogFields": 414,
   "LogLine": 602,
@@ -302,7 +304,7 @@
   "SingleKeysSwitch": 17082,
   "SiteBrand": 1302,
   "SiteFooter": 17693,
-  "SiteHeader": 194027,
+  "SiteHeader": 194021,
   "SiteLockupDefs": 694,
   "SiteMenu": 186225,
   "SiteNav": 6268,
@@ -389,7 +391,7 @@
   "ToolbarLink": 27100,
   "ToolbarSeparator": 21471,
   "Tooltip": 110161,
-  "TooltipProvider": 97626,
+  "TooltipProvider": 97618,
   "TrashGlyph": 2906,
   "TravelSpinner": 2100,
   "Tray": 104644,
@@ -402,9 +404,14 @@
   "WAIT_SHOW_AFTER_MS": 26,
   "ambient": 307,
   "ambientTiming": 144,
+  "civilDate": 258,
+  "civilDateFromISO": 370,
+  "civilDateToISO": 122,
+  "compareCivilDates": 83,
   "coverageWords": 1541,
   "createPopoverHandle": 118735,
   "createTravellers": 285,
+  "datePattern": 553,
   "defineGlyph": 2794,
   "definePalettes": 1650,
   "entranceKey": 101,
@@ -415,6 +422,7 @@
   "forgetCount": 327,
   "forgetEntrance": 157,
   "formatAge": 1338,
+  "formatCivilDate": 512,
   "formatClock": 822,
   "formatCountdown": 409,
   "formatDay": 843,
@@ -495,11 +503,11 @@
   }
  },
  "package": {
-  "bytes": 1190013,
-  "gzip": 396249
+  "bytes": 1215622,
+  "gzip": 406647
  },
  "styles": {
-  "bytes": 668359,
-  "gzip": 83791
+  "bytes": 677742,
+  "gzip": 85025
  }
 }

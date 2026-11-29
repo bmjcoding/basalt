@@ -8074,6 +8074,9 @@
     --_cell: var(--basalt-size-control-lg);
     --_plate: var(--basalt-size-control-md);
     --_plate-radius: var(--basalt-radius-sm);
+    /* The calendar's width: the grid's, seven targets, or with fill the room up to seven columns of 56. The head and the day line take it too, so the
+       chevrons end where the grid ends and no line runs past it. */
+    --_width: calc(7 * var(--_cell));
     position: relative;
     display: flex;
     flex-direction: column;
@@ -8098,7 +8101,8 @@
     visibility: hidden;
     pointer-events: none;
   }
-  .basalt-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--basalt-space-2); min-width: 0; }
+  .basalt-calendar[data-fill] { --_width: max(calc(7 * var(--_cell)), min(100%, calc(7 * var(--basalt-size-control-5xl)))); }
+  .basalt-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--basalt-space-2); box-sizing: border-box; width: min(100%, var(--_width)); min-width: 0; }
   .basalt-calendar-caption {
     margin: 0;
     min-width: 0;
@@ -8113,12 +8117,11 @@
   .basalt-calendar-turn .basalt-icon:dir(rtl) { transform: scaleX(-1); }
   .basalt-calendar-grid {
     table-layout: fixed;
-    width: calc(7 * var(--_cell));
+    width: var(--_width);
     margin: 0;
     border-collapse: collapse;
     border-spacing: 0;
   }
-  .basalt-calendar[data-fill] .basalt-calendar-grid { width: max(calc(7 * var(--_cell)), min(100%, calc(7 * var(--basalt-size-control-5xl)))); }
   .basalt-calendar-grid :is(th, td) { padding: 0; text-align: center; vertical-align: middle; }
   .basalt-calendar-grid td { height: var(--_cell); }
   .basalt-calendar-weekday {
@@ -8203,7 +8206,7 @@
   .basalt-calendar-line {
     display: grid;
     width: 0;
-    min-width: 100%;
+    min-width: min(100%, var(--_width));
     color: var(--basalt-text-secondary);
     font-size: var(--basalt-text-xs-size);
     line-height: var(--basalt-text-xs-line-height);

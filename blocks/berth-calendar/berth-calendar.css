@@ -9,11 +9,14 @@
 @container (width >= 640px) {
   .berth-calendar-body { grid-template-columns: calc(7 * var(--basalt-size-control-lg)) minmax(0, 1fr); column-gap: var(--basalt-space-6); align-items: start; }
   .berth-calendar-divider { display: none; }
+  /* The agenda's heading sits on the caption's line: the month's head is as tall as its buttons, the caption centred in it. */
+  .berth-calendar-agenda { padding-block-start: calc((var(--basalt-size-control-sm) - var(--basalt-text-base-line-height)) / 2); }
 }
 /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it a day is a 44 target */
 @media (pointer: coarse), (width < 720px) {
   /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container-lg (640px): a container query cannot read a token */
   @container (width >= 640px) {
     .berth-calendar-body { grid-template-columns: calc(7 * var(--basalt-size-tap-min)) minmax(0, 1fr); }
+    .berth-calendar-agenda { padding-block-start: calc((var(--basalt-size-tap-min) - var(--basalt-text-base-line-height)) / 2); }
   }
 }

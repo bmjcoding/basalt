@@ -539,7 +539,7 @@ export function CalendarView({ label, value, onChoose, month, onMonth, locale, w
             layer={layer}
             depth={depth}
             host={host}
-            view={{ label, value, onChoose: (date, event) => { onChoose(date, event); setOpen(false); }, month, onMonth, locale, weekStart, today, min, max, day, marks, fill: true, words }}
+            view={{ label, value, onChoose: (date, event) => { onChoose(date, event); setOpen(false); }, month, onMonth, locale, weekStart, today, min, max, day, marks, fill: false, words }}
           />
         </React.Suspense>
       ) : null}
