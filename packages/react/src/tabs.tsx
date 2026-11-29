@@ -19,6 +19,8 @@ const TabsMotion = /* @__PURE__ */ React.createContext<{
 } | null>(null);
 
 const TabsOrientation = /* @__PURE__ */ React.createContext<Orientation | undefined>(undefined);
+// A horizontal bar's form: the underline (`line`) or the segmented control's track and sliding pill (`contained`).
+const TabsVariant = /* @__PURE__ */ React.createContext<"line" | "contained">("line");
 // The chosen tab's value as text, or null when none is known: a panel that is not it is being left, and is not drawn while Base UI finishes its exit.
 const TabsChosen = /* @__PURE__ */ React.createContext<string | null>(null);
 
@@ -33,6 +35,12 @@ export interface TabsProps<Value extends ChoiceValue = any> extends PartProps<"d
    * side (24px between two labels) and radius 8 on its top corners. Vertical tabs have one size.
    */
   size?: "lg" | "3xl" | "5xl";
+  /**
+   * The horizontal bar's form (DECISIONS 497, rule 7). `line` (the default) is the underline on a hairline. `contained` is the segmented control's track and sliding
+   * pill, with tab semantics: a `surface-sunken-strong` track at radius 8 with `space-1` of padding, 28px tabs at radius 6, the chosen tab's label at 600 on the
+   * raised pill, its width reserved. It has one size (`size` is not read) and no divider. Vertical tabs are always the track.
+   */
+  variant?: "line" | "contained";
   /** Called with the new tab's `value`, unchanged (`null` when no tab can be selected). Call `details.cancel()` to refuse. */
   onValueChange?: (value: Value | null, details: ChangeDetails) => void;
 }
@@ -43,11 +51,13 @@ let warnedValue = false;
  * Tabs switch between panels of one view. The new panel slides in from the direction you moved. A panel is not a destination: if each choice must be copied,
  * opened in a new tab and stepped by Back, use `LinkTabs`. An app may mirror the chosen panel into the address, by replace only.
  */
-export function Tabs<Value extends ChoiceValue = any>({ className, onValueChange, value, defaultValue, size, ...props }: TabsProps<Value>) {
+export function Tabs<Value extends ChoiceValue = any>({ className, onValueChange, value, defaultValue, size, variant = "line", ...props }: TabsProps<Value>) {
   const order = React.useRef<string[]>([]);
   // Order and direction are looked up by the value's text, a private key: what the app sees is never changed.
   const previous = React.useRef<string | null>(value == null && defaultValue == null ? null : String(value ?? defaultValue));
   const motion = React.useMemo(() => ({ order, previous }), []);
+  // The contained form is a horizontal bar's: vertical tabs are already a track.
+  const contained = variant === "contained" && props.orientation !== "vertical";
   const [direction, setDirection] = React.useState<"" | "forward" | "back">("");
   // The committed value: the prop when controlled, otherwise what the last accepted change set. Direction
   // follows this, so a controlled update (a router, a reset) slides the same way a click does, and a change
@@ -74,12 +84,14 @@ export function Tabs<Value extends ChoiceValue = any>({ className, onValueChange
     <TabsMotion.Provider value={motion}>
       <TabsChosen.Provider value={current == null ? null : String(current)}>
       <TabsOrientation.Provider value={props.orientation}>
+      <TabsVariant.Provider value={contained ? "contained" : "line"}>
         <div className="basalt-tabs-root" data-direction={direction || undefined}>
           <BaseTabs.Root
             {...props}
             value={value}
             defaultValue={defaultValue}
-            data-size={size && size !== "lg" ? size : undefined}
+            data-size={size && size !== "lg" && !contained ? size : undefined}
+            data-variant={contained ? "contained" : undefined}
             className={withClass("basalt-tabs", className)}
             onValueChange={(next: Value | null, details: ChangeDetails) => {
               onValueChange?.(next, details);
@@ -87,6 +99,7 @@ export function Tabs<Value extends ChoiceValue = any>({ className, onValueChange
             }}
           />
         </div>
+      </TabsVariant.Provider>
       </TabsOrientation.Provider>
       </TabsChosen.Provider>
     </TabsMotion.Provider>
@@ -102,6 +115,9 @@ export interface TabsListProps extends PartProps<"div"> {
 
 export function TabsList({ className, children, ref, ...props }: TabsListProps) {
   const orientation = React.useContext(TabsOrientation);
+  // The contained bar is a track with a sliding pill, as the vertical list is: no underline to measure or place.
+  const contained = React.useContext(TabsVariant) === "contained" && orientation !== "vertical";
+  const pill = orientation === "vertical" || contained;
   const list = React.useRef<HTMLDivElement | null>(null);
   const setRef = React.useCallback(
     (element: HTMLDivElement | null) => {
@@ -117,7 +133,7 @@ export function TabsList({ className, children, ref, ...props }: TabsListProps) 
   const [flips, setFlips] = React.useState(0);
   React.useLayoutEffect(() => {
     const element = list.current;
-    if (!element || orientation === "vertical") return undefined;
+    if (!element || pill) return undefined;
     let last = getComputedStyle(element).direction;
     const read = () => {
       const now = getComputedStyle(element).direction;
@@ -128,13 +144,13 @@ export function TabsList({ className, children, ref, ...props }: TabsListProps) 
     const observer = new MutationObserver(read);
     observer.observe(element.ownerDocument, { attributes: true, attributeFilter: ["dir"], subtree: true });
     return () => observer.disconnect();
-  }, [orientation]);
+  }, [pill]);
   // The underline is as wide as the chosen tab's content (its label, icon and count), never its padding (DECISIONS 358). The chosen tab's
   // physical insets to its content are written on the list (--_line-left, --_line-right), which the indicator reads. They are measured again
   // when the choice moves, when the chosen tab changes size (fonts arriving) and when the direction flips; until then the padding stands in.
   React.useLayoutEffect(() => {
     const element = list.current;
-    if (!element || orientation === "vertical") return undefined;
+    if (!element || pill) return undefined;
     let watched: Element | null = null;
     const sizes = new ResizeObserver(() => measure());
     const measure = () => {
@@ -166,7 +182,7 @@ export function TabsList({ className, children, ref, ...props }: TabsListProps) 
       element.style.removeProperty("--_line-left");
       element.style.removeProperty("--_line-right");
     };
-  }, [orientation, flips]);
+  }, [pill, flips]);
   // A horizontal row scrolls in its own port (cimip-gaps-3 t4, item 6): a tab that takes focus, the chosen tab when the choice changes (a press, a key, a
   // controlled value) and the chosen tab on first layout are brought whole into view, clear of the fade with the ring's room (their `scroll-margin-inline`),
   // at once, measured from the column's edges (the clip lines). The port's scroll is set by hand from the boxes' rects, so the window never moves and no sign
@@ -177,7 +193,8 @@ export function TabsList({ className, children, ref, ...props }: TabsListProps) 
     const scroller = port.current;
     const element = list.current;
     if (!scroller || !element || orientation === "vertical") return undefined;
-    const clip = () => clipToColumn(scroller, element);
+    // The contained track is the port itself (its fill, radius and padding), inside the column and never hung past it: nothing past its padding box to clip.
+    const clip = () => (contained ? { left: 0, right: 0 } : clipToColumn(scroller, element));
     const fade = watchScrollFade(scroller, { axis: "inline", content: element, insets: clip, ring: 4 });
     const reveal = (tab: Element | null) => { revealIn(scroller, tab, clip()); fade.refresh(); };
     const chosen = () => element.querySelector('[role="tab"][aria-selected="true"]');
@@ -192,14 +209,14 @@ export function TabsList({ className, children, ref, ...props }: TabsListProps) 
       fade.stop();
       scroller.removeAttribute("data-clip");
     };
-  }, [orientation]);
+  }, [orientation, contained]);
   const row = (
     <BaseTabs.List {...props} ref={setRef} className={withClass("basalt-tabs-list", className)}>
-      {/* A vertical list is a column of pills in a track: one pill slides to the chosen tab, as the segmented control's does.
-          The horizontal bar's mark is the underline, which slides on its own. */}
-      {orientation === "vertical" ? <Pill /> : null}
+      {/* A vertical list and a contained bar are pills in a track: one pill slides to the chosen tab, as the segmented control's does.
+          The line bar's mark is the underline, which slides on its own. */}
+      {pill ? <Pill /> : null}
       {children}
-      {orientation === "vertical" ? null : <BaseTabs.Indicator key={flips} className="basalt-tabs-indicator" />}
+      {pill ? null : <BaseTabs.Indicator key={flips} className="basalt-tabs-indicator" />}
     </BaseTabs.List>
   );
   return orientation === "vertical" ? row : <div ref={port} className="basalt-tabs-scroll">{row}</div>;
