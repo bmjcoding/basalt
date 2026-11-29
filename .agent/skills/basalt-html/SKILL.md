@@ -109,7 +109,7 @@ Your CSS goes in a body `<style>` (moved after Basalt's), with `--basalt-*` toke
 - **Edges.** A ghost `.btn` starting or ending a head takes `data-edge="start"` or `"end"`, never a hand margin.
 - **Selected** is a shape or weight, never a wash alone: a segment or tab label at 600 (400 at rest) on its pill or underline, a row's filled background, a checked box. No vertical bar; an outline never marks a state.
 - **Both themes, always.** WCAG 2.2 AA: 4.5:1 text, 3:1 boundaries, focus, icons (the tokens pass; add no colours).
-- **Motion** from the tokens only; entries ease out, nothing overshoots; under reduced motion, opacity only. A press is a colour step; nothing scales on press (`--usage core`).
+- **Motion** from the tokens only; entries ease out, nothing overshoots; under reduced motion, opacity only. A press is a colour step; nothing scales on press, and a dropdown's opener takes none (`--usage core`).
 - **390px wide** must work: no sideways scroll, touch targets 44px or more (standalone links too: `--usage core`), inputs 16px on touch (the CSS does it). Never hide a column to make a table fit.
 - **No** CDN, framework, web font request, glow, gradient, dot grid, page frame, bounce, press scale, red fill, or decorative colour. Danger is red text with a red hairline.
 - **Brand SVG file** (from `brand/`): paste it with `data-brand` on its `<svg>`; compose hides it and drops its title; its link needs `aria-label`.
