@@ -124,6 +124,16 @@ test("fix pass 3: a card that is itself a basalt scope keeps the card's paint; t
     assert.equal(await css("nested", "backgroundColor"), await css("ref", "backgroundColor"), `${scheme}: the nested scopes pass the card's plate through`);
     await page.close();
   }
+  // Under a haze root the same card-scope is the card in Basalt's palette: its own level-1 fill, Basalt's, never the tint's.
+  const hazeOnly = await loadPalettes([], { derive: ["id=haze,hue=245,strength=50"] });
+  const tinted = await (await browser.newContext({ colorScheme: "dark" })).newPage();
+  await tinted.setContent(compose('<div class="card" id="tc">Words</div><div class="card palette-scope" data-palette="basalt" id="bc">Words</div>', { fonts: false, palettes: hazeOnly }).html);
+  assert.equal(await tinted.evaluate(() => document.documentElement.getAttribute("data-palette")), "haze");
+  const fill = (id) => tinted.evaluate((i) => getComputedStyle(document.getElementById(i)).backgroundColor, id);
+  const basaltRaised = await tinted.evaluate(() => { const i = document.createElement("i"); i.style.color = "var(--basalt-surface-1)"; document.getElementById("bc").append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
+  assert.equal(await fill("bc"), basaltRaised, "the card-scope's fill is Basalt's level 1");
+  assert.notEqual(await fill("bc"), await fill("tc"), "and not the tint's card");
+  await tinted.close();
 });
 
 test("a groundless default palette named constructor (fix pass 2): no static theme-color pair is read from an inherited property", async () => {
