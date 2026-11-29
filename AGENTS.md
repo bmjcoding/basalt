@@ -147,6 +147,10 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **The button ladder:** primary, secondary, outline, ghost. Secondary is its level's plate with no edge, its hover and press the plate under the two washes
   as one colour (a dropdown's opener has no press step); a latched toggle (secondary or ghost) is the press fill, one rung up; outline is transparent with the hairline inside its box (decorative).
   A secondary holds no tertiary ink. In light the plate nearly matches a sunken ground: use outline there.
+- **Joined controls** (`ButtonGroup`, `ToggleGroup`; DECISIONS 498): a joined inner corner is 0; the seam is inset on the later member's start edge, 1px
+  `border-divider` between secondary or ghost members, 1px `action-primary-text` between two primary ones (unchanged under more contrast; forced colours: the
+  members' own system borders), or two outline edges overlapped by `size-hairline`. A member's ring is at −2, and **a ring that touches the inverse fill is
+  doubled**: `border-focus` with 2px of `action-primary-text` inside it. A toggle strip is ghost toggles on their own overlapped hairlines, in a `Toolbar`.
 - **A control that asks the server is busy until the answer, and never sends twice:** a `Button`, `IconButton` or `TextButton` whose `onClick`
   returns a promise ignores presses until it settles (`aria-busy`, focus, label and width kept, its own `disabled` untouched), a `Form`'s promise
   does the same for its submits and a `MenuItem`'s for its menu's trigger; the mark shows after 300ms and stays at least 400ms (the shaped
@@ -161,10 +165,10 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   horizontal tab keeps its `Highlight` underline. **No state is ever marked by an outline** (selected, active, current and
   pressed never draw one), and **there is no vertical bar anywhere.** Focus is a 2px ring at +2 outside the control, drawn
   inside at −2 only where +2 would be cut or would cross a neighbour: a field or band flush with a clipping edge,
-  a sortable header cell (a header band that is itself a button), a phone tab bar cell, a ghost control hung at an edge with less than 4 of room left, a segment of a track while it scrolls (a track that fits keeps +2), a cut cell of a still table (a focus stop, which shows its own ring after Esc has closed its plate), and a calendar's day (the cells abut: the ring is drawn round the day's plate, on the cell's edge). These structural
+  a sortable header cell (a header band that is itself a button), a phone tab bar cell, a ghost control hung at an edge with less than 4 of room left, a segment of a track while it scrolls (a track that fits keeps +2), a cut cell of a still table (a focus stop, which shows its own ring after Esc has closed its plate), a calendar's day (the cells abut: the ring is drawn round the day's plate, on the cell's edge), and a joined member. These structural
   vertical lines are allowed, each named and never a selection, sort, active or status mark: the 1px divider at a pinned table
   column's edge while the table is scrolled, the app sidebar's 1px edge, a meter's labelled target tick, a time scale's tick lines and its labelled today line, the vertical
-  `Separator` between groups of controls, the edges between a `NumberField`'s value and its steppers, a diagram's connector, a sequence diagram's lifeline with its activation bar, a frame's sides, and a stage list's or run timeline's connector (1px between two marks, never
+  `Separator` between groups of controls, the edges between a `NumberField`'s value and its steppers, the seam between joined members (1px `border-divider` or `action-primary-text`, or two outline edges overlapped by `size-hairline`), a diagram's connector, a sequence diagram's lifeline with its activation bar, a frame's sides, and a stage list's or run timeline's connector (1px between two marks, never
   filled and never a state). The active row in a menu, select, combobox or command menu is a rounded plate
   (radius 8, one solid fill per level) plus a lift from secondary ink to primary, with no
   weight change: it is the row the keyboard is on, and it changes with every arrow key (WCAG 1.4.1). A selected table row is the wash band, and its checked box
@@ -215,7 +219,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   Today key, the word alone, under the grid. The field's calendar opens in a popover from 720, as wide as the field (columns up to 56), and a bottom
   sheet under it.
 - **Radius by role,** by the size a box is drawn at (a 32px control drawn at 44 on touch is 8; a `NumberField` group drawn at
-  40 is 8): 2 (a coverage strip's cells, a message bubble's joined corner), 4 (badges, checkboxes), 6 (controls up to 32px), 8 (36px and up, code blocks
+  40 is 8; a joined inner corner is 0): 2 (a coverage strip's cells, a message bubble's joined corner), 4 (badges, checkboxes), 6 (controls up to 32px), 8 (36px and up, code blocks
   and callouts), 12 (cards, menus, dialogs, message bubbles), 16 (bottom sheets), full (avatars, dots, the navigation hover pill, the switch, the radio, the slider's track and
   thumb, progress, meter, and the tab bar's circle); an app tile is a superellipse of exponent 5 and takes no radius. A nested radius is the outer radius minus the padding.
 - **More contrast** (`prefers-contrast: more`; Increase Contrast on Apple platforms): three aliases and no new colour. Lines
@@ -227,7 +231,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   gated); a pressable shows the hand and `not-allowed` when it can't run, an option row keeps the arrow, and the cursor never replaces the words
   that say why. See foundations, "Pointer and touch".
 - **Motion** comes from the duration and easing tokens. Entries ease out; exits run at
-  0.75× with ease-in. A press is a colour step and nothing moves: no scale, on any control
+  0.75× with ease-in. A press is a colour step and nothing moves: no scale, on any control, never on a joined member
   (100ms, ease-out; never on a disabled, loading or busy button). A dropdown's opener (Select, the Combobox caret, a Menu's trigger, the filter
   trigger, the search trigger, More) takes no press step, on touch too: held, it shows its hover or its rest, and the popup is the response; its
   rows keep theirs. In popup rows (Menu, Select, Combobox,
