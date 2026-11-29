@@ -8120,8 +8120,6 @@
     /* The box keeps its 1px ButtonText border; a drag makes it 2px, with the padding a hairline less on every side, so nothing moves. Not Highlight: that is focus and chosen. */
     .basalt-input.basalt-file-input.basalt-file-drop[data-drag] { border-width: var(--basalt-size-indicator); padding: calc(var(--basalt-space-4) - var(--basalt-size-hairline)); }
     .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-face > .basalt-icon) { color: GrayText; }
-    /* A failed row's XCircle and "Not sent" are CanvasText: the glyph's shape and the words carry the state, as a terminal's failed line. */
-    .basalt-file-row-failed > .basalt-icon, .basalt-file-row-not-sent { color: CanvasText; }
   }
 
   /* The rows: frameless bands divided by hairlines (a 1px divider above each, none under the last), never a panel inside the card. At least size-row (56):
@@ -8182,6 +8180,10 @@
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
     .basalt-file-row { padding-block: var(--basalt-space-1-5); }
+  }
+  @media (forced-colors: active) {
+    /* A failed row's XCircle and "Not sent" are CanvasText: the glyph's shape and the words carry the state, as a terminal's failed line. */
+    .basalt-file-row-failed > .basalt-icon, .basalt-file-row-not-sent { color: CanvasText; }
   }
 
   /* ---- Forms and editable choices ---- */
