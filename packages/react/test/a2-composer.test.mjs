@@ -157,3 +157,105 @@ describe("A′ PR 3: the composer in one frame", () => {
     textIsBare((await read(page)).text, "in a card's form");
   });
 });
+
+// Astra's review of PR 3.
+describe("A′ PR 3, Astra's review: the frame takes its text's state", () => {
+  const inked = definePalette({ id: "inked", field: { edge: { light: "#5a5a5a", dark: "#8a8a8a" }, edgeHover: { light: "#3a3a3a", dark: "#b0b0b0" }, edgeActive: { light: "#202020", dark: "#d0d0d0" } } });
+  const withPalette = async (jsx, options = {}) => {
+    const opened = await open(`<div data-palette="inked">${jsx}</div>`, options);
+    await opened.page.addStyleTag({ content: paletteCss([inked]) });
+    await settle(opened.page);
+    return opened;
+  };
+
+  test("in an invalid Field the frame draws the danger edge at rest, on hover and with focus; the text stays bare and the ring is the frame's own", async () => {
+    const { page } = await withPalette(`<B.Field label="Reply" invalid error="A reply is required"><B.Composer id="c" label="Reply" onSend={() => {}} /></B.Field>`);
+    const danger = await colour(page, "var(--basalt-status-danger)");
+    let r = await read(page);
+    assert.ok(r.frame.shadow.includes(danger), `at rest (${r.frame.shadow})`);
+    textIsBare(r.text, "invalid");
+    await page.locator("#c").hover();
+    await settle(page);
+    assert.ok((await read(page)).frame.shadow.includes(danger), "on hover, over the palette's hover edge");
+    await page.locator(FIELD).focus();
+    await settle(page);
+    r = await read(page);
+    assert.ok(r.frame.shadow.includes(danger), "with focus, over the palette's active edge");
+    assert.equal(r.frame.outline, "solid 2px 2px", "the ring, separate");
+  });
+
+  for (const [name, wrap] of [["a disabled Field", (c) => `<B.Field label="Reply" disabled>${c}</B.Field>`], ["a disabled fieldset", (c) => `<fieldset disabled style={{ border: 0, padding: 0, margin: 0 }}>${c}</fieldset>`]]) {
+    test(`disabled by ${name}: the frame looks disabled (sunken, disabled ink, Basalt's boundary, no text cursor) with a value in it`, async () => {
+      const { page } = await withPalette(wrap(`<B.Composer id="c" label="Reply" defaultValue="Draft words" onSend={() => {}} />`));
+      const r = await read(page);
+      assert.equal(r.frame.bg, await fill(page, "var(--basalt-surface-sunken)"));
+      assert.equal(await page.locator(FIELD).evaluate((el) => getComputedStyle(el).color), await colour(page, "var(--basalt-text-disabled)"), "the text in disabled ink");
+      assert.ok(r.frame.shadow.includes(await colour(page, "var(--basalt-border-field)")), "Basalt's boundary, not the palette's edge");
+      assert.equal(await page.locator("#c").evaluate((el) => getComputedStyle(el).cursor), "not-allowed");
+    });
+  }
+
+  test("a disabled Input among an enabled composer's actions keeps its own edge, never the frame's palette edge", async () => {
+    const { page } = await withPalette(`<B.Composer id="c" label="Reply" onSend={() => {}} actions={<B.Input id="tag" disabled defaultValue="tag" aria-label="Tag" />} />`);
+    await page.locator("#c").hover();
+    await settle(page);
+    const tag = await page.locator("#tag").evaluate((el) => getComputedStyle(el).boxShadow);
+    assert.ok(tag.includes(await colour(page, "var(--basalt-border-field)")), `the disabled Input's own boundary (${tag})`);
+  });
+
+  test("forced colours: a focused frame's ring is Highlight and its border ButtonText, each its own colour", async () => {
+    const { page } = await open(COMPOSER());
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.locator(FIELD).focus();
+    await settle(page);
+    const got = await page.locator("#c").evaluate((el) => { const s = getComputedStyle(el); return { ring: s.outlineColor, border: s.borderTopColor }; });
+    assert.equal(got.ring, await colour(page, "Highlight"));
+    assert.equal(got.border, await colour(page, "ButtonText"));
+  });
+
+  test("with the reader's line spacing raised (24px lines), rows and maxRows are still whole lines: 5 rows empty is 120, and at the cap 120 with no line cut", async () => {
+    const { page } = await open(COMPOSER(`rows={5} maxRows={5}`));
+    await page.addStyleTag({ content: ".basalt-composer-field { line-height: 24px !important; }" });
+    await settle(page);
+    assert.equal(Math.round((await read(page)).text.height), 120, "empty: five 24px lines");
+    await page.locator(FIELD).click();
+    await page.keyboard.type("1");
+    for (const n of [2, 3, 4, 5, 6, 7]) { await page.keyboard.press("Shift+Enter"); await page.keyboard.type(String(n)); }
+    assert.equal(Math.round((await read(page)).text.height), 120, "at the cap: five whole lines");
+  });
+
+  test("the frame's padding takes a primary press only: secondary, middle, modified and cancelled presses leave focus where it was", async () => {
+    const { page } = await open(`<button id="away">Away</button><B.Composer id="c" label="Reply" onSend={() => {}} onMouseDown={(e) => { if (window.__cancel) e.preventDefault(); }} />`);
+    const corner = async () => { const r = await read(page); return [r.frame.left + 4, r.frame.top + 4]; };
+    const focusedText = () => page.evaluate(() => document.activeElement?.classList.contains("basalt-composer-field") === true);
+    for (const [name, press] of [
+      ["secondary", async ([x, y]) => page.mouse.click(x, y, { button: "right" })],
+      ["middle", async ([x, y]) => page.mouse.click(x, y, { button: "middle" })],
+      ["with a modifier", async ([x, y]) => { await page.keyboard.down("Shift"); await page.mouse.click(x, y); await page.keyboard.up("Shift"); }],
+      ["cancelled by the app", async ([x, y]) => { await page.evaluate(() => { window.__cancel = true; }); await page.mouse.click(x, y); await page.evaluate(() => { window.__cancel = false; }); }],
+    ]) {
+      await page.locator("#away").focus();
+      await press(await corner());
+      assert.equal(await focusedText(), false, name);
+    }
+    await page.locator("#away").focus();
+    const [x, y] = await corner();
+    await page.mouse.click(x, y);
+    assert.equal(await focusedText(), true, "a primary press puts the caret in the text");
+  });
+
+  test("keyboard focus alone (the pointer elsewhere), then hover added: one edge and the frame's ring throughout", async () => {
+    const { page } = await withPalette(COMPOSER());
+    await page.mouse.move(0, 0);
+    await page.locator(FIELD).focus();
+    await settle(page);
+    let r = await read(page);
+    textIsBare(r.text, "keyboard focus");
+    assert.ok(r.frame.shadow.includes(await colour(page, "#d0d0d0")) || r.frame.shadow.includes(await colour(page, "#202020")), "the palette's active edge");
+    await page.locator("#c").hover();
+    await settle(page);
+    r = await read(page);
+    textIsBare(r.text, "focus and hover");
+    assert.equal(r.frame.outline, "solid 2px 2px");
+  });
+});

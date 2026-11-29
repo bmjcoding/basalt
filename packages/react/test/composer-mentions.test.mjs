@@ -194,10 +194,12 @@ describe("Composer", () => {
     assert.equal(got.variant, "primary");
     assert.equal(got.keys, "Enter");
     assert.equal(got.hint, "send");
-    assert.equal(got.live, "polite");
+    // The status is spoken while the field has focus (statusLive "focus", the default; gaps3-e2): here no field has focus, so it is off.
+    assert.equal(got.live, "off");
     const empty = await box(page, "#c .basalt-composer-status");
     const below = await box(page, "#after");
-    assert.equal(empty.h, 16, "one text-xs line, reserved while empty");
+    // With no status no line is held (DECISIONS 336, Q4): the status sits in the actions row, so a status that arrives moves nothing.
+    assert.equal(empty.h, 0, "no line held while empty");
     await page.evaluate(() => window.setTyping(["Ana Ruiz", "Ben Okafor"]));
     await until(page, () => document.querySelector("#c .basalt-composer-status").textContent === "Ana Ruiz and Ben Okafor are typing");
     assert.equal((await box(page, "#c .basalt-composer-status")).h, 16);
@@ -649,7 +651,8 @@ describe("fix pass 1", () => {
     assert.equal(got.cut, true, "the names are wider than the line");
     assert.equal(got.overflow, "ellipsis");
     assert.equal(got.text, "Maximiliana Okonkwo-Fairweather, Bartholomew Alessandrini, and Genevieve Castellanos-Ruiz are typing");
-    assert.equal(got.live, "polite");
+    // The status is spoken while the field has focus (statusLive "focus", the default; gaps3-e2): here no field has focus, so it is off.
+    assert.equal(got.live, "off");
     assert.equal((await box(page, "#after")).y, below.y, "nothing under it moved");
     await page.close();
   });

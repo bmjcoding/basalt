@@ -168,12 +168,15 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
       className={join("basalt-composer", className)}
       style={{ ...style, "--_rows": min, "--_max-rows": max } as React.CSSProperties}
       data-disabled={disabled ? "" : undefined}
-      // The frame is the field: a press on its own padding (not on the text or an action) puts the caret in the text, as a press on a field's edge does.
+      // The frame is the field: a primary press on its own padding (not on the text or an action) puts the caret in the text, as a press on a field's
+      // edge does. A secondary, middle or modified press, one the app cancelled, and a text that is disabled (by the composer, a Field or a fieldset) are
+      // left alone (Astra's review of PR 3).
       onMouseDown={(event) => {
         props.onMouseDown?.(event);
-        if (event.defaultPrevented || disabled || event.target !== event.currentTarget) return;
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (event.target !== event.currentTarget || !own.current || own.current.disabled) return;
         event.preventDefault();
-        own.current?.focus();
+        own.current.focus();
       }}
     >
       <Textarea
