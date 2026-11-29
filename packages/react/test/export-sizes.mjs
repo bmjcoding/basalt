@@ -78,11 +78,11 @@ async function pool(items, width, work) {
   return out;
 }
 
-/** Subpath entries measured separately from the root index (dynamic imports stay on demand), and each language mark, one line a mark (DECISIONS 488,
+/** Subpath entries measured separately from the root index (dynamic imports stay on demand): the AI SDK adapter (DECISIONS 491), diagram interop, and each language mark, one line a mark (DECISIONS 488,
  *  section 12): what a titled block in that language downloads when it first draws. */
 export async function measureSubpaths() {
   const marks = fs.readdirSync(path.join(pkg, "dist", "marks")).filter((f) => /^lang-[a-z]+\.js$/.test(f)).sort().map((f) => [`marks/${f.replace(/\.js$/, "")}`, `./dist/marks/${f}`]);
-  const entries = [["diagram-interop", "./dist/diagram-interop.js"], ...marks];
+  const entries = [["ai-sdk", "./dist/ai-sdk.js"], ["diagram-interop", "./dist/diagram-interop.js"], ...marks];
   const out = {};
   for (const [name, entry] of entries) {
     const result = await esbuild.build({

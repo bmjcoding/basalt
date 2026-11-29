@@ -348,7 +348,7 @@
   "SourceStamp": 4181,
   "SourceStateWords": 14454,
   "SourcesGlyph": 2974,
-  "Sparkline": 9696,
+  "Sparkline": 9697,
   "Spinner": 1509,
   "Stage": 1219,
   "StageBadge": 5603,
@@ -428,7 +428,7 @@
   "TraceKindThought": 6007,
   "TraceKindTool": 4307,
   "TraceKindWeb": 5715,
-  "TraceList": 2801,
+  "TraceList": 2803,
   "TraceStep": 67305,
   "TraceThought": 248,
   "TrashGlyph": 2942,
@@ -515,7 +515,7 @@
   "useCopyResult": 3558,
   "useFileQueue": 8499,
   "useFocusNet": 1549,
-  "useFollowEnd": 9027,
+  "useFollowEnd": 9026,
   "useGlide": 1355,
   "useIconSet": 212,
   "useInShape": 189,
@@ -546,6 +546,10 @@
   "useWaitMark": 315
  },
  "subpaths": {
+  "ai-sdk": {
+   "bytes": 125654,
+   "gzip": 41153
+  },
   "diagram-interop": {
    "bytes": 141767,
    "gzip": 40960
@@ -593,7 +597,7 @@
  },
  "package": {
   "bytes": 1342326,
-  "gzip": 449931
+  "gzip": 449898
  },
  "styles": {
   "bytes": 805670,
