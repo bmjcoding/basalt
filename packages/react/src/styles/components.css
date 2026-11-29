@@ -282,7 +282,7 @@
   /* ---- Pointer and touch (foundations, "Pointer and touch"; DECISIONS 405, 409, m1) ----
      The pressable set: an element whose whole box does one thing on press. Its label never paints a selection (both lines, always), a second
      tap presses again instead of zooming, and the tap highlight is transparent because each has its own press paint. Written early and in
-     :where(), so any part's own rule wins (a choice card's description, which stays selectable). Never a field, prose, a table cell, a linked row's
+     :where(), so any part's own rule wins. Never a field, prose, a table cell, a linked row's
      cells, a static row, a scrollport or a gesture surface. Content links take the last two and stay selectable. A link inside a sentence is a
      non-replaced inline box, which `touch-action` does not apply to (Pointer Events 3, 8.1): Basalt promises nothing there and keeps its wrap. */
   :where(.basalt-button, .basalt-text-button, .basalt-tab, .basalt-link-tab, .basalt-segment, .basalt-page-link,
@@ -3133,7 +3133,8 @@
      choice box sits in a seat on the header line, reserved on every choice card, so choosing moves no title. Selected is the
      selected wash as one solid fill at the card's own level (--basalt-plate, the active-row recipe made opaque), with the rim and the level
      unchanged and the title still primary. Hover on an unselected card is the hover wash alone; a selected card takes no further
-     step. No press scale. Focus is the control ring at +2, outside the card. State changes crossfade over duration-fast. */
+     step. A press takes no step of its own (DECISIONS 496): the card shows what it shows unheld, and the choice on release is the response, one
+     crossfade from the hover wash to the plate. Focus is the control ring at +2, outside the card. State changes crossfade over duration-fast. */
   .basalt-choice-card {
     position: relative;
     isolation: isolate;
@@ -3161,11 +3162,9 @@
   .basalt-choice-card:has(> .basalt-choice-card-input:checked) .basalt-text[data-tone="tertiary"] { color: var(--basalt-text-secondary); }
   .basalt-choice-card:has(> .basalt-choice-card-input:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-choice-card:has(> .basalt-choice-card-input:disabled) { color: var(--basalt-text-disabled); cursor: not-allowed; }
-  /* A press (m1, P8). Not selected: the wash steps to the selected one, the box does not, and tertiary words go to secondary on it. Selected, as a
-     checkbox: the box steps as a primary Button does and the plate stays. Selected, as a radio: nothing. */
-  .basalt-choice-card:active:not(:has(> .basalt-choice-card-input:checked, > .basalt-choice-card-input:disabled))::before { background: var(--basalt-state-selected); opacity: 1; transition-duration: var(--basalt-duration-instant); }
-  .basalt-choice-card:active:not(:has(> .basalt-choice-card-input:checked, > .basalt-choice-card-input:disabled)) .basalt-text[data-tone="tertiary"] { color: var(--basalt-text-secondary); }
-  .basalt-choice-card[data-type="checkbox"]:active:has(> .basalt-choice-card-input:checked:not(:disabled)) .basalt-choice-card-box { background: var(--basalt-checked-fill, var(--basalt-action-primary-press)); transition-duration: var(--basalt-duration-instant); }
+  /* No press rule (DECISIONS 496). The press used to swap the wash to the selected one at once (m1, P8); the release then checked the card in the same
+     frame, both wash rules stopped matching, the wash snapped back to the hover wash while it faded out and the plate faded in under it, so the card
+     lit, dimmed below its hover and lit again: a flicker. In dark the press fill (#202020) was also neither the hover (#191919) nor the plate (#262626). */
   .basalt-choice-card-input { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
   .basalt-choice-card-head { display: flex; align-items: flex-start; gap: var(--basalt-space-3); padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
   .basalt-choice-card-title { flex: 1 1 auto; min-width: 0; }
@@ -3173,9 +3172,11 @@
      apart, as the skill's choice card draws them, though its parts carry CardTitle's and CardDescription's classes (Astra's fifth review). */
   .basalt-choice-card .basalt-choice-card-title { font: var(--basalt-font-weight-semibold) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); letter-spacing: normal; }
   .basalt-choice-card .basalt-choice-card-description { margin-top: var(--basalt-space-0-5); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
-  /* The title is the control; the description and body are words a reader may copy (a time, a price), so they stay selectable (m1, P1). */
-  .basalt-choice-card-description { display: block; padding-inline: var(--basalt-space-4); -webkit-user-select: text; user-select: text; }
-  .basalt-choice-card-body { display: block; padding: var(--basalt-space-4) var(--basalt-space-4) 0; -webkit-user-select: text; user-select: text; }
+  /* The whole card is the control, as a native label is: its description and body take the card's user-select none, so a press, a double click or a
+     drag that starts on them chooses and never paints a selection (DECISIONS 502; they were selectable from m1, P1, and a press on "paper" highlighted
+     "pa"). The input names and describes the card by id, so assistive technology still reads the description. */
+  .basalt-choice-card-description { display: block; padding-inline: var(--basalt-space-4); }
+  .basalt-choice-card-body { display: block; padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
   .basalt-choice-card-box {
     box-sizing: border-box;
     display: inline-flex;
@@ -3668,7 +3669,7 @@
 
   /* The chip: 32px (36 on touch, inside a 44px target), radius 6 (8 at 36), 13/18 at 500. Off is a hairline and a tertiary
      plus; on is the selected wash, primary ink and a check in the same 16px seat, so turning one on moves nothing and is
-     never colour alone: the glyph changes shape. Hover brightens the text and the line; a press is a colour step, no scale. */
+     never colour alone: the glyph changes shape. Hover brightens the text and the line; a press takes no step of its own and the toggle on release is the response (DECISIONS 496). */
   .basalt-chip {
     position: relative;
     box-sizing: border-box;
@@ -3707,8 +3708,7 @@
     .basalt-chip:hover:not([data-disabled]) { color: var(--basalt-text-primary); border-color: var(--basalt-border-hover); transition-duration: var(--basalt-duration-instant); }
     .basalt-chip:hover:not([data-disabled]):not([data-checked]) .basalt-chip-seat { color: var(--basalt-text-secondary); }
   }
-  .basalt-chip:active:not([data-disabled]) { background: var(--basalt-state-hover); }
-  .basalt-chip[data-checked]:active:not([data-disabled]) { background: var(--basalt-state-selected); }
+  /* No press fill (DECISIONS 496): the hover wash on press was a third fill between hover (no fill) and on (the selected wash); the toggle on release is the response. */
   .basalt-chip:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-chip[data-disabled] { color: var(--basalt-text-disabled); border-color: var(--basalt-border-divider); cursor: not-allowed; }
   .basalt-chip[data-disabled] .basalt-chip-seat { color: var(--basalt-text-disabled); }
@@ -3744,7 +3744,7 @@
      keeps its fade under reduced motion (DECISIONS 138, C10). Radius 8; 52 tall from 720px wide (size-control-4xl) and 48 under it
      (size-control-3xl, compact one rung down), the tile 36 and 32. Off is secondary ink on the input boundary (3:1); on is the selected wash and primary
      ink and its edge does not change; hover lifts the ink to primary and takes the edge to secondary ink (not border-hover: that is fainter than
-     the input boundary, so the edge would drop under 3:1); a press is the hover wash. Focus is the control ring at +2 outside. A hover or
+     the input boundary, so the edge would drop under 3:1); a press takes no step of its own, and the toggle on release is the response (DECISIONS 496). Focus is the control ring at +2 outside. A hover or
      press never moves anything. In forced colours on is Highlight with HighlightText and no outline. */
   .basalt-switch-rows { display: grid; align-content: start; gap: var(--basalt-space-1-5); min-width: 0; }
   .basalt-switch-row {
@@ -3791,8 +3791,6 @@
     .basalt-switch-row:hover:not([data-disabled]) { color: var(--basalt-text-primary); border-color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
     .basalt-switch-row:hover:not([data-disabled]):not([data-checked]) .basalt-switch-row-seat { color: var(--basalt-text-secondary); }
   }
-  .basalt-switch-row:active:not([data-disabled]) { background: var(--basalt-state-hover); }
-  .basalt-switch-row[data-checked]:active:not([data-disabled]) { background: var(--basalt-state-selected); }
   .basalt-switch-row:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-switch-row[data-disabled] { color: var(--basalt-text-disabled); border-color: var(--basalt-border-divider); cursor: not-allowed; }
   .basalt-switch-row[data-disabled] :is(.basalt-switch-row-seat, .basalt-switch-row-kind) { color: var(--basalt-text-disabled); }
@@ -3872,14 +3870,13 @@
   @media (hover: hover) {
     .basalt-option-chip:hover:not([data-unavailable]):not([data-disabled]) { color: var(--basalt-text-primary); border-color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
   }
-  .basalt-option-chip:active:not([data-unavailable]):not([data-disabled]) { background: var(--basalt-state-hover); }
-  .basalt-option-chip[data-checked]:active:not([data-unavailable]):not([data-disabled]) { background: var(--basalt-state-selected); }
+  /* No press fill (DECISIONS 496): the choice on release is the response, one step from hover to the selected wash. */
   .basalt-option-chip:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-option-chip[data-unavailable], .basalt-option-chip[data-disabled] { color: var(--basalt-text-disabled); border-color: var(--basalt-border-divider); cursor: not-allowed; }
   .basalt-option-chip[data-unavailable] .basalt-option-chip-seat, .basalt-option-chip[data-disabled] .basalt-option-chip-seat { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-divider); }
   .basalt-option-chip[data-disabled][data-checked] { background: transparent; }
-  /* A chip's count (cimip-gaps-3 t4, item 7): after the label at the chip's gap, 13/18 at 400 in tabular figures, tertiary at rest and secondary on hover, on a press
-     and when chosen; the disabled ink on an unavailable or disabled chip. No pill. Its seat holds the group's widest figure (an unseen sizer in the same cell), the
+  /* A chip's count (cimip-gaps-3 t4, item 7): after the label at the chip's gap, 13/18 at 400 in tabular figures, tertiary at rest and secondary on hover
+     and when chosen (no press step, DECISIONS 496); the disabled ink on an unavailable or disabled chip. No pill. Its seat holds the group's widest figure (an unseen sizer in the same cell), the
      figure at the seat's end, so the end padding stays 12 and a count that changes moves no chip. The figure is replaced, never animated. */
   .basalt-option-chip-figure {
     display: inline-grid;
@@ -3890,7 +3887,7 @@
   }
   .basalt-option-chip-figure > * { grid-area: 1 / 1; }
   .basalt-option-chip-figure-seat { visibility: hidden; user-select: none; }
-  .basalt-option-chip:is([data-checked], :active) .basalt-option-chip-figure { color: var(--basalt-text-secondary); }
+  .basalt-option-chip[data-checked] .basalt-option-chip-figure { color: var(--basalt-text-secondary); }
   @media (hover: hover) {
     .basalt-option-chip:hover .basalt-option-chip-figure { color: var(--basalt-text-secondary); }
   }
@@ -8921,8 +8918,7 @@
     .basalt-calendar-row:hover:not([data-unavailable], [data-chosen]) { background-color: var(--basalt-state-hover); }
     .basalt-calendar-day[data-outside]:hover:not([data-unavailable], [data-chosen]) { color: var(--basalt-text-secondary); }
   }
-  .basalt-calendar-day:active:not([data-unavailable], [data-chosen])::before,
-  .basalt-calendar-row:active:not([data-unavailable], [data-chosen]) { background-color: var(--basalt-state-selected); transition-duration: var(--basalt-duration-instant); }
+  /* No press fill (DECISIONS 496): choosing on release is the response, one crossfade from the hover wash to the chosen plate. */
   /* The ring round the plate at offset 0, on the cell's edge: the cells abut, so +2 would cross a neighbour. */
   .basalt-calendar-day:focus-visible::before { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: 0; }
 
@@ -10960,8 +10956,7 @@
        Highlight with HighlightText on, as the checked control is. */
     .basalt-choice-card::before { display: none; }
     .basalt-choice-card-box { background: Canvas; border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; color: ButtonText; }
-    .basalt-choice-card:has(> .basalt-choice-card-input:checked) .basalt-choice-card-box,
-    .basalt-choice-card[data-type="checkbox"]:active:has(> .basalt-choice-card-input:checked:not(:disabled)) .basalt-choice-card-box { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    .basalt-choice-card:has(> .basalt-choice-card-input:checked) .basalt-choice-card-box { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
     .basalt-choice-card:has(> .basalt-choice-card-input:checked) .basalt-choice-card-dot { forced-color-adjust: none; background: HighlightText; }
     .basalt-choice-card:has(> .basalt-choice-card-input:disabled) { color: GrayText; }
     .basalt-table-hint { color: CanvasText; }
@@ -11291,7 +11286,7 @@
     .basalt-switch-row[data-checked]:is(:hover, :active):not([data-disabled]),
     .basalt-option-chip[data-checked],
     .basalt-option-chip[data-checked]:is(:hover, :active):not([data-unavailable]):not([data-disabled]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
-    /* The hover and press selectors above are as specific as the hover and press rules they follow, so those never paint their edge or wash here, and
+    /* The hover and press selectors above outrank the hover rules (and once outranked the press rules DECISIONS 496 removed), so no edge or wash paints here, and
        they leave a disabled one to its GrayText (below). Both opt
        out of colour adjustment, so the ring is named: the system's, as a chosen segment's is. */
     .basalt-switch-row[data-checked]:focus-visible,
@@ -13350,6 +13345,388 @@
       border-top: 0;
       border-bottom: var(--basalt-size-hairline) solid var(--basalt-border-divider);
     }
+  }
+
+  /* ---- ButtonGroup and ToggleGroup (the look port, batch O2; DECISIONS 492, 497, 498, 500) ----
+     Joined members read as one object. Outer corners keep each member's radius for the size it is drawn at; a joined inner corner is 0. One seam
+     divides two members, inset on the later one's start edge, as tall as the member, and never a mark of state: between secondary or ghost members
+     1px of `border-divider`, between two primary members 1px of the primary ink (17.94 / 17.93 on the fill, unchanged under more contrast), and
+     between members that draw an edge (outline, danger, a field, the toggle strip's ghosts, a secondary under more contrast) the two edges
+     overlapped by `size-hairline`, so they read as one. Mixed variants take no seam: their fills divide them. A hovered member is raised so its edge is
+     drawn whole, a focused one above that. A member's focus ring is drawn inside it at −2 (it would cross its neighbour at +2); on a primary
+     member the ring is doubled: the `border-focus` ring at −2 and 2px of the primary ink inside it, so the ring meets that ink (9.27 / 8.10) and
+     not the fill (1.65 / 2.12). A joined member's press is its colour step alone: nothing scales, which would open the seam. In forced colours the
+     seam is the members' own system borders, overlapped. */
+  .basalt-button-group { display: inline-flex; align-items: stretch; vertical-align: middle; isolation: isolate; }
+  .basalt-button-group > :is(.basalt-button, .basalt-input) { position: relative; }
+  .basalt-button-group > .basalt-input { flex: 1 1 auto; width: auto; min-width: 0; }
+  .basalt-button-group > :is(.basalt-button, .basalt-input):not(:first-child) { border-start-start-radius: 0; border-end-start-radius: 0; }
+  .basalt-button-group > :is(.basalt-button, .basalt-input):not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
+  .basalt-button-group:not([data-toggles]) > .basalt-button[data-variant="secondary"] + .basalt-button[data-variant="secondary"]::after,
+  .basalt-button-group:not([data-toggles]) > .basalt-button[data-variant="ghost"] + .basalt-button[data-variant="ghost"]::after,
+  .basalt-button-group:not([data-toggles]) > .basalt-button[data-variant="primary"] + .basalt-button[data-variant="primary"]::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--basalt-size-hairline);
+    background: var(--basalt-border-divider);
+    pointer-events: none;
+  }
+  .basalt-button-group > .basalt-button[data-variant="primary"]:not([data-disabled]) + .basalt-button[data-variant="primary"]:not([data-disabled])::after { background: var(--basalt-button-primary-ink, var(--basalt-action-primary-text)); }
+  .basalt-button-group > :is(.basalt-button[data-variant="outline"], .basalt-button[data-variant="danger"], .basalt-input) + :is(.basalt-button[data-variant="outline"], .basalt-button[data-variant="danger"]),
+  .basalt-button-group > .basalt-button + .basalt-input,
+  .basalt-button-group > .basalt-input + .basalt-button,
+  .basalt-button-group[data-toggles] > .basalt-button + .basalt-button { margin-inline-start: calc(-1 * var(--basalt-size-hairline)); }
+  /* The toggle strip: ghost members, each on its own hairline edge, so the strip's edge and the lines between members are those edges overlapped. */
+  .basalt-button-group[data-toggles] > .basalt-button[data-variant="ghost"] { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hairline); }
+  @media (hover: hover) {
+    .basalt-button-group > :is(.basalt-button, .basalt-input):hover { z-index: 1; }
+  }
+  .basalt-button-group > :is(.basalt-button, .basalt-input):focus-visible { z-index: 2; outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
+  .basalt-button-group > .basalt-button[data-variant="primary"]:not([data-disabled]):focus-visible { box-shadow: inset 0 0 0 calc(var(--basalt-size-focus-width) * 2) var(--basalt-button-primary-ink, var(--basalt-action-primary-text)); }
+  /* More contrast: a secondary gains its own edge inside its box, so two joined secondaries overlap by the hairline as outline members do. */
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    .basalt-button-group:not([data-toggles]) > .basalt-button[data-variant="secondary"] + .basalt-button[data-variant="secondary"] { margin-inline-start: calc(-1 * var(--basalt-size-hairline)); }
+    .basalt-button-group:not([data-toggles]) > .basalt-button[data-variant="secondary"] + .basalt-button[data-variant="secondary"]::after { content: none; }
+  }
+  @media (forced-colors: active) {
+    .basalt-button-group > .basalt-button::after { content: none; }
+    .basalt-button-group > :is(.basalt-button, .basalt-input) + :is(.basalt-button, .basalt-input) { margin-inline-start: calc(-1 * var(--basalt-size-hairline)); }
+    .basalt-button-group > .basalt-button[data-variant="primary"]:focus-visible,
+    .basalt-button-group[data-toggles] > .basalt-button[data-variant="ghost"] { box-shadow: none; }
+    /* A latched member is a Highlight fill, and its ring is drawn inside it at −2: a Highlight ring there would vanish, so it is HighlightText, as an
+       overflowing segmented control's chosen segment's is. */
+    .basalt-button-group > .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):focus-visible { outline-color: HighlightText; }
+  }
+
+  /* ---- InputGroup (DECISIONS 492, 497, 498; Opus's spec, batch O1) ----
+     One field frame that holds what sits at a field's edges. The frame is the field: an Input's raised fill, its edge through the field hooks (a palette's
+     resting, hover and active edges, falling back to border-field and its more-contrast alias, never border-hover), its radius, --_basalt-control-md tall
+     (44 with 16px text on touch), and the +2 ring. The text inside is a bare port with no edge, no fill and no ring in any state; it keeps an Input's ink
+     and font. Addon words are secondary at text-sm, a count tertiary and tabular, a glyph 16 in secondary ink; space-2-5 at the frame's ends, space-1
+     between addons and round a ghost button. A press on a passive addon focuses the text (input-group.tsx); an addon's button keeps its own action,
+     focus and ring. Text cut at the end fades at rest (the cut-content fade on the port, below); focused, it scrolls with no mask. */
+  .basalt-input-group {
+    --_field-corner: var(--basalt-field-radius, var(--basalt-radius-sm));
+    --_field-corner-lg: var(--basalt-field-radius-lg, var(--basalt-radius-md));
+    --_row: var(--_basalt-control-md, var(--basalt-size-control-md));
+
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(var(--_row), auto) auto;
+    align-items: center;
+    min-width: 0;
+    border-radius: var(--_field-corner);
+    background: var(--basalt-surface-raised);
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--_field-edge, var(--basalt-border-field));
+    color: var(--basalt-text-primary);
+    cursor: text;
+    transition: box-shadow var(--basalt-duration-fast) var(--basalt-ease-out);
+  }
+  .basalt-input-group:not(:has(> .basalt-input-group-control:is(:disabled, [data-disabled]))) { --_field-edge: var(--basalt-field-edge); }
+  .basalt-input-group:has(> .basalt-input-group-control:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-input-group:has(> .basalt-input-group-control:is([data-invalid], [aria-invalid="true"])) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-status-danger); }
+  .basalt-input-group:has(> .basalt-input-group-control:is(:disabled, [data-disabled])) { background: var(--basalt-surface-sunken); color: var(--basalt-text-disabled); cursor: not-allowed; }
+  .basalt-input-group:has(> .basalt-input-group-control:is(:disabled, [data-disabled])) > :is(.basalt-input-group-addon, .basalt-input-group-foot) { color: var(--basalt-text-disabled); }
+  /* The port: the input's own box chrome is dropped, above every .basalt-input rule that paints it (the touch minimums, the invalid and disabled states,
+     the forced-colours border), so these are (0,3,0). Its ink and its font (13px at sm, 16px on a coarse pointer) stay .basalt-input's. */
+  .basalt-input-group > .basalt-input.basalt-input-group-control {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    padding-block: 0;
+    padding-inline: var(--basalt-space-2-5);
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+    text-overflow: clip;
+  }
+  .basalt-input-group > .basalt-input.basalt-input-group-control:is(:disabled, [data-disabled]) { color: var(--basalt-text-disabled); background: transparent; cursor: not-allowed; }
+  /* Beside a start addon the words begin space-2 after a glyph and space-1 after words (a prefix reads as part of the value). */
+  .basalt-input-group > .basalt-input-group-addon[data-slot="start"] + .basalt-input.basalt-input-group-control { padding-inline-start: var(--basalt-space-2); }
+  .basalt-input-group > .basalt-input-group-addon[data-slot="start"][data-words] + .basalt-input.basalt-input-group-control { padding-inline-start: var(--basalt-space-1); }
+  /* Focused, the text scrolls as an Input's does: no mask, at once and with no layout change. */
+  .basalt-input-group > .basalt-input-group-control:focus { mask-image: none; }
+  .basalt-input-group-addon {
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--basalt-space-1);
+    min-width: 0;
+    white-space: nowrap;
+    color: var(--basalt-text-secondary);
+    font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans);
+  }
+  .basalt-input-group-addon[data-slot="start"] { grid-column: 1; padding-inline-start: var(--basalt-space-2-5); }
+  .basalt-input-group-addon[data-slot="end"] { grid-column: 3; padding-inline-end: var(--basalt-space-2-5); }
+  .basalt-input-group-addon[data-slot="start"]:has(> .basalt-button:first-child) { padding-inline-start: var(--basalt-space-1); }
+  .basalt-input-group-addon[data-slot="end"]:has(> .basalt-button:last-child) { padding-inline-end: var(--basalt-space-1); }
+  .basalt-input-group-addon[data-slot="end"]:has(> .basalt-kbd:last-child) { padding-inline-end: var(--basalt-space-1-5); }
+  .basalt-input-group-addon > svg:not(.basalt-icon) { flex: none; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); }
+  .basalt-input-group-addon:not(:has(button, a[href], input, select, textarea, [tabindex])) { cursor: text; }
+  .basalt-input-group-count { color: var(--basalt-text-tertiary); font-variant-numeric: tabular-nums; }
+  /* A text area with a foot: the text spans the frame, the foot is a row under it, space-1 inside the frame and space-2 between its items. */
+  .basalt-input-group[data-foot] { grid-template-rows: auto auto; }
+  .basalt-input-group > .basalt-input.basalt-textarea.basalt-input-group-control {
+    min-height: calc(var(--basalt-text-base-line-height) * var(--_rows, 2) + var(--basalt-space-4));
+    padding: var(--basalt-space-2) var(--basalt-space-2-5);
+    resize: none;
+  }
+  .basalt-input-group-foot {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--basalt-space-2);
+    min-width: 0;
+    padding: var(--basalt-space-1);
+    color: var(--basalt-text-secondary);
+    font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans);
+  }
+  .basalt-input-group-foot > .basalt-input-group-count:last-child,
+  .basalt-input-group-foot > .basalt-input-group-count:has(+ .basalt-button:last-child) { margin-inline-start: auto; }
+  /* A palette's hover and active edges on the frame, as on an Input: never in forced colours, never on a disabled or invalid field. */
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      :where([data-palette]:not([data-palette="basalt"])) .basalt-input-group:hover:not(:has(> .basalt-input-group-control:is(:disabled, [data-disabled], [data-invalid], [aria-invalid="true"]))) { --_field-edge: var(--basalt-field-edge-hover, var(--basalt-field-edge)); }
+    }
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-input-group:has(> .basalt-input-group-control:focus):not(:has(> .basalt-input-group-control:is(:disabled, [data-disabled], [data-invalid], [aria-invalid="true"]))) { --_field-edge: var(--basalt-field-edge-active, var(--basalt-field-edge)); }
+  }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-input-group { --_row: max(var(--_basalt-control-md, var(--basalt-size-control-md)), var(--basalt-size-tap-min)); border-radius: var(--_field-corner-lg); }
+  }
+  /* Forced colours: the frame is a real ButtonText border (GrayText when disabled), its hairline taken from the row so nothing moves; the text has none.
+     The ring is the system's Highlight. */
+  @media (forced-colors: active) {
+    .basalt-input-group { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; grid-template-rows: minmax(calc(var(--_row) - 2 * var(--basalt-size-hairline)), auto) auto; }
+    .basalt-input-group:has(> .basalt-input-group-control:is(:disabled, [data-disabled])) { border-color: GrayText; }
+    .basalt-input-group:has(> .basalt-input-group-control:is(:disabled, [data-disabled])) > :is(.basalt-input-group-addon, .basalt-input-group-foot),
+    .basalt-input-group > .basalt-input.basalt-input-group-control:is(:disabled, [data-disabled]) { color: GrayText; }
+    .basalt-input-group:has(> .basalt-input-group-control:focus-visible) { outline-color: Highlight; }
+    .basalt-input-group > .basalt-input.basalt-input-group-control { border: 0; }
+    .basalt-input-group-addon > svg { color: inherit; }
+  }
+
+  /* ---- OtpField (DECISIONS 492, 497; Opus's spec, batch O1) ----
+     One real input (one-time-code, a numeric keypad) laid over a slot per digit, unseen: it is the tab stop, the label's target, the form's value and the
+     paste and autofill target, and it covers the slots, so a press anywhere on them reaches it. Its text is 16px, so a phone does not zoom. Each slot is
+     size-control-xl by size-tap-min (40 by 44), radius 8 (radius-md, from the size it is drawn at), the raised fill and a border-field hairline, its digit
+     Geist Mono 500 at text-lg, tabular. Slots are space-2 apart and a group's first slot space-2 further. The slot the next digit goes into takes the +2 ring,
+     only while the input has focus; there is no drawn caret (a blink would be a loop). Invalid, every slot's edge is the danger colour (the field's error
+     sentence says why); disabled, the sunken fill and disabled ink. */
+  .basalt-otp {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    align-self: start;
+    gap: var(--basalt-space-2);
+    max-width: 100%;
+  }
+  .basalt-otp-input {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: transparent;
+    caret-color: transparent;
+    font-size: var(--basalt-text-md-size);
+    letter-spacing: 0;
+    opacity: 0;
+    cursor: text;
+    outline: none;
+  }
+  .basalt-otp-slot {
+    box-sizing: border-box;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--basalt-size-control-xl);
+    height: var(--basalt-size-tap-min);
+    border-radius: var(--basalt-radius-md);
+    background: var(--basalt-surface-raised);
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-field);
+    color: var(--basalt-text-primary);
+    font: var(--basalt-font-weight-medium) var(--basalt-text-lg-size) / 1 var(--basalt-font-family-mono);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .basalt-otp-slot[data-group-start] { margin-inline-start: var(--basalt-space-2); }
+  .basalt-otp:has(> .basalt-otp-input:focus-visible) > .basalt-otp-slot[data-next] { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-otp:has(> .basalt-otp-input:is([data-invalid], [aria-invalid="true"])) > .basalt-otp-slot { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-status-danger); }
+  .basalt-otp:has(> .basalt-otp-input:is(:disabled, [data-disabled])) > .basalt-otp-slot { background: var(--basalt-surface-sunken); color: var(--basalt-text-disabled); }
+  .basalt-otp:has(> .basalt-otp-input:is(:disabled, [data-disabled])) > .basalt-otp-input { cursor: not-allowed; }
+  @media (forced-colors: active) {
+    .basalt-otp-slot { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; }
+    .basalt-otp:has(> .basalt-otp-input:is(:disabled, [data-disabled])) > .basalt-otp-slot { border-color: GrayText; color: GrayText; }
+    .basalt-otp:has(> .basalt-otp-input:focus-visible) > .basalt-otp-slot[data-next] { outline-color: Highlight; }
+  }
+
+  /* ---- NativeSelect (DECISIONS 492, 497, 498; Opus's spec, batch O1; a port of the HTML skill's select) ----
+     Form A, every browser: a real select drawn as an Input (.basalt-input gives it the fill, the edge and its palette hooks, the height, the radius, the
+     ring, the invalid and disabled paints, the touch minimums and 16px text on touch), the core chevron at 16 in secondary ink space-2-5 from the end, the
+     end padding leaving it room. Its open list is the system's, and on a phone its picker. */
+  .basalt-native-select-box { position: relative; display: block; min-width: 0; }
+  .basalt-input.basalt-native-select {
+    appearance: none;
+    padding-inline-end: calc(var(--basalt-space-2-5) + var(--basalt-size-icon-sm) + var(--basalt-space-2));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: var(--basalt-text-base-line-height);
+    text-align: start;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .basalt-input.basalt-native-select:is(:disabled, [data-disabled]) { cursor: not-allowed; }
+  .basalt-input.basalt-native-select:has(> option:checked[value=""]) { color: var(--basalt-text-tertiary); }
+  .basalt-input.basalt-native-select option { color: var(--basalt-text-primary); }
+  .basalt-native-select-glyph {
+    position: absolute;
+    inset-inline-end: var(--basalt-space-2-5);
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    color: var(--basalt-text-secondary);
+    pointer-events: none;
+  }
+  .basalt-native-select-box:has(> .basalt-native-select:is(:disabled, [data-disabled])) > .basalt-native-select-glyph { color: var(--basalt-text-disabled); }
+  /* Form B (the owner, DECISIONS 498): where the browser draws a styled list and the pointer is fine, the open list is Basalt's popup. The picker is its
+     opener's level plus one (data-picker-level, from the component), the rim, radius-lg, shadow-overlay, space-1 above and below its rows and space-1
+     from the field, at least the field's width. A row is size-menu-row tall, text-sm, secondary ink; the row under the pointer or the keys (whichever
+     moved last) takes the level's plate at radius-md, inset space-1 from the picker's sides, and lifts to primary ink with no weight change. The chosen
+     row's core check sits in a 16 seat at the start, reserved on every row. A group's label is tertiary at text-xs 500 and starts where the options'
+     words start, past the seat. The browser's own picker icon is hidden; the core chevron stays. It grows from .98 over duration-base on ease-out and
+     leaves at 0.75 on ease-in; a key that opens it runs no transition; under reduced motion it only fades. */
+  @supports (appearance: base-select) {
+    @media (pointer: fine) {
+      .basalt-input.basalt-native-select,
+      .basalt-input.basalt-native-select::picker(select) { appearance: base-select; }
+      .basalt-input.basalt-native-select {
+        --_pop-bg: var(--basalt-surface-1);
+        --_pop-plate: var(--basalt-plate-1);
+        --_words: calc(var(--basalt-space-1) + var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--basalt-space-2));
+        display: flex;
+        align-items: center;
+      }
+      .basalt-input.basalt-native-select[data-picker-level="2"] { --_pop-bg: var(--basalt-surface-2); --_pop-plate: var(--basalt-plate-2); }
+      .basalt-input.basalt-native-select[data-picker-level="3"] { --_pop-bg: var(--basalt-surface-3); --_pop-plate: var(--basalt-plate-3); }
+      .basalt-input.basalt-native-select::picker-icon { display: none; }
+      .basalt-input.basalt-native-select::picker(select) {
+        box-sizing: border-box;
+        min-width: anchor-size(width);
+        /* stylelint-disable-next-line unit-disallowed-list -- a height that follows the window (a viewport unit); a fixed-length token cannot say it */
+        max-height: min(var(--basalt-size-popup-max-height), 50vh);
+        overscroll-behavior: contain;
+        margin-block: var(--basalt-space-1);
+        padding: var(--basalt-space-1) 0;
+        border: var(--basalt-size-hairline) solid var(--basalt-border-rim);
+        border-top-color: var(--basalt-border-rim-top);
+        border-radius: var(--basalt-radius-lg);
+        background: var(--_pop-bg);
+        color: var(--basalt-text-secondary);
+        box-shadow: var(--basalt-shadow-overlay);
+        opacity: 1;
+        transform: none;
+        transition-property: opacity, transform, overlay, display;
+        transition-behavior: allow-discrete;
+        transition-duration: var(--basalt-duration-base);
+        transition-timing-function: var(--basalt-ease-out);
+      }
+      .basalt-input.basalt-native-select::picker(select):not(:popover-open) { opacity: 0; transform: scale(0.98); transition-duration: calc(var(--basalt-duration-base) * 0.75); transition-timing-function: var(--basalt-ease-in); }
+      @starting-style { .basalt-input.basalt-native-select::picker(select):popover-open { opacity: 0; transform: scale(0.98); } }
+      .basalt-input.basalt-native-select[data-input="key"]::picker(select),
+      .basalt-input.basalt-native-select[data-input="key"]::picker(select):not(:popover-open) { transition-duration: var(--basalt-duration-instant); }
+      @starting-style { .basalt-input.basalt-native-select[data-input="key"]::picker(select):popover-open { opacity: 1; transform: none; } }
+      .basalt-input.basalt-native-select option {
+        display: flex;
+        align-items: center;
+        gap: var(--basalt-space-2);
+        box-sizing: border-box;
+        min-height: var(--basalt-size-menu-row);
+        margin-inline: var(--basalt-space-1);
+        padding: 0 var(--basalt-space-2);
+        border-radius: var(--basalt-radius-md);
+        background: transparent;
+        color: var(--basalt-text-secondary);
+        font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        outline: none;
+        cursor: default;
+      }
+      .basalt-input.basalt-native-select option::checkmark {
+        content: "";
+        order: -1;
+        flex: none;
+        width: var(--basalt-size-icon-sm);
+        height: var(--basalt-size-icon-sm);
+        background: var(--basalt-text-primary);
+        mask: url("%glyph-mask:check%") center / contain no-repeat;
+      }
+      .basalt-input.basalt-native-select option:not(:checked)::checkmark { visibility: hidden; }
+      .basalt-input.basalt-native-select option:is(:focus-visible, :active:not(:disabled)) { background: var(--_pop-plate); color: var(--basalt-text-primary); }
+      @media (hover: hover) {
+        .basalt-input.basalt-native-select option:hover:not(:disabled) { background: var(--_pop-plate); color: var(--basalt-text-primary); }
+        /* One lit row: the pointer's unless the keys moved last (native-select.tsx writes data-input). */
+        .basalt-input.basalt-native-select:not([data-input="key"]):has(option:hover) option:focus-visible:not(:hover),
+        .basalt-input.basalt-native-select[data-input="key"] option:hover:not(:focus-visible) { background: transparent; color: var(--basalt-text-secondary); }
+      }
+      .basalt-input.basalt-native-select option:disabled { color: var(--basalt-text-disabled); }
+      .basalt-input.basalt-native-select optgroup {
+        display: block;
+        padding: var(--basalt-space-2) 0 0;
+        /* Chromium pads the label it draws for an optgroup (a part of its own, out of an author's reach) by half its font size on each side: taken back
+           here (the label is text-xs), so the label starts on the options' words. */
+        --_group-pad: calc(var(--_words) - var(--basalt-text-xs-size) / 2);
+        padding-inline-start: var(--_group-pad);
+        color: var(--basalt-text-tertiary);
+        font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
+      }
+      .basalt-input.basalt-native-select optgroup:first-child { padding-block-start: var(--basalt-space-1); }
+      .basalt-input.basalt-native-select optgroup option { margin-inline-start: calc(var(--basalt-space-1) - var(--_group-pad)); }
+      @media (prefers-reduced-motion: reduce) {
+        .basalt-input.basalt-native-select::picker(select),
+        .basalt-input.basalt-native-select::picker(select):not(:popover-open) { transform: none; }
+        @starting-style { .basalt-input.basalt-native-select::picker(select):popover-open { transform: none; } }
+      }
+      @media (forced-colors: active) {
+        .basalt-input.basalt-native-select::picker(select) { border-color: CanvasText; }
+        .basalt-input.basalt-native-select option:is(:focus-visible, :active:not(:disabled)) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+        .basalt-input.basalt-native-select option:is(:focus-visible, :active:not(:disabled))::checkmark { background: HighlightText; }
+        @media (hover: hover) {
+          .basalt-input.basalt-native-select option:hover:not(:disabled) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+          .basalt-input.basalt-native-select option:hover:not(:disabled)::checkmark { background: HighlightText; }
+        }
+        .basalt-input.basalt-native-select option::checkmark { forced-color-adjust: none; background: CanvasText; }
+        /* One lit row here too: the row the reset above puts out (the keys' while the pointer moved last, the pointer's while the keys did) goes back to the
+           system's colours, its check CanvasText on Canvas. The same selectors as the reset, later, so they win over the lit rows' Highlight. */
+        @media (hover: hover) {
+          .basalt-input.basalt-native-select:not([data-input="key"]):has(option:hover) option:focus-visible:not(:hover),
+          .basalt-input.basalt-native-select[data-input="key"] option:hover:not(:focus-visible) { forced-color-adjust: auto; background: transparent; color: inherit; }
+          .basalt-input.basalt-native-select:not([data-input="key"]):has(option:hover) option:focus-visible:not(:hover)::checkmark,
+          .basalt-input.basalt-native-select[data-input="key"] option:hover:not(:focus-visible)::checkmark { background: CanvasText; }
+        }
+      }
+    }
+  }
+  @media (forced-colors: active) {
+    .basalt-native-select-glyph { color: ButtonText; }
+    .basalt-native-select-box:has(> .basalt-native-select:is(:disabled, [data-disabled])) > .basalt-native-select-glyph { color: GrayText; }
   }
 
 }

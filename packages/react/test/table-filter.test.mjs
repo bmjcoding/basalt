@@ -582,7 +582,7 @@ describe("the multi-select: chips", () => {
     assert.deepEqual(d, ["opacity", "0.1s"]);
   });
 
-  test("hover brightens the label and the line a step; a press is a colour step with no scale", async () => {
+  test("hover brightens the label and the line a step; a press takes no step of its own and no scale (DECISIONS 496)", async () => {
     const { page } = await open({ ...DESKTOP });
     const chip = page.getByRole("checkbox", { name: "Failed" });
     const s = () => chip.evaluate((el) => { const cs = getComputedStyle(el); return { ink: cs.color, border: cs.borderTopColor, bg: cs.backgroundColor, transform: cs.transform }; });
@@ -596,7 +596,9 @@ describe("the multi-select: chips", () => {
     await settle(page);
     const pressed = await s();
     await page.mouse.up();
-    assert.notEqual(pressed.bg, hover.bg, "a press is a colour step");
+    assert.equal(pressed.bg, hover.bg, "held, the chip keeps its hover fill: it latches on release (DECISIONS 496)");
+    assert.equal(pressed.ink, hover.ink, "and its hover ink");
+    assert.equal(pressed.border, hover.border, "and its hover edge");
     assert.equal(pressed.transform, "none", "no scale on a chip");
   });
 });

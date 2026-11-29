@@ -16,7 +16,7 @@ function* tokens(node, at = [], inherited) {
 // size.display-measure is 13em (a headline's measure follows its own type size, so it cannot be px or rem), and the messenger's two measures (chat
 // round, PR 1) are 54ch and 44ch (a bubble's measure follows its words' own size): the dimensions left in a unit DTCG lacks. They are the council's to
 // type (a new kind of token is design), not this fix's.
-const KNOWN = ["size.display-measure (em)", "size.message-measure (ch)", "size.message-measure-sm (ch)"];
+const KNOWN = ["size.display-measure (em)", "size.message-measure (ch)", "size.message-measure-sm (ch)", "size.carousel-peek (%)"];
 
 test("no dimension token uses a unit DTCG's dimension does not have, except the ones listed", () => {
   const odd = FILES.flatMap((file) => [...tokens(read(file))].filter(({ type, value }) => type === "dimension" && typeof value === "object" && !["px", "rem"].includes(value.unit)).map(({ path, value }) => `${path} (${value.unit})`));

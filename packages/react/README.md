@@ -198,6 +198,7 @@ only where `prefers-reduced-transparency` is evaluated (Chromium 118 and later);
 | `CodeBlock` | `code`, optional `language`, `title`, `copyable`, `prompt`, `wrap` (break long lines at spaces only, each run between spaces kept whole; a continuation indented 2ch; a word longer than the line still scrolls), and `lineNumbers` with `startLine` (numbers in a column of their own, never copied or read). A block wider than its box shows "Scroll sideways to see the long lines" under its code. Language-aware syntax; exact-text copying and keyboard scrolling. Each language loads on first use: plain text first, colour moments later. For highlighted server-rendered HTML, `await preloadCodeLanguages(["ts", "bash"])` before rendering. |
 | `Accordion`, `AccordionItem` | Secondary detail; keyboard operated, with coordinated panel and caret motion. An item's header is an `h3`; `headingLevel` (2 to 6) sets its level in the page's outline, and it draws the same at every level. |
 | `Toolbar`, `ToolbarButton`, `ToolbarIconButton`, `ToolbarLink`, `ToolbarInput`, `ToolbarGroup`, `ToolbarSeparator` | One tab stop for a row (or column) of controls, as the WAI-ARIA toolbar pattern describes: the arrow keys along its `orientation` move between the controls and wrap (`loopFocus={false}` stops at the ends), Home and End go to the first and last, and in a right-to-left page the arrows follow the page. See [Toolbar](#toolbar). |
+| `ButtonGroup`, `ToggleGroup` | Joined controls (DECISIONS 498): Buttons, IconButtons, an Input or a MenuTrigger as one object, `role="group"` and named; a split button is a Button then an IconButton with `ChevronDownGlyph` as a `MenuTrigger`. `ToggleGroup` is a `Toolbar` of ghost toggles (`pressed`) drawn as one strip; `ButtonGroup toggles` is the same strip inside a larger toolbar. See [Joined controls](#joined-controls). |
 | The core glyphs | `HomeGlyph` and `ArrowDownGlyph`, `ArrowLeftGlyph`, `ArrowRightGlyph`, `ArrowUpGlyph`, `CalendarGlyph`, `CheckGlyph`, `ChevronDownGlyph`, `ChevronLeftGlyph`, `ChevronRightGlyph`, `ChevronUpGlyph`, `CloseGlyph`, `CopyGlyph`, `DownloadGlyph`, `EditGlyph`, `ExternalGlyph`, `HistoryGlyph`, `KeyboardGlyph`, `MenuGlyph`, `MessagesGlyph`, `MinusGlyph`, `MoreGlyph`, `MoreNavGlyph`, `NotificationsGlyph`, `PauseGlyph`, `PlanGlyph`, `PlayGlyph`, `PlusGlyph`, `PolicyGlyph`, `ProfileGlyph`, `RecordsGlyph`, `RoutesGlyph`, `RunsGlyph`, `SandboxesGlyph`, `SearchGlyph`, `SendGlyph`, `SettingsGlyph`, `SourcesGlyph`, `TrashGlyph`, `TrendsGlyph`: one module each, drawn by `Icon` (next row) or passed to any `icon` prop. |
 | `Icon`, `Kbd` | `Kbd` draws one chip per key from a string (`"⌘K"`), with ⌘ ⌥ ⌃ as Phosphor icons; show real shortcuts only. Write a shortcut with `Mod` (`"Mod+Enter"`) and it is ⌘↵ on Apple's systems and Ctrl Enter on Windows, Linux and ChromeOS, in `Kbd`, `ActionShortcut`, `MenuItem`, `CommandMenu` rows and `Tooltip`, with `aria-keyshortcuts` `Meta+Enter` or `Control+Enter` and the words "Command" or "Control" (DECISIONS 244). Bind the key with `isModKey(event)` (Command alone on Apple's systems, Control alone elsewhere; `CommandList`'s `bindShortcut` does), from the same `isApplePlatform()` (`navigator.userAgentData.platform`, else `navigator.platform`, else the user agent; `useApplePlatform()` is the hook), so the hint and the binding can't disagree. A client render (`createRoot`) reads the platform at its first render, so a `Mod` chip is right on the first frame and as wide as a hand-written one; a server-rendered page draws Control and its `Mod` chips settle at hydration, with no mismatch warning. A toast's `action.keys` takes `Mod` too. Strings written the old way (`"⌘K"`, `"Ctrl Enter"`) read as before. `Icon` draws a core glyph (`HomeGlyph`, one module each, 2.25 units on 24 at every size; `selected` closes its opening and fills) or a long-tail Phosphor icon in Bold at 16, 20 and 24 (Fill only when `selected` and `fillSafe`). Every `icon` prop takes any component that accepts `size` and `weight` (the core glyphs and Phosphor's do), and Basalt's declarations name no icon or primitive package. |
 
@@ -255,6 +256,34 @@ A toolbar draws nothing. It has no class that styles anything: no gap, no separa
 - **A text field** keeps Home, End and the arrows for its caret; the arrow leaves it only at the edge of its text.
 - **`ToolbarSeparator`** is a separator for assistive technology and draws nothing. Give it your own class to draw one: how a separator looks is not decided in Basalt.
 - Direction is read from the page (`dir`) at every key, so a right-to-left toolbar walks the way it is drawn, even if the page's direction changes while focus is inside. A toolbar nested in another keeps its own keys.
+
+## Joined controls
+
+`ButtonGroup` joins its members: outer corners keep their radius, inner corners are square, and one seam divides two members (the divider between secondary or ghost members, the primary ink between two primary ones, two outline edges overlapped). A member's focus ring is drawn inside it; a primary member's is doubled so it shows on the fill. Its members share one variant. It adds no keys.
+
+```tsx
+<ButtonGroup aria-label="Pages">
+  <IconButton variant="secondary" icon={ChevronLeftGlyph} label="Previous" />
+  <IconButton variant="secondary" icon={ChevronRightGlyph} label="Next" />
+</ButtonGroup>
+
+<ButtonGroup aria-label="Deploy">
+  <Button variant="primary">Deploy</Button>
+  <Menu>
+    <MenuTrigger render={<IconButton variant="primary" icon={ChevronDownGlyph} label="More deploy options" />} />
+    <MenuContent>…</MenuContent>
+  </Menu>
+</ButtonGroup>
+
+<ToggleGroup aria-label="Text style">
+  <ToolbarIconButton variant="ghost" icon={TextBIcon} label="Bold" pressed={bold} onClick={() => setBold(!bold)} />
+  <ToolbarIconButton variant="ghost" icon={TextItalicIcon} label="Italic" pressed={italic} onClick={() => setItalic(!italic)} />
+</ToggleGroup>
+```
+
+- **An Input joined to a button** gives up its end corners, and the button its start corners; the two edges overlap by a hairline. The input grows to fill the group's width.
+- **In a toolbar,** a group is a `ToolbarGroup`'s render and its members are the toolbar's own controls: `<ToolbarGroup render={<ButtonGroup aria-label="Align" />}>`. A strip of toggles there is `<ButtonGroup toggles>`.
+- **One of many** is `SegmentedControl`, not a toggle group: each toggle here is on or off by itself.
 
 ## Placement, one popover for many triggers and small parts
 

@@ -217,7 +217,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   only where +2 would be cut or would cross a neighbour: a field or band flush with a clipping edge (the search dialog's
   band, a flush listbox, an inline-label row), a sortable header cell, a phone tab bar cell, a ghost control hung at an edge whose box ends less than 4 from the edge of its room, a segment of a track while it
   scrolls (a track that fits keeps +2; cimip-gaps-3 t4), a cut cell of a still table (a focus stop, which shows its own ring after Esc has closed its plate), and a
-  calendar's day (the cells abut: the ring is drawn round the day's plate, on the cell's edge; blocks H1).
+  calendar's day (the cells abut: the ring is drawn round the day's plate, on the cell's edge; blocks H1), and a joined member (a `ButtonGroup`'s or
+  `ToggleGroup`'s: at +2 it would cross its neighbour; on a primary member it is doubled, see [Joined controls](#lines-states-and-actions)).
   A focusable row (a link or button in a list, not a listbox option) takes the same control ring at +2, outside the
   row, and its list keeps at least `space-1-5` (6px) between a row and any clipping edge so the ring is never cut. A
   full-bleed band that holds its own control focuses that control. A band that is itself the link or button takes the
@@ -305,10 +306,13 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   action colour 85% toward the page: about `#bfbfbf` in dark, `#333333` in light) while pressed.
   Its text is 11.4:1 or better on the pressed fill. A secondary Button presses to its plate under the selected wash, as one colour; ghost,
   outline and danger buttons press to the selected wash. A press is a colour step and nothing moves (see
-  [Motion](#motion)). A latched toggle, a filter trigger with values chosen and the current page keep their fill through a press: the change on
+  [Motion](#motion)), a joined member's included: a scale there would open the seam. A latched toggle, a filter trigger with values chosen and the current page keep their fill through a press: the change on
   release is the response. **A dropdown's opener takes no press step** (a Select, the Combobox caret, a Menu's trigger in any render, the filter
   trigger, the search trigger, a stream's or message's More): while it is held it shows what it shows unheld (its hover under a hovering pointer,
-  else its rest), on touch too, and its open state and popup are the response. The rows inside keep their press (DECISIONS 476).
+  else its rest), on touch too, and its open state and popup are the response. The rows inside keep their press (DECISIONS 476). **A choice that
+  latches on release takes no press step** (a choice card, an option chip, a multi-select chip, a switch row, a calendar day or row): while it is
+  held it shows what it shows unheld, on touch too, and the choice on release is the response, one step from its hover (or rest) to its new state,
+  never through a third fill (DECISIONS 496). A choice box (a checkbox, a radio, a switch) keeps its press.
 - **The button ladder** (take A′, PR 1; the a2 council's decision): primary, secondary, outline, ghost, by how loud each is. **Secondary** (the default
   Button) is its level's plate (`--basalt-plate`, `plate-0` to `plate-3`) with primary ink and no edge; hover is the plate under the hover wash and a
   press the plate under the selected wash, each one colour (no new token: 4% and 7% black in light, 6% and 9% white in dark, the washes' own alphas); disabled is
@@ -318,6 +322,19 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   `border-hover`, a press the selected wash with the same edge; it never latches. Its edge is decorative: the label or glyph names the button, as ghost has no
   edge at all. **Ghost** is words or a glyph in secondary ink with no fill until hovered. **A limit:** in light the plate is within 1.07:1 of a sunken ground (a
   well, a header band, a track), so a secondary there is told by its label alone; use outline there.
+- **Joined controls** (`ButtonGroup`, `ToggleGroup`; the look port, batch O2, DECISIONS 492, 497, 498, 500). Buttons, IconButtons, an Input or a MenuTrigger
+  joined as one object (`role="group"`, named): a pager's previous and next, a field and its button, a split button (a Button, then an IconButton with
+  `ChevronDownGlyph` as a `MenuTrigger`). The variants, fills, washes and latched state are the members' own. Outer corners keep each member's radius for its
+  size; **a joined inner corner is 0**. One seam divides two members, inset on the later one's start edge: 1px of `border-divider` between secondary or ghost
+  members; **between two primary members 1px of `action-primary-text`** (17.94 / 17.93 on the fill, unchanged under more contrast, no new token); between
+  members that draw an edge (outline, danger, a field and its button, a secondary under more contrast) the two edges overlapped by `size-hairline`. Mixed
+  variants take no seam. A hovered member is raised so its edge is drawn whole. A member's focus ring is drawn inside it at −2; **a ring that touches the
+  inverse fill is doubled**: on a primary member the `border-focus` ring at −2 and 2px of `action-primary-text` inside it, so the ring meets that ink
+  (9.27 / 8.10) and not the fill (1.65 / 2.12). A joined member's press is its colour step alone (never a scale, which would open the seam). In forced
+  colours the seam is the members' own system borders, overlapped. **Toggle Group** is the same strip of ghost toggles (`pressed`, each on or off by
+  itself) in a `Toolbar`: each member on its own hairline edge, overlapped, so the strip's edge and the lines between members are those edges; pressed is
+  the latched fill and the glyph's selected form, a text toggle keeping its reserved 16px seat. One of many stays `SegmentedControl`. Status: decided by
+  the look-port council (Fable decided; DECISIONS 492, 497, 498) with the owner's thumbs up on the port (DECISIONS 500); the implementation hasn't been reviewed.
 - **Status:** danger, success and warning, each a dot beside a text label, never a coloured
   badge fill. Danger is also a text colour (4.77:1 or better, including on the hover and selected washes; light `#ba1d27`). There is no filled red button:
   a destructive action is red text on a red hairline, quieter than the primary action, with
@@ -518,7 +535,7 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   card's own level (the active-row plate, `--basalt-plate`, the token `plate-1` on level 1: about `#262626` on level 1 in dark and `#ededed` on
   white), with the rim and the level unchanged: level is position, and a chosen card is not nested deeper. The title stays
   primary with no weight change; tertiary content steps to secondary on the fill. Hover on an unselected card is the
-  hover wash alone, with no further step on a selected one; there is no press scale; focus is the control ring at +2
+  hover wash alone, with no further step on a selected one; a press takes no step (the choice on release is the response, DECISIONS 496); focus is the control ring at +2
   outside the card, so the grid keeps at least `space-1-5` to any clipping edge (the group's `space-4` gap does); state
   changes crossfade over `duration-fast`, the same 100ms under reduced motion. In forced colours the wash drops, the card
   keeps `Canvas` with a `CanvasText` edge, and the checked box is `Highlight` with `HighlightText`. Not used: a coloured
@@ -580,8 +597,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   inside a 44px target on touch, radius 6 (8 at 36), 13/18 at 500 (14 on touch), 8px apart. Off is a hairline and a
   tertiary plus in the chip's 16px seat; on is the selected wash, primary ink and the check in the same seat, so turning
   one on moves nothing, and it is never colour alone: the glyph changes shape. The plus morphs to the check over `duration-slow` on
-  `ease-out` (a drawn pair, DECISIONS 468); under reduced motion the two crossfade over 100ms (`duration-fast`), which is opacity only and so kept. Hover brightens the label and the line a step; a press is
-  a colour step and never a scale (nothing scales on press). The semantics are checkboxes in a labelled group:
+  `ease-out` (a drawn pair, DECISIONS 468); under reduced motion the two crossfade over 100ms (`duration-fast`), which is opacity only and so kept. Hover brightens the label and the line a step; a press takes
+  no step of its own (the chip latches on release, DECISIONS 496) and never a scale. The semantics are checkboxes in a labelled group:
   Tab reaches each chip and Space toggles it, and the visible "2 of 4" (or "Any") is the group's description, not live.
   **Seven or more values, or any use in a toolbar, are a trigger and a checklist**: a non-modal popup of popup rows, with
   the same checkbox group, a count and Clear in its footer. The switch depends on the count and the `toolbar` prop, never
@@ -958,8 +975,9 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
   takes back its panel's inset, and under that it folds to a button that opens the month; a sheet with less safe width than seven targets lists the
   month's days, one row each. No column is ever narrowed.
 - **No selection on a control.** Every pressable computes `-webkit-user-select: none` and `user-select: none`, both, always: a click, a
-  double click or a drag that starts on a control never paints its label. A choice card's description and body stay selectable (a
-  time, a price): its title is the control. Content links, field labels and descriptions, a switch's description, table data and
+  double click or a drag that starts on a control never paints its label. A choice card is a control in all of it, as a native label is: its
+  title, description and body take no selection (DECISIONS 502), and its input still names and describes it. An option chip and a switch row
+  likewise, every word in them. Content links, field labels and descriptions, a switch's description, table data and
   linked rows, `PanelRow`, passages, `menu-text` and a `Kbd` in prose stay selectable. No `-webkit-touch-callout` is added: a link's
   long-press menu is the platform's.
 - **Hover only where a pointer hovers.** Hover paint (a wash, an ink lift, an edge lift, an underline brightening, an arrow's 2px travel)
@@ -981,13 +999,14 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
   not apply to a non-replaced inline box (Pointer Events 3), so a link inside a sentence gets no promise and keeps its wrap. Never on a
   field, a scrollport, a table cell, a static row or the page.
 - **A press.** Every pressable and content link computes `-webkit-tap-highlight-color: transparent`, in both themes, never a themed
-  tint, and the highlight is removed only where a press is visible, or where the control is a dropdown's opener, whose popup is the response.
+  tint, and the highlight is removed only where a press is visible, or where the control is a dropdown's opener, whose popup is the response, or a choice
+  that latches on release (a choice card, an option chip, a multi-select chip, a switch row, a calendar day), whose new state is the response.
   A press is the next rung on the control's own ladder (never on a dropdown's opener, which takes none): where hover is
   a wash, the selected wash; where the control is words only, its hover step (a tab, a segment, a link, TextButton, the disclosures),
   so a finger sees what a pointer sees. A page link presses to primary on the selected wash. An unchecked choice box presses to the
   selected wash, its edge at secondary ink; a checked or mixed checkbox and a checked switch as a primary Button
-  (`action-primary-press`); a checked radio and a selected radio card change nothing. An unselected choice card's wash steps to the
-  selected one; the file input (from its native input, never from Clear) presses to the selected wash over its
+  (`action-primary-press`); a checked radio changes nothing. A choice card, an option chip, a multi-select chip, a switch row and a calendar day
+  take no press (they latch on release, DECISIONS 496); the file input (from its native input, never from Clear) presses to the selected wash over its
   raised fill as one colour, the edge at secondary ink unless invalid; the select trigger takes no press. The file drop presses as the file input does, its edge at primary ink
   under more contrast (so it never steps back from its hover); a full file drop draws no press. The accordion's caret and the skill's plain disclosure chevron
   lift from secondary to primary. A popup's option row and a notification entry press to everything the lit row has; an in-flow
@@ -1000,7 +1019,7 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
   time, and the row paints as the lit row. It moves no highlight and leaves activation to the click. The skill's core adds one empty,
   passive `touchstart` listener so WebKit paints `:active` under a finger (not checked on a phone).
 - **Forced colours.** No press paint is drawn: an unchecked choice stays `Canvas` with its `ButtonText` edge and a checked one stays
-  `Highlight` with `HighlightText` through the press, as a selected choice card's box does; a pressed page link takes no `Highlight`;
+  `Highlight` with `HighlightText` through the press, as a selected choice card's box does (a choice card draws no press of its own); a pressed page link takes no `Highlight`;
   the washes drop and the ink lifts are system text; the two chevrons are `CanvasText`. A pressed option row is `Highlight` with
   `HighlightText`, by `:active` and by `data-pressing`, and a pressed notification entry is as its hovered one. An ordinary Button or
   IconButton draws no press paint in forced colours: the system's colours hold, and the focus ring, the action and any state change
@@ -1136,8 +1155,9 @@ blue, warm tint and haze with an accent) that are never exported.
   capsule), fields never. A two-line Button caps at `radius-lg`. A large Button or field takes the first step under compact density. A Button that
   is part of a field follows its field.
 - **`button.press`** is deprecated and ignored (DECISIONS 456): a palette may still name it, so existing palettes validate, and Basalt never scales a press.
-- **Under a palette that sets a checked fill, a checked control keeps its fill while it is pressed** (a checked checkbox, a switch that is on, a
-  selected checkbox choice card): its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`.
+- **Under a palette that sets a checked fill, a checked control keeps its fill while it is pressed** (a checked checkbox, a switch that is on):
+  its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`. A selected checkbox choice card's
+  box keeps its checked fill through a press under any palette or none, since the card takes no press (DECISIONS 496).
 - **Under a palette a primary Button's note and count are its ink**: a positive count's number and pill edge in the ink, the note and a zero count
   at `opacity-amount`.
 - **Under a palette that sets its own surfaces a Secondary's count pill takes its press edge on hover**: `text-secondary`, in both themes, a zero count's
@@ -1618,7 +1638,7 @@ type. `Heading size` takes `"6xl"`, `"7xl"`, `"hero"` and `"display"`; the roles
   blocks and callouts), 12 (cards, menus, dialogs, message bubbles), 16 (bottom sheets, and the narrow menu's bottom corners; full-height
   side sheets are square), full (whatever is a circle or a capsule by meaning: avatars, dots, the navigation hover pill, the
   switch, the radio, the slider's track and thumb, progress, meter, and the tab bar's circle). A nested radius is the outer
-  radius minus the padding: a segmented control on touch is a track of 8 holding 44px segments of 6. Under a palette a Button's and a field's
+  radius minus the padding: a segmented control on touch is a track of 8 holding 44px segments of 6. A joined inner corner is 0 (a `ButtonGroup`'s members, between two members; DECISIONS 498). Under a palette a Button's and a field's
   two steps are the palette's (and a Button may be `full`); see [Palettes](#palettes). 8 also takes a diagram's node and
   table card; 12 a diagram's group; full a flowchart's start or end (DECISIONS 281). **An app tile is a superellipse of exponent 5 at every size and takes no radius** (DECISIONS 162, vote 6; the shape is drawn by the tile's clip, and its hairline follows it). Status: decided by the council and approved by the owner (DECISIONS 138 and 139; the tile, DECISIONS 162); the implementation hasn't been reviewed.
 - **Heads over bodies** (spacing round 1). A dialog's first block sits `space-4` under its title, or under its description when it has one (the
@@ -2502,7 +2522,8 @@ Basalt allows a short list of vertical lines. Each is structure, and none is a s
 ruling against the vertical bar is about marks): the 1px divider at a pinned table column's edge while the table is scrolled,
 the app sidebar's 1px edge, a meter's labelled target tick, the vertical `Separator` between groups of controls (1px
 `border-divider`, as tall as the controls), the edges between a `NumberField`'s value and its steppers (part of the
-field's own boundary), a diagram's connector (a line that joins two nodes and ends in a head, with its stems, rails and buses), a
+field's own boundary), the seam between joined members (1px `border-divider`, 1px `action-primary-text` between two primary members, or two
+outline edges overlapped by `size-hairline`; a `ButtonGroup`'s or `ToggleGroup`'s), a diagram's connector (a line that joins two nodes and ends in a head, with its stems, rails and buses), a
 sequence diagram's lifeline and the activation bar on it, a frame's sides, a time scale's tick lines and its labelled today line, and a stage list's or a run timeline's connector: a 1px line in `border-input` that joins one stage's
 mark to the next. It is drawn between every two consecutive marks, beside an open detail too, and it never fills, breaks, moves or
 changes colour with a stage's state: the mark and its word carry the state. A rail's links are horizontal and are not on this list;
@@ -4425,8 +4446,8 @@ characters), the full name the head's `abbr`. Digits are the locale's own in the
   stack, so numerals share a line. Today, marked and chosen shows numeral, bar and dot.
 - **Neighbouring days** are tertiary; **unavailable days** are the disabled ink with a 1px line through the numeral and `not-allowed`, no hover; an
   unavailable chosen day keeps the plate and the line.
-- **Hover** (only where a pointer hovers) is the plate in `state-hover` over `duration-fast`, a tertiary numeral stepping to secondary; a press is
-  `state-selected` at once; no scale; a chosen day does not change on hover. **Focus** is the 2px ring round the plate at offset 0, on the cell's edge.
+- **Hover** (only where a pointer hovers) is the plate in `state-hover` over `duration-fast`, a tertiary numeral stepping to secondary; a press
+  takes no step of its own (choosing on release is the response, DECISIONS 496); no scale; a chosen day does not change on hover. **Focus** is the 2px ring round the plate at offset 0, on the cell's edge.
 - **Surfaces:** an inline calendar draws no box of its own; the popover is `.basalt-popover` with `space-3` padding; the sheet is the shipped bottom
   sheet. Nothing in the calendar moves: a month change replaces the numerals at once.
 - **Contrast** (worst case on levels 0 to 3, dark / light): the chosen numeral on its plate 12.68 / 14.70; tertiary heads and neighbouring days 6.11 /

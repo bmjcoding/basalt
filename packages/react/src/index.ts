@@ -1,5 +1,7 @@
 export { Button, IconButton } from "./button";
 export type { ButtonEdge, ButtonProps, ButtonVariant, ControlSize, IconButtonProps } from "./button";
+export { ButtonGroup, ToggleGroup } from "./button-group";
+export type { ButtonGroupProps, ToggleGroupProps } from "./button-group";
 export { Icon } from "./icon";
 export type { IconProps, IconSize } from "./icon";
 // The core set: one module per glyph, so an app bundles the ones it imports.
@@ -10,8 +12,14 @@ export { defineGlyph } from "./glyph";
 export { IconProvider, useIconSet } from "./icon-set";
 export type { IconProviderProps, IconSet, SystemIconSlot } from "./icon-set";
 export type { GlyphName } from "./glyph-names";
-export { Field, Input } from "./field";
-export type { FieldProps, InputProps } from "./field";
+export { Field, Input, Label } from "./field";
+export type { FieldProps, InputProps, LabelProps } from "./field";
+export { InputGroup, InputGroupCount, InputGroupInput, InputGroupTextarea } from "./input-group";
+export type { InputGroupInputProps, InputGroupProps, InputGroupTextareaProps } from "./input-group";
+export { OtpField } from "./otp-field";
+export type { OtpFieldProps } from "./otp-field";
+export { NativeSelect } from "./native-select";
+export type { NativeSelectProps } from "./native-select";
 export { FormGrid, FormGridItem } from "./form-grid";
 export type { FormGridItemProps, FormGridPlacement, FormGridProps } from "./form-grid";
 export { FileInput } from "./file-input";
