@@ -668,6 +668,11 @@ export interface TooltipProps {
   defaultOpen?: boolean;
   /** A real shortcut for the control, shown as chips at the end of the tooltip, e.g. "⌘K". */
   shortcut?: string;
+  /**
+   * Closed and not opened, with the trigger's description cleared: for a control whose own popup is open over where the tooltip would be (a failed
+   * message's corner control while its popover is open). No other tooltip is touched.
+   */
+  disabled?: boolean;
 }
 
 export interface TooltipProviderProps {
@@ -684,9 +689,12 @@ export function TooltipProvider(props: TooltipProviderProps) {
   return <BaseTooltip.Provider {...props} />;
 }
 
-export function Tooltip({ content, children, side = "top", defaultOpen, shortcut }: TooltipProps) {
+export function Tooltip({ content, children, side = "top", defaultOpen, shortcut, disabled = false }: TooltipProps) {
   const portalScope = usePortalScope();
-  const [open, setOpen] = React.useState(defaultOpen ?? false);
+  const [opened, setOpen] = React.useState(defaultOpen ?? false);
+  const open = opened && !disabled;
+  // Disabling closes it for good: it opens again only from a new hover or focus once enabled, never because it was open when it was disabled.
+  React.useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
   const id = React.useId();
   const trigger = children as React.ReactElement<{ "aria-describedby"?: string }>;
   // The pinned primitive supplies neither a tooltip role nor its trigger description.
@@ -694,7 +702,7 @@ export function Tooltip({ content, children, side = "top", defaultOpen, shortcut
   const apple = useApplePlatform();
   const keys = shortcut ? shortcutKeys(shortcut, apple, true) : [];
   return (
-    <BaseTooltip.Root open={open} onOpenChange={setOpen}>
+    <BaseTooltip.Root open={open} onOpenChange={(next) => setOpen(next && !disabled)} disabled={disabled}>
       <BaseTooltip.Trigger render={React.cloneElement(trigger, { "aria-describedby": description, "aria-keyshortcuts": keys.length ? ariaShortcut(keys) : undefined } as object)} />
       <BaseTooltip.Portal {...portalScope}>
         {/* 8px from every edge of what is seen, and on its own axis: with no room above it goes below, never beside (micro-details m4, M3). */}
