@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card header icon positions (made-up example app)</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fafafa; --panel: #fff; --rim: #e0e0e0; --ink: #171717; --sub: #666; --guide: #c2c2c2; }
+  :root[data-theme="dark"] { --bg: #0a0a0a; --panel: #141414; --rim: #2a2a2a; --ink: #ededed; --sub: #8f8f8f; --guide: #3d3d3d; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/20px system-ui, sans-serif; }
+  #root { padding: 16px; display: grid; gap: 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+  .card { border: 1px solid var(--rim); border-radius: 12px; background: var(--panel); padding: 16px; }
+  .head { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 16px; position: relative; }
+  .head svg { width: 16px; height: 16px; flex: none; }
+  .card[data-guides] .head::after { content: ""; position: absolute; inset-inline: 0; bottom: 4px; border-top: 1px dashed var(--guide); }
+  .card p { margin: 8px 0 0; color: var(--sub); }
+  button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--rim); border-radius: 8px; padding: 4px 10px; min-height: 32px; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="bar"><button type="button" id="guides" aria-pressed="false">Guide lines</button></div>
+  <div class="grid" id="cards"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
