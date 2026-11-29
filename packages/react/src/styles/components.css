@@ -6434,11 +6434,13 @@
       .basalt-run-steps > .basalt-run-step[data-depth="3"] > .basalt-run-step-line { opacity: var(--basalt-opacity-recede-3); }
       .basalt-run-steps > .basalt-run-step[data-depth="4"] > .basalt-run-step-line { opacity: var(--basalt-opacity-recede-4); }
       .basalt-run-steps > .basalt-run-step[data-depth="5"] > .basalt-run-step-line { opacity: var(--basalt-opacity-recede-5); }
-      /* Hover and focus lift every tail row to the first step, over duration-fast: a convenience; the toggle is the way back that counts. */
+      /* Hover and focus lift every tail row to the first step, over duration-fast: a convenience; the toggle is the way back that counts. So does a
+         reader who has scrolled away from the end (data-reading, written by the script while it does not follow): with no hover on a touch screen,
+         the rows scrolled back to were left at the deepest step (DECISIONS 479). */
       /* stylelint-disable-next-line basalt/hover-gate -- left for the run steps' own round (m1, P4): the lift shows which row is which, and a tap is the only way a finger can ask today */
-      .basalt-run-steps-window:is(:hover, :focus-within) .basalt-run-steps > .basalt-run-step[data-tail] > .basalt-run-step-line { opacity: 1; color: var(--basalt-text-tertiary); transition-duration: var(--basalt-duration-fast); }
+      .basalt-run-steps-window:is(:hover, :focus-within, [data-reading]) .basalt-run-steps > .basalt-run-step[data-tail] > .basalt-run-step-line { opacity: 1; color: var(--basalt-text-tertiary); transition-duration: var(--basalt-duration-fast); }
       /* stylelint-disable-next-line basalt/hover-gate -- left for the run steps' own round (m1, P4), as the rule above */
-      .basalt-run-steps-window:is(:hover, :focus-within) .basalt-run-steps > .basalt-run-step[data-tail][data-state="failed"] :is(.basalt-run-step-mark, .basalt-run-step-word) { color: color-mix(in srgb, var(--basalt-status-danger) calc(var(--basalt-opacity-recede-danger) * 100%), transparent); }
+      .basalt-run-steps-window:is(:hover, :focus-within, [data-reading]) .basalt-run-steps > .basalt-run-step[data-tail][data-state="failed"] :is(.basalt-run-step-mark, .basalt-run-step-word) { color: color-mix(in srgb, var(--basalt-status-danger) calc(var(--basalt-opacity-recede-danger) * 100%), transparent); }
       /* The top edge (DECISIONS 337): the window's top edge fades the one tail row it cuts, over the part that shows (--_cut, measured), from
          transparent at the edge to opaque at the row's bottom. The mask is in that row's own box, so it moves with the row and never reaches
          another row or the window's focus ring. The selector is the guard: only a finished tail row at depth 2 to 5, with the tail closed and
