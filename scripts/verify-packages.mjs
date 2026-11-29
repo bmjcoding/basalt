@@ -82,6 +82,17 @@ const odd = <FramedArt src="/photo.webp" alt="" aspect="tall" />;
 const byName = <MorphIcon name="close" />;
 const app = <Form<{name: string}> onFormSubmit={value => value.name.toUpperCase()}><Field label="Name"><Input /></Field><Combobox options={[{value:'one',label:'One'}]} /><Slider label="Range" defaultValue={[10,20]} onValueChange={value => value[0]} /><Button>Deploy</Button><Text>{colour}{size}{density}</Text>{icons}{morph}{byName}{stage}{odd}</Form>;
 `);
+  // The file drop and file rows (blocks H3): the queue, the surface and the rows compile from the installed package, with Basalt's own types only.
+  fs.writeFileSync(path.join(consumer, "files.tsx"), `import { Field, FileDrop, FileRows, useFileQueue, type FileEntry, type FileQueueEvent, type FileQueueOptions, type FileRefusal } from '@srasyndicate/basalt';
+const options: FileQueueOptions = { maxFiles: 12, maxSize: 10_000_000, initialState: 'waiting', noun: ['photo', 'photos'], typesLabel: 'JPEG or PNG', announce: (events: readonly FileQueueEvent[]) => String(events.length), refusalLabel: (refused: readonly FileRefusal[]) => refused[0]?.reason ?? '' };
+export function Labels() {
+  const queue = useFileQueue({ ...options, onAdd: (added: readonly FileEntry[]) => added.forEach((e) => queue.update(e.id, { state: 'sending', progress: null })) });
+  const ok: boolean = queue.update('none', { state: 'sent' });
+  return <><Field label="Label photos" invalid={Boolean(queue.refusal)} error={queue.refusal}><FileDrop queue={queue} accept="image/jpeg,image/png" guardPage /></Field><FileRows queue={queue} label="Label photos" onRetry={(e) => queue.update(e.id, { state: 'waiting' })} />{String(ok)}</>;
+}
+// @ts-expect-error a state is one of the five
+useFileQueue().update('x', { state: 'uploading' });
+`);
   // What the wrappers still accept (finalFocus, actionsRef, null and numeric selections, ...), compiled as an installed
   // package: the same file packages/react/test/types.test.mjs checks against dist.
   fs.copyFileSync(path.join(repo, "packages", "react", "test", "fixtures", "capabilities.tsx"), path.join(consumer, "capabilities.tsx"));

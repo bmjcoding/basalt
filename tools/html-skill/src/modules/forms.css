@@ -78,6 +78,7 @@
   .file-field[data-ready]:has(> input:disabled) :is(.file-field-line, .file-field-size, svg) { color: var(--basalt-text-disabled); }
   /* A drag that carries files: the hover wash and the boundary at 2px in primary ink, inset (React's FileInput, blocks H3). */
   .file-field[data-drag] { background: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--basalt-surface-1)), color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--basalt-surface-1))); box-shadow: inset 0 0 0 var(--basalt-size-indicator) var(--basalt-text-primary); }
+  .file-field[data-drag]:has(> input[aria-invalid="true"]) { box-shadow: inset 0 0 0 var(--basalt-size-indicator) var(--basalt-text-primary); }
   .file-field[data-drag] :is(.file-field-line[data-empty], .file-field-size) { color: var(--basalt-text-secondary); }
   /* A press (m1, P8), from the native input only (never from Clear): the selected wash over the fill as one colour, the edge at secondary ink (an
      invalid box keeps its danger edge), and the empty line and the size at secondary on it. */

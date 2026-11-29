@@ -543,6 +543,11 @@ for (const id of rounds) {
           if (/^((tab|open)-)?hover(-forced-colours|-reduced-motion)?$/.test(state)) {
             await page.locator("[data-wt-hover]").first().hover();
             await page.waitForTimeout(250);
+            // Round 99's hover is the cut name's plate: the shot fails if it did not open.
+            if (id === "99") {
+              await page.waitForSelector(".basalt-peek[data-kind=text][data-open]", { timeout: 3000 }).catch(() => {});
+              if (!(await page.locator(".basalt-peek[data-kind=text][data-open]").count())) throw new Error(`round ${id}/${step.id}/${state}/${theme}/${width}: the cut name's plate did not open`);
+            }
           }
           // Charts (round 23): "chart-hover" puts a real pointer on a day of the chart that marks itself `data-wt-chart`, "chart-gap" on a day
           // with a missing series, "chart-touch" taps a day with a finger, "chart-keys" tabs into the plot and moves focus three days back

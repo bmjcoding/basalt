@@ -96,15 +96,19 @@ interface Said {
  */
 export interface FileQueueBinding {
   /** The bound input, or null while no `FileDrop` holds the queue. */
-  input: HTMLInputElement | null;
-  /** The `FileDrop` that holds the queue: a second one is ignored. */
-  claim(owner: object): boolean;
+  readonly input: HTMLInputElement | null;
+  /** The `FileDrop` that holds the queue binds its input: a second one is refused (false) and binds nothing. */
+  claim(owner: object, input: HTMLInputElement): boolean;
+  /** Whether `owner` is the surface that holds the queue: only it publishes its options. */
+  owns(owner: object): boolean;
   release(owner: object): void;
-  /** The input's `accept`, set by the bound `FileDrop`. */
-  accept: string | undefined;
+  /** The input's `accept`, set by the bound `FileDrop` only. */
+  setAccept(owner: object, accept: string | undefined): void;
+  /** The input is disabled, whatever made it so: the rows' actions follow. Set by the bound `FileDrop` only. */
+  setOff(owner: object, off: boolean): void;
   /** Reads the input after `input` or `change` (or on mount) and makes what it holds an addition to the set. */
   reconcile(kind: "input" | "change" | "mount"): void;
-  /** The form's `reset` event: settled at a timer, or at the next `change`, whichever comes first. */
+  /** The input's form's `reset` event (whichever form owns the input when it fires): settled once its dispatch is over and before anything else. */
   resetStarted(event: Event): void;
   /** The form's submit: the refusal clears. */
   submitted(): void;
@@ -112,8 +116,8 @@ export interface FileQueueBinding {
   readonly own: boolean;
   /** Retry on a failed row: the entry waits again with no error, and is returned for `onRetry`. */
   retry(id: string): FileEntry | undefined;
-  /** The input is disabled, whatever made it so: the rows' actions follow. */
-  setOff(off: boolean): void;
+  /** The live region has put `text` on the page: the events in it are spoken, and the next event starts a new line. */
+  delivered(text: string): void;
 }
 
 /** Not exported. A queue's reading for this render, for its parts. */
@@ -135,8 +139,8 @@ export function viewOf(queue: FileQueue): FileQueueView | undefined {
 }
 
 const DEFAULT_NOUN: readonly [string, string] = ["file", "files"];
-/** StatusLine's hold: events that come inside it are said together. */
-const HOLD = 400;
+/** Events kept for one line at most: a queue whose line is never delivered (no surface) keeps the last of them. */
+const MOST_PENDING = 50;
 const inFlight = (entries: readonly FileEntry[]) => entries.some((e) => e.state === "waiting" || e.state === "sending");
 
 function clampProgress(value: number | null | undefined): number | null {
@@ -146,22 +150,6 @@ function clampProgress(value: number | null | undefined): number | null {
     return null;
   }
   return Math.min(100, Math.max(0, value));
-}
-
-/** The set written into the input, then read back to confirm. A write that throws, or an input that does not read back as the set, is a failure. */
-function writeFiles(input: HTMLInputElement, files: readonly File[]): boolean {
-  try {
-    if (!files.length) input.value = "";
-    else {
-      const transfer = new DataTransfer();
-      for (const file of files) transfer.items.add(file);
-      input.files = transfer.files;
-    }
-  } catch {
-    return false;
-  }
-  const now = input.files ? Array.from(input.files) : [];
-  return now.length === files.length && now.every((file, i) => sameFile(file, files[i]!) && file.type === files[i]!.type);
 }
 
 type Actions = Pick<FileQueue, "update" | "remove" | "clear">;
@@ -183,7 +171,9 @@ interface Core {
 /** What a queue holds for its life, made once on its first render: the binding its parts drive and the three actions an app calls. Nothing runs at import. */
 function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set: CoreSetters): Core {
   const { setEntries, setRefused, setSaid, setOff } = set;
-  const timers: number[] = [];
+  const timers = new Set<number>();
+  let input: HTMLInputElement | null = null;
+  let accept: string | undefined;
   let held: readonly FileEntry[] = [];
   let made = 0;
   let owner: object | null = null;
@@ -193,8 +183,11 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
   let reset: Event | null = null;
   let resetTimer = 0;
   let pending: FileQueueEvent[] = [];
-  let spokenAt = 0;
+  let spoken = true;
   let sendCount = 0;
+  // Whether this browser hands back the very File objects written into the input: once seen, a read-back must be the same objects, so two files with equal
+  // names, sizes, types and times but other bytes are never taken for each other. Until then (or in a browser that copies) the metadata is compared.
+  let exact = false;
 
   const nounOf = () => opts.current.noun ?? DEFAULT_NOUN;
   const sizeOf = () => opts.current.formatSize ?? formatFileSize;
@@ -203,21 +196,41 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
     return o.refusalLabel ? o.refusalLabel(list) : refusalSentence(list, { noun: nounOf(), typesLabel: o.typesLabel, maxSize: o.maxSize, maxFiles: o.maxFiles, formatSize: sizeOf() });
   };
   const later = (run: () => void) => {
-    const t = window.setTimeout(() => {
-      const at = timers.indexOf(t);
-      if (at >= 0) timers.splice(at, 1);
-      run();
-    });
-    timers.push(t);
+    const t = window.setTimeout(() => { timers.delete(t); run(); });
+    timers.add(t);
     return t;
   };
+  const cancel = (t: number) => { window.clearTimeout(t); timers.delete(t); };
 
-  // The line: an event that comes before the last one was spoken (inside the hold) joins it, so the hold never swallows one; each send rises.
+  /** The set written into the input, then read back to confirm. A write that throws, or an input that does not read back as the set, is a failure. */
+  const write = (files: readonly File[]): boolean => {
+    if (!input) return true;
+    try {
+      if (!files.length) input.value = "";
+      else {
+        const transfer = new DataTransfer();
+        for (const file of files) transfer.items.add(file);
+        input.files = transfer.files;
+      }
+    } catch {
+      return false;
+    }
+    const now = input.files ? Array.from(input.files) : [];
+    if (now.length !== files.length) return false;
+    if (now.every((file, i) => file === files[i])) {
+      if (files.length) exact = true;
+      return true;
+    }
+    return !exact && now.every((file, i) => sameFile(file, files[i]!) && file.type === files[i]!.type);
+  };
+
+  // The line. Every event joins the line not yet delivered (the live region has not put it on the page), failures first, so neither the queue's clock nor
+  // the region's hold can drop one; once the region shows a line, the next event starts a new one. Each send rises, so the same words twice are said twice.
   const emit = (event: FileQueueEvent) => {
-    const now = Date.now();
-    if (now >= spokenAt) pending = [];
+    if (spoken) pending = [];
+    spoken = false;
     pending.push(event);
-    spokenAt = now + HOLD;
+    if (pending.length > MOST_PENDING) pending = pending.slice(-MOST_PENDING);
     const o = opts.current;
     const text = o.announce ? o.announce(pending) : announceFileEvents(pending, { noun: nounOf(), maxFiles: o.maxFiles, refusal: sentenceOf });
     sendCount += 1;
@@ -229,14 +242,10 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
     setEntries(next);
   };
 
-  /** Writes `next` into the input. A failed write puts the previous set back; if that fails too, both are emptied and the app is told (a reset). */
-  const publish = (next: readonly FileEntry[]): boolean => {
-    const input = binding.input;
-    if (!input) return true;
-    if (writeFiles(input, next.map((e) => e.file))) return true;
-    if (writeFiles(input, held.map((e) => e.file))) return false;
+  /** Both emptied: the one state the input and the set can always share. The app hears it as a reset. Development logs it. */
+  const emptyBoth = () => {
     const all = held;
-    try { input.value = ""; } catch { /* zero is the one state both can always reach */ }
+    try { if (input) input.value = ""; } catch { /* nothing more can be done: the set empties regardless */ }
     if (process.env.NODE_ENV !== "production") console.error("Basalt FileDrop: the input could not be written, so the set and the input are both emptied");
     commit([]);
     setRefused([]);
@@ -244,12 +253,22 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
       opts.current.onRemove?.(all, "reset");
       emit({ kind: "removed", removed: all, cause: "reset", count: 0 });
     }
+  };
+
+  /** Puts the set back in the input (a canceled chooser, a pair to repair, a refused batch). If it will not go back, both are emptied. */
+  const restore = () => {
+    if (!write(held.map((e) => e.file))) emptyBoth();
+  };
+
+  /** Writes `next` into the input. A failed write puts the previous set back and publishes nothing; if that fails too, both are emptied. */
+  const publish = (next: readonly FileEntry[]): boolean => {
+    if (write(next.map((e) => e.file))) return true;
+    restore();
     return false;
   };
 
   /** One bubbling `change` of Basalt's own, which the reconcile ignores: `Field`'s validity, `required` and the app's `onChange` follow. */
   const sendChange = () => {
-    const input = binding.input;
     if (!input) return;
     own = true;
     try { input.dispatchEvent(new Event("change", { bubbles: true })); } finally { own = false; }
@@ -264,50 +283,70 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
     }
   };
 
-  /** The reset, once it has gone through: the set empties once and the app hears once. A canceled reset changes nothing. */
-  const settleReset = () => {
+  /**
+   * The reset, once its event has finished dispatching (so it is known whether it was canceled): a canceled one changes nothing; one that went through
+   * empties the set once and tells the app once, with every entry. It runs before anything else touches the set (a pick, a Remove, `update`, Retry, the
+   * next reset), so nothing reads or writes the set the reset has already taken out of the form. `keepInput` is the reconcile's: a pick after the reset is
+   * already in the input and joins the empty set; otherwise the input is emptied too, so it can never hold a file with no row.
+   */
+  const settleReset = (keepInput = false) => {
     const event = reset;
-    if (!event) return;
+    if (!event || event.eventPhase !== 0) return;
     reset = null;
-    window.clearTimeout(resetTimer);
+    cancel(resetTimer);
     pair = false;
     if (event.defaultPrevented) return;
+    if (!keepInput && input && input.files?.length) write([]);
     leave(held, [], "reset");
   };
 
   const binding: FileQueueBinding = {
-    input: null,
-    accept: undefined,
+    get input() { return input; },
     get own() { return own; },
-    claim(by) {
+    claim(by, element) {
       if (owner && owner !== by) return false;
       owner = by;
+      input = element;
       return true;
     },
+    owns: (by) => owner === by,
     release(by) {
-      if (owner === by) { owner = null; binding.input = null; }
+      if (owner !== by) return;
+      owner = null;
+      input = null;
+    },
+    setAccept(by, next) {
+      if (owner === by) accept = next;
+    },
+    setOff(by, next) {
+      if (owner === by) setOff(next);
     },
     reconcile(kind) {
-      const input = binding.input;
       if (!input || own) return;
-      if (kind !== "mount") settleReset();
+      if (kind !== "mount") settleReset(true);
+      // A disabled input takes no files, whoever set them (a script's `change` included): the set goes back.
+      if (input.matches(":disabled")) {
+        if (kind === "change" && pair) { pair = false; cancel(pairTimer); }
+        restore();
+        return;
+      }
       const now = input.files ? Array.from(input.files) : [];
       const holds = () => now.length === held.length && now.every((file, i) => file === held[i]!.file);
       if (kind === "change" && pair) {
         // The `change` the browser sends after its `input`: the set is already in the input, so it adds nothing and calls nothing.
         pair = false;
-        window.clearTimeout(pairTimer);
-        if (!holds()) writeFiles(input, held.map((e) => e.file));
+        cancel(pairTimer);
+        if (!holds()) restore();
         return;
       }
       // A chooser canceled into an empty input puts the set back and calls nothing.
       if (!now.length) {
-        if (held.length) writeFiles(input, held.map((e) => e.file));
+        if (held.length) restore();
         return;
       }
       if (holds()) return;
       const o = opts.current;
-      const sorted = sortFiles(now, held.map((e) => e.file), { accept: binding.accept, maxFiles: o.maxFiles, maxSize: o.maxSize, check: o.check });
+      const sorted = sortFiles(now, held.map((e) => e.file), { accept, maxFiles: o.maxFiles, maxSize: o.maxSize, check: o.check });
       const added: FileEntry[] = sorted.accepted.map((file) => ({ id: `${prefix}file-${(made += 1)}`, file, state: o.initialState ?? "attached", progress: null, error: undefined }));
       const next = [...held, ...added];
       if (!publish(next)) return;
@@ -316,7 +355,7 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
       if (kind === "input") {
         // The browser fires `change` in the same task as `input`: a timer cannot fall between them, so the mark ends at one if no `change` comes.
         pair = true;
-        window.clearTimeout(pairTimer);
+        cancel(pairTimer);
         pairTimer = later(() => { pair = false; });
       }
       const full = o.maxFiles !== undefined && next.length >= o.maxFiles;
@@ -325,15 +364,17 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
       if (added.length) o.onAdd?.(added);
     },
     resetStarted(event) {
+      // An earlier reset whose dispatch is over is settled first, so a second (canceled or not) never takes its place.
+      settleReset();
       reset = event;
-      window.clearTimeout(resetTimer);
-      // A reset event comes before the reset: the set is emptied once the browser has emptied the input.
-      resetTimer = later(settleReset);
+      cancel(resetTimer);
+      resetTimer = later(() => settleReset());
     },
     submitted() {
       setRefused([]);
     },
     retry(id) {
+      settleReset();
       const was = held.find((e) => e.id === id);
       if (!was || was.state !== "failed") return undefined;
       const entry: FileEntry = { ...was, state: "waiting", progress: null, error: undefined };
@@ -341,13 +382,14 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
       emit({ kind: "retried", entry });
       return entry;
     },
-    setOff(next) {
-      setOff(next);
+    delivered(text) {
+      if (text) spoken = true;
     },
   };
 
   const actions: Actions = {
     update(id, patch) {
+      settleReset();
       const was = held.find((e) => e.id === id);
       if (!was) return false;
       const state = patch.state ?? was.state;
@@ -370,6 +412,7 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
       return true;
     },
     remove(id) {
+      settleReset();
       const gone = held.find((e) => e.id === id);
       if (!gone) return;
       const next = held.filter((e) => e.id !== id);
@@ -378,6 +421,7 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
       sendChange();
     },
     clear() {
+      settleReset();
       const all = held;
       if (!all.length) {
         setRefused([]);
@@ -389,7 +433,7 @@ function createCore(opts: React.RefObject<FileQueueOptions>, prefix: string, set
     },
   };
 
-  return { binding, actions, stop: () => { for (const t of timers.splice(0)) window.clearTimeout(t); } };
+  return { binding, actions, stop: () => { for (const t of timers) window.clearTimeout(t); timers.clear(); } };
 }
 
 /**
@@ -410,18 +454,20 @@ export function useFileQueue(options: FileQueueOptions = {}): FileQueue {
 
   const { binding, actions } = core;
   const noun = options.noun ?? DEFAULT_NOUN;
-  const refusal = refused.length ? (options.refusalLabel ? options.refusalLabel(refused) : refusalSentence(refused, { noun, typesLabel: options.typesLabel, maxSize: options.maxSize, maxFiles: options.maxFiles, formatSize: options.formatSize ?? formatFileSize })) : undefined;
-  const queue = React.useMemo<FileQueue>(() => ({ entries, refused, refusal, update: actions.update, remove: actions.remove, clear: actions.clear }), [entries, refused, refusal, actions]);
+  const [one, many] = noun;
+  const maxFiles = options.maxFiles;
+  const formatSize = options.formatSize ?? formatFileSize;
+  const full = maxFiles !== undefined && entries.length >= maxFiles;
+  const refusal = refused.length ? (options.refusalLabel ? options.refusalLabel(refused) : refusalSentence(refused, { noun, typesLabel: options.typesLabel, maxSize: options.maxSize, maxFiles, formatSize })) : undefined;
+  // A new queue object whenever anything its parts draw changes (the limit, the disabled state, the line, the words), so a memoized surface or list that
+  // receives it draws the change too.
+  const queue = React.useMemo<FileQueue>(
+    () => ({ entries, refused, refusal, update: actions.update, remove: actions.remove, clear: actions.clear }),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the view's values are listed so the object changes with them; they are read through viewOf
+    [entries, refused, refusal, actions, off, said, full, maxFiles, one, many, formatSize],
+  );
   views ??= new WeakMap();
-  views.set(queue, {
-    binding,
-    said,
-    off,
-    full: options.maxFiles !== undefined && entries.length >= options.maxFiles,
-    noun,
-    maxFiles: options.maxFiles,
-    formatSize: options.formatSize ?? formatFileSize,
-  });
+  if (!views.has(queue)) views.set(queue, { binding, said, off, full, noun: [one, many], maxFiles, formatSize });
   return queue;
 }
 

@@ -59,6 +59,22 @@ describe("the refusal order", () => {
     assert.deepEqual(refused, [{ file: refused[0].file, reason: "check", words: "isn’t in landscape" }]);
     assert.deepEqual(seen, [["held.jpg"], ["held.jpg", "land.jpg"]]);
   });
+  test("at capacity each occurrence is decided against what has joined: with one place, A joins and B and a second B are both over the limit", () => {
+    const { accepted, refused } = sortFiles([f("A.jpg", 1, "image/jpeg"), f("B.jpg", 1, "image/jpeg"), f("B.jpg", 1, "image/jpeg")], [f("held.jpg")], { maxFiles: 2 });
+    assert.deepEqual(accepted.map((x) => x.name), ["A.jpg"]);
+    assert.deepEqual(refused.map((r) => r.reason), ["limit", "limit"], "a file refused by the limit is never 'held' for the one after it");
+  });
+  test("the same File object offered twice: one accepted, the second a duplicate, each reported once", () => {
+    const one = f("same.jpg", 1, "image/jpeg");
+    const { accepted, refused } = sortFiles([one, one], [], {});
+    assert.equal(accepted.length, 1);
+    assert.deepEqual(refused.map((r) => r.reason), ["duplicate"]);
+  });
+  test("the app's check is given the held files and those accepted so far, never one the limit refused", () => {
+    const seen = [];
+    sortFiles([f("a.jpg", 1, "image/jpeg"), f("b.jpg", 1, "image/jpeg"), f("c.jpg", 1, "image/jpeg")], [], { maxFiles: 1, check: (file, held) => { seen.push(held.map((x) => x.name)); return undefined; } });
+    assert.deepEqual(seen, [[], ["a.jpg"], ["a.jpg"]]);
+  });
   test("a file over maxSize is refused for its size even when the limit would also refuse it", () => {
     const { refused } = sortFiles([f("big.jpg", 11, "image/jpeg")], [f("x.jpg"), f("y.jpg")], { maxSize: 10, maxFiles: 2 });
     assert.equal(refused[0].reason, "size");
@@ -71,6 +87,11 @@ describe("the refusal sentence", () => {
     assert.equal(refusalSentence([{ file: f("lemon-balm.heic"), reason: "type" }], words), `${iso("lemon-balm.heic")} not added: it isn’t JPEG or PNG.`);
     assert.equal(refusalSentence([{ file: f("borage.jpg"), reason: "size" }], words), `${iso("borage.jpg")} not added: it is over 10 MB.`);
     assert.equal(refusalSentence([{ file: f("x.jpg"), reason: "check", words: "isn’t in landscape" }], words), `${iso("x.jpg")} not added: it isn’t in landscape.`);
+  });
+  test("one file over the limit is counted, never named", () => {
+    const got = refusalSentence([{ file: f("brandywine.jpg"), reason: "limit" }], words);
+    assert.equal(got, "1 photo not added: the limit of 12 is reached.");
+    assert.ok(!got.includes("brandywine"));
   });
   test("several are one sentence, each reason a clause, in the order the checks run", () => {
     const got = refusalSentence([{ file: f("lemon-balm.heic"), reason: "type" }, { file: f("borage-label-scan.jpg"), reason: "size" }], words);

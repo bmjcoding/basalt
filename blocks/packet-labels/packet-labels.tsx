@@ -5,11 +5,18 @@ import * as React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Field, FileDrop, FileRows, useFileQueue } from "@srasyndicate/basalt";
 import type { FileEntry } from "@srasyndicate/basalt";
 
-import { uploadLabel } from "./fixture";
+import { makeUpload } from "./fixture";
 import type { Upload } from "./fixture";
 
-export function PacketLabels({ upload = uploadLabel }: { upload?: Upload }) {
+export function PacketLabels({ upload: given }: { upload?: Upload }) {
+  const [own] = React.useState(() => makeUpload());
+  const upload = given ?? own;
   const stops = React.useRef(new Map<string, () => void>());
+  // Sends still running when the block leaves the page are stopped.
+  React.useEffect(() => {
+    const running = stops.current;
+    return () => { for (const stop of running.values()) stop(); running.clear(); };
+  }, []);
   const queue = useFileQueue({
     maxFiles: 12,
     maxSize: 10_000_000,
@@ -23,8 +30,8 @@ export function PacketLabels({ upload = uploadLabel }: { upload?: Upload }) {
   function send(entry: FileEntry) {
     stops.current.set(entry.id, upload(entry.file, {
       progress: (value) => queue.update(entry.id, { state: "sending", progress: value }),
-      sent: () => queue.update(entry.id, { state: "sent", progress: 100 }),
-      failed: (reason) => queue.update(entry.id, { state: "failed", error: reason }),
+      sent: () => { stops.current.delete(entry.id); queue.update(entry.id, { state: "sent", progress: 100 }); },
+      failed: (reason) => { stops.current.delete(entry.id); queue.update(entry.id, { state: "failed", error: reason }); },
     }));
   }
 

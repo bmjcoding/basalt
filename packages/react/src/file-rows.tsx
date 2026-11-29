@@ -46,24 +46,18 @@ const STATE_WORDS = { waiting: "Waiting", sending: "Sending", sent: "Sent", fail
 export function FileRows({ queue, label, onRetry, retryText = "Retry", retryLabel = (name) => `Retry ${name}`, removeLabel = (name) => `Remove ${name}`, stateLabels, className }: FileRowsProps) {
   const view = viewOf(queue);
   const list = React.useRef<HTMLUListElement | null>(null);
-  const pending = React.useRef<{ gone: string; to: string | null } | null>(null);
   const entries = queue.entries;
-  // After a Remove: once the row has gone, focus the neighbour read before it went (the row that takes its place, else the previous one), else the input.
-  React.useLayoutEffect(() => {
-    const move = pending.current;
-    if (!move || entries.some((e) => e.id === move.gone)) return;
-    pending.current = null;
-    const row = move.to ? Array.from(list.current?.querySelectorAll<HTMLElement>("[data-file-id]") ?? []).find((el) => el.dataset.fileId === move.to) : undefined;
-    const target = row?.querySelector<HTMLElement>(".basalt-file-row-remove") ?? view?.binding.input;
-    target?.focus();
-  }, [entries, view]);
   if (!view || !entries.length) return null;
   const words = { ...STATE_WORDS, ...stateLabels };
   const off = view.off;
+  // Remove hands focus on before the row goes, while the target and the input are both mounted (a block may unmount the whole list with its last row):
+  // the Remove of the row that takes its place, else the previous row's, else the queue's input.
   const remove = (entry: FileEntry) => {
     const at = entries.findIndex((e) => e.id === entry.id);
     const to = entries[at + 1] ?? entries[at - 1];
-    pending.current = { gone: entry.id, to: to ? to.id : null };
+    const row = to ? Array.from(list.current?.querySelectorAll<HTMLElement>("[data-file-id]") ?? []).find((el) => el.dataset.fileId === to.id) : undefined;
+    const target = row?.querySelector<HTMLElement>(".basalt-file-row-remove") ?? view.binding.input;
+    target?.focus();
     queue.remove(entry.id);
   };
   const retry = (entry: FileEntry, row: HTMLElement | null) => {
@@ -126,7 +120,9 @@ function FileRow({ entry, words, size, off, retryText, retryName, removeName, on
       </span>
     );
   } else if (state === "sending") {
-    meta = <>{sized}<Progress className="basalt-file-row-progress" value={entry.progress} label={<>{words.sending}<span className="basalt-visually-hidden"> {file.name}</span></>} /></>;
+    // "Sending" stays beside the size; the bar and its value are the Progress, which drops to a second line whole where the track cannot keep space-16.
+    // The bar's name is the word and the file, read by assistive technology; the word on the line is drawn for the eye.
+    meta = <>{sized}<span className="basalt-file-row-state" aria-hidden="true">{words.sending}</span><Progress className="basalt-file-row-progress" value={entry.progress} label={<span className="basalt-visually-hidden">{`${words.sending} ${file.name}`}</span>} /></>;
   } else if (state === "sent") {
     meta = <>{sized}<span className="basalt-file-row-state"><Icon icon={CheckCircleIcon} slot="status-success" size={16} />{words.sent}</span></>;
   } else if (state === "waiting") {

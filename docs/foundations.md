@@ -3659,7 +3659,7 @@ app's forms, toolbars and filters. No new tokens.
   reading of `input.files`**, on `change`, on mount and after the form's reset: `FileInput` never writes `input.files` and handles no drop (`FileDrop` is the one part that
   does); Clear empties the input, sends one bubbling `change` and focuses it, so `onValueChange([])` is called once. A drag that carries files takes the hover wash and its
   boundary at 2px in primary ink, tertiary ink stepping to secondary (blocks H3: the hairline's hover step it had was fainter than the resting edge); in forced colours the drag is a
-  real 2px `ButtonText` border, the inline padding a hairline less, so nothing moves. Nothing dashed (dashed is a field being written into). Invalid is `Input`'s danger hairline;
+  real 2px `ButtonText` border, the inline padding a hairline less, so nothing moves. Nothing dashed (dashed is a field being written into). Invalid is `Input`'s danger hairline, and a drag draws its edge over it;
   disabled is `Input`'s look and refuses a press and a drop. No list, upload or preview of its own: `FileDrop` draws it tall as a drop surface and `FileRows` lists what it
   holds. A wrong type or size is the app's check and the field's error. The HTML skill: `<span class="file-field"><input type="file"></span>` (`forms`), with the same drag edge.
 - **The file drop** (`FileDrop`, with `useFileQueue`; blocks H3, Fable's decision; the implementation hasn't been reviewed). **One queue owns the set:** `useFileQueue` holds
@@ -3677,7 +3677,7 @@ app's forms, toolbars and filters. No new tokens.
   JPEG or PNG; borage-label-scan.jpg is over 10 MB"; up to three names a clause, the limit counted), every name isolated (U+2068, U+2069). It clears on the next pick or drop,
   a reset, `clear()` and the form's submit, and **a Remove does not clear it**, on purpose: clearing would move every row up under a pointer pressing Remove down the list.
   So the field can stay invalid, and its input `aria-invalid`, while every file it holds is fine; the sentence is about the files refused, and it blocks no submit. **The
-  look:** `FileInput`'s box drawn tall, start-aligned: `space-4` of padding, radius 8, its height by its content (68), Paperclip at 20 in secondary ink `space-3` before two
+  look:** `FileInput`'s box drawn tall, start-aligned: `space-4` of padding, radius 8, its height by its content (66 with today's line heights: 16, 18, 16, 16; the decision wrote 68), Paperclip at 20 in secondary ink `space-3` before two
   lines, "Choose photos" (`text-sm`, 500, primary) over "or drop them here" (`text-xs`, 400, secondary). Each line is one cell holding its rest, release and full words, so the
   box is one height in every state. The edge ladder: the field's hairline at rest; on hover secondary ink at 1px and the glyph primary (drawn with no palette, the one
   field-drawn box that lifts, as `SwitchRow` and `OptionChip` do); under a drag that carries files 2px (`size-indicator`) of primary ink inside, the drag wash, the glyph
@@ -3695,11 +3695,12 @@ app's forms, toolbars and filters. No new tokens.
   A percentage is never spoken, and files that join on mount are not (a refusal on mount is). The app owns transport: `onAdd`, `onRemove`, `update` and `onRetry` are the whole
   surface. An app that sends each file itself leaves `name` off the input; a form that carries the files names it.
 - **File rows** (`FileRows`; blocks H3). One band a file, frameless: a 1px divider above each, none under the last, never a panel inside the card. At least 56
-  (`size-row`): `space-4` inline, `space-2-5` block (`space-1-5` on touch, so a row with its 44 targets is still 56). A 20px seat, the text and the actions, `space-3` apart, so
+  (`size-row`), the hairline inside it: `space-4` inline, `space-2-5` block (`space-1-5` on touch, the top a hairline less, so a row with its 44 targets is still 56). A 20px seat, the text and the actions, `space-3` apart, so
   the kind glyph (Phosphor Bold `Image` or `File` at 16, secondary) and the name start where the surface's glyph and words start. The name is `Text size="sm" lines={1}` in a
   `<bdi>`, read whole on its plate (whose words are a `<bdi>` too) on hover, focus and a touch hold. The meta line (`text-xs`, parts `space-2` apart, wrapping): the size
-  first (tertiary, tabular, in a `<bdi>`); then "Waiting"; or the shipped `Progress` laid on the line ("Sending", the track at least `space-16` and at most
-  `size-slider-length`, the value in its reserved width; it drops to a second line where the track cannot keep `space-16`); or the outline `CheckCircle` and "Sent" in secondary
+  first (tertiary, tabular, in a `<bdi>`); then "Waiting"; or "Sending" and the shipped `Progress` laid on the line (the track at least `space-16` and at most
+  `size-slider-length`, the value in its reserved width; where the track cannot keep `space-16` beside the word, the track and the value drop together to
+  a second line; the bar's name, "Sending" and the file, is its own label, read and not drawn); or the outline `CheckCircle` and "Sent" in secondary
   (no success colour); or `XCircle` and "Not sent" at 500 in `status-danger`, then ": " and the reason in secondary, wrapping under "Not sent", never cut (the size gives up its
   place). Remove is a ghost `IconButton` `sm` with the core close, hung at the end into the row's own padding (`edge="end"`), so its glyph is `space-4` from the row's end at 28
   and at 44; Retry is a secondary `Button` `sm` `space-1-5` before it, only on a failed row with `onRetry`, its name beginning with its word. **A failed send stays failed**

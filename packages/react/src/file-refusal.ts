@@ -17,35 +17,29 @@ export interface FileChecks {
 export const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 
 /**
- * Sorts an incoming batch against the files already held. Each file, in the order it arrived, takes the first reason that applies: `duplicate` (the same
- * name, size and modified time as a held file or one already passed from this batch), `type` (`accept`, as the chooser means it), `size` (over `maxSize`; a
- * file of exactly `maxSize` passes), `check` (the app's own test, given the held files and those passed so far), then `limit`: the files that passed fill the
- * places left, in order, and the rest are refused. The limit is last, so a file that would be refused anyway never takes a place.
+ * Sorts an incoming batch against the files already held, one file at a time, in the order they arrived. Each takes the first reason that applies:
+ * `duplicate` (the same name, size and modified time as a held file or one already accepted from this batch, the same object offered twice included),
+ * `type` (`accept`, as the chooser means it), `size` (over `maxSize`; a file of exactly `maxSize` passes), `check` (the app's own test, given the held
+ * files and those accepted so far), then `limit`: a file that passed every check takes a place while one is left, and is refused by the limit after. Each
+ * occurrence is decided against what has actually joined, so a file refused by the limit is never "held" for the files after it.
  */
 export function sortFiles(incoming: readonly File[], held: readonly File[], checks: FileChecks): { accepted: File[]; refused: FileRefusal[] } {
-  const passed: File[] = [];
+  const accepted: File[] = [];
   const refused: FileRefusal[] = [];
+  const room = checks.maxFiles === undefined ? Infinity : Math.max(0, checks.maxFiles - held.length);
   for (const file of incoming) {
-    if (held.some((other) => sameFile(other, file)) || passed.some((other) => sameFile(other, file))) refused.push({ file, reason: "duplicate" });
+    const joined = [...held, ...accepted];
+    if (joined.some((other) => other === file || sameFile(other, file))) refused.push({ file, reason: "duplicate" });
     else if (!acceptsFile(checks.accept, file)) refused.push({ file, reason: "type" });
     else if (checks.maxSize !== undefined && file.size > checks.maxSize) refused.push({ file, reason: "size" });
     else {
-      const words = checks.check?.(file, [...held, ...passed]);
+      const words = checks.check?.(file, joined);
       if (words) refused.push({ file, reason: "check", words });
-      else passed.push(file);
+      else if (accepted.length < room) accepted.push(file);
+      else refused.push({ file, reason: "limit" });
     }
   }
-  const room = checks.maxFiles === undefined ? passed.length : Math.max(0, checks.maxFiles - held.length);
-  const accepted = passed.slice(0, room);
-  // The limit's refusals keep their place in the order the batch arrived.
-  const over = new Set(passed.slice(room));
-  const ordered: FileRefusal[] = [];
-  for (const file of incoming) {
-    const own = refused.find((r) => r.file === file);
-    if (own) ordered.push(own);
-    else if (over.has(file)) ordered.push({ file, reason: "limit" });
-  }
-  return { accepted, refused: ordered };
+  return { accepted, refused };
 }
 
 /** A file's name as a default string writes it: inside U+2068 and U+2069, so a name never reorders the sentence in a right-to-left page. */
@@ -87,7 +81,9 @@ export function refusalSentence(refused: readonly FileRefusal[], words: RefusalW
       : only!.reason === "type" ? (types ? `it isn’t ${types}` : "it isn’t a type this field takes")
       : only!.reason === "size" ? `it is over ${size}`
       : only!.reason === "check" ? `it ${only!.words ?? ""}`.trimEnd()
-      : `it is over the limit of ${limit}`;
+      : "";
+    // The limit is counted, never named.
+    if (only!.reason === "limit") return `${countOf(1, words.noun)} not added: the limit of ${limit} is reached.`;
     return `${name} not added: ${why}.`;
   }
   const by = (reason: FileRefusal["reason"]) => refused.filter((r) => r.reason === reason).map((r) => r.file.name);

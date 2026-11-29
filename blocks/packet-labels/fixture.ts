@@ -11,23 +11,27 @@ export interface UploadReport {
 /** Starts one file's upload and returns what stops it. The app owns this: Basalt never sends. */
 export type Upload = (file: File, report: UploadReport) => () => void;
 
-/** A stand-in upload: about two seconds of progress, then sent. A file named in `FAILS` drops partway, once. */
-export const FAILS = new Set(["scarlet-runner-bean.jpg"]);
-
-export const uploadLabel: Upload = (file, report) => {
-  let at = 0;
-  let timer = 0;
-  const fails = FAILS.delete(file.name);
-  const tick = () => {
-    at += 9 + (file.size % 7);
-    if (fails && at > 45) { report.failed("the connection dropped"); return; }
-    if (at >= 100) { report.sent(); return; }
-    report.progress(at);
-    timer = window.setTimeout(tick, 200);
+/**
+ * A stand-in upload, made once a block: about two seconds of progress, then sent. A file named in `fails` drops partway, once, in this block only (two
+ * examples on one page each have their own).
+ */
+export function makeUpload(fails: readonly string[] = ["scarlet-runner-bean.jpg"]): Upload {
+  const failing = new Set(fails);
+  return (file, report) => {
+    let at = 0;
+    let timer = 0;
+    const fails = failing.delete(file.name);
+    const tick = () => {
+      at += 9 + (file.size % 7);
+      if (fails && at > 45) { report.failed("the connection dropped"); return; }
+      if (at >= 100) { report.sent(); return; }
+      report.progress(at);
+      timer = window.setTimeout(tick, 200);
+    };
+    timer = window.setTimeout(tick, 300);
+    return () => window.clearTimeout(timer);
   };
-  timer = window.setTimeout(tick, 300);
-  return () => window.clearTimeout(timer);
-};
+}
 
 /** A synthetic photograph: zeros of the given size. The block never reads the bytes. */
 const photo = (name: string, bytes: number, type: string, minutesAgo: number) =>

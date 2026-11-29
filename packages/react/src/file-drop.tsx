@@ -40,7 +40,8 @@ let guards = 0;
 function guardMiss(event: DragEvent) {
   if (event.defaultPrevented || !carriesFiles(event)) return;
   const target = event.target;
-  if (target instanceof HTMLInputElement && target.type === "file" && !target.disabled) return;
+  // Effectively enabled: an input in a disabled fieldset is not `disabled` itself but matches :disabled.
+  if (target instanceof HTMLInputElement && target.type === "file" && !target.matches(":disabled")) return;
   event.preventDefault();
   // Canceling alone would make the whole page look like a target: the cursor says the page takes no drop.
   if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
@@ -106,44 +107,55 @@ export function FileDrop({
   useGuard(guardPage && !ignored);
 
   // The binding: this surface's input is the one the set is written into, read at `input` (the browser's order is `input`, then `change`) and at a
-  // `change` with no `input` before it; files it already holds (a pick before hydration, a restored page) join through the same checks.
+  // `change` with no `input` before it; files it already holds (a pick before hydration, a restored page) join through the same checks. A second surface
+  // on the same queue is refused here and publishes nothing (not its `accept`, not its disabled state). The form's reset and submit are read from the
+  // document and matched against the input's form when they fire, so a `form` attribute that changes is followed.
   React.useLayoutEffect(() => {
     const element = input.current;
     const host = root.current;
+    const by = token.current;
     if (!binding || !element || !host || ignored) return undefined;
-    if (!binding.claim(token.current)) {
+    if (!binding.claim(by, element)) {
       if (process.env.NODE_ENV !== "production") console.warn("Basalt FileDrop: this queue is already bound to another FileDrop; this one is ignored (one surface a queue)");
       setIgnored(true);
       return undefined;
     }
-    binding.input = element;
-    binding.accept = accept;
+    binding.setAccept(by, accept);
     const onInput = (event: Event) => { if (event.target === element) binding.reconcile("input"); };
     const onChange = (event: Event) => { if (event.target === element) binding.reconcile("change"); };
     host.addEventListener("input", onInput, true);
     host.addEventListener("change", onChange, true);
     binding.reconcile("mount");
-    const form = element.form;
-    const onReset = (event: Event) => binding.resetStarted(event);
-    const onSubmit = () => binding.submitted();
-    form?.addEventListener("reset", onReset);
-    form?.addEventListener("submit", onSubmit);
+    const doc = element.ownerDocument;
+    const onReset = (event: Event) => { if (event.target === element.form) binding.resetStarted(event); };
+    const onSubmit = (event: Event) => { if (event.target === element.form) binding.submitted(); };
+    doc.addEventListener("reset", onReset, true);
+    doc.addEventListener("submit", onSubmit, true);
     return () => {
       host.removeEventListener("input", onInput, true);
       host.removeEventListener("change", onChange, true);
-      form?.removeEventListener("reset", onReset);
-      form?.removeEventListener("submit", onSubmit);
-      binding.release(token.current);
+      doc.removeEventListener("reset", onReset, true);
+      doc.removeEventListener("submit", onSubmit, true);
+      binding.release(by);
     };
     // `accept` is kept current by the effect below, so the binding is not made again when it changes.
   }, [binding, ignored]);
   React.useLayoutEffect(() => {
-    if (binding && !ignored) binding.accept = accept;
+    if (binding && !ignored) binding.setAccept(token.current, accept);
   }, [binding, accept, ignored]);
   // The rows' actions follow the input's own disabled state, whatever made it so.
   React.useLayoutEffect(() => {
-    if (binding && !ignored) binding.setOff(off);
+    if (binding && !ignored) binding.setOff(token.current, off);
   }, [binding, off, ignored]);
+  // The line is spoken once the live region has put it on the page: then the queue starts a new line for the next event (one clock, the region's).
+  const line = React.useRef<HTMLSpanElement | null>(null);
+  React.useEffect(() => {
+    const region = line.current;
+    if (!binding || !region || ignored) return undefined;
+    const watch = new MutationObserver(() => binding.delivered(region.textContent ?? ""));
+    watch.observe(region, { childList: true, characterData: true, subtree: true });
+    return () => watch.disconnect();
+  }, [binding, ignored]);
 
   if (!view) {
     if (process.env.NODE_ENV !== "production") console.warn("Basalt FileDrop: `queue` is not a queue from useFileQueue");
@@ -169,7 +181,7 @@ export function FileDrop({
     setDrag(true);
   };
   const describedBy = join(props["aria-describedby"], full ? fullId : undefined) || undefined;
-  const line = (n: 0 | 1) => (
+  const wordsLine = (n: 0 | 1) => (
     <span className="basalt-file-drop-line" data-line={n + 1}>
       <span data-for="rest">{rest[n]}</span>
       <span data-for="release">{release[n]}</span>
@@ -190,7 +202,10 @@ export function FileDrop({
       // After a drop the browser sends no dragleave, so the look is reset here. The drop itself is the browser's: it puts the batch in the input and fires
       // `input`, which the binding reads. Only a blocked surface cancels it.
       onDrop={(event: React.DragEvent<HTMLSpanElement>) => {
-        if (blocked && carriesFiles(event)) event.preventDefault();
+        if (blocked && carriesFiles(event)) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "none";
+        }
         setDrag(false);
       }}
     >
@@ -219,13 +234,13 @@ export function FileDrop({
       <span className="basalt-file-drop-face" aria-hidden="true">
         <Icon icon={PaperclipIcon} slot="attachment" size={20} />
         <span className="basalt-file-drop-words">
-          {line(0)}
-          {line(1)}
+          {wordsLine(0)}
+          {wordsLine(1)}
         </span>
       </span>
       {/* The face is hidden from assistive technology, so the full words describe the input, ahead of the field's hint or error. */}
       <span id={fullId} hidden>{`${fullWordsNow[0]}. ${fullWordsNow[1]}.`}</span>
-      <StatusLine sendId={view.said.id}>{view.said.text}</StatusLine>
+      <StatusLine ref={line} sendId={view.said.id}>{view.said.text}</StatusLine>
     </span>
   );
 }

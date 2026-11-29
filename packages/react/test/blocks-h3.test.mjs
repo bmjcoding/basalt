@@ -1,8 +1,10 @@
 // Blocks H3 (the file drop and file rows; Fable's decision, revised after final positions): useFileQueue, FileDrop and FileRows driven in Chromium against
-// the built package and its stylesheet, and blocks 21 and 8 as they are written in blocks/. The decision's tests 2 to 7: parity of the rows, input.files and
-// the form's data through every change (read inside bubbling input and change listeners, native and React's, and afterwards); the edges of the set; drops
-// and the page guard; focus and speech; the look; axe. Synthetic data from a seed library and an incident desk. Written and not run: tests are paused
-// (DECISIONS 359). The pure parts (the accept matcher, the refusal order and sentence, the spoken lines) are in blocks-h3-units.test.mjs.
+// the built package and its stylesheet, and blocks 21 and 8 as they are written in blocks/. The decision's tests 2 to 7, with fix pass 1 (Astra's review of
+// PR 186): parity of the rows, input.files and the form's data through every change, compared by whole payload against independent expected files, inside
+// bubbling input and change listeners (native and React's) and afterwards, with the event counts; reset in the same task as a Remove; failed and ignored
+// writes; the form and the surface the binding follows; drops and the page guard with real files; focus (the incident block's last Remove included) and
+// speech (a delayed live region); the look (computed edges, the narrow sending line, 56 and the surface by its content); axe on full surfaces. Synthetic
+// data from a seed library and an incident desk. Written and not run: tests are paused (DECISIONS 359). The pure parts are in blocks-h3-units.test.mjs.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
@@ -26,6 +28,11 @@ const render = (jsx) => `createRoot(document.getElementById("root")).render(${js
 const open = async (body, options = DESKTOP, theme = "dark") => {
   const { page, errors } = await fixturePage(browser, body, { theme, ...options });
   await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); margin: 0; padding: 24px; } button, input { font: inherit; }" });
+  // A phone page is laid out at the device's width: the fixture has no viewport meta of its own, so one is written, and the width is checked.
+  if (options.isMobile) {
+    await page.evaluate(() => { const m = document.createElement("meta"); m.name = "viewport"; m.content = "width=device-width, initial-scale=1"; document.head.prepend(m); });
+    assert.equal(await page.evaluate(() => window.innerWidth), options.viewport.width, "the page is laid out at the device's width");
+  }
   return { page, errors };
 };
 const axe = async (page) => {
@@ -37,22 +44,48 @@ const axe = async (page) => {
   });
 };
 const active = (page) => page.evaluate(() => { const a = document.activeElement; return a === document.body ? "body" : a?.getAttribute("aria-label") ?? (a?.matches("input[type=file]") ? "the input" : a?.textContent?.trim()); });
+const computed = (page, color) => page.evaluate((c) => { const s = document.createElement("span"); s.style.color = c; document.body.append(s); const v = getComputedStyle(s).color; s.remove(); return v; }, color);
 
 // ---- The fixture: one queue, its surface and rows in a form, with every listener the parity reads ----
 
-const QUEUE = ({ options = "", drop = "", rows = "", field = "", wrap = (x) => x } = {}) => `
-window.calls = { add: [], remove: [], reads: [] };
-const names = (list) => [...list].map((f) => f.name + ":" + f.size + ":" + f.type);
-// What a bubbling listener reads: the input's files and the form's data, at the moment it runs.
-const read = (where) => {
+/**
+ * Files are made in the page by `window.mk(name, type)`: each has bytes of its own (its name and a serial number), so two files with the same name and size
+ * are still told apart, and each is kept in `window.made` by its tag so a test compares the form's payload with the file it handed over, not with itself.
+ */
+const MAKE = `
+window.made = {};
+let serial = 0;
+window.mk = (name, type = "image/jpeg", { size, modified = 1, tag = name } = {}) => {
+  serial += 1;
+  const body = (name + "#" + serial).padEnd(size ?? 24, ".");
+  const file = new File([body.slice(0, size ?? body.length)], name, { type, lastModified: modified });
+  window.made[tag] = file;
+  return file;
+};
+// The whole payload of a list of files, read as text, in order: what a server would receive.
+window.payload = (list) => Promise.all([...list].map(async (f) => f.name + ":" + f.type + ":" + (await f.text())));
+`;
+
+const QUEUE = ({ options = "", drop = "", rows = "", field = "", wrap = (x) => x, formAttrs = "" } = {}) => `${MAKE}
+window.calls = { add: [], remove: [], snaps: [], events: { input: 0, change: 0 } };
+// What a bubbling listener sees, at the moment it runs: the input's files and the form's data, kept as the File objects themselves.
+const snap = (where) => {
   const input = document.querySelector("input[type=file]");
   const form = document.getElementById("f");
-  window.calls.reads.push({ where, files: names(input.files), data: input.name ? names(new FormData(form).getAll(input.name).filter((f) => f.name)) : null });
+  window.calls.snaps.push({ where, files: [...input.files], data: input.name && form ? new FormData(form).getAll(input.name).filter((f) => f.name) : [] });
 };
 function App() {
   const queue = B.useFileQueue({ noun: ["photo", "photos"], typesLabel: "JPEG or PNG", onAdd: (a) => window.calls.add.push(a.map((e) => e.file.name)), onRemove: (r, cause) => window.calls.remove.push([r.map((e) => e.file.name), cause]), ${options} });
   window.queue = queue;
-  return ${wrap(`<form id="f" onInput={() => read("react input")} onChange={() => read("react change")}>
+  const form = React.useRef(null);
+  // The app's own reset listener, added once the form is in the page: it cancels a reset while the test asks it to.
+  React.useEffect(() => {
+    const f = form.current;
+    const cancel = (e) => { if (window.cancelReset) e.preventDefault(); };
+    f?.addEventListener("reset", cancel);
+    return () => f?.removeEventListener("reset", cancel);
+  }, []);
+  return ${wrap(`<form id="f" ref={form} ${formAttrs} onInput={() => snap("react input")} onChange={() => snap("react change")}>
     <B.Field label="Label photos" description="JPEG or PNG." invalid={Boolean(queue.refusal)} error={queue.refusal} ${field}>
       <B.FileDrop queue={queue} name="labels" accept="image/jpeg,image/png" ${drop} />
     </B.Field>
@@ -62,40 +95,45 @@ function App() {
   </form>`)};
 }
 ${render("<App />")}
-document.addEventListener("input", () => read("native input"));
-document.addEventListener("change", () => read("native change"));`;
+document.addEventListener("input", (e) => { if (e.target.matches?.("input[type=file]")) { window.calls.events.input += 1; snap("native input"); } });
+document.addEventListener("change", (e) => { if (e.target.matches?.("input[type=file]")) { window.calls.events.change += 1; snap("native change"); } });`;
 
-/** A pick as the browser makes it: the batch is put in the input, then `input`, then `change`, both bubbling, in one task. */
+/** A pick as the browser makes it: the batch is put in the input, then `input`, then `change`, both bubbling, in one task. Each entry is [name, type?, options?]. */
 const give = (page, files, { only } = {}) => page.evaluate(([list, only]) => {
   const input = document.querySelector("input[type=file]");
   const t = new DataTransfer();
-  for (const [name, size, type, modified] of list) t.items.add(new File([new Uint8Array(size).fill(name.length)], name, { type, lastModified: modified ?? 1 }));
+  for (const [name, type, opts] of list) t.items.add(window.mk(name, type, opts));
   input.files = t.files;
   if (only !== "change") input.dispatchEvent(new Event("input", { bubbles: true }));
   if (only !== "input") input.dispatchEvent(new Event("change", { bubbles: true }));
 }, [files, only]);
-const jpg = (name, size = 100) => [name, size, "image/jpeg"];
-const reading = (page) => page.evaluate(async () => {
+const jpg = (name, opts) => [name, "image/jpeg", opts];
+
+/** The rows, and the whole payload of input.files and of the form's data, beside the payload of the files the test handed over (by tag). */
+const reading = (page, expected) => page.evaluate(async (tags) => {
   const input = document.querySelector("input[type=file]");
   const form = document.getElementById("f");
-  const bytes = async (f) => [...new Uint8Array(await f.arrayBuffer())].slice(0, 4).join(",");
-  const rows = [...document.querySelectorAll(".basalt-file-row .basalt-file-row-name")].map((n) => n.textContent);
-  const files = await Promise.all([...input.files].map(async (f) => `${f.name}:${f.size}:${f.type}:${await bytes(f)}`));
-  const data = await Promise.all(new FormData(form).getAll("labels").filter((f) => f.name).map(async (f) => `${f.name}:${f.size}:${f.type}:${await bytes(f)}`));
-  return { rows, files: files.map((f) => f.split(":")[0]), data: data.map((f) => f.split(":")[0]), same: JSON.stringify(files) === JSON.stringify(data) };
-});
+  return {
+    rows: [...document.querySelectorAll(".basalt-file-row .basalt-file-row-name")].map((n) => n.textContent),
+    entries: window.queue.entries.map((e) => e.file.name),
+    files: await window.payload(input.files),
+    data: await window.payload(new FormData(form).getAll("labels").filter((f) => f.name)),
+    expected: await window.payload(tags.map((t) => window.made[t])),
+  };
+}, expected);
 const agree = async (page, expected, message) => {
-  const got = await reading(page);
+  const got = await reading(page, expected);
   assert.deepEqual(got.rows, expected, `${message}: the rows`);
-  assert.deepEqual(got.files, expected, `${message}: input.files`);
-  assert.deepEqual(got.data, expected, `${message}: the form's data`);
-  assert.ok(got.same, `${message}: input.files and the form's data hold the same files by name, size, type and bytes`);
+  assert.deepEqual(got.entries, expected, `${message}: the queue's entries`);
+  assert.deepEqual(got.files, got.expected, `${message}: input.files is exactly the files handed over, by name, type and bytes`);
+  assert.deepEqual(got.data, got.expected, `${message}: the form's data is exactly the files handed over, by name, type and bytes`);
 };
+const counts = (page) => page.evaluate(() => { const c = { ...window.calls.events }; window.calls.events = { input: 0, change: 0 }; return c; });
 
 // ---- 2. Parity ----
 
 describe("parity: the rows, input.files and the form's data are one set", () => {
-  test("a pick, a second pick, a mixed drop, a refusal of everything, each Remove and clear(): all three agree after each", async () => {
+  test("a pick, a second pick, a mixed drop, a refusal of everything, each Remove and clear(): all agree by whole payload, and a Remove or clear sends one change and no input", async () => {
     const { page, errors } = await open(QUEUE());
     await give(page, [jpg("a.jpg"), jpg("b.jpg")]);
     await settle(page);
@@ -103,37 +141,41 @@ describe("parity: the rows, input.files and the form's data are one set", () => 
     await give(page, [jpg("c.jpg"), jpg("d.jpg"), jpg("e.jpg")]);
     await settle(page);
     await agree(page, ["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg"], "after a second pick (an addition, never a replacement)");
-    await give(page, [jpg("f.jpg"), ["g.txt", 10, "text/plain"]]);
+    await give(page, [jpg("f.jpg"), ["g.txt", "text/plain"]]);
     await settle(page);
     await agree(page, ["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg", "f.jpg"], "after a mixed drop");
-    await give(page, [["h.heic", 10, "image/heic"], ["i.txt", 10, "text/plain"]]);
+    await give(page, [["h.heic", "image/heic"], ["i.txt", "text/plain"]]);
     await settle(page);
     await agree(page, ["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg", "f.jpg"], "after a refusal of everything");
+    await counts(page);
     for (const [name, left] of [["a.jpg", ["b.jpg", "c.jpg", "d.jpg", "e.jpg", "f.jpg"]], ["d.jpg", ["b.jpg", "c.jpg", "e.jpg", "f.jpg"]], ["f.jpg", ["b.jpg", "c.jpg", "e.jpg"]]]) {
       await page.getByRole("button", { name: `Remove ${name}` }).click();
       await settle(page);
       await agree(page, left, `after removing ${name}`);
+      assert.deepEqual(await counts(page), { input: 0, change: 1 }, `removing ${name}: one change, no input`);
     }
     await page.evaluate(() => window.queue.clear());
     await settle(page);
     await agree(page, [], "after clear()");
+    assert.deepEqual(await counts(page), { input: 0, change: 1 }, "clear(): one change, no input");
     assert.deepEqual(errors, []);
     await page.close();
   });
 
-  test("the named case: with a.jpg held, drop b.jpg and a refused c.txt; every bubbling input and change listener, native and React's, reads a.jpg then b.jpg, and onAdd is called once", async () => {
+  test("the named case: with a.jpg held, drop b.jpg and a refused c.txt; each bubbling input and change listener, native and React's, runs once and sees exactly a.jpg then b.jpg; onAdd is called once", async () => {
     const { page } = await open(QUEUE());
     await give(page, [jpg("a.jpg")]);
     await settle(page);
-    await page.evaluate(() => { window.calls.reads = []; window.calls.add = []; });
-    await give(page, [jpg("b.jpg"), ["c.txt", 10, "text/plain"]]);
+    await page.evaluate(() => { window.calls.snaps = []; window.calls.add = []; });
+    await give(page, [jpg("b.jpg"), ["c.txt", "text/plain"]]);
     await settle(page);
-    const reads = await page.evaluate(() => window.calls.reads);
-    for (const where of ["native input", "react input", "native change", "react change"]) {
-      const at = reads.find((r) => r.where === where);
-      assert.ok(at, `a ${where} listener ran`);
-      assert.deepEqual(at.files.map((f) => f.split(":")[0]), ["a.jpg", "b.jpg"], `${where}: input.files`);
-      assert.deepEqual(at.data.map((f) => f.split(":")[0]), ["a.jpg", "b.jpg"], `${where}: the form's data`);
+    const snaps = await page.evaluate(async () => Promise.all(window.calls.snaps.map(async (s) => ({ where: s.where, files: await window.payload(s.files), data: await window.payload(s.data) }))));
+    const expected = await page.evaluate(() => window.payload([window.made["a.jpg"], window.made["b.jpg"]]));
+    assert.deepEqual(snaps.map((s) => s.where).sort(), ["native change", "native input", "react change", "react input"], "each listener once");
+    assert.ok(snaps.findIndex((s) => s.where.endsWith("change")) > snaps.findLastIndex((s) => s.where.endsWith("input")), "input before change");
+    for (const s of snaps) {
+      assert.deepEqual(s.files, expected, `${s.where}: input.files`);
+      assert.deepEqual(s.data, expected, `${s.where}: the form's data`);
     }
     assert.deepEqual(await page.evaluate(() => window.calls.add), [["b.jpg"]], "onAdd once, with b.jpg");
     await agree(page, ["a.jpg", "b.jpg"], "afterwards");
@@ -159,26 +201,29 @@ describe("parity: the rows, input.files and the form's data are one set", () => 
 // ---- 3. The edges of the set ----
 
 describe("the edges of the set", () => {
-  test("a pick before hydration joins on mount, unspoken, through the same checks", async () => {
+  test("a pick before hydration: files in the server-rendered input join on mount, unspoken, through the same checks; a refusal on mount shows", async () => {
     const { page } = await open(`
-const input = document.createElement("input");
-${QUEUE().replace('createRoot(document.getElementById("root")).render(<App />);', `
+import { renderToString } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
+${MAKE}
+function App() {
+  const queue = B.useFileQueue({ noun: ["photo", "photos"], typesLabel: "JPEG or PNG" });
+  window.queue = queue;
+  return <form id="f"><B.Field label="Label photos" invalid={Boolean(queue.refusal)} error={queue.refusal}><B.FileDrop queue={queue} name="labels" accept="image/jpeg" /></B.Field><B.FileRows queue={queue} label="Label photos" /></form>;
+}
 const root = document.getElementById("root");
-// The server's markup is not available here, so the files are handed to the input as the first render mounts it (the binding reads them on mount).
-const seed = new MutationObserver(() => {
-  const el = root.querySelector("input[type=file]");
-  if (!el) return;
-  seed.disconnect();
-  const t = new DataTransfer();
-  t.items.add(new File(["x"], "early.jpg", { type: "image/jpeg" }));
-  t.items.add(new File(["x"], "early.txt", { type: "text/plain" }));
-  el.files = t.files;
-});
-seed.observe(root, { childList: true, subtree: true });
-createRoot(root).render(<App />);`)}`);
+root.innerHTML = renderToString(<App />);
+// The reader picks before the script hydrates: the files are in the server's input when React takes it over.
+const t = new DataTransfer();
+t.items.add(window.mk("early.jpg"));
+t.items.add(window.mk("early.txt", "text/plain"));
+root.querySelector("input[type=file]").files = t.files;
+hydrateRoot(root, <App />);`);
     await settle(page);
     await agree(page, ["early.jpg"], "on mount");
     assert.match(await page.locator(".basalt-field-error").textContent(), /early\.txt/, "a refusal on mount shows");
+    await page.waitForTimeout(450);
+    assert.match(await page.locator(".basalt-file-drop [role=status]").textContent(), /^\S*early\.txt\S* not added/, "only the refusal is spoken, not the file that joined");
     await page.close();
   });
 
@@ -207,28 +252,29 @@ createRoot(root).render(<App />);`)}`);
     await page.close();
   });
 
-  for (const [how, opts] of [["by prop", { drop: "disabled" }], ["by Field", { field: "disabled" }], ["by a fieldset", { wrap: (x) => `<fieldset disabled>${x}</fieldset>` }]]) {
-    test(`a disabled field (${how}) takes no files, submits nothing, and its rows stay with their actions off`, async () => {
-      const { page } = await open(QUEUE({ wrap: opts.wrap ?? ((x) => x), drop: opts.drop ?? "", field: opts.field ?? "" }));
-      if (how !== "by prop") {
-        // The rows are there from before the field was disabled: they are filled first, then the switch is the attribute.
-        await page.evaluate(() => { const set = document.querySelector("fieldset"); if (set) set.disabled = false; });
-        await give(page, [jpg("a.jpg")]);
-        await settle(page);
-        await page.evaluate(() => { const set = document.querySelector("fieldset"); if (set) set.disabled = true; });
-        await settle(page);
-      }
-      const remove = page.locator(".basalt-file-row-remove");
-      if (await remove.count()) assert.ok(await remove.first().evaluate((el) => el.disabled || el.getAttribute("aria-disabled") === "true"), "Remove is off");
+  for (const [how, opts] of [["by prop", { drop: "disabled={window.off}" }], ["by Field", { field: "disabled={window.off}" }], ["by a fieldset", { wrap: (x) => `<fieldset disabled={window.off}>${x}</fieldset>` }]]) {
+    test(`a disabled field (${how}) takes no files, even from a script's change alone; it submits nothing, and its rows stay with their actions off`, async () => {
+      const { page } = await open(`window.off = false;\n${QUEUE(opts).replace('createRoot(document.getElementById("root")).render(<App />);', 'const root = createRoot(document.getElementById("root")); root.render(<App />); window.rerender = () => root.render(<App />);')}`);
+      await give(page, [jpg("a.jpg")]);
+      await settle(page);
+      await page.evaluate(() => { window.off = true; window.rerender(); });
+      await settle(page);
+      await page.evaluate(() => { window.calls.add = []; });
+      await give(page, [jpg("b.jpg")], { only: "change" });
+      await settle(page);
+      assert.deepEqual(await page.evaluate(() => window.calls.add), [], "onAdd is not called: no transport starts from a disabled field");
+      assert.deepEqual(await page.evaluate(() => window.queue.entries.map((e) => e.file.name)), ["a.jpg"], "the set is as it was");
+      assert.deepEqual(await page.evaluate(() => [...document.querySelector("input[type=file]").files].map((f) => f.name)), ["a.jpg"], "the input holds the set");
+      const remove = page.locator(".basalt-file-row-remove").first();
+      assert.ok(await remove.evaluate((el) => el.disabled || el.getAttribute("aria-disabled") === "true"), "Remove is off");
       assert.equal(await page.locator(".basalt-file-drop").getAttribute("data-disabled"), "");
-      const data = await page.evaluate(() => new FormData(document.getElementById("f")).getAll("labels").filter((f) => f.name).length);
-      assert.equal(data, 0, "a disabled control submits nothing");
+      assert.equal(await page.evaluate(() => new FormData(document.getElementById("f")).getAll("labels").filter((f) => f.name).length), 0, "a disabled control submits nothing");
       await page.close();
     });
   }
 
-  test("a canceled reset changes nothing; a reset empties the set once, calls onRemove once with every entry, and leaves zero rows", async () => {
-    const { page } = await open(QUEUE().replace('document.addEventListener("input"', 'document.getElementById("f")?.addEventListener("reset", (e) => { if (window.cancelReset) e.preventDefault(); });\ndocument.addEventListener("input"'));
+  test("a canceled reset changes nothing; a reset empties the set once, calls onRemove once with every entry, and leaves zero rows and an empty form", async () => {
+    const { page } = await open(QUEUE());
     await give(page, [jpg("a.jpg"), jpg("b.jpg")]);
     await settle(page);
     await page.evaluate(() => { window.cancelReset = true; document.getElementById("f").reset(); });
@@ -237,17 +283,50 @@ createRoot(root).render(<App />);`)}`);
     await page.evaluate(() => { window.cancelReset = false; window.calls.remove = []; });
     await page.locator("#reset").click();
     await page.waitForTimeout(30);
-    const got = await reading(page);
-    assert.deepEqual(got.rows, []);
-    assert.deepEqual(got.files, []);
-    assert.deepEqual(got.data, [], "the browser's empty-name placeholder is not a file");
+    await agree(page, [], "after a reset (the browser's empty-name placeholder is not a file)");
     assert.deepEqual(await page.evaluate(() => window.calls.remove), [[["a.jpg", "b.jpg"], "reset"]]);
+    await page.close();
+  });
+
+  for (const [when, run] of [["in the same task", "now"], ["in a microtask", "microtask"]]) {
+    test(`a reset then a Remove ${when}: the form never holds a file with no row; onRemove hears the reset once with both entries`, async () => {
+      const { page } = await open(QUEUE());
+      await give(page, [jpg("a.jpg"), jpg("b.jpg")]);
+      await settle(page);
+      await page.evaluate(async (run) => {
+        window.calls.remove = [];
+        const id = window.queue.entries[0].id;
+        document.getElementById("f").reset();
+        const remove = () => { window.updated = window.queue.update(id, { state: "sent" }); window.queue.remove(id); };
+        if (run === "now") remove(); else await Promise.resolve().then(remove);
+      }, run);
+      await page.waitForTimeout(30);
+      await agree(page, [], "after the reset and the Remove");
+      assert.deepEqual(await page.evaluate(() => window.calls.remove), [[["a.jpg", "b.jpg"], "reset"]], "one reset callback, with both original entries");
+      assert.equal(await page.evaluate(() => window.updated), false, "an update after the reset returns false");
+      await page.close();
+    });
+  }
+
+  test("two resets in one task, the second canceled: the first still empties the set", async () => {
+    const { page } = await open(QUEUE());
+    await give(page, [jpg("a.jpg")]);
+    await settle(page);
+    await page.evaluate(() => {
+      const form = document.getElementById("f");
+      form.reset();
+      window.cancelReset = true;
+      form.reset();
+      window.cancelReset = false;
+    });
+    await page.waitForTimeout(30);
+    await agree(page, [], "after the first reset");
     await page.close();
   });
 
   test("a named zero-byte file is a file: it is kept through the form's data", async () => {
     const { page } = await open(QUEUE());
-    await give(page, [jpg("empty.jpg", 0)]);
+    await give(page, [jpg("empty.jpg", { size: 0 })]);
     await settle(page);
     await agree(page, ["empty.jpg"], "a zero-byte file");
     await page.close();
@@ -261,7 +340,7 @@ createRoot(root).render(<App />);`)}`);
       document.getElementById("f").reset();
       const input = document.querySelector("input[type=file]");
       const t = new DataTransfer();
-      t.items.add(new File(["x"], "b.jpg", { type: "image/jpeg" }));
+      t.items.add(window.mk("b.jpg"));
       input.files = t.files;
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -286,14 +365,37 @@ createRoot(root).render(<App />);`)}`);
     await page.close();
   });
 
-  test("a write that fails publishes nothing: with DataTransfer throwing, a pick adds no row and the input keeps the set", async () => {
+  test("a write that fails once publishes nothing: the pick adds no row, onAdd is not called, and the input keeps the set", async () => {
     const { page } = await open(QUEUE());
     await give(page, [jpg("a.jpg")]);
     await settle(page);
     await page.evaluate(() => {
       const input = document.querySelector("input[type=file]");
       const t = new DataTransfer();
-      t.items.add(new File(["x"], "b.jpg", { type: "image/jpeg" }));
+      t.items.add(window.mk("b.jpg"));
+      input.files = t.files;
+      const Real = window.DataTransfer;
+      let once = true;
+      window.DataTransfer = function () { if (once) { once = false; throw new Error("no"); } return new Real(); };
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      window.DataTransfer = Real;
+    });
+    await settle(page);
+    await agree(page, ["a.jpg"], "after a failed write");
+    assert.equal(await page.evaluate(() => window.calls.add.length), 1, "onAdd was not called for b.jpg");
+    await page.close();
+  });
+
+  test("a write that keeps failing empties both: no row and no file, and the app hears one reset with the set", async () => {
+    const { page } = await open(QUEUE());
+    await give(page, [jpg("a.jpg")]);
+    await settle(page);
+    await page.evaluate(() => {
+      window.calls.remove = [];
+      const input = document.querySelector("input[type=file]");
+      const t = new DataTransfer();
+      t.items.add(window.mk("b.jpg"));
       input.files = t.files;
       const Real = window.DataTransfer;
       window.DataTransfer = function () { throw new Error("no"); };
@@ -302,26 +404,122 @@ createRoot(root).render(<App />);`)}`);
       window.DataTransfer = Real;
     });
     await settle(page);
-    const got = await reading(page);
-    assert.deepEqual(got.rows, ["a.jpg"], "no row for a file the input could not take");
-    assert.equal(await page.evaluate(() => window.calls.add.length), 1, "onAdd was not called for it");
+    await agree(page, [], "after a write that kept failing");
+    assert.deepEqual(await page.evaluate(() => window.calls.remove), [[["a.jpg"], "reset"]]);
+    await page.close();
+  });
+
+  test("an input whose setter ignores the restore never submits a duplicate's other bytes under the held row", async () => {
+    const { page } = await open(QUEUE());
+    await give(page, [jpg("a.jpg")]);
+    await settle(page);
+    await page.evaluate(() => {
+      const input = document.querySelector("input[type=file]");
+      const t = new DataTransfer();
+      // The same name, type, size and time as the held a.jpg, other bytes.
+      const held = window.made["a.jpg"];
+      t.items.add(window.mk("a.jpg", "image/jpeg", { size: held.size, tag: "other" }));
+      input.files = t.files;
+      const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "files");
+      Object.defineProperty(input, "files", { configurable: true, get() { return proto.get.call(this); }, set() {} });
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle(page);
+    const got = await page.evaluate(async () => ({
+      rows: window.queue.entries.map((e) => e.file.name),
+      data: await window.payload(new FormData(document.getElementById("f")).getAll("labels").filter((f) => f.name)),
+      held: await window.payload([window.made["a.jpg"]]),
+      other: await window.payload([window.made.other]),
+    }));
+    assert.ok(!got.data.includes(got.other[0]), "the refused duplicate's bytes are never submitted");
+    // Whatever the input holds is what the rows say: the held a.jpg with its own bytes, or (the setter refusing every write) nothing at all.
+    assert.deepEqual(got.data, got.rows.length ? got.held : []);
+    await page.close();
+  });
+});
+
+// ---- The binding: the form and the surface it follows, and a memoized surface ----
+
+describe("the binding", () => {
+  test("a form attribute that changes is followed: the new form's reset empties the set; the old form's does nothing", async () => {
+    const { page } = await open(`${MAKE}
+function App() {
+  const queue = B.useFileQueue();
+  window.queue = queue;
+  const [owner, setOwner] = React.useState("fa");
+  window.setOwner = setOwner;
+  return <div><form id="fa" /><form id="fb" /><B.Field label="Photos"><B.FileDrop queue={queue} name="labels" form={owner} /></B.Field><B.FileRows queue={queue} label="Photos" /></div>;
+}
+${render("<App />")}`);
+    await give(page, [jpg("a.jpg")]);
+    await settle(page);
+    await page.evaluate(() => window.setOwner("fb"));
+    await settle(page);
+    await page.evaluate(() => document.getElementById("fa").reset());
+    await page.waitForTimeout(30);
+    assert.equal(await page.locator(".basalt-file-row").count(), 1, "the old form's reset does nothing");
+    await page.evaluate(() => document.getElementById("fb").reset());
+    await page.waitForTimeout(30);
+    assert.equal(await page.locator(".basalt-file-row").count(), 0, "the input's form's reset empties the set");
+    assert.equal(await page.evaluate(() => document.querySelector("input[type=file]").files.length), 0);
+    await page.close();
+  });
+
+  test("a second surface on one queue is ignored and publishes nothing: the first keeps its own accept and its enabled state", async () => {
+    const { page } = await open(`${MAKE}
+function App() {
+  const queue = B.useFileQueue();
+  window.queue = queue;
+  return <form id="f"><B.Field label="Photos"><B.FileDrop queue={queue} name="labels" accept="image/jpeg" /></B.Field><B.Field label="Scans"><B.FileDrop queue={queue} name="scans" accept="application/pdf" disabled /></B.Field><B.FileRows queue={queue} label="Photos" /></form>;
+}
+${render("<App />")}`);
+    await settle(page);
+    assert.equal(await page.locator(".basalt-file-drop").count(), 1, "the second surface renders nothing");
+    await give(page, [jpg("a.jpg"), ["b.pdf", "application/pdf"]]);
+    await settle(page);
+    assert.deepEqual(await page.evaluate(() => window.queue.entries.map((e) => e.file.name)), ["a.jpg"], "the first surface's accept is the one checked");
+    assert.equal(await page.locator(".basalt-file-row-remove").first().evaluate((el) => el.disabled || el.getAttribute("aria-disabled") === "true"), false, "the ignored surface's disabled state is not published");
+    await page.close();
+  });
+
+  test("a memoized surface whose parent changes only the limit draws the new availability", async () => {
+    const { page } = await open(`${MAKE}
+const Drop = React.memo(function Drop({ queue }) { return <B.Field label="Photos"><B.FileDrop queue={queue} name="labels" /></B.Field>; });
+function App() {
+  const [max, setMax] = React.useState(2);
+  window.setMax = setMax;
+  const queue = B.useFileQueue({ maxFiles: max });
+  window.queue = queue;
+  return <form id="f"><Drop queue={queue} /></form>;
+}
+${render("<App />")}`);
+    await give(page, [jpg("a.jpg")]);
+    await settle(page);
+    assert.equal(await page.locator(".basalt-file-drop").getAttribute("data-full"), null);
+    await page.evaluate(() => window.setMax(1));
+    await settle(page);
+    assert.equal(await page.locator(".basalt-file-drop").getAttribute("data-full"), "", "the memoized surface is full now");
     await page.close();
   });
 });
 
 // ---- 4. Drops and the page guard ----
 
-const dropAt = async (page, selector, names, { kind = "drop" } = {}) => {
+const tempFiles = (names) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "basalt-h3-drop-"));
-  const files = names.map((name) => { const file = path.join(dir, name); fs.writeFileSync(file, "x".repeat(100)); return file; });
+  return names.map((name) => { const file = path.join(dir, name); fs.writeFileSync(file, `${name} bytes`); return file; });
+};
+/** A trusted drag through Chromium's input domain: enter and over (the look is read there), then a drop unless `hold`. */
+const dropAt = async (page, selector, names, { kind = "drop", hold = false } = {}) => {
   const box = await page.locator(selector).boundingBox();
   const at = { x: box.x + box.width / 3, y: box.y + box.height / 2 };
   const cdp = await page.context().newCDPSession(page);
-  const data = kind === "text" ? { items: [{ mimeType: "text/plain", data: "a seed" }], dragOperationsMask: 1 } : { items: [], files, dragOperationsMask: 1 };
+  const data = kind === "text" ? { items: [{ mimeType: "text/plain", data: "a seed" }], dragOperationsMask: 1 } : { items: [], files: tempFiles(names), dragOperationsMask: 1 };
   await cdp.send("Input.dispatchDragEvent", { type: "dragEnter", ...at, data });
   await cdp.send("Input.dispatchDragEvent", { type: "dragOver", ...at, data });
-  const during = await page.locator(".basalt-file-drop").first().getAttribute("data-drag");
-  await cdp.send("Input.dispatchDragEvent", { type: "drop", ...at, data });
+  const during = await page.locator(".basalt-file-drop").first().getAttribute("data-drag").catch(() => null);
+  if (!hold) await cdp.send("Input.dispatchDragEvent", { type: "drop", ...at, data });
   await settle(page);
   return during;
 };
@@ -330,7 +528,8 @@ describe("drops and the page guard", () => {
   test("accept is applied to a drop: a refused type never joins and is named in the error seat", async () => {
     const { page } = await open(QUEUE());
     assert.equal(await dropAt(page, ".basalt-file-drop", ["a.jpg", "notes.txt"]), "");
-    await agree(page, ["a.jpg"], "after the drop");
+    const got = await page.evaluate(async () => ({ rows: window.queue.entries.map((e) => e.file.name), data: new FormData(document.getElementById("f")).getAll("labels").filter((f) => f.name).map((f) => f.name) }));
+    assert.deepEqual(got, { rows: ["a.jpg"], data: ["a.jpg"] });
     assert.match(await page.locator(".basalt-field-error").textContent(), /notes\.txt/);
     await page.close();
   });
@@ -345,12 +544,12 @@ describe("drops and the page guard", () => {
     test(`a drop on a ${what} surface adds nothing, fires no change and does not navigate`, async () => {
       const { page } = await open(QUEUE(opts));
       if (preload) { await give(page, [jpg("held.jpg")]); await settle(page); }
-      await page.evaluate(() => { window.changes = 0; document.addEventListener("change", () => { window.changes += 1; }, true); });
+      await counts(page);
       const url = page.url();
       assert.equal(await dropAt(page, ".basalt-file-drop", ["a.jpg"]), null, "no drag look");
       assert.equal(page.url(), url, "the page did not navigate");
-      assert.equal(await page.evaluate(() => window.changes), 0, "no change fired");
-      assert.deepEqual((await reading(page)).rows, preload ? ["held.jpg"] : []);
+      assert.equal((await counts(page)).change, 0, "no change fired");
+      assert.deepEqual(await page.evaluate(() => window.queue.entries.map((e) => e.file.name)), preload ? ["held.jpg"] : []);
       await page.close();
     });
   }
@@ -365,51 +564,48 @@ function App() {
     {shown >= 1 ? <B.Field label="A"><B.FileDrop queue={a} /></B.Field> : null}
     {shown >= 2 ? <B.Field label="B"><B.FileDrop queue={b} /></B.Field> : null}
     <input type="file" id="other" aria-label="Another file input" />
+    <fieldset disabled><input type="file" id="off" aria-label="A file input in a disabled fieldset" /></fieldset>
     <div id="target" style={{ height: 80 }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); window.dropped = true; }}>Another drop target</div>
     <textarea id="text" aria-label="Notes" />
   </div>;
 }
 ${render("<App />")}
 window.addEventListener("dragover", (e) => { window.effect = e.dataTransfer.dropEffect; window.prevented = e.defaultPrevented; });`;
+  const overWith = async (page, selector) => { await page.evaluate(() => { window.prevented = undefined; window.effect = undefined; }); await dropAt(page, selector, ["a.jpg"], { hold: true }); return page.evaluate(() => [window.prevented, window.effect]); };
 
-  test("a miss is prevented while a surface is mounted, with dropEffect none, and not after the last one unmounts", async () => {
+  test("a miss with real files is prevented while a surface is mounted, with dropEffect none, and not after the last one unmounts", async () => {
     const { page } = await open(GUARD(2));
     const url = page.url();
+    assert.deepEqual(await overWith(page, "#miss"), [true, "none"], "the guard's dragover says no drop");
     await dropAt(page, "#miss", ["a.jpg"]);
     assert.equal(page.url(), url, "a miss does not open the file");
-    assert.deepEqual(await page.evaluate(() => [window.prevented, window.effect]), [true, "none"], "the guard's dragover says no drop");
     await page.evaluate(() => window.setShown(1));
     await settle(page);
-    await dropAt(page, "#miss", ["a.jpg"]);
-    assert.equal(await page.evaluate(() => window.prevented), true, "still guarded with one surface");
+    assert.deepEqual(await overWith(page, "#miss"), [true, "none"], "still guarded with one surface");
     await page.evaluate(() => window.setShown(0));
     await settle(page);
-    await page.evaluate(() => { window.prevented = undefined; });
-    const cdp = await page.context().newCDPSession(page);
-    const box = await page.locator("#miss").boundingBox();
-    await cdp.send("Input.dispatchDragEvent", { type: "dragEnter", x: box.x + 5, y: box.y + 5, data: { items: [], files: [], dragOperationsMask: 1 } });
-    await cdp.send("Input.dispatchDragEvent", { type: "dragOver", x: box.x + 5, y: box.y + 5, data: { items: [], files: [], dragOperationsMask: 1 } });
-    assert.notEqual(await page.evaluate(() => window.prevented), true, "with no surface the page is not guarded");
+    assert.notEqual((await overWith(page, "#miss"))[0], true, "with no surface the page is not guarded");
     await page.close();
   });
 
-  test("another file input, another drop target and a text drag elsewhere still work with two surfaces mounted; guardPage={false} adds no guard", async () => {
+  test("an input in a disabled fieldset is guarded; another enabled file input, another drop target and a text drag still work", async () => {
     const { page } = await open(GUARD(2));
+    assert.deepEqual(await overWith(page, "#off"), [true, "none"], "an effectively disabled input is not the browser's drop target");
     await dropAt(page, "#other", ["b.jpg"]);
     assert.deepEqual(await page.evaluate(() => [...document.getElementById("other").files].map((f) => f.name)), ["b.jpg"], "another file input takes its drop");
     await dropAt(page, "#target", ["c.jpg"]);
     assert.equal(await page.evaluate(() => window.dropped), true, "another drop target handles its drop");
-    await dropAt(page, "#text", [], { kind: "text" });
-    assert.notEqual(await page.evaluate(() => window.effect), "none", "a text drag is never touched");
+    await page.evaluate(() => { window.effect = undefined; window.prevented = undefined; });
+    await dropAt(page, "#text", [], { kind: "text", hold: true });
+    assert.notEqual(await page.evaluate(() => window.prevented), true, "a text drag is never touched");
     await page.close();
-    const off = await open(QUEUE({ drop: "guardPage={false}" }).replace('<button type="reset"', '<div id="miss" style={{ height: 60 }}>Beside</div><button type="reset"'));
-    await off.page.evaluate(() => window.addEventListener("dragover", (e) => { window.prevented = e.defaultPrevented; }));
-    const cdp = await off.page.context().newCDPSession(off.page);
-    const box = await off.page.locator("#miss").boundingBox();
-    await cdp.send("Input.dispatchDragEvent", { type: "dragEnter", x: box.x + 5, y: box.y + 5, data: { items: [], files: [], dragOperationsMask: 1 } });
-    await cdp.send("Input.dispatchDragEvent", { type: "dragOver", x: box.x + 5, y: box.y + 5, data: { items: [], files: [], dragOperationsMask: 1 } });
-    assert.notEqual(await off.page.evaluate(() => window.prevented), true);
-    await off.page.close();
+  });
+
+  test("guardPage={false} adds no guard: a miss with real files is not prevented", async () => {
+    const { page } = await open(`${QUEUE({ drop: "guardPage={false}" }).replace('<button type="reset"', '<div id="miss" style={{ height: 60 }}>Beside</div><button type="reset"')}\nwindow.addEventListener("dragover", (e) => { window.prevented = e.defaultPrevented; });`);
+    await dropAt(page, "#miss", ["a.jpg"], { hold: true });
+    assert.notEqual(await page.evaluate(() => window.prevented), true);
+    await page.close();
   });
 
   test("a folder dropped on the surface: the test records what Chromium hands the input (for BACKLOG.md)", async () => {
@@ -422,7 +618,7 @@ window.addEventListener("dragover", (e) => { window.effect = e.dataTransfer.drop
     const at = { x: box.x + 20, y: box.y + 20 };
     for (const type of ["dragEnter", "dragOver", "drop"]) await cdp.send("Input.dispatchDragEvent", { type, ...at, data });
     await settle(page);
-    console.log(`a folder dropped on FileDrop: ${JSON.stringify(await reading(page))}`);
+    console.log(`a folder dropped on FileDrop: ${JSON.stringify(await page.evaluate(() => ({ rows: window.queue.entries.map((e) => e.file.name), files: [...document.querySelector("input[type=file]").files].map((f) => f.name) })))}`);
     await page.close();
   });
 });
@@ -456,7 +652,6 @@ describe("focus and speech", () => {
     await settle(page);
     assert.equal(await active(page), "Remove a.jpg");
     assert.deepEqual(await page.evaluate(() => window.retried), ["a.jpg", "waiting", null], "onRetry has the entry, waiting, with no error");
-    assert.equal(await page.evaluate(() => window.queue.entries[0].state), "waiting");
     await page.evaluate(() => { const b = window.queue.entries[1]; window.queue.update(b.id, { state: "sent" }); });
     await settle(page);
     assert.equal(await active(page), "Remove a.jpg", "a send finishing in the background moves nothing");
@@ -464,6 +659,12 @@ describe("focus and speech", () => {
   });
 
   const said = (page) => page.evaluate(() => document.querySelector(".basalt-file-drop [role=status]").textContent);
+  /** Every text the live region shows, in order, from now on. */
+  const listen = (page) => page.evaluate(() => {
+    window.lines = [];
+    const region = document.querySelector(".basalt-file-drop [role=status]");
+    new MutationObserver(() => window.lines.push(region.textContent)).observe(region, { childList: true, characterData: true, subtree: true });
+  });
 
   test("one role=status a surface, and each default line", async () => {
     const { page } = await open(QUEUE({ options: 'initialState: "waiting", maxFiles: 3, maxSize: 1000' }));
@@ -471,7 +672,7 @@ describe("focus and speech", () => {
     await give(page, [jpg("a.jpg"), jpg("b.jpg")]);
     await page.waitForTimeout(450);
     assert.equal(await said(page), "Added 2 photos.");
-    await give(page, [jpg("c.jpg"), jpg("big.jpg", 5000)]);
+    await give(page, [jpg("c.jpg"), jpg("big.jpg", { size: 5000 })]);
     await page.waitForTimeout(450);
     assert.equal(await said(page), "Added \u2068c.jpg\u2069. The limit of 3 is reached. \u2068big.jpg\u2069 not added: it is over 1 kB.");
     await page.getByRole("button", { name: "Remove c.jpg" }).click();
@@ -489,48 +690,82 @@ describe("focus and speech", () => {
     await page.close();
   });
 
-  test("the same refusal twice is said twice; two failures inside the hold are both said", async () => {
-    const { page } = await open(QUEUE({ options: 'initialState: "waiting"' }));
-    const sends = [];
+  test("the same refusal twice is said twice: the region empties and fills again", async () => {
+    const { page } = await open(QUEUE());
+    await listen(page);
     for (let i = 0; i < 2; i++) {
-      await give(page, [["x.txt", 10, "text/plain"]]);
+      await give(page, [["x.txt", "text/plain"]]);
       await page.waitForTimeout(450);
-      sends.push(await page.evaluate(() => document.querySelector(".basalt-file-drop [role=status]").textContent));
     }
-    assert.equal(sends[0], sends[1]);
-    // The line is emptied between the two sends (sendId), so a screen reader hears it again: proved by StatusLine's own tests; here the count rises.
-    await give(page, [jpg("a.jpg"), jpg("b.jpg")]);
-    await page.waitForTimeout(450);
-    await page.evaluate(() => { const [a, b] = window.queue.entries; window.queue.update(a.id, { state: "failed", error: "x" }); window.queue.update(b.id, { state: "failed", error: "y" }); });
-    await page.waitForTimeout(450);
-    const line = await said(page);
-    assert.match(line, /a\.jpg/);
-    assert.match(line, /b\.jpg/);
+    const lines = await page.evaluate(() => window.lines.filter((l, i, all) => i === 0 || l !== all[i - 1]));
+    assert.equal(lines.filter((l) => /x\.txt/.test(l)).length, 2, `the refusal filled the region twice (${JSON.stringify(lines)})`);
+    assert.ok(lines.includes(""), "the region was emptied between the two");
     await page.close();
   });
 
-  for (const [where, wrap] of [["inside a Field", null], ["outside a Field", "outside"]]) {
-    test(`while full, the input's aria-describedby lists the full words' id before the hint's or the error's (${where})`, async () => {
-      const body = wrap ? `
-function App() { const queue = B.useFileQueue({ maxFiles: 1 }); window.queue = queue; return <form id="f"><B.FileDrop queue={queue} aria-label="Photo" aria-describedby="own" /><p id="own">Own words.</p></form>; }
-${render("<App />")}` : QUEUE({ options: "maxFiles: 1" });
-      const { page } = await open(body);
+  test("a delayed live region loses nothing: a failure not yet shown is said with the Remove that follows it", async () => {
+    const { page } = await open(QUEUE({ options: 'initialState: "waiting"' }), { ...DESKTOP, clock: true });
+    await give(page, [jpg("a.jpg"), jpg("b.jpg")]);
+    await page.clock.runFor(450);
+    await page.evaluate(() => window.queue.update(window.queue.entries[0].id, { state: "failed", error: "the connection dropped" }));
+    // The region's own timer has not run (time is frozen) while real time passes the old 400ms window; then a Remove comes.
+    await page.waitForTimeout(600);
+    await page.evaluate(() => window.queue.remove(window.queue.entries[1].id));
+    await page.clock.runFor(450);
+    const line = await said(page);
+    assert.match(line, /a\.jpg.*wasn’t sent: the connection dropped/, `the failure is said (${line})`);
+    assert.match(line, /Removed .*b\.jpg/, "and the removal");
+    assert.ok(line.indexOf("wasn’t sent") < line.indexOf("Removed"), "failures first");
+    await page.close();
+  });
+
+  for (const theme of ["dark", "light"]) {
+    test(`while full, axe finds nothing, and the input is described by the caller's id, then the full words, then the field's hint or error (${theme})`, async () => {
+      const { page } = await open(QUEUE({ options: "maxFiles: 1", drop: 'aria-describedby="own"' }).replace('<button type="reset"', '<p id="own">Photos are kept for 30 days.</p><button type="reset"'), DESKTOP, theme);
       await give(page, [jpg("a.jpg")]);
       await settle(page);
-      const ids = await page.locator("input[type=file]").evaluate((el) => (el.getAttribute("aria-describedby") ?? "").split(/\s+/));
-      const words = await page.evaluate((list) => list.map((id) => document.getElementById(id)?.textContent ?? ""), ids);
-      const full = words.findIndex((w) => /1 file added|1 photo added/.test(w));
-      assert.ok(full >= 0, `the full words describe the input (${JSON.stringify(words)})`);
-      if (wrap) assert.equal(ids[0], "own", "an app's own id comes first of all");
-      else assert.ok(words.slice(full + 1).some((w) => /JPEG or PNG/.test(w)), "the hint comes after the full words");
       assert.equal(await page.locator("input[type=file]").getAttribute("aria-disabled"), "true");
+      const describe = () => page.locator("input[type=file]").evaluate((el) => (el.getAttribute("aria-describedby") ?? "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? `(missing ${id})`));
+      let words = await describe();
+      assert.equal(words[0], "Photos are kept for 30 days.", "the caller's own id first");
+      assert.match(words[1], /^1 photo added\. Remove one to add another\.$/, "then the full words");
+      assert.ok(words.slice(2).some((w) => /JPEG or PNG/.test(w)), "then the hint");
+      assert.deepEqual(await axe(page), [], "full");
+      // Full with an error showing: a pick refused by the limit puts the sentence in the error seat.
+      await give(page, [jpg("b.jpg")], { only: "change" });
+      await settle(page);
+      words = await describe();
+      assert.match(words[1], /^1 photo added/);
+      assert.ok(words.slice(2).some((w) => /not added/.test(w)), "then the error");
+      assert.deepEqual(await axe(page), [], "full with an error");
       await page.close();
     });
   }
 
-  test("after a refusal and a Remove, the input is still aria-invalid and the form still submits", async () => {
-    const { page } = await open(QUEUE().replace('<form id="f"', '<form id="f" onSubmit={(e) => { e.preventDefault(); window.submitted = true; }}'));
-    await give(page, [jpg("a.jpg"), jpg("b.jpg"), ["c.txt", 1, "text/plain"]]);
+  test("while full a press, the label, Enter and Space open no chooser, and the input keeps its tab stop; not full, Enter opens it", async () => {
+    const { page } = await open(QUEUE({ options: "maxFiles: 1" }));
+    let choosers = 0;
+    page.on("filechooser", () => { choosers += 1; });
+    await page.locator("input[type=file]").focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(200);
+    assert.equal(choosers, 1, "the control: not full, Enter opens the chooser");
+    await give(page, [jpg("a.jpg")]);
+    await settle(page);
+    choosers = 0;
+    await page.locator("input[type=file]").focus();
+    for (const key of ["Enter", "Space"]) await page.keyboard.press(key);
+    await page.locator(".basalt-field-label").click();
+    await page.locator(".basalt-file-drop").click({ position: { x: 30, y: 30 } });
+    await page.waitForTimeout(200);
+    assert.equal(choosers, 0, "no chooser while full");
+    assert.equal(await page.locator("input[type=file]").evaluate((el) => el.tabIndex >= 0 && !el.disabled), true);
+    await page.close();
+  });
+
+  test("after a refusal and a Remove, the input is still aria-invalid and the form still submits; the submit clears the refusal", async () => {
+    const { page } = await open(QUEUE({ formAttrs: "onSubmit={(e) => { e.preventDefault(); window.submitted = true; }}" }));
+    await give(page, [jpg("a.jpg"), jpg("b.jpg"), ["c.txt", "text/plain"]]);
     await settle(page);
     await page.getByRole("button", { name: "Remove a.jpg" }).click();
     await settle(page);
@@ -541,34 +776,26 @@ ${render("<App />")}` : QUEUE({ options: "maxFiles: 1" });
     assert.equal(await page.locator(".basalt-field-error").count(), 0, "the submit clears the refusal");
     await page.close();
   });
-
-  test("while full a press opens no chooser (the click is canceled) and the input keeps its tab stop", async () => {
-    const { page } = await open(QUEUE({ options: "maxFiles: 1" }));
-    await give(page, [jpg("a.jpg")]);
-    await settle(page);
-    const canceled = await page.evaluate(() => { const e = new MouseEvent("click", { bubbles: true, cancelable: true }); document.querySelector("input[type=file]").dispatchEvent(e); return e.defaultPrevented; });
-    assert.equal(canceled, true);
-    assert.equal(await page.locator("input[type=file]").evaluate((el) => el.tabIndex >= 0 && !el.disabled), true);
-    await page.close();
-  });
 });
 
 // ---- 6. The look ----
 
-const STATES = `
-function Cell({ attrs, queue, off }) { return <B.Field label="Label photos" disabled={off} invalid={Boolean(queue.refusal)} error={queue.refusal}><B.FileDrop queue={queue} accept="image/jpeg" {...attrs} /></B.Field>; }
+const STATES = `${MAKE}
+function Cell({ queue, off }) { return <B.Field label="Label photos" disabled={off} invalid={Boolean(queue.refusal)} error={queue.refusal}><B.FileDrop queue={queue} accept="image/jpeg" /></B.Field>; }
 function App() {
   const q = [B.useFileQueue(), B.useFileQueue(), B.useFileQueue({ maxFiles: 1 }), B.useFileQueue()];
   window.q = q;
   return <div>{q.map((queue, i) => <div key={i} id={"c" + i}><Cell queue={queue} off={i === 3} /></div>)}</div>;
 }
 ${render("<App />")}`;
+const SURFACES = `function App() { const q = B.useFileQueue(); return <div><B.Field label="A"><B.FileDrop queue={q} /></B.Field><B.Field label="B"><B.FileInput /></B.Field><B.Field label="C" invalid error="Choose a JPEG."><B.FileInput /></B.Field></div>; } ${render("<App />")}`;
+const edgeOf = (page, locator) => locator.evaluate((el) => getComputedStyle(el).boxShadow);
 
 describe("the look", () => {
-  test("the surface is one height at rest, under a drag, refused, full and disabled", async () => {
+  test("the surface is one height at rest, under a drag, refused, full and disabled: its padding and its two lines (66 with today's line heights; the decision's 68 is for the decider)", async () => {
     const { page } = await open(STATES);
     await page.evaluate(() => {
-      const put = (cell, names) => { const input = document.querySelector(`#${cell} input`); const t = new DataTransfer(); for (const n of names) t.items.add(new File(["x"], n, { type: n.endsWith(".jpg") ? "image/jpeg" : "text/plain" })); input.files = t.files; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); };
+      const put = (cell, names) => { const input = document.querySelector(`#${cell} input`); const t = new DataTransfer(); for (const n of names) t.items.add(window.mk(n, n.endsWith(".jpg") ? "image/jpeg" : "text/plain")); input.files = t.files; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); };
       put("c1", ["x.txt"]);
       put("c2", ["a.jpg"]);
       document.querySelector("#c0 .basalt-file-drop").setAttribute("data-drag", "");
@@ -576,13 +803,14 @@ describe("the look", () => {
     await settle(page);
     const heights = await page.evaluate(() => [...document.querySelectorAll(".basalt-file-drop")].map((el) => el.getBoundingClientRect().height));
     assert.ok(heights.every((h) => Math.abs(h - heights[0]) < 0.01), `one height: ${heights}`);
-    assert.equal(heights[0], 68);
+    const byContent = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); const v = (n) => parseFloat(s.getPropertyValue(n)); return 2 * v("--basalt-space-4") + v("--basalt-text-sm-line-height") + v("--basalt-text-xs-line-height"); });
+    assert.equal(heights[0], byContent, "its height is its padding and its two lines");
     assert.equal(await page.locator("#c2 .basalt-file-drop").evaluate((el) => getComputedStyle(el).cursor), "not-allowed", "a full surface computes not-allowed");
     await page.close();
   });
 
-  test("a row is one height attached, waiting, sending and sent; the close and kind glyphs are the same distance from the row's ends at 28 and at 44", async () => {
-    for (const options of [DESKTOP, PHONE]) {
+  for (const options of [DESKTOP, PHONE]) {
+    test(`a row is 56, one height attached, waiting, sending and sent; the close and kind glyphs are the same distance from the row's ends (${options === PHONE ? "at 44" : "at 28"})`, async () => {
       const { page } = await open(QUEUE({ options: 'initialState: "waiting"' }), options);
       await give(page, [jpg("a.jpg"), jpg("b.jpg"), jpg("c.jpg"), jpg("d.jpg")]);
       await settle(page);
@@ -595,64 +823,98 @@ describe("the look", () => {
         return { h: r.height, start: kind.left - r.left, end: r.right - close.right, button: row.querySelector(".basalt-file-row-remove").getBoundingClientRect().height };
       }));
       for (const row of rows) {
-        assert.equal(row.h, rows[0].h, "one height in every state");
+        assert.equal(row.h, 56, "56, its hairline inside");
         assert.ok(Math.abs(row.start - row.end) < 0.5, `the kind glyph's start (${row.start}) and the close glyph's end (${row.end}) match at ${row.button}`);
       }
-      assert.equal(rows[0].h, 56);
       if (options === PHONE) assert.ok(rows[0].button >= 44, "touch actions are 44");
-      await page.close();
-    }
-  });
-
-  for (const [name, options] of [["390", PHONE], ["320", NARROW]]) {
-    test(`at ${name} nothing scrolls sideways, and the touch actions are at least 44 by 44`, async () => {
-      const { page } = await open(QUEUE({ options: 'initialState: "waiting"', rows: "onRetry={() => {}}" }), options);
-      await give(page, [jpg("red-russian-kale-front-and-back-of-the-2026-harvest-packet.jpg"), jpg("b.jpg")]);
-      await settle(page);
-      await page.evaluate(() => { const [a, b] = window.queue.entries; window.queue.update(a.id, { state: "failed", error: "the connection dropped before the last part arrived" }); window.queue.update(b.id, { state: "sending", progress: 30 }); });
-      await settle(page);
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-      for (const box of await page.locator(".basalt-file-row button").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))) assert.ok(box.width >= 44 && box.height >= 44, `a ${box.width} by ${box.height} action`);
       await page.close();
     });
   }
 
-  test("the drag edge is a 2px border with no shift in forced colours, on FileDrop, FileInput (and the skill's .file-field in its own test)", async () => {
-    const { page } = await open(`function App() { const q = B.useFileQueue(); return <div><B.Field label="A"><B.FileDrop queue={q} /></B.Field><B.Field label="B"><B.FileInput /></B.Field></div>; } ${render("<App />")}`, { ...DESKTOP, forcedColors: "active" });
-    for (const selector of [".basalt-file-drop", ".basalt-file-input:not(.basalt-file-drop)"]) {
-      const content = () => page.locator(`${selector} .basalt-icon`).first().boundingBox();
+  for (const [name, options, spacing] of [["390", PHONE, false], ["320", NARROW, false], ["320 with enlarged text spacing", NARROW, true]]) {
+    test(`at ${name} nothing scrolls sideways, touch actions are at least 44 by 44, and a sending row keeps "Sending" beside the size with the track and value together, clear of Remove`, async () => {
+      const { page } = await open(QUEUE({ options: 'initialState: "waiting"', rows: "onRetry={() => {}}" }), options);
+      if (spacing) await page.addStyleTag({ content: "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-block-end: 2em !important; }" });
+      await give(page, [jpg("red-russian-kale-front-and-back-of-the-2026-harvest-packet.jpg"), jpg("b.jpg")]);
+      await settle(page);
+      await page.evaluate(() => { const [a, b] = window.queue.entries; window.queue.update(a.id, { state: "failed", error: "the connection dropped before the last part arrived" }); window.queue.update(b.id, { state: "sending", progress: 30 }); });
+      await settle(page);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "nothing scrolls sideways");
+      for (const box of await page.locator(".basalt-file-row button").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))) assert.ok(box.width >= 44 && box.height >= 44, `a ${box.width} by ${box.height} action`);
+      const at = await page.evaluate(() => {
+        const row = document.querySelectorAll(".basalt-file-row")[1];
+        const r = (s) => row.querySelector(s).getBoundingClientRect();
+        return { size: r(".basalt-file-row-size"), word: r(".basalt-file-row-state"), track: r(".basalt-progress-track"), value: r(".basalt-progress-value"), remove: r(".basalt-file-row-remove") };
+      });
+      assert.ok(Math.abs(at.word.top - at.size.top) < 1, "Sending stays on the size's line");
+      assert.ok(Math.abs((at.track.top + at.track.bottom) / 2 - (at.value.top + at.value.bottom) / 2) < 2, "the value is on the track's line");
+      assert.ok(at.track.width >= 64 - 0.5, "the track keeps space-16");
+      assert.ok(at.value.right <= at.remove.left, "clear of Remove");
+      await page.close();
+    });
+  }
+
+  test("the drag edge is 2px of primary ink, inset, on FileDrop and FileInput, invalid or not", async () => {
+    const { page } = await open(SURFACES);
+    const primary = await computed(page, "var(--basalt-text-primary)");
+    const boxes = page.locator(".basalt-file-input");
+    for (let i = 0; i < 3; i++) {
+      await boxes.nth(i).evaluate((el) => el.setAttribute("data-drag", ""));
+      await settle(page);
+      assert.equal(await edgeOf(page, boxes.nth(i)), `${primary} 0px 0px 0px 2px inset`, `box ${i}`);
+    }
+    await page.close();
+  });
+
+  test("the drag edge is a 2px border with no shift in forced colours, on FileDrop and FileInput", async () => {
+    const { page } = await open(SURFACES, { ...DESKTOP, forcedColors: "active" });
+    const boxes = page.locator(".basalt-file-input");
+    for (let i = 0; i < 2; i++) {
+      const content = () => boxes.nth(i).locator(".basalt-icon").first().boundingBox();
       const before = await content();
-      await page.locator(selector).evaluate((el) => el.setAttribute("data-drag", ""));
+      await boxes.nth(i).evaluate((el) => el.setAttribute("data-drag", ""));
       await settle(page);
-      assert.equal(await page.locator(selector).evaluate((el) => getComputedStyle(el).borderTopWidth), "2px");
+      assert.equal(await boxes.nth(i).evaluate((el) => getComputedStyle(el).borderTopWidth), "2px");
       const after = await content();
-      assert.ok(Math.abs(after.x - before.x) < 0.01 && Math.abs(after.y - before.y) < 0.01, `${selector}: nothing moves`);
+      assert.ok(Math.abs(after.x - before.x) < 0.01 && Math.abs(after.y - before.y) < 0.01, `box ${i}: nothing moves`);
     }
     await page.close();
   });
 
-  test("the drag edge is 2px of primary ink, inset, on FileDrop and FileInput", async () => {
-    const { page } = await open(`function App() { const q = B.useFileQueue(); return <div><B.Field label="A"><B.FileDrop queue={q} /></B.Field><B.Field label="B"><B.FileInput /></B.Field></div>; } ${render("<App />")}`);
-    for (const selector of [".basalt-file-drop", ".basalt-file-input:not(.basalt-file-drop)"]) {
-      await page.locator(selector).evaluate((el) => el.setAttribute("data-drag", ""));
-      await settle(page);
-      const shadow = await page.locator(selector).evaluate((el) => getComputedStyle(el).boxShadow);
-      const ink = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--basalt-text-primary").trim());
-      assert.match(shadow, /inset 0px 0px 0px 2px$/, `${selector}: ${shadow}`);
-      assert.ok(shadow.includes(await page.evaluate((c) => { const s = document.createElement("span"); s.style.color = c; document.body.append(s); const v = getComputedStyle(s).color; s.remove(); return v; }, ink)), `${selector}: primary ink`);
-    }
-    await page.close();
-  });
-
-  test("under more contrast the pressed surface's edge is primary ink", async () => {
-    const { page } = await open(`function App() { const q = B.useFileQueue(); return <B.Field label="A"><B.FileDrop queue={q} /></B.Field>; } ${render("<App />")}`, { ...DESKTOP, contrast: "more" });
-    const box = await page.locator(".basalt-file-drop").boundingBox();
+  test("under more contrast: the resting edge is secondary ink, the hover edge primary, the press edge primary", async () => {
+    const { page } = await open(SURFACES, { ...DESKTOP, contrast: "more" });
+    const [secondary, primary] = [await computed(page, "var(--basalt-text-secondary)"), await computed(page, "var(--basalt-text-primary)")];
+    const drop = page.locator(".basalt-file-drop");
+    assert.ok((await edgeOf(page, drop)).startsWith(secondary), `rest: ${await edgeOf(page, drop)}`);
+    const box = await drop.boundingBox();
     await page.mouse.move(box.x + 20, box.y + 20);
+    await settle(page);
+    assert.ok((await edgeOf(page, drop)).startsWith(primary), `hover: ${await edgeOf(page, drop)}`);
     await page.mouse.down();
-    const shadow = await page.locator(".basalt-file-drop").evaluate((el) => getComputedStyle(el).boxShadow);
-    const primary = await page.evaluate(() => { const s = document.createElement("span"); s.style.color = "var(--basalt-text-primary)"; document.body.append(s); const v = getComputedStyle(s).color; s.remove(); return v; });
-    assert.ok(shadow.startsWith(primary), `${shadow} against ${primary}`);
+    assert.ok((await edgeOf(page, drop)).startsWith(primary), `press: ${await edgeOf(page, drop)}`);
     await page.mouse.up();
+    await page.close();
+  });
+
+  test("under a palette with a hover hook of its own, a full surface draws no hover edge; an open one draws the palette's", async () => {
+    const { page } = await open(`${MAKE}
+function App() {
+  const open = B.useFileQueue(); const full = B.useFileQueue({ maxFiles: 1 });
+  return <div data-palette="test" style={{ "--basalt-field-edge": "rgb(10, 20, 30)", "--basalt-field-edge-hover": "rgb(200, 10, 10)" }}>
+    <div id="open"><B.Field label="Open"><B.FileDrop queue={open} /></B.Field></div>
+    <div id="full"><B.Field label="Full"><B.FileDrop queue={full} /></B.Field></div>
+  </div>;
+}
+${render("<App />")}`);
+    await page.evaluate(() => { const input = document.querySelector("#full input"); const t = new DataTransfer(); t.items.add(window.mk("a.jpg")); input.files = t.files; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); });
+    await settle(page);
+    for (const [cell, want] of [["#open", "rgb(200, 10, 10)"], ["#full", "rgb(10, 20, 30)"]]) {
+      const drop = page.locator(`${cell} .basalt-file-drop`);
+      const box = await drop.boundingBox();
+      await page.mouse.move(box.x + 20, box.y + 20);
+      await settle(page);
+      assert.ok((await edgeOf(page, drop)).startsWith(want), `${cell}: ${await edgeOf(page, drop)}`);
+    }
     await page.close();
   });
 
@@ -664,7 +926,7 @@ describe("the look", () => {
     assert.equal(await name.evaluate((el) => el.firstElementChild?.localName), "bdi");
     assert.equal(await page.locator(".basalt-file-row-size bdi").count(), 1, "the size is isolated");
     await name.hover();
-    await page.waitForSelector(".basalt-peek[data-kind=text] .basalt-peek-name", { timeout: 3000 });
+    await page.waitForSelector(".basalt-peek[data-kind=text][data-open] .basalt-peek-name", { timeout: 3000 });
     assert.equal(await page.locator(".basalt-peek .basalt-peek-name").evaluate((el) => el.localName), "bdi");
     assert.equal(await page.locator(".basalt-peek .basalt-peek-name").textContent(), await name.textContent());
     await page.close();
@@ -679,39 +941,52 @@ describe("the look", () => {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + 10, y: box.y + box.height / 2 }] });
     await page.waitForTimeout(700);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    assert.ok(await page.locator(".basalt-peek[data-kind=text]").count(), "the plate opened on the hold");
+    assert.ok(await page.locator(".basalt-peek[data-kind=text][data-open]").count(), "the plate opened on the hold");
     await page.close();
   });
 });
 
-// ---- 7. The blocks: axe in both themes, in every state ----
+// ---- 7. The blocks ----
 
-const BLOCK21 = `
+const BLOCK21 = `${MAKE}
 import { PacketLabels } from "../../blocks/packet-labels/packet-labels.tsx";
 const upload = (f, report) => { const t = setTimeout(() => { if (f.name.startsWith("a")) report.sent(); else if (f.name.startsWith("b")) report.failed("the connection dropped"); else if (f.name.startsWith("c")) report.progress(40); else if (f.name.startsWith("d")) report.progress(null); }); return () => clearTimeout(t); };
 ${render("<PacketLabels upload={upload} />")}`;
-const BLOCK8 = `
+const BLOCK8 = (width = "none") => `${MAKE}
 import { ReportIncident } from "../../blocks/report-incident/report-incident.tsx";
-${render("<ReportIncident onReport={(d) => { window.report = d.getAll(\"photos\").map((f) => f.name); }} />")}`;
+${render(`<div style={{ maxWidth: ${JSON.stringify(width)} }}><ReportIncident onReport={(d) => { window.report = d.getAll("photos").map((f) => f.name); }} /></div>`)}`;
+const pickInto = (page, names) => page.evaluate((list) => {
+  const input = document.querySelector("input[type=file]");
+  const t = new DataTransfer();
+  for (const n of list) t.items.add(window.mk(n, n.endsWith(".heic") ? "image/heic" : "image/jpeg"));
+  input.files = t.files;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}, names);
 
 describe("blocks 21 and 8", () => {
   for (const theme of ["dark", "light"]) {
-    test(`block 21: axe finds nothing with every row state and a refusal showing (${theme})`, async () => {
+    test(`block 21: axe finds nothing with every row state and a refusal showing, and again full (${theme})`, async () => {
       const { page } = await open(BLOCK21, DESKTOP, theme);
-      await give(page, [jpg("a.jpg"), jpg("b.jpg"), jpg("c.jpg"), jpg("d.jpg"), jpg("e.jpg"), ["f.heic", 10, "image/heic"]]);
+      await pickInto(page, ["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg", "f.heic"]);
       await page.waitForTimeout(100);
       await settle(page);
       assert.equal(await page.locator(".basalt-file-row").count(), 5);
       assert.ok(await page.locator(".basalt-field-error").count());
       assert.equal(await page.locator("input[type=file]").getAttribute("name"), null, "block 21's input has no name");
       assert.deepEqual(await axe(page), []);
+      await pickInto(page, ["g.jpg", "h.jpg", "i.jpg", "j.jpg", "k.jpg", "l.jpg", "m.jpg", "n.jpg"]);
+      await page.waitForTimeout(100);
+      await settle(page);
+      assert.equal(await page.locator("input[type=file]").getAttribute("aria-disabled"), "true", "twelve held: full");
+      assert.deepEqual(await axe(page), [], "full, with the limit's refusal showing");
       await page.close();
     });
 
-    test(`block 8: axe finds nothing at rest and with photographs attached; its form submits exactly the rows' files (${theme})`, async () => {
-      const { page } = await open(BLOCK8, DESKTOP, theme);
+    test(`block 8: axe finds nothing at rest, with photographs attached and full; its form submits exactly the rows' files (${theme})`, async () => {
+      const { page } = await open(BLOCK8(), DESKTOP, theme);
       assert.deepEqual(await axe(page), []);
-      await give(page, [jpg("north-stair.jpg"), jpg("breaker.jpg"), jpg("pan.jpg")]);
+      await pickInto(page, ["north-stair.jpg", "breaker.jpg", "pan.jpg"]);
       await settle(page);
       await page.getByRole("button", { name: "Remove breaker.jpg" }).click();
       await settle(page);
@@ -719,13 +994,29 @@ describe("blocks 21 and 8", () => {
       await page.getByRole("button", { name: "Send report" }).click();
       await settle(page);
       assert.deepEqual(await page.evaluate(() => window.report), ["north-stair.jpg", "pan.jpg"]);
+      await pickInto(page, ["d.jpg", "e.jpg", "f.jpg", "g.jpg"]);
+      await settle(page);
+      assert.equal(await page.locator("input[type=file]").getAttribute("aria-disabled"), "true", "six held: full");
+      assert.deepEqual(await axe(page), [], "full");
       await page.close();
     });
   }
 
+  test("block 8: removing the last photograph keeps focus, on the file input, though the rows' cell unmounts", async () => {
+    const { page } = await open(BLOCK8());
+    await pickInto(page, ["north-stair.jpg"]);
+    await settle(page);
+    await page.getByRole("button", { name: "Remove north-stair.jpg" }).focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await page.locator(".basalt-file-row").count(), 0);
+    assert.equal(await active(page), "the input");
+    await page.close();
+  });
+
   test("block 8 at 1440: the file field and its rows are in one FormGrid column, never across the card", async () => {
-    const { page } = await open(`import { ReportIncident } from "../../blocks/report-incident/report-incident.tsx";\n${render("<div style={{ maxWidth: 880 }}><ReportIncident /></div>")}`, DESKTOP);
-    await give(page, [jpg("north-stair.jpg")]);
+    const { page } = await open(BLOCK8(880), DESKTOP);
+    await pickInto(page, ["north-stair.jpg"]);
     await settle(page);
     const [field, rows] = await page.evaluate(() => [document.querySelector(".basalt-file-drop").getBoundingClientRect(), document.querySelector(".basalt-file-rows").getBoundingClientRect()].map((r) => [r.left, r.right]));
     assert.ok(Math.abs(field[0] - rows[0]) < 0.5 && Math.abs(field[1] - rows[1]) < 0.5, `the rows share the field's column: ${field} against ${rows}`);

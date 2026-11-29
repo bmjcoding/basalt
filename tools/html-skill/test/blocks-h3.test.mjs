@@ -17,14 +17,17 @@ const html = compose(`<main id="main" style="padding: 16px"><h1 class="visually-
 </main>`).html;
 
 describe("the skill's file field under a drag", () => {
+  const frame = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   for (const theme of ["dark", "light"]) {
-    test(`the drag edge is 2px of primary ink, inset, over the hover wash (${theme})`, async () => {
+    test(`the drag edge is 2px of primary ink, inset, over the hover wash, invalid or not (${theme})`, async () => {
       const { page } = await openHtml(browser, html, { scheme: theme });
-      await page.locator(".file-field").evaluate((el) => el.setAttribute("data-drag", ""));
-      const shadow = await page.locator(".file-field").evaluate((el) => getComputedStyle(el).boxShadow);
       const primary = await page.evaluate(() => { const s = document.createElement("span"); s.style.color = "var(--basalt-text-primary)"; document.body.append(s); const v = getComputedStyle(s).color; s.remove(); return v; });
-      assert.match(shadow, /inset 0px 0px 0px 2px$/);
-      assert.ok(shadow.startsWith(primary), `${shadow} against ${primary}`);
+      await page.locator(".file-field").evaluate((el) => el.setAttribute("data-drag", ""));
+      await frame(page);
+      assert.equal(await page.locator(".file-field").evaluate((el) => getComputedStyle(el).boxShadow), `${primary} 0px 0px 0px 2px inset`);
+      await page.locator("#photo").evaluate((el) => el.setAttribute("aria-invalid", "true"));
+      await frame(page);
+      assert.equal(await page.locator(".file-field").evaluate((el) => getComputedStyle(el).boxShadow), `${primary} 0px 0px 0px 2px inset`, "the drag edge draws over the danger hairline");
       await page.close();
     });
   }
@@ -35,6 +38,7 @@ describe("the skill's file field under a drag", () => {
     const glyph = () => page.locator(".file-field-face > svg").boundingBox();
     const before = await glyph();
     await page.locator(".file-field").evaluate((el) => el.setAttribute("data-drag", ""));
+    await frame(page);
     assert.equal(await page.locator(".file-field").evaluate((el) => getComputedStyle(el).borderTopWidth), "2px");
     const after = await glyph();
     assert.ok(Math.abs(after.x - before.x) < 0.01 && Math.abs(after.y - before.y) < 0.01, "nothing moves");

@@ -144,7 +144,7 @@ const ROW_FILES = () => [
   file("brandywine-tomato.jpg", 2_412_000, "image/jpeg", 1),
   file("scarlet-runner-bean.jpg", 1_804_000, "image/jpeg", 2),
   file("calendula-resina.png", 640_000, "image/png", 4),
-  file("red-russian-kale-front-and-back-of-the-2026-harvest-packet.jpg", 3_120_000, "image/jpeg", 3),
+  file("red-russian-kale-front-and-back-of-the-2026-harvest-packet-label-scan-from-the-north-shelf.jpg", 3_120_000, "image/jpeg", 3),
   file("cosmos-sensation-mix.jpg", 2_050_000, "image/jpeg", 7),
   file("sowing-rota-2027.pdf", 184_000, "application/pdf", 8),
 ];
@@ -185,6 +185,8 @@ function FileInputs({ state }: { state: string }) {
       <Cell title="Under a drag"><Hold drag><Field label="Photo"><FileInput /></Field></Hold></Cell>
       <div data-cell="chosen"><Cell title="Chosen, under a drag"><Hold drag><Field label="Photo"><FileInput /></Field></Hold></Cell></div>
       <Cell title="Under a drag, large"><Hold drag><Field label="Photo"><FileInput controlSize="lg" /></Field></Hold></Cell>
+      <Cell title="Invalid, at rest"><Field label="Photo" invalid error="Choose a JPEG or PNG."><FileInput /></Field></Cell>
+      <Cell title="Invalid, under a drag: the drag edge over the danger hairline"><Hold drag><Field label="Photo" invalid error="Choose a JPEG or PNG."><FileInput /></Field></Hold></Cell>
     </div>
   );
 }
@@ -224,7 +226,7 @@ export const ROUND_99: Round = {
   steps: [
     {
       id: "block-21",
-      name: "Block 21, Packet labels: sending, one failed with Retry, a refusal showing",
+      name: "Block 21, Packet labels",
       intro: "Alder Seed Library photographs each packet's label. Each photo sends as it joins; the input has no name, so no form sends them again. Seven photos were picked: five joined, and the error seat names the two refused.",
       decisions: ["A refusal is the field's error, never a row; a Remove does not clear it, so the rows do not move under a pointer pressing Remove down the list.", "Not sent is XCircle and the words in the danger ink, then the reason in secondary ink, wrapping under it and never cut.", "Sent is the outline CheckCircle and the word in secondary ink: no success colour.", NOT_REVIEWED],
       tryIt: ["Remove a row: focus moves to the Remove of the row that takes its place.", "Press Retry: focus moves to that row's Remove and the photo waits again."],
@@ -235,7 +237,7 @@ export const ROUND_99: Round = {
     },
     {
       id: "block-8",
-      name: "Block 8, Report an incident: every field, the photographs attached, the file field and its rows in one column",
+      name: "Block 8, Report an incident",
       intro: "The Switchboard incident desk's form: where, who has it, how bad, what happened, photographs. The form carries the photographs (the input has a name), so the rows are attached and Remove takes one out of what is sent. At 1440 the file field and its rows share one FormGrid column beside What happened.",
       decisions: ["The field and its rows are one column: a row is read as a line, never a card wide.", "Discard asks first (AlertDialog) and resets the form, which empties the set once.", NOT_REVIEWED],
       tryIt: ["Remove a photograph, then send: the form's data holds the rows' files."],
@@ -257,7 +259,7 @@ export const ROUND_99: Round = {
     },
     {
       id: "rows",
-      name: "The rows in every state, with a cut name and its plate open",
+      name: "The rows in every state",
       intro: "One band a file, divided by hairlines: the kind glyph, the name cut to one line, the meta line (size, then the state in words), Retry on a failed row and Remove. The close glyph's end edge is space-4 from the row's end, the inset of the kind glyph at the start, at 28 and at 44.",
       decisions: ["Sending is the shipped Progress laid on the meta line: the word, the track, the value in its reserved width. No percentage is spoken.", "The cut name is a focus stop while cut; its whole name opens on the plate on hover, focus and a touch hold.", NOT_REVIEWED],
       tryIt: ["Rest the pointer on the cut name: the whole name opens in place."],
@@ -269,7 +271,7 @@ export const ROUND_99: Round = {
     },
     {
       id: "fileinput-drag",
-      name: "Before and after: FileInput under a drag",
+      name: "FileInput under a drag, before and after",
       intro: "FileInput takes the file drop's drag edge: 2px of primary ink inside the box, over the same wash. The shipped edge (border-hover at 1px) measured 2.19:1 in dark and 1.45:1 in light against the wash, fainter than the resting edge.",
       decisions: ["Only the drag state's edge changes; every other FileInput pixel is unchanged.", "In forced colours a drag is a real 2px ButtonText border with the inline padding a hairline less, so nothing moves (the skill's .file-field the same).", NOT_REVIEWED],
       tryIt: ["Drag a file over the box."],
