@@ -45,7 +45,7 @@ test("the ink order is strict at rest, and under more contrast tertiary equals s
 });
 
 test("the five step rows are steps, with the floors the contrast tests hold", () => {
-  for (const [id, floor] of [["menu-lift", 1.29], ["toggle-step", 1.29], ["unread-step", 1.5], ["observed-plan", 1.5], ["promotion-lift", 1]]) {
+  for (const [id, floor] of [["menu-lift", 1.29], ["toggle-step", 1.5], ["unread-step", 1.5], ["observed-plan", 1.5], ["promotion-lift", 1]]) {
     assert.equal(byId(id).kind, "step", id);
     assert.equal(byId(id).floor, floor, id);
   }

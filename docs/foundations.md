@@ -517,9 +517,11 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   edge belongs to the variant, never to the state: a latched secondary keeps the edge every secondary has in the mode, at `border-hover`; a latched ghost gains
   none, and its fill, its primary ink and its glyph's selected form or check carry it. A disabled latched toggle (its own or a fieldset's) draws disabled, never the press fill; its glyph's selected form or check keeps the state. A filter trigger with values chosen takes the same press fill without the toggle's semantics (see "The multi-select filter", below). A text toggle carries its glyph (`icon`) in a 16px seat before the label. Pressed, the seat shows the
   glyph's selected form, or the core check where the glyph has none; the two crossfade over `duration-fast`. The seat is never
-  empty, and both states are one width. An IconButton toggle carries no check: the plate, the ink step and the glyph's
-  selected form (a core glyph closes and fills (pause fills its bars); a `fillSafe` Phosphor glyph fills) say it. The momentary .98 press stays
-  Button's. In forced colours it is `Highlight` with `HighlightText` for the fill, the label and the seat, at rest,
+  empty, and both states are one width. An IconButton toggle carries no check: the press fill, the ink step and the glyph's
+  selected form (a core glyph closes and fills (pause fills its bars); a `fillSafe` Phosphor glyph fills) say it. On the press fill the label holds 9.56:1
+  or better in dark and 12.60:1 in light. In dark a latched ghost's label does not gain contrast on its own fill (0.98 to 1.04 times the resting label's;
+  1.55 in light): the fill (1.69:1 or more from its level in dark, 1.36:1 in light), the ink step (1.75:1 and 2.12:1) and the glyph carry the state. The
+  momentary .98 press stays Button's. In forced colours it is `Highlight` with `HighlightText` for the fill, the label and the seat, at rest,
   hovered, pressed and focused. Reduced motion is the 100ms crossfade. A text-only on/off with no glyph to fill is a
   `Switch`; exactly one of many is a segmented control, never toggle buttons.
 - **External links** (`Link`, and a `Button` or `IconButton` rendered as an anchor; council, DECISIONS 95). The arrow means
@@ -4519,7 +4521,7 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   wrap, as every popup row is (whether a described row may wrap is open). It enters and leaves as a popup does.
 - **The plate is public.** The lit row's plate as one opaque colour per level is the tokens `plate-0` to `plate-3` (the selected wash composited over the level, or in dark over the next
   level; a test holds each to that recipe), in both themes and in Swift, and `--basalt-plate`, which follows the level a part sits in (`data-level`; the page and a nested theme root start
-  at `plate-0`). An app's own list draws its active row with it as Basalt's do (and gives that row a forced-colours form of its own, `Highlight` with `HighlightText`, since a fill is dropped there); Basalt's pressed toggle, chosen card and chosen peek read it, painting the pixel the private recipe did.
+  at `plate-0`). An app's own list draws its active row with it as Basalt's do (and gives that row a forced-colours form of its own, `Highlight` with `HighlightText`, since a fill is dropped there); Basalt's chosen card and chosen peek read it, painting the pixel the private recipe did; a pressed toggle reads it under the selected wash (take A′, PR 1).
 - **No space step above `space-32`.** The 160 an app asked for was a label column, which `size-description-label` names. A space step is a gap; past 64 the scale holds only the section gaps
   (96 and 128, `size-section-gap-md` and `size-section-gap`), and a larger gap than those has no role.
 - **The HTML skill** draws none of these: they are React's alone. A page the skill writes is read, not written into, so a composer and a picker have no use there; a quoted mention is words.

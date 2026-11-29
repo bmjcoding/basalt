@@ -43,6 +43,9 @@ const PLATE_BASE = { 1: "surface-2", 2: "surface-3", 3: "surface-3" };
 const plateOf = (theme, level) => ["state-selected", theme === "dark" ? PLATE_BASE[level] : `surface-${level}`];
 /** The solid plate at levels 0 to 3 (a pressed toggle, a choice card). */
 const solidOf = (theme, level) => ["state-selected", theme === "dark" ? { 0: "surface-1", 1: "surface-2", 2: "surface-3", 3: "surface-3" }[level] : level === 0 ? "surface-page" : `surface-${level}`];
+// A latched toggle's fill (take A′, PR 1, #183): the level's plate under the selected wash, what `--_plate-press` paints. A latched Ghost and a pressed or
+// latched Secondary read this one stack, so their rows agree by construction (T10 build answer 5, ghost-step-ruling.md).
+const latchedOf = (level) => ["state-selected", `plate-${level}`];
 /** @type {[string, string[]][]} */
 const chrome = [["the chrome over white", ["surface-chrome", "white"]], ["the chrome over black", ["surface-chrome", "black"]]];
 /** @type {[string, string[]][]} */
@@ -233,12 +236,17 @@ export function contrastRows() {
     floor("page-plate", 4.5, REST, (theme) => many(["text-primary", "text-secondary"], [["the page plate", solidOf(theme, 0)]])),
     floor("page-plate-step", 1.1, REST, (theme) => [{ on: "the page", fg: solidOf(theme, 0), bg: ["surface-page"] }]),
     floor("not-observed", 4.5, REST, () => [...on("text-tertiary", g(LEVELS)), ...on("text-secondary", washed(g(LEVELS)))]),
-    floor("toggle-inks", 4.5, REST, (theme) => [0, 1, 2, 3].flatMap((level) => many(["text-primary", "text-secondary"], [[`the plate over level ${level}`, solidOf(theme, level)]]))),
+    floor("toggle-inks", 4.5, REST, () => [0, 1, 2, 3].flatMap((level) => many(["text-primary", "text-secondary"], [[`the latched fill at level ${level}`, latchedOf(level)]]))),
+    // The ink step (T10 build answer 5): the latched label's primary ink against the resting label's secondary ink, written on the level so the ground cancels.
+    // It was 1.29 on the plate (DECISIONS 166), a fill no toggle has painted since #183; no fill one rung above the plate can hold that in dark.
     {
-      id: "toggle-step", kind: "step", floor: 1.29, modes: REST,
-      steps: (theme) => [0, 1, 2, 3].map((level) => ({ on: `level ${level}`, num: { fg: ["text-primary"], bg: solidOf(theme, level) }, den: { fg: ["text-secondary"], bg: [`surface-${level}`] } })),
+      id: "toggle-step", kind: "step", floor: 1.5, modes: REST,
+      steps: () => [0, 1, 2, 3].map((level) => ({ on: `level ${level}`, num: { fg: ["text-primary"], bg: [`surface-${level}`] }, den: { fg: ["text-secondary"], bg: [`surface-${level}`] } })),
     },
-    floor("toggle-plate-step", 1.1, REST, (theme) => [0, 1, 2, 3].map((level) => ({ on: `level ${level}`, fg: solidOf(theme, level), bg: [`surface-${level}`] }))),
+    floor("toggle-plate-step", 1.1, REST, () => [0, 1, 2, 3].flatMap((level) => [
+      { on: `level ${level}`, fg: latchedOf(level), bg: [`surface-${level}`] },
+      { on: `plate-${level}`, fg: latchedOf(level), bg: [`plate-${level}`] },
+    ])),
     floor("choice-card-text", 4.5, REST, (theme) => [1, 2, 3].flatMap((level) => [
       ...many(["text-primary", "text-secondary"], [[`the card at level ${level}`, [`surface-${level}`]], [`the plate at level ${level}`, solidOf(theme, level)]]),
       ...on("action-primary-text", [["action-primary", ["action-primary"]]]),
@@ -411,7 +419,7 @@ function selectionGrounds() {
 /** A Secondary's three fills at a level (#183): its plate, and the plate under the hover and the selected wash. */
 /** @param {number} level @returns {[string, string[]][]} */
 function secondaryOn(level) {
-  return [[`plate-${level}`, [`plate-${level}`]], [`state-hover over plate-${level}`, ["state-hover", `plate-${level}`]], [`state-selected over plate-${level}`, ["state-selected", `plate-${level}`]]];
+  return [[`plate-${level}`, [`plate-${level}`]], [`state-hover over plate-${level}`, ["state-hover", `plate-${level}`]], [`state-selected over plate-${level}`, latchedOf(level)]];
 }
 
 /** The fills a primary Button's count and note sit on: the palette's own where it sets them, else the action set. */

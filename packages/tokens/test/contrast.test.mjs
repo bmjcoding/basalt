@@ -800,16 +800,23 @@ for (const theme of THEMES) {
     for (const level of levels) assert.ok(ratio(over(color(theme, "text-tertiary"), surface(level)), surface(level)) >= 4.5, `${theme}: the hint on level ${level}`);
   });
 
-  test(`${theme}: a pressed toggle's primary ink and check hold 4.5:1 on its solid plate over every level, and the plate is a step from the level`, () => {
+  test(`${theme}: a latched toggle's primary ink, check and note hold 4.5:1 on its press fill over every level, the two inks are the ink step apart, and the press fill is a step from the level and from the plate`, () => {
     for (const level of levels) {
       const plate = solid(level);
-      assert.ok(ratio(color(theme, "text-primary"), plate) >= 4.5, `${theme}: primary on the plate over level ${level}`);
-      assert.ok(ratio(color(theme, "text-secondary"), plate) >= 4.5, `${theme}: secondary on the plate over level ${level}`);
-      // the ink step is the cue the plate alone (about 1.2:1) cannot carry: primary is a real step above the unpressed ghost's secondary.
-      // DECISIONS 166: the floor was 1.4x; the lifted dark inks measure 1.359 to 1.298 across the levels, so it is that worst rounded down to
-      // two places, 1.29x, and any further dimming fails.
-      assert.ok(ratio(color(theme, "text-primary"), plate) / ratio(over(color(theme, "text-secondary"), surface(level)), surface(level)) >= 1.29, `${theme}: the ink step at level ${level}`);
-      assert.ok(ratio(plate, surface(level)) >= 1.1, `${theme}: the plate is a visible step from level ${level}`);
+      // The press fill: the level's plate under the selected wash, what a latched toggle paints since take A′, PR 1 (#183, 3ee1d58a).
+      const fill = over(color(theme, "state-selected"), plate);
+      assert.ok(ratio(color(theme, "text-primary"), fill) >= 4.5, `${theme}: primary on the press fill over level ${level}`);
+      assert.ok(ratio(color(theme, "text-secondary"), fill) >= 4.5, `${theme}: secondary on the press fill over level ${level}`);
+      // The ink step: the latched label's primary ink against the resting label's secondary ink, the step foundations states (1.75:1 in dark, 2.12:1 in
+      // light), at the 1.5 floor its sister rows hold. History: the step was primary on the plate over secondary on the level, at 1.4x, then 1.29x under
+      // DECISIONS 166 (the lifted dark inks' worst, rounded down). This test kept measuring the plate after #183 moved the toggle onto the press fill, a
+      // fill no toggle paints, so it passed on the wrong subject. On the painted fill that quotient is about 1 in dark (0.98 to 1.04), because the fill
+      // itself now carries more of the state: no fill one rung above the plate can hold 1.29 in dark. The decider retired the 1.29 toggle floor and
+      // corrected the subject (T10 build answer 5, ghost-step-ruling.md); menu-lift keeps 1.29 as the inks' tripwire.
+      const resting = over(color(theme, "text-secondary"), surface(level));
+      assert.ok(ratio(over(color(theme, "text-primary"), surface(level)), surface(level)) / ratio(resting, surface(level)) >= 1.5, `${theme}: the ink step at level ${level}`);
+      assert.ok(ratio(fill, surface(level)) >= 1.1, `${theme}: the press fill is a visible step from level ${level}`);
+      assert.ok(ratio(fill, plate) >= 1.1, `${theme}: the press fill is a visible step from the plate at level ${level} (never a resting Secondary)`);
     }
   });
 

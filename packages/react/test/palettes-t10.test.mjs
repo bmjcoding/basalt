@@ -130,6 +130,39 @@ window.__export = async () => {
     assert.equal(readings[0].limit, accented.neutral.art.tone2.dark, "the limit is the tint's dark tone 2, resolved through the probe");
     await page.close();
   });
+  // T10 build answer 5 (ghost-step-ruling.md, 6.2 item 3): the toggle rows measure `state-selected over plate-N`, and this ties that stack to what a latched
+  // Ghost paints, so the row and the paint cannot part again unseen. #183's a2-buttons test checks the fill against the CSS mix on Basalt only; this one
+  // checks it against the row's own arithmetic, on Basalt and under haze. The wash is the CSS's 9% white in dark and 7% black in light.
+  for (const palette of [null, haze]) for (const theme of ["light", "dark"]) {
+    test(`${palette ? "haze" : "Basalt"}, ${theme}: a latched Ghost paints the toggle rows' fill, state-selected over plate-N, in primary ink, at levels 0 to 3`, async () => {
+      const levels = [0, 1, 2, 3].map((level) => {
+        const button = `<B.Button id="g${level}" variant="ghost" pressed icon={B.PauseGlyph}>Pause</B.Button>`;
+        return level === 0 ? button : `<div data-level="${level}" style={{ padding: 12, background: "var(--_surface)" }}>${button}</div>`;
+      }).join("");
+      const { page } = await palettePage(levels, { palette: palette?.id ?? null, theme });
+      const tokens = JSON.parse(fs.readFileSync(path.join(pkg, "..", "tokens", "dist", "json", "tokens.json"), "utf8"))[theme];
+      const plateHex = (level) => (palette ? derivedColors(palette, theme)[`plate-${level}`] : tokens[`plate-${level}`].hex.slice(0, 7));
+      const ink = palette ? palette.neutral.text.primary[theme] : tokens["text-primary"].hex.slice(0, 7);
+      const [wash, alpha] = theme === "dark" ? [255, 0.09] : [0, 0.07];
+      const predicted = (level) => {
+        const hex = plateHex(level);
+        return [1, 3, 5].map((i) => Math.round(wash * alpha + parseInt(hex.slice(i, i + 2), 16) * (1 - alpha)));
+      };
+      for (const level of [0, 1, 2, 3]) {
+        // The fill as painted: one canvas pixel of the computed background (a color-mix's computed text is not always rgb()).
+        const fill = await page.locator(`#g${level}`).evaluate((node) => {
+          const c = document.createElement("canvas").getContext("2d");
+          c.fillStyle = getComputedStyle(node).backgroundColor;
+          c.fillRect(0, 0, 1, 1);
+          return [...c.getImageData(0, 0, 1, 1).data];
+        });
+        assert.equal(fill[3], 255, `level ${level}: the latched fill is opaque`);
+        predicted(level).forEach((channel, i) => assert.ok(Math.abs(fill[i] - channel) <= 1, `level ${level}: channel ${i} painted ${fill[i]}, the row's stack gives ${channel}`));
+        assert.equal(await style(page, `#g${level}`, "color"), rgb(ink), `level ${level}: primary ink`);
+      }
+      await page.close();
+    });
+  }
 });
 
 describe("a scope is a surface (test 8)", () => {
