@@ -62,8 +62,8 @@ export interface MorphingProps extends ControlIconProps {
 }
 
 /** One frame in flight, in the seat's own terms: the same size, class and attributes as the glyph at rest, or (in a done seat) one cell over its glyphs. */
-function Frame({ drawing, name, size, overlay }: { drawing: Drawing; name: string; size?: number; overlay?: boolean }) {
-  return <DrawingSvg drawing={drawing} size={size} className={overlay ? "basalt-glyph-frame" : "basalt-icon"} focusable="false" aria-hidden="true" data-glyph={name} />;
+function Frame({ drawing, name, size, overlay, tall }: { drawing: Drawing; name: string; size?: number; overlay?: boolean; tall?: boolean }) {
+  return <DrawingSvg drawing={drawing} size={size} className={overlay ? "basalt-glyph-frame" : "basalt-icon"} focusable="false" aria-hidden="true" data-glyph={name} data-tall={tall && !overlay ? "" : undefined} />;
 }
 
 /**
@@ -72,7 +72,7 @@ function Frame({ drawing, name, size, overlay }: { drawing: Drawing; name: strin
  * seat crossfades instead), and a morph that is running when the preference turns on settles at its next frame. On a toggle's seat (`crossfade`) a change
  * that ends without a flight is the `duration-fast` crossfade between two settled drawings (`CrossfadeSvg`), never a swap.
  */
-export function Morphing({ icon, selected = false, size, fillSafe, from, overlay, crossfade }: MorphingProps) {
+export function Morphing({ icon, selected = false, size, fillSafe, from, overlay, crossfade, tall }: MorphingProps) {
   const now: Shown = { icon, selected };
   const data = glyphOf(icon);
   const [frame, setFrame] = React.useState<Drawing | null>(null);
@@ -149,7 +149,7 @@ export function Morphing({ icon, selected = false, size, fillSafe, from, overlay
     };
   }, []);
 
-  if (frame) return <Frame drawing={frame} name={data?.name ?? ""} size={size} overlay={overlay} />;
+  if (frame) return <Frame drawing={frame} name={data?.name ?? ""} size={size} overlay={overlay} tall={tall} />;
   if (overlay) return null;
   if (fade) {
     // The arriving group's fade ends the crossfade: the seat is `Icon` again.
@@ -158,7 +158,7 @@ export function Morphing({ icon, selected = false, size, fillSafe, from, overlay
       (live.current as Live).fading = null;
       setFade((f) => (f && f.n === fade.n ? null : f));
     };
-    return <CrossfadeSvg key={fade.n} from={fade.from} to={fade.to} size={size} className="basalt-icon" focusable="false" aria-hidden="true" data-glyph={data?.name ?? ""} onAnimationEnd={end} />;
+    return <CrossfadeSvg key={fade.n} from={fade.from} to={fade.to} size={size} className="basalt-icon" focusable="false" aria-hidden="true" data-glyph={data?.name ?? ""} data-tall={tall ? "" : undefined} onAnimationEnd={end} />;
   }
-  return <IconDrawing icon={icon} size={size} selected={selected} fillSafe={fillSafe} />;
+  return <IconDrawing icon={icon} size={size} selected={selected} fillSafe={fillSafe} tall={tall} />;
 }

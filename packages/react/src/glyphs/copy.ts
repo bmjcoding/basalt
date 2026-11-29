@@ -5,4 +5,5 @@ import { glyph } from "../glyph";
 export const CopyGlyph = /* @__PURE__ */ glyph({
   name: "copy",
   selected: [[9, 9.5, 9, 20], [9, 20, 19.5, 20], [19.5, 20, 19.5, 9.5], [19.5, 9.5, 9, 9.5], [4.5, 15, 4.5, 4.5], [4.5, 4.5, 15, 4.5]],
+  tall: true,
 });

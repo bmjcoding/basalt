@@ -34,10 +34,12 @@ export function Link({ className, target, rel, children, newTabLabel, arrow, ...
   const newTab = opensNewTab(target);
   // The words, as a label of their own in every form of the link (see below).
   const words = <span className="basalt-link-label">{children}</span>;
+  // A link that holds only a glyph or a logo is an icon alone: the stylesheet does not lift its glyph (the icon lift, DECISIONS 468), whose ring would stay.
+  const glyphOnly = hasVisibleText(children) ? undefined : "";
   const relationship = newTab ? [...new Set([...(rel?.split(/\s+/).filter(Boolean) ?? []), "noopener", "noreferrer"])].join(" ") : rel;
   if (!newTab && arrow) {
     return (
-      <a {...props} target={target} rel={relationship} data-arrow={arrow} className={join("basalt-link", "basalt-link-go", className)}>
+      <a {...props} target={target} rel={relationship} data-arrow={arrow} data-icon-only={glyphOnly} className={join("basalt-link", "basalt-link-go", className)}>
         {arrow === "start" ? <GoArrow side="start" /> : null}
         {words}
         {arrow === "end" ? <GoArrow /> : null}
@@ -46,13 +48,13 @@ export function Link({ className, target, rel, children, newTabLabel, arrow, ...
   }
   // The words are a label of their own, so that on touch the link's own line is painted over a neighbouring link's 44px box: two links
   // stacked one per line never take each other's taps.
-  if (!newTab) return <a {...props} target={target} rel={relationship} className={join("basalt-link", className)}>{words}</a>;
+  if (!newTab) return <a {...props} target={target} rel={relationship} data-icon-only={glyphOnly} className={join("basalt-link", className)}>{words}</a>;
   // An aria-label replaces the content, so the words join the label itself. A link that holds only a logo keeps the words and skips the arrow.
   const label = props["aria-label"];
   return (
-    <a {...props} target={target} rel={relationship} aria-label={label ? `${label}${newTabWords(newTabLabel)}` : undefined} data-new-tab="" data-arrow={arrow} className={join("basalt-link", arrow && "basalt-link-go", className)}>
+    <a {...props} target={target} rel={relationship} aria-label={label ? `${label}${newTabWords(newTabLabel)}` : undefined} data-new-tab="" data-arrow={arrow} data-icon-only={glyphOnly} className={join("basalt-link", arrow && "basalt-link-go", className)}>
       {words}
-      {hasVisibleText(children) ? <NewTabGlyph /> : null}
+      {glyphOnly === undefined ? <NewTabGlyph /> : null}
       {label ? null : <NewTabWords label={newTabLabel} />}
     </a>
   );

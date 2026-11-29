@@ -8,4 +8,5 @@ export const MessagesGlyph = /* @__PURE__ */ glyph({
   rest: { 2: [20, 15.25, 13.75, 15.25] },
   loops: [[0,1,2,3,4]],
   knock: [5,6],
+  tall: true,
 });
