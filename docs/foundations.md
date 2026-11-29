@@ -4792,7 +4792,8 @@ Work that runs in stages and reports as it goes: a deploy pipeline, a CI job lis
   the arrival fading over `duration-base`; past 48 counted rows it lands at once, as `Reflow` does. It follows new steps only while the reader
   is at its end (read from its geometry), holds still while a control in it has focus or the pointer, and starts at its end. The toggle above
   it ("Show 5 earlier steps", "Show 5 earlier steps, 1 failed"; open, "Hide earlier steps") holds its line from the first frame and opens the
-  whole record in full form. Hover and focus lift the tail to its first step. Nothing here speaks.
+  whole record in full form. Hover and focus lift the tail to its first step, and so does a reader scrolled away from the window's end, until they
+  return to it (DECISIONS 479: on a touch screen, with no hover, the rows scrolled back to stayed at the deepest step). Nothing here speaks.
 - **`RunTimer`.** Geist Mono at `text-xs`, tertiary, tabular, a `time` with an ISO duration, never a live region: "12.3 s" under a minute
   (every 100ms; on a rail given the minutes scale, whole seconds, "45 s", by the second, its `datetime` still to the tenth), "12 min 34 s" to an hour, "12 hr 34 min" to a day, then "3 days". One shared interval. Its seat is one `Reserve` cell as wide as its scale's longest form and never empty, the figure end-aligned in a column, centred under a rail's node and
   start-aligned right after a `Terminal` head's state word (under 480px of the `Terminal`'s own width a head with a run's time is two rows:
