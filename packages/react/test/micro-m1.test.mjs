@@ -299,8 +299,9 @@ for (const theme of ["dark", "light"]) {
       // Under 720: held, it is transparent unhovered and the hover wash hovered. From 720: held unhovered is its rest (transparent, secondary ink), held
       // hovered is its hover (primary ink). DECISIONS 476.
       const narrow = { viewport: { width: 390, height: 844 } };
-      const coarseNarrow = { ...narrow, hasTouch: true, isMobile: true };
-      const coarseWide = { viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: true };
+      // The device-width viewport tag, so a phone lays out at its own width and not at Chromium's 980 default.
+      const coarseNarrow = { ...narrow, hasTouch: true, isMobile: true, viewportMeta: true };
+      const coarseWide = { viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: true, viewportMeta: true };
       for (const [opts, wide] of [[coarseNarrow, false], [narrow, false], [coarseWide, true], [FINE, true]]) {
         const { page } = await open(render(`<B.SearchTrigger />`), opts, theme);
         const sel = ".basalt-search-trigger";
@@ -308,6 +309,7 @@ for (const theme of ["dark", "light"]) {
         const hoverWash = await resolve(page, await token(page, "--basalt-state-hover"));
         const primary = await resolve(page, await token(page, "--basalt-text-primary"));
         const secondary = await resolve(page, await token(page, "--basalt-text-secondary"));
+        assert.equal(await page.evaluate(() => matchMedia("(width < 720px)").matches), !wide, `the ${wide ? "from 720" : "under 720"} form is the one laid out`);
         const hovers = !opts.hasTouch;
         const held = await forced(page, sel, ["active"], () => style(page, sel, ["background-color", "color"]));
         assert.equal(await resolve(page, held["background-color"]), transparent, "held unhovered: no wash");

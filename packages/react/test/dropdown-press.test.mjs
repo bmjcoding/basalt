@@ -102,7 +102,8 @@ const THEMES = ["dark", "light"];
 const CONTRASTS = ["no-preference", "more"];
 const FINE = { viewport: { width: 1440, height: 900 } };
 const NARROW = { viewport: { width: 390, height: 844 } };
-const COARSE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// The device-width viewport tag, so the phone lays out at 390 and not at Chromium's 980 default (the < 720 forms are the ones under test).
+const COARSE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const PROPS = ["background-color", "color", "box-shadow"];
 
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
@@ -146,7 +147,10 @@ async function heldAndUnheld(page, selector, hovered) {
 }
 /** A real mouse press, read before release: for an opener that opens on release. */
 async function mouseHeld(page, selector) {
-  const box = await page.locator(selector).first().boundingBox();
+  const el = page.locator(selector).first();
+  // In view first: a pointer moved outside the viewport hovers and presses nothing, and the comparison would pass with nothing held.
+  await el.scrollIntoViewIfNeeded();
+  const box = await el.boundingBox();
   // Near the start edge, on the label: a pointer over a filter trigger's value raises its peek plate, which takes the hover off the trigger.
   await page.mouse.move(box.x + Math.min(14, box.width / 2), box.y + box.height / 2);
   await settle(page);
@@ -154,7 +158,9 @@ async function mouseHeld(page, selector) {
   await page.mouse.down();
   await settle(page);
   const held = await paint(page, selector);
+  const active = await el.evaluate((n) => n.matches(":active"));
   await page.mouse.up();
+  assert.equal(active, true, `${selector} is held (:active) while the mouse is down`);
   await page.keyboard.press("Escape");
   await page.mouse.move(0, 0);
   await settle(page);
@@ -164,7 +170,7 @@ async function mouseHeld(page, selector) {
 const ITEMS = `<B.MenuContent><B.MenuItem>Duplicate</B.MenuItem></B.MenuContent>`;
 const trigger = (name, element) => `<B.Menu><B.MenuTrigger render={${element}} data-name="${name}">Sailings</B.MenuTrigger>${ITEMS}</B.Menu>`;
 const SAILINGS = `[{ value: "a", label: "07:40" }, { value: "b", label: "09:10" }, { value: "c", label: "11:30" }]`;
-const OPENERS_BODY = `<div style={{ display: "grid", gap: 16, width: 640 }}>
+const OPENERS_BODY = `<div style={{ display: "grid", gap: 16, width: "min(640px, 100%)" }}>
   <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
     ${["primary", "secondary", "ghost", "danger", "outline"].map((v) => trigger(`menu-${v}`, `<B.Button variant="${v}" />`)).join("\n    ")}
     ${trigger("menu-icon", `<B.IconButton icon={B.PauseGlyph} label="More sailings" />`)}
@@ -195,6 +201,7 @@ for (const theme of THEMES) {
         for (const [options, hovers] of [[FINE, true], [NARROW, true], [COARSE, false]]) {
           const page = await open(OPENERS_BODY, options, theme, contrast);
           if (!hovers) assert.equal(await page.evaluate(() => matchMedia("(hover: none)").matches), true);
+          assert.equal(await page.evaluate(() => matchMedia("(width < 720px)").matches), options.viewport.width < 720, "the layout viewport is the one asked for");
           for (const sel of OPENERS) {
             const el = page.locator(sel).first();
             if (!(await el.count()) || !(await el.isVisible())) continue;
