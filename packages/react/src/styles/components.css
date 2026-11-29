@@ -5752,7 +5752,8 @@
     padding-block: var(--basalt-space-3);
     /* An untitled block's end padding is the Copy button's inset, its drawn size (the small control, as density sets it) and the fade (cimip-gaps-3 t7):
        54px at the default density, so a line that fits is never under the Copy rows' ramp. */
-    padding-inline: var(--basalt-space-4) calc(var(--basalt-space-1-5) + var(--_basalt-control-sm, var(--basalt-size-control-sm)) + var(--basalt-size-scroll-fade));
+    --_code-end: calc(var(--basalt-space-1-5) + var(--_basalt-control-sm, var(--basalt-size-control-sm)) + var(--basalt-size-scroll-fade));
+    padding-inline: var(--basalt-space-4) var(--_code-end);
     overflow-x: auto;
     font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-size-code-line-height) var(--basalt-font-family-mono);
     font-variant-ligatures: none;
@@ -5761,7 +5762,7 @@
     outline: none;
   }
 
-  .basalt-code[data-titled] .basalt-code-pre { padding-inline-end: var(--basalt-space-4); }
+  .basalt-code[data-titled] .basalt-code-pre { --_code-end: var(--basalt-space-4); }
   /* wrap: a long line breaks at a space and nowhere else. Each run between spaces is a word that never breaks inside (white-space: nowrap on the word;
      the break between a space and the next word belongs to the line, which wraps), so a flag, a path or a hyphenated name stays whole; a word longer than
      the line still scrolls the block sideways. With no prompt each line is a row whose continuation is indented 2ch; beside a prompt the gutter marks a line. */
@@ -5778,11 +5779,13 @@
   /* On touch the Copy button is drawn at size-tap-min, so the untitled end padding is 70px. */
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
-    .basalt-code:not([data-titled]) .basalt-code-pre { padding-inline-end: calc(var(--basalt-space-1-5) + var(--basalt-size-tap-min) + var(--basalt-size-scroll-fade)); }
+    .basalt-code:not([data-titled]) .basalt-code-pre { --_code-end: calc(var(--basalt-space-1-5) + var(--basalt-size-tap-min) + var(--basalt-size-scroll-fade)); }
   }
-  /* Paper cannot scroll: in print a long line wraps, as the HTML skill's does. */
+  /* Paper cannot scroll: in print a long line wraps, as the HTML skill's does. A block cut into lines (numbers, a prompt, marked lines) is a grid as wide as
+     its longest line on screen; on paper it is the block's width, so its text column wraps too. */
   @media print {
     .basalt-code-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .basalt-code-pre .basalt-code-lines { width: auto; }
   }
   /* Copy sits top right: in the title row when there is one, else over the code's corner. */
   .basalt-code-copy { position: absolute; top: var(--basalt-space-1-5); inset-inline-end: var(--basalt-space-1-5); }
@@ -5992,6 +5995,36 @@
   .basalt-code-hint[hidden] { display: none; }
   @media print { .basalt-code-hint { display: none; } }
   .basalt-terminal-mark { display: block; margin-block: calc((var(--basalt-size-code-line-height) - var(--basalt-size-icon-sm)) / 2); }
+
+  /* Marked lines (CodeBlock highlight and diff, DECISIONS 488). Every line of a marked block has one seat (16px plus space-2, CodeLine's) after the numbers'
+     column, so marking a line moves no text. A marked row's band runs the block's whole width, through both inline paddings and across everything the block
+     scrolls: the pre's inline padding moves onto each line, so the row's own box paints it (never a shadow), square, never a bar, an edge or an outline. The
+     first column's floor gains that padding, so the numbers and the seat sit where an unmarked block's do. A wrapped line's band covers all its visual lines;
+     its sign is on the first. */
+  .basalt-code[data-marked] .basalt-code-pre { padding-inline: 0; }
+  .basalt-code-lines[data-marked] > .basalt-code-line { padding-inline: var(--basalt-space-4) var(--_code-end); }
+  .basalt-code-lines[data-marked] { grid-template-columns: minmax(calc(var(--basalt-size-icon-sm) + var(--basalt-space-2) + var(--basalt-space-4)), max-content) auto; }
+  .basalt-code-lines[data-marked][data-numbered] { grid-template-columns: minmax(calc(var(--basalt-size-icon-sm) + var(--basalt-space-2) + var(--basalt-space-4) + var(--basalt-space-4)), max-content) minmax(calc(var(--basalt-size-icon-sm) + var(--basalt-space-2)), max-content) auto; }
+  .basalt-code[data-wrap] .basalt-code-lines[data-marked] { grid-template-columns: minmax(calc(var(--basalt-size-icon-sm) + var(--basalt-space-2) + var(--basalt-space-4)), max-content) minmax(0, 1fr); }
+  .basalt-code[data-wrap] .basalt-code-lines[data-marked][data-numbered] { grid-template-columns: minmax(calc(var(--basalt-size-icon-sm) + var(--basalt-space-2) + var(--basalt-space-4) + var(--basalt-space-4)), max-content) minmax(calc(var(--basalt-size-icon-sm) + var(--basalt-space-2)), max-content) minmax(0, 1fr); }
+  /* The bands: opaque, one value a theme, the same on levels 1 to 3. Band and sign always go together, and both print. On a band tertiary ink steps to
+     secondary: comments and the line number; a highlighted line's number lifts to primary. */
+  .basalt-code-line[data-line] { --basalt-syntax-comment: var(--basalt-text-secondary); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .basalt-code-line[data-line="added"] { background: var(--basalt-code-line-added); }
+  .basalt-code-line[data-line="removed"] { background: var(--basalt-code-line-removed); }
+  .basalt-code-line[data-line="highlighted"] { background: var(--basalt-code-line-highlight); }
+  .basalt-code-line[data-line] > .basalt-code-number { color: var(--basalt-text-secondary); }
+  .basalt-code-line[data-line="highlighted"] > .basalt-code-number { color: var(--basalt-text-primary); }
+  /* The sign: the core plus in the success colour, the minus in the danger colour, the chevron in secondary ink, at 16, centred on the line's first row. */
+  .basalt-code-sign { display: block; margin-block: calc((var(--basalt-size-code-line-height) - var(--basalt-size-icon-sm)) / 2); }
+  .basalt-code-line[data-line="added"] .basalt-code-sign { color: var(--basalt-status-success); }
+  .basalt-code-line[data-line="removed"] .basalt-code-sign { color: var(--basalt-status-danger); }
+  .basalt-code-line[data-line="highlighted"] .basalt-code-sign { color: var(--basalt-text-secondary); }
+  /* Forced colours: no band is drawn; the three signs are CanvasText (they carry the state) and the code is system text. */
+  @media (forced-colors: active) {
+    .basalt-code-line[data-line] { background: none; }
+    .basalt-code-line[data-line] .basalt-code-sign { color: CanvasText; }
+  }
 
   /* Terminal: CodeBlock's frame. Commands are primary behind a tertiary prompt; output is secondary with an empty gutter; a result
      carries its mark in the gutter, and only an error's text takes danger ink. No syntax colour. */

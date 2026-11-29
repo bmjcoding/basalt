@@ -1788,3 +1788,63 @@ test("dark: the confirmation ink is under 4.5:1 on a ground it is drawn on, whic
   const ink = color("dark", "confirm-glyph");
   assert.ok(confirmGrounds("dark").some(([, ground]) => ratio(ink, ground) < 4.5), "dark: the confirmation ink is 4.5:1 everywhere; the glyph-only rule's reason has changed");
 });
+
+// ---- A code block's marked lines (DECISIONS 488, section 7) ----
+// Three opaque bands, one value a theme, the same on levels 1 to 3. On a marked row tertiary ink steps to secondary (comments and the line number), so a
+// band's text is primary, secondary and the four syntax hues; each band's sign is its mark: the plus in status-success, the minus in status-danger, the
+// chevron in secondary ink. More contrast moves no band and no ink a band carries past the aliases. The lowest pairs are pinned (decision.md section 7,
+// recomputed on the OKLCH values): text, the string colour on the light highlight band (4.67); a sign, success on the light added band (3.94). A band has
+// no floor against its well: every state has a shape. Written, not run (DECISIONS 359).
+const CODE_LINES = ["code-line-added", "code-line-removed", "code-line-highlight"];
+const CODE_LINE_INKS = ["text-primary", "text-secondary", "syntax-keyword", "syntax-string", "syntax-constant", "syntax-function"];
+const CODE_LINE_SIGN = { "code-line-added": "status-success", "code-line-removed": "status-danger", "code-line-highlight": "text-secondary" };
+const CODE_LINE_HEX = {
+  dark: { "code-line-added": "#13361a", "code-line-removed": "#4b1d1d", "code-line-highlight": "#2b2b2b" },
+  light: { "code-line-added": "#d3f9d7", "code-line-removed": "#ffe4e1", "code-line-highlight": "#e9e9e9" },
+};
+
+for (const theme of THEMES) {
+  test(`${theme}: a code block's three line bands are opaque, inside sRGB, and the decided values`, () => {
+    for (const band of CODE_LINES) {
+      const { r, g, b, alpha } = rgb(parse(tokens[theme][band].oklch));
+      for (const [channel, v] of Object.entries({ r, g, b })) assert.ok(v >= 0 && v <= 1, `${theme}: ${band} ${channel} is ${v}, outside sRGB`);
+      assert.equal(alpha ?? 1, 1, `${theme}: ${band} is opaque`);
+      assert.equal(tokens[theme][band].hex.toLowerCase(), CODE_LINE_HEX[theme][band], `${theme}: ${band}`);
+    }
+  });
+
+  test(`${theme}: on each code line band primary, secondary and the four syntax hues hold 4.5:1 and the band's sign 3:1, at rest and under more contrast`, () => {
+    for (const band of CODE_LINES) {
+      const bg = color(theme, band);
+      for (const read of [color, more]) {
+        for (const ink of CODE_LINE_INKS) {
+          const r = ratio(over(read(theme, ink), bg), bg);
+          assert.ok(r >= 4.5, `${theme}: ${ink} on ${band} is ${fmt(r)}:1${read === more ? " under more contrast" : ""}`);
+        }
+        const sign = CODE_LINE_SIGN[band];
+        const r = ratio(over(read(theme, sign), bg), bg);
+        assert.ok(r >= 3, `${theme}: ${sign} on ${band} is ${fmt(r)}:1${read === more ? " under more contrast" : ""}`);
+      }
+    }
+  });
+
+  test(`${theme}: more contrast replaces no code line band`, () => {
+    for (const band of CODE_LINES) assert.equal(MORE[band], undefined, `${band} is replaced under more contrast`);
+  });
+}
+
+test("the lowest code line pairs are the light string on the highlight band and light success on the added band", () => {
+  const pairs = [];
+  for (const theme of THEMES) for (const band of CODE_LINES) {
+    const bg = color(theme, band);
+    for (const ink of CODE_LINE_INKS) pairs.push({ kind: "text", theme, band, ink, r: ratio(over(color(theme, ink), bg), bg) });
+    pairs.push({ kind: "sign", theme, band, ink: CODE_LINE_SIGN[band], r: ratio(over(color(theme, CODE_LINE_SIGN[band]), bg), bg) });
+  }
+  const lowest = (kind) => pairs.filter((p) => p.kind === kind).sort((a, b) => a.r - b.r)[0];
+  const text = lowest("text");
+  assert.deepEqual([text.theme, text.band, text.ink], ["light", "code-line-highlight", "syntax-string"]);
+  assert.ok(Math.abs(text.r - 4.67) <= 0.01, `the lowest text pair is ${fmt(text.r)}:1, pinned at 4.67:1`);
+  const sign = lowest("sign");
+  assert.deepEqual([sign.theme, sign.band, sign.ink], ["light", "code-line-added", "status-success"]);
+  assert.ok(Math.abs(sign.r - 3.94) <= 0.01, `the lowest sign is ${fmt(sign.r)}:1, pinned at 3.94:1`);
+});

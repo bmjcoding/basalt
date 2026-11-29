@@ -53,8 +53,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   word or a primary or danger button; its own ink under a cobalt accent), and a reader's message tint on a messenger's two bubble fills (neutral by
   default; not an accent and not a palette; proved and emitted only by `messageTint` and `messageTintStyle`); Basalt's default stays monochrome otherwise.
   Never decorative. Colour never carries meaning alone: pair it with
-  a word, icon or shape. Syntax colours never carry status (diff colours are a deferred
-  exception).
+  a word, icon or shape. Syntax colours never carry status (a diff's bands and signs
+  are status, never syntax).
 - **Palettes** (`data-palette`, DECISIONS 403): a closed list of hooks, each read with today's declaration as its fallback, so no palette moves no
   pixel. Paints Basalt does not draw today exist only under a palette and never in forced colours. A scope is whole; a popup keeps its scope. Corners are
   two steps (0 to 12; a Button may be `full`). Never: status, danger, the focus ring, the 600 and the chosen shape, type, spacing,
