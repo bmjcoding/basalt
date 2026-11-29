@@ -81,8 +81,8 @@ describe("Resizable", () => {
   test("a press with no drag steps to the default, the maximum and the minimum, and says the value (WCAG 2.5.7)", async () => {
     const { page } = await open(PANES());
     const handle = page.getByRole("separator");
-    const at = await box(handle);
-    const press = async () => { await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down(); await page.mouse.up(); };
+    // The handle moves with each step, so it is measured again for every press.
+    const press = async () => { const at = await box(handle); await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down(); await page.mouse.up(); };
     await press();
     assert.equal(await handle.getAttribute("aria-valuenow"), "60", "from the default to the maximum");
     await page.waitForTimeout(500);
