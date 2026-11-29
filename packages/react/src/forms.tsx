@@ -21,7 +21,7 @@ import { useMirrorRef } from "./mirror";
 import { useEarlyInput } from "./early-text";
 import { numberShaped } from "./number-shape";
 import { isComposingKey } from "./platform";
-import { useFieldDraft } from "./field";
+import { useFieldDraft, useFormReset } from "./field";
 import { join, withClass } from "./utils";
 import { outOfCardForm, useCardForm, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
 import { EDGE_PADDING, usePopupInput } from "./popup-input";
@@ -324,13 +324,10 @@ export function NumberField({ controlSize: ownSize, className, inputProps, "aria
   React.useEffect(() => {
     if ((props.disabled || props.readOnly) && draftNow.current) endDraft();
   }, [props.disabled, props.readOnly, endDraft]);
-  React.useEffect(() => {
-    const form = visible.current?.form;
-    if (!form) return undefined;
-    const reset = () => { if (draftNow.current) endDraft(); };
-    form.addEventListener("reset", reset);
-    return () => form.removeEventListener("reset", reset);
-  }, [endDraft]);
+  // A reset that goes through ends a draft; one the page cancels leaves the draft as it is. Read from the hidden input, which carries `form`, so the
+  // form it belongs to when the reset fires is the one heard. Settled inside the reset (`"decided"`), as main's listener on the form was: a submit the
+  // same script makes next meets the draft already ended, or, canceled, still refused.
+  useFormReset(hidden, () => { if (draftNow.current) endDraft(); }, "decided");
   // A refused native submit fires `invalid` on the box: the words show. (Base UI's form reads validity without the event; `refused` covers it.)
   React.useEffect(() => {
     const inputs = [visible.current, hidden.current].filter((input): input is HTMLInputElement => input !== null);
