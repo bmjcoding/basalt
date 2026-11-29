@@ -637,7 +637,9 @@ test("Meter carries Base UI's Meter and no other part, no Phosphor and no Shiki"
 // next 50, raised only by the increase): ShareBar 1,411 on main, 8,197 on the head (1,500 to 8,250: tones, the floors and the one-line fit measured before paint, the legend, parts
 // that are links or buttons through safeHref, and the core new-tab arrow); CoverageStrip 1,570, 2,297 (2,000 to 2,300: the events' lane and sentence). Neither loads Base UI or Phosphor.
 // T2 fix pass 1 (Astra): ShareBar keeps the caller's ref (useMergedRef): 8,197 to 8,458 measured, so 8,250 to 8,500.
-for (const [name, limit] of [["trailingMean", 800], ["ShareBar", 8_874], ["CoverageStrip", 2_300], ["MarksRow", 1_200]]) {
+// The icon lift (DECISIONS 468, PR 3; Astra's red team of #204): ShareBar carries Icon's data-tall and the new-tab cue's Link, 8,832 with bundle() on origin/main
+// 8aa3476e and 8,980 on the lift head merged with it (+148); main was under, so the limit is the head's figure plus one, 8,874 to 8,981.
+for (const [name, limit] of [["trailingMean", 800], ["ShareBar", 8_981], ["CoverageStrip", 2_300], ["MarksRow", 1_200]]) {
   test(`${name} alone is small and loads no Base UI, no Phosphor and no Shiki (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -749,7 +751,10 @@ test("LoopsToggleIcon alone loads the icon button and the hold, and not Switch",
 // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // DirectoryList 21,053 on main, 21,078 with E6 (+25), so 21,078 to 21,103; CopyButton 19,613 to 19,638 (+25), so 19,628 to 19,653. Reveal 20,649 to 20,674 stays under 20,678.
-for (const [name, limit, base] of [["LinkCard", 6_500, false], ["LinkTile", 6_000, false], ["BackLink", 5_500, false], ["BigLinkList", 1_000, false], ["BigLinkRow", 6_000, false], ["DirectoryRow", 6_500, false], ["DirectoryList", 21_875, true], ["Reveal", 21_450, true], ["CopyButton", 20_428, true]]) {
+// The icon lift (DECISIONS 468, PR 3; Astra's red team of #204): Icon's data-tall (worked out from the glyph as given) and Link's glyph-only mark, measured with
+// graph() on origin/main 8aa3476e and on the lift head merged with it. Main was under each of these, so each limit is the head's figure plus one: LinkCard
+// 6,418 to 6,566 (+148; 6,500 to 6,567), BigLinkRow 5,989 to 6,137 (+148; 6,000 to 6,138), DirectoryRow 6,371 to 6,519 (+148; 6,500 to 6,520).
+for (const [name, limit, base] of [["LinkCard", 6_567, false], ["LinkTile", 6_000, false], ["BackLink", 5_500, false], ["BigLinkList", 1_000, false], ["BigLinkRow", 6_138, false], ["DirectoryRow", 6_520, false], ["DirectoryList", 21_875, true], ["Reveal", 21_450, true], ["CopyButton", 20_428, true]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);

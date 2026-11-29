@@ -81,6 +81,8 @@ window.mount = (kind) => flushSync(() => root.render(
     <B.Card id="lone"><B.CardHeader action={<B.IconButton icon={B.MoreGlyph} label="More" />}><B.CardTitle>Hours</B.CardTitle></B.CardHeader></B.Card>
     <B.Card id="text"><B.CardHeader action={<B.Button size="sm" icon={B.HistoryGlyph}>History</B.Button>}><B.CardTitle>Renewals</B.CardTitle></B.CardHeader></B.Card>
     <div style={{ width: 640 }}><B.AppSections><B.AppSection><B.AppSectionHead title="Loans" actions={<B.IconButton size="sm" icon={B.CopyGlyph} label="Copy" />} /></B.AppSection></B.AppSections></div>
+    <div style={{ width: 640 }} id="cluster"><B.AppSections><B.AppSection><B.AppSectionHead title="Loans" actions={<B.Cluster><B.IconButton size="sm" icon={B.CopyGlyph} label="Copy" /><B.IconButton size="sm" icon={B.MoreGlyph} label="More" /></B.Cluster>} /></B.AppSection></B.AppSections></div>
+    <div style={{ width: 640 }} id="cluster-text"><B.AppSections><B.AppSection><B.AppSectionHead title="Loans" actions={<B.Cluster><B.Button size="sm">History</B.Button><B.IconButton size="sm" icon={B.MoreGlyph} label="More" /></B.Cluster>} /></B.AppSection></B.AppSections></div>
     <div style={{ width: 400 }} id="narrow"><B.AppSections><B.AppSection><B.AppSectionHead title="Loans" actions={<B.IconButton size="sm" icon={B.CopyGlyph} label="Copy" />} /></B.AppSection></B.AppSections></div>
   </div> :
   kind === "marks" ? <div style={{ width: 700, display: "grid", gap: 16 }}>
@@ -91,6 +93,13 @@ window.mount = (kind) => flushSync(() => root.render(
     <B.PanelList><B.PanelRow href="#h" leading={<B.Icon icon={B.HistoryGlyph} />} title="History" /></B.PanelList>
     <B.SocialLinks aria-label="Elsewhere"><B.SocialLink service="github" href="#gh">GitHub</B.SocialLink></B.SocialLinks>
     <div style={{ fontSize: 18 }} id="large"><B.SocialLinks aria-label="Large"><B.SocialLink service="github" href="#gh">GitHub</B.SocialLink></B.SocialLinks></div>
+    <p style={{ fontSize: 14 }}><B.Link href="#home" aria-label="Home" id="glyph-link"><B.Icon icon={B.HomeGlyph} /></B.Link> <B.Link href="#hist" id="word-link"><B.Icon icon={B.HistoryGlyph} />History</B.Link></p>
+    <div id="findings"><B.RunTimeline label="Findings" defaultOpen>
+      <B.RunStep mark={B.CheckGlyph}>Checked the pool</B.RunStep>
+      <B.RunStep state="success">Read the logs</B.RunStep>
+      <B.RunStep mark={B.MinusGlyph}>Skipped the cache</B.RunStep>
+      <B.RunStep mark={B.HistoryGlyph}>Read the history</B.RunStep>
+    </B.RunTimeline></div>
     <B.IconProvider icons={{ history: Swap }}><B.PanelList><B.PanelRow href="#s" leading={<B.Icon icon={B.HistoryGlyph} />} title="Swapped" /></B.PanelList></B.IconProvider>
   </div> :
   kind === "controls" ? <div style={{ display: "grid", gap: 16 }}>
@@ -100,6 +109,7 @@ window.mount = (kind) => flushSync(() => root.render(
   </div> :
   <div style={{ display: "grid", gap: 16 }}>
     {[["base", 14], ["md", 16], ["2xl", 24], ["6xl", 72]].map(([size, px]) => <B.Text key={size} size={size} data-px={px}><B.Link href="https://example.test" target="_blank">Notes</B.Link></B.Text>)}
+    <B.Text as="div" size="xl" id="row-in-large"><B.PanelList><B.PanelRow href="https://example.test" target="_blank" title="Handbook" /></B.PanelList></B.Text>
   </div>
 ));
 `;
@@ -118,7 +128,9 @@ describe("a head's icon-only group moves as one", () => {
     assert.equal(await lift(page, "#pair .basalt-card-header-action .basalt-icon"), "none", "the glyph rides with its plate and ring");
     const [a, b] = await page.locator(":is(#pair, #lone) .basalt-card-header-action > :last-child").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top - el.closest(".basalt-card-header").getBoundingClientRect().top));
     assert.equal(a, b, "More sits at one height in both heads");
-    assert.equal(await lift(page, ".basalt-app-section-head:not(#narrow *) .basalt-app-head-actions"), LIFT, "beside the title");
+    assert.equal(await lift(page, ".basalt-app-section-head:not(#narrow *, #cluster *, #cluster-text *) .basalt-app-head-actions"), LIFT, "beside the title");
+    assert.equal(await lift(page, "#cluster .basalt-app-head-actions"), LIFT, "icon-only buttons in a Cluster lift as the group does (Astra's red team of #204, item 3)");
+    assert.equal(await lift(page, "#cluster-text .basalt-app-head-actions"), "none", "a Cluster holding a text button stays");
     assert.equal(await lift(page, "#narrow .basalt-app-head-actions"), "none", "under 480 of the head's width the actions are a row of their own");
     assert.deepEqual(errors, []);
   });
@@ -146,6 +158,26 @@ describe("a tall glyph on a text block's line, and a link's logo, move alone", (
     assert.equal(await lift(page, ".basalt-social-links:not(#large *) .basalt-social-link > .basalt-icon"), LIFT);
     assert.equal(await lift(page, "#large .basalt-social-link > .basalt-icon"), "none", "a 16 glyph beside 18px text: the capitals are as tall, no lift");
     assert.equal(await lift(page, "[data-swap]"), LIFT, "a replaced glyph keeps the flag of the one it replaces");
+    // Astra's red team of #204, item 1: a link that is only a glyph is an icon alone; its ring would stay where the glyph left.
+    assert.equal(await page.locator("#glyph-link").getAttribute("data-icon-only"), "");
+    assert.equal(await lift(page, "#glyph-link .basalt-icon"), "none", "a glyph-only link's glyph stays with its ring");
+    assert.equal(await lift(page, "#word-link .basalt-icon"), LIFT, "a leading glyph beside the link's words lifts");
+    // Item 2: a finding's core check or minus is a mark and stays; a StageMark's seat and a tall finding lift; each end of a connector follows its own seat.
+    const steps = page.locator("#findings .basalt-run-step");
+    assert.equal(await steps.nth(0).locator(".basalt-run-step-mark").evaluate((el) => getComputedStyle(el).translate), "none");
+    assert.equal(await steps.nth(0).locator(".basalt-run-step-mark .basalt-icon").evaluate((el) => getComputedStyle(el).translate), "none", "the check is a mark");
+    assert.equal(await steps.nth(1).locator(".basalt-run-step-mark").evaluate((el) => getComputedStyle(el).translate), LIFT, "a StageMark seat lifts");
+    assert.equal(await steps.nth(2).locator(".basalt-run-step-mark .basalt-icon").evaluate((el) => getComputedStyle(el).translate), "none", "the minus is a mark");
+    assert.equal(await steps.nth(3).locator(".basalt-run-step-mark .basalt-icon").evaluate((el) => getComputedStyle(el).translate), LIFT, "a tall finding lifts");
+    const stepGaps = await steps.evaluateAll((items) => items.slice(0, -1).map((one, i) => {
+      const line = getComputedStyle(one, "::after");
+      const box = one.getBoundingClientRect();
+      const top = box.top + parseFloat(line.top);
+      const bottom = box.top + parseFloat(line.top) + parseFloat(line.height);
+      const mark = (li) => (li.querySelector(".basalt-run-step-mark > *") ?? li.querySelector(".basalt-run-step-mark")).getBoundingClientRect();
+      return [Math.round((top - mark(one).bottom) * 100) / 100, Math.round((mark(items[i + 1]).top - bottom) * 100) / 100];
+    }));
+    for (const pair of stepGaps) assert.deepEqual(pair, [4, 4], "space-1 under one seat and above the next, whichever of them lifts");
     assert.deepEqual(errors, []);
   });
 });
@@ -173,5 +205,12 @@ describe("the new-tab arrow centres on the capitals", () => {
       return Math.abs(r.top + r.height / 2 - (base - (0.71 * parseFloat(getComputedStyle(a).fontSize)) / 2));
     }));
     for (const d of off) assert.ok(d < 0.5, `the arrow's centre is ${d}px from the capitals' centre`);
+    // Astra's red team of #204, item 5: a 16px cue inside 20px Text (which sets --_external-size for a Link) is worked from the 16 it is drawn at.
+    const row = await page.locator("#row-in-large .basalt-external svg").evaluate((svg) => {
+      const s = getComputedStyle(svg);
+      return { drawn: svg.getBoundingClientRect().height, ext: s.getPropertyValue("--_ext").trim() };
+    });
+    assert.equal(row.drawn, 16);
+    assert.equal(row.ext, "16px", "the formula uses the size the arrow is drawn at");
   });
 });

@@ -39,7 +39,7 @@
   "BigLinkRow": 5215,
   "Bones": 11414,
   "BrandSvg": 1136,
-  "Breadcrumbs": 6116,
+  "Breadcrumbs": 6196,
   "Button": 20401,
   "CONFIRM_MS": 35,
   "COPIED_MS": 39,
@@ -156,12 +156,12 @@
   "LOOPS_TOGGLE_DESCRIPTION": 85,
   "LOOPS_TOGGLE_NAME": 41,
   "Lead": 213,
-  "Link": 5633,
+  "Link": 5713,
   "LinkCard": 5644,
   "LinkTab": 3764,
   "LinkTabs": 154204,
   "LinkTile": 4995,
-  "ListBand": 174823,
+  "ListBand": 174903,
   "Listbox": 10056,
   "ListboxGroup": 377,
   "ListboxOption": 4560,
@@ -222,7 +222,7 @@
   "PageSection": 227,
   "PageSections": 246,
   "PageWait": 2453,
-  "Pagination": 25144,
+  "Pagination": 25224,
   "PairedArt": 510,
   "PaletteChoiceControl": 4710,
   "PaletteMenuGroup": 183510,
@@ -260,7 +260,7 @@
   "ReflowItem": 470,
   "Refreshing": 1911,
   "ReleaseIndex": 31537,
-  "ReleaseNotes": 70656,
+  "ReleaseNotes": 70736,
   "Reserve": 556,
   "Reveal": 22384,
   "RichText": 196,
@@ -398,7 +398,7 @@
   "ToolbarGroup": 21467,
   "ToolbarIconButton": 32914,
   "ToolbarInput": 43724,
-  "ToolbarLink": 27248,
+  "ToolbarLink": 27328,
   "ToolbarSeparator": 21471,
   "Tooltip": 110578,
   "TooltipProvider": 97764,
@@ -518,11 +518,11 @@
   }
  },
  "package": {
-  "bytes": 1272033,
-  "gzip": 426419
+  "bytes": 1272113,
+  "gzip": 426435
  },
  "styles": {
-  "bytes": 752416,
-  "gzip": 94300
+  "bytes": 753196,
+  "gzip": 94430
  }
 }
