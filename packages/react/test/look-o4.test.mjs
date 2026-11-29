@@ -226,6 +226,15 @@ describe("Scroll Area", () => {
     assert.deepEqual(ring, ["solid", "2px", "2px", "none"]);
   });
 
+  test("flush in a Card, the ring is drawn inside at −2 and follows the card's bottom corners; standalone it stays +2", async () => {
+    const { page } = await open(`<B.Card style={{ padding: 0, overflow: "hidden", width: 320 }}><B.CardHeader divided><B.CardTitle level={4}>Log</B.CardTitle></B.CardHeader>${LOG}</B.Card>`);
+    await page.keyboard.press("Tab");
+    const ring = await page.getByTestId("frame").evaluate((el) => { const s = getComputedStyle(el); return [s.outlineStyle, s.outlineWidth, s.outlineOffset, s.borderEndStartRadius, s.borderStartStartRadius]; });
+    assert.deepEqual(ring.slice(0, 3), ["solid", "2px", "-2px"]);
+    assert.equal(ring[3], await page.locator(".basalt-card").evaluate((el) => getComputedStyle(el).borderTopLeftRadius), "the last child follows the card's corner");
+    assert.equal(ring[4], "0px", "a frame under the card's head keeps square top corners");
+  });
+
   test("under more contrast the edge is a plain cut", async () => {
     const { page } = await open(LOG, { contrast: "more" });
     assert.equal(await page.locator(".basalt-scroll-area-port").evaluate((el) => getComputedStyle(el).maskImage), "none");
