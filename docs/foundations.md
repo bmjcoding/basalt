@@ -34,9 +34,9 @@ named roles too.
 - **Panels have one rim:** a 1px edge in two solid colours, at most 8% white on top and 6%
   on the other sides in dark, uniform in light. No gradient along or across an edge, no inner
   glow or sheen, no blur, no animation, no outer frame, no light falloff on the page. Never
-  on controls or chips. One panel draws its rim in a colour: a status callout, in its status colour at 45%, still one
-  solid colour on every side (see [Callouts](#lines-states-and-actions)); every other panel, a toast included, keeps the
-  neutral rim. Under more contrast every side is the input boundary's value, one solid colour (see [More contrast](#more-contrast)). See [Elevation](#elevation).
+  on controls or chips. One panel draws its rim in a colour: a status callout, and a message that was not sent, in its status colour at 45%
+  over its own fill, still one solid colour on every side (see [Callouts](#lines-states-and-actions) and [The messenger](#the-messenger)); every
+  other panel, a toast included, keeps the neutral rim. Under more contrast every side is the input boundary's value, one solid colour (see [More contrast](#more-contrast)). See [Elevation](#elevation).
 - **Cut content fades.** Where a scrollport's edge hides more content, the content fades to nothing at that edge and is never
   sliced: over `size-scroll-fade` (20px) on an inline edge and `size-scroll-fade-block` (16px) on a block edge, never more than a
   quarter of the port. Only a side that hides content fades, and by no more than the distance hidden, so the band grows from nothing as
@@ -131,8 +131,10 @@ it, and an app that prints dark on purpose overrides it.
 **Depth is by level, and the level is not a prop.** It is a private context, rendered as
 `data-level`, that crosses portals as the modal depth does:
 
-- an in-flow panel (Card, TableContainer, CodeBlock, Callout, the preview card) is its parent's
-  level plus one, with level 3 the cap;
+- an in-flow panel (Card, TableContainer, CodeBlock, Callout, the preview card, a message bubble) is its parent's
+  level plus one, with level 3 the cap. A message bubble's fill is the exception to its level's surface on one side: yours is the
+  plate of the level the thread sits in, as a secondary Button's fill is (theirs is its own level's surface). A tinted fill (a later
+  PR) does not step with the level; its inks are proved on the fill itself;
 - a non-modal popup (Menu, Select, Combobox, Popover) is its opener's level plus one, with a
   floor of 1 and a cap of 3. A menu opened from the page or a sidebar is level 1 (`#0a0a0a`, 1.06:1
   on the page, its rim 1.19:1 on the page); from a card, a table row or a modal, level 2
@@ -163,7 +165,8 @@ border at every level.
 2. A panel is for a distinct object: a code block, a table, a preview, a callout.
 3. Go at most one panel deeper inside any in-flow panel (a card holding a preview that holds a
    code block is three rimmed boxes whose fills step about 1.05:1 each: nested boxes).
-4. Level 3 is the cap; beyond it, use a divider.
+4. Level 3 is the cap; beyond it, use a divider. A message bubble in a card may hold one object (a file, an image, a code block, a
+   quote's well): three surfaces, the cap. Nothing inside that object is a panel (chat round, PR 1).
 5. Bands (the command menu's input row, a table header, a settings row) are not boxes.
 6. Floating surfaces are a layer, not nesting: they follow the popup and modal rules above.
 
@@ -176,7 +179,8 @@ border at every level.
 | `text-tertiary` | `#979797` | `#6b6b6b` | 6.11:1 / 4.68:1 |
 | `text-disabled` | `#6c6c6c` | `#a3a3a3` | Exempt (disabled controls only) |
 
-On a hover or selected wash, tertiary text becomes secondary. In light the wash takes tertiary
+On a hover or selected wash, tertiary text becomes secondary, and tertiary is not drawn inside your message bubble (as on a
+secondary Button: its fill is the plate, where light's tertiary is 4.37:1; it is drawn as secondary there). In light the wash takes tertiary
 below 4.5:1 (4.01:1 at worst); in dark the lifted tertiary holds 4.76:1 or better on a wash, and the step is
 kept as a rule so both themes behave alike (DECISIONS 166). Four text levels were considered and rejected: Linear's fourth (`#62666d`) is 3.0 to
 3.45:1, which fails AA.
@@ -720,7 +724,9 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   secondary icon. The rim is decorative (about 1.7 to 2.8:1): the icon (3:1) and the words (4.5:1) carry the status, so
   those are the pairs the tests prove on every level. In forced colours the rim and the icon are `CanvasText`: the
   status is the icon's shape and the words. "Danger is text plus a hairline in the danger colour, never a red fill"
-  stands, and the danger callout is an instance of it: a hairline on a panel.
+  stands, and the danger callout is an instance of it: a hairline on a panel. A message that was not sent is the second
+  instance (chat round, PR 1): its own fill, the danger hairline at 45% over that fill, "Not sent" in its foot and XCircle in its
+  corner (see [The messenger](#the-messenger)).
   **A fact beside the title** (`meta`, cimip-gaps-3 T5): a `Presence`, a `Badge` or a time after the title on its baseline, `space-2` from it,
   moving whole to a line of its own before it shrinks; plain words in it at 13/18 in secondary. With `heading` the heading holds the title alone. The
   status icon is never replaced. Status: decided by the council decider under DECISIONS 385 (a handoff; cimip-gaps-3 T5); the implementation not yet reviewed.
@@ -1352,8 +1358,8 @@ type. `Heading size` takes `"6xl"`, `"7xl"`, `"hero"` and `"display"`; the roles
   glyph; a standalone choice must be placed inside a target of at least that size by its
   consumer. Text entry is 16px on touch to avoid iOS focus zoom.
 - **Radius by role,** by the size a box is drawn at (so a 32px control drawn at 44 on touch is 8, and a `NumberField`
-  group drawn at 40 is 8): 2 (a coverage strip's cells, `radius-2xs`), 4 (badges, checkboxes), 6 (controls up to 32px, inputs included), 8 (controls 36px and up, code
-  blocks and callouts), 12 (cards, menus, dialogs), 16 (bottom sheets, and the narrow menu's bottom corners; full-height
+  group drawn at 40 is 8): 2 (a coverage strip's cells, `radius-2xs`, and a joined corner of a message bubble), 4 (badges, checkboxes), 6 (controls up to 32px, inputs included), 8 (controls 36px and up, code
+  blocks and callouts), 12 (cards, menus, dialogs, message bubbles), 16 (bottom sheets, and the narrow menu's bottom corners; full-height
   side sheets are square), full (whatever is a circle or a capsule by meaning: avatars, dots, the navigation hover pill, the
   switch, the radio, the slider's track and thumb, progress, meter, and the tab bar's circle). A nested radius is the outer
   radius minus the padding: a segmented control on touch is a track of 8 holding 44px segments of 6. Under a palette a Button's and a field's
@@ -1422,9 +1428,9 @@ top is lit by 2 points in dark (8% against 6% white), capped at 8% so it reads a
 not as a highlight. In light every side is the same. Blur belongs only to the header chrome material
 (below), never to a panel or its rim.
 
-The Toast's drain line is drawn on the straight part of its bottom rim, 1px, in `text-tertiary`. A status callout's rim is
-the one coloured rim: the status colour at 45% over the callout's own level, one solid colour on every side, so it is
-never the sole cue and no gradient or glow comes with it.
+The Toast's drain line is drawn on the straight part of its bottom rim, 1px, in `text-tertiary`. A status callout's rim, and a
+message's that was not sent, is the one coloured rim: the status colour at 45% over the panel's own fill (the callout's level; the
+bubble's own fill), one solid colour on every side, so it is never the sole cue and no gradient or glow comes with it.
 
 ### Chrome: the smoked header
 
@@ -3559,7 +3565,8 @@ scrolling, and if someone physically scrolls up the scroll back up to top goes a
 - **Where.** At the top of the screen, centred on the list, `space-2` under the bar, and from 720 `space-2` under the band where it is stuck. It sits in a dock of zero height right after the
   band (the dock is `position: sticky`; from 720 the band's measured height is added to its top), so it floats over the rows and takes no room: nothing moves when it appears or leaves. It is
   clear of the tab bar, the toasts and the bottom safe area (they are at the bottom), and of any other floating scroll control (one a view: a view that already floats a "go to the
-  newest" control leaves Back to top out with `backToTop={false}`).
+  newest" control leaves Back to top out with `backToTop={false}`). The one floating scroll control a view may hold is this or "go to the newest" (`JumpToLatest`, the
+  messenger's), and both share this look (chat round, PR 1).
 - **When.** It appears while the reader scrolls down, once the list's top is more than one window above the window's top (a page of 10 rows never reaches it), and it stays while they rest. It
   leaves when they scroll up. The direction turns only after `space-2` (8px) of travel back from the furthest point reached, and the scroll position is held between the page's two ends, so an
   overscroll's bounce is never a turn. It never leaves while it holds focus (it goes when focus leaves), and it is not drawn while a modal is open. One passive scroll listener, once a frame:
@@ -4057,6 +4064,7 @@ at it, as a `Terminal` does, and says what must be heard through `StatusLine`. B
   plus one; Esc and a press outside close it and focus returns to More. **Targets, a recorded exception to the 44px rule (DECISIONS 393):** More and
   the time link are at least 44 wide and keep their line; their hit box is the line plus `space-3` above it in a head (32 tall) and the line plus
   `space-1` above it in a joined entry (24 tall), never below the line, never over words or another hit box, never under WCAG 2.5.8's 24 by 24.
+  The messenger has its own two layouts on the same rules (see [The messenger](#the-messenger)).
   `timeHref` makes the time a link to the entry, named "Message from {author}, {time}": tertiary at rest, primary with the link's underline on hover and
   focus with a pointer, underlined at rest on touch. A joined entry's hidden "author, time" prefix drops the time while the seat draws it. Status: decided by the council decider under DECISIONS 385 (a handoff; cimip-gaps-3 T5); the implementation not yet reviewed.
 - **A note** (`StreamNote`, "Lee joined", "Status set to Open") is a quieter row: a sentence at `text-sm` in secondary in the text column, its time
@@ -4119,6 +4127,74 @@ at it, as a `Terminal` does, and says what must be heard through `StatusLine`. B
   `Elapsed` is the length alone, after any state's word ("Running 12 min").
 - **Loading.** The stream's parts are drawn by `LoadingShape` like any others: an avatar is a bone in its disc, the name, time and words are bars as
   long as their words, a mark is a bone in its box. Nothing in them is sized by hand for loading.
+
+### The messenger
+
+**Status.** Chat round, PR 1: decided by the council (Neon and Opus drafted, Astra checked, Fable decided, then revised after the final positions;
+`.review/council/chat-2/council/decision.md`); the owner approved the prototype `chat-a2` and its picks (DECISIONS 442, 443, 446, 451). Built by Opus;
+the implementation has not been reviewed and its tests are written, not run (DECISIONS 359). React's alone: the HTML skill has no chat module and
+Swift ships no chat view. The image viewer, the composer's tray and the bubble colours are PRs 2 to 4; until PR 4 every thread is neutral.
+
+A `Messenger` is a two-sided thread beside the editorial `Stream`, which stays (an assistant's long answer is the `Stream`): an ordered list (`role="list"`,
+named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldest first. It is not a live region and draws no scroller. `size` is `"md"` or
+`"sm"` (a card's compact thread: 13px words, a 24px avatar, `space-2` by `space-3` padding, at most `size-message-measure-sm`, 44ch).
+
+- **The bubble** is an in-flow panel at its parent's level plus one (3 the cap), with Basalt's one rim on both sides at every fill, radius 12 and no
+  shadow; nothing transitions on the rim. **Yours** stands on the end side on the plate of the level the thread sits in; **theirs** on the start side on the
+  surface of the bubble's own level (white in light). Padding `space-2-5` by `space-3-5`, words at 14/20 in primary; at most `min(75%, size-message-measure)`
+  (54ch) of the message's own track in the wide thread, and `min(100% − space-12, measure)` everywhere else, so 48px beside every bubble is the More seat.
+  **At touch size** (a coarse pointer or a window under 720) a bubble is at least 44 tall, its words centred, so joined bubbles stand 46 apart.
+- **The join** (`join`: `"first"`, `"middle"`, `"last"`; absent for a message alone; the app's rule, as `Stream`'s `joined`): radius 2 on the sender's side
+  (the end for yours, the start for theirs), the first's block-end corner, the last's block-start, the middle both, and a 2px seam. A new sender's group
+  starts `space-4` below. A message that was not sent never joins.
+- **The sender row** (theirs, a message alone or a group's first): the name at 13 and 500 in secondary, then `meta` (a `Presence`) at 12 in tertiary, on the
+  words' line, `space-1-5` above the bubble. In `sm` the name and the words are both 13px on purpose. The avatar (32; 28 in a container under 480, by the
+  container and never the window; 24 in `sm`) is decoration, on the group's last bubble, bottom-aligned, `space-2-5` from it.
+- **The foot** is under a message alone, a group's last and a failed message: `space-1` under the bubble, at least 24 tall, 12 in tertiary, tabular, on the
+  words' line: the time, then the app's `status` words after a dot. Yours is reversed, so the time keeps the bubble's end.
+- **Two layouts, never mixed in one thread.** *The wide thread* (`md`, a container of 640 or more, a fine pointer that hovers, a window of 720 or more): a
+  message alone, a group's last and a failed message carry the app's `actions` in the foot (after the time for theirs, inward for yours); an earlier bubble
+  carries them with its time in a **lane** beside it on its open side, `space-1-5` from it, centred on the bubble's last line. The lane is always laid out
+  and is a `max-content` track the bubble gives way to, so it never overflows or wraps at any width from 640, with four actions, the longest time or text
+  spacing. They show while the message is hovered, holds focus or holds an open popup (in at once, out over `duration-fast`, the same under reduced
+  motion), and at rest are unseen, in the tab order and take no pointer; in forced colours they always show. *Everywhere else* one **More** control (the
+  stream's) sits beside every bubble, the last included, in the 48px seat on the open side, and the foot holds words only and stays 24 tall: 24 and
+  centred on the last line on a fine pointer, shown as the actions are; 44 by 44 and always shown at touch size, its box's bottom on the bubble's, so two
+  boxes never meet. Its popover is its opener's level plus one, with the same actions at 44 and an earlier bubble's time. The seat is there whether or not
+  a message has actions. Actions are the app's ghost `xs` IconButtons with 16px glyphs and a `Tooltip` each, `space-0-5` apart, up to four (more in one
+  menu); Basalt's example row is Edit, Copy (`useCopyResult` and IconButton's `done`) and Copy link. Reply is not in it.
+- **No tab stop on a bubble.** A bubble is a place, as a stream message is: never `tabindex="0"` and no `aria-label`. A hidden prefix says who and when
+  ("Maren Solberg, 8:14 AM." or "You, 8:16 AM, Sent."; `youLabel`), and the drawn name and the foot's words are hidden from assistive technology so
+  nothing is said twice. It takes `tabindex="-1"`, and only that, as a destination: when it has arrived (`arrived`, the stream's mark: the selected wash
+  over its fill inside the rim, as one colour, and the word) and when Jump to latest lands on it. Times, names, sizes and an image's facts are isolated
+  (`bdi`). Right to left mirrors by logical properties.
+- **What a bubble holds.** Bare on the fill, reading the bubble's own inks: words, a `Mention`, a link (underlined with the input boundary), a
+  `StreamQuote` (quieter here: the cite at 12 and 500, the words at 13, both secondary, `space-2` by `space-2-5`, no rim in any mode, on the bubble's
+  well: the shipped quote's in theirs; the level above in dark and `surface-raised` in light in yours), an image's caption. A panel on its own surface with
+  Basalt's inks: a `CodeBlock`, a `MessageFile` (the kind glyph at 16 in a 28 seat, the name cut at 13 and 500 and read whole by the text peek, size and
+  kind at 12, a ghost `sm` Download) and a `MessageImage` (a button holding a frame at the image's own ratio, `width` and `height` required, at most
+  `size-message-image-width`, 360, on its longer side, radius 8, the rim, `border-hover` on hover, a 24 expand chip with the hairline and no shadow on hover
+  and focus; the caption's name and facts at 12, `space-0-5` apart when they wrap). Anything else (a disclosure row, an activity list, a badge) goes in a
+  `MessageBlock`, which draws nothing on the neutral fill. Basalt never re-declares a public token inside a bubble; what is drawn bare on yours has its own
+  selected-text rule, and every panel in a bubble restates the standard pair. A you-mention in yours sits on the bubble's well.
+- **A message that was not sent** (`failed`: the reason, the app's actions): its own fill, the rim in `status-danger` at 45% over that fill on every side
+  (full danger under more contrast, 5.15:1 or better on the plate; `CanvasText` in forced colours), "Not sent" at 500 in `status-danger` in the foot, and
+  a ghost `xs` IconButton with XCircle at 16 inside the top end corner, named "Not sent: {reason}". Its room is a seat: a float at the end of the first line,
+  6 from the top and the end, so only that line wraps short; a block that begins the words (a quote, an image, a file, code) clears it and starts under
+  its line (20px above it). At touch size the control is 44 by 44, reaching 4px outside the corner, and its seat grows so the first two lines end before
+  it. Hover or focus opens its `Tooltip` ("Not sent · {reason}"); a press opens a `Popover` (above, end-aligned, its opener's level plus one: 3 from a
+  bubble in a card) with XCircle and "Not sent" as its title, the reason at 12 in secondary and the app's actions (a primary `sm` Retry, on purpose, and an
+  outline `sm` Edit). While it is open its own tooltip is closed and its description cleared (`Tooltip`'s `disabled`); no other tooltip is touched. Esc
+  returns focus to the control. The outcome of a retry is the app's.
+- **A note** (`StreamNote`) is centred: its mark at 16 in secondary, an inline box on the sentence's first line, the sentence at 13 in secondary and balanced,
+  the time at 12 in tertiary, `space-1-5` apart, at most the message measure, `space-4` above and below.
+- **New messages** (`useFollowEnd(port)`): the app's port follows the end only while the reader is at it and counts the messages that arrive below; it
+  opens at the end (unless an entry in it has arrived), fades its cut edges by the shipped scroll fade, and is a tab stop while it overflows and holds
+  nothing focusable. The app says a new message through its `StatusLine`. **`JumpToLatest`** is Back to top's control at the other end (see [Back to
+  top](#back-to-top-and-the-lists-foot)): a secondary `sm` Button with the core arrow-down, "Jump to latest" or "{n} new messages" (the count isolated),
+  in a zero-height dock at the port's bottom, `space-2` above its edge, shown while the reader is away from the end; it fades and never slides. A press goes
+  to the end at once and focuses the first new message (the last, with none new), giving it `tabindex="-1"` itself.
+- **Loading and empty** are `LoadingShape` (from a `Messenger` of the thread's own size) and `EmptyState`, as shipped; nothing is sized by hand.
 
 ## Versions and release notes
 
@@ -4431,7 +4507,7 @@ as if it were known, which Basalt can't detect.
 
 ## What the HTML skill does not draw
 
-The log slots, the status bar, the command block, the event log, the source stamp, the inline-label rows, the filter toolbar, the notice bar, the listbox, the open list, the drawer and `Reflow` are React's alone: the HTML skill has no module for them (DECISIONS 167, Q8). So are `Pagination` and `ListBand` (DECISIONS 222: the skill has no pagination module and none is added). The skill's modules draw the rest (DECISIONS 230, the owner approved the caps): `select` has `data-numeric` (the width of its widest option, measured once fonts are ready; cap 9,000), `filter` has a toolbar trigger that holds its widest value (cap 17,450), and the form dialog is a module of its own, `dialog-form` (`data-form`: the 480 box, the held head and foot, the scrolling body, full screen under 720, the top held as it opens and first focus by the input that opened it; cap 2,200), so the plain and alert dialog keep `dialog`'s 5,150. React's alone: `FormGrid` and the rest of the form gaps (DECISIONS 242: the form grid, a segmented control's `fullWidth`, `required`, `invalid` and its tab stop on the chosen value, a `Switch` description, `TextButton` keeping focus and underlining a `Reserve`), the held top's re-measure on a window resize, and the scrim closing a form only while nothing has been entered (the skill's scrim closes it), a list's `scroller`, and an explainer on a header that does not sort. React's alone too: `LoadingShape` and its parts (DECISIONS 258; the skill's loading shape is a follow-up batch). React's alone too: `Composer`, `Mention` and `MentionPicker` (cimip-gaps-2, B3; see [Writing to someone](#writing-to-someone-the-composer-the-mention-and-the-picker)). So are the conversation stream's parts (`Stream` and its entries, `StreamQuote`, the arrived mark, `DisclosureRow`, `ActivityList` and `Presence`; round 56, a follow-up batch). React's alone as well: `NotificationList` (the center's page form), a group's reveal track (the skill's group opens at once), and the search over a server (`SearchField`, `SearchPassages`, `SearchPassage`, `markMatches`); the skill's `notifications` module draws the pending ring and groups (cimip-gaps-2, B7). The app shell's gaps (cimip-gaps-2, B4) are in the skill: `data-capped` on `.app-shell` (the `app-shell` module, cap 4,300 from 3,250, the skip link on the brand's start edge included), `.app-heading` and `.app-facts` under the title, the primary kept under 720, `data-size="sm"` on a `.nav` (the `nav` module, cap 5,350 from 4,800), and the `pane` module (`.pane-layout`, cap 1,700), whose script makes an overflowing pane a tab stop, including when its content arrives or grows after the page. React's alone too: the parts of [Lists and facts](#lists-and-facts) (`PanelList`, `SelectableList`, `DescriptionList narrow`, `CodeBlock wrap` and `Select toolbar`); a later batch may bring them to the skill. The form dialog body's stack is in the skill's `dialog-form` since spacing round 1. The stages and runs (DECISIONS 316) are in the skill as states, not machinery: the `runs` module draws the seven marks (`.run-mark`), a stage list and a rail (`.run-stages`, `.run-rail`, `.run-stage`) and a timeline's full rows (`.run-steps`, `.run-step`), and `terminal` takes `data-stages` (a replay that is never a `log`), stage lines and no scrollbar on a replay's window. React's alone: the counter, a ticking `RunTimer`, `StageBadge`'s swap (the skill's `status` badge is swapped at once), `RunAnnouncer`, the held room and the focus rules. Whether the skill gets the links and the charts is not decided. React's alone too (micro-details m3): `usePageAutoFocus`, `useUnsavedChanges` and the early-text handoffs; the skill has `data-autofocus`, `data-submit-key`, `Basalt.waitForm` and the number field's text form. React's alone too: `pressedShortcut` and `isComposingKey` as exports (the skill's palette and command list run the same matcher inside them, and its core has the composition and platform tests). React's alone too (cimip-gaps-3 t6): the match marks in a command row (the skill's palette has no app matcher) and `SingleKeysMenuItem` (the skill has no single-key shortcuts). The skill does draw the palette's and the command list's foot, count, empty block (a `<template data-empty>`) and a row that cannot run, the loop hold as a menu's checkbox row, `.menu-text`, a code block's `data-line-numbers` and its sideways line, and `rich-text`. From cimip-gaps-3 T2 the skill's `stats` draws a stat that links, a value not observed and a hint, `runs` the warning state and the static `.run-place`, `terminal` the warning stage line, and `sparkline` the side scale, `times` and `marks`; React's alone: the share bar's new forms, `StaleNote`, the stage disclosure, `Heatmap` (an interactive heatmap in the skill is its own batch), the newest-first event log and `CountNames`. React's alone too (blocks H3): `useFileQueue`, `FileDrop` and `FileRows`; the skill's `files` module waits in `BACKLOG.md` until a composed page proves a pick, a drop, a refusal, Remove and Retry with focus, a reset and a submit of exactly the listed files. React's alone too (cimip-gaps-3 t4): `FormPreview`, `Reserve block`, the filter toolbar's fold and the stepper's gate; the skill draws the field's one seat (`.field-message`) and the file field in `forms` (cap 10,300 from 3,550; 10,349 since cimip-gaps-3 t8, for the search placeholder's ellipsis), the segment's dot and scrolling track (`segment`, cap 8,500 from 5,500), the chip count (`option-chips`, cap 7,850 from 6,900) and the result line's held width and spoken form (`filter`, cap 18,150 from 17,700), and the tab row's undrawn scrollbar, `space-6` reveal and clip at the column's edge (`tabs`, cap 5,400 from 4,600).
+The log slots, the status bar, the command block, the event log, the source stamp, the inline-label rows, the filter toolbar, the notice bar, the listbox, the open list, the drawer and `Reflow` are React's alone: the HTML skill has no module for them (DECISIONS 167, Q8). So are `Pagination` and `ListBand` (DECISIONS 222: the skill has no pagination module and none is added). The skill's modules draw the rest (DECISIONS 230, the owner approved the caps): `select` has `data-numeric` (the width of its widest option, measured once fonts are ready; cap 9,000), `filter` has a toolbar trigger that holds its widest value (cap 17,450), and the form dialog is a module of its own, `dialog-form` (`data-form`: the 480 box, the held head and foot, the scrolling body, full screen under 720, the top held as it opens and first focus by the input that opened it; cap 2,200), so the plain and alert dialog keep `dialog`'s 5,150. React's alone: `FormGrid` and the rest of the form gaps (DECISIONS 242: the form grid, a segmented control's `fullWidth`, `required`, `invalid` and its tab stop on the chosen value, a `Switch` description, `TextButton` keeping focus and underlining a `Reserve`), the held top's re-measure on a window resize, and the scrim closing a form only while nothing has been entered (the skill's scrim closes it), a list's `scroller`, and an explainer on a header that does not sort. React's alone too: `LoadingShape` and its parts (DECISIONS 258; the skill's loading shape is a follow-up batch). React's alone too: `Composer`, `Mention` and `MentionPicker` (cimip-gaps-2, B3; see [Writing to someone](#writing-to-someone-the-composer-the-mention-and-the-picker)). So are the conversation stream's parts (`Stream` and its entries, `StreamQuote`, the arrived mark, `DisclosureRow`, `ActivityList` and `Presence`; round 56, a follow-up batch). So is the messenger (chat round, PR 1): `Messenger`, `Message`, `MessageBlock`, `MessageFile`, `MessageImage`, `useFollowEnd` and `JumpToLatest`; the skill has no chat module (`BACKLOG`, its own round). React's alone as well: `NotificationList` (the center's page form), a group's reveal track (the skill's group opens at once), and the search over a server (`SearchField`, `SearchPassages`, `SearchPassage`, `markMatches`); the skill's `notifications` module draws the pending ring and groups (cimip-gaps-2, B7). The app shell's gaps (cimip-gaps-2, B4) are in the skill: `data-capped` on `.app-shell` (the `app-shell` module, cap 4,300 from 3,250, the skip link on the brand's start edge included), `.app-heading` and `.app-facts` under the title, the primary kept under 720, `data-size="sm"` on a `.nav` (the `nav` module, cap 5,350 from 4,800), and the `pane` module (`.pane-layout`, cap 1,700), whose script makes an overflowing pane a tab stop, including when its content arrives or grows after the page. React's alone too: the parts of [Lists and facts](#lists-and-facts) (`PanelList`, `SelectableList`, `DescriptionList narrow`, `CodeBlock wrap` and `Select toolbar`); a later batch may bring them to the skill. The form dialog body's stack is in the skill's `dialog-form` since spacing round 1. The stages and runs (DECISIONS 316) are in the skill as states, not machinery: the `runs` module draws the seven marks (`.run-mark`), a stage list and a rail (`.run-stages`, `.run-rail`, `.run-stage`) and a timeline's full rows (`.run-steps`, `.run-step`), and `terminal` takes `data-stages` (a replay that is never a `log`), stage lines and no scrollbar on a replay's window. React's alone: the counter, a ticking `RunTimer`, `StageBadge`'s swap (the skill's `status` badge is swapped at once), `RunAnnouncer`, the held room and the focus rules. Whether the skill gets the links and the charts is not decided. React's alone too (micro-details m3): `usePageAutoFocus`, `useUnsavedChanges` and the early-text handoffs; the skill has `data-autofocus`, `data-submit-key`, `Basalt.waitForm` and the number field's text form. React's alone too: `pressedShortcut` and `isComposingKey` as exports (the skill's palette and command list run the same matcher inside them, and its core has the composition and platform tests). React's alone too (cimip-gaps-3 t6): the match marks in a command row (the skill's palette has no app matcher) and `SingleKeysMenuItem` (the skill has no single-key shortcuts). The skill does draw the palette's and the command list's foot, count, empty block (a `<template data-empty>`) and a row that cannot run, the loop hold as a menu's checkbox row, `.menu-text`, a code block's `data-line-numbers` and its sideways line, and `rich-text`. From cimip-gaps-3 T2 the skill's `stats` draws a stat that links, a value not observed and a hint, `runs` the warning state and the static `.run-place`, `terminal` the warning stage line, and `sparkline` the side scale, `times` and `marks`; React's alone: the share bar's new forms, `StaleNote`, the stage disclosure, `Heatmap` (an interactive heatmap in the skill is its own batch), the newest-first event log and `CountNames`. React's alone too (blocks H3): `useFileQueue`, `FileDrop` and `FileRows`; the skill's `files` module waits in `BACKLOG.md` until a composed page proves a pick, a drop, a refusal, Remove and Retry with focus, a reset and a submit of exactly the listed files. React's alone too (cimip-gaps-3 t4): `FormPreview`, `Reserve block`, the filter toolbar's fold and the stepper's gate; the skill draws the field's one seat (`.field-message`) and the file field in `forms` (cap 10,300 from 3,550; 10,349 since cimip-gaps-3 t8, for the search placeholder's ellipsis), the segment's dot and scrolling track (`segment`, cap 8,500 from 5,500), the chip count (`option-chips`, cap 7,850 from 6,900) and the result line's held width and spoken form (`filter`, cap 18,150 from 17,700), and the tab row's undrawn scrollbar, `space-6` reveal and clip at the column's edge (`tabs`, cap 5,400 from 4,600).
 
 cimip-gaps-3 T3 adds to this list: `PanelRow`'s `wrap`, `actions` and static form, `DisclosureList`, the `FilterToolbar` sort and its `sortLabel`, `ListBand`'s one-page
 form, `onePage` and the held foot, and the notification centre's loading shape (the skill's centre shows no count and no empty words until the first `setEntries`).

@@ -110,7 +110,10 @@
   .basalt-command-page,
   .basalt-command-pane,
   .basalt-framed-frame,
-  .basalt-tray {
+  .basalt-tray,
+  .basalt-message-bubble,
+  .basalt-message-file,
+  .basalt-message-image-frame {
     border: var(--basalt-size-hairline) solid var(--basalt-border-rim);
     border-top-color: var(--basalt-border-rim-top);
   }
@@ -11058,6 +11061,270 @@
     .basalt-stream-more { color: ButtonText; }
     .basalt-stream-time-link { color: LinkText; }
   }
+
+  /* ==== The messenger (chat round, PR 1; Fable's decision, final with its revisions after the final positions). React's alone. ====
+     A two-sided thread of bubbles. Two layouts, never mixed in one thread: the wide thread (md, a container of 640 or more, a fine pointer, a window of
+     720 or more), where the last bubble of a group carries the actions in its foot and an earlier one in a lane beside it; and everywhere else, where a
+     48px seat beside every bubble holds one More control and the foot holds words only. Touch size (a coarse pointer, or a window under 720) makes every
+     control 44 and every bubble at least 44 tall. Every length is a token; a bubble's width is a share of its own track (after the avatar and its gap). */
+  .basalt-messenger {
+    --_avatar: var(--basalt-size-control-md);
+    --_avatar-gap: var(--basalt-space-2-5);
+    --_pad-block: var(--basalt-space-2-5);
+    --_pad-inline: var(--basalt-space-3-5);
+    --_line: var(--basalt-text-base-line-height);
+    --_measure: var(--basalt-size-message-measure);
+    /* Yours is the plate of the level the thread sits in, read here, where --basalt-plate is still the parent's: a bubble's own data-level resets it. */
+    --_own-fill: var(--basalt-message-own-fill, var(--basalt-plate));
+    /* The centre of a bubble's last line, from its bottom edge, less half a 24px control: where the lane and the 24px More sit. */
+    --_last-line: calc(var(--basalt-size-hairline) + var(--_pad-block) + (var(--_line) - var(--basalt-size-control-xs)) / 2);
+    container: basalt-messenger / inline-size;
+    box-sizing: border-box;
+    display: flow-root;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+    color: var(--basalt-text-primary);
+    font: var(--basalt-font-weight-regular) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans);
+  }
+  .basalt-messenger[data-size="sm"] {
+    --_avatar: var(--basalt-size-control-xs);
+    --_avatar-gap: var(--basalt-space-2);
+    --_pad-block: var(--basalt-space-2);
+    --_pad-inline: var(--basalt-space-3);
+    --_line: var(--basalt-text-sm-line-height);
+    --_measure: var(--basalt-size-message-measure-sm);
+    font-size: var(--basalt-text-sm-size);
+    line-height: var(--basalt-text-sm-line-height);
+  }
+  .basalt-messenger > li { margin: 0; }
+  /* A new sender's group starts space-4 below the last entry; bubbles of one group stand space-0-5 apart (the seam). */
+  .basalt-messenger > li + li { margin-top: var(--basalt-space-4); }
+  .basalt-messenger > li + .basalt-message:is([data-join="middle"], [data-join="last"]) { margin-top: var(--basalt-space-0-5); }
+  .basalt-messenger > .basalt-event-rule { padding-inline: 0; }
+
+  /* A note, centred: a two-sided thread has no one text column. The mark (16, secondary) is an inline box on the sentence's first line, the sentence 13/18
+     in secondary and balanced, the time 12 in tertiary, isolated as a bdi is, each space-1-5 apart, at most the message measure, space-4 above and below. */
+  .basalt-messenger > .basalt-stream-note { display: block; max-inline-size: var(--basalt-size-message-measure); margin: var(--basalt-space-4) auto; text-align: center; text-wrap: balance; color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+  .basalt-messenger > .basalt-stream-note:first-child { margin-top: 0; }
+  .basalt-messenger > .basalt-stream-note > .basalt-stream-gutter { display: inline-flex; align-items: center; vertical-align: top; height: var(--basalt-text-sm-line-height); margin-inline-end: var(--basalt-space-1-5); }
+  .basalt-messenger > .basalt-stream-note > .basalt-stream-gutter:empty { display: none; }
+  .basalt-messenger > .basalt-stream-note > .basalt-stream-note-line { display: inline; }
+  .basalt-messenger > .basalt-stream-note .basalt-stream-time { margin-inline-start: var(--basalt-space-1-5); unicode-bidi: isolate; }
+  .basalt-messenger > .basalt-stream-note .basalt-stream-word { margin-inline-start: var(--basalt-space-1-5); }
+
+  /* ---- A message. The layout everywhere else by default: a bubble at most min(100% - space-12, measure) of its track, the 48px More seat beside it. ---- */
+  .basalt-message {
+    --_max: min(100% - var(--basalt-space-12), var(--_measure));
+    --_side: var(--basalt-space-12);
+    --_side-gap: var(--basalt-space-0);
+    --_words-start: calc(var(--_avatar) + var(--_avatar-gap) + var(--_pad-inline) + var(--basalt-size-hairline));
+    display: flow-root;
+    min-width: 0;
+  }
+  /* The sender row (theirs, opening a group): the name at 13 and 500 in secondary, meta at 12 in tertiary, on the words' line, space-1-5 above the bubble.
+     In sm the name and the words are both 13px on purpose: weight and ink tell them apart. */
+  .basalt-message-sender,
+  .basalt-message-word { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--basalt-space-2); min-width: 0; margin-bottom: var(--basalt-space-1-5); padding-inline-start: var(--_words-start); }
+  .basalt-message[data-own] .basalt-message-word { justify-content: flex-end; padding-inline: 0 calc(var(--_pad-inline) + var(--basalt-size-hairline)); }
+  .basalt-message-author { min-width: 0; overflow-wrap: anywhere; color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); font-weight: var(--basalt-font-weight-medium); }
+  .basalt-message-meta { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--basalt-space-2); min-width: 0; color: var(--basalt-text-tertiary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
+  .basalt-message-row { display: flex; align-items: flex-end; gap: var(--_avatar-gap); min-width: 0; }
+  .basalt-message-avatar { flex: none; display: flex; justify-content: center; width: var(--_avatar); }
+  /* The bubble and its open side are two tracks: the bubble sized to its words up to --_max, the side as --_side. Theirs on the start side, yours on the end. */
+  .basalt-message-track { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: fit-content(var(--_max)) var(--_side); grid-template-areas: "bubble side"; column-gap: var(--_side-gap); justify-content: start; align-items: end; }
+  .basalt-message[data-own] .basalt-message-track { grid-template-columns: var(--_side) fit-content(var(--_max)); grid-template-areas: "side bubble"; justify-content: end; }
+  .basalt-message-side { grid-area: side; display: flex; align-items: flex-end; min-width: 0; }
+  .basalt-message[data-own] .basalt-message-side { justify-content: flex-end; }
+
+  /* The bubble: an in-flow panel at its parent's level plus one, the one rim (the panels' list above), radius 12, its words centred in it. Theirs is the
+     surface of its own level; yours the plate of the level the thread sits in. The inks a bubble's bare content reads are private, never a public token. */
+  .basalt-message-bubble {
+    --_fill: var(--basalt-message-their-fill, var(--_surface));
+    --_ink: var(--basalt-text-primary);
+    --_ink-muted: var(--basalt-text-secondary);
+    --_link-line: var(--basalt-border-input);
+    --_well: var(--basalt-message-their-well, light-dark(var(--basalt-surface-sunken-strong), var(--_next)));
+    grid-area: bubble;
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: var(--_pad-block) var(--_pad-inline);
+    border-radius: var(--basalt-radius-lg);
+    background-color: var(--_fill);
+    color: var(--_ink);
+    overflow-wrap: anywhere;
+    /* The arrival's wash goes as the stream's does; the rim never transitions. */
+    transition: background-color calc(var(--basalt-duration-slow) * 0.75) var(--basalt-ease-in);
+  }
+  .basalt-message-bubble[data-level="1"] { --_next: var(--basalt-surface-2); }
+  .basalt-message-bubble[data-level="2"],
+  .basalt-message-bubble[data-level="3"] { --_next: var(--basalt-surface-3); }
+  .basalt-message[data-own] .basalt-message-bubble {
+    --_fill: var(--_own-fill);
+    --_ink: var(--basalt-message-own-ink, var(--basalt-text-primary));
+    --_ink-muted: var(--basalt-message-own-ink-muted, var(--basalt-text-secondary));
+    --_link-line: var(--basalt-message-own-line, var(--basalt-border-input));
+    --_well: var(--basalt-message-own-well, light-dark(var(--basalt-surface-raised), var(--_next)));
+  }
+  /* The join: radius-2xs on the sender's side (the end for yours, the start for theirs); first its block-end corner, last its block-start, middle both. */
+  .basalt-message[data-own]:is([data-join="first"], [data-join="middle"]) .basalt-message-bubble { border-end-end-radius: var(--basalt-radius-2xs); }
+  .basalt-message[data-own]:is([data-join="middle"], [data-join="last"]) .basalt-message-bubble { border-start-end-radius: var(--basalt-radius-2xs); }
+  .basalt-message:not([data-own]):is([data-join="first"], [data-join="middle"]) .basalt-message-bubble { border-end-start-radius: var(--basalt-radius-2xs); }
+  .basalt-message:not([data-own]):is([data-join="middle"], [data-join="last"]) .basalt-message-bubble { border-start-start-radius: var(--basalt-radius-2xs); }
+  /* The entry a link opened, or Jump to latest landed on: a place, focused with no ring. Arrived, its fill takes the selected wash inside its rim (as one
+     colour), at once, and the stream's word says so; tertiary words on the wash step to secondary. */
+  .basalt-message-bubble:focus { outline: none; }
+  .basalt-message-bubble[data-arrived] {
+    background-color: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--_fill)), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--_fill)));
+    transition-duration: var(--basalt-duration-instant);
+  }
+  .basalt-message-bubble[data-arrived] :is(.basalt-stream-time, .basalt-stream-meta, .basalt-stream-quote-cite, .basalt-text[data-tone="tertiary"], .basalt-disclosure-meta, .basalt-activity-meta) { color: var(--basalt-text-secondary); }
+
+  /* The words: block flow, so a link or a mention stays in its sentence; blocks inside stand space-2 apart. No tertiary ink inside your bubble: it is
+     drawn as the bubble's muted ink (secondary on the plate), by the arrival rule's own selector list. */
+  .basalt-message-text { display: flow-root; min-width: 0; }
+  .basalt-message-text > :where(p, ul, ol) { margin-block: 0; }
+  .basalt-message-text > :where(p, ul, ol, pre, figure, div, blockquote, table, section, details, h2, h3, h4, h5, h6, hr) + :where(p, ul, ol, pre, figure, div, blockquote, table, section, details, h2, h3, h4, h5, h6, hr) { margin-block-start: var(--basalt-space-2); }
+  .basalt-message[data-own] .basalt-message-text :is(.basalt-stream-time, .basalt-stream-meta, .basalt-stream-quote-cite, .basalt-text[data-tone="tertiary"]) { color: var(--_ink-muted); }
+  .basalt-message[data-own] .basalt-message-block :is(.basalt-text[data-tone="tertiary"], .basalt-disclosure-meta, .basalt-activity-meta) { color: var(--basalt-text-secondary); }
+  .basalt-message-text :where(a[href]:not([class])) {
+    border-radius: var(--basalt-radius-2xs);
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-color: var(--_link-line);
+    text-decoration-thickness: var(--basalt-size-hairline);
+    text-underline-offset: var(--basalt-size-underline-offset);
+  }
+  @media (hover: hover) { .basalt-message-text :where(a[href]:not([class])):hover { text-decoration-color: currentColor; } }
+  .basalt-message-text :where(a[href]:not([class])):focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-message[data-own] .basalt-message-text .basalt-mention { color: var(--_ink); }
+  /* A you-mention in your bubble sits on the bubble's well: the plate on the plate would be nothing. */
+  .basalt-message[data-own] .basalt-message-text .basalt-mention[data-you] { background-color: var(--_well); }
+  /* Selected text: what is drawn bare on your fill reads the messenger's own band (set only on a filled tint) and your ink; a panel in a bubble restates
+     the standard pair, so a fill that re-declares the public pair never reaches it. */
+  .basalt-message[data-own] .basalt-message-text ::selection { background-color: var(--basalt-message-own-selection, var(--basalt-selection-fill)); color: var(--_ink); }
+  .basalt-message-text :is(.basalt-code, .basalt-message-file, .basalt-message-image-frame, .basalt-message-block) ::selection,
+  .basalt-message-text :is(.basalt-message-file, .basalt-message-block)::selection { background-color: var(--basalt-selection-fill); color: var(--basalt-selection-ink); }
+
+  /* The quote, quieter by context: the cite at 12 and 500, the words at 13, both in the muted ink, space-2 by space-2-5, radius 8, no rim in any mode.
+     Its fill is the bubble's well: in theirs the shipped quote's; in yours the level above in dark and surface-raised in light. */
+  .basalt-message-text .basalt-stream-quote { padding: var(--basalt-space-2) var(--basalt-space-2-5); background: var(--_well); }
+  .basalt-message-text .basalt-stream-quote-cite { color: var(--_ink-muted); font-weight: var(--basalt-font-weight-medium); }
+  .basalt-message-text .basalt-stream-quote-text { color: var(--_ink-muted); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+
+  /* What paints Basalt's own inks (a disclosure row, an activity list, a badge): on the neutral fill a block draws nothing. */
+  .basalt-message-block { min-width: 0; color: var(--basalt-text-primary); }
+
+  /* A file: a panel on its own surface, radius 8, the rim; the kind glyph in a 28 seat, the name cut at 13 and 500, size and kind at 12, Download at the end. */
+  .basalt-message-file { box-sizing: border-box; display: flex; align-items: center; gap: var(--basalt-space-2-5); min-width: 0; padding: var(--basalt-space-1-5) var(--basalt-space-2-5); border-radius: var(--basalt-radius-md); background: var(--_surface); color: var(--basalt-text-primary); }
+  .basalt-message-file-seat { flex: none; display: flex; align-items: center; justify-content: center; width: var(--basalt-size-control-sm); height: var(--basalt-size-control-sm); border-radius: var(--basalt-radius-sm); background: var(--basalt-surface-sunken); color: var(--basalt-text-secondary); }
+  .basalt-message-file-words { flex: 1 1 auto; display: grid; min-width: 0; }
+  .basalt-message-file-facts { color: var(--basalt-text-secondary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); font-variant-numeric: tabular-nums; }
+
+  /* An image: a button holding a frame at the image's own ratio, at most size-message-image-width on its longer side, radius 8, the rim, border-hover on
+     hover; the expand cue a 24 chip with the hairline at its top end on hover and focus (no shadow: it does not float); the caption under it. */
+  :where(.basalt-message-image) { margin: 0; }
+  .basalt-message-image { display: grid; justify-items: start; gap: var(--basalt-space-1-5); min-width: 0; }
+  .basalt-message-image-open { position: relative; display: block; box-sizing: border-box; width: calc(var(--basalt-size-message-image-width) * min(1, var(--_ratio))); max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--basalt-radius-md); background: none; color: inherit; font: inherit; cursor: zoom-in; }
+  .basalt-message-image-open:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-message-image-frame { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: var(--_ratio); overflow: hidden; border-radius: var(--basalt-radius-md); background: var(--_surface); }
+  @media (hover: hover) { .basalt-message-image-open:hover .basalt-message-image-frame { border-color: var(--basalt-border-hover); } }
+  .basalt-message-image-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .basalt-message-image-cue { position: absolute; inset-block-start: var(--basalt-space-2); inset-inline-end: var(--basalt-space-2); box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: var(--basalt-size-control-xs); height: var(--basalt-size-control-xs); border: var(--basalt-size-hairline) solid var(--basalt-border-hairline); border-radius: var(--basalt-radius-sm); background: var(--basalt-surface-top); color: var(--basalt-text-primary); opacity: 0; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
+  .basalt-message-image-open:focus-visible .basalt-message-image-cue { opacity: 1; }
+  @media (hover: hover) { .basalt-message-image-open:hover .basalt-message-image-cue { opacity: 1; } }
+  .basalt-message-image-caption { display: flex; flex-wrap: wrap; column-gap: var(--basalt-space-2); row-gap: var(--basalt-space-0-5); max-inline-size: var(--basalt-size-message-image-width); color: var(--_ink-muted); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
+  .basalt-message-image-name { font-weight: var(--basalt-font-weight-medium); }
+  .basalt-message-image-facts { font-variant-numeric: tabular-nums; }
+
+  /* ---- A message that was not sent: its own fill, the rim in status-danger at 45% over that fill on every side (one solid colour), "Not sent" in the foot,
+     and XCircle in its top end corner. Never a red fill. ---- */
+  .basalt-message[data-failed] .basalt-message-bubble { border-color: color-mix(in srgb, var(--basalt-status-danger) 45%, var(--_fill)); }
+  /* The corner control's seat: a float at the end of the first line, 24 wide with space-2 before it, pulled toward the corner so the control rests 6 from
+     the top and the end; only the line beside it wraps short. A block that begins the words clears it (20px above the block in md). */
+  .basalt-message-seat { float: inline-end; display: block; width: var(--basalt-size-control-xs); height: var(--basalt-size-control-xs); margin-inline-start: var(--basalt-space-2); margin-inline-end: calc(var(--basalt-space-1-5) - var(--_pad-inline)); margin-block-start: calc(var(--basalt-space-1-5) - var(--_pad-block)); }
+  .basalt-message-seat + :not(p, ul, ol, h1, h2, h3, h4, h5, h6) { clear: both; }
+  .basalt-message-seat > .basalt-button { display: flex; }
+  .basalt-message-failed-control.basalt-button[data-variant="ghost"] { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); }
+  @media (hover: hover) { .basalt-message-failed-control.basalt-button[data-variant="ghost"]:hover:not([data-disabled]) { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); } }
+  .basalt-message-failed-head { display: flex; align-items: center; gap: var(--basalt-space-1-5); color: var(--basalt-status-danger); }
+  .basalt-message-failed-title { color: var(--basalt-text-primary); }
+  .basalt-message-failed-reason { font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
+  .basalt-message-failed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2); margin-top: var(--basalt-space-3); }
+
+  /* ---- The foot: under a message alone, the last of a group and a failed message; space-1 under the bubble, at least 24 tall, 12 in tertiary, on the
+     words' line. The time, then the status words after a dot. Yours is reversed, so the time stays on the bubble's end. It holds words only, except in
+     the wide thread, where the actions follow (inward for yours). ---- */
+  .basalt-message-foot { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--basalt-space-1-5); min-height: var(--basalt-size-control-xs); margin-top: var(--basalt-space-1); padding-inline-start: var(--_words-start); color: var(--basalt-text-tertiary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); font-variant-numeric: tabular-nums; }
+  .basalt-message[data-own] .basalt-message-foot { flex-direction: row-reverse; justify-content: flex-start; padding-inline: 0 calc(var(--_pad-inline) + var(--basalt-size-hairline)); }
+  .basalt-message-said { display: inline-flex; align-items: baseline; column-gap: var(--basalt-space-1); white-space: nowrap; }
+  .basalt-message-failed-word { color: var(--basalt-status-danger); font-weight: var(--basalt-font-weight-medium); }
+  .basalt-message-time { color: var(--basalt-text-tertiary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .basalt-message-foot .basalt-message-time { color: inherit; }
+  .basalt-message-actions { display: inline-flex; align-items: center; gap: var(--basalt-space-0-5); }
+  /* Everywhere else the foot holds words only, and an earlier bubble has no lane. */
+  .basalt-message-foot > .basalt-message-actions,
+  .basalt-message-lane { display: none; }
+  .basalt-message-lane { align-items: center; gap: var(--basalt-space-0-5); margin-block-end: var(--_last-line); }
+  .basalt-message-lane > .basalt-message-time { padding-inline: var(--basalt-space-1); }
+  /* More: the stream's control in the 48px seat, on the bubble's open side, centred on the bubble's last line at 24, shown as the actions are. */
+  .basalt-message-more { display: flex; }
+  .basalt-message-more > .basalt-stream-more { display: inline-flex; width: var(--basalt-size-control-xs); height: var(--basalt-size-control-xs); margin: 0 0 var(--_last-line); margin-inline-start: var(--basalt-space-1-5); border-radius: var(--basalt-radius-sm); }
+  .basalt-message[data-own] .basalt-message-more > .basalt-stream-more { margin-inline: 0 var(--basalt-space-1-5); }
+  .basalt-message-more > .basalt-stream-more::before { content: none; }
+  @media (hover: hover) { .basalt-message-more > .basalt-stream-more:hover { color: var(--basalt-text-primary); } }
+  .basalt-stream-more-popup .basalt-message-time { align-self: center; padding-inline: var(--basalt-space-2); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; from it, with a fine pointer that hovers (the stream's pointer form), More is 24 and shown as the actions are */
+  @media (width >= 720px) and (hover: hover) and (pointer: fine) {
+    .basalt-message-more > .basalt-stream-more { opacity: 0; pointer-events: none; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
+    .basalt-message:is(:hover, :focus-within, :has([aria-expanded="true"])) .basalt-message-more > .basalt-stream-more { opacity: 1; pointer-events: auto; transition-duration: var(--basalt-duration-instant); }
+    /* The wide thread. The lane is always laid out and as wide as what it holds; the bubble gives way to it (a max-content track beside it). */
+    /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container-lg (640px); a container query cannot read a custom property */
+    @container basalt-messenger (width >= 640px) {
+      .basalt-messenger:not([data-size="sm"]) > .basalt-message { --_max: min(75%, var(--_measure)); --_side: max-content; --_side-gap: var(--basalt-space-1-5); }
+      .basalt-messenger:not([data-size="sm"]) .basalt-message-more { display: none; }
+      .basalt-messenger:not([data-size="sm"]) .basalt-message-lane,
+      .basalt-messenger:not([data-size="sm"]) .basalt-message-foot > .basalt-message-actions { display: inline-flex; opacity: 0; pointer-events: none; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
+      .basalt-messenger:not([data-size="sm"]) .basalt-message:is(:hover, :focus-within, :has([aria-expanded="true"])) :is(.basalt-message-lane, .basalt-message-foot > .basalt-message-actions) { opacity: 1; pointer-events: auto; transition-duration: var(--basalt-duration-instant); }
+    }
+  }
+  /* Touch size: a bubble is at least 44 tall (its words centred, the seam kept), More is 44 by 44 and always shown, its box's bottom on the bubble's
+     bottom edge, so two joined bubbles' boxes never meet. The corner control is 44 by 44, reaching 4px outside the corner, and its seat grows so the
+     first two lines end before it. */
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-message-bubble { min-height: var(--basalt-size-tap-min); }
+    .basalt-message-more > .basalt-stream-more { width: var(--basalt-size-tap-min); height: var(--basalt-size-tap-min); margin-block-end: 0; margin-inline-start: var(--basalt-space-1); border-radius: var(--basalt-radius-md); }
+    .basalt-message[data-own] .basalt-message-more > .basalt-stream-more { margin-inline: 0 var(--basalt-space-1); }
+    .basalt-message-seat { width: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-inline)); height: calc(var(--basalt-size-tap-min) - var(--basalt-space-1) - var(--_pad-block)); margin-inline-end: 0; margin-block-start: 0; }
+    .basalt-message-seat > .basalt-button { position: absolute; inset-block-start: calc(-1 * (var(--basalt-space-1) + var(--basalt-size-hairline))); inset-inline-end: calc(-1 * (var(--basalt-space-1) + var(--basalt-size-hairline))); }
+  }
+  /* The avatar follows the thread's container, not the window: 28 in md under 480. */
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container (480px); a container query cannot read a custom property */
+  @container basalt-messenger (width < 480px) {
+    .basalt-messenger:not([data-size="sm"]) > .basalt-message { --_avatar: var(--basalt-size-control-sm); }
+  }
+  @media (prefers-contrast: more) {
+    /* The failed rim is full danger where it is 3:1 on the bubble's own fill (the neutral plate); a tint that does not reach it names the mode's rim. */
+    .basalt-message[data-failed] .basalt-message-bubble { border-color: var(--basalt-message-own-failed-rim, var(--basalt-status-danger)); }
+  }
+  @media (forced-colors: active) {
+    .basalt-message-bubble,
+    .basalt-message[data-failed] .basalt-message-bubble { background-color: Canvas; color: CanvasText; border-color: CanvasText; }
+    .basalt-message-lane,
+    .basalt-message-actions,
+    .basalt-message-more > .basalt-stream-more { opacity: 1; pointer-events: auto; }
+    .basalt-message-image-cue { border-color: ButtonText; }
+  }
+
+  /* ---- Go to the newest (JumpToLatest): Back to top's control in a zero-height dock at the port's bottom, space-2 above its edge. It fades, never slides. ---- */
+  .basalt-jump-dock { position: sticky; z-index: var(--basalt-layer-sticky); bottom: var(--basalt-space-2); height: 0; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
+  @media print { .basalt-jump-dock { display: none; } }
 
   /* ---- Versions and release notes (DECISIONS 320). ---- */
   /* The version with its date, one link (VersionLink). 12/16 Geist, tabular, secondary ink; hover lifts it to primary and underlines both parts.

@@ -169,6 +169,8 @@ export { EventLine, EventLog, EventLogRule, EventText, EventTime } from "./event
 export type { EventLineProps, EventLogProps, EventLogRuleProps, EventTextProps, EventTimeProps } from "./event-log";
 export { Stream, StreamArrivedWord, StreamBlock, StreamEntry, StreamMessage, StreamNote, StreamQuote } from "./stream";
 export type { ArrivalProps, StreamBlockProps, StreamEntryProps, StreamMessageProps, StreamNoteProps, StreamProps, StreamQuoteProps } from "./stream";
+export { JumpToLatest, Message, MessageBlock, MessageFile, MessageImage, Messenger, useFollowEnd } from "./messenger";
+export type { FollowEnd, JumpToLatestProps, MessageBlockProps, MessageFailure, MessageFileProps, MessageImageProps, MessageJoin, MessageProps, MessengerProps, MessengerSize } from "./messenger";
 // Versions and release notes (DECISIONS 320): each its own module, so an app that shows only the foot's link loads only that.
 export { VersionLink } from "./version-link";
 export type { VersionLinkProps } from "./version-link";

@@ -175,9 +175,10 @@ const loadQuiet = () => (quietLoading ??= import("./stream-more").catch((error) 
 /**
  * The quiet actions' touch form: one More control (an ellipsis at 16 in secondary, no plate at rest, `aria-haspopup="dialog"`) that opens the same
  * controls in a popover, its opener's level plus one. Esc and a press outside close it and focus returns to More; a press on a control in it closes
- * it, unless that control opens a popup of its own. With a fine pointer from 720 the stylesheet hides it and shows the inline controls.
+ * it, unless that control opens a popup of its own. With a fine pointer from 720 the stylesheet hides it and shows the inline controls. Exported inside
+ * the package for the messenger's More seat (messenger.tsx), which sizes and shows it by its own rules; not part of the public index.
  */
-function QuietMore({ label, children }: { label: string; children: React.ReactNode }) {
+export function QuietMore({ label, children }: { label: string; children: React.ReactNode }) {
   const [Popup, setPopup] = React.useState<QuietModule["QuietPopup"] | null>(null);
   const [open, setOpen] = React.useState(false);
   const layer = useFloatingLayer();
