@@ -43,7 +43,7 @@ export interface OptionChipsProps extends PartProps<"fieldset", "defaultValue" |
   /**
    * Every chip as wide as the widest label, for values of one fixed form (times, sizes, dates): each label sits in a cell that also holds every option's
    * label unseen, centred, in tabular figures, so the chips line up in columns at every width and still wrap and hug (blocks H1, fix pass 6). No measuring:
-   * right on the server's first frame, in any font. An unavailable chip keeps its place, its width and the disabled look, and its reason leaves the chip
+   * right on the server's first frame, in any font. Where only some chips carry a `count`, every chip holds the figure's seat (empty and not read on one with none). An unavailable chip keeps its place, its width and the disabled look, and its reason leaves the chip
    * for a line under the group ("Taken: 8:00 AM, 1:00 PM."), one line a reason, which describes the group; the chip's name still ends with its reason.
    */
   equalWidth?: boolean;
@@ -152,6 +152,13 @@ export function OptionChips({ legend, options, value, defaultValue, onValueChang
                   <span className="basalt-option-chip-figure-seat">{seat}</span>
                 </span>
               </>
+            ) : equalWidth && counts.length ? (
+              // An equal-width group where some chips count: a chip with no count holds the same figure seat and its gap, empty and not read, so every
+              // chip in the group is one width (Astra's final red team of #188).
+              <span className="basalt-option-chip-figure" aria-hidden="true">
+                <span />
+                <span className="basalt-option-chip-figure-seat">{seat}</span>
+              </span>
             ) : null}
             {option.unavailable && equalWidth ? <span className="basalt-visually-hidden">{`, ${option.unavailable}`}</span> : null}
             {option.unavailable && !equalWidth ? (

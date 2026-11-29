@@ -3487,7 +3487,8 @@ broke a rule, and each change is named.
   takes `unavailable` (the words): the disabled look, its words kept, `aria-disabled` and reachable, never chosen by a click, Space or an arrow key
   landing on it. **Values of one fixed form** (times, sizes, dates) take `equalWidth` (blocks H1, fix pass 6; React's alone, since option chips left the HTML skill in its audit): each
   label sits in a cell that also holds every option's label unseen (`visibility: hidden`, `aria-hidden`, not selectable), so every chip is as wide as
-  the widest label with no measuring, right on the server's first frame in any font; the chips still wrap and hug, so they line up in columns at every
+  the widest label with no measuring, right on the server's first frame in any font (where only some chips carry a count, every chip holds the
+  figure's seat and its gap, empty and not read on a chip with none, so the group stays one width); the chips still wrap and hug, so they line up in columns at every
   width. The label is centred in its cell, in tabular figures. The legend's count is off there by default (beside a time it reads as a stray figure or
   an hour); elsewhere it is on (DECISIONS 154). An unavailable chip keeps its place, its width and the disabled look, and its reason leaves the chip:
   its name still ends with it, and under the chips one line a reason names its values in `text-sm` secondary ink, 8 below them ("Taken: 8:00 AM, 1:00

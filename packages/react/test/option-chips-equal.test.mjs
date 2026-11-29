@@ -129,6 +129,24 @@ describe("OptionChips equalWidth on block 17 (section 6, Block 17)", () => {
     await page.close();
   });
 
+  test("with only some chips counted, every chip in an equal-width group is one total width, and an uncounted chip says no figure", async () => {
+    // Astra's final red team of #188: labels of one length ("S", "M"), a count of zero on one chip alone. Only the counted chip held the figure and its gap.
+    const body = `createRoot(document.getElementById("root")).render(<B.OptionChips legend="Shirt size" name="size" equalWidth options={[{ value: "s", label: "S", count: 0 }, { value: "m", label: "M" }, { value: "l", label: "L", count: 12 }]} />);`;
+    for (const options of [DESKTOP, PHONE]) {
+      const { page, errors } = await open(body, options);
+      const all = await boxes(page);
+      assert.equal(all.length, 3);
+      for (const box of all) assert.equal(box.w, all[0].w, `every chip ${all[0].w} wide, one is ${box.w}`);
+      assert.equal(await page.getByRole("radio", { name: "S, 0", exact: true }).count(), 1, "a counted chip says its figure, zero included");
+      assert.equal(await page.getByRole("radio", { name: "M", exact: true }).count(), 1, "an uncounted chip says its label alone");
+      // The uncounted chip's seat is drawn empty: its figure cell holds no text that is seen or read.
+      const empty = await page.getByRole("radio", { name: "M", exact: true }).locator(".basalt-option-chip-figure").evaluate((el) => [el.getAttribute("aria-hidden"), el.firstElementChild.textContent, getComputedStyle(el.lastElementChild).visibility]);
+      assert.deepEqual(empty, ["true", "", "hidden"]);
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+  });
+
   test("no count in the legend with equalWidth; count={true} still draws it, and a group without equalWidth keeps its count (DECISIONS 154)", async () => {
     const { page, errors } = await open(BLOCK, DESKTOP);
     await typeDay(page, "12/09/2026");

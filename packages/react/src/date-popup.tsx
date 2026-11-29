@@ -69,6 +69,29 @@ function Popup({ open, onOpenChange, mode, anchor, opener, trigger, label, close
   const [settled, setSettled] = React.useState<PopupCause | undefined>(undefined);
   const input = mark.input ?? (cause && cause !== settled && cause.key ? "key" : undefined);
   const popup = React.useRef<HTMLDivElement | null>(null);
+  // A pointer press on the trigger is the trigger's to answer, once, on its click. A browser that focuses a button on mouse-down moves focus off the day
+  // before the click, so Base UI asks to close for focus-out (its related target the trigger, never the event's target) and the click would then find the
+  // popup closed and open it again. While a primary press that began on the trigger is down, and until its click has run, every close Base UI asks for is
+  // refused; the click closes it. A key's Tab out still closes it: no press is down.
+  const pressing = React.useRef(false);
+  React.useEffect(() => {
+    const element = trigger.current;
+    if (!open || mode === "sheet" || !element) return undefined;
+    const down = (event: PointerEvent) => { if (event.button === 0) pressing.current = true; };
+    let timer = 0;
+    // After the release the click runs in the same task; the flag is let go a task later, so the click is still the trigger's.
+    const up = () => { if (pressing.current) timer = window.setTimeout(() => { pressing.current = false; }); };
+    element.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("pointercancel", up, true);
+    return () => {
+      element.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointerup", up, true);
+      document.removeEventListener("pointercancel", up, true);
+      window.clearTimeout(timer);
+      pressing.current = false;
+    };
+  }, [open, mode, trigger]);
   if (mode === "sheet") {
     return (
       <Sheet open={open} onOpenChange={(next) => onOpenChange(next)}>
@@ -87,9 +110,10 @@ function Popup({ open, onOpenChange, mode, anchor, opener, trigger, label, close
     <BasePopover.Root
       open={open}
       onOpenChange={(next, details) => {
-        // A press on the trigger while open is the trigger's to toggle closed, never an outside press first; a press in the box dismisses, as any outside press does.
+        // A press on the trigger while open is the trigger's to toggle closed, never an outside press or a focus-out first (the press above); a press in
+        // the box dismisses, as any outside press does.
         const target = details.event?.target;
-        if (!next && target instanceof Node && trigger.current?.contains(target)) return;
+        if (!next && (pressing.current || (target instanceof Node && trigger.current?.contains(target)))) return;
         if (next !== open) {
           mark.change(next, details);
           onOpenChange(next);

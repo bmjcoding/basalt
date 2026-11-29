@@ -689,6 +689,37 @@ describe("pass 1 (Astra's review of PR 188): what is seen, what is valid and wha
     await page.close();
   });
 
+  test("opened by Alt+Down from the box, one held press of the calendar button closes the popover and it stays closed; Tab out still dismisses it", async () => {
+    // Astra's final red team of #188: the button takes focus on mouse-down, Base UI asks to close for focus-out (the day losing focus to the button),
+    // and the click would then reopen it. The press is held a moment between down and up, as a person's is.
+    const page = await open(`createRoot(document.getElementById("root")).render(${field("defaultValue={{ year: 2026, month: 12, day: 10 }}")});`);
+    const button = page.locator(".basalt-date-field-open");
+    await box(page).focus();
+    await page.keyboard.press("Alt+ArrowDown");
+    await page.locator(".basalt-calendar-popover").waitFor();
+    await settle(page);
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains("basalt-calendar-day")), "focus is on the day");
+    const at = await button.boundingBox();
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    assert.equal(await page.locator(".basalt-calendar-popover").count(), 1, "still open while the press is held");
+    await page.mouse.up();
+    await settle(page);
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator(".basalt-calendar-popover").count(), 0, "one press closed it, and nothing reopened it");
+    assert.equal(await button.getAttribute("aria-expanded"), "false");
+    // Tab dismissal is kept: opened by the keys again, a Tab out of the popover closes it with no press down.
+    await box(page).focus();
+    await page.keyboard.press("Alt+ArrowDown");
+    await page.locator(".basalt-calendar-popover").waitFor();
+    await settle(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(await page.locator(".basalt-calendar-popover").count(), 0, "Tab out dismisses the non-modal popover");
+    await page.close();
+  });
+
   test("the folded calendar's Show the month toggles its popover", async () => {
     const page = await open(`createRoot(document.getElementById("root")).render(<div style={{ width: 200 }}><B.Calendar label="Berths" today={${TODAY}} /></div>);`);
     const fold = page.locator(".basalt-calendar-fold .basalt-button");
