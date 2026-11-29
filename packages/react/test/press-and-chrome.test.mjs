@@ -399,17 +399,22 @@ for (const theme of ["dark", "light"]) {
           const button = page.locator(`[data-name="${name}"]`);
           const rest = await button.evaluate(rect);
           assert.ok(rest.width >= 44 && rest.height >= 44, `${name} rests at ${rest.width}x${rest.height}`);
+          // The four corners and four edge midpoints of the rest box, a tenth of a pixel inside. The corners fall outside the 8px rounding, so they
+          // are not asserted to hit: what a press must do is hit exactly what the button hits at rest (DECISIONS 456 removed the rectangular extension).
+          const inset = 0.1;
+          const points = [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0], [0.5, 1], [0, 0.5], [1, 0.5]].map(([fx, fy]) => [rest.x + inset + fx * (rest.width - 2 * inset), rest.y + inset + fy * (rest.height - 2 * inset)]);
+          const hits = () => page.evaluate(([points, name]) => points.map(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(`[data-name="${name}"]`))), [points, name]);
+          const atRest = await hits();
+          assert.deepEqual(atRest.slice(4), [true, true, true, true], `${name} (${density}): every edge midpoint of its 44px target hits it at rest`);
           await page.mouse.move(rest.x + rest.width / 2, rest.y + rest.height / 2);
           await page.mouse.down();
           await settle(page);
           assert.equal(await button.evaluate((el) => getComputedStyle(el).transform), "none", `${name} is not scaled while held`);
           assert.deepEqual(await button.evaluate(rect), rest, `${name} keeps its rest box while held`);
-          // Every corner and edge midpoint of the rest box, a tenth of a pixel inside, must still hit the pressed button.
-          const inset = 0.1;
-          const points = [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0], [0.5, 1], [0, 0.5], [1, 0.5]].map(([fx, fy]) => [rest.x + inset + fx * (rest.width - 2 * inset), rest.y + inset + fy * (rest.height - 2 * inset)]);
-          const missed = await page.evaluate(([points, name]) => points.filter(([x, y]) => !document.elementFromPoint(x, y)?.closest(`[data-name="${name}"]`)), [points, name]);
+          const held = await hits();
           await page.mouse.up();
-          assert.deepEqual(missed, [], `${name} (${density}) loses part of its 44px target while pressed`);
+          assert.deepEqual(held, atRest, `${name} (${density}): a press hits exactly what the rest box hits`);
+          assert.deepEqual(held.slice(4), [true, true, true, true], `${name} (${density}): every edge midpoint still hits while pressed`);
           await settle(page);
         }
         await page.close();

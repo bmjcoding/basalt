@@ -222,8 +222,11 @@ async function seekFilmstrip(page) {
   for (const nodeId of nodeIds) await client.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["active"] });
   const frames = await page.evaluate((rests) => {
     const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
-    const hex = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data; return a === 0 ? "transparent" : `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`; };
-    return [...document.querySelectorAll("[data-wt-film]")].map((el, i) => {
+    // The fill as hex with its alpha: a ghost's wash is translucent white or black, and without its alpha it would read as #ffffff.
+    const hex = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data; return a === 0 ? "transparent" : `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}${a === 255 ? "" : ` at ${Math.round((a / 255) * 100)}%`}`; };
+    // Measure every held frame first, then write the captions: a caption that changes length reflows the centred grid and would move the cells measured after it.
+    const els = [...document.querySelectorAll("[data-wt-film]")];
+    const measured = els.map((el, i) => {
       const time = Number(el.getAttribute("data-wt-film"));
       const running = el.getAnimations().filter((a) => a.transitionProperty === "background-color");
       for (const a of running) { a.pause(); a.currentTime = time; }
@@ -232,9 +235,10 @@ async function seekFilmstrip(page) {
       const r = el.getBoundingClientRect();
       const moved = [r.x, r.y, r.width, r.height].some((v, k) => Math.abs(v - rests[i][k]) > 1e-3);
       const fill = hex(style.backgroundColor);
-      el.parentElement.querySelector("[data-wt-film-readout]").textContent = `${time} ms\nfill ${fill}`;
       return { time, scale, moved, fill, transitions: running.length };
     });
+    els.forEach((el, i) => { el.parentElement.querySelector("[data-wt-film-readout]").textContent = `${measured[i].time} ms\nfill ${measured[i].fill}`; });
+    return measured;
   }, rests);
   if (frames.some((f) => f.transitions === 0 && f.time > 0)) throw new Error(`the press filmstrip has a button with no running transition: ${JSON.stringify(frames)}`);
   // A press is a colour step and nothing moves (DECISIONS 456): every frame's scale is 1 and its box is the rest box, and the colour runs.
