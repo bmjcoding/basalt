@@ -55,8 +55,9 @@ export function Listbox({ label, value, defaultValue, onValueChange, flush = fal
   const idOf = React.useCallback((option: string) => `${base}-${encodeURIComponent(option)}`, [base]);
   // An option given its own `id` keeps it, so the reference names the id the chosen option really carries, read once it is drawn.
   const optionOf = React.useCallback((option: string) => [...(root.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].find((o) => o.dataset.value === option), []);
-  const [carried, setCarried] = React.useState<string | undefined>();
-  React.useLayoutEffect(() => setCarried(chosen === undefined ? undefined : optionOf(chosen)?.id || undefined));
+  // `null` when no option in the list has the chosen value (a filter has taken it out): the reference then falls back as with no value, so it never
+  // names an id no element carries.
+  const [carried, setCarried] = React.useState<string | null | undefined>();
   const choose = React.useCallback((next: string) => {
     if (value === undefined) setInner(next);
     onValueChange?.(next);
@@ -65,8 +66,11 @@ export function Listbox({ label, value, defaultValue, onValueChange, flush = fal
   // Nothing is chosen and nothing is drawn: this is the attribute alone.
   const [focused, setFocused] = React.useState(false);
   const [first, setFirst] = React.useState<string | undefined>();
-  React.useEffect(() => {
-    if (focused && chosen === undefined) setFirst(root.current?.querySelector<HTMLElement>(OPTIONS)?.id || undefined);
+  // Both are read from the drawn options before paint, so the reference is right by the time anything reads it.
+  React.useLayoutEffect(() => {
+    const option = chosen === undefined ? undefined : optionOf(chosen);
+    setCarried(chosen === undefined ? undefined : option ? option.id || idOf(chosen) : null);
+    if (focused && !option) setFirst(root.current?.querySelector<HTMLElement>(OPTIONS)?.id || undefined);
   });
   // A press on an option chooses it, so it is in view already: the list does not scroll under the pointer on the way.
   const pressed = React.useRef(false);
@@ -79,7 +83,7 @@ export function Listbox({ label, value, defaultValue, onValueChange, flush = fal
         role="listbox"
         tabIndex={0}
         aria-label={label}
-        aria-activedescendant={chosen !== undefined ? (carried ?? idOf(chosen)) : focused ? first : undefined}
+        aria-activedescendant={chosen !== undefined && carried !== null ? (carried ?? idOf(chosen)) : focused ? first : undefined}
         data-flush={flush ? "" : undefined}
         className={join("basalt-listbox", className)}
         onPointerDown={(event) => {

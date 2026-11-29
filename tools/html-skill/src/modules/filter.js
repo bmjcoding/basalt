@@ -180,7 +180,7 @@
         var all = rowsOf(group);
         if (!all.length) return;
         e.preventDefault();
-        var at = all.indexOf(document.activeElement);
+        var at = all.indexOf(group.getRootNode().activeElement); // the group's own root: inside a shadow root the document names only the host
         if (band && step === -1 && at <= 0) { band.focus(); return; }
         var to = isFinite(step) ? Math.min(all.length - 1, Math.max(0, at + step)) : step < 0 ? 0 : all.length - 1;
         all[to].focus();
