@@ -14,6 +14,8 @@ A file field: `<span class="file-field"><input type="file"></span>`; the script 
 
 Text that is matched, not read (a code, a username, an email address, a URL) takes `spellcheck="false" autocorrect="off" autocapitalize="off"`; prose keeps the browser's. Keep `current-password` and `new-password` apart. A code or a reference is `type="text" inputmode="numeric"`, never `type="number"`. A search or filter field takes no `name`, or `q`.
 
+A `<textarea class="input">` resizes from its `rows` to `data-max-rows` (else 16) lines.
+
 `data-submit-key="mod-enter"` on a `<textarea class="input">`: Mod+Enter presses the form's action (with several submit buttons, the one carrying the same attribute). Show the key with `data-kbd="Mod Enter"` beside the button.
 
 

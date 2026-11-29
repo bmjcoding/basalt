@@ -25,7 +25,8 @@ export type SystemIconSlot =
   | "file-image"
   | "theme-light"
   | "theme-dark"
-  | "email";
+  | "email"
+  | "resize";
 
 /**
  * Replacements, by core glyph name or system slot. A core glyph from `defineGlyph` is drawn by Basalt's renderer (2.25 on the 24 grid, an opening at rest
