@@ -88,7 +88,7 @@
   .row:is([data-active], [aria-selected="true"]) .row-description { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
   .row-chevron { display: none; flex: none; margin-inline-start: var(--basalt-space-2); color: var(--basalt-text-secondary); }
   .row-chevron:dir(rtl) { transform: scaleX(-1); }
-  /* A row that cannot run (`unavailable`: data-unavailable and aria-disabled="true", in the palette and the command list). It is lit and reached like any
+  /* A row that cannot run (`unavailable`: data-unavailable and aria-disabled="true", in the palette). It is lit and reached like any
      row and runs nothing. Its title and glyph are disabled ink, at rest and lit; the reason is the second line in the description's inks (tertiary at rest,
      secondary lit), and wraps, so the row grows by the description's line for each line it takes: it is the only statement of why. */
   .row[data-unavailable], .row[data-unavailable]:is([data-active], [aria-selected="true"]) { color: var(--basalt-text-disabled); cursor: default; }
@@ -100,18 +100,18 @@
      has a glyph, so every name starts at one x. Scoped to .profile-links: a blanket rule would re-indent every menu and palette row that has no icon. */
   .profile-links:has(> .row > svg) > .row:not(:has(> svg)) { padding-inline-start: calc(var(--basalt-space-3) + var(--basalt-size-icon-sm) + var(--basalt-space-3)); }
 
-  /* The palette's and the command list's rows are popup rows (micro-details m4, G4, G5): their height is a minimum, the seats sit on the first line, and the
+  /* The palette's rows are popup rows (micro-details m4, G4, G5): their height is a minimum, the seats sit on the first line, and the
      title and description are cut only where the row plate can answer (the peek script's mark, hover). Everywhere else they are whole at rest. */
-  :is(.palette-list, .command-results) .row { --_row: calc(var(--basalt-size-control-xl) + 2 * var(--basalt-space-0-5)); --row-line: var(--basalt-text-base-line-height); height: auto; }
-  :is(.palette-list, .command-results) .row:not([data-described]) { min-height: var(--_row); align-items: flex-start; padding-block: calc((var(--_row) - var(--row-line)) / 2); }
-  :is(.palette-list, .command-results) .row > :is(svg, .command-slot) { align-self: start; margin-block: calc((var(--row-line) - var(--basalt-size-icon-sm)) / 2); }
-  :is(.palette-list, .command-results) .row > .kbd-group { align-self: start; margin-block: calc((var(--row-line) - var(--basalt-size-kbd)) / 2); }
-  :is(.palette-list, .command-results) .row[data-described] { grid-template-rows: minmax(var(--row-line), auto) minmax(var(--row-desc-line), auto); }
-  :is(.palette-list, .command-results) .row[data-unavailable] { grid-template-rows: minmax(var(--row-line), auto) auto; }
-  :is(.palette-list, .command-results) .row > :is(.row-label, .row-description) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+  .palette-list .row { --_row: calc(var(--basalt-size-control-xl) + 2 * var(--basalt-space-0-5)); --row-line: var(--basalt-text-base-line-height); height: auto; }
+  .palette-list .row:not([data-described]) { min-height: var(--_row); align-items: flex-start; padding-block: calc((var(--_row) - var(--row-line)) / 2); }
+  .palette-list .row > svg { align-self: start; margin-block: calc((var(--row-line) - var(--basalt-size-icon-sm)) / 2); }
+  .palette-list .row > .kbd-group { align-self: start; margin-block: calc((var(--row-line) - var(--basalt-size-kbd)) / 2); }
+  .palette-list .row[data-described] { grid-template-rows: minmax(var(--row-line), auto) minmax(var(--row-desc-line), auto); }
+  .palette-list .row[data-unavailable] { grid-template-rows: minmax(var(--row-line), auto) auto; }
+  .palette-list .row > :is(.row-label, .row-description) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
   @media (hover: hover) {
-    :root[data-peek-rows] :is(.palette-list, .command-results) .row:not([data-whole]) > .row-label,
-    :root[data-peek-rows] :is(.palette-list, .command-results) .row:not([data-whole], [data-unavailable]) > .row-description { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    :root[data-peek-rows] .palette-list .row:not([data-whole]) > .row-label,
+    :root[data-peek-rows] .palette-list .row:not([data-whole], [data-unavailable]) > .row-description { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
 
   /* While the glide's shared plate is live (the glide module sets data-glide on the host), the lit row's own plate steps aside. */

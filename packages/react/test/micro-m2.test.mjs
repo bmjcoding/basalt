@@ -438,8 +438,8 @@ describe("I3: the notification row's time", () => {
     assert.deepEqual(times, [{ text: "4:41\u00a0AM", title: null, inName: true }, { text: "Nov\u00a07", title: null, inName: true }]);
     await page.close();
   });
-  test("the doc comment and the skill's usage write absolute times, never \"2m ago\"", () => {
+  // The skill's notifications module was taken out by the HTML skill audit (29 Nov 2026), so only React's doc comment is read.
+  test("the doc comment writes absolute times, never \"2m ago\"", () => {
     assert.doesNotMatch(read(pkg, "src", "notifications.tsx"), /"2m ago"/);
-    assert.doesNotMatch(read(repo, "tools", "html-skill", "src", "usage", "notifications.md"), /2m ago/);
   });
 });
