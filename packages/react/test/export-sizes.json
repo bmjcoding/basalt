@@ -470,7 +470,7 @@
   "useCopyResult": 3515,
   "useFileQueue": 8499,
   "useFocusNet": 1549,
-  "useFollowEnd": 8275,
+  "useFollowEnd": 8407,
   "useGlide": 1355,
   "useIconSet": 212,
   "useInShape": 189,
@@ -506,11 +506,11 @@
   }
  },
  "package": {
-  "bytes": 1222043,
-  "gzip": 407041
+  "bytes": 1222176,
+  "gzip": 407089
  },
  "styles": {
-  "bytes": 698787,
-  "gzip": 87559
+  "bytes": 698789,
+  "gzip": 87564
  }
 }

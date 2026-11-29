@@ -348,6 +348,7 @@ export function useFollowEnd(port: React.RefObject<HTMLElement | null>): FollowE
     };
     // It opens at the end, unless an entry in it arrived by a link (that entry places itself).
     if (!box.querySelector("[data-arrived]")) end();
+    else { s.atEnd = false; setAtEnd(false); }
     read();
     let frame = 0;
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; read(); }); };

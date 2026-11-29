@@ -11105,13 +11105,13 @@
   .basalt-messenger > .basalt-event-rule { padding-inline: 0; }
 
   /* A note, centred: a two-sided thread has no one text column. The mark (16, secondary) is an inline box on the sentence's first line, the sentence 13/18
-     in secondary and balanced, the time 12 in tertiary, isolated as a bdi is, each space-1-5 apart, at most the message measure, space-4 above and below. */
+     in secondary and balanced, the time 12 in tertiary, isolated as a bdi is (its direction from its own words), each space-1-5 apart, at most the message measure, space-4 above and below. */
   .basalt-messenger > .basalt-stream-note { display: block; max-inline-size: var(--basalt-size-message-measure); margin: var(--basalt-space-4) auto; text-align: center; text-wrap: balance; color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
   .basalt-messenger > .basalt-stream-note:first-child { margin-top: 0; }
   .basalt-messenger > .basalt-stream-note > .basalt-stream-gutter { display: inline-flex; align-items: center; vertical-align: top; height: var(--basalt-text-sm-line-height); margin-inline-end: var(--basalt-space-1-5); }
   .basalt-messenger > .basalt-stream-note > .basalt-stream-gutter:empty { display: none; }
   .basalt-messenger > .basalt-stream-note > .basalt-stream-note-line { display: inline; }
-  .basalt-messenger > .basalt-stream-note .basalt-stream-time { margin-inline-start: var(--basalt-space-1-5); unicode-bidi: isolate; }
+  .basalt-messenger > .basalt-stream-note .basalt-stream-time { margin-inline-start: var(--basalt-space-1-5); unicode-bidi: plaintext; }
   .basalt-messenger > .basalt-stream-note .basalt-stream-word { margin-inline-start: var(--basalt-space-1-5); }
 
   /* ---- A message. The layout everywhere else by default: a bubble at most min(100% - space-12, measure) of its track, the 48px More seat beside it. ---- */

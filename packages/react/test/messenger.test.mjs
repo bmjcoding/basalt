@@ -464,7 +464,7 @@ describe("what a thread and a bubble hold", () => {
     assert.ok(r.markTop >= r.firstTop - 1 && r.markTop < r.firstBottom, "the mark is on the sentence's first line");
     assert.ok(r.center < 1, "centred");
     assert.equal(r.ink, r.secondary);
-    assert.equal(r.bidi, "isolate");
+    assert.equal(r.bidi, "plaintext", "isolated, its direction from its own words, as a bdi is");
     await page.close();
   });
 
