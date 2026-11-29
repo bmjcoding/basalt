@@ -54,8 +54,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   exception).
 - **Palettes** (`data-palette`, DECISIONS 403): a closed list of hooks, each read with today's declaration as its fallback, so no palette moves no
   pixel. Paints Basalt does not draw today exist only under a palette and never in forced colours. A scope is whole; a popup keeps its scope. Corners are
-  two steps (0 to 12; a Button may be `full`), the press .98 or off. Never: status, danger, the focus ring, the 600 and the chosen shape, type, spacing,
-  density, heights, motion beyond the press. `paletteCss` is the only emitter and verifies every pair. No neutral hooks until T10 (DECISIONS 422).
+  two steps (0 to 12; a Button may be `full`). Never: status, danger, the focus ring, the 600 and the chosen shape, type, spacing,
+  density, heights, motion. `paletteCss` is the only emitter and verifies every pair. No neutral hooks until T10 (DECISIONS 422).
   Basalt ships no palette: an app defines its own with `definePalette`, verified; Beryl and Ochre are test examples, never exported. A theme builder that
   derives a palette from a few base choices is the next step.
 - **WCAG 2.2 AA everywhere:** 4.5:1 for text, 3:1 for boundaries, focus and icons, on every surface the pair can appear on, in both
@@ -63,7 +63,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   the control above it opens the whole record at full contrast (WCAG G174); its window's top edge fades only the tail row it cuts, from the second step; it never recedes under more contrast or in forced colours. Contrast tests prove it; add a
   pair to them when you add a token.
 - **Borders build structure; shadows are only for things that float.** No gradient
-  borders, glow or bounce, and no press scale beyond Button and IconButton's .98. Hover
+  borders, glow or bounce, and nothing scales on press. Hover
   brightens text and border slightly.
 - **Panels have one rim:** a 1px edge in two solid colours, at most 8% white on top and 6%
   on the other sides in dark, uniform in light. No gradient along or across an edge, no
@@ -207,9 +207,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   gated); a pressable shows the hand and `not-allowed` when it can't run, an option row keeps the arrow, and the cursor never replaces the words
   that say why. See foundations, "Pointer and touch".
 - **Motion** comes from the duration and easing tokens. Entries ease out; exits run at
-  0.75× with ease-in. A press is a colour step, and Button and IconButton also scale to .98
-  (100ms, ease-out; none under reduced motion, never on rows, cards, menu items, command rows,
-  the parts of a field or a disabled, loading or busy button). In popup rows (Menu, Select, Combobox,
+  0.75× with ease-in. A press is a colour step and nothing moves: no scale, on any control
+  (100ms, ease-out; never on a disabled, loading or busy button). In popup rows (Menu, Select, Combobox,
   command menu) one plate glides between rows (`duration-base`, `ease-out`): it appears in place
   on entry, freezes and fades on leave, keys move it at once, and it is off on touch, under
   reduced motion and in forced colours. Nothing overshoots. Four kinds of thing loop, and nothing else: a mark that says work is running

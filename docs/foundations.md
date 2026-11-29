@@ -58,7 +58,7 @@ named roles too.
   in-flow box (a code block, a textarea, a listbox, a terminal, a table) never contains it: scrolling down a page does not stop because
   the pointer crossed one.
 - **No ornament that signals "generated":** no gradient borders, no glow, no bounce, and no
-  scale on press beyond the .98 of Button and IconButton. Colour never carries meaning alone.
+  scale on press. Colour never carries meaning alone.
 - **Default words follow the owner's rules for words.** A string a component ships (a label, a status, an empty state, an announcement, a key hint) is written in US English, in
   sentence case, as a plain fact with no slogan, and a status names the step it is in. `.agent/skills/site-words/SKILL.md` has the rules and how a rewrite is approved. A word that
   belongs to one product's rhythm or subject (such as a week, a check-in or a run) is not a default: the product sets it.
@@ -296,8 +296,9 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   brightening to pure white or black on hover, and stepping to `action-primary-press` (the
   action colour 85% toward the page: about `#bfbfbf` in dark, `#333333` in light) while pressed.
   Its text is 11.4:1 or better on the pressed fill. A secondary Button presses to its plate under the selected wash, as one colour; ghost,
-  outline and danger buttons press to the selected wash. A press is a colour step, and Button and IconButton also scale to .98 (see
-  [Motion](#motion)); a palette may turn the scale off, never below .98.
+  outline and danger buttons press to the selected wash. A press is a colour step and nothing moves (see
+  [Motion](#motion)). A latched toggle, a filter trigger with values chosen and the current page keep their fill through a press: the change on
+  release is the response.
 - **The button ladder** (take A′, PR 1; the a2 council's decision): primary, secondary, outline, ghost, by how loud each is. **Secondary** (the default
   Button) is its level's plate (`--basalt-plate`, `plate-0` to `plate-3`) with primary ink and no edge; hover is the plate under the hover wash and a
   press the plate under the selected wash, each one colour (no new token: 4% and 7% black in light, 6% and 9% white in dark, the washes' own alphas); disabled is
@@ -484,9 +485,9 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   it is on touch), and the head's padding is the same on both sides. It hangs only into room the head says it has: the head's padding
   on that side less any safe-area inset there (`--basalt-edge-room`, or `-start` and `-end`), and never by more than that room, so the
   whole target stays inside the padding and clear of a notch or a corner. A head that says nothing gives no room, and nothing hangs.
-  A part with no padding of its own (a drawer, a release, a composer) is not a head: its edge control hangs into the room of the box the part
-  sits in, where that box says so (`AppShell`'s main and foot for a drawer, release notes and a composer directly inside them; a card's content
-  for a composer; the skill's page for release notes), and stands on the line with its edge anywhere else.
+  A part with no padding of its own (a drawer, a release) is not a head: its edge control hangs into the room of the box the part
+  sits in, where that box says so (`AppShell`'s main for a drawer and release notes directly inside it; the skill's page for release notes), and stands
+  on the line with its edge anywhere else. A composer is a head since take A′ (item 5): its frame has padding and says its own room.
   `edge="start"` or `"end"` does it (`data-edge` in the skill); no component writes a margin for it. The hang is plate and hit area,
   never layout, and stops inside the box's rim. Its focus ring follows the rule every control has: at +2 where the hung box keeps 4
   from the edge of its room, inside at −2 only where it does not (a 44px control on a 16px line). On touch a hung control with words is
@@ -521,8 +522,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   none, and its fill, its primary ink and its glyph's selected form or check carry it. A disabled latched toggle (its own or a fieldset's) draws disabled, never the press fill; its glyph's selected form or check keeps the state. A filter trigger with values chosen takes the same press fill without the toggle's semantics (see "The multi-select filter", below). A text toggle carries its glyph (`icon`) in a 16px seat before the label. Pressed, the seat shows the
   glyph's selected form, or the core check where the glyph has none; the two crossfade over `duration-fast`. The seat is never
   empty, and both states are one width. An IconButton toggle carries no check: the plate, the ink step and the glyph's
-  selected form (a core glyph closes and fills (pause fills its bars); a `fillSafe` Phosphor glyph fills) say it. The momentary .98 press stays
-  Button's. In forced colours it is `Highlight` with `HighlightText` for the fill, the label and the seat, at rest,
+  selected form (a core glyph closes and fills (pause fills its bars); a `fillSafe` Phosphor glyph fills) say it. A press of a latched toggle keeps
+  its fill; the glyph and fill change on release. In forced colours it is `Highlight` with `HighlightText` for the fill, the label and the seat, at rest,
   hovered, pressed and focused. Reduced motion is the 100ms crossfade. A text-only on/off with no glyph to fill is a
   `Switch`; exactly one of many is a segmented control, never toggle buttons.
 - **External links** (`Link`, and a `Button` or `IconButton` rendered as an anchor; council, DECISIONS 95). The arrow means
@@ -564,7 +565,7 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   tertiary plus in the chip's 16px seat; on is the selected wash, primary ink and the check in the same seat, so turning
   one on moves nothing, and it is never colour alone: the glyph changes shape. The swap is a 100ms crossfade
   (`duration-fast`), not a morph, with or without reduced motion: it is opacity only, which reduced motion keeps. Hover brightens the label and the line a step; a press is
-  a colour step and never a scale (only Button and IconButton scale). The semantics are checkboxes in a labelled group:
+  a colour step and never a scale (nothing scales on press). The semantics are checkboxes in a labelled group:
   Tab reaches each chip and Space toggles it, and the visible "2 of 4" (or "Any") is the group's description, not live.
   **Seven or more values, or any use in a toolbar, are a trigger and a checklist**: a non-modal popup of popup rows, with
   the same checkbox group, a count and Clear in its footer. The switch depends on the count and the `toolbar` prop, never
@@ -623,7 +624,7 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   - **On touch.** On touch Dismiss and the action keep their pointer size (24 and the action's own height,
     radius 6) and take their 44px as hit area inside the toast's padding, so a toast is one height on every pointer: Dismiss all round, the
     action above and below and, where its words are narrower, on its start side, away from Dismiss. A hit area drawn by a pseudo-element is
-    a hairline larger on each side (46), so the press's .98 never takes it under 44.
+    a hairline larger on each side (46), never under 44.
   - **Its action waits.** A toast's action is a Button: when its handler returns a promise it waits as every Button does (busy from the press,
     a second press, Enter or Space calls nothing, the ring after 300ms and for at least 400ms, its label and width kept). Dismiss and a swipe
     still close the toast; the work carries on, and its later update is a no-op. An update keeps the action's element whenever an action is
@@ -967,7 +968,7 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
   under more contrast (so it never steps back from its hover); a full file drop draws no press. The accordion's caret and the skill's plain disclosure chevron
   lift from secondary to primary. A popup's option row and a notification entry press to everything the lit row has; an in-flow
   listbox option steps its own box (the chosen option's plate) from the hover wash to the selected one. Colour only, in at `duration-instant` and out over the control's own
-  `duration-fast`, kept under reduced motion; never a scale (the .98 is Button's and IconButton's) and never on a disabled, read-only,
+  `duration-fast`, kept under reduced motion; never a scale (nothing scales on press) and never on a disabled, read-only,
   unavailable or busy control. A pressed control keeps every ink promotion its lit, hovered or selected state has, and tertiary text
   on a press fill is secondary for the press.
 - **The touch mark.** A still finger sets no `:active` on a popup's row, so the glide (`attachPlate` in React, `_.glide` in the skill)
@@ -977,7 +978,9 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
 - **Forced colours.** No press paint is drawn: an unchecked choice stays `Canvas` with its `ButtonText` edge and a checked one stays
   `Highlight` with `HighlightText` through the press, as a selected choice card's box does; a pressed page link takes no `Highlight`;
   the washes drop and the ink lifts are system text; the two chevrons are `CanvasText`. A pressed option row is `Highlight` with
-  `HighlightText`, by `:active` and by `data-pressing`, and a pressed notification entry is as its hovered one.
+  `HighlightText`, by `:active` and by `data-pressing`, and a pressed notification entry is as its hovered one. An ordinary Button or
+  IconButton draws no press paint in forced colours: the system's colours hold, and the focus ring, the action and any state change
+  (`Highlight` for a latch) are the response (DECISIONS 456).
 
 ### More contrast
 
@@ -1055,7 +1058,7 @@ exported.
 | Mark | `brand-mark` | `BrandSvg tone="brand"`, `.basalt-brand-mark` (opt-in only) | the text colour |
 | Buttons | `button-primary-…` (fill and its hover and press, ink, edge, the disabled pair), `button-secondary-…` (fill, hover fill, press, ink, edge, hover edge), `button-outline-…` (ink, edge, hover edge), `button-ghost-…` (ink, hover ink) | each variant's own paints | today's tokens; danger has no hook |
 | Fields | `field-edge`, `-edge-hover`, `-edge-active` | Input, Textarea, Select, Combobox, NumberField, FileInput, FileDrop, SearchTrigger, SearchField's host | `border-field`, then the resting edge |
-| Shape | `button-radius`, `-radius-lg`, `field-radius`, `-radius-lg`, `button-press-scale` | where Basalt draws `radius-sm` (the first step) and `radius-md` (the second); the press | Basalt's |
+| Shape | `button-radius`, `-radius-lg`, `field-radius`, `-radius-lg` | where Basalt draws `radius-sm` (the first step) and `radius-md` (the second) | Basalt's |
 
 - **Paints Basalt does not draw today** (a primary's edge, a checked edge, a field's hover and active edge, the current page's own hover and
   press, a primary Button's note and count in its ink) exist only under a palette and never in forced colours, and an edge from them is never
@@ -1066,7 +1069,8 @@ exported.
   it, and a popup opened from inside a scope keeps its palette and its theme.
 - **Corners:** a palette sets both steps or neither, each one of 0, 2, 4, 6, 8 or 12, the first not above the second; Buttons may be `full` (a
   capsule), fields never. A two-line Button caps at `radius-lg`. A large Button or field takes the first step under compact density. A Button that
-  is part of a field follows its field. **Press:** .98 or off, never below .98.
+  is part of a field follows its field.
+- **`button.press`** is deprecated and ignored (DECISIONS 456): a palette may still name it, so existing palettes validate, and Basalt never scales a press.
 - **Under a palette that sets a checked fill, a checked control keeps its fill while it is pressed** (a checked checkbox, a switch that is on, a
   selected checkbox choice card): its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`.
 - **Under a palette a primary Button's note and count are its ink**: a positive count's number and pill edge in the ink, the note and a zero count
@@ -3224,9 +3228,8 @@ flushed and the attribute removed in one call; an app can see it but does not se
 | `ease-linear` | `cubic-bezier(0, 0, 1, 1)` | Spinners |
 
 Nothing overshoots: Vercel's overlays overshoot by 10% (`cubic-bezier(.175, .885, .32, 1.1)`);
-Basalt's settle. A press is a colour step; Button and IconButton also scale to .98 over `duration-fast`
-on `ease-out` while pressed, and back, on `:active` only, never when disabled, loading or busy, and on nothing
-else (no row, card, menu item, command row or the parts of a field; there is no `basalt-press` utility). A popup (Menu, Select,
+Basalt's settle. A press is a colour step over `duration-fast` on `ease-out`, on `:active` only, never when
+disabled, loading or busy. Nothing scales or moves on press, on any control; there is no `basalt-press` utility. A popup (Menu, Select,
 Combobox, Popover, Tooltip) enters from opacity 0 and scale .98, from where it grew
 (`--transform-origin`), with no offset, in `duration-base` on `ease-out`, and leaves at three
 quarters of that on `ease-in`. A Dialog enters the same way from its own centre (it grows from no opener), in `duration-slow`, and leaves at three quarters of that on `ease-in`. The horizontal tab underline, and the panel that moves 8px with it, run on
@@ -3329,7 +3332,7 @@ fade over 100ms and leavers go at once. No item is ever replaced. A table keeps 
 glides with the marks over `duration-slow` (`NumberTicker glide`, with the readable text the target). Status: decided by the council (DECISIONS 136) and approved by the owner (DECISIONS 139); the implementation hasn't been reviewed.
 
 Under `prefers-reduced-motion`: no transform, no size and no position animates (a press keeps its
-colour step and its scale is 1). `duration-base`,
+colour step). `duration-base`,
 `duration-slow`, `duration-slower` and `duration-figure` are 100ms and `duration-stagger` is 0, so state changes become short fades; the toast
 stack sits at its final offsets and only fades; Progress width jumps; NumberTicker is plain
 tabular text at the same width and baseline (in the sentence's own line, and the same in forced colours, where it does not roll); the toast drain is not drawn; Sparkline snaps its
@@ -3392,7 +3395,7 @@ never change; the key glyphs and service marks are never replaced. A diagram's s
 - **A social link** is a glyph and the service's name, one pattern for a footer and a profile (`SocialLink` in `SocialLinks`;
   the skill's `.links`). The glyph is before the name, `space-1-5` apart. The name is underlined in `border-input` at rest,
   brightening to `currentColor` on hover, and the glyph is never underlined. Glyph and name are secondary at rest and primary on
-  hover and on focus, with the control ring at +2: no wash, no weight change, no press scale (it is a link, not a Button). A link
+  hover and on focus, with the control ring at +2: no wash and no weight change (it is a link, not a Button). A link
   takes its container's text size (13/18 in a footer, 14/20 in a profile row), and the glyph is 16 beside 12 to 16px text and 20
   beside 18 to 24px (the status seat's rule). It opens in the same tab by default, and the visible name is its accessible name;
   `target="_blank"` draws the core arrow after the name and adds the phrase (none on `mailto:`). In forced colours it is
@@ -3401,7 +3404,7 @@ never change; the key glyphs and service marks are never replaced. A diagram's s
   16px gap becomes 8px of hit area on either side, so neighbours touch and a wrapped line never overlaps the next. A row never
   goes in the site header's bar.
 - **Icon only** is allowed only for a row made entirely of marks (an author card): ghost IconButtons rendered as links, 32px
-  (44 on touch), `space-1` apart, each named for its service, keeping IconButton's .98 press. A new-tab mark has no arrow and
+  (44 on touch), `space-1` apart, each named for its service, pressing as IconButton does, a colour step. A new-tab mark has no arrow and
   keeps the phrase in its name. A row that needs Email or a service without a mark is the labelled row.
 - **The long form** is a profile list (`ProfileLinks`; the skill's `.rows` with `.profile-links`): a row per service, the
   glyph in the row's seat and the handle as the hint. A service without a mark keeps an empty seat (the glyph's 16px and the
@@ -3445,7 +3448,7 @@ broke a rule, and each change is named.
 - **The text button (D5d, A1).** `TextButton`: no box and no control height, the surrounding text's font, primary ink, a 1px `border-input` underline
   3px off that goes to the ink on hover, radius 4 for the focus ring, an optional `iconEnd` that is not underlined, a quiet form in secondary ink. It
   has no pressed state: a choice between two is a `SegmentedControl`. On touch one on a line of its own has a 44px hit box that changes no layout; one
-  in a sentence keeps its line. It takes no `Button` box and no .98 press.
+  in a sentence keeps its line. It takes no `Button` box.
 - **The switch row (D9a, A2, A3).** `SwitchRow` in a `SwitchRowGroup`: one checkbox drawn as a row, an optional tile, a name and a kind, and a 16px
   seat where a plus and a check cross over in 100ms (kept under reduced motion). A tile is nested 8 from the row's start, top and bottom; with no tile the words start `space-3` in, as the seat ends (`space-2` under 720). The edge is `border-field` at rest and checked (`border-input` outside more contrast); hover lifts the ink to
   primary and the edge to `text-secondary` (not `border-hover`, which is fainter than the boundary and would drop it under 3:1). On is the selected
@@ -4708,12 +4711,21 @@ implementation hasn't been reviewed by the panel). Candidates D14a, D14b, D15, X
 Found by an app's message stream (cimip-gaps-2, batch B3; the no-council path, DECISIONS 226 and 265: decided and built by Opus, the code reviewed by Astra and the pixels checked by
 the lead; the owner sees the pictures before merge). Every part serves any app where people write to each other: a support inbox, a build's comments, a team chat, a shared document.
 
+- **The composer is one field in one frame** (take A′, the a2 council's item 5; the owner: "the message text box has a box inside a box"). The frame is the field:
+  `surface-raised`, a 1px `border-field` edge through the field hooks (a palette's resting, hover and active edges), radius 8, `space-3` inside, the text and the row
+  under it `space-2-5` apart. The text inside is transparent with no edge, no padding and no ring in any state (hover, focus, disabled, forced colours): the frame
+  draws the 2px ring at +2 while the text has focus, over its edge, which stays (every focused field is its edge plus the ring), and each action keeps its own
+  ring. **Its height is its lines:** `rows` and `maxRows` lines exactly, the frame's padding outside them. **Disabled:** the frame is `surface-sunken` with
+  `text-disabled` and Basalt's own boundary, never a palette's edge, as a disabled `Input`. In forced colours the frame is a real `ButtonText` border (`GrayText`
+  disabled), its hairline taken from the padding. A press on the frame's own padding puts the caret in the text. The frame is a grid of rows, so a row above
+  the text (an app's attachments) sits in the same frame, never in a second box. It says its own room (`--basalt-edge-room`, its `space-3`), so its first ghost
+  action hangs into it. Growth, sending, mentions, the status and the action sizes are as below, in a card's form too (it resets the card form).
 - **The composer** (`Composer`). The field is Basalt's `Textarea` with an accessible name (`label`) and no visible label; the placeholder says where the message goes too. Under it a row:
   the app's own actions at its start (ghost `sm` buttons: attach, a format toggle) and Send, a primary Button, always the row's last, at its end. The status is in that row, after the app's actions: `text-xs` in tertiary ink, one line, cut with an ellipsis (the live region holds
   the whole text), a live region that is always mounted and polite while the field has focus (`statusLive`: `"focus"` by default, `"always"` or `"off"`), so "is typing" reaches the
   person writing and not one reading round it: who is typing (`typingStatus`: "Ana is typing", "Ana and Ben are typing", "Ana, Ben, and Cy are typing", "4 people
   are typing") or anything the app says there. When its words do not fit beside the actions it takes a row of its own under them, and Send stays on the first row. With no status no line
-  is held. The first of the app's actions, when ghost, takes `edge="start"`: its glyph is on the field's line. The field starts at `rows` lines (default 2, the textarea's own least) and grows with its text a line at a time
+  is held. The first of the app's actions, when ghost, takes `edge="start"`: its glyph is on the text's start line, hung into the frame's padding. The field starts at `rows` lines (default 2, the textarea's own least) and grows with its text a line at a time
   to `maxRows` (default 8), then scrolls; it has no resize handle, since its height is its text's. Where the browser cannot size a field to its content (`field-sizing`), it is measured, within
   the same bounds.
 - **Sending.** Enter sends and Shift+Enter is a new line (the soft keyboard's key says Send), or with `sendKey="Mod+Enter"` Enter is a new line and the platform's modifier with Enter sends,
@@ -4867,7 +4879,8 @@ vote (DECISIONS 137: opus, sol and grok, 2 of 3 deciding; the scale and the sect
 
 The press scale and the smoked header were decided by the owner (7 Nov 2026) after two council rounds
 between the design reviewers; the owner's decisions are in this page's Motion and Chrome sections. Their
-implementation has not been reviewed by the panel.
+implementation has not been reviewed by the panel. The owner removed the press scale on 29 Nov 2026 (DECISIONS 456: "feels too much like
+a shift"), specified by a light council round (Astra checked, Opus decided); the smoked header stands.
 
 The description list, the meter, the stat's source line, the terminal transcript and CodeBlock's prompt were decided by the
 council in a three-member vote the owner ordered (decisions 93 and 94: opus, sol and grok, 2 of 3 deciding) and handed over

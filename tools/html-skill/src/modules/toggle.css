@@ -9,8 +9,8 @@
      are one width. An empty .btn-check, on a page written before, draws as it did: the check while pressed and nothing while not. An
      icon-only toggle has no seat: the plate, the ink step and, where its glyph has one, the selected form say it (the hold's pause draws both
      forms in one box, loops.js, and crossfades between them).
-     The tripled class lifts these over hover and the momentary press, which keep their own steps on an unpressed button; the .98 scale
-     stays the button's. A primary or danger button never toggles. */
+     The tripled class lifts these over hover and the momentary press, which keep their own steps on an unpressed button.
+     A primary or danger button never toggles. */
 
   .btn-check { position: relative; flex: none; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); }
   .btn-check::before, .btn-check > svg { position: absolute; inset: 0; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }

@@ -343,37 +343,50 @@ describe("press", () => {
   const fixture = `<><B.Button variant="primary" data-t="primary">Deploy</B.Button><B.Button data-t="secondary">Cancel</B.Button><B.Button variant="ghost" data-t="ghost">Skip</B.Button><B.Button variant="danger" data-t="danger">Delete</B.Button><B.IconButton icon={B.CopyIcon ?? (()=>null)} label="Copy" data-t="icon" /></>`;
 
   for (const theme of ["dark", "light"]) {
-    test(`a press is a colour step and a .98 scale, on every variant (${theme})`, async () => {
-      const { page } = await fixturePage(browser, render(`<><B.Button variant="primary" data-t="primary">Deploy</B.Button><B.Button data-t="secondary">Cancel</B.Button><B.Button variant="ghost" data-t="ghost">Skip</B.Button><B.Button variant="danger" data-t="danger">Delete</B.Button></>`), { theme });
+    test(`a press is a colour step and nothing moves, on every variant (${theme}; DECISIONS 456)`, async () => {
+      const { page } = await fixturePage(browser, render(`<><B.Button variant="primary" data-t="primary">Deploy</B.Button><B.Button data-t="secondary">Cancel</B.Button><B.Button variant="ghost" data-t="ghost">Skip</B.Button><B.Button variant="danger" data-t="danger">Delete</B.Button><B.Button variant="outline" data-t="outline">Review</B.Button></>`), { theme });
+      await settle(page);
+      const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
       const down = async (t) => {
         const el = page.locator(`[data-t=${t}]`);
+        const rest = await el.evaluate(rect);
         const box = await el.boundingBox();
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
         await settle(page);
         const s = await style(el, "transform", "backgroundColor", "transitionProperty");
+        const held = await el.evaluate(rect);
         await page.mouse.up();
-        return s;
+        return { ...s, rest, held };
       };
-      const press = await down("primary");
-      assert.equal(press.transform, "matrix(0.98, 0, 0, 0.98, 0, 0)");
-      assert.equal(press.backgroundColor, await resolve(page, "action-primary-press"), "primary steps to action-primary-press");
-      assert.ok(/transform/.test(press.transitionProperty), "the scale is part of the button's own transition");
-      for (const t of ["secondary", "ghost", "danger"]) {
+      // Secondary presses to its opaque plate under the selected wash (the button's own --_sec-press), not the raw wash.
+      const secPress = await page.locator("[data-t=secondary]").evaluate((el) => {
+        const probe = document.createElement("span");
+        probe.style.cssText = "position:absolute;background:var(--_sec-press)";
+        el.append(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+      });
+      const expected = { primary: await resolve(page, "action-primary-press"), secondary: secPress, ghost: await resolve(page, "state-selected"), danger: await resolve(page, "state-selected"), outline: await resolve(page, "state-selected") };
+      for (const t of Object.keys(expected)) {
         const s = await down(t);
-        assert.equal(s.transform, "matrix(0.98, 0, 0, 0.98, 0, 0)", t);
-        assert.equal(s.backgroundColor, await resolve(page, "state-selected"), `${t} keeps the selected wash`);
+        assert.equal(s.transform, "none", `${t} has no transform while pressed`);
+        assert.deepEqual(s.held, s.rest, `${t}: the held box is the rest box`);
+        assert.equal(s.backgroundColor, expected[t], `${t} takes its own press fill`);
+        assert.ok(!/transform/.test(s.transitionProperty), `transform is not in ${t}'s transition (${s.transitionProperty})`);
       }
+      assert.notEqual(expected.secondary, expected.ghost, "secondary's press fill is the composite, not the raw selected wash");
       await page.close();
     });
   }
 
-  test("there is no .basalt-press utility, and the button is the only thing that scales on :active", async () => {
+  test("there is no .basalt-press utility, and nothing scales on :active (DECISIONS 456)", async () => {
     const { page } = await fixturePage(browser, render(`<B.Button>Go</B.Button>`), { theme: "dark" });
     const css = await page.evaluate(() => [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText).join("\n"));
     assert.ok(!css.includes(".basalt-press"), ".basalt-press is back");
     const scaling = [...css.matchAll(/([^{}]*:active[^{}]*)\{[^}]*scale\(/g)].map((m) => m[1].trim().replace(/\s+/g, " "));
-    assert.ok(scaling.length > 0 && scaling.every((selector) => selector.split(",").every((part) => part.trim().startsWith(".basalt-button:active"))), `something other than a button scales on :active: ${scaling}`);
+    assert.deepEqual(scaling, [], `something scales on :active: ${scaling}`);
     assert.ok(!/--basalt-(?:duration-press|ease-settle)/.test(css));
     await page.close();
   });

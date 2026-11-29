@@ -124,6 +124,7 @@ if (base95) Object.assign(skillPages, base95.skillPages);
 const base97 = !wanted.length || wanted.includes("97") ? await (await import("./round97-before.mjs")).baseBuild97(repo) : null;
 if (base97) Object.assign(skillPages, base97.skillPages);
 const base99 = !wanted.length || wanted.includes("99") ? await (await import("./round99-before.mjs")).baseBuild99(repo) : null;
+const base101 = !wanted.length || wanted.includes("101") ? await (await import("./round101-before.mjs")).baseBuild101(repo) : null;
 
 const bundle = await esbuild.build({
   entryPoints: [path.join(here, "walkthrough.tsx")],
@@ -181,7 +182,7 @@ const css = sheet({
   paletteBase: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/palette-base.css"), "utf8"),
   blocks: fs.existsSync(path.join(repo, "blocks")) ? fs.readdirSync(path.join(repo, "blocks"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => path.join(repo, "blocks", entry.name, `${entry.name}.css`)).filter((file) => fs.existsSync(file)).map((file) => fs.readFileSync(file, "utf8")).join("\n") : "",
 });
-const baseCss = { ...(base95 ? { 95: sheet(base95) } : {}), ...(base97 ? { 97: sheet(base97) } : {}), ...(base99 ? { 99: sheet(base99) } : {}) };
+const baseCss = { ...(base95 ? { 95: sheet(base95) } : {}), ...(base97 ? { 97: sheet(base97) } : {}), ...(base99 ? { 99: sheet(base99) } : {}), ...(base101 ? { 101: sheet(base101) } : {}) };
 
 const pages = {};
 for (const id of rounds) {
@@ -210,8 +211,9 @@ for (const id of rounds) {
 
 /**
  * The press filmstrip: hold every `[data-wt-film]` button `:active` (Chromium's forced pseudo-state, so no pointer is
- * needed), then seek each button's own colour and scale transitions to the time on its attribute, and write the scale
- * the browser computed under the frame. The frames are the real transition, paused, not a drawing.
+ * needed), then seek each button's own colour transition to the time on its attribute, and write the fill the browser
+ * computed under the frame. The frames are the real transition, paused, not a drawing. Since DECISIONS 456 (29 Nov 2026)
+ * a press is a colour step alone: every frame's scale is 1 and its box is the rest box.
  */
 async function seekFilmstrip(page) {
   const client = await page.context().newCDPSession(page);
@@ -220,19 +222,32 @@ async function seekFilmstrip(page) {
   const { root } = await client.send("DOM.getDocument", { depth: 0 });
   const { nodeIds } = await client.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "[data-wt-film]" });
   if (!nodeIds.length) throw new Error("the press filmstrip has no buttons");
+  const rests = await page.evaluate(() => [...document.querySelectorAll("[data-wt-film]")].map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
   for (const nodeId of nodeIds) await client.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["active"] });
-  const frames = await page.evaluate(() => [...document.querySelectorAll("[data-wt-film]")].map((el) => {
-    const time = Number(el.getAttribute("data-wt-film"));
-    const running = el.getAnimations().filter((a) => a.transitionProperty === "transform" || a.transitionProperty === "background-color");
-    for (const a of running) { a.pause(); a.currentTime = time; }
-    const scale = new DOMMatrix(getComputedStyle(el).transform).a;
-    el.parentElement.querySelector("[data-wt-film-readout]").textContent = `${time} ms\nscale ${scale.toFixed(3)}`;
-    return { time, scale, transitions: running.length };
-  }));
+  const frames = await page.evaluate((rests) => {
+    const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+    // The fill as hex with its alpha: a ghost's wash is translucent white or black, and without its alpha it would read as #ffffff.
+    const hex = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data; return a === 0 ? "transparent" : `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}${a === 255 ? "" : ` at ${Math.round((a / 255) * 100)}%`}`; };
+    // Measure every held frame first, then write the captions: a caption that changes length reflows the centred grid and would move the cells measured after it.
+    const els = [...document.querySelectorAll("[data-wt-film]")];
+    const measured = els.map((el, i) => {
+      const time = Number(el.getAttribute("data-wt-film"));
+      const running = el.getAnimations().filter((a) => a.transitionProperty === "background-color");
+      for (const a of running) { a.pause(); a.currentTime = time; }
+      const style = getComputedStyle(el);
+      const scale = new DOMMatrix(style.transform === "none" ? undefined : style.transform).a;
+      const r = el.getBoundingClientRect();
+      const moved = [r.x, r.y, r.width, r.height].some((v, k) => Math.abs(v - rests[i][k]) > 1e-3);
+      const fill = hex(style.backgroundColor);
+      return { time, scale, moved, fill, transitions: running.length };
+    });
+    els.forEach((el, i) => { el.parentElement.querySelector("[data-wt-film-readout]").textContent = `${measured[i].time} ms\nfill ${measured[i].fill}`; });
+    return measured;
+  }, rests);
   if (frames.some((f) => f.transitions === 0 && f.time > 0)) throw new Error(`the press filmstrip has a button with no running transition: ${JSON.stringify(frames)}`);
-  // The scale must fall from 1 to .98 and never overshoot, or the strip is not showing what ships.
-  const first = frames.slice(0, 6).map((f) => f.scale);
-  if (Math.abs(first[0] - 1) > 1e-4 || Math.abs(first.at(-1) - 0.98) > 1e-4 || first.some((v, i) => i && v > first[i - 1] + 1e-9)) throw new Error(`the press filmstrip's scale is not 1 to .98 and falling: ${first}`);
+  // A press is a colour step and nothing moves (DECISIONS 456): every frame's scale is 1 and its box is the rest box, and the colour runs.
+  if (frames.some((f) => Math.abs(f.scale - 1) > 1e-6 || f.moved)) throw new Error(`the press filmstrip has a held button that moved or scaled: ${JSON.stringify(frames)}`);
+  if (!frames.some((f) => f.transitions > 0)) throw new Error(`the press filmstrip runs no colour transition: ${JSON.stringify(frames)}`);
   return frames;
 }
 
