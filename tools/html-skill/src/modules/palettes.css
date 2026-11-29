@@ -13,6 +13,12 @@
   .palette-choice .segment button { display: inline-flex; align-items: center; justify-content: center; height: auto; min-height: var(--basalt-size-control-sm); font-weight: var(--basalt-font-weight-regular); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
   @media (pointer: coarse), (width < %bp-md%) { .palette-choice .segment button { min-height: var(--basalt-size-tap-min); min-width: var(--basalt-size-tap-min); } }
   .palette-choice .segment button:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  @media (forced-colors: active) {
+    /* The ring above ties the segment module's system ring and comes later: the chosen word opts out of colour adjustment, so its ring is named again,
+       Highlight outside and HighlightText inside an overflowing track's -2. */
+    .palette-choice .segment:not([data-overflow]) button:is([aria-pressed="true"], [aria-checked="true"]):focus-visible { outline-color: Highlight; }
+    .palette-choice .segment[data-overflow] button:is([aria-pressed="true"], [aria-checked="true"]):focus-visible { outline-color: HighlightText; }
+  }
   .palette-choice-note { flex-basis: 100%; margin: 0; color: var(--basalt-text-tertiary); font: var(--basalt-font-weight-regular) var(--bh-sm); letter-spacing: var(--basalt-text-sm-tracking); }
   [data-palette-note][hidden] { display: none; }
 }

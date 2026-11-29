@@ -27,8 +27,6 @@
   @media (forced-colors: active) {
     .sparkline-value > [aria-hidden] { display: none; }
     .sparkline-text { display: inline; width: auto; color: inherit; forced-color-adjust: auto; }
-    /* The line draws in its SVG's colour, which an SVG with a colour of its own keeps: it inherits the system colour instead. */
-    .sparkline-plot svg { color: inherit; }
     /* stylelint-disable-next-line unit-disallowed-list -- one line of a digit strip is 1em, the digit's own font size, whatever size the number is set in; a fixed-length token cannot follow it */
     .sparkline-head > .sparkline-value > .sparkline-text { display: inline-block; height: 1em; overflow: clip; line-height: 1; }
   }
@@ -37,6 +35,8 @@
   .sparkline-scale { display: flex; flex-direction: column; justify-content: space-between; grid-column: 1; grid-row: 1; block-size: var(--basalt-space-16); color: var(--basalt-text-tertiary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
   .sparkline-plot { grid-column: 2; grid-row: 1; min-width: 0; }
   .sparkline-plot svg { display: block; width: 100%; height: var(--basalt-space-16); overflow: visible; color: var(--basalt-text-secondary); }
+  /* Forced colours: the line draws in its SVG's colour, which an SVG with a colour of its own keeps; it inherits the system colour instead. */
+  @media (forced-colors: active) { .sparkline-plot svg { color: inherit; } }
   .sparkline-mark { fill: var(--basalt-text-primary); stroke: var(--_surface, var(--basalt-surface-page)); stroke-width: calc(var(--basalt-size-cut) * 2); paint-order: stroke; }
   .sparkline-key .sparkline-mark { stroke: none; }
   .sparkline-times { position: relative; display: flex; justify-content: space-between; grid-column: 2; block-size: var(--basalt-space-4); margin-block-start: var(--basalt-space-1); color: var(--basalt-text-tertiary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-space-4); font-variant-numeric: tabular-nums; white-space: nowrap; }

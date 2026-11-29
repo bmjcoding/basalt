@@ -84,10 +84,9 @@
     .option-chip { border-color: ButtonText; color: ButtonText; }
     .option-chip-seat { box-shadow: none; border: var(--basalt-size-hairline) solid ButtonText; color: ButtonText; }
     /* stylelint-disable-next-line basalt/hover-gate -- pins a checked option chip's Highlight through hover and press; it adds no hover paint */
-    .option-chip:is([data-checked], :has(> .option-chip-input:checked)), .option-chip:is([data-checked], :has(> .option-chip-input:checked)):hover, .option-chip:is([data-checked], :has(> .option-chip-input:checked)):active,
-    .option-chip:is([data-checked], :has(> .option-chip-input:checked)):active:not(:is([data-unavailable], :has(> .option-chip-input:is(:disabled, [aria-disabled="true"])))) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
-    /* The last selector is as specific as the press rule it follows, so the press never paints its wash here. The checked chip opts out of colour
-       adjustment, so its ring is named: the system's, as a chosen segment's is. */
+    .option-chip:is([data-checked], :has(> .option-chip-input:checked)), .option-chip:is([data-checked], :has(> .option-chip-input:checked)):is(:hover, :active):not(:is([data-unavailable], :has(> .option-chip-input:is(:disabled, [aria-disabled="true"])))) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    /* The hover and press selector is as specific as the press rule it follows, so the press never paints its wash here, and it leaves a disabled chip to
+       its GrayText (below). The checked chip opts out of colour adjustment, so its ring is named: the system's, as a chosen segment's is. */
     .option-chip:is([data-checked], :has(> .option-chip-input:checked)):is([data-focus], :has(> .option-chip-input:focus-visible)) { outline-color: Highlight; }
     .option-chip:is([data-checked], :has(> .option-chip-input:checked)) .option-chip-seat { background: HighlightText; border-color: HighlightText; color: Highlight; }
     .option-chip:is([data-checked], :has(> .option-chip-input:checked)) .option-chip-seat > svg { color: Highlight; }
@@ -95,5 +94,9 @@
     .option-chip .option-chip-figure { color: ButtonText; }
     .option-chip:is([data-checked], :has(> .option-chip-input:checked)) .option-chip-figure { color: HighlightText; }
     .option-chip:is([data-unavailable], :has(> .option-chip-input:is(:disabled, [aria-disabled="true"]))) .option-chip-figure { color: GrayText; }
+    /* Checked and disabled: no Highlight fill (it is transparent, on Canvas), so every part is GrayText, the seat an empty GrayText ring with its check. */
+    .option-chip:is([data-checked], :has(> .option-chip-input:checked)):has(> .option-chip-input:disabled) { background: transparent; border-color: GrayText; color: GrayText; }
+    .option-chip:is([data-checked], :has(> .option-chip-input:checked)):has(> .option-chip-input:disabled) .option-chip-seat { background: Canvas; border-color: GrayText; color: GrayText; }
+    .option-chip:is([data-checked], :has(> .option-chip-input:checked)):has(> .option-chip-input:disabled) .option-chip-seat > svg { color: GrayText; }
   }
 }

@@ -9667,6 +9667,8 @@
     /* ...through hover and press: the ghost Button's hover and press outrank the rule above, and would paint their wash and ink on it. */
     /* stylelint-disable-next-line basalt/hover-gate -- pins the current page's Highlight through hover and press; it adds no hover paint */
     .basalt-pagination :is(.basalt-page-link, .basalt-button)[aria-current="page"]:is(:hover, :active):not([data-disabled]) { background: Highlight; color: HighlightText; border-color: Highlight; }
+    /* The header's pressed ghost Button lifts its ink to primary, two classes more specific: the current page and a latched ghost toggle keep HighlightText there. */
+    .basalt-chrome :is(.basalt-pagination .basalt-button[aria-current="page"], .basalt-button[aria-pressed="true"])[data-variant="ghost"]:active:not([data-disabled]):not([data-busy]) { color: HighlightText; }
     .basalt-checkbox-indicator, .basalt-radio-indicator, .basalt-switch-thumb { forced-color-adjust: none; }
     .basalt-checkbox-indicator { color: HighlightText; }
     /* The lit row. Chromium paints a Canvas backplate behind text it forces, so on a Highlight fill the label renders
@@ -9744,13 +9746,12 @@
     /* ...and so does its rim: the status colours are author colours, and the rim goes back to a real CanvasText border. */
     .basalt-callout[data-status] { border-color: CanvasText; }
     /* An icon that sets its own ink keeps it here, as an SVG with a colour of its own does, so each takes the system colour of the text beside it:
-       the empty state's, a text button's, the footer toggle's, the accordion's caret, the command block's and a menu row's chevron at rest, and the
+       the empty state's, a text button's, the footer toggle's, the accordion's caret and a menu row's chevron at rest (the command block's is with its own rules), and the
        sparkline's line, which draws in its SVG's colour. A lit or disabled row names its own. */
     .basalt-empty-state-icon,
     .basalt-text-button > .basalt-icon,
     .basalt-site-footer-toggle > .basalt-icon,
     .basalt-accordion-caret,
-    .basalt-command-block-chevron,
     .basalt-menu-item-chevron,
     .basalt-sparkline-plot svg { color: inherit; }
     /* stylelint-disable-next-line basalt/hover-gate -- keeps the footer toggle's chevron and the accordion's caret inheriting through hover and press; it adds no hover paint */
@@ -9789,12 +9790,13 @@
        glyphs) named HighlightText, and it stays Highlight on hover and while pressed; the check is a shape, so it shows. */
     .basalt-chip { color: ButtonText; }
     /* stylelint-disable-next-line basalt/hover-gate -- pins a checked chip's Highlight through hover and press; it adds no hover paint */
-    .basalt-chip[data-checked], .basalt-chip[data-checked]:hover, .basalt-chip[data-checked]:active,
-    .basalt-chip[data-checked]:active:not([data-disabled]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    .basalt-chip[data-checked], .basalt-chip[data-checked]:is(:hover, :active):not([data-disabled]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
     /* The checked chip opts out of colour adjustment, so its ring is named: the system's, as a chosen segment's is. */
     .basalt-chip[data-checked]:focus-visible { outline-color: Highlight; }
     .basalt-chip[data-checked] :is(.basalt-chip-label, .basalt-chip-seat, .basalt-icon) { color: HighlightText; }
     .basalt-chip[data-disabled], .basalt-chip[data-disabled] .basalt-chip-seat { color: GrayText; border-color: GrayText; }
+    /* A checked chip that is disabled has no Highlight fill (it is transparent, on Canvas): its label and check are GrayText, as the rest of it is. */
+    .basalt-chip[data-disabled][data-checked] :is(.basalt-chip-label, .basalt-chip-seat, .basalt-icon) { color: GrayText; }
     /* A pinned column's divider, and the sort seat: system colours, drawn only while scrolled. */
     .basalt-table[data-pinned="1"] tr:not([data-empty]) > :nth-child(1)::after,
     .basalt-table[data-pinned="2"] tr:not([data-empty]) > :nth-child(2)::after,
@@ -9823,6 +9825,26 @@
     .basalt-button[aria-pressed="true"] :is(.basalt-button-label, .basalt-button-check, .basalt-icon) { color: HighlightText; }
     /* It opts out of colour adjustment, so its ring is named: the system's, as a chosen segment's is. */
     .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):focus-visible { outline-color: Highlight; }
+    /* A latched ghost toggle hung at an edge with less than 4 of room takes its ring inside at -2, on its own Highlight fill, where a Highlight ring would
+       vanish: there the ring is HighlightText, drawn as an inset band, and the outline goes to nothing. The offset is the edge rule's own (the clamp
+       above, written again here because a colour cannot read an offset): +2 gives the outline its full width and no band, -2 no outline and the full band. */
+    .basalt-button[aria-pressed="true"][data-variant="ghost"][data-edge="start"]:focus-visible {
+      --_ring-at: clamp(calc(-1 * var(--basalt-size-focus-width)),
+        calc((var(--basalt-edge-room-start, var(--basalt-edge-room, calc(var(--_hang) + var(--basalt-size-tap-min)))) - var(--_hang)
+          - var(--basalt-size-focus-offset) - var(--basalt-size-focus-width)) * 999 + var(--basalt-size-focus-offset)),
+        var(--basalt-size-focus-offset));
+    }
+    .basalt-button[aria-pressed="true"][data-variant="ghost"][data-edge="end"]:focus-visible {
+      --_ring-at: clamp(calc(-1 * var(--basalt-size-focus-width)),
+        calc((var(--basalt-edge-room-end, var(--basalt-edge-room, calc(var(--_hang) + var(--basalt-size-tap-min)))) - var(--_hang)
+          - var(--basalt-size-focus-offset) - var(--basalt-size-focus-width)) * 999 + var(--basalt-size-focus-offset)),
+        var(--basalt-size-focus-offset));
+    }
+    .basalt-button[aria-pressed="true"][data-variant="ghost"][data-edge]:focus-visible {
+      --_ring-out: clamp(calc(0 * var(--basalt-size-focus-width)), calc(var(--_ring-at) + var(--basalt-size-focus-width)), var(--basalt-size-focus-width));
+      outline-width: var(--_ring-out);
+      box-shadow: inset 0 0 0 calc(var(--basalt-size-focus-width) - var(--_ring-out)) HighlightText;
+    }
     /* A choice card keeps Canvas with a CanvasText edge (its panel border above): the wash drops. Its box is ButtonText off and
        Highlight with HighlightText on, as the checked control is. */
     .basalt-choice-card::before { display: none; }
@@ -10159,15 +10181,11 @@
     .basalt-option-chip-seat { color: ButtonText; }
     /* stylelint-disable-next-line basalt/hover-gate -- pins a checked switch row's and option chip's Highlight through hover and press; it adds no hover paint */
     .basalt-switch-row[data-checked],
-    .basalt-switch-row[data-checked]:hover,
-    .basalt-switch-row[data-checked]:active,
-    .basalt-switch-row[data-checked]:active:not([data-disabled]),
+    .basalt-switch-row[data-checked]:is(:hover, :active):not([data-disabled]),
     .basalt-option-chip[data-checked],
-    .basalt-option-chip[data-checked]:hover,
-    .basalt-option-chip[data-checked]:active,
-    .basalt-option-chip[data-checked]:hover:not([data-unavailable]):not([data-disabled]),
-    .basalt-option-chip[data-checked]:active:not([data-unavailable]):not([data-disabled]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
-    /* The last three selectors above are as specific as the hover and press rules they follow, so those never paint their edge or wash here. Both opt
+    .basalt-option-chip[data-checked]:is(:hover, :active):not([data-unavailable]):not([data-disabled]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    /* The hover and press selectors above are as specific as the hover and press rules they follow, so those never paint their edge or wash here, and
+       they leave a disabled one to its GrayText (below). Both opt
        out of colour adjustment, so the ring is named: the system's, as a chosen segment's is. */
     .basalt-switch-row[data-checked]:focus-visible,
     .basalt-option-chip[data-checked]:focus-visible { outline-color: Highlight; }
@@ -10185,6 +10203,11 @@
     .basalt-switch-row[data-disabled] :is(.basalt-switch-row-kind, .basalt-switch-row-seat),
     .basalt-option-chip[data-disabled] .basalt-option-chip-seat,
     .basalt-option-chip[data-unavailable] .basalt-option-chip-seat { color: GrayText; border-color: GrayText; }
+    /* Checked and disabled: no Highlight fill (it is transparent, on Canvas), so every part is GrayText, the seat an empty GrayText ring with its check. */
+    .basalt-switch-row[data-disabled][data-checked] :is(.basalt-switch-row-name, .basalt-switch-row-kind, .basalt-switch-row-seat, .basalt-icon),
+    .basalt-option-chip[data-disabled][data-checked] :is(.basalt-option-chip-label, .basalt-option-chip-note, .basalt-option-chip-figure) { color: GrayText; }
+    .basalt-option-chip[data-disabled][data-checked] .basalt-option-chip-seat { background: Canvas; border-color: GrayText; color: GrayText; }
+    .basalt-option-chip[data-disabled][data-checked] .basalt-option-chip-seat > .basalt-icon { color: GrayText; }
     .basalt-link-tab-line { forced-color-adjust: none; background: Highlight; }
     .basalt-text-button[data-disabled] { color: GrayText; }
   }
@@ -10201,6 +10224,8 @@
   .basalt-command-block + .basalt-command-block { border-top: var(--basalt-size-hairline) solid var(--basalt-border-divider); }
   .basalt-command-block-head { position: sticky; top: var(--_basalt-block-top, var(--basalt-space-0)); z-index: 1; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--basalt-space-2); padding-block: var(--basalt-space-5) var(--basalt-space-4); background: var(--basalt-surface-page); }
   .basalt-command-block-chevron { align-self: center; color: var(--basalt-text-secondary); }
+  /* Forced colours: the chevron is an SVG with a colour of its own, which it would keep; it takes the text's system colour instead. */
+  @media (forced-colors: active) { .basalt-command-block-chevron { color: inherit; } }
   .basalt-command-block-command { flex: 1 1 0; min-width: 0; color: var(--basalt-text-primary); font-weight: var(--basalt-font-weight-medium); overflow-wrap: break-word; }
   /* R3: 3ch is about 29px; 28 is space-6 plus space-1, since there is no space-7 token. The chevron-to-command gap (space-2) is already in the row. */
   .basalt-command-block-meta { display: inline-flex; flex: none; gap: var(--basalt-space-4); margin-inline-start: calc(var(--basalt-space-6) + var(--basalt-space-1) - var(--basalt-space-2)); color: var(--basalt-text-tertiary); font-variant-numeric: tabular-nums; white-space: nowrap; }
