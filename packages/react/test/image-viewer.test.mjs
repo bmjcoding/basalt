@@ -7,7 +7,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, pixels, pkg } from "./support.mjs";
+import * as esbuild from "esbuild";
+
+import { fixturePage, launch, pixels, pkg, sourceStyles } from "./support.mjs";
 
 const P = "basalt-image-viewer";
 const LADDER = [25, 33, 50, 67, 75, 100, 125, 150, 200, 300, 400];
@@ -32,15 +34,19 @@ function Host() {
   const [index, setIndex] = React.useState(null);
   const [extra, setExtra] = React.useState({});
   const [dir, setDir] = React.useState(undefined);
-  const openers = [React.useRef(null), React.useRef(null), React.useRef(null)];
+  const openers = [React.useRef(null), React.useRef(null), React.useRef(null), React.useRef(null)];
   const [from, setFrom] = React.useState(0);
   window.__set = (next) => flushSync(() => { if ("dir" in next) setDir(next.dir); const { dir: _d, ...rest } = next; setExtra((e) => ({ ...e, ...rest })); });
   window.__index = () => index;
   window.__close = () => flushSync(() => setIndex(null));
+  window.__open = (i) => flushSync(() => { setFrom(i); setIndex(i); });
+  window.__setIndex = (i) => flushSync(() => setIndex(i));
+  // A new list and index in one render, as an app that loads older attachments above the open one keeps it on screen.
+  window.__both = (images, i) => flushSync(() => { setExtra((e) => ({ ...e, images })); setIndex(i); });
   const images = extra.images ?? IMAGES;
   return (
     <div dir={dir ?? extra.threadDir} style={{ padding: 24 }}>
-      {images.map((image, i) => <button key={image.name} id={"thumb-" + i} ref={openers[i]} type="button" onClick={() => { setFrom(i); setIndex(i); }}>{image.name}</button>)}
+      {images.map((image, i) => <button key={image.name} id={"thumb-" + i} data-name={image.name} ref={openers[i]} type="button" onClick={() => { setFrom(i); setIndex(i); }}>{image.name}</button>)}
       <button id="elsewhere" type="button">Elsewhere</button>
       <B.ImageViewer images={images} index={index} onIndexChange={(i) => { window.__log.push(["index", i]); setIndex(i); }} onClose={() => { window.__log.push(["close", performance.now()]); setIndex(null); }} opener={extra.noOpener ? undefined : openers[from]} onDownload={extra.withDownload ? (image, i) => window.__log.push(["download", image.name, i]) : undefined} />
     </div>
@@ -48,6 +54,20 @@ function Host() {
 }
 createRoot(document.getElementById("root")).render(${strict ? "<React.StrictMode><Host /></React.StrictMode>" : "<Host />"});`;
 const HOST = host();
+
+/** The host under React's development build (Strict Mode replays effects only there): bundled here with NODE_ENV "development", not the shared production fixture. */
+async function devPage(body, { width = 1440, height = 900 } = {}) {
+  const result = await esbuild.build({
+    stdin: { contents: `import * as React from "react"; import { createRoot } from "react-dom/client"; import { flushSync } from "react-dom"; import * as B from "./dist/index.js"; ${body}`, resolveDir: pkg, loader: "tsx" },
+    bundle: true, format: "iife", write: false, jsx: "automatic", platform: "browser", logLevel: "silent", define: { "process.env.NODE_ENV": '"development"' },
+  });
+  const page = await browser.newPage({ viewport: { width, height } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setContent(`<!doctype html><html data-theme="dark"><head><style>${sourceStyles()}</style></head><body><div id="root"></div></body></html>`);
+  await page.addScriptTag({ content: result.outputFiles[0].text });
+  return { page, errors };
+}
 
 const frames = (page, n = 3) => page.evaluate((n) => new Promise((resolve) => { let k = 0; const step = () => (++k >= n ? resolve() : requestAnimationFrame(step)); requestAnimationFrame(step); }), n);
 
@@ -177,43 +197,54 @@ describe("Fit and the steps", () => {
 });
 
 describe("keys", () => {
-  test("+, − and 0 zoom only while focus is in the stage, and never with Ctrl, ⌘ or Alt: each key is checked alone, its default and the level after it", async () => {
+  test("+, − and 0 zoom only while focus is in the stage, never with Ctrl, ⌘ or Alt, and never as a Shift chord on the number pad: each key alone, its default, then the level it settles at", async () => {
     const { page } = await viewerPage();
     await open(page, 0);
     const fit = await level(page);
-    // One key, dispatched on the stage: whether the viewer took it (its default prevented) and the level after it.
-    const key = (k, mods = {}) => page.evaluate(({ P, k, mods }) => {
-      const stage = document.querySelector(`.${P}-stage`);
-      const event = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...mods });
-      stage.dispatchEvent(event);
-      return { taken: event.defaultPrevented, level: document.querySelector(`.${P}-level > span`).textContent };
-    }, { P, k, mods });
-    for (const mods of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+    // One key, dispatched on the stage: whether the viewer took it (its default prevented, read as the event is dispatched). The level is read after,
+    // once React has drawn it, by `settled`.
+    const key = (k, init = {}) => page.evaluate(({ P, k, init }) => {
+      const event = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...init });
+      document.querySelector(`.${P}-stage`).dispatchEvent(event);
+      return event.defaultPrevented;
+    }, { P, k, init });
+    const settled = async (want) => {
+      await page.waitForFunction(({ P, want }) => document.querySelector(`.${P}-level > span`).textContent === want, { P, want });
+      await frames(page, 2);
+      assert.equal(await page.locator(`.${P}-level > span`).textContent(), want);
+    };
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
       for (const k of ["+", "=", "-", "−"]) {
-        const r = await key(k, mods);
-        assert.equal(r.taken, false, `${JSON.stringify(mods)} ${k}`);
-        assert.equal(r.level, `${fit}%`, `${JSON.stringify(mods)} ${k}`);
+        assert.equal(await key(k, init), false, `${JSON.stringify(init)} ${k}`);
+        await settled(`${fit}%`);
       }
     }
-    // A modified zero, away from Fit: the browser's, and the level stays.
+    // Away from Fit: a modified zero, and Shift with the number pad's minus and plus, are the browser's; the level stays.
     await button(page, "Actual size").click();
-    for (const mods of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
-      const r = await key("0", mods);
-      assert.deepEqual([r.taken, r.level], [false, "100%"], JSON.stringify(mods));
+    await settled("100%");
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      assert.equal(await key("0", init), false, JSON.stringify(init));
+      await settled("100%");
     }
+    assert.equal(await key("-", { shiftKey: true, code: "NumpadSubtract" }), false, "Shift+NumpadSubtract");
+    await settled("100%");
+    assert.equal(await key("+", { shiftKey: true, code: "NumpadAdd" }), false, "Shift+NumpadAdd");
+    await settled("100%");
+    // Shift that types a literal plus (Shift and the = key) is a plus.
+    assert.equal(await key("+", { shiftKey: true, code: "Equal" }), true);
+    await settled("125%");
     // Unmodified, each key alone does its one thing.
-    let r = await key("+");
-    assert.equal(r.taken, true);
-    assert.equal(r.level, "125%");
-    r = await key("-");
-    assert.deepEqual([r.taken, r.level], [true, "100%"]);
-    r = await key("0");
-    assert.deepEqual([r.taken, r.level], [true, `${fit}%`]);
+    assert.equal(await key("-", { code: "Minus" }), true);
+    await settled("100%");
+    assert.equal(await key("-", { code: "NumpadSubtract" }), true);
+    await settled(`${Math.max(fit, 75)}%`);
+    assert.equal(await key("0", { code: "Digit0" }), true);
+    await settled(`${fit}%`);
     // Focus on a control: the keys are the control's, not the zoom's.
     await button(page, "Actual size").focus();
     await page.keyboard.press("+");
     await page.keyboard.press("0");
-    assert.equal(await level(page), fit);
+    await settled(`${fit}%`);
     await page.close();
   });
   test("zoomed, the arrows scroll the stage and keep the image; at Fit the inline arrows go to the next and previous image, wrapping", async () => {
@@ -365,9 +396,11 @@ describe("the diagram viewer, unchanged by the shared controller", () => {
 });
 
 describe("fix pass 1 (Astra's review of PR 192)", () => {
-  test("under Strict Mode the viewer opens and stays open: a close event queued by an earlier cleanup is not this close", async () => {
-    const { page, errors } = await viewerPage({ strict: true });
-    await open(page, 0);
+  test("under Strict Mode in React's development build (its effects run, clean up and run again) the viewer opens and stays open", async () => {
+    const { page, errors } = await devPage(host(true));
+    await frames(page, 4);
+    await page.locator("#thumb-0").click();
+    await page.waitForSelector(`dialog.${P}[open] .${P}-img`);
     await page.waitForTimeout(500);
     assert.equal(await page.locator(`dialog.${P}[open]`).count(), 1);
     assert.deepEqual(await page.evaluate(() => window.__log.filter((e) => e[0] === "close")), []);
@@ -377,17 +410,31 @@ describe("fix pass 1 (Astra's review of PR 192)", () => {
     assert.deepEqual(errors, []);
     await page.close();
   });
-  test("closed by the app (index set to null), focus returns to the thumbnail, not where the browser would put it", async () => {
+  test("a close event queued before the dialog opened again is not a close: the dialog stays open and the app is not asked", async () => {
     const { page } = await viewerPage();
-    await open(page, 1);
+    await open(page, 0);
+    // What an effect's cleanup and setup do in one task: close (which queues the event), then show again. The event arrives with the dialog open.
+    await page.locator(`dialog.${P}`).evaluate((d) => { d.close(); d.showModal(); });
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator(`dialog.${P}[open]`).count(), 1);
+    assert.deepEqual(await page.evaluate(() => window.__log.filter((e) => e[0] === "close")), []);
+    await page.close();
+  });
+  test("closed by the app (index set to null), focus returns to the opener given, not to what the browser would restore", async () => {
+    const { page } = await viewerPage();
+    // Focus on Elsewhere, and the thumbnail pressed without moving focus: the browser's own return would go to Elsewhere, the opener is thumb-1.
+    await page.locator("#elsewhere").focus();
+    await page.locator("#thumb-1").evaluate((b) => b.click());
+    await page.waitForSelector(`dialog.${P}[open] .${P}-img`);
+    await frames(page, 3);
     await button(page, "Fit").focus();
     await page.evaluate(() => window.__close());
     await frames(page);
-    assert.equal(await page.locator(`dialog.${P}`).count(), 0);
+    assert.equal(await page.locator(`dialog.${P}[open]`).count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement?.id), "thumb-1");
     await page.close();
   });
-  test("the app is told once the dialog's exit has run, not before", async () => {
+  test("the app is asked at once; the dialog stays drawn, closed, until its exit has run, then goes", async () => {
     const { page } = await viewerPage();
     await open(page, 0);
     // The exit's length, resolved from the dialog's own --_out (a calc) on a probe.
@@ -399,12 +446,27 @@ describe("fix pass 1 (Astra's review of PR 192)", () => {
       probe.remove();
       return ms;
     });
+    assert.ok(out > 0, `the exit lasts ${out}ms`);
     const t0 = await page.evaluate(() => performance.now());
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => window.__log.some((e) => e[0] === "close"));
-    const told = await page.evaluate(() => window.__log.find((e) => e[0] === "close")[1]);
-    assert.ok(out > 0, `the exit lasts ${out}ms`);
-    assert.ok(told - t0 >= out * 0.9, `told after ${told - t0}ms; the exit lasts ${out}ms`);
+    assert.equal(await page.locator(`dialog.${P}`).count(), 1, "drawn through its exit");
+    await page.waitForFunction((P) => !document.querySelector(`dialog.${P}`), P);
+    const gone = await page.evaluate(() => performance.now());
+    assert.ok(gone - t0 >= out * 0.9, `gone after ${gone - t0}ms; the exit lasts ${out}ms`);
+    await page.close();
+  });
+  test("a thumbnail pressed during the exit opens the viewer on its image, and the exit that was running never closes it", async () => {
+    const { page } = await viewerPage();
+    await open(page, 0);
+    await page.keyboard.press("Escape");
+    // The page behind is live again at once: the second thumbnail, pressed while the first image's exit runs.
+    await page.locator("#thumb-1").click();
+    await page.waitForTimeout(800);
+    assert.equal(await page.locator(`dialog.${P}[open]`).count(), 1);
+    assert.equal(await page.evaluate(() => window.__index()), 1);
+    assert.equal(await page.locator(".basalt-dialog-title").textContent(), "small-drawing.svg");
+    assert.equal(await page.evaluate(() => window.__log.filter((e) => e[0] === "close").length), 1);
     await page.close();
   });
   for (const theme of ["dark", "light"]) {
@@ -465,36 +527,61 @@ describe("fix pass 1 (Astra's review of PR 192)", () => {
     assert.equal(prev, zoomOut);
     await page.close();
   });
-  test("a very long image fits under 1%: drawn, read as <1%, zoomable, and adding no scroll extent at Fit", async () => {
-    const { page } = await viewerPage({ width: 390, height: 844, touch: true });
-    await page.evaluate(() => window.__set({ images: [{ src: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", width: 40000, height: 100, alt: "A long strip", name: "strip.gif" }] }));
-    await open(page, 0, { tap: true });
-    assert.equal(await page.locator(`.${P}-level > span`).textContent(), "<1%");
-    const z = await zoomOf(page);
-    assert.ok(z > 0 && z < 0.01, `${z}`);
-    const extents = await page.locator(`.${P}-stage`).evaluate((s) => [s.scrollWidth - s.clientWidth, s.scrollHeight - s.clientHeight]);
-    assert.deepEqual(extents, [0, 0]);
-    await button(page, "Zoom in").tap();
-    assert.equal(await level(page), 25);
-    await page.close();
+  test("a very long image fits under 1%: decoded and drawn, read as <1%, zoomable, and adding no scroll extent at Fit, with classic scrollbars", async () => {
+    // Classic scrollbars: the shared launcher forces overlay ones, which take no room and would hide a scroll extent.
+    const classic = await (await import("playwright")).chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+    try {
+      const { page } = await fixturePage(classic, HOST, { theme: "dark", standards: true, viewport: { width: 390, height: 844 } });
+      await frames(page, 4);
+      // A strip that decodes: 40,000 by 100.
+      await page.evaluate(() => {
+        const svg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40000" height="100"><rect width="40000" height="100" fill="#357"/></svg>');
+        window.__set({ images: [{ src: svg, width: 40000, height: 100, alt: "A long strip", name: "strip.svg" }] });
+      });
+      await open(page, 0);
+      await page.waitForFunction((P) => { const img = document.querySelector(`.${P}-img`); return img.complete && img.naturalWidth > 0; }, P);
+      assert.equal(await page.locator(`.${P}-level > span`).textContent(), "<1%");
+      const z = await zoomOf(page);
+      assert.ok(z > 0 && z < 0.01, `${z}`);
+      const drawn = await page.locator(`.${P}-img`).evaluate((img) => img.getBoundingClientRect().width);
+      assert.ok(drawn > 300, `the strip is drawn ${drawn}px wide`);
+      const extents = await page.locator(`.${P}-stage`).evaluate((s) => ({ classic: s.offsetWidth - s.clientWidth > 0 || s.offsetHeight - s.clientHeight > 0, x: s.scrollWidth - s.clientWidth, y: s.scrollHeight - s.clientHeight }));
+      assert.deepEqual([extents.x, extents.y], [0, 0], JSON.stringify(extents));
+      await button(page, "Zoom in").click();
+      assert.equal(await level(page), 25);
+      await page.close();
+    } finally {
+      await classic.close();
+    }
   });
-  test("an image added to the gallery keeps the reader's zoom; another address at the same index opens at Fit", async () => {
+  test("the same image moved in the list (older attachments loaded above it, new ones added after) keeps the reader's zoom, place and element; another address opens at Fit", async () => {
     const { page } = await viewerPage();
-    await open(page, 0);
-    const fit = await level(page);
+    // The tall image, zoomed to Actual size and scrolled.
+    await open(page, 2);
     await button(page, "Actual size").click();
-    // Append one image to the three the host draws.
+    const stage = page.locator(`.${P}-stage`);
+    await stage.evaluate((s) => { s.scrollTop = 120; s.querySelector("img").dataset.mark = "kept"; });
+    const before = await stage.evaluate((s) => [s.scrollLeft, s.scrollTop]);
+    // Prepend one older image and move the index with it, so the same image stays on screen.
     await page.evaluate(() => {
       const svg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"/>');
-      window.__extra = { src: svg, width: 300, height: 300, alt: "", name: "added.svg" };
+      window.__older = { src: svg, width: 300, height: 300, alt: "", name: "older.svg" };
+      window.__both([window.__older, ...window.__IMAGES], 3);
     });
-    await page.evaluate(() => window.__set({ images: [...window.__IMAGES, window.__extra] }));
     await frames(page);
     assert.equal(await level(page), 100);
-    assert.equal(await page.locator(`.${P}-facts`).textContent().then((t) => t.includes("1 of 4")), true);
-    await page.evaluate(() => window.__set({ images: [{ ...window.__IMAGES[0], src: window.__IMAGES[2].src }, ...window.__IMAGES.slice(1)] }));
+    assert.deepEqual(await stage.evaluate((s) => [s.scrollLeft, s.scrollTop]), before);
+    assert.equal(await stage.evaluate((s) => s.querySelector("img").dataset.mark), "kept");
+    assert.ok((await page.locator(`.${P}-facts`).textContent()).includes("4 of 4"));
+    // Append one after it: still kept.
+    await page.evaluate(() => window.__both([window.__older, ...window.__IMAGES, { ...window.__older, name: "newer.svg", src: window.__older.src + "#newer" }], 3));
     await frames(page);
-    assert.equal(await level(page), fit);
+    assert.equal(await level(page), 100);
+    assert.equal(await stage.evaluate((s) => s.querySelector("img").dataset.mark), "kept");
+    // Another address at the same index: a new image, at Fit.
+    await page.evaluate(() => { const list = window.__IMAGES; window.__both([window.__older, list[0], list[1], { ...list[2], src: list[0].src, width: 1600, height: 850 }], 3); });
+    await frames(page);
+    assert.notEqual(await level(page), 100);
     await page.close();
   });
   test("a change of image is said once, with its level, and the last image's pending level never overwrites it", async () => {
@@ -519,6 +606,61 @@ describe("fix pass 1 (Astra's review of PR 192)", () => {
     assert.ok((await described()).startsWith("Zoom 100%"));
     assert.equal(await hint.evaluate((e) => getComputedStyle(e).visibility), "hidden");
     assert.equal(await hint.evaluate((e) => e.getBoundingClientRect().width), w0);
+    await page.close();
+  });
+  test("opened with no opener and focus on the body of a right-to-left page, the words and the arrows agree: the left arrow is the next image, and the stage says so", async () => {
+    const { page } = await viewerPage();
+    await page.evaluate(() => { document.documentElement.dir = "rtl"; window.__set({ noOpener: true }); document.activeElement?.blur(); });
+    await page.evaluate(() => window.__open(0));
+    await page.waitForSelector(`dialog.${P}[open] .${P}-img`);
+    await frames(page, 3);
+    assert.equal(await page.locator(`dialog.${P}`).getAttribute("dir"), "rtl");
+    const keys = await page.locator(`.${P}-stage`).evaluate((s) => document.getElementById(s.getAttribute("aria-describedby").split(" ")[1]).textContent);
+    assert.match(keys, /the right and left arrows go to the previous and next image/);
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(() => window.__index() === 1);
+    await page.close();
+  });
+});
+
+describe("fix pass 2 (Astra's second review of PR 192): the diagram's controller is the one it was", () => {
+  // The controller itself, bundled from its source into a page, on a plain host: a layer 100 by 80,000 in a stage 600 tall (a long gantt's shape).
+  const CONTROLLER = `
+import { attachZoom } from "./src/diagram-zoom-core.ts";
+window.__make = (options) => {
+  const stage = document.createElement("div"); stage.style.cssText = "width:800px;height:600px;overflow:auto;display:flex";
+  const sizer = document.createElement("div"); sizer.style.cssText = "position:relative;flex:none;margin:auto";
+  const layer = document.createElement("div"); layer.style.cssText = "position:absolute;top:0;left:0;transform-origin:0 0;width:100px;height:80000px";
+  const status = document.createElement("span");
+  sizer.append(layer); stage.append(sizer, status); document.body.append(stage);
+  const z = attachZoom({ stage, sizer, layer, status, rest: 0, onChange: () => {}, ...options });
+  z.size(100, 80000);
+  return new Promise((resolve) => { z.zoomIn(); z.fit(); setTimeout(() => resolve({ fit: z.state().fit, level: z.state().level, said: status.textContent }), 50); });
+};`;
+  test("with the default host (a diagram's), Fit under 1% is the whole per cent as before, 0, and is said as before; only the image's host takes the fraction", async () => {
+    const { page, errors } = await fixturePage(browser, CONTROLLER, { theme: "dark", standards: true, viewport: { width: 1000, height: 800 } });
+    const diagram = await page.evaluate(() => window.__make({}));
+    assert.deepEqual(diagram, { fit: 0, level: 0, said: "Zoom 0%" });
+    const image = await page.evaluate(() => window.__make({ fitCap: 1, fractionalFit: true }));
+    assert.ok(image.fit > 0.007 && image.fit < 0.008, JSON.stringify(image));
+    assert.equal(image.said, "Zoom under 1%");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+  test("with the default host, Shift with the number pad's minus is a zoom key, as it always was; only the image's host leaves it to the browser", async () => {
+    const { page } = await fixturePage(browser, CONTROLLER, { theme: "dark", standards: true, viewport: { width: 1000, height: 800 } });
+    const taken = await page.evaluate(async () => {
+      const out = [];
+      for (const options of [{}, { takesKey: (e) => !(e.shiftKey && e.code.startsWith("Numpad")) }]) {
+        await window.__make(options);
+        const stage = document.body.lastElementChild;
+        const event = new KeyboardEvent("keydown", { key: "-", code: "NumpadSubtract", shiftKey: true, bubbles: true, cancelable: true });
+        stage.dispatchEvent(event);
+        out.push(event.defaultPrevented);
+      }
+      return out;
+    });
+    assert.deepEqual(taken, [true, false]);
     await page.close();
   });
 });

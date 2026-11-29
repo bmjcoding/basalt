@@ -154,8 +154,9 @@ for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleto
 // Base UI, which load with image-viewer-dialog.js the first time an image opens (section 5.2, "Sizes": the entry's cost with and without the viewer). Measured
 // on the PR 3 head with this file's graph(): ImageViewer 805 bytes and preloadImageViewer 334; each limit the measurement rounded up to the next 50. Fix pass 1
 // (Astra's review of PR 192): ImageViewer reads what held focus at the request to open, before the dialog loads (805 to 1,014, +209), so its limit rises by
-// that alone, 850 to 1,059.
-for (const [name, limit] of [["ImageViewer", 1_059], ["preloadImageViewer", 350]]) {
+// that alone, 850 to 1,059. Fix pass 2 (Astra's second review): the dialog stays drawn through its exit, and a request to open during it reopens it (1,014
+// to 1,229, +215), so 1,059 to 1,274.
+for (const [name, limit] of [["ImageViewer", 1_274], ["preloadImageViewer", 350]]) {
   test(`${name} alone loads only the viewer's loader (${limit} bytes at most), never its dialog, zoom, buttons or Base UI`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);

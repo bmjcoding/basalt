@@ -35,6 +35,9 @@ const DOUBLE_TRAVEL = 24;
 const EMPTY: ZoomState = { zoom: 1, level: 100, fit: 1, min: 1, max: 4, atMin: false, atMax: false, atFit: true, atActual: true, listOpen: false };
 
 export interface ImageViewerDialogProps {
+  /** Whether the dialog is open. Closed, it stays mounted until its exit has run, then calls `onExited` (`ImageViewer` unmounts it). */
+  open: boolean;
+  onExited: () => void;
   images: readonly ImageViewerImage[];
   index: number;
   onIndexChange: (index: number) => void;
@@ -72,7 +75,7 @@ const levelWords = (state: ZoomState) => (state.zoom < 0.01 ? "under 1%" : `${st
 /** A whole number of CSS pixels at least 1, from the app's width or height. */
 const px = (n: number) => (Number.isFinite(n) && n >= 1 ? Math.round(n) : 1);
 
-export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDownload, opener, returnTo, host }: ImageViewerDialogProps) {
+export function ImageViewerDialog({ open, onExited, images, index, onIndexChange, onClose, onDownload, opener, returnTo, host }: ImageViewerDialogProps) {
   const portalScope = usePortalScope();
   const image = images[index]!;
   const count = images.length;
@@ -90,29 +93,35 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
   const statusRef = React.useRef<HTMLSpanElement>(null);
   const zoomRef = React.useRef<ZoomController | null>(null);
   const [zoom, setZoom] = React.useState<ZoomState>(EMPTY);
-  // The direction the opener reads in, either way: the dialog is written at the end of the body (or a modal's popup), whose direction may be the other.
-  const [dir] = React.useState<"rtl" | "ltr" | undefined>(() => {
-    const from = opener?.current ?? returnTo ?? null;
-    return from ? (getComputedStyle(from).direction === "rtl" ? "rtl" : "ltr") : undefined;
+  const [into] = React.useState<HTMLElement | null>(() => host?.current ?? null);
+  // The direction the dialog reads in, always written: the opener's (or what held focus at the request), else that of the place it is written into (a
+  // modal's popup or the body), which it would inherit anyway. The arrows and the words that describe them both read this one value.
+  const [dir] = React.useState<"rtl" | "ltr">(() => {
+    const from = opener?.current ?? returnTo ?? into ?? document.body;
+    return getComputedStyle(from).direction === "rtl" ? "rtl" : "ltr";
   });
   // Where focus returns: the opener, else what held focus when the viewer was asked to open. Held in refs, so a new ref object changes nothing.
   const openerRef = React.useRef(opener);
   openerRef.current = opener;
   const returnRef = React.useRef(returnTo ?? null);
-  const [into] = React.useState<HTMLElement | null>(() => host?.current ?? null);
+  returnRef.current = returnTo ?? returnRef.current;
 
   // ---- The zoom: the stage, the sizer and the layer, wired once the dialog's content exists ----
   React.useLayoutEffect(() => {
     const stage = stageRef.current, sizer = sizerRef.current, layer = layerRef.current, status = statusRef.current;
     if (!stage || !sizer || !layer || !status) return undefined;
     const rest = Number.parseFloat(getComputedStyle(stage).getPropertyValue("--_rest")) || 300;
-    const z = attachZoom({ stage, sizer, layer, status, rest, fitCap: 1, onChange: setZoom });
+    // The image's host: Fit never enlarges (fitCap 1), a very long image's Fit is its fraction under 1%, and a Shift chord on the number pad
+    // (Shift+NumpadSubtract) is left to the browser; Shift that types a literal plus (or a digit on a layout that needs it) still zooms.
+    const z = attachZoom({ stage, sizer, layer, status, rest, fitCap: 1, fractionalFit: true, takesKey: (e) => !(e.shiftKey && e.code.startsWith("Numpad")), onChange: setZoom });
     zoomRef.current = z;
     return () => { z.destroy(); zoomRef.current = null; };
   }, []);
 
-  // A new image (another index, or another address at this one) opens at Fit from its start, whatever the last one was zoomed to, and its name, place and
-  // level are said once; the last image's pending level is dropped (`fresh`). A change elsewhere in the gallery (an image added) keeps the reader's zoom.
+  // A new image opens at Fit from its start, whatever the last one was zoomed to, and its name, place and level are said once; the last image's pending
+  // level is dropped (`fresh`). New means another image by identity (its address and size), or a step the reader took (Previous, Next, the arrows): not
+  // a move of the same image in the list, so older attachments loaded above it, or new ones added after it, keep the reader's zoom and place.
+  const [steps, setSteps] = React.useState(0);
   const said = React.useRef({ name: image.name, at: index + 1, of: count });
   said.current = { name: image.name, at: index + 1, of: count };
   const first = React.useRef(true);
@@ -122,7 +131,7 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
     if (first.current) { first.current = false; return; }
     const { name, at, of } = said.current;
     if (statusRef.current) statusRef.current.textContent = `${name}, ${at} of ${of}, zoom ${z ? levelWords(z.state()) : ""}`;
-  }, [index, image.src, width, height]);
+  }, [image.src, width, height, steps]);
 
   const hasEnd = many || Boolean(onDownload) || (image.href !== false && fileHref(image.href ?? image.src) !== null);
   // Whether the end group is on a row of its own (a phone): its first glyph then hangs on Zoom out's line (the stylesheet's data-wrapped).
@@ -139,7 +148,11 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
     return () => observer.disconnect();
   }, [many, hasEnd]);
 
-  const go = React.useCallback((step: 1 | -1) => { if (many) onIndexChange((index + step + count) % count); }, [many, index, count, onIndexChange]);
+  const go = React.useCallback((step: 1 | -1) => {
+    if (!many) return;
+    setSteps((n) => n + 1);
+    onIndexChange((index + step + count) % count);
+  }, [many, index, count, onIndexChange]);
   const goRef = React.useRef(go);
   goRef.current = go;
 
@@ -154,8 +167,7 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
       // At Fit nothing scrolls, so the inline arrows go to the previous and next image, mirrored right to left. Zoomed, they scroll the stage (the browser's own).
       if (!zoomRef.current?.state().atFit || !many) return;
       e.preventDefault();
-      const rtl = getComputedStyle(stage).direction === "rtl";
-      goRef.current((e.key === "ArrowRight") !== rtl ? 1 : -1);
+      goRef.current((e.key === "ArrowRight") !== (dir === "rtl") ? 1 : -1);
     };
     let last: { t: number; x: number; y: number } | null = null;
     // A press that travelled is a pan: the controller stops its click before this sees it.
@@ -174,36 +186,31 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
     stage.addEventListener("keydown", onKey);
     stage.addEventListener("click", onClick);
     return () => { stage.removeEventListener("keydown", onKey); stage.removeEventListener("click", onClick); };
-  }, [many]);
+  }, [many, dir]);
 
-  // ---- The dialog: shown as a modal when it mounts; Esc (the browser's cancel), Close and a press on the scrim close it after its exit; focus returns ----
-  const closing = React.useRef(false);
+  // ---- The dialog ----
+  // `open` is the app's: Close, Esc (the browser's cancel) and a press on the scrim close the native dialog at once and ask the app (onClose), which
+  // sets `index` to null; the dialog then runs its exit and only after it says so (onExited), so `ImageViewer` unmounts it. A request to open again
+  // during the exit (another thumbnail) reopens this dialog and cancels that exit: each exit is numbered, and only the latest may finish.
+  const openRef = React.useRef(open);
+  openRef.current = open;
   const onCloseRef = React.useRef(onClose);
   onCloseRef.current = onClose;
-  const close = React.useCallback(() => {
-    const d = dialogRef.current;
-    if (!d || closing.current) return;
-    closing.current = true;
-    if (d.open) d.close();
-  }, []);
+  const onExitedRef = React.useRef(onExited);
+  onExitedRef.current = onExited;
+  const exit = React.useRef(0);
+  const close = React.useCallback(() => { const d = dialogRef.current; if (d?.open) d.close(); }, []);
+  // Listeners, for the dialog's whole life.
   React.useLayoutEffect(() => {
     const d = dialogRef.current;
     if (!d) return undefined;
-    closing.current = false;
-    if (!d.open) d.showModal();
-    stageRef.current?.focus({ preventScroll: true });
-    let live = true;
-    const back = () => openerRef.current?.current ?? returnRef.current;
-    const restore = () => { const to = back(); if (to?.isConnected) to.focus({ preventScroll: true }); };
+    const restore = () => { const to = openerRef.current?.current ?? returnRef.current; if (to?.isConnected) to.focus({ preventScroll: true }); };
     const onClosed = () => {
-      // A close event queued by an earlier cleanup (Strict Mode's second setup, a remount) arrives after the dialog has opened again: it is not this close.
-      if (d.open || !live) return;
-      closing.current = true;
+      // A close event queued by an earlier cleanup (Strict Mode's second setup, a remount) arrives after the dialog has opened again: it is not a close.
+      if (d.open) return;
       restore();
-      // The app is told once the dialog's own exit has run: its transitions (the box, and the scrim on ::backdrop), or at once where there are none.
-      const exits = d.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.target === d);
-      const done = () => { if (live && !d.open) onCloseRef.current(); };
-      if (!exits.length) done(); else void Promise.all(exits.map((a) => a.finished.catch(() => {}))).then(done);
+      // Closed by the reader: the app is asked. Closed by the app, it already knows.
+      if (openRef.current) onCloseRef.current();
     };
     let down = false;
     const outside = (e: MouseEvent) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
@@ -225,16 +232,32 @@ export function ImageViewerDialog({ images, index, onIndexChange, onClose, onDow
     const parent = into ? new MutationObserver(() => { if (into.hasAttribute("data-closed")) close(); }) : null;
     if (into) parent?.observe(into, { attributes: true, attributeFilter: ["data-closed"] });
     return () => {
-      live = false;
+      exit.current++;
       parent?.disconnect();
       d.removeEventListener("close", onClosed);
       d.removeEventListener("pointerdown", onDown);
       d.removeEventListener("click", onScrim);
       d.removeEventListener("keydown", onTab);
-      // Closed by its parent (the app set `index` to null): focus goes back to the opener here too, not wherever the browser would put it.
+      // Unmounted while open (the page went on): closed, and focus goes back to the opener.
       if (d.open) { d.close(); restore(); }
     };
   }, [close, into]);
+  // Open and closed, as the app says.
+  React.useLayoutEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return;
+    const run = ++exit.current;
+    if (open) {
+      if (!d.open) { d.showModal(); stageRef.current?.focus({ preventScroll: true }); }
+      return;
+    }
+    // Closed by the app while open: the close event restores focus (and asks no one, since `open` is already false).
+    if (d.open) d.close();
+    // Its exit: the box's and the scrim's transitions, or at once where there are none. Only this exit may finish, and only while still closed.
+    const exits = d.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.target === d);
+    const done = () => { if (run === exit.current && !d.open) onExitedRef.current(); };
+    if (!exits.length) done(); else void Promise.all(exits.map((a) => a.finished.catch(() => {}))).then(done);
+  }, [open]);
 
   const z = () => zoomRef.current;
   const href = image.href === false ? null : fileHref(image.href ?? image.src);

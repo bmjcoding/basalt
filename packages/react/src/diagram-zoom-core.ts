@@ -56,6 +56,13 @@ export interface ZoomHost {
   layer: HTMLElement;
   /** The most Fit may enlarge, as a ratio: 2 (200%, a drawing's) unless the host says otherwise; an image's is 1, so Fit never enlarges it. */
   fitCap?: number;
+  /**
+   * Fit under 1% is the fraction itself, said "under 1%" (an image's: a very long image is drawn, not lost at 0). Off by default: a drawing's Fit is the
+   * largest whole per cent, as it has always been.
+   */
+  fractionalFit?: boolean;
+  /** Whether the zoom takes a key it would otherwise take (`+`, `−`, `0` with no Ctrl, Command or Alt): false leaves it to the browser. All by default. */
+  takesKey?: (event: KeyboardEvent) => boolean;
   /** The one polite status line, visually hidden. */
   status: HTMLElement;
   /** `duration-slower` in ms: the status speaks once the level has rested this long. */
@@ -106,10 +113,10 @@ export function attachZoom(host: ZoomHost): ZoomController {
     const cw = stage.clientWidth - 2 * p, ch = stage.clientHeight - 2 * p;
     if (cw <= 0 || ch <= 0) return Math.min(1, fitCap);
     // The largest whole per cent at which the whole content shows inside the padding, the host's cap at most (200% for a drawing, 100% for an image).
-    // Under 1% (a very long image) the whole per cent is 0, which would draw nothing: the fraction itself is Fit there.
+    // A host that asks for it (an image's): under 1% the whole per cent is 0, which would draw nothing, so the fraction itself is Fit there.
     const raw = Math.min(cw / W, ch / H);
     const whole = Math.floor(raw * 100 + 1e-6) / 100;
-    return Math.min(fitCap, whole > 0 ? whole : raw);
+    return Math.min(fitCap, host.fractionalFit && whole <= 0 ? raw : whole);
   }
 
   function state(): ZoomState {
@@ -125,7 +132,7 @@ export function attachZoom(host: ZoomHost): ZoomController {
   }
   function speak() {
     clearTimeout(speakTimer);
-    const words = zoom < 0.01 ? "Zoom under 1%" : `Zoom ${Math.round(zoom * 100)}%`;
+    const words = host.fractionalFit && zoom < 0.01 ? "Zoom under 1%" : `Zoom ${Math.round(zoom * 100)}%`;
     // Once the level has not changed for duration-slower, so a pinch is spoken once.
     speakTimer = window.setTimeout(() => { if (words !== spoken) { spoken = words; status.textContent = words; } }, host.rest);
   }
@@ -216,6 +223,7 @@ export function attachZoom(host: ZoomHost): ZoomController {
   // m3 X1: no composition guard: the stage holds no text.
   function onKey(event: KeyboardEvent) {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || listOpen) return;
+    if (host.takesKey && !host.takesKey(event)) return;
     if (event.key === "+" || event.key === "=") { event.preventDefault(); step(true); } else if (event.key === "-" || event.key === "−") { event.preventDefault(); step(false); } else if (event.key === "0") { event.preventDefault(); toFit(); }
   }
 

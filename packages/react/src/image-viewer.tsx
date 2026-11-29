@@ -36,7 +36,10 @@ export interface ImageViewerProps {
   index: number | null;
   /** Previous, Next and the arrow keys at Fit ask for another image: set `index` to it. They wrap from the last image to the first. */
   onIndexChange: (index: number) => void;
-  /** Close, Esc and a press on the scrim ask to close, once the dialog's own exit has run: set `index` to `null`. */
+  /**
+   * Close, Esc and a press on the scrim ask to close: set `index` to `null`. The dialog has closed (the page behind is live again) and runs its exit
+   * after, still drawn; a request to open during the exit (another thumbnail) opens it again at once.
+   */
   onClose: () => void;
   /**
    * Download for an image whose `href` the viewer will not draw as a link (a pasted image's `blob:` address, a file the app fetches with its own
@@ -89,6 +92,13 @@ export function ImageViewer({ images, index, onIndexChange, onClose, onDownload,
     });
     return () => { live = false; };
   }, [open, mod]);
-  if (!open || !mod) return null;
-  return <mod.ImageViewerDialog images={images} index={index} onIndexChange={onIndexChange} onClose={onClose} onDownload={onDownload} opener={opener} returnTo={asked.current.to} host={host} />;
+  // Closed, the dialog stays drawn, with what it last showed, until its exit has run.
+  const last = React.useRef<{ images: readonly ImageViewerImage[]; index: number } | null>(null);
+  if (open) last.current = { images, index };
+  const [exiting, setExiting] = React.useState(false);
+  React.useEffect(() => { if (open) setExiting(true); }, [open]);
+  const onExited = React.useCallback(() => setExiting(false), []);
+  const shown = open ? { images, index } : exiting ? last.current : null;
+  if (!shown || !mod) return null;
+  return <mod.ImageViewerDialog open={open} onExited={onExited} images={shown.images} index={shown.index} onIndexChange={onIndexChange} onClose={onClose} onDownload={onDownload} opener={opener} returnTo={asked.current.to} host={host} />;
 }

@@ -2833,8 +2833,11 @@ rim included, with the sheet's head, body and foot. "Expand" is words only. Deci
   "Previous", "Next" and "Download {name}" at the end. Fit and Actual size are actions, never drawn pressed, disabled where they would do
   nothing; the level is the only number. On a row of its own the end group's first glyph is on Zoom out's line. **The arrows at Fit:** where
   nothing scrolls, the inline arrows go to the previous and next image (mirrored right to left), wrapping; zoomed, they scroll. A double press
-  goes between Fit and Actual size about the pointer. A new image opens at Fit from its start; an image added to the gallery keeps the
-  reader's zoom. Under 1% (a very long image) Fit is the fraction itself, read "<1%". The stage's ring is drawn above the image, so a zoomed
+  goes between Fit and Actual size about the pointer. A new image (another by its address, or a step the reader took) opens at Fit from
+  its start; the same image moved in the gallery (older attachments loaded above it, new ones after) keeps the reader's zoom and place.
+  Under 1% (a very long image) Fit is the fraction itself, read "<1%"; a drawing's Fit stays the whole per cent. A Shift chord on the
+  number pad is the browser's. Closing asks the app at once and the dialog runs its exit after; a thumbnail pressed during the exit opens
+  it again. The stage's ring is drawn above the image, so a zoomed
   image never covers it, and the arrows' hint keeps its room unseen while zoomed. Focus returns to the thumbnail that opened it, whoever
   closes it, and the dialog takes its direction from it, either way. Download is a link (a native anchor) only to a relative, `http` or
   `https` destination that `safeHref` passes; an app with a `blob:` image hands the viewer `onDownload`, a button. The dialog loads on demand.
