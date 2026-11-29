@@ -38,6 +38,8 @@ export interface GlyphData {
   readonly group?: string;
   /** Degrees clockwise about the tile's centre from the group's canonical drawing. */
   readonly rotate?: number;
+  /** A tall glyph (the rich family, except pause): beside one line of text it is lifted by `size-icon-lift` (DECISIONS 468). A mark (the line family) is not. Written by the generator. */
+  readonly tall?: boolean;
   /** Set by `defineGlyph`: an app's drawing, which morphs only between its own rest and selected and turns only within a group of its own (cimip-gaps-3 T9). */
   readonly defined?: boolean;
 }
@@ -194,7 +196,7 @@ export function CrossfadeSvg({ from, to, size = 16, ...rest }: { from: Drawing; 
  * `selected`; any other weight is ignored, since the set has one weight.
  */
 export function glyph(data: GlyphData): GlyphIcon {
-  function Glyph({ size, weight, className, focusable, role, "aria-hidden": ariaHidden, "aria-label": ariaLabel }: IconGlyphProps) {
+  function Glyph({ size, weight, className, focusable, role, "aria-hidden": ariaHidden, "aria-label": ariaLabel, "data-tall": tall }: IconGlyphProps) {
     return (
       <DrawingSvg
         drawing={settle(data, weight === "fill")}
@@ -205,6 +207,7 @@ export function glyph(data: GlyphData): GlyphIcon {
         aria-hidden={ariaHidden}
         aria-label={ariaLabel}
         data-glyph={data.name}
+        data-tall={tall}
       />
     );
   }

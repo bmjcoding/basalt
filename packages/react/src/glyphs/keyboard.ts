@@ -8,4 +8,5 @@ export const KeyboardGlyph = /* @__PURE__ */ glyph({
   rest: { 1: [20.5, 9.75, 20.5, 18.5] },
   loops: [[0,1,2,3]],
   knock: [4,5,6,7],
+  tall: true,
 });

@@ -281,7 +281,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   Navigation glyphs in a sidebar or rail are primary at rest; every other icon is secondary at
   rest. Don't redraw a glyph in code: change `packages/react/glyphs/source.mjs` and run
   `node packages/react/glyphs/generate.mjs`. On Apple platforms, SF Symbols for system concepts
-  (info, warning, error, success). Status icons pair with words. A stage's mark (`StageMark`) is seven shapes at 16, running the ring; its state's word is always said,
+  (info, warning, error, success). Status icons pair with words. A tall glyph beside one line of text sits 1.5px up (`size-icon-lift`, the owner's value): a head's icon-only action group moves as one,
+  a mark on a text block's line or a link's logo moves alone; a glyph centred in a control never moves (DECISIONS 470); marks (plus, check, close,
+  chevrons, arrows) lift only inside a head's group. The new-tab arrow centres on the capitals. A stage's mark (`StageMark`) is seven shapes at 16, running the ring; its state's word is always said,
   and where it is drawn differs by part: foundations' table in "Stages and runs" is the rule.
 - **Diagrams:** monochrome; one focal node, inverted. Three lines named by look (main 2px, plain 1px, dashed), and the key says what
   each means; a line's state (failing, degraded) is words, in its label or the key, never a kind, a mark or a colour. A stacked line that

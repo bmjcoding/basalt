@@ -1151,6 +1151,8 @@ extension Basalt {
     public static let iconSm: Double = 16
     public static let iconMd: Double = 20
     public static let iconLg: Double = 24
+    /// The icon lift (DECISIONS 468): a tall glyph beside one line of text sits this far above the capitals' centre. The owner's chosen value, applied whole or not at all, never a measurement of the font (docs/foundations.md, Icons, Beside a line of text).
+    public static let iconLift: Double = 1.5
     public static let focusWidth: Double = 2
     public static let focusOffset: Double = 2
     public static let hairline: Double = 1

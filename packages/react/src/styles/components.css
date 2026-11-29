@@ -135,6 +135,66 @@
     display: block;
   }
 
+  /* ---- The icon lift (DECISIONS 468) ----
+     A tall glyph beside one line of text sits with its bottom on the baseline: size-icon-lift (1.5px, the owner's chosen value, never a measurement
+     of the font) above the capitals' centre. It moves a glyph with its own box and never inside one, by translate, so no layout, line or neighbour
+     moves. Three cases, and nowhere else: a head's icon-only action group moves as one (glyph, plate, ring and hit area); a tall glyph (data-tall: the
+     rich family, a long-tail glyph, never a mark) on a line of a text block moves alone, and so does a link's logo or leading glyph beside its words (a link
+     that is only a glyph, data-icon-only, is an icon alone: its ring would stay where the glyph left). A glyph centred in
+     a control never moves (the owner, DECISIONS 470). --_glyph is the glyph's size and --_line-font the text's, where the glyph is not inside the
+     text's own element. The lift is a step, not a ramp: (glyph − text) × 999 is far below zero whenever the text is the larger (by 0.002px or more)
+     and at or above the lift whenever the glyph is at least as large, so the clamp gives 0 or the whole lift and never a part of it. Beside text larger
+     than the glyph the capitals are as tall as the glyph and nothing dips. translate composes with a chevron's rotate and an arrow's mirror. */
+  :is(.basalt-callout-icon, .basalt-toast-seat > .basalt-icon, .basalt-notification-mark > .basalt-icon, .basalt-file-row-state > .basalt-icon, .basalt-file-row-failed > .basalt-icon,
+    .basalt-terminal-done, .basalt-terminal-failed, .basalt-terminal-mark, .basalt-disclosure-mark > .basalt-icon, .basalt-panel-row-lead > .basalt-icon,
+    .basalt-social-link > .basalt-icon, .basalt-profile-link > .basalt-icon, .basalt-link:not([data-icon-only]) .basalt-icon, .basalt-text-button > .basalt-icon, .basalt-run-step-mark > .basalt-icon)[data-tall],
+  .basalt-card-header-action, .basalt-app-head-actions, .basalt-drawer-actions, .basalt-stat-hint, :is(.basalt-run-stages, .basalt-run-steps, .basalt-run-rail) > :is(.basalt-run-stage, .basalt-run-step) {
+    /* stylelint-disable-next-line unit-disallowed-list -- 1em: the glyph's own text size, where it sits inside the text's element (a link's logo, a status mark in its line) */
+    --_icon-lift: clamp(var(--basalt-space-0), calc((var(--_glyph, var(--basalt-size-icon-sm)) - var(--_line-font, 1em)) * 999 + var(--basalt-size-icon-lift)), var(--basalt-size-icon-lift));
+  }
+  :is(.basalt-callout-icon, .basalt-toast-seat > .basalt-icon, .basalt-notification-mark > .basalt-icon, .basalt-file-row-state > .basalt-icon, .basalt-file-row-failed > .basalt-icon,
+    .basalt-terminal-done, .basalt-terminal-failed, .basalt-terminal-mark, .basalt-disclosure-mark > .basalt-icon, .basalt-panel-row-lead > .basalt-icon,
+    .basalt-social-link > .basalt-icon, .basalt-profile-link > .basalt-icon, .basalt-link:not([data-icon-only]) .basalt-icon, .basalt-text-button > .basalt-icon, .basalt-run-step-mark > .basalt-icon)[data-tall] { translate: 0 calc(-1 * var(--_icon-lift)); }
+  .basalt-icon[data-tall][width="20"] { --_glyph: var(--basalt-size-icon-md); }
+  .basalt-icon[data-tall][width="24"] { --_glyph: var(--basalt-size-icon-lg); }
+  /* A status mark whose text is its block's title, not the element it sits in. */
+  :is(.basalt-callout-icon, .basalt-toast-seat > .basalt-icon) { --_line-font: var(--basalt-text-sm-size); }
+  .basalt-notification-mark > .basalt-icon, .basalt-panel-row-lead > .basalt-icon { --_line-font: var(--basalt-text-base-size); }
+  .basalt-disclosure-mark > .basalt-icon { --_line-font: var(--basalt-text-sm-size); }
+  /* A head's icon-only action group, beside its one-line title: the group moves as one, whatever it holds (a lone close or more too), so the actions of two
+     heads side by side stay level. The buttons may sit straight in the group or in a Cluster (the group moves, the row with it). A group that holds
+     anything but icon-only buttons (a text button, a select), in a Cluster or not, stays. */
+  .basalt-card-header-action { --_line-font: var(--basalt-text-md-size); }
+  .basalt-app-section-head .basalt-app-head-actions { --_line-font: var(--basalt-text-md-size); }
+  .basalt-app-section-head[data-sub] .basalt-app-head-actions { --_line-font: var(--basalt-text-base-size); }
+  .basalt-drawer-actions { --_line-font: var(--basalt-text-base-size); }
+  .basalt-stat-hint { --_line-font: var(--basalt-text-sm-size); translate: 0 calc(-1 * var(--_icon-lift)); }
+  :is(.basalt-card-header-action, .basalt-drawer-actions):has(.basalt-button[data-icon-only]):not(:has(> :not(.basalt-button[data-icon-only], .basalt-cluster), > .basalt-cluster > :not(.basalt-button[data-icon-only]))) { translate: 0 calc(-1 * var(--_icon-lift)); }
+  /* A section or sub-section head's group lifts only while it is beside the title (480 of the head's own width); under it the group is a row of its own.
+     A page head's title is 18px, larger than the glyph: --_line-font is left to the step, which gives 0 there. */
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container (480px): a container query cannot read a custom property */
+  @container (width >= 480px) {
+    .basalt-app-section-head .basalt-app-head-actions:has(.basalt-button[data-icon-only]):not(:has(> :not(.basalt-button[data-icon-only], .basalt-cluster), > .basalt-cluster > :not(.basalt-button[data-icon-only]))) { translate: 0 calc(-1 * var(--_icon-lift)); }
+  }
+  /* A stage's mark lifts as a seat, its ring with it, so a stage never hops between states; each connector takes the same translate, so the gap stays
+     space-1 under one mark and above the next. The list, the run steps and the rail's list form (under 480); the horizontal rail's mark sits above its
+     name and does not lift. */
+  :is(.basalt-run-stages, .basalt-run-steps, .basalt-run-rail) > :is(.basalt-run-stage, .basalt-run-step) { --_line-font: var(--basalt-text-sm-size); }
+  .basalt-run-stages > .basalt-run-stage > .basalt-run-stage-line > .basalt-run-mark,
+  .basalt-run-stages > .basalt-run-stage:not(:last-child)::after,
+  .basalt-run-step-mark:has(> .basalt-run-mark) { translate: 0 calc(-1 * var(--_icon-lift)); }
+  /* A run step's seat holds a StageMark (a seat that lifts in every state) or an app's own finding mark, which lifts only when it is tall (above): a core
+     check or minus there is a mark and stays. So each end of a step's connector follows the seat beside it: its start moves with this step's seat and its
+     end with the next one's, and both gaps stay space-1. */
+  .basalt-run-steps > .basalt-run-step { --_seat-lift: var(--basalt-space-0); --_next-lift: var(--basalt-space-0); }
+  .basalt-run-steps > .basalt-run-step:has(> .basalt-run-step-line > .basalt-run-step-mark > :is(.basalt-run-mark, .basalt-icon[data-tall])) { --_seat-lift: var(--_icon-lift); }
+  .basalt-run-steps > .basalt-run-step:has(+ .basalt-run-step > .basalt-run-step-line > .basalt-run-step-mark > :is(.basalt-run-mark, .basalt-icon[data-tall])) { --_next-lift: var(--_icon-lift); }
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container (480px); a container query cannot read a custom property */
+  @container (width < 480px) {
+    .basalt-run-rail:is([data-count="5"], [data-count="6"]) > .basalt-run-stage .basalt-run-stage-markrow > .basalt-run-mark,
+    .basalt-run-rail:is([data-count="5"], [data-count="6"]) > .basalt-run-stage:not(:last-child)::after { translate: 0 calc(-1 * var(--_icon-lift)); }
+  }
+
   /* Reserve: every wording a piece of text can take stands in one grid cell, so the cell is as large as the largest and nothing beside
      it moves. The ones not shown are unseen: the component also marks them aria-hidden and inert, and visibility: hidden keeps them out
      of a selection and of find-in-page. */
@@ -6344,8 +6404,9 @@
     content: "";
     position: absolute;
     inset-inline-start: calc(var(--basalt-size-icon-sm) / 2 - var(--basalt-size-hairline));
-    inset-block-start: calc(var(--basalt-space-2) + var(--basalt-text-sm-line-height) / 2 + var(--basalt-size-icon-sm) / 2 + var(--basalt-space-1));
-    inset-block-end: calc(-1 * (var(--basalt-space-2) + var(--basalt-text-sm-line-height) / 2 - var(--basalt-size-icon-sm) / 2 - var(--basalt-space-1)));
+    /* Each end follows the seat beside it (the icon lift, DECISIONS 468: --_seat-lift and --_next-lift, 0 or size-icon-lift). */
+    inset-block-start: calc(var(--basalt-space-2) + var(--basalt-text-sm-line-height) / 2 + var(--basalt-size-icon-sm) / 2 + var(--basalt-space-1) - var(--_seat-lift, var(--basalt-space-0)));
+    inset-block-end: calc(-1 * (var(--basalt-space-2) + var(--basalt-text-sm-line-height) / 2 - var(--basalt-size-icon-sm) / 2 - var(--basalt-space-1)) + var(--_next-lift, var(--basalt-space-0)));
     border-inline-start: var(--basalt-size-hairline) solid var(--basalt-border-input);
     pointer-events: none;
   }
@@ -9797,11 +9858,15 @@
   /* The new-tab cue (target="_blank"): the core external glyph after the label, never underlined (an inline-block is not
      decorated). It adds no space of its own: the glyph's side bearing is the gap, a word joiner in front and nowrap keep it with
      the last word. Secondary at rest, lifting to the link's own ink with the underline; a Button's own ink; through currentColor
-     it is LinkText or ButtonText in forced colours. The drop sits the arrow's ink on the capitals; the negative margin keeps it
-     from growing the line. */
+     it is LinkText or ButtonText in forced colours. */
   .basalt-external { white-space: nowrap; color: var(--basalt-text-secondary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
-  /* stylelint-disable-next-line unit-disallowed-list -- an optical alignment of the new-tab arrow with the text beside it, in that text's own em */
-  .basalt-external > .basalt-icon { display: inline-block; vertical-align: -0.15em; margin-block: calc(-1 * var(--basalt-space-1)); }
+  /* The arrow is a mark, so it centres on the capitals at every text size (DECISIONS 468), as it does in a Button and a LinkCard: its box's centre at half
+     the cap height above the baseline. The negative block margin keeps the line from growing; the vertical-align adds it back, so the drop is exact. */
+  /* --_ext is the size the arrow is drawn at, set on the arrow itself wherever a rule sizes it, so the drop is worked from what is drawn: an arrow fixed at
+     16 inside larger Text (which sets --_external-size for a Link's arrow) keeps 16 in its formula. */
+  /* stylelint-disable-next-line unit-disallowed-list -- 1em: the arrow's own text size, which the capitals it centres on are a share of (font-cap-height) */
+  .basalt-external > .basalt-icon { --_ext: var(--basalt-size-icon-sm); display: inline-block; vertical-align: calc(1em * var(--basalt-font-cap-height) / 2 + var(--basalt-space-1) - var(--_ext) / 2); margin-block: calc(-1 * var(--basalt-space-1)); }
+  .basalt-external > .basalt-icon[width="20"] { --_ext: var(--basalt-size-icon-md); }
   .basalt-link:focus-visible > .basalt-external { color: inherit; }
   @media (hover: hover) {
     .basalt-link:hover > .basalt-external { color: inherit; }
@@ -9810,7 +9875,7 @@
   .basalt-link:active > .basalt-external { color: inherit; }
   /* Beside text of 20px and up the arrow is 20px: Text and Heading at xl or larger set --_external-size for what they hold. It is
      read by links only; a Button's arrow follows the Button's own size. */
-  .basalt-link > .basalt-external > .basalt-icon { width: var(--_external-size, var(--basalt-size-icon-sm)); height: var(--_external-size, var(--basalt-size-icon-sm)); }
+  .basalt-link > .basalt-external > .basalt-icon { --_ext: var(--_external-size, var(--basalt-size-icon-sm)); width: var(--_ext); height: var(--_ext); }
   .basalt-button > .basalt-external { display: inline-flex; align-items: center; color: inherit; }
   .basalt-button > .basalt-external > .basalt-icon { vertical-align: baseline; margin-block: 0; }
   /* In a still-table cell (a data cell or a row's head) the label truncates and the arrow stays whole. */
@@ -10185,7 +10250,7 @@
   .basalt-social-link:active { color: var(--basalt-text-primary); }
   .basalt-social-link:active > .basalt-social-name { text-decoration-color: currentColor; }
   .basalt-social-link:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
-  .basalt-social-link .basalt-external > .basalt-icon { width: var(--_external-size, var(--basalt-size-icon-sm)); height: var(--_external-size, var(--basalt-size-icon-sm)); }
+  .basalt-social-link .basalt-external > .basalt-icon { --_ext: var(--_external-size, var(--basalt-size-icon-sm)); width: var(--_ext); height: var(--_ext); }
   .basalt-social-link:focus-visible .basalt-external { color: inherit; }
   @media (hover: hover) {
     .basalt-social-link:hover .basalt-external { color: inherit; }
@@ -10228,7 +10293,7 @@
   /* A press is the hover step (m1, P8): this part has no :active rule of its own. */
   .basalt-profile-link:active { color: var(--basalt-text-primary); }
   .basalt-profile-link:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
-  .basalt-profile-link .basalt-external > .basalt-icon { width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); }
+  .basalt-profile-link .basalt-external > .basalt-icon { --_ext: var(--basalt-size-icon-sm); width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); }
   .basalt-profile-link:focus-visible .basalt-external { color: inherit; }
   @media (hover: hover) {
     .basalt-profile-link:hover .basalt-external { color: inherit; }

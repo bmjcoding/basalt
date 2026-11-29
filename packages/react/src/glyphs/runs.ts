@@ -8,4 +8,5 @@ export const RunsGlyph = /* @__PURE__ */ glyph({
   rest: { 0: [20.17, 9.65, 20.994, 12.524, 20.274, 15.747, 18.01, 18.01] },
   loops: [[0,1,2,3]],
   knock: [4,5,6],
+  tall: true,
 });

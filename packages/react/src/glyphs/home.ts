@@ -9,4 +9,5 @@ export const HomeGlyph = /* @__PURE__ */ glyph({
   loops: [[0,1,2,3,4]],
   knock: [5],
   cut: true,
+  tall: true,
 });
