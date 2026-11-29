@@ -1070,7 +1070,9 @@ pick, "in the middle of the cobalt and the royal that still passes the contrast"
   checked rows, and every morph that is not a finished action. `packages/tokens/test/confirm.test.mjs` fails on any other reader.
 - **Arrive and settle.** The colour arrives with the glyph (over `duration-slow` beside a morph, over the 100ms crossfade otherwise) and leaves the same
   way. On a button, `data-confirm` is `in` while the check shows and `out` for `duration-slow` as it leaves, and the colour's transition exists only then,
-  so a hover never lags; a check that becomes a close unlights at once. A file row's check circle fades in over `duration-slow` in the ink, holds for
+  so a hover never lags; a check that becomes a close unlights at once, and a close that becomes a check while `done` stays on (a refused copy
+  retried) crossfades with it over 100ms, the colour with them. An `IconButton` that is a toggle (`pressed` or `aria-pressed`) never takes the ink, as a
+  text toggle never draws a done seat. A file row's check circle fades in over `duration-slow` in the ink, holds for
   `duration-confirm` and eases to secondary; a row mounted already sent never lights. The check is decided by the glyph's name before the icon set's
   lookup, so a set that replaces it keeps the ink.
 - **Green and blue.** Blue is the moment the reader's own action lands, on the thing they acted on, and it never stays. Green is a status that stays, in a
