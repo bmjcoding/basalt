@@ -273,6 +273,7 @@
         "\\btarget\\s*=\\s*[\"']?_blank\\b"
       ],
       "budget": 3892,
+      "budgetReason": "The icon lift (DECISIONS 468, PR 3; the skill's budgets are soft): 3521 to 3892 bytes (+371), measured on claude/icon-lift (merged with origin/claude/icon-morphs ff7d8b2c), for a logo's lift (a step against the link's own size, 20 with data-size) and the new-tab arrow centred on the capitals. Cap 3521 to 3892.",
       "usage": 1850,
       "textWords": [
         "a link with target=\"_blank\""
@@ -320,7 +321,7 @@
       "requires": [
         "fade"
       ],
-      "budgetReason": "m7 (DECISIONS 405, 409; the skill's budgets are soft): 5400 to 7180 bytes, measured, for the tabchange event, Basalt.selectTab, the fragment followed on load, at a same-page link's click and on Back and Forward, and data-tabs-hash's replace. m7 fix pass 1 (Astra): one shared group lookup that drops groups no longer in the document, 7180 to 7190 bytes, measured. Spacing round 1 (DECISIONS 435; the council's decision in spacing-1/decision.md; the skill's budgets are soft): 7402 to 7422 bytes, measured against origin/main d58634b3, for the panel's space-4 top, reversing DECISIONS 69's 0 (O3a). Cap 7402 to 7422. The icon lift (DECISIONS 468, PR 3; the skill's budgets are soft): 3521 to 3892 bytes (+371), measured on claude/icon-lift (merged with origin/claude/icon-morphs ff7d8b2c), for a logo's lift (a step against the link's own size, 20 with data-size) and the new-tab arrow centred on the capitals. Cap 3521 to 3892.",
+      "budgetReason": "m7 (DECISIONS 405, 409; the skill's budgets are soft): 5400 to 7180 bytes, measured, for the tabchange event, Basalt.selectTab, the fragment followed on load, at a same-page link's click and on Back and Forward, and data-tabs-hash's replace. m7 fix pass 1 (Astra): one shared group lookup that drops groups no longer in the document, 7180 to 7190 bytes, measured. Spacing round 1 (DECISIONS 435; the council's decision in spacing-1/decision.md; the skill's budgets are soft): 7402 to 7422 bytes, measured against origin/main d58634b3, for the panel's space-4 top, reversing DECISIONS 69's 0 (O3a). Cap 7402 to 7422.",
       "usageReason": "m7 (DECISIONS 405, 409; the skill's budgets are soft): 1150 to 1700 for the event, selectTab, the fragment and data-tabs-hash."
     },
     "link-tabs": {
