@@ -136,7 +136,7 @@ function Foot({ state }: { state: string }) {
           {before ? <CardFooter><span style={body}>Updated 4 minutes ago</span></CardFooter> : <CardFooter divided><span style={body}>Updated 4 minutes ago</span></CardFooter>}
         </C>
       </div>
-      <p style={label}>{before ? "Main: every foot draws a rule, space-3 above and below." : "The first foot is an actions row: no rule. The second is a note, so it keeps its rule (divided), space-3 above and below."}</p>
+      <p style={label}>{before ? (state.endsWith("forced-colours") ? "Main in forced colours: the foot's rule is a shadow, so it is not drawn here; each foot keeps space-3 above and below." : "Main: every foot draws a rule, space-3 above and below.") : "The first foot is an actions row: no rule. The second is a note, so it keeps its rule (divided), space-3 above and below."}</p>
     </div>
   );
 }

@@ -67,9 +67,9 @@ describe("O2: a card header that ends the card", () => {
   // Take A′ PR 2 (the a2 council's item 2): the card's inset is 20 (from 16), and its foot is an actions row with no rule and no top padding.
   test("a header-only card's description ends 20 above the inner rim", async () => {
     const { page } = await open(CARD(`<B.CardHeader id="h"><B.CardTitle>Overnight rye</B.CardTitle><B.CardDescription id="d">Fed at nine, shaped at six, baked at seven.</B.CardDescription></B.CardHeader>`));
-    // The header's own bottom is the card's inner edge (the 1px rim is outside it), so the inset is measured there (Astra's second review).
-    near((await box(page, "#h")).bottom - (await box(page, "#d")).bottom, 20, "description to the inner bottom edge");
-    near((await box(page, "#card")).bottom - (await box(page, "#d")).bottom, 21, "and 21 to the outer edge, the rim included");
+    // Measured between drawn boxes (Astra's fifth review): in a card the parts' room is their collapsing margins, so the header box ends at its words and
+    // the inner rim is the card's outer edge less its 1px rim.
+    near((await box(page, "#card")).bottom - 1 - (await box(page, "#d")).bottom, 20, "description to the inner rim");
     await page.close();
   });
 
@@ -79,11 +79,10 @@ describe("O2: a card header that ends the card", () => {
     await page.close();
   });
 
-  test("a header over content is unchanged: header bottom padding 0, so the header-to-content distance is the content's own 20", async () => {
+  test("a header over content: the body's first block is 20 under the description, one inset and no more", async () => {
     for (const lines of [1, 2]) {
-      const { page } = await open(CARD(`<B.CardHeader id="h"><B.CardTitle>Overnight rye</B.CardTitle><B.CardDescription id="d">Fed at nine.</B.CardDescription></B.CardHeader><B.CardContent id="c"><B.Text lines={${lines}}>Shaped at six and baked at seven, the loaves cool on the rack until noon.</B.Text></B.CardContent>`));
-      assert.equal(await page.$eval("#h", (el) => getComputedStyle(el).paddingBottom), "0px", `lines=${lines}`);
-      near((await box(page, "#c")).top - (await box(page, "#d")).bottom, 0, `lines=${lines}: the header ends at its description`);
+      const { page } = await open(CARD(`<B.CardHeader id="h"><B.CardTitle>Overnight rye</B.CardTitle><B.CardDescription id="d">Fed at nine.</B.CardDescription></B.CardHeader><B.CardContent id="c"><B.Text id="t" lines={${lines}}>Shaped at six and baked at seven, the loaves cool on the rack until noon.</B.Text></B.CardContent>`));
+      near((await box(page, "#t")).top - (await box(page, "#d")).bottom, 20, `lines=${lines}: description to the body's first block`);
       await page.close();
     }
   });

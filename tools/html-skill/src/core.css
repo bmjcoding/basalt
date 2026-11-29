@@ -250,7 +250,9 @@
      control the card form steps takes their product: 1 steps it, 0 leaves it as it is anywhere else. */
   .card { --_cf: 1; }
   :is(.float, [popover], dialog, form[role="search"]) { --_cf: 0; --_cff: 0; }
-  .card :is(.field, form) { --_cff: 1; }
+  /* A .field or a form is a card form only where it is itself in a card (its own --_cf): a form in a dialog opened from a card's form is not, so a card
+     inside that form starts with no card form, as React's (Astra's fifth review). */
+  .card :is(.field, form) { --_cff: var(--_cf, 0); }
   @media (width >= %bp-md%) { .panel-pad.lg, .card.lg { --_panel-inset: var(--basalt-space-6); } }
   /* A panel head keeps its band's space-3 above and below, and the panel's inset (space-5) at its sides, so its words stand on the body's line (take A′, item 2). */
   .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2); padding: var(--basalt-space-3) var(--basalt-space-5); --basalt-edge-room: var(--basalt-space-5); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; border-bottom: var(--basalt-size-hairline) solid var(--basalt-border-divider); font-weight: var(--basalt-font-weight-medium); }
@@ -313,9 +315,10 @@
   /* An icon-only .btn keeps its square: it never shrinks in a row whose words wrap (take A′, item 2). */
   .btn[data-icon-only] { flex: none; width: var(--_h); padding: 0; }
   /* A form in a card is one step up (take A′, item 2): a .btn with no data-size in a .field or a form in a .card is the lg step (36, radius 8), by the
-     card form's step (--_cf times --_cff, below). Touch keeps 44 and radius 8. */
-  .card :is(.field, form:not([role="search"])) .btn:not([data-size]) { --_h: calc(var(--basalt-size-control-md) + (var(--basalt-size-control-lg) - var(--basalt-size-control-md)) * var(--_cf, 0) * var(--_cff, 0)); --_px: calc(var(--basalt-space-3) + (var(--basalt-space-3-5) - var(--basalt-space-3)) * var(--_cf, 0) * var(--_cff, 0)); border-radius: calc(var(--basalt-button-radius, var(--basalt-radius-sm)) + (var(--basalt-button-radius-lg, var(--basalt-radius-md)) - var(--basalt-button-radius, var(--basalt-radius-sm))) * var(--_cf, 0) * var(--_cff, 0)); }
-  @media (pointer: coarse), (width < %bp-md%) { .card :is(.field, form:not([role="search"])) .btn:not([data-size]) { border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); } }
+     card form's step (--_cf times --_cff, below). Touch keeps 44 and radius 8. A .btn in a group with its own data-size (a number field's
+     steppers) keeps the group's size (Astra's fifth review). */
+  .card :is(.field, form:not([role="search"])) .btn:not([data-size], [data-size] > .btn) { --_h: calc(var(--basalt-size-control-md) + (var(--basalt-size-control-lg) - var(--basalt-size-control-md)) * var(--_cf, 0) * var(--_cff, 0)); --_px: calc(var(--basalt-space-3) + (var(--basalt-space-3-5) - var(--basalt-space-3)) * var(--_cf, 0) * var(--_cff, 0)); border-radius: calc(var(--basalt-button-radius, var(--basalt-radius-sm)) + (var(--basalt-button-radius-lg, var(--basalt-radius-md)) - var(--basalt-button-radius, var(--basalt-radius-sm))) * var(--_cf, 0) * var(--_cff, 0)); }
+  @media (pointer: coarse), (width < %bp-md%) { .card :is(.field, form:not([role="search"])) .btn:not([data-size], [data-size] > .btn) { border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); } }
   .btn[data-variant="primary"] { background: var(--basalt-button-primary-fill, var(--basalt-action-primary)); color: var(--basalt-button-primary-ink, var(--basalt-action-primary-text)); box-shadow: none; --basalt-selection-fill: var(--basalt-selection-fill-inverse); --basalt-selection-ink: var(--basalt-action-primary-text); }
   .btn[data-variant="ghost"] { background: transparent; color: var(--basalt-button-ghost-ink, var(--basalt-text-secondary)); box-shadow: none; }
   /* Danger is red text on a red hairline. No red fill: the destructive control stays quieter than the primary. */

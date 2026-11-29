@@ -42,6 +42,8 @@ const BODY = `<main class="page stack">
     <div class="card"><button class="btn" id="nest-inner-bare">C</button><div class="field"><label for="x2">G</label><button class="btn" id="nest-inner-field">D</button></div></div></form></div>
   <div class="card"><form onsubmit="return false"><div class="field"><span class="label">Kept</span><div class="segment" data-size="md" role="group" aria-label="Kept" id="seg-md"><button type="button" aria-pressed="true">A</button><button type="button">B</button></div></div>
     <div class="field"><label for="nmd">Kept</label><span class="number-field" data-size="md" id="nf-md"><input class="input num" type="number" id="nmd" value="1"></span></div></form></div>
+  <div class="field"><label for="nmd-page">On the page</label><span class="number-field" data-size="md" id="nf-md-page"><input class="input num" type="number" id="nmd-page" value="1"></span></div>
+  <div class="card"><dialog open style="position: static"><form onsubmit="return false"><div class="card"><button class="btn" id="dlg-form-card-bare">Bare</button><div class="field"><label for="z">Z</label><button class="btn" id="dlg-form-card-field">In a field</button></div></div></form></dialog></div>
 </main>`;
 
 const page = async (extra = {}) => {
@@ -188,6 +190,24 @@ describe("A′ PR 2 in the skill: a form in a card", () => {
     const { page: p, context } = await page({ width: 390, touch: true });
     assert.equal(await p.locator("#n").evaluate((el) => getComputedStyle(el).borderTopLeftRadius), "0px");
     assert.equal((await box(p, "#nf")).radius, "8px", "the group's outer corner");
+    await context.close();
+  });
+
+  // Astra's fifth review of PR 2.
+  test("a .number-field with data-size=\"md\" in a card's form matches the same field on the page: its steppers 32 wide, its whole rectangle", async () => {
+    const { page: p, context } = await page();
+    const steppers = (sel) => p.locator(`${sel} .btn`).evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+    assert.deepEqual(await steppers("#nf-md"), [32, 32]);
+    const inCard = await box(p, "#nf-md");
+    const onPage = await box(p, "#nf-md-page");
+    assert.deepEqual([inCard.width, inCard.height, inCard.radius], [onPage.width, onPage.height, onPage.radius]);
+    await context.close();
+  });
+
+  test(".card > dialog > form > .card: the inner card's bare .btn is 32 (the dialog's form is not a card form), its .field's .btn is 36, as React", async () => {
+    const { page: p, context } = await page();
+    assert.equal((await box(p, "#dlg-form-card-bare")).height, 32);
+    assert.equal((await box(p, "#dlg-form-card-field")).height, 36);
     await context.close();
   });
 

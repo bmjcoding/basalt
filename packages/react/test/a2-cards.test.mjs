@@ -456,3 +456,20 @@ describe("A′ PR 2, Astra's fourth review: rendered boxes, not siblings", () =>
     assert.deepEqual([group.height, group.radius], [44, "8px"]);
   });
 });
+
+// Astra's fifth review of PR 2.
+describe("A′ PR 2, Astra's fifth review: a choice card's own type, a card in a dialog's form", () => {
+  test("a ChoiceCard keeps its title at 14/20 and 600 and its description at 13/18, 2 under it", async () => {
+    const { page } = await open(`<B.ChoiceCardGroup aria-label="Plan"><B.ChoiceCard name="p" value="a" title="Monthly" description="Billed on the first." /></B.ChoiceCardGroup>`);
+    const t = await box(page, ".basalt-choice-card-title");
+    assert.deepEqual([t.font, t.line, t.weight, t.tracking], ["14px", "20px", "600", "normal"]);
+    const d = await box(page, ".basalt-choice-card-description");
+    assert.deepEqual([d.font, d.line, d.marginTop], ["13px", "18px", "2px"]);
+  });
+
+  test("Card > Dialog > Form > Card: the inner card's bare Button is 32, a Button in its Field 36 (the skill draws the same)", async () => {
+    const { page } = await open(`<B.Card><B.CardContent><B.Dialog defaultOpen><B.DialogContent><B.DialogTitle>Edit</B.DialogTitle><B.Form><B.Card><B.CardContent><B.Button id="bare">Bare</B.Button><B.Field label="F"><B.Button id="in-field">In a field</B.Button></B.Field></B.CardContent></B.Card></B.Form></B.DialogContent></B.Dialog></B.CardContent></B.Card>`);
+    assert.equal((await box(page, "#bare")).height, 32);
+    assert.equal((await box(page, "#in-field")).height, 36);
+  });
+});

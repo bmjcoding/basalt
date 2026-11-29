@@ -2990,8 +2990,8 @@
   .basalt-card .basalt-card-header[data-divided] { padding-bottom: var(--_card-inset); }
   .basalt-card .basalt-card-footer[data-divided] { margin-bottom: 0; padding-block: var(--basalt-space-3); }
   /* A part an app hides with the hidden attribute is hidden: its own display (the foot's flex, flow-root here) would otherwise outrank the browser's. */
-  :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)[hidden],
-  .basalt-card :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)[hidden] { display: none; }
+  :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)[hidden]:not([hidden="until-found"]),
+  .basalt-card :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)[hidden]:not([hidden="until-found"]) { display: none; }
   /* A Form that is the card's child holds the card's parts: it is block flow too, so their margins meet across it (an app's own form gap has nothing to
      add to). Anything else it holds directly (a Field) is space-4 from its neighbours, and the inset from a part, since the larger margin wins. */
   .basalt-card > .basalt-form { display: block; }
@@ -3066,6 +3066,10 @@
   .basalt-choice-card-input { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
   .basalt-choice-card-head { display: flex; align-items: flex-start; gap: var(--basalt-space-3); padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
   .basalt-choice-card-title { flex: 1 1 auto; min-width: 0; }
+  /* A choice card keeps its own title and description (the a2 decision: "ChoiceCard and LinkCard keep their own titles"): 14/20 at 600 over 13/18, space-0-5
+     apart, as the skill's choice card draws them, though its parts carry CardTitle's and CardDescription's classes (Astra's fifth review). */
+  .basalt-choice-card .basalt-choice-card-title { font: var(--basalt-font-weight-semibold) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); letter-spacing: normal; }
+  .basalt-choice-card .basalt-choice-card-description { margin-top: var(--basalt-space-0-5); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
   /* The title is the control; the description and body are words a reader may copy (a time, a price), so they stay selectable (m1, P1). */
   .basalt-choice-card-description { display: block; padding-inline: var(--basalt-space-4); -webkit-user-select: text; user-select: text; }
   .basalt-choice-card-body { display: block; padding: var(--basalt-space-4) var(--basalt-space-4) 0; -webkit-user-select: text; user-select: text; }

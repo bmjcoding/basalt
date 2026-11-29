@@ -373,7 +373,7 @@ describe("The open items' ruling (DECISIONS 336): parts with no padding of their
     assert.equal(decl(shell.body, "--basalt-edge-room-start"), "calc(var(--_pad-start) - var(--_inset-start))");
     assert.equal(decl(shell.body, "--basalt-edge-room-end"), "calc(var(--_pad-end) - var(--_inset-end))");
     // Take A′ PR 2: a composer in a card's content hangs into the card's inset (--_card-inset, space-5).
-    assert.equal(decl(ruleFor(REACT, ".basalt-card-content > .basalt-composer")[0].body, "--basalt-edge-room"), "var(--_card-inset)");
+    assert.equal(decl(ruleFor(REACT, ".basalt-card-content > .basalt-composer")[0].body, "--basalt-edge-room"), "var(--_card-inset, var(--basalt-space-4))", "the card's inset, and space-4 for parts outside a Card");
     assert.ok(ruleFor(REACT, ".basalt-card").some((r) => decl(r.body, "--_card-inset") === "var(--basalt-space-5)"), "the card's inset is space-5");
     assert.equal(decl(ruleFor(SKILL_ALL, ":is(.page, .page > .section) > .release-notes")[0].body, "--basalt-edge-room"), "var(--basalt-gutter)");
     // PaneLayout's page column passes the page's room on, and beside the pane says the gap to it at the end (the pixel review's finding 2).
