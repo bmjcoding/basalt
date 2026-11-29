@@ -74,8 +74,8 @@ export function BookARepair() {
         <CardDescription>Drop your bike off at the time you choose. Times are Pacific Time.</CardDescription>
       </CardHeader>
       <CardContent>
+        {/* No reserveErrors: a reserved seat holds a line of open room under every field at rest (the owner's rule: reserved room never shows as an empty band). */}
         <Form
-          reserveErrors
           onFormSubmit={() => {
             // A time is required: the chips sit outside a Field, so the block says so in place and books nothing.
             if (!day || !slot) {

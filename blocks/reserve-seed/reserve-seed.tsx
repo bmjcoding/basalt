@@ -45,7 +45,8 @@ export function ReserveSeed() {
         <CardDescription>Pick a packet and when you will collect it from the library desk.</CardDescription>
       </CardHeader>
       <CardContent>
-        <Form reserveErrors onFormSubmit={() => {}}>
+        {/* No reserveErrors: a reserved seat holds a line of open room under every field at rest (the owner's rule: reserved room never shows as an empty band). */}
+        <Form onFormSubmit={() => {}}>
           <FormPreview
             previewLabel="Your reservation"
             preview={
