@@ -20,6 +20,8 @@ const BODY = `<main class="page stack">
     <button class="btn" id="off-on" aria-pressed="true" disabled><span class="btn-check" aria-hidden="true"></span><span>Hold parcels</span></button>
     <button class="btn" id="aria-off-on" aria-pressed="true" aria-disabled="true"><span class="btn-check" aria-hidden="true"></span><span>Hold parcels</span></button>
     <button class="btn" id="outline" data-variant="outline">Back to cart</button>
+    <button class="btn" id="on-ring" aria-pressed="true" aria-busy="true"><span class="btn-check" aria-hidden="true"></span><span>Hold parcels</span></button>
+    <button class="btn" id="ghost-on-ring" data-variant="ghost" aria-pressed="true" aria-busy="true"><span class="btn-check" aria-hidden="true"></span><span>Hold parcels</span></button>
   </div>
   <fieldset disabled style="border: 0; padding: 0; margin: 0"><button class="btn" id="fs">Print label</button><button class="btn" id="fs-on" aria-pressed="true"><span class="btn-check" aria-hidden="true"></span><span>Hold</span></button></fieldset>
   <div class="filter" data-toolbar data-label="Carrier" id="carrier">
@@ -110,6 +112,24 @@ describe("A′ PR 1, the skill's .btn in combined states", () => {
         await p.mouse.up();
         await p.keyboard.press("Escape");
         if (contrast === "more") assert.ok((await shadow(p, on)).includes(await probe(p, "var(--basalt-border-hover)")), "more contrast: border-hover");
+        await context.close();
+      }
+    });
+  }
+
+  for (const scheme of ["dark", "light"]) {
+    test(`${scheme}: a latched .btn showing its ring (a static aria-busy) keeps its resting fill and edge and aria-pressed (Astra's re-review)`, async () => {
+      for (const contrast of ["no-preference", "more"]) {
+        const { page: p, context } = await page(scheme, { contrast });
+        assert.equal(await p.locator("#on-ring").getAttribute("aria-pressed"), "true");
+        assert.equal(await painted(p, "#on-ring"), await painted(p, "#rest"), `${contrast}: the resting plate`);
+        assert.notEqual(await painted(p, "#on-ring"), await painted(p, "#on"), `${contrast}: never the press fill while ringed`);
+        assert.equal(await p.locator("#ghost-on-ring").evaluate((n) => getComputedStyle(n).backgroundColor), "rgba(0, 0, 0, 0)", `${contrast}: a ringed latched ghost has no fill`);
+        if (contrast === "more") {
+          const edge = await shadow(p, "#on-ring");
+          assert.ok(edge.includes(await probe(p, "var(--basalt-border-hairline)")), `more contrast: the resting edge (${edge})`);
+          assert.ok(!edge.includes(await probe(p, "var(--basalt-border-hover)")), "never the latched edge");
+        }
         await context.close();
       }
     });

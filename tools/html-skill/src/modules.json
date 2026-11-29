@@ -249,8 +249,8 @@
       "textWords": [
         "a .btn with aria-pressed"
       ],
-      "budget": 3009,
-      "budgetReason": "Take A′ PR 1 (the a2 council's buttons; soft): 2386 bytes on origin/main d58634b3 to 2548 (+162) for the latched .btn one rung up (the press fill, a ghost's from the plate, the tripled class over the new hover) and its more-contrast edge. Cap 2400 to 2548. Then 2548 to 3009 after Astra's review: the latched ghost's press fill (with its no-light-dark form) moved here from the core, a disabled latched .btn (disabled, aria-disabled or a fieldset's) drawing disabled and keeping its more-contrast edge, and the paint kept out of forced colours. Cap 2548 to 3009. Usage 900 to 938: main's text was already 925, and the pressed line now says the press fill is a rung up.",
+      "budget": 3107,
+      "budgetReason": "Take A′ PR 1 (the a2 council's buttons; soft): 2386 bytes on origin/main d58634b3 to 2548 (+162) for the latched .btn one rung up (the press fill, a ghost's from the plate, the tripled class over the new hover) and its more-contrast edge. Cap 2400 to 2548. Then 2548 to 3009 after Astra's review: the latched ghost's press fill (with its no-light-dark form) moved here from the core, a disabled latched .btn (disabled, aria-disabled or a fieldset's) drawing disabled and keeping its more-contrast edge, and the paint kept out of forced colours. Cap 2548 to 3009. Then 3009 to 3107 after Astra's re-review: a latched .btn showing its ring (data-loading, or a static aria-busy) keeps its resting fill and edge. Cap 3009 to 3107. Usage 900 to 938: main's text was already 925, and the pressed line now says the press fill is a rung up.",
       "usage": 938
     },
     "rows": {

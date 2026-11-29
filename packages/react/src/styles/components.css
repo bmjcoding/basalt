@@ -476,7 +476,7 @@
   /* On the press fill (a pressed or latched secondary, a latched ghost) the pill's edge is secondary ink, a zero count's too: the input boundary is
      2.97:1 there at dark levels 2 and 3. At rest and on hover it stays the input boundary (3.10:1 or better). */
   .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) > .basalt-button-count > span,
-  .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):not([data-disabled], :disabled) > .basalt-button-count > span { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-secondary); }
+  .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):not([data-disabled], :disabled, [data-loading]) > .basalt-button-count > span { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-secondary); }
 
   /* Two lines (DECISIONS 154, D11b): the label over a note, start-aligned, at least 64 tall; in a container 340 to 480 wide the two share one line,
      the label first and the note at the end, baseline-aligned and 12px apart, at 48. The label's own line is 14/20 (a <code> in it is mono). */
@@ -542,8 +542,9 @@
   /* Latched is one rung up (take A′, PR 1): the press fill, for secondary and ghost alike (a secondary's own, a ghost's plate under the selected wash), with
      no edge, so a latched toggle never reads as a resting secondary and no edge appears only when it is on. */
   /* A disabled latched toggle (its own or a fieldset's) draws disabled: the state stays in its glyph's selected form or check, never the press fill. */
-  .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled], :disabled) { background: var(--_sec-press); }
-  .basalt-button.basalt-button[aria-pressed="true"][data-variant="ghost"]:not([data-disabled], :disabled) { background: var(--_plate-press); }
+  /* A visible ring outranks the latch on fill and edge: a loading latched toggle keeps its resting fill and edge (and aria-pressed), as every loading Button does. */
+  .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled], :disabled, [data-loading]) { background: var(--_sec-press); }
+  .basalt-button.basalt-button[aria-pressed="true"][data-variant="ghost"]:not([data-disabled], :disabled, [data-loading]) { background: var(--_plate-press); }
   .basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled], :disabled):not([data-loading]) {
     background: var(--_sec-press);
     color: var(--basalt-text-primary);
@@ -552,7 +553,7 @@
     background: var(--_plate-press);
     color: var(--basalt-text-primary);
   }
-  .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"] { box-shadow: 0 0 0 var(--basalt-size-hairline) transparent; }
+  .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-loading]) { box-shadow: 0 0 0 var(--basalt-size-hairline) transparent; }
 
   /* Disabled keeps its variant's shape, so it reads as the same control, unavailable. */
   /* A primary's disabled ink is its palette's (--_ink-disabled, set below); read here, at this rule's specificity, so forced colours' GrayText still wins. */
@@ -593,7 +594,7 @@
       .basalt-button[data-variant="secondary"]:hover:not([data-disabled], [data-loading], :disabled) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
     }
     .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]),
-    .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled], :disabled) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
+    .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled], :disabled, [data-loading]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
     .basalt-button.basalt-button[data-variant="secondary"]:is([data-disabled], :disabled) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
   }
 
@@ -10116,7 +10117,7 @@
     .basalt-button[aria-pressed="true"] > .basalt-button-count > span { border-color: HighlightText; color: HighlightText; }
     /* The press-fill pill edge is a box-shadow the latched parent's forced-color-adjust: none would let through beside the system border: cleared at the same weight. */
     .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) > .basalt-button-count > span,
-    .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):not([data-disabled], :disabled) > .basalt-button-count > span { box-shadow: none; }
+    .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):not([data-disabled], :disabled, [data-loading]) > .basalt-button-count > span { box-shadow: none; }
     .basalt-button:is([data-variant="primary"], [data-variant="secondary"], [data-variant="outline"]):not([data-disabled], [data-loading]) > .basalt-button-amount { opacity: 1; }
     .basalt-switch-row,
     .basalt-option-chip { border-color: ButtonText; color: ButtonText; }

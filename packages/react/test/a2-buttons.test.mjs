@@ -460,3 +460,24 @@ describe("A′ PR 1, the filter trigger with values chosen (the decider's ruling
     await page.close();
   });
 });
+
+describe("A′ PR 1, a latched toggle that is loading (Astra's re-review of ceaa68ee)", () => {
+  for (const theme of THEMES) {
+    test(`${theme}: the ring outranks the latch on fill and edge: a loading latched Secondary or ghost keeps its resting fill and edge, and aria-pressed`, async () => {
+      for (const contrast of ["no-preference", "more"]) {
+        const { page } = await open(`<B.Button id="rest">Export</B.Button><B.Button id="sl" pressed loading icon={B.PauseGlyph}>Pause</B.Button><B.Button id="gl" variant="ghost" pressed loading icon={B.PauseGlyph}>Pause</B.Button><B.Button id="on" pressed icon={B.PauseGlyph}>Pause</B.Button>`, { theme, contrast });
+        const r = reads(page);
+        const sl = await r.paint("sl");
+        assert.equal(await page.locator("#sl").getAttribute("aria-pressed"), "true", "the state is kept");
+        assert.equal(sl.bg, (await r.paint("rest")).bg, `${contrast}: the resting plate, not the press fill`);
+        assert.notEqual(sl.bg, (await r.paint("on")).bg, `${contrast}: never the latched fill while the ring shows`);
+        assert.equal((await r.paint("gl")).raw, "rgba(0, 0, 0, 0)", `${contrast}: a loading latched ghost has no fill`);
+        if (contrast === "more") {
+          assert.ok(sl.shadow.includes(await r.colour("var(--basalt-border-hairline)")), `more contrast: the resting edge (${sl.shadow})`);
+          assert.ok(!sl.shadow.includes(await r.colour("var(--basalt-border-hover)")), "never the latched border-hover edge");
+        } else assert.ok(invisible(sl.shadow), `no edge (${sl.shadow})`);
+        await page.close();
+      }
+    });
+  }
+});
