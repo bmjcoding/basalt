@@ -4,6 +4,7 @@ import * as React from "react";
 
 import type { ControlSize } from "./button";
 import { FieldGroupContext } from "./field-group";
+import type { FieldGroup } from "./field-group";
 import { formGridPlacement } from "./form-grid";
 import { useCardForm, useControlSize } from "./layers";
 import { ReserveErrorsContext } from "./field-reserve";
@@ -40,6 +41,10 @@ const FieldRequiredContext = /* @__PURE__ */ React.createContext(false);
 export interface FieldDraft {
   report(words: string | null, shown: boolean): void;
   revalidate(): void;
+  /** Validate the field now, whether or not it shows itself invalid (a `DateField`'s blur and change under `validationMode` "onBlur" and "onChange"). */
+  validate(): void;
+  /** A control's own hint, the field's description while the field has none of its own (a `DateField`'s pattern, then its date). `null` takes it away. */
+  hint(words: string | null): void;
 }
 const FieldDraftContext = /* @__PURE__ */ React.createContext<FieldDraft | null>(null);
 
@@ -192,6 +197,12 @@ function ReservedField({ valid, draft, id, description, error: own, invalid, dis
   );
 }
 
+/** The group context of the two-line form, built once per validity, so a control's context changes only when what it is described by does. */
+function GroupFor({ group, failed, children }: { group: (failed: boolean) => FieldGroup; failed: boolean; children: React.ReactNode }) {
+  const value = React.useMemo(() => group(failed), [group, failed]);
+  return <FieldGroupContext.Provider value={value}>{children}</FieldGroupContext.Provider>;
+}
+
 /** Whether a submit was refused for the draft now in the control: the field's validity failed with the draft's own words as its custom error. */
 function DraftRefusal({ words, onRefused }: { words: string; onRefused: (refused: boolean) => void }) {
   return <BaseField.Validity>{(state) => <Refused refused={state.validity.valid === false && state.validity.customError && state.errors.includes(words)} onRefused={onRefused} />}</BaseField.Validity>;
@@ -208,10 +219,13 @@ function Refused({ refused, onRefused }: { refused: boolean; onRefused: (refused
  * A labelled form field: label, control, description and error, wired together. A control that is a group (a `SegmentedControl`) is named by the label, with "Required" said after
  * it in a required field, and described by the description and, while the field is `invalid`, the error. In a `FormGrid` it takes `column`, `row` and `rows`.
  */
-export function Field({ label, required, optional, requiredLabel = "Required", optionalLabel = "Optional", labelAction, description, error: ownError, reserveError: reserveOwn, actionsRef, children, className, style, column, row, rows, ...props }: FieldProps) {
+export function Field({ label, required, optional, requiredLabel = "Required", optionalLabel = "Optional", labelAction, description: ownDescription, error: ownError, reserveError: reserveOwn, actionsRef, children, className, style, column, row, rows, ...props }: FieldProps) {
   // A control's draft (a NumberField's text that is not a number): its words, and whether they show (after blur), or a submit was refused for it:
   // Base UI's form reads validity without firing `invalid`, so the field sees the refusal in its own validity, which then fails on the draft's words.
   const [reported, setDraft] = React.useState<{ words: string; shown: boolean } | null>(null);
+  // A control's own hint (a DateField's pattern or date), shown only while the app gives no `description` of its own.
+  const [hint, setHint] = React.useState<string | null>(null);
+  const description = ownDescription !== undefined && ownDescription !== null ? ownDescription : hint;
   const [refused, setRefused] = React.useState(false);
   // Only a submit refuses: `actionsRef.current.validate()` fails the same validity without anyone pressing anything, so the field also waits for a
   // submit attempt (the form's `submit`, or a native `invalid`) after the draft began, and forgets it when the draft ends.
@@ -240,6 +254,9 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
     report: (words, shown) => setDraft((was) => (words === null ? null : was?.words === words && was.shown === shown ? was : { words, shown })),
     // Only a field that shows itself invalid is validated again: a draft that ends while nobody was told of it changes nothing.
     revalidate: () => { if (root.current?.hasAttribute("data-invalid")) actions.current?.validate(); },
+    // Unguarded: a DateField's blur and change under onBlur and onChange can make a valid field invalid (NumberField keeps the guarded one).
+    validate: () => { actions.current?.validate(); },
+    hint: (words) => setHint(words),
   }), []);
   // Outside the reserved form the draft's words replace the app's own error while they show (after blur, or a refused submit); while a person is still
   // typing, the app's own error stays as it was.
@@ -248,17 +265,18 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
   const reserve = reserveOwn ?? reserveDefault ?? false;
   const necessity = required ? requiredLabel : optional ? optionalLabel : null;
   const id = React.useId();
-  const group = React.useMemo(() => ({
+  const groupFor = React.useCallback((failed: boolean) => ({
     labelId: `${id}-label`,
     descriptionId: description ? `${id}-description` : undefined,
-    errorId: error && (props.invalid || draft?.shown) ? `${id}-error` : undefined,
+    // Any error that shows describes a group control (blocks H1): the app's `invalid`, a shown draft, or a failed validation while the field is enabled.
+    errorId: error && (props.invalid || draft?.shown || (failed && !props.disabled)) ? `${id}-error` : undefined,
     required: Boolean(required),
     requiredLabel,
     invalid: Boolean(props.invalid),
     disabled: Boolean(props.disabled),
   }), [id, description, error, props.invalid, props.disabled, draft?.shown, required, requiredLabel]);
   const labelElement = (
-    <BaseField.Label id={group.labelId} className="basalt-field-label">
+    <BaseField.Label id={`${id}-label`} className="basalt-field-label">
       {label}
       {necessity ? <span className="basalt-field-necessity" aria-hidden="true">{necessity}</span> : null}
     </BaseField.Label>
@@ -281,11 +299,15 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
           )}
         </BaseField.Validity>
       ) : <>
-      <FieldGroupContext.Provider value={group}>
-        <FieldRequiredContext.Provider value={Boolean(required)}>{children}</FieldRequiredContext.Provider>
-      </FieldGroupContext.Provider>
-      {description ? <BaseField.Description id={group.descriptionId} className="basalt-field-description">{description}</BaseField.Description> : null}
-      {error ? <BaseField.Error id={group.errorId} className="basalt-field-error" match={props.invalid || draft?.shown ? true : undefined}>{error}</BaseField.Error> : null}
+      <BaseField.Validity>
+        {(state) => (
+          <GroupFor group={groupFor} failed={state.validity.valid === false}>
+            <FieldRequiredContext.Provider value={Boolean(required)}>{children}</FieldRequiredContext.Provider>
+          </GroupFor>
+        )}
+      </BaseField.Validity>
+      {description ? <BaseField.Description id={`${id}-description`} className="basalt-field-description">{description}</BaseField.Description> : null}
+      {error ? <BaseField.Error id={`${id}-error`} className="basalt-field-error" match={props.invalid || draft?.shown ? true : undefined}>{error}</BaseField.Error> : null}
       </>}
       </>)}
     </BaseField.Root>

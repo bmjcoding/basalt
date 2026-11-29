@@ -427,6 +427,15 @@ export function contrastRows() {
       ["their well", theme === "light" ? ["surface-sunken-strong"] : [`surface-${Math.min(3, level + 1)}`]],
     ]))),
 
+    // ---- Blocks H1, the calendar (#188; its contrast tests, merged into T10): the grid on levels 0 to 3, the chosen day on the level's plate ----
+    floor("calendar-texts", 4.5, BOTH, () => [0, 1, 2, 3].flatMap((level) => [
+      ...on("text-primary", [[`plate-${level}`, [`plate-${level}`]]]),
+      ...many(["text-tertiary", "text-secondary"], [[`surface-${level}`, [`surface-${level}`]]]),
+      ...on("text-secondary", [[`state-hover over surface-${level}`, ["state-hover", `surface-${level}`]]]),
+    ])),
+    floor("calendar-marks", 3, BOTH, () => [0, 1, 2, 3].flatMap((level) => many(["border-focus", "text-secondary", "text-primary"], [[`surface-${level}`, [`surface-${level}`]], [`plate-${level}`, [`plate-${level}`]]]))),
+    floor("calendar-plate-hairline", 3, ["more"], () => [0, 1, 2, 3].flatMap((level) => on("border-hairline", [[`plate-${level}`, [`plate-${level}`]]]))),
+
     // ---- Guards (T10): the ink order on every level ----
     {
       id: "ink-order", kind: "order", modes: REST,

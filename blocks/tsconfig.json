@@ -1,0 +1,11 @@
+{
+  "extends": "../packages/react/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "emitDeclarationOnly": false,
+    "declaration": false,
+    "rootDir": "..",
+    "paths": { "@srasyndicate/basalt": ["./../packages/react/src/index.ts"] }
+  },
+  "include": ["**/*.ts", "**/*.tsx"]
+}

@@ -144,12 +144,12 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **Selected is shown by shape or weight, never by colour alone:** one of many (a segment, a vertical or horizontal tab,
   the current page) is its label at 600 (from 400), its width reserved so nothing moves (the live words and icon keep their start edges in segments and tabs; a component is reserved too, but native or component labels holding a control, even a hidden input, a frame, media, canvas, script, style, dialog, template or slot, and words Basalt never sees, keep 400 and are not reserved), an icon in it taking its selected form, on the raised pill, the underline or
   the current page's plate; any of many, and on, is a check or a checked box. One state, one look, across components (tabs,
-  segments, pagination, table rows, choice cards and pressed toggle buttons); a held diagram card takes the horizontal tab's underline. The pill's edge is its hairline and casts no
+  segments, pagination, a calendar's day, table rows, choice cards and pressed toggle buttons); a held diagram card takes the horizontal tab's underline. The pill's edge is its hairline and casts no
   shadow. In forced colours the chosen segment, vertical tab and current page are `Highlight` with `HighlightText`, and the
   horizontal tab keeps its `Highlight` underline. **No state is ever marked by an outline** (selected, active, current and
   pressed never draw one), and **there is no vertical bar anywhere.** Focus is a 2px ring at +2 outside the control, drawn
   inside at −2 only where +2 would be cut or would cross a neighbour: a field or band flush with a clipping edge,
-  a sortable header cell (a header band that is itself a button), a phone tab bar cell, a ghost control hung at an edge with less than 4 of room left, a segment of a track while it scrolls (a track that fits keeps +2), and a cut cell of a still table (a focus stop, which shows its own ring after Esc has closed its plate). These structural
+  a sortable header cell (a header band that is itself a button), a phone tab bar cell, a ghost control hung at an edge with less than 4 of room left, a segment of a track while it scrolls (a track that fits keeps +2), a cut cell of a still table (a focus stop, which shows its own ring after Esc has closed its plate), and a calendar's day (the cells abut: the ring is drawn round the day's plate, on the cell's edge). These structural
   vertical lines are allowed, each named and never a selection, sort, active or status mark: the 1px divider at a pinned table
   column's edge while the table is scrolled, the app sidebar's 1px edge, a meter's labelled target tick, a time scale's tick lines and its labelled today line, the vertical
   `Separator` between groups of controls, the edges between a `NumberField`'s value and its steppers, a diagram's connector, a sequence diagram's lifeline with its activation bar, a frame's sides, and a stage list's or run timeline's connector (1px between two marks, never
@@ -194,6 +194,10 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   (`data-kbd-hint`) hide on touch until a hardware key is pressed; a bare `Kbd` in text stays. **One modifier across platforms** (DECISIONS 244): write
   a shortcut with `Mod` ("Mod+Enter"), Command on Apple's systems (⌘, `Meta` in `aria-keyshortcuts`) and Control on Windows, Linux and ChromeOS ("Ctrl", `Control`); bind it with
   `pressedShortcut(event, shortcuts)` or `isModKey(event)`, from the same `isApplePlatform()`, so the hint and the binding agree. A client render is right on its first frame; a server-rendered page's `Mod` chips settle at hydration (the server's answer is Control).
+- **Dates** (blocks H1): a date field submits exactly one `YYYY-MM-DD`, or `""` when empty, under its name, from one named ISO twin (the box a person
+  types in is unnamed; outside a `Field` it draws its own field root). A month is always six weeks tall. Today is a 2px bar under its numeral and the
+  Today key, the word alone, under the grid. The field's calendar opens in a popover from 720, as wide as the field (columns up to 56), and a bottom
+  sheet under it.
 - **Radius by role,** by the size a box is drawn at (a 32px control drawn at 44 on touch is 8; a `NumberField` group drawn at
   40 is 8): 2 (a coverage strip's cells, a message bubble's joined corner), 4 (badges, checkboxes), 6 (controls up to 32px), 8 (36px and up, code blocks
   and callouts), 12 (cards, menus, dialogs, message bubbles), 16 (bottom sheets), full (avatars, dots, the navigation hover pill, the switch, the radio, the slider's track and
@@ -240,6 +244,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   targets stay at least 44px whatever the density, on touch and in any window under 720 whatever the pointer (16px text entry stays touch-only), except a chart's day, reached by drag and by the keys (the phase lane's marks keep 44px), and a stream message's More control and time link, which are 44 wide and keep their line: 32 tall in a head, 24 in a joined entry (the second named exception, DECISIONS 393; never under WCAG 2.5.8's 24 by 24); a diagram's card that answers a tap is 44px tall. A toast's Dismiss and action keep their pointer size and take
   the 44px as hit area inside the toast's padding. A still table's selection column is 44 wide. Text entry is 16px on touch. A one-line notification entry is at least 44 tall on
   touch, and a `Link` on a line of its own has a 44px hit box with no change to layout, its words raised over a stacked neighbour's box; a link in a sentence keeps its line.
+  A calendar's day is a 44 target on touch; with less room than seven targets the grid takes back its panel's inset, and under that it folds to a button
+  that opens the month; a sheet with less safe width than seven targets lists the month's days, one row each.
 - **The phone and what is pinned:** while an on-screen keyboard is up (`data-screen-keyboard`) the tab bar and the phone's status bar are covered, and the
   foot, sheets, dialogs, the command menu and the toasts are laid out on what is seen. A page that pins more than the bar opts into measured sizes
   (`usePinnedEdges`, `data-pinned-edge`). `AppShell`'s `foot` holds still; a `Tray` docks the rows that wait on the reader (a sheet under 720). A toast whose
