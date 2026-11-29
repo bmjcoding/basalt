@@ -230,8 +230,6 @@
       --_mx: color-mix(in srgb, var(--_dk) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--panel-bg, var(--basalt-surface-page))));
       --panel-plate: color-mix(in srgb, var(--_dk) var(--_dkp), var(--basalt-state-selected));
     }
-    /* A doubled class, so these outrank the modules' own declarations, which come later. */
-    .choice-card.choice-card { --_solid: var(--_mx); }
     /* The default .btn's plate and its hover and press (take A′, PR 1), mixed by --_dkp; a latched toggle is the press fill (toggle.css: a ghost's from the plate). */
     .btn.btn {
       --_btn-fill: var(--basalt-button-secondary-fill, var(--_mx));

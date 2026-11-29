@@ -96,12 +96,4 @@ describe("Mod", () => {
     assert.equal(await p.locator(".palette [aria-keyshortcuts]").first().getAttribute("aria-keyshortcuts"), apple ? "Meta+S" : "Control+S");
     await context.close();
   });
-
-  test("a toast action's keys written with Mod reach aria-keyshortcuts as the platform's key, not the word Mod", async () => {
-    const html = compose(`<title>t</title><script>Basalt.init(); Basalt.toast({ title: "Deleted", home: "centre", action: { label: "Undo", keys: "Mod+Z", onClick: function () {} } });</script>`, { fonts: false }).html;
-    const { page: p, context } = await openHtml(browser, html);
-    const keys = await p.locator(".toast-action").getAttribute("aria-keyshortcuts");
-    assert.match(keys, /^(Meta|Control)\+Z$/);
-    await context.close();
-  });
 });

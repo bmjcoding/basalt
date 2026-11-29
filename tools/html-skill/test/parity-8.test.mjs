@@ -361,8 +361,8 @@ describe("the table additions: row headers, Not observed, density and the scroll
   });
 });
 
-describe("pinned columns at 390: the name sticks (and the select column with it), opaque in every state, a divider only while scrolled, a focused header never covered", () => {
-  const PINNED = `<main class="page"><div class="panel table-wrap" role="region" aria-label="Pinned runs" tabindex="0" id="frame"><table id="runs" data-fixed data-pinned="2" style="min-width: 640px"><colgroup><col style="width: 40px"><col style="width: 160px"><col style="width: 140px"><col style="width: 120px"><col></colgroup><thead><tr><th class="select-col"><input type="checkbox" data-select-all aria-label="Select all runs"></th><th data-sortable>Name</th><th data-sortable>Status</th><th data-numeric data-sortable>Duration</th><th data-sortable>Owner</th></tr></thead><tbody><tr><td class="select-col"><input type="checkbox" aria-label="Select build-0141"></td><th scope="row">build-0141</th><td>Passed</td><td data-numeric>312</td><td>Alder</td></tr><tr><td class="select-col"><input type="checkbox" aria-label="Select build-0140" checked></td><th scope="row">build-0140</th><td>Failed</td><td data-numeric>45</td><td>Birch</td></tr></tbody></table></div></main>`;
+describe("pinned columns at 390: the name sticks (and the box column with it), opaque in every state, a divider only while scrolled, a focused header never covered", () => {
+  const PINNED = `<main class="page"><div class="panel table-wrap" role="region" aria-label="Pinned runs" tabindex="0" id="frame"><table id="runs" data-fixed data-pinned="2" style="min-width: 640px"><colgroup><col style="width: 40px"><col style="width: 160px"><col style="width: 140px"><col style="width: 120px"><col></colgroup><thead><tr><th><input type="checkbox" aria-label="Select all runs"></th><th data-sortable>Name</th><th data-sortable>Status</th><th data-numeric data-sortable>Duration</th><th data-sortable>Owner</th></tr></thead><tbody><tr><td><input type="checkbox" aria-label="Select build-0141"></td><th scope="row">build-0141</th><td>Passed</td><td data-numeric>312</td><td>Alder</td></tr><tr aria-selected="true"><td><input type="checkbox" aria-label="Select build-0140" checked></td><th scope="row">build-0140</th><td>Failed</td><td data-numeric>45</td><td>Birch</td></tr></tbody></table></div></main>`;
   for (const theme of THEMES) {
     test(`pinned cells keep their place and their opaque fill while the table scrolls, and the divider is drawn only then (${theme})`, async () => {
       const { page, context, errors } = await open({ scheme: theme, width: 390, touch: true, body: PINNED });
@@ -376,7 +376,7 @@ describe("pinned columns at 390: the name sticks (and the select column with it)
       assert.equal(await divider(2), "1", "the divider shows while the table is scrolled");
       assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#runs tbody tr:first-child > :nth-child(1)"), "::after").content), "none", "only at the last pinned column's edge: the select column draws none");
       const scrolled = await pinnedLeft();
-      assert.deepEqual(scrolled.slice(0, 2), rest.slice(0, 2), "the select column and the name stay where they were");
+      assert.deepEqual(scrolled.slice(0, 2), rest.slice(0, 2), "the box column and the name stay where they were");
       assert.ok(scrolled[2] < rest[2], "the columns after them scroll away");
       // Opaque in every state: the cell's own background has no alpha, and the row's wash is mixed into it as one colour (decision 138, C11), never an image or a layer.
       const opaque = (state) => page.evaluate(() => [1, 2].map((n) => { const c = getComputedStyle(document.querySelector(`#runs tbody tr:first-child > :nth-child(${n})`)); return [c.backgroundColor, c.backgroundImage.startsWith("linear-gradient"), c.position, c.zIndex]; }));

@@ -1,5 +1,5 @@
 // cimip-gaps-3, topic t6 in the HTML skill (the council's decision, DECISIONS 385): the palette's foot, count and empty block (with a page's template), a
-// row that cannot run in the palette and the command list, the loop hold as a menu's checkbox row, .menu-text, a code block's line numbers and its sideways
+// row that cannot run in the palette (the command list's left with its module, the HTML skill audit), the loop hold as a menu's checkbox row, .menu-text, a code block's line numbers and its sideways
 // line, the rich-text module, and the navigation label at 18/26. Synthetic data in two unlike domains (a recipe box and a build server). Written while tests
 // are paused (DECISIONS 359): not yet run.
 import assert from "node:assert/strict";
@@ -110,30 +110,6 @@ describe("the palette", () => {
     assert.equal(await page.locator(".palette .command-none p").textContent(), "No build by that name.");
     await page.locator(".palette .command-none [data-clear]").click();
     assert.equal(await page.locator(".palette input").inputValue(), "");
-    await context.close();
-  });
-});
-
-describe("the command list", () => {
-  const LIST = (attrs = "", extra = "") => `<div style="width: 640px"><div class="command-list" data-label="Console" ${attrs}><script type="application/json" data-commands>${JSON.stringify(BUILDS)}</script>${extra}</div></div>`;
-
-  test("data-count replaces the line; an unavailable row says its reason; a template replaces the empty block", async () => {
-    const { page, context } = await open(LIST(`data-count="About 40 builds"`, `<template data-empty><p>No build by that name.</p></template>`));
-    assert.equal(await page.locator(".command-count > span[aria-hidden='true']").textContent(), "About 40 builds");
-    await page.locator(".command-list input").focus();
-    await page.keyboard.press("Enter");
-    await page.waitForTimeout(30);
-    assert.equal(await page.locator(".command-list [data-reason]").textContent(), "The last build failed, so there is nothing to deploy until a build passes.");
-    assert.equal(await page.evaluate(() => location.hash), "");
-    await page.keyboard.type("zzq");
-    assert.equal(await page.locator(".command-none:not([hidden]) p").textContent(), "No build by that name.");
-    await context.close();
-  });
-
-  test("the reason wraps at 390: never cut", async () => {
-    const { page, context } = await open(LIST(), { width: 390, touch: true });
-    const reason = page.locator(".row[data-unavailable] .row-description");
-    assert.equal(await reason.evaluate((el) => el.scrollWidth <= el.clientWidth && getComputedStyle(el).whiteSpace === "normal"), true);
     await context.close();
   });
 });

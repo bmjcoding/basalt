@@ -99,7 +99,7 @@
 
   /* ---- Native chrome where Basalt has a design (date and time pickers stay native: Basalt has none) ---- */
 
-  /* A bare number input has no browser steppers; a number with steppers is the number module's .number-field. */
+  /* A bare number input has no browser steppers. */
   .input[type="number"] { appearance: textfield; }
   .input[type="number"]::-webkit-inner-spin-button, .input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
   /* The search field's clear button is Basalt's X (Phosphor Bold) in secondary ink, a 24px target (44px on touch). */
