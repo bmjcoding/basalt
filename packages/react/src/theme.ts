@@ -21,10 +21,14 @@ let subscribers: Set<() => void> | undefined;
 let media: MediaQueryList | undefined;
 // The choice made on this page, for when `localStorage` is blocked and cannot hold it. `undefined`: none made yet.
 let session: ThemeChoice | undefined;
+// The last write threw (storage blocked, or a full quota that still reads): the choice made on this page stands over what storage holds until a write
+// succeeds or another tab's choice arrives, as the palette's store does.
+let unsaved = false;
 
 export { themeBootstrap } from "./theme-bootstrap";
 
 function readChoice(): ThemeChoice {
+  if (unsaved) return session ?? "system";
   try {
     const value = localStorage.getItem(KEY);
     return value === "light" || value === "dark" ? value : "system";
@@ -80,7 +84,10 @@ function onSystem() {
 
 function onStorage(event: StorageEvent) {
   // A null key is `localStorage.clear()`, which also removes the choice.
-  if (event.key === null || event.key === KEY) change();
+  if (event.key === null || event.key === KEY) {
+    unsaved = false;
+    change();
+  }
 }
 
 function install() {
@@ -122,7 +129,11 @@ function setChoice(choice: ThemeChoice) {
   try {
     if (choice === "system") localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, choice);
-  } catch { /* storage can be blocked; the choice then lasts for this page */ }
+    unsaved = false;
+  } catch {
+    // Storage can be blocked, or refuse the write: the choice then lasts for this page, and reads do not undo it.
+    unsaved = true;
+  }
   change();
 }
 

@@ -3148,7 +3148,10 @@
 
   /* ---- Table ---- */
 
+  /* Positioned so it is the containing block of what is absolute inside it (a visually hidden header label): the port then clips that 1px box too, and it
+     cannot widen the page past a scrolled table (315px of sideways scroll at 390). Nothing visible inside is placed against it, so no pixel moves. */
   .basalt-table-container {
+    position: relative;
     overflow-x: auto;
     border-radius: var(--basalt-radius-lg);
     background: var(--_surface, var(--basalt-surface-raised));

@@ -168,6 +168,16 @@ interface Controller {
   busy: Set<string>;
   /** The provider has unmounted: a `promise` that settles now shows and updates nothing, and starts no timer. */
   disposed: boolean;
+  /**
+   * This provider's stack, once drawn. A toast's element is looked up inside it, never in the whole document: two providers both number their toasts
+   * from 1, so `basalt-toast-1` can name a toast in each.
+   */
+  viewport: HTMLElement | null;
+  /**
+   * Lets the queue in as far as the limit allows. Set by the first `show` (the one way a toast is queued), so the provider can call it when the limit rises
+   * without its own graph taking in what showing a toast needs (the toast's Base UI form, its keys).
+   */
+  refill: (() => void) | null;
 }
 
 const ControllerContext = /* @__PURE__ */ React.createContext<Controller | null>(null);
@@ -175,7 +185,7 @@ const ControllerContext = /* @__PURE__ */ React.createContext<Controller | null>
 const defaultActionWords = (label: string) => `${label} is available. Press F6 to reach it.`;
 
 function createController(): Controller {
-  return { api: null, items: new Map(), queue: [], limit: 3, seq: 0, say: null, actionWords: defaultActionWords, early: [], promised: null, timers: new Set(), busy: new Set(), disposed: false };
+  return { api: null, items: new Map(), queue: [], limit: 3, seq: 0, say: null, actionWords: defaultActionWords, early: [], promised: null, timers: new Set(), busy: new Set(), disposed: false, viewport: null, refill: null };
 }
 
 // The app's key as `aria-keyshortcuts` says it, a bound shortcut read by the shared functions (m3 X2): "Mod+Z" is "Meta+Z" on Apple's systems and
@@ -223,10 +233,16 @@ function toBase(c: Controller, entry: Entry, stamp: number) {
   };
 }
 
-function isFocused(id: string): boolean {
-  if (typeof document === "undefined") return false;
-  const active = document.activeElement;
-  return !!active && active.closest(`[data-toast-id="${id}"]`) !== null;
+/** What has focus in the tree that holds this provider's stack (a document, or a shadow root it is portalled into). */
+function focusedNear(view: HTMLElement): Element | null {
+  return (view.getRootNode() as Document | ShadowRoot).activeElement;
+}
+
+function isFocused(c: Controller, id: string): boolean {
+  const view = c.viewport;
+  if (!view) return false;
+  const active = focusedNear(view);
+  return !!active && view.querySelector(`[data-toast-id="${CSS.escape(id)}"]`)?.contains(active) === true;
 }
 
 function enter(c: Controller, entry: Entry) {
@@ -241,7 +257,7 @@ function enter(c: Controller, entry: Entry) {
 function makeRoom(c: Controller): boolean {
   if (c.items.size < c.limit) return true;
   for (const [id, entry] of c.items) {
-    if (lifetimeOf(entry.options) > 0 && !isFocused(id) && !c.busy.has(id)) {
+    if (lifetimeOf(entry.options) > 0 && !isFocused(c, id) && !c.busy.has(id)) {
       c.api?.close(id);
       return c.items.size < c.limit;
     }
@@ -254,6 +270,7 @@ function drain(c: Controller) {
 }
 
 function show(c: Controller, options: ToastOptions): string {
+  c.refill ??= () => drain(c);
   const status = statusOf(options);
   if (options.group && status !== "danger" && !options.running) {
     const same = (entry: Entry) => entry.options.group === options.group && !entry.options.running && statusOf(entry.options) === status;
@@ -288,9 +305,10 @@ function resultOf(running: ToastOptions, patch: ToastUpdate): ToastOptions {
  * toast on screen comes through here (an update, and a repeat that joins its group).
  */
 function replace(c: Controller, entry: Entry, prev: ToastOptions) {
-  if (prev.action && !entry.options.action && typeof document !== "undefined") {
-    const root = document.querySelector<HTMLElement>(`.basalt-toast[data-toast-id="${CSS.escape(entry.id)}"]`);
-    if (root && root.querySelector(".basalt-toast-action")?.contains(document.activeElement)) root.focus({ preventScroll: true });
+  const view = c.viewport;
+  if (prev.action && !entry.options.action && view) {
+    const root = view.querySelector<HTMLElement>(`.basalt-toast[data-toast-id="${CSS.escape(entry.id)}"]`);
+    if (root && root.querySelector(".basalt-toast-action")?.contains(focusedNear(view))) root.focus({ preventScroll: true });
   }
   c.api?.update(entry.id, toBase(c, entry, ++c.seq));
 }
@@ -422,6 +440,9 @@ export function ToastProvider({ children, limit = 3, actionWords = defaultAction
   controller.current.actionWords = actionWords;
   const current = controller.current;
   React.useEffect(() => onPageChange(() => leavePage(current)), [current]);
+  // A raised limit makes room: the toasts waiting in the queue enter, in order, as they would when one closes. Base UI has taken the new limit by now
+  // (its provider syncs it in a layout effect, before this effect runs).
+  React.useEffect(() => current.refill?.(), [current, limit]);
   // A `promise` still waiting to show its running toast, or its result, shows nothing once the provider has gone.
   React.useEffect(() => {
     current.disposed = false;
@@ -535,8 +556,13 @@ function ToastStack({ column }: { column?: React.RefObject<HTMLElement | null> }
   useScreenKeyboardLayout();
   const { toasts } = BaseToast.useToastManager();
   const right = useColumnRight(column, toasts.length > 0);
+  // The controller's lookups stay inside this stack (see `Controller.viewport`).
+  const own = React.useCallback((element: HTMLDivElement | null) => {
+    if (controller) controller.viewport = element;
+  }, [controller]);
   return (
     <BaseToast.Viewport
+      ref={own}
       className="basalt-toast-viewport"
       style={right === undefined ? undefined : ({ "--basalt-toast-right": `${right}px` } as React.CSSProperties)}
       data-away={away ? "" : undefined}
