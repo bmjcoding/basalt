@@ -53,26 +53,6 @@ export function useFieldDraft(): FieldDraft | null {
   return React.useContext(FieldDraftContext);
 }
 
-/** What a Field validator answers. */
-type ValidateResult = ReturnType<NonNullable<FieldProps["validate"]>>;
-
-/**
- * Not exported from the package. How a Basalt `Form` holds a submit for a Field validator's pending promise (Base UI validates without waiting): each
- * Field runs its validator through `run`, so the form learns of a promise started by a submit, and, when it submits again with the answers, a field whose
- * value is unchanged answers at once with the answer it waited for.
- */
-export interface FormChecks {
-  run(field: object, value: unknown, validate: () => ValidateResult): ValidateResult;
-}
-export const FormChecksContext = /* @__PURE__ */ React.createContext<FormChecks | null>(null);
-
-/** The same value for a held answer: the same primitive or object, or two lists of the same items (a file field's `File[]`, read again). */
-export function sameValue(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-  return a.every((item, index) => Object.is(item, b[index]));
-}
-
 /**
  * Runs `then` once a reset of the form `input` belongs to has gone through, and never for one that was canceled (`preventDefault()` on the `reset`
  * event): the reset is heard in the capture phase on the input's tree and matched against the input's form when it fires (so a `form` attribute that
@@ -141,11 +121,9 @@ export interface FieldProps extends Omit<PartProps<"div">, "children">, FormGrid
   dirty?: boolean;
   touched?: boolean;
   /**
-   * Return a message (or messages) when the value is invalid. It may return a promise. Base UI alone does not hold a submit for a pending promise
-   * (it validates without waiting, and a field whose answer is pending counts as valid); a Basalt `Form` does: when a submit finds a validator
-   * pending, the submit is held (nothing is sent, `onSubmit` and `onFormSubmit` are not called) until every pending answer is in, then the form is
-   * submitted again with those answers, from the same submit button, and an error refuses it as any error does. A validator that rejects (fails to
-   * answer) ends the hold and nothing is sent. Outside a Basalt `Form` a promise does not hold the submit.
+   * Return a message (or messages) when the value is invalid. It may return a promise, but a pending promise does not hold a submit: Base UI validates
+   * without waiting, and a field whose answer is still pending counts as valid, so `onSubmit` and `onFormSubmit` can run before a promise that
+   * then returns an error. Its error shows when it arrives. Where an answer must gate the send, check again in the app's own `onFormSubmit`.
    */
   validate?: (value: unknown, formValues: Record<string, unknown>) => string | string[] | null | void | Promise<string | string[] | null | void>;
   validationMode?: "onSubmit" | "onBlur" | "onChange";
@@ -283,13 +261,7 @@ function Refused({ refused, onRefused }: { refused: boolean; onRefused: (refused
  * A labelled form field: label, control, description and error, wired together. A control that is a group (a `SegmentedControl`) is named by the label, with "Required" said after
  * it in a required field, and described by the description and, while the field is `invalid`, the error. In a `FormGrid` it takes `column`, `row` and `rows`.
  */
-export function Field({ label, required, optional, requiredLabel = "Required", optionalLabel = "Optional", labelAction, description: ownDescription, error: ownError, reserveError: reserveOwn, actionsRef, validate: ownValidate, children, className, style, column, row, rows, ...props }: FieldProps) {
-  // The validator runs through the Basalt Form's checks, which hold a submit for a pending promise (Base UI does not).
-  const checks = React.useContext(FormChecksContext);
-  const [checkKey] = React.useState(() => ({}));
-  const validate: FieldProps["validate"] = ownValidate && checks
-    ? (value, formValues) => checks.run(checkKey, value, () => ownValidate(value, formValues))
-    : ownValidate;
+export function Field({ label, required, optional, requiredLabel = "Required", optionalLabel = "Optional", labelAction, description: ownDescription, error: ownError, reserveError: reserveOwn, actionsRef, children, className, style, column, row, rows, ...props }: FieldProps) {
   // A control's draft (a NumberField's text that is not a number): its words, and whether they show (after blur), or a submit was refused for it:
   // Base UI's form reads validity without firing `invalid`, so the field sees the refusal in its own validity, which then fails on the draft's words.
   const [reported, setDraft] = React.useState<{ words: string; shown: boolean } | null>(null);
@@ -356,7 +328,7 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
   const cardForm = useCardForm();
   return (
     <FieldDraftContext.Provider value={drafts}>
-    <BaseField.Root {...props} validate={validate} ref={useJoinedRef(props.ref, root)} actionsRef={actions} {...place} data-card-form={cardForm.inCard ? "" : undefined} style={typeof style === "function" ? (state) => ({ ...place.style, ...style(state) }) : { ...place.style, ...style }} className={withClass("basalt-field", className)}>
+    <BaseField.Root {...props} ref={useJoinedRef(props.ref, root)} actionsRef={actions} {...place} data-card-form={cardForm.inCard ? "" : undefined} style={typeof style === "function" ? (state) => ({ ...place.style, ...style(state) }) : { ...place.style, ...style }} className={withClass("basalt-field", className)}>
       {cardForm.wrap(<>
       {labelAction ? <div className="basalt-field-label-row">{labelElement}{labelAction}</div> : labelElement}
       {reported ? <DraftRefusal words={reported.words} onRefused={setRefused} /> : null}

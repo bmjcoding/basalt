@@ -31,18 +31,28 @@ type FieldRoot = ReturnType<typeof useFieldRootContext>;
 type FieldRegistration = Parameters<FieldRoot["registerFieldControl"]>[1];
 
 /**
- * Not exported from the package. A file input's value in a Basalt `Form`: Base UI's `Input` registers its control with the field by the input's `value`,
- * which for a file input is one path string ("C:\fakepath\a.pdf", the first file only). Around the input, the field's registration takes a reader of
- * the files instead, the way Base UI's own controls hand the field their value, so `onFormSubmit` and a Field's `validate` get `File[]` (`[]` when none),
- * the files native FormData sends. Outside a `Field` there is no registration, and nothing changes.
+ * Not exported from the package. A file input's value in a Basalt `Form`: Base UI's `Input` hands the field the input's `value`, which for a file input
+ * is one path string ("C:\fakepath\a.pdf", the first file only). Around the input, the field is handed the files instead, `File[]` (`[]` when none):
+ * its registration reads them (`onFormSubmit`, a submit's validation), and its validation's `change` and `commit` are given them in place of the path
+ * that Base UI's control passes on change, blur and Enter, so a Field's `validate` gets the files in every validation mode, and on the revalidation
+ * that follows a refused submit. Native FormData, which sends the files, is unchanged. Outside a `Field` there is no registration, and nothing changes.
  */
-export function FileFormValue({ input, children }: { input: React.RefObject<HTMLInputElement | null>; children: React.ReactNode }) {
+export function FileFormValue({ input, children }: { input: React.RefObject<HTMLInputElement | null>; children: React.ReactNode }): React.ReactElement {
   const root = useFieldRootContext();
   const register = root.registerFieldControl;
-  const registerFiles = React.useCallback(
-    (source: symbol, registration: FieldRegistration) => register(source, registration && { ...registration, getValue: () => Array.from(input.current?.files ?? []) }),
-    [register, input],
-  );
-  const value = React.useMemo(() => ({ ...root, registerFieldControl: registerFiles }), [root, registerFiles]);
+  const validation = root.validation;
+  const value = React.useMemo(() => {
+    const files = () => Array.from(input.current?.files ?? []);
+    return {
+      ...root,
+      registerFieldControl: (source: symbol, registration: FieldRegistration) => register(source, registration && { ...registration, getValue: files }),
+      validation: {
+        ...validation,
+        // A canceled change (a control replaced) keeps Base UI's own call, value and all.
+        change: (given: unknown, cancelPending?: boolean) => (cancelPending ? validation.change(given, cancelPending) : validation.change(files())),
+        commit: () => validation.commit(files()),
+      },
+    };
+  }, [root, register, validation, input]);
   return React.createElement(FieldRootContext.Provider, { value }, children);
 }

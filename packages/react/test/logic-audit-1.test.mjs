@@ -1,5 +1,6 @@
-// The shadcn logic audit, fix PR 1: form data (DECISIONS 479, 480; `.review/council/shadcn-logic-audit/ranked.md`, items 2, 3, 4, 5, 23 and P1). Each test
-// fails on the code before the fix. Driven in Chromium against the built package. Written, not run (DECISIONS 359). Synthetic data only.
+// The shadcn logic audit, fix PR 1: form data (DECISIONS 479, 480; `.review/council/shadcn-logic-audit/ranked.md`, items 2, 3, 4, 23 and P1 for DateField;
+// Neon's review of #207 is in `review-fix1-neon.md`). Item 5 (an async validator holding the submit) and NumberField's veto moved to the backlog after
+// that review, so their behaviour is main's and they have no test here. Each test fails on the code before the fix. Driven in Chromium against the built package. Written, not run (DECISIONS 359). Synthetic data only.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
@@ -82,6 +83,54 @@ describe("item 2: ChoiceCard in a Basalt Form", () => {
     assert.deepEqual(await sent(page), [[["terms", "yes"]]]);
     await page.close();
   });
+
+  test("a card whose `form` names another form takes no part: it neither refuses the surrounding Form's submit nor joins its values", async () => {
+    const page = await open(render(`<><form id="other" />
+      <B.Form onFormSubmit={window.take}>
+        <B.ChoiceCard multiple required form="other" name="terms" title="I accept the terms" data-testid="terms" />
+        <B.ChoiceCard multiple name="news" value="yes" title="Send me news" defaultChecked />
+        <button id="go">Send</button>
+      </B.Form></>`));
+    await page.locator("#go").click();
+    assert.deepEqual(await sent(page), [{ news: "yes" }]);
+    assert.equal(await page.getByTestId("terms").evaluate((el) => el === document.activeElement), false, "focus is not taken to another form's card");
+    await page.close();
+  });
+
+  test("outside a Form nothing is registered: a standalone Field's validator sees no card in its form values", async () => {
+    const page = await open(render(`<>
+      <B.ChoiceCard multiple name="terms" title="I accept" defaultChecked />
+      <B.Field name="note" label="Note" validationMode="onChange" validate={(value, values) => { window.seen = Object.keys(values); return null; }}><B.Input data-testid="note" /></B.Field>
+    </>`));
+    await page.getByTestId("note").fill("x");
+    await frames(page);
+    assert.deepEqual(await page.evaluate(() => window.seen), ["note"]);
+    await page.close();
+  });
+
+  test("cards in a portal inside the Form find their siblings; a checkbox group with all but one card disabled still gives a list", async () => {
+    const page = await open(`import { createPortal } from "react-dom";
+      ${PRELUDE}
+      function App() {
+        return <B.Form onFormSubmit={window.take}>
+          {createPortal(<div>
+            <B.ChoiceCard name="plan" value="team" title="Team" data-testid="team" />
+            <B.ChoiceCard name="plan" value="scale" title="Scale" />
+          </div>, document.body)}
+          <B.ChoiceCard multiple name="addons" value="sso" title="SSO" data-testid="sso" />
+          <B.ChoiceCard multiple name="addons" value="audit" title="Audit log" disabled />
+          <button id="go">Send</button>
+        </B.Form>;
+      }
+      createRoot(document.getElementById("root")).render(<App />);`);
+    await page.getByTestId("team").check({ force: true });
+    await page.locator("#go").click();
+    assert.deepEqual(await sent(page), [{ plan: "team", addons: [] }], "the later, unchecked portaled card does not overwrite the choice with null");
+    await page.getByTestId("sso").check({ force: true });
+    await page.locator("#go").click();
+    assert.deepEqual((await sent(page))[1], { plan: "team", addons: ["sso"] });
+    await page.close();
+  });
 });
 
 describe("item 3: files in onFormSubmit", () => {
@@ -109,6 +158,36 @@ describe("item 3: files in onFormSubmit", () => {
     await pick(page, ["lease.pdf", "bill.pdf"]);
     await page.locator("#go").click();
     assert.deepEqual(await page.evaluate(() => window.checked), ["lease.pdf", "bill.pdf"]);
+    await page.close();
+  });
+
+  for (const mode of ["onChange", "onBlur"]) {
+    test(`a Field validator gets the files on ${mode === "onChange" ? "change" : "blur"} (validationMode "${mode}")`, async () => {
+      const page = await open(render(`<B.Form onFormSubmit={window.take}>
+        <B.Field name="proof" label="Proof" validationMode="${mode}" validate={(value) => { (window.checked ??= []).push(Array.isArray(value) ? value.map((f) => f.name) : String(value)); return null; }}><B.FileInput multiple /></B.Field>
+        <button id="go" type="button">Elsewhere</button>
+      </B.Form>`));
+      await pick(page, ["lease.pdf", "bill.pdf"]);
+      if (mode === "onBlur") { await page.locator("input[type=file]").focus(); await page.locator("#go").focus(); }
+      await frames(page);
+      const checked = await page.evaluate(() => window.checked ?? []);
+      assert.ok(checked.length > 0, "the validator ran");
+      for (const one of checked) assert.deepEqual(one, ["lease.pdf", "bill.pdf"], "never a path string");
+      await page.close();
+    });
+  }
+
+  test("after a refused submit, picking files revalidates with the files", async () => {
+    const page = await open(render(`<B.Form onFormSubmit={window.take}>
+      <B.Field name="proof" label="Proof" error="Add a PDF." validate={(value) => { (window.checked ??= []).push(Array.isArray(value) ? value.length : String(value)); return Array.isArray(value) && value.length ? null : "Add a PDF."; }}><B.FileInput multiple /></B.Field>
+      <button id="go">Send</button>
+    </B.Form>`));
+    await page.locator("#go").click();
+    assert.deepEqual(await sent(page), [], "an empty field is refused");
+    await pick(page, ["lease.pdf"]);
+    await frames(page);
+    const checked = await page.evaluate(() => window.checked);
+    assert.deepEqual(checked, [0, 1], "the submit's validation, then the change's, both with the files");
     await page.close();
   });
 
@@ -179,6 +258,23 @@ describe("item 4: a canceled reset", () => {
   });
 });
 
+describe("item 4: NumberField with `form`", () => {
+  test("a reset of the form named by `form` ends the draft; a canceled one keeps it", async () => {
+    const page = await open(render(`<><form id="other" ref={(f) => { if (f && !f.dataset.heard) { f.dataset.heard = "1"; f.addEventListener("reset", (e) => { if (window.cancelReset) e.preventDefault(); }); } }} />
+      <B.NumberField form="other" name="psi" aria-label="Pressure" defaultValue={65} locale="en-US" /></>`));
+    const input = page.locator(".basalt-number-input");
+    await input.fill("85 PSI");
+    await input.blur();
+    await page.evaluate(() => { window.cancelReset = true; document.getElementById("other").reset(); });
+    await page.waitForTimeout(50);
+    assert.equal(await input.evaluate((el) => el.validationMessage), "Enter a number.", "a canceled reset keeps the draft");
+    await page.evaluate(() => { window.cancelReset = false; document.getElementById("other").reset(); });
+    await page.waitForTimeout(50);
+    assert.equal(await input.evaluate((el) => el.validationMessage), "", "the named form's reset ends it");
+    await page.close();
+  });
+});
+
 describe("item 23: FileInput follows a `form` prop changed after mount", () => {
   test("a reset of the new form clears the face and tells the app", async () => {
     const page = await open(`${PRELUDE}
@@ -200,72 +296,7 @@ describe("item 23: FileInput follows a `form` prop changed after mount", () => {
   });
 });
 
-describe("item 5: an async Field validator holds the submit", () => {
-  // The validator answers when the test says: `window.answer(words)` settles the oldest open question.
-  const ASYNC = `
-    window.open_ = []; window.asked = 0;
-    window.answer = (words) => window.open_.shift()(words);
-    window.check = () => { window.asked += 1; return new Promise((resolve) => { window.open_.push(resolve); }); };`;
-
-  test("a pending validator that answers with an error stops the submit, and its error shows", async () => {
-    const page = await open(`${ASYNC}${render(`<B.Form onFormSubmit={window.take}>
-      <B.Field name="handle" label="Handle" error="That handle is taken." validate={window.check}><B.Input defaultValue="taken" /></B.Field>
-      <button id="go">Send</button>
-    </B.Form>`)}`);
-    await page.locator("#go").click();
-    assert.deepEqual(await sent(page), [], "nothing is sent while the answer is pending");
-    await page.evaluate(() => window.answer("That handle is taken."));
-    await page.waitForTimeout(50);
-    assert.deepEqual(await sent(page), [], "an error refuses the submit");
-    assert.equal((await page.locator(".basalt-field-error").textContent()).trim(), "That handle is taken.");
-    assert.equal(await page.evaluate(() => window.asked), 1, "the answer is used once; the validator is not asked again for the same value");
-    await page.close();
-  });
-
-  test("a pending validator that answers with no error sends the form once, with the same values; a second press meanwhile sends nothing more", async () => {
-    const page = await open(`${ASYNC}${render(`<B.Form onFormSubmit={window.take}>
-      <B.Field name="handle" label="Handle" validate={window.check}><B.Input defaultValue="free" /></B.Field>
-      <button id="go">Send</button>
-    </B.Form>`)}`);
-    await page.locator("#go").click();
-    await page.locator("#go").click();
-    assert.deepEqual(await sent(page), []);
-    await page.evaluate(() => { while (window.open_.length) window.answer(null); });
-    await page.waitForFunction(() => window.sent.length > 0);
-    await page.waitForTimeout(50);
-    assert.deepEqual(await sent(page), [{ handle: "free" }]);
-    await page.close();
-  });
-
-  test("a validator that rejects (fails to answer) sends nothing", async () => {
-    const page = await open(`${render(`<B.Form onFormSubmit={window.take}>
-      <B.Field name="handle" label="Handle" validate={() => Promise.reject(new Error("Synthetic outage"))}><B.Input defaultValue="free" /></B.Field>
-      <button id="go">Send</button>
-    </B.Form>`)}
-      window.addEventListener("unhandledrejection", (event) => event.preventDefault());`);
-    await page.locator("#go").click();
-    await page.waitForTimeout(100);
-    assert.deepEqual(await sent(page), []);
-    await page.close();
-  });
-});
-
-describe("P1: a vetoed edit", () => {
-  test("NumberField: a number the app vetoes in onValueChange is put back to the held number when the form submits, so the box says what is sent", async () => {
-    const page = await open(render(`<B.Form onFormSubmit={window.take}>
-      <B.Field name="psi" label="Pressure"><B.NumberField defaultValue={65} min={20} max={120} locale="en-US" onValueChange={(value, details) => { if (value !== null && value > 80) details.cancel(); }} /></B.Field>
-      <button id="go">Send</button>
-    </B.Form>`));
-    const input = page.locator(".basalt-number-input");
-    await input.fill("85");
-    assert.equal(await input.inputValue(), "85", "the typed text stays while the person types");
-    await input.press("Enter");
-    await frames(page);
-    assert.deepEqual(await sent(page), [{ psi: 65 }]);
-    assert.equal(await input.inputValue(), "65", "the box shows the held number that was sent");
-    await page.close();
-  });
-
+describe("P1: a vetoed edit (DateField)", () => {
   test("DateField: a date the app vetoes is put back to the held date when the form submits", async () => {
     const page = await open(render(`<B.Form onFormSubmit={window.take}>
       <B.Field name="day" label="Day"><B.DateField today={{ year: 2026, month: 12, day: 3 }} defaultValue={{ year: 2026, month: 12, day: 10 }} onValueChange={(value, details) => { if (value && value.day > 15) details.cancel(); }} /></B.Field>

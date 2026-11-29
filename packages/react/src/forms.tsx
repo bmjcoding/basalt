@@ -21,8 +21,7 @@ import { useMirrorRef } from "./mirror";
 import { useEarlyInput } from "./early-text";
 import { numberShaped } from "./number-shape";
 import { isComposingKey } from "./platform";
-import { FormChecksContext, sameValue, useFieldDraft, useFormReset } from "./field";
-import type { FormChecks } from "./field";
+import { useFieldDraft, useFormReset } from "./field";
 import { join, withClass } from "./utils";
 import { outOfCardForm, useCardForm, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
 import { EDGE_PADDING, usePopupInput } from "./popup-input";
@@ -56,57 +55,8 @@ export function Form<Values extends Record<string, unknown> = Record<string, unk
   return reserveErrors === undefined ? form : <ReserveErrorsContext.Provider value={reserveErrors}>{form}</ReserveErrorsContext.Provider>;
 }
 
-/** A Field validator's promise that a submit started, and the value it was asked about. */
-interface PendingCheck {
-  value: unknown;
-  answer: PromiseLike<unknown>;
-  pass: number;
-}
-
-/**
- * The checks a Form runs its Fields' validators through (`FormChecks`): Base UI validates without waiting, so a submit that starts a validator's promise
- * is held here until every answer is in, then submitted again with the answers held, so the field answers at once and Base UI refuses or allows the
- * submit itself (DECISIONS 480, item 5).
- */
-function useFormChecks() {
-  return React.useState(() => {
-    // The submit now being validated: each submit's capture phase starts a new pass, so a promise started by an earlier validation (on change, on blur) is not held.
-    let pass = 0;
-    const pending = new Map<object, PendingCheck>();
-    let held: Map<object, { value: unknown; answer: unknown }> | null = null;
-    const checks: FormChecks = {
-      run(field, value, validate) {
-        const answer = held?.get(field);
-        if (answer && sameValue(answer.value, value)) return answer.answer as ReturnType<typeof validate>;
-        const result = validate();
-        if (isThenable(result)) pending.set(field, { value, answer: result, pass });
-        else pending.delete(field);
-        return result;
-      },
-    };
-    return {
-      checks,
-      begin() { pass += 1; },
-      /** The promises the submit now being validated started, taken out of the list. */
-      take(): Array<[object, PendingCheck]> {
-        const now = [...pending].filter(([, check]) => check.pass === pass);
-        for (const [field] of now) pending.delete(field);
-        return now;
-      },
-      /** Run `submit` with these answers held, so the fields asked the same question answer at once. */
-      replay(answers: Map<object, { value: unknown; answer: unknown }>, submit: () => void) {
-        held = answers;
-        try { submit(); } finally { held = null; }
-      },
-    };
-  })[0];
-}
-
-function FormBody<Values extends Record<string, unknown> = Record<string, unknown>>({ className, onSubmit, onFormSubmit, onSubmitCapture, waitForAnswer = true, ref, children, ...props }: Omit<FormProps<Values>, "reserveErrors">) {
+function FormBody<Values extends Record<string, unknown> = Record<string, unknown>>({ className, onSubmit, onFormSubmit, waitForAnswer = true, ref, ...props }: Omit<FormProps<Values>, "reserveErrors">) {
   const own = React.useRef<HTMLFormElement | null>(null);
-  const checks = useFormChecks();
-  // A submit held for a validator's answer: a second one meanwhile is refused (it would be sent twice once the answers are in).
-  const holding = React.useRef(false);
   const [waiting, setWaiting] = React.useState(0);
   const now = React.useRef(0);
   // A submit refused while the form waits is refused whole: Base UI calls `onFormSubmit` straight after `onSubmit`, in the same task.
@@ -130,41 +80,10 @@ function FormBody<Values extends Record<string, unknown> = Record<string, unknow
       ref={useJoinedRef(ref, own)}
       data-waiting={waiting > 0 ? "" : undefined}
       className={withClass("basalt-form", className)}
-      onSubmitCapture={(event) => {
-        checks.begin();
-        onSubmitCapture?.(event);
-      }}
       onSubmit={(event) => {
-        refused.current = now.current > 0 || holding.current;
+        refused.current = now.current > 0;
         if (refused.current) {
           event.preventDefault();
-          return;
-        }
-        // Base UI let the submit through with a validator's answer still pending (it counts as valid): nothing is sent until every answer is in.
-        const waiting = checks.take();
-        if (waiting.length) {
-          event.preventDefault();
-          refused.current = true;
-          holding.current = true;
-          const form = event.currentTarget;
-          const submitter = (event.nativeEvent as SubmitEvent).submitter ?? null;
-          void Promise.allSettled(waiting.map(([, check]) => check.answer)).then((outcomes) => {
-            // A task later, so Base UI's own wait for each answer (which shows the field's error) has run first.
-            window.setTimeout(() => {
-              holding.current = false;
-              // A validator that failed to answer sends nothing (Base UI keeps the field's last verdict); nor does a form that has left the page.
-              if (!form.isConnected || outcomes.some((outcome) => outcome.status === "rejected")) return;
-              const answers = new Map(waiting.map(([field, check], index) => [field, { value: check.value, answer: (outcomes[index] as PromiseFulfilledResult<unknown>).value }]));
-              checks.replay(answers, () => {
-                const from = submitter instanceof HTMLElement && submitter.isConnected && (submitter as HTMLButtonElement).form === form ? submitter : null;
-                try {
-                  form.requestSubmit(from);
-                } catch {
-                  form.requestSubmit();
-                }
-              });
-            });
-          });
           return;
         }
         // An `onSubmit` that returns a promise is the app's own submit, waited for here: the page must not also submit and navigate.
@@ -174,9 +93,7 @@ function FormBody<Values extends Record<string, unknown> = Record<string, unknow
         if (refused.current) return;
         track(onFormSubmit(values as Values, details));
       } : undefined}
-    >
-      <FormChecksContext.Provider value={checks.checks}>{children}</FormChecksContext.Provider>
-    </BaseForm>
+    />
   );
 }
 
@@ -407,29 +324,9 @@ export function NumberField({ controlSize: ownSize, className, inputProps, "aria
   React.useEffect(() => {
     if ((props.disabled || props.readOnly) && draftNow.current) endDraft();
   }, [props.disabled, props.readOnly, endDraft]);
-  // A reset that goes through ends a draft; one the page cancels leaves the draft as it is (the form the box belongs to when the reset fires).
-  useFormReset(visible, () => { if (draftNow.current) endDraft(); });
-  // A typed number the app vetoed in `onValueChange` (`details.cancel()`): the field keeps the number it held, and the typed text stays while the person
-  // types (Base UI puts the held number back at blur). A submit before then first puts the held number back in the box, by the path a keystroke takes,
-  // so what is seen is what is sent. Heard in the capture phase on the box's tree, for the form the box belongs to.
-  const vetoed = React.useRef(false);
-  React.useEffect(() => {
-    const element = visible.current;
-    if (!element) return undefined;
-    const tree = element.getRootNode() as Document | ShadowRoot;
-    const onSubmit = (event: Event) => {
-      if (!vetoed.current || event.target !== element.form || event.target === null) return;
-      vetoed.current = false;
-      const held = hidden.current && hidden.current.value !== "" ? Number(hidden.current.value) : null;
-      const text = held === null || Number.isNaN(held) ? "" : new Intl.NumberFormat(props.locale, props.format).format(held);
-      if (element.value === text) return;
-      element.value = element.defaultValue;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(element, text);
-      element.dispatchEvent(new Event("input", { bubbles: true }));
-    };
-    tree.addEventListener("submit", onSubmit, true);
-    return () => tree.removeEventListener("submit", onSubmit, true);
-  }, [props.locale, props.format]);
+  // A reset that goes through ends a draft; one the page cancels leaves the draft as it is. Read from the hidden input, which carries `form`, so the
+  // form it belongs to when the reset fires is the one heard.
+  useFormReset(hidden, () => { if (draftNow.current) endDraft(); });
   // A refused native submit fires `invalid` on the box: the words show. (Base UI's form reads validity without the event; `refused` covers it.)
   React.useEffect(() => {
     const inputs = [visible.current, hidden.current].filter((input): input is HTMLInputElement => input !== null);
@@ -482,7 +379,6 @@ export function NumberField({ controlSize: ownSize, className, inputProps, "aria
     const text = event.currentTarget.value;
     const trimmed = text.trim();
     pending.current = null;
-    vetoed.current = false;
     if (trimmed === "") {
       endDraft();
       return;
@@ -503,8 +399,6 @@ export function NumberField({ controlSize: ownSize, className, inputProps, "aria
   const blur = (event: React.FocusEvent<HTMLInputElement>) => {
     own.onBlur?.(event);
     pending.current = null;
-    // Base UI puts a vetoed number's held value back in the box at blur.
-    vetoed.current = false;
     if (draftNow.current) setBox((was) => ({ ...was, said: true }));
     // A number typed with white space round it: Base UI writes the number at blur, and the box shows it.
     else if (box.shown !== null) setBox({ shown: null, draft: false, said: false });
@@ -534,15 +428,11 @@ export function NumberField({ controlSize: ownSize, className, inputProps, "aria
       {...props}
       inputRef={hiddenRef}
       onValueChange={(value, details) => {
-        // Base UI read the text this change brought as a number: the draft it was held as ends (a number typed with white space round it shows as typed).
-        // The app's verdict is settled first: a veto (`details.cancel()`) leaves the held number as the field's value, and a submit puts it back in the box.
+        // Base UI took the text this change brought as a number: the draft it was held as ends (a number typed with white space round it shows as typed).
         const was = pending.current;
         pending.current = null;
+        if (was) endDraft(was.text === was.trimmed ? null : was.text, was.wasDraft);
         onValueChange?.(value, details as ChangeDetails);
-        if (was) {
-          vetoed.current = details.isCanceled;
-          endDraft(was.text === was.trimmed ? null : was.text, was.wasDraft);
-        }
       }}
       onValueCommitted={(value, details) => {
         // A commit Base UI reports at blur while the box holds a draft is held back: the number it names is not what the box says.
