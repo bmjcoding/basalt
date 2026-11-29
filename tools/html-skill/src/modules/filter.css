@@ -20,7 +20,7 @@
 
   /* The chip: 32px (36 on touch, inside a 44px target), radius 6 (8 at 36), 13/18 at 500. Off is a hairline and a tertiary plus; on is the selected wash,
      primary ink and a check in the same 16px seat, so turning one on moves nothing and is never colour alone: the glyph changes shape. Hover brightens the
-     text and the line; a press is a colour step, no scale. The chip is a label around a real checkbox (Tab reaches each, Space toggles it). */
+     text and the line; a press takes no step of its own (DECISIONS 496). The chip is a label around a real checkbox (Tab reaches each, Space toggles it). */
   .chip {
     position: relative;
     box-sizing: border-box;
@@ -64,8 +64,7 @@
     .chip:hover:not(:has(> .chip-input:disabled)) { color: var(--basalt-text-primary); border-color: var(--basalt-border-hover); transition-duration: var(--basalt-duration-instant); }
     .chip:hover:not(:has(> .chip-input:disabled, > .chip-input:checked)) .chip-seat { color: var(--basalt-text-secondary); }
   }
-  .chip:active:not(:has(> .chip-input:disabled)) { background: var(--basalt-state-hover); }
-  .chip:has(> .chip-input:checked):active:not(:has(> .chip-input:disabled)) { background: var(--basalt-state-selected); }
+  /* No press fill (DECISIONS 496), as React's chip: the toggle on release is the response, one step from hover to the selected wash. */
   .chip:has(> .chip-input:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .chip:has(> .chip-input:disabled) { color: var(--basalt-text-disabled); border-color: var(--basalt-border-divider); cursor: not-allowed; background: transparent; }
   .chip:has(> .chip-input:disabled) .chip-seat { color: var(--basalt-text-disabled); }

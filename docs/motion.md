@@ -55,6 +55,8 @@ A press is a colour step: the primary fill goes to `action-primary-press`; secon
 
 A control with no wash rung presses to its hover step (a tab, a segment, a link, TextButton, a disclosure's chevron), and a choice box presses as a Button of its fill does (an unchecked one as a secondary, a checked checkbox or switch as a primary; a checked radio not at all), on a chip's terms: in at once, out over `duration-fast`, kept under reduced motion, never a scale (micro-details m1, P8; foundations, "Pointer and touch").
 
+A choice that latches on release takes no press step (DECISIONS 496): a choice card, an option chip, a multi-select chip, a switch row and a calendar day or row show their hover (under a hovering pointer) or their rest while held, on touch too, and the choice on release is the response, one crossfade over `duration-fast` from the hover (or rest) to the new state. The choice card had pressed to the selected wash, and on release the wash snapped back to the hover wash as it faded under the incoming plate, so the card lit, dimmed below its hover and lit again (the owner's "flicker"); the chips, the switch row and the day had a press fill between hover and chosen.
+
 The code-block copy control's core copy glyph morphs to the check (a drawn pair) over `duration-slow` on `ease-out`; under reduced motion the two crossfade over `duration-fast`, as a refused write's close always does. The name changes from "Copy code" to "Copied".
 
 ## Chips and sort indicators

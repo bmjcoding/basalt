@@ -3133,7 +3133,8 @@
      choice box sits in a seat on the header line, reserved on every choice card, so choosing moves no title. Selected is the
      selected wash as one solid fill at the card's own level (--basalt-plate, the active-row recipe made opaque), with the rim and the level
      unchanged and the title still primary. Hover on an unselected card is the hover wash alone; a selected card takes no further
-     step. No press scale. Focus is the control ring at +2, outside the card. State changes crossfade over duration-fast. */
+     step. A press takes no step of its own (DECISIONS 496): the card shows what it shows unheld, and the choice on release is the response, one
+     crossfade from the hover wash to the plate. Focus is the control ring at +2, outside the card. State changes crossfade over duration-fast. */
   .basalt-choice-card {
     position: relative;
     isolation: isolate;
@@ -3161,11 +3162,9 @@
   .basalt-choice-card:has(> .basalt-choice-card-input:checked) .basalt-text[data-tone="tertiary"] { color: var(--basalt-text-secondary); }
   .basalt-choice-card:has(> .basalt-choice-card-input:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-choice-card:has(> .basalt-choice-card-input:disabled) { color: var(--basalt-text-disabled); cursor: not-allowed; }
-  /* A press (m1, P8). Not selected: the wash steps to the selected one, the box does not, and tertiary words go to secondary on it. Selected, as a
-     checkbox: the box steps as a primary Button does and the plate stays. Selected, as a radio: nothing. */
-  .basalt-choice-card:active:not(:has(> .basalt-choice-card-input:checked, > .basalt-choice-card-input:disabled))::before { background: var(--basalt-state-selected); opacity: 1; transition-duration: var(--basalt-duration-instant); }
-  .basalt-choice-card:active:not(:has(> .basalt-choice-card-input:checked, > .basalt-choice-card-input:disabled)) .basalt-text[data-tone="tertiary"] { color: var(--basalt-text-secondary); }
-  .basalt-choice-card[data-type="checkbox"]:active:has(> .basalt-choice-card-input:checked:not(:disabled)) .basalt-choice-card-box { background: var(--basalt-checked-fill, var(--basalt-action-primary-press)); transition-duration: var(--basalt-duration-instant); }
+  /* No press rule (DECISIONS 496). The press used to swap the wash to the selected one at once (m1, P8); the release then checked the card in the same
+     frame, both wash rules stopped matching, the wash snapped back to the hover wash while it faded out and the plate faded in under it, so the card
+     lit, dimmed below its hover and lit again: a flicker. In dark the press fill (#202020) was also neither the hover (#191919) nor the plate (#262626). */
   .basalt-choice-card-input { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
   .basalt-choice-card-head { display: flex; align-items: flex-start; gap: var(--basalt-space-3); padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
   .basalt-choice-card-title { flex: 1 1 auto; min-width: 0; }
@@ -3665,7 +3664,7 @@
 
   /* The chip: 32px (36 on touch, inside a 44px target), radius 6 (8 at 36), 13/18 at 500. Off is a hairline and a tertiary
      plus; on is the selected wash, primary ink and a check in the same 16px seat, so turning one on moves nothing and is
-     never colour alone: the glyph changes shape. Hover brightens the text and the line; a press is a colour step, no scale. */
+     never colour alone: the glyph changes shape. Hover brightens the text and the line; a press takes no step of its own and the toggle on release is the response (DECISIONS 496). */
   .basalt-chip {
     position: relative;
     box-sizing: border-box;
@@ -3704,8 +3703,7 @@
     .basalt-chip:hover:not([data-disabled]) { color: var(--basalt-text-primary); border-color: var(--basalt-border-hover); transition-duration: var(--basalt-duration-instant); }
     .basalt-chip:hover:not([data-disabled]):not([data-checked]) .basalt-chip-seat { color: var(--basalt-text-secondary); }
   }
-  .basalt-chip:active:not([data-disabled]) { background: var(--basalt-state-hover); }
-  .basalt-chip[data-checked]:active:not([data-disabled]) { background: var(--basalt-state-selected); }
+  /* No press fill (DECISIONS 496): the hover wash on press was a third fill between hover (no fill) and on (the selected wash); the toggle on release is the response. */
   .basalt-chip:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-chip[data-disabled] { color: var(--basalt-text-disabled); border-color: var(--basalt-border-divider); cursor: not-allowed; }
   .basalt-chip[data-disabled] .basalt-chip-seat { color: var(--basalt-text-disabled); }
@@ -3741,7 +3739,7 @@
      keeps its fade under reduced motion (DECISIONS 138, C10). Radius 8; 52 tall from 720px wide (size-control-4xl) and 48 under it
      (size-control-3xl, compact one rung down), the tile 36 and 32. Off is secondary ink on the input boundary (3:1); on is the selected wash and primary
      ink and its edge does not change; hover lifts the ink to primary and takes the edge to secondary ink (not border-hover: that is fainter than
-     the input boundary, so the edge would drop under 3:1); a press is the hover wash. Focus is the control ring at +2 outside. A hover or
+     the input boundary, so the edge would drop under 3:1); a press takes no step of its own, and the toggle on release is the response (DECISIONS 496). Focus is the control ring at +2 outside. A hover or
      press never moves anything. In forced colours on is Highlight with HighlightText and no outline. */
   .basalt-switch-rows { display: grid; align-content: start; gap: var(--basalt-space-1-5); min-width: 0; }
   .basalt-switch-row {
@@ -3788,8 +3786,6 @@
     .basalt-switch-row:hover:not([data-disabled]) { color: var(--basalt-text-primary); border-color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
     .basalt-switch-row:hover:not([data-disabled]):not([data-checked]) .basalt-switch-row-seat { color: var(--basalt-text-secondary); }
   }
-  .basalt-switch-row:active:not([data-disabled]) { background: var(--basalt-state-hover); }
-  .basalt-switch-row[data-checked]:active:not([data-disabled]) { background: var(--basalt-state-selected); }
   .basalt-switch-row:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-switch-row[data-disabled] { color: var(--basalt-text-disabled); border-color: var(--basalt-border-divider); cursor: not-allowed; }
   .basalt-switch-row[data-disabled] :is(.basalt-switch-row-seat, .basalt-switch-row-kind) { color: var(--basalt-text-disabled); }
@@ -3869,8 +3865,7 @@
   @media (hover: hover) {
     .basalt-option-chip:hover:not([data-unavailable]):not([data-disabled]) { color: var(--basalt-text-primary); border-color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
   }
-  .basalt-option-chip:active:not([data-unavailable]):not([data-disabled]) { background: var(--basalt-state-hover); }
-  .basalt-option-chip[data-checked]:active:not([data-unavailable]):not([data-disabled]) { background: var(--basalt-state-selected); }
+  /* No press fill (DECISIONS 496): the choice on release is the response, one step from hover to the selected wash. */
   .basalt-option-chip:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-option-chip[data-unavailable], .basalt-option-chip[data-disabled] { color: var(--basalt-text-disabled); border-color: var(--basalt-border-divider); cursor: not-allowed; }
   .basalt-option-chip[data-unavailable] .basalt-option-chip-seat, .basalt-option-chip[data-disabled] .basalt-option-chip-seat { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-divider); }
@@ -3887,7 +3882,7 @@
   }
   .basalt-option-chip-figure > * { grid-area: 1 / 1; }
   .basalt-option-chip-figure-seat { visibility: hidden; user-select: none; }
-  .basalt-option-chip:is([data-checked], :active) .basalt-option-chip-figure { color: var(--basalt-text-secondary); }
+  .basalt-option-chip[data-checked] .basalt-option-chip-figure { color: var(--basalt-text-secondary); }
   @media (hover: hover) {
     .basalt-option-chip:hover .basalt-option-chip-figure { color: var(--basalt-text-secondary); }
   }
@@ -8859,8 +8854,7 @@
     .basalt-calendar-row:hover:not([data-unavailable], [data-chosen]) { background-color: var(--basalt-state-hover); }
     .basalt-calendar-day[data-outside]:hover:not([data-unavailable], [data-chosen]) { color: var(--basalt-text-secondary); }
   }
-  .basalt-calendar-day:active:not([data-unavailable], [data-chosen])::before,
-  .basalt-calendar-row:active:not([data-unavailable], [data-chosen]) { background-color: var(--basalt-state-selected); transition-duration: var(--basalt-duration-instant); }
+  /* No press fill (DECISIONS 496): choosing on release is the response, one crossfade from the hover wash to the chosen plate. */
   /* The ring round the plate at offset 0, on the cell's edge: the cells abut, so +2 would cross a neighbour. */
   .basalt-calendar-day:focus-visible::before { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: 0; }
 
@@ -10898,8 +10892,7 @@
        Highlight with HighlightText on, as the checked control is. */
     .basalt-choice-card::before { display: none; }
     .basalt-choice-card-box { background: Canvas; border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; color: ButtonText; }
-    .basalt-choice-card:has(> .basalt-choice-card-input:checked) .basalt-choice-card-box,
-    .basalt-choice-card[data-type="checkbox"]:active:has(> .basalt-choice-card-input:checked:not(:disabled)) .basalt-choice-card-box { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+    .basalt-choice-card:has(> .basalt-choice-card-input:checked) .basalt-choice-card-box { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
     .basalt-choice-card:has(> .basalt-choice-card-input:checked) .basalt-choice-card-dot { forced-color-adjust: none; background: HighlightText; }
     .basalt-choice-card:has(> .basalt-choice-card-input:disabled) { color: GrayText; }
     .basalt-table-hint { color: CanvasText; }

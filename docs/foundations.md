@@ -307,7 +307,10 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   [Motion](#motion)). A latched toggle, a filter trigger with values chosen and the current page keep their fill through a press: the change on
   release is the response. **A dropdown's opener takes no press step** (a Select, the Combobox caret, a Menu's trigger in any render, the filter
   trigger, the search trigger, a stream's or message's More): while it is held it shows what it shows unheld (its hover under a hovering pointer,
-  else its rest), on touch too, and its open state and popup are the response. The rows inside keep their press (DECISIONS 476).
+  else its rest), on touch too, and its open state and popup are the response. The rows inside keep their press (DECISIONS 476). **A choice that
+  latches on release takes no press step** (a choice card, an option chip, a multi-select chip, a switch row, a calendar day or row): while it is
+  held it shows what it shows unheld, on touch too, and the choice on release is the response, one step from its hover (or rest) to its new state,
+  never through a third fill (DECISIONS 496). A choice box (a checkbox, a radio, a switch) keeps its press.
 - **The button ladder** (take A′, PR 1; the a2 council's decision): primary, secondary, outline, ghost, by how loud each is. **Secondary** (the default
   Button) is its level's plate (`--basalt-plate`, `plate-0` to `plate-3`) with primary ink and no edge; hover is the plate under the hover wash and a
   press the plate under the selected wash, each one colour (no new token: 4% and 7% black in light, 6% and 9% white in dark, the washes' own alphas); disabled is
@@ -517,7 +520,7 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   card's own level (the active-row plate, `--basalt-plate`, the token `plate-1` on level 1: about `#262626` on level 1 in dark and `#ededed` on
   white), with the rim and the level unchanged: level is position, and a chosen card is not nested deeper. The title stays
   primary with no weight change; tertiary content steps to secondary on the fill. Hover on an unselected card is the
-  hover wash alone, with no further step on a selected one; there is no press scale; focus is the control ring at +2
+  hover wash alone, with no further step on a selected one; a press takes no step (the choice on release is the response, DECISIONS 496); focus is the control ring at +2
   outside the card, so the grid keeps at least `space-1-5` to any clipping edge (the group's `space-4` gap does); state
   changes crossfade over `duration-fast`, the same 100ms under reduced motion. In forced colours the wash drops, the card
   keeps `Canvas` with a `CanvasText` edge, and the checked box is `Highlight` with `HighlightText`. Not used: a coloured
@@ -985,8 +988,8 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
   a wash, the selected wash; where the control is words only, its hover step (a tab, a segment, a link, TextButton, the disclosures),
   so a finger sees what a pointer sees. A page link presses to primary on the selected wash. An unchecked choice box presses to the
   selected wash, its edge at secondary ink; a checked or mixed checkbox and a checked switch as a primary Button
-  (`action-primary-press`); a checked radio and a selected radio card change nothing. An unselected choice card's wash steps to the
-  selected one; the file input (from its native input, never from Clear) presses to the selected wash over its
+  (`action-primary-press`); a checked radio changes nothing. A choice card, an option chip, a multi-select chip, a switch row and a calendar day
+  take no press (they latch on release, DECISIONS 496); the file input (from its native input, never from Clear) presses to the selected wash over its
   raised fill as one colour, the edge at secondary ink unless invalid; the select trigger takes no press. The file drop presses as the file input does, its edge at primary ink
   under more contrast (so it never steps back from its hover); a full file drop draws no press. The accordion's caret and the skill's plain disclosure chevron
   lift from secondary to primary. A popup's option row and a notification entry press to everything the lit row has; an in-flow
@@ -999,7 +1002,7 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
   time, and the row paints as the lit row. It moves no highlight and leaves activation to the click. The skill's core adds one empty,
   passive `touchstart` listener so WebKit paints `:active` under a finger (not checked on a phone).
 - **Forced colours.** No press paint is drawn: an unchecked choice stays `Canvas` with its `ButtonText` edge and a checked one stays
-  `Highlight` with `HighlightText` through the press, as a selected choice card's box does; a pressed page link takes no `Highlight`;
+  `Highlight` with `HighlightText` through the press, as a selected choice card's box does (a choice card draws no press of its own); a pressed page link takes no `Highlight`;
   the washes drop and the ink lifts are system text; the two chevrons are `CanvasText`. A pressed option row is `Highlight` with
   `HighlightText`, by `:active` and by `data-pressing`, and a pressed notification entry is as its hovered one. An ordinary Button or
   IconButton draws no press paint in forced colours: the system's colours hold, and the focus ring, the action and any state change
@@ -1135,8 +1138,9 @@ blue, warm tint and haze with an accent) that are never exported.
   capsule), fields never. A two-line Button caps at `radius-lg`. A large Button or field takes the first step under compact density. A Button that
   is part of a field follows its field.
 - **`button.press`** is deprecated and ignored (DECISIONS 456): a palette may still name it, so existing palettes validate, and Basalt never scales a press.
-- **Under a palette that sets a checked fill, a checked control keeps its fill while it is pressed** (a checked checkbox, a switch that is on, a
-  selected checkbox choice card): its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`.
+- **Under a palette that sets a checked fill, a checked control keeps its fill while it is pressed** (a checked checkbox, a switch that is on):
+  its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`. A selected checkbox choice card's
+  box keeps its checked fill through a press under any palette or none, since the card takes no press (DECISIONS 496).
 - **Under a palette a primary Button's note and count are its ink**: a positive count's number and pill edge in the ink, the note and a zero count
   at `opacity-amount`.
 - **Under a palette that sets its own surfaces a Secondary's count pill takes its press edge on hover**: `text-secondary`, in both themes, a zero count's
