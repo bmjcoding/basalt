@@ -734,3 +734,104 @@ window.__make = (options) => {
     await page.close();
   });
 });
+
+describe("the owner's try (29 Nov 2026): the exit keeps still, and a press on the image zooms", () => {
+  /** Closes the open viewer with Esc and reads the dialog, its image and its title on every frame until it is gone. */
+  const throughExit = (page) => page.evaluate((P) => new Promise((resolve) => {
+    const d = document.querySelector(`dialog.${P}`);
+    const out = [];
+    const read = () => {
+      const box = d.getBoundingClientRect(), img = d.querySelector("img").getBoundingClientRect(), title = d.querySelector(".basalt-dialog-title").getBoundingClientRect();
+      out.push({ box: [box.x, box.y, box.width, box.height], img: [img.x, img.y, img.width, img.height], title: [title.x, title.y], opacity: Number(getComputedStyle(d).opacity), locked: getComputedStyle(document.documentElement).overflow === "hidden" });
+    };
+    read();
+    d.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    d.close();
+    const step = () => { if (!d.isConnected) return resolve(out); read(); requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }), P);
+  const still = (frames) => {
+    assert.ok(frames.length > 3, `${frames.length} frames through the exit`);
+    const [first] = frames;
+    for (const f of frames) {
+      for (const k of ["box", "img", "title"]) f[k].forEach((v, i) => assert.ok(Math.abs(v - first[k][i]) < 0.01, `${k} moved: ${JSON.stringify(first[k])} to ${JSON.stringify(f[k])}`));
+      assert.ok(f.locked, "the page is locked while the dialog is seen");
+    }
+    for (let i = 1; i < frames.length; i++) assert.ok(frames[i].opacity <= frames[i - 1].opacity + 1e-6, "only fading");
+    assert.ok(frames.at(-1).opacity < 1, "it fades");
+  };
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    test(`at ${w}: through the exit the box, the image and the title keep their places to the pixel, only the opacity changes, and the page stays locked`, async () => {
+      const { page } = await viewerPage({ width: w, height: h, touch: w < 720 });
+      await open(page, 0, { tap: w < 720 });
+      still(await throughExit(page));
+      await page.close();
+    });
+  }
+  test("at 1440 with classic scrollbars on a page that scrolls: the page's scrollbar does not come back until the box is gone", async () => {
+    const classic = await (await import("playwright")).chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+    try {
+      const { page } = await fixturePage(classic, HOST, { theme: "dark", standards: true, viewport: { width: 1440, height: 900 } });
+      await page.addStyleTag({ content: "body { min-height: 3000px; }" });
+      await frames(page, 4);
+      await open(page, 0);
+      const frames_ = await throughExit(page);
+      still(frames_);
+      await page.close();
+    } finally {
+      await classic.close();
+    }
+  });
+  test("a press on the image zooms about the pointer: at Fit to Actual size, zoomed back to Fit; the cursor says which; a press beside it does nothing", async () => {
+    const { page } = await viewerPage();
+    await open(page, 0);
+    const fit = await level(page);
+    const img = page.locator(`.${P}-img`);
+    assert.equal(await img.evaluate((e) => getComputedStyle(e).cursor), "zoom-in");
+    const r = await img.boundingBox();
+    const at = { x: r.x + r.width * 0.3, y: r.y + r.height * 0.6 };
+    // The image's point under the pointer, as a fraction of the image, before and after.
+    const under = () => page.evaluate(({ P, at }) => { const b = document.querySelector(`.${P}-img`).getBoundingClientRect(); return [(at.x - b.x) / b.width, (at.y - b.y) / b.height]; }, { P, at });
+    const before = await under();
+    await page.mouse.click(at.x, at.y);
+    assert.equal(await level(page), 100);
+    const after = await under();
+    assert.ok(Math.abs(after[0] - before[0]) < 0.01 && Math.abs(after[1] - before[1]) < 0.01, `${before} to ${after}`);
+    assert.equal(await img.evaluate((e) => getComputedStyle(e).cursor), "zoom-out");
+    await page.waitForTimeout(500);
+    await page.mouse.click(at.x, at.y);
+    assert.equal(await level(page), fit);
+    // On the stage's padding, beside the image: nothing.
+    const stage = await page.locator(`.${P}-stage`).boundingBox();
+    await page.waitForTimeout(500);
+    await page.mouse.click(stage.x + 6, stage.y + 6);
+    assert.equal(await level(page), fit);
+    await page.close();
+  });
+  test("a small image (Fit is 100%) zooms one step in at a press; a double press is one toggle; a drag pans and never zooms", async () => {
+    const { page } = await viewerPage();
+    await open(page, 1);
+    assert.equal(await level(page), 100);
+    const r = await page.locator(`.${P}-img`).boundingBox();
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    assert.equal(await level(page), 125);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction((P) => !document.querySelector(`dialog.${P}`), P);
+    await open(page, 0);
+    const fit = await level(page);
+    const box = await page.locator(`.${P}-img`).boundingBox();
+    await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+    assert.equal(await level(page), 100, "a double press from Fit ends at Actual size, not back at Fit");
+    await page.waitForTimeout(500);
+    const s0 = await page.locator(`.${P}-stage`).evaluate((s) => [s.scrollLeft, s.scrollTop]);
+    await page.mouse.move(700, 450);
+    await page.mouse.down();
+    await page.mouse.move(640, 420, { steps: 5 });
+    await page.mouse.up();
+    assert.equal(await level(page), 100, "a drag is a pan");
+    assert.notDeepEqual(await page.locator(`.${P}-stage`).evaluate((s) => [s.scrollLeft, s.scrollTop]), s0);
+    assert.ok(fit < 100);
+    await page.close();
+  });
+});
+

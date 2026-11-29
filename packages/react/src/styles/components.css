@@ -7237,6 +7237,18 @@
   /* Closed and running its exit, the dialog is still drawn but takes no press: the page behind is live again, so a thumbnail under it opens the viewer
      again (a reopen during the exit). No pixel changes. */
   dialog.basalt-dialog.basalt-image-viewer:not([open]), dialog.basalt-dialog.basalt-image-viewer:not([open])::backdrop { pointer-events: none; }
+  /* Its exit is a fade alone (the owner, 29 Nov 2026: a shift as it closed). The box and what it holds keep still: no scale from 720, no fall under it, and
+     the page keeps its lock (no scrollbar comes back to move a centred box) until the exit has run. The entry keeps the dialog's own motion. */
+  dialog.basalt-dialog.basalt-image-viewer:not([open]) { transform: translate(-50%, -50%); }
+  :root:has(dialog.basalt-image-viewer[data-exiting]) { overflow: hidden; }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
+  @media (width < 720px) {
+    dialog.basalt-dialog.basalt-image-viewer:not([open]) { opacity: 0; transform: none; }
+  }
+  /* A press on the image zooms (at Fit in, zoomed back out), and the cursor says which; a drag keeps its grab. */
+  .basalt-image-viewer-stage[data-press="in"] .basalt-image-viewer-img { cursor: zoom-in; }
+  .basalt-image-viewer-stage[data-press="out"] .basalt-image-viewer-img { cursor: zoom-out; }
+  .basalt-image-viewer-stage[data-dragging] .basalt-image-viewer-img { cursor: grabbing; }
   /* On a row of its own (under the zoom controls, in a narrow window), the end group's first glyph (Previous) is on the line Zoom out's glyph is hung on: the group
      is moved toward the start by Previous's inset, never past the room the foot declares. Moved by relative position, not a margin, so it changes no
      layout and cannot change whether the row wraps. The script marks the row's wrap (data-wrapped). */

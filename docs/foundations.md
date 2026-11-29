@@ -2832,8 +2832,11 @@ rim included, with the sheet's head, body and foot. "Expand" is words only. Deci
   and Close; the foot's row holds "Zoom out", the level, "Zoom in", "Fit" and **"Actual size"** (100%) at the start, the key hint, then
   "Previous", "Next" and "Download {name}" at the end. Fit and Actual size are actions, never drawn pressed, disabled where they would do
   nothing; the level is the only number. On a row of its own the end group's first glyph is on Zoom out's line. **The arrows at Fit:** where
-  nothing scrolls, the inline arrows go to the previous and next image (mirrored right to left), wrapping; zoomed, they scroll. A double press
-  goes between Fit and Actual size about the pointer. A new image (another by its address, or a step the reader took) opens at Fit from
+  nothing scrolls, the inline arrows go to the previous and next image (mirrored right to left), wrapping; zoomed, they scroll. **A press on
+  the image zooms** about the pointer (the owner, 29 Nov 2026): at Fit to Actual size (one step in where Fit is already 100%), zoomed back to
+  Fit, and the cursor says which (`zoom-in`, `zoom-out`); a double press is one toggle, and a drag pans and never zooms. **Its exit is a fade
+  alone** (the owner, 29 Nov 2026): the box and what it holds keep still, and the page keeps its lock until the exit has run; the entry keeps
+  the dialog's own motion. A new image (another by its address, or a step the reader took) opens at Fit from
   its start; the same image moved in the gallery (older attachments loaded above it, new ones after) keeps the reader's zoom and place.
   Under 1% (a very long image) Fit is the fraction itself, read "<1%"; a drawing's Fit stays the whole per cent. A Shift chord on the
   number pad is the browser's. Closing asks the app at once and the dialog runs its exit after; a thumbnail pressed during the exit opens

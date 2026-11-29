@@ -76,7 +76,8 @@ export interface ZoomController {
    * the first content did, whatever the reader had zoomed, and nothing is spoken.
    */
   size: (width: number, height: number, fresh?: boolean) => void;
-  zoomIn: () => void;
+  /** One step in, about a point of the window (the middle of the stage by default: the buttons and the keys). */
+  zoomIn: (at?: { x: number; y: number }) => void;
   zoomOut: () => void;
   fit: () => void;
   /** 100% ("Actual size"), about a point of the window (the middle of the stage by default), at once. */
@@ -169,11 +170,11 @@ export function attachZoom(host: ZoomHost): ZoomController {
     speak();
   }
 
-  function step(up: boolean) {
+  function step(up: boolean, about?: Pt) {
     touched = true;
     const at = zoom * 100;
     const next = up ? ZOOM_STEPS.find((s) => s > at + 0.5) : [...ZOOM_STEPS].reverse().find((s) => s < at - 0.5);
-    zoomTo(next === undefined ? (up ? MAX : minOf()) : next / 100);
+    zoomTo(next === undefined ? (up ? MAX : minOf()) : next / 100, about ?? middle());
   }
 
   function toFit() {
@@ -322,7 +323,7 @@ export function attachZoom(host: ZoomHost): ZoomController {
 
   return {
     size,
-    zoomIn: () => step(true),
+    zoomIn: (at?: Pt) => step(true, at),
     zoomOut: () => step(false),
     fit: toFit,
     actual(at?: Pt) {

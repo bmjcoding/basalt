@@ -28,7 +28,10 @@ import { safeHref } from "./safe-href";
 // is bare in the stage: no radius and no edge of its own, since the stage cuts it square once it is zoomed.
 
 const P = "basalt-image-viewer";
-/** Two presses this close in time (ms) and space (px) are a double press: between Fit and Actual size. A platform's own double-click time, not a motion. */
+/**
+ * Two presses this close in time (ms) and space (px) are one double press: the first press has already zoomed (a press on the image zooms, below), so the
+ * second is let go, and a double press is one toggle between Fit and Actual size. A platform's own double-click time, not a motion.
+ */
 const DOUBLE_MS = 400;
 const DOUBLE_TRAVEL = 24;
 
@@ -172,18 +175,21 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
       goRef.current((e.key === "ArrowRight") !== (dir === "rtl") ? 1 : -1);
     };
     let last: { t: number; x: number; y: number } | null = null;
-    // A press that travelled is a pan: the controller stops its click before this sees it.
+    // A press on the image zooms, about the pointer (the owner, 29 Nov 2026, trying the build): at Fit to Actual size (or one step in where Fit is already
+    // 100%, a small image), and zoomed back to Fit. The cursor says which (zoom-in, zoom-out). A press that travelled is a pan: the controller stops its
+    // click (and prevents its default) before this sees it. A press beside the image, on the stage's padding, does nothing.
     const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0) return;
       const now = e.timeStamp;
-      if (last && now - last.t <= DOUBLE_MS && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= DOUBLE_TRAVEL) {
-        last = null;
-        const z = zoomRef.current;
-        if (!z) return;
-        const s = z.state();
-        if (s.atFit && !s.atActual) z.actual({ x: e.clientX, y: e.clientY }); else if (!s.atFit) z.fit();
-        return;
-      }
-      last = { t: now, x: e.clientX, y: e.clientY };
+      const twice = last !== null && now - last.t <= DOUBLE_MS && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= DOUBLE_TRAVEL;
+      last = twice ? null : { t: now, x: e.clientX, y: e.clientY };
+      if (twice) return;
+      if (!(e.target instanceof Element) || !e.target.closest(`.${P}-img`)) return;
+      const z = zoomRef.current;
+      if (!z) return;
+      const s = z.state();
+      const at = { x: e.clientX, y: e.clientY };
+      if (!s.atFit) z.fit(); else if (!s.atActual && s.fit < 1) z.actual(at); else if (!s.atMax) z.zoomIn(at);
     };
     stage.addEventListener("keydown", onKey);
     stage.addEventListener("click", onClick);
@@ -251,6 +257,7 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
     const run = ++exit.current;
     const restore = () => { const to = openerRef.current?.current ?? returnRef.current; if (to?.isConnected) to.focus({ preventScroll: true }); };
     if (open) {
+      d.removeAttribute("data-exiting");
       if (!d.open) {
         // An opening: the first, or one asked for during the last one's exit (which `run` has just cancelled). Each opening starts as the first did, at Fit
         // from the image's start and in its opener's direction, whatever the last opening was zoomed to or read in. Within an opening, a gallery update
@@ -272,12 +279,15 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
       }
       return;
     }
+    // Its exit is a fade alone (the stylesheet): the box and what it holds keep still, and the page stays locked (data-exiting) until the exit has run, so
+    // a page scrollbar coming back cannot move the box while it is still seen.
+    d.setAttribute("data-exiting", "");
     // Closed by the app while open: focus goes back to the opener here, now, before an exit with no transitions can unmount the dialog and its queued
     // close event with it (that event, if it runs, restores the same place and asks no one, since `open` is already false).
     if (d.open) { d.close(); restore(); }
     // Its exit: the box's and the scrim's transitions, or at once where there are none. Only this exit may finish, and only while still closed.
     const exits = d.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.target === d);
-    const done = () => { if (run === exit.current && !d.open) onExitedRef.current(); };
+    const done = () => { if (run === exit.current && !d.open) { d.removeAttribute("data-exiting"); onExitedRef.current(); } };
     if (!exits.length) done(); else void Promise.all(exits.map((a) => a.finished.catch(() => {}))).then(done);
   }, [open]);
 
@@ -314,7 +324,7 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
         </header>
         {/* The port holds the stage and draws its focus ring above it (::after), so a zoomed image never covers the ring. */}
         <div className={`${P}-port`}>
-          <div ref={stageRef} className={`${P}-stage`} tabIndex={0} role="group" aria-label="Zoomed image" aria-describedby={`${levelId} ${keysId}`} data-level={2}>
+          <div ref={stageRef} className={`${P}-stage`} data-press={zoom.atFit ? (zoom.atMax ? undefined : "in") : "out"} tabIndex={0} role="group" aria-label="Zoomed image" aria-describedby={`${levelId} ${keysId}`} data-level={2}>
             <div ref={sizerRef} className={`${P}-sizer`}>
               <div ref={layerRef} className={`${P}-layer`}>
                 <img key={image.src} className={`${P}-img`} src={image.src} alt={image.alt} width={width} height={height} draggable={false} decoding="async" />
