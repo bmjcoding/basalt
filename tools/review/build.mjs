@@ -132,6 +132,8 @@ const bundle = await esbuild.build({
   // Round 34 shows the HTML skill's pinned table beside React's: the skill page is composed here and drawn in a frame.
   define: { "process.env.NODE_ENV": '"production"', __SKILL_PAGES__: JSON.stringify(skillPages), __ROUND34_SKILL_SEGMENT__: JSON.stringify(compose('<title>Skill segment</title><div style="margin: 16px; display: flex; flex-direction: column; gap: 12px"><div class="segment" role="group" aria-label="Range"><button type="button" aria-pressed="false">Day</button><button type="button" aria-pressed="true">Week</button><button type="button" aria-pressed="false">Month</button></div><div data-tabs><div class="tabs" role="tablist" aria-label="Views"><button class="tab" role="tab" id="t0" aria-controls="p0" aria-selected="false">Inbox</button><button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">Drafts</button></div><div class="tabpanel" id="p0" role="tabpanel" aria-labelledby="t0" hidden></div><div class="tabpanel" id="p1" role="tabpanel" aria-labelledby="t1"></div></div></div>', { fonts: true }).html), __ROUND34_SKILL_TABLE__: JSON.stringify(compose(`<title>Skill table</title><div style="width: 358px; margin: 16px"><div class="panel table-wrap" id="frame"><table data-fixed data-pinned="1" style="min-width: 560px"><colgroup><col style="width: 130px"><col style="width: 120px"><col style="width: 120px"><col></colgroup><thead><tr><th scope="col">Run</th><th scope="col">Status</th><th scope="col">Region</th><th scope="col">Duration</th></tr></thead><tbody><tr><th scope="row">run-0142</th><td>Ready</td><td>Frankfurt</td><td>4m 12s</td></tr><tr id="hovered-row" data-wt-force="hover"><th scope="row">run-0141</th><td>Building</td><td>Ashburn</td><td>2m 50s</td></tr><tr aria-selected="true"><th scope="row">run-0140</th><td>Error</td><td>Sydney</td><td>11m 03s</td></tr></tbody></table></div></div>`, { fonts: true }).html) },
   nodePaths: [path.join(repo, "node_modules")],
+  // A block (blocks/NAME/NAME.tsx, round 100 on) imports the package by its name, as an app does: here that is the source the walkthrough draws, so one copy of Basalt is on the page.
+  alias: { "@srasyndicate/basalt": path.join(reactPkg, "src", "index.ts") },
   loader: { ".png": "dataurl", ".jpg": "dataurl" },
   logLevel: "warning",
 });
@@ -157,13 +159,15 @@ const sheet = (sources) => [
   // an unlayered rule would beat @layer basalt, and once made correct breadcrumbs look broken. `review-options`
   // comes after `basalt` on purpose: it is where a round shows an option the owner has not decided ("Option, not
   // shipped"), scoped to a wrapper that says so.
-  "@layer review, basalt, review-options;",
+  "@layer review, basalt, blocks, review-options;",
   // The source stylesheet, with its core-glyph masks written in, as the package's build writes them.
   sources.components,
   // The accent classes are generated with the tokens; Badge's accent tone reads them.
   sources.accents,
   // Basalt's own palette block and the palette choice's first-frame rules for basalt, as the React build appends them to components.css (cimip-gaps-3 T9).
   sources.paletteBase,
+  // The blocks' own stylesheets (blocks/NAME/NAME.css), tokens only, as an app's own CSS beside Basalt's: after the basalt layer, so they win where they speak.
+  sources.blocks ? `@layer blocks {\n${sources.blocks}\n}` : "",
   `@layer review {\n${fs.readFileSync(path.join(here, "walkthrough.css"), "utf8")}\n}`,
 ].join("\n");
 const css = sheet({
@@ -171,6 +175,7 @@ const css = sheet({
   components: withGlyphMasks(fs.readFileSync(path.join(reactPkg, "src/styles/components.css"), "utf8")),
   accents: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/accents.css"), "utf8"),
   paletteBase: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/palette-base.css"), "utf8"),
+  blocks: fs.existsSync(path.join(repo, "blocks")) ? fs.readdirSync(path.join(repo, "blocks"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => path.join(repo, "blocks", entry.name, `${entry.name}.css`)).filter((file) => fs.existsSync(file)).map((file) => fs.readFileSync(file, "utf8")).join("\n") : "",
 });
 const baseCss = base95 ? { 95: sheet(base95) } : {};
 
@@ -646,6 +651,11 @@ for (const id of rounds) {
           if (state === "film") await seekFilmstrip(page);
           if (state === "ghost") await measureGhostPress(page);
           await untilQuiet(page, `round ${id}/${step.id}/${state}/${theme}/${width}`);
+          // Round 100 (blocks H1): a page that scrolls sideways fails its shot, so a 390 shot is exactly 780 px wide at 2x and nothing is cut.
+          if (Number(id) >= 100) {
+            const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            if (wide > 0) throw new Error(`round ${id}/${step.id}/${state}/${theme}/${width}: the page scrolls sideways by ${wide}px`);
+          }
           if (stilled) await finishStill(page);
           const name = `${String(n).padStart(2, "0")}-${step.id}${stateFull === "default" ? "" : `-${state}`}${tag}${scale === 1 ? "-1x" : ""}-${theme}.png`;
           await page.screenshot({ path: path.join(dir, name), fullPage: !overlay });

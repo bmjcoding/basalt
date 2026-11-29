@@ -1,0 +1,19 @@
+/* Block 16's layout, tokens only. The card's own width decides: under 640 the agenda is under the month, after a divider; from 640 it sits beside the month,
+   space-6 apart with no divider (space alone separates them), and the month's track is exactly seven targets, so the agenda keeps the rest. */
+.berth-calendar { container-type: inline-size; }
+.berth-calendar-body { display: grid; gap: var(--basalt-space-4); }
+.berth-calendar-heading { margin: 0 0 var(--basalt-space-2); font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); font-weight: var(--basalt-font-weight-semibold); }
+.berth-calendar-empty { margin: 0; color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+.berth-calendar-event { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-1) var(--basalt-space-2); }
+/* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container-lg (640px): a container query cannot read a token */
+@container (width >= 640px) {
+  .berth-calendar-body { grid-template-columns: calc(7 * var(--basalt-size-control-lg)) minmax(0, 1fr); column-gap: var(--basalt-space-6); align-items: start; }
+  .berth-calendar-divider { display: none; }
+}
+/* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it a day is a 44 target */
+@media (pointer: coarse), (width < 720px) {
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container-lg (640px): a container query cannot read a token */
+  @container (width >= 640px) {
+    .berth-calendar-body { grid-template-columns: calc(7 * var(--basalt-size-tap-min)) minmax(0, 1fr); }
+  }
+}

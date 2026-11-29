@@ -219,7 +219,7 @@
     .basalt-disclosure-row, .basalt-prose-disclosure-trigger,
     .basalt-nav-item, .basalt-site-link, .basalt-tabbar-item, .basalt-notification,
     .basalt-stat-hint, .basalt-stream-more, .basalt-tray-band, button.basalt-run-stage-line, .basalt-run-stage-node, .basalt-open-button,
-    .basalt-share-item[data-acts], .basalt-site-footer-toggle) {
+    .basalt-share-item[data-acts], .basalt-site-footer-toggle, .basalt-calendar-day, .basalt-calendar-row) {
     -webkit-user-select: none;
     user-select: none;
     touch-action: manipulation;
@@ -2955,7 +2955,8 @@
   .basalt-card-header { padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
   /* A header that ends the card, or sits on the footer's divider, keeps the card's inset below it (spacing round 1, O2). */
   .basalt-card-header:is(:last-child, :has(+ .basalt-card-footer)) { padding-bottom: var(--basalt-space-4); }
-  .basalt-card-content { padding: var(--basalt-space-4); }
+  /* The content publishes its inline inset (no pixel): a calendar flush on it may take the inset back (blocks H1, 2.5). */
+  .basalt-card-content { padding: var(--basalt-space-4); --_inset-back-start: var(--basalt-space-4); --_inset-back-end: var(--basalt-space-4); }
   .basalt-card-footer {
     display: flex;
     justify-content: flex-end;
@@ -8064,6 +8065,227 @@
     .basalt-file-input:has(> .basalt-file-input-native:focus-visible) { outline-color: Highlight; }
   }
 
+  /* ---- Dates: the calendar and the date field (blocks H1; decided by the council, the implementation hasn't been reviewed) ----
+     A month always six weeks tall, in a table whose columns are one target each (36 on a fine pointer from 720, 44 on touch or under 720), abutting; with
+     `fill` they stretch equally up to 56. The plate is drawn inside the cell, square and centred (32 with radius 6; 40 with radius 8 on touch). The chosen day
+     is the level's plate with its hairline and the numeral at 600; today is a 2px bar in primary ink in the last 2px of the numeral's line box, as wide as the
+     numeral at 400 and space-0-5 each side; a mark is a 6px disc space-0-5 under the line box. Nothing moves: a month change replaces the numerals at once. */
+  .basalt-calendar {
+    --_cell: var(--basalt-size-control-lg);
+    --_plate: var(--basalt-size-control-md);
+    --_plate-radius: var(--basalt-radius-sm);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--basalt-space-2);
+    min-width: 0;
+    color: var(--basalt-text-primary);
+    font-family: var(--basalt-font-family-sans);
+    font-size: var(--basalt-text-base-size);
+    line-height: var(--basalt-text-base-line-height);
+  }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-calendar { --_cell: var(--basalt-size-tap-min); --_plate: var(--basalt-size-control-xl); --_plate-radius: var(--basalt-radius-md); }
+  }
+  /* The probe reads the inset a panel publishes (the card's content, the date popover, the sheet's body): it reaches that far past each side, and the
+     script compares it with the calendar's own box. No pixel. */
+  .basalt-calendar-probe {
+    position: absolute;
+    top: 0;
+    inset-inline: calc(-1 * var(--_inset-back-start, var(--basalt-space-0))) calc(-1 * var(--_inset-back-end, var(--basalt-space-0)));
+    height: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .basalt-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--basalt-space-2); min-width: 0; }
+  .basalt-calendar-caption {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--basalt-font-weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+  .basalt-calendar-turn { display: flex; flex: none; gap: var(--basalt-space-1); }
+  /* The chevrons swap right to left: previous points to the start. */
+  .basalt-calendar-turn .basalt-icon:dir(rtl) { transform: scaleX(-1); }
+  .basalt-calendar-grid {
+    table-layout: fixed;
+    width: calc(7 * var(--_cell));
+    margin: 0;
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+  .basalt-calendar[data-fill] .basalt-calendar-grid { width: max(calc(7 * var(--_cell)), min(100%, calc(7 * var(--basalt-size-control-5xl)))); }
+  .basalt-calendar-grid :is(th, td) { padding: 0; text-align: center; vertical-align: middle; }
+  .basalt-calendar-grid td { height: var(--_cell); }
+  .basalt-calendar-weekday {
+    height: var(--basalt-size-control-xs);
+    color: var(--basalt-text-tertiary);
+    font-size: var(--basalt-text-xs-size);
+    line-height: var(--basalt-text-xs-line-height);
+    font-weight: var(--basalt-font-weight-medium);
+  }
+  .basalt-calendar-day {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: var(--_cell);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--basalt-text-primary);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    outline: none;
+  }
+  .basalt-calendar-day::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%; /* physical: it is centred, in either direction */
+    width: var(--_plate);
+    height: var(--_plate);
+    border-radius: var(--_plate-radius);
+    transform: translate(-50%, -50%);
+    transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out);
+  }
+  /* The numeral and its seat for a mark are one stack, centred in the plate, so numerals share a line whether marked or not. Positioned, so it paints over the plate. */
+  .basalt-calendar-stack { position: relative; display: inline-grid; justify-items: center; }
+  .basalt-calendar[data-marks] .basalt-calendar-stack { grid-template-rows: var(--basalt-text-base-line-height) var(--basalt-size-dot); row-gap: var(--basalt-space-0-5); }
+  .basalt-calendar-numeral { display: inline-grid; justify-items: center; }
+  .basalt-calendar-numeral > * { grid-area: 1 / 1; }
+  /* Today's bar hangs from an unseen copy of the numeral at 400, so choosing today (600) does not widen it. */
+  .basalt-calendar-bar-seat { position: relative; visibility: hidden; font-weight: var(--basalt-font-weight-regular); }
+  .basalt-calendar-bar-seat::after,
+  .basalt-calendar-row-day::after {
+    content: "";
+    position: absolute;
+    inset-inline: calc(-1 * var(--basalt-space-0-5));
+    bottom: 0;
+    height: 0;
+    border-top: var(--basalt-size-indicator) solid var(--basalt-text-primary);
+    visibility: visible;
+  }
+  .basalt-calendar-dot { box-sizing: border-box; width: var(--basalt-size-dot); height: var(--basalt-size-dot); border-radius: var(--basalt-radius-full); }
+  .basalt-calendar-dot[data-on] { border: calc(var(--basalt-size-dot) / 2) solid var(--basalt-text-secondary); }
+  .basalt-calendar-day[data-outside] { color: var(--basalt-text-tertiary); }
+  .basalt-calendar-day[data-chosen] { color: var(--basalt-chosen-ink, var(--basalt-text-primary)); }
+  .basalt-calendar-day[data-chosen]::before,
+  .basalt-calendar-row[data-chosen] {
+    background-color: var(--basalt-chosen-fill, var(--basalt-plate));
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-chosen-edge, var(--basalt-border-hairline));
+  }
+  .basalt-calendar-day[data-chosen] .basalt-calendar-digits,
+  .basalt-calendar-row[data-chosen] .basalt-calendar-row-text { font-weight: var(--basalt-font-weight-semibold); }
+  /* Unavailable: the disabled ink an unavailable option chip takes, and the calendar's own mark, a 1px line through the numeral (its reason is in words). */
+  :is(.basalt-calendar-day, .basalt-calendar-row)[data-unavailable] { color: var(--basalt-text-disabled); cursor: not-allowed; }
+  .basalt-calendar-day[data-unavailable] .basalt-calendar-digits,
+  .basalt-calendar-row[data-unavailable] .basalt-calendar-row-text { text-decoration-line: line-through; text-decoration-thickness: var(--basalt-size-hairline); }
+  @media (hover: hover) {
+    .basalt-calendar-day:hover:not([data-unavailable], [data-chosen])::before,
+    .basalt-calendar-row:hover:not([data-unavailable], [data-chosen]) { background-color: var(--basalt-state-hover); }
+    .basalt-calendar-day[data-outside]:hover:not([data-unavailable], [data-chosen]) { color: var(--basalt-text-secondary); }
+  }
+  .basalt-calendar-day:active:not([data-unavailable], [data-chosen])::before,
+  .basalt-calendar-row:active:not([data-unavailable], [data-chosen]) { background-color: var(--basalt-state-selected); transition-duration: var(--basalt-duration-instant); }
+  /* The ring round the plate at offset 0, on the cell's edge: the cells abut, so +2 would cross a neighbour. */
+  .basalt-calendar-day:focus-visible::before { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: 0; }
+
+  /* The foot: the day line (only when a day can carry words), then the Today key. The line's room is the tallest of its unseen copies, in one cell; it never
+     sets a popover's width (it takes the grid's). */
+  .basalt-calendar-line {
+    display: grid;
+    width: 0;
+    min-width: 100%;
+    color: var(--basalt-text-secondary);
+    font-size: var(--basalt-text-xs-size);
+    line-height: var(--basalt-text-xs-line-height);
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+  .basalt-calendar-line > * { grid-area: 1 / 1; min-width: 0; min-height: var(--basalt-text-xs-line-height); }
+  .basalt-calendar-line-copy { visibility: hidden; }
+  .basalt-calendar-today { display: flex; align-items: center; font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
+  .basalt-calendar-today-key { display: inline-flex; align-items: flex-end; gap: var(--basalt-space-1-5); }
+  .basalt-calendar-today-bar { flex: none; width: var(--basalt-space-3); height: 0; border-top: var(--basalt-size-indicator) solid var(--basalt-text-primary); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-calendar-today { min-height: var(--basalt-size-tap-min); }
+  }
+
+  /* Folded (less room than seven targets, its inset taken back): the caption as text and one secondary Button that opens the month. */
+  .basalt-calendar-fold { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--basalt-space-2) var(--basalt-space-3); }
+
+  /* The day list (a sheet whose safe width is under seven targets): the month as one column of 44px rows. */
+  .basalt-calendar-list { width: 100%; margin: 0; border-collapse: collapse; border-spacing: 0; }
+  .basalt-calendar-list td { padding: 0; }
+  .basalt-calendar-row {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--basalt-space-2);
+    align-items: start;
+    width: 100%;
+    min-height: var(--basalt-size-tap-min);
+    margin: 0;
+    padding: var(--basalt-space-3);
+    border: 0;
+    border-radius: var(--basalt-radius-md);
+    background: none;
+    color: var(--basalt-text-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out);
+  }
+  .basalt-calendar-row:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-calendar-row-date { grid-column: 1; font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); font-variant-numeric: tabular-nums; }
+  .basalt-calendar-row-day { position: relative; display: inline-block; }
+  .basalt-calendar-row:not([data-today]) .basalt-calendar-row-day::after { content: none; }
+  .basalt-calendar-row-words { grid-column: 1; color: var(--basalt-text-secondary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); overflow-wrap: break-word; }
+  .basalt-calendar-row > .basalt-calendar-dot { grid-column: 2; grid-row: 1; align-self: center; }
+
+  /* The date popover: space-3 inside, published so the coarse popover's grid runs edge to edge inside the rim; it is never given a width on a fine pointer
+     (252 of grid, the padding and the rim: 278), and 320 across on a coarse one. */
+  .basalt-popover.basalt-calendar-popover { padding: var(--basalt-space-3); --_inset-back-start: var(--basalt-space-3); --_inset-back-end: var(--basalt-space-3); }
+  @media (pointer: coarse) {
+    .basalt-popover.basalt-calendar-popover { width: var(--basalt-size-popover-max); }
+  }
+  /* The sheet's calendar: space-4 under the head's divider and space-5 (or the home indicator's safe area) at the foot, as a sheet's foot keeps it. */
+  .basalt-sheet-body.basalt-calendar-sheet-body { padding-block: var(--basalt-space-4) max(var(--basalt-space-5), env(safe-area-inset-bottom)); }
+
+  /* The date field: one box drawn as Input, the calendar's button inside its end, space-1 in, as FileInput's Clear sits. */
+  .basalt-date-field { position: relative; display: block; min-width: 0; }
+  .basalt-input.basalt-date-field-input { padding-inline-end: calc(2 * var(--basalt-space-1) + var(--basalt-size-control-xs)); font-variant-numeric: tabular-nums; }
+  .basalt-button.basalt-date-field-open { position: absolute; top: calc(50% - var(--basalt-size-control-xs) / 2); inset-inline-end: var(--basalt-space-1); }
+  /* On touch the button keeps its 24 and takes its 44 as hit area, so the box never grows; it is drawn at 24, so its corner is the small one. */
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-date-field .basalt-button.basalt-date-field-open { min-width: 0; min-height: 0; --_radius: var(--_corner); }
+    .basalt-date-field .basalt-date-field-open::before { content: ""; position: absolute; inset: calc((var(--basalt-size-control-xs) - var(--basalt-size-tap-min)) / 2 - var(--basalt-size-hairline)); }
+  }
+
+  @media (forced-colors: active) {
+    /* Every day that can be pressed is CanvasText, neighbouring days included; unavailable days are GrayText and keep the line through; the chosen day is
+       Highlight with HighlightText (an unavailable chosen day too, line kept), so GrayText is never painted on Highlight. The bar and the dot are borders. */
+    :is(.basalt-calendar-day, .basalt-calendar-row) { color: CanvasText; }
+    :is(.basalt-calendar-day, .basalt-calendar-row)[data-unavailable] { color: GrayText; }
+    .basalt-calendar-day[data-chosen]::before,
+    .basalt-calendar-row[data-chosen] { forced-color-adjust: none; background-color: Highlight; box-shadow: none; }
+    :is(.basalt-calendar-day, .basalt-calendar-row)[data-chosen] { forced-color-adjust: none; color: HighlightText; }
+    :is(.basalt-calendar-bar-seat, .basalt-calendar-row-day)::after, .basalt-calendar-today-bar { border-top-color: CanvasText; }
+    .basalt-calendar-dot[data-on] { border-color: CanvasText; }
+    [data-chosen] :is(.basalt-calendar-bar-seat, .basalt-calendar-row-day)::after, [data-chosen] .basalt-calendar-dot[data-on] { border-color: HighlightText; }
+  }
+
   /* ---- Forms and editable choices ---- */
 
   .basalt-form, .basalt-fieldset { display: flex; flex-direction: column; gap: var(--basalt-space-4); min-width: 0; }
@@ -8252,6 +8474,9 @@
     padding-inline: max(var(--basalt-space-5), var(--_inset-start)) max(var(--basalt-space-5), var(--_inset-end));
     /* The body clips what it scrolls: space-1-5 at each end keeps a focused control's ring (2px at +2) whole against the head and the foot. */
     padding-block: var(--basalt-space-1-5);
+    /* Its padding less the safe-area inset on each side, published (no pixel): a calendar may take it back without crossing a safe area (blocks H1, 2.5). */
+    --_inset-back-start: calc(max(var(--basalt-space-5), var(--_inset-start)) - var(--_inset-start));
+    --_inset-back-end: calc(max(var(--basalt-space-5), var(--_inset-end)) - var(--_inset-end));
   }
   .basalt-sheet-body[tabindex]:focus-visible { outline: none; }
   .basalt-sheet-foot {

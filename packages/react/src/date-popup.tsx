@@ -1,0 +1,91 @@
+import { Popover as BasePopover } from "@base-ui/react/popover";
+import * as React from "react";
+
+import { CalendarView } from "./calendar";
+import type { CalendarViewProps } from "./calendar";
+import { inLevel, ModalDepth, ModalHost } from "./layers";
+import type { SurfaceLevel } from "./layers";
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from "./overlays";
+import { usePortalScope } from "./palette-scope";
+import { EDGE_PADDING, KEEP_AXIS, usePopupInput } from "./popup-input";
+
+// The date popup (blocks H1, 2.4; decided by the council, the implementation hasn't been reviewed), loaded the first time a date field or a folded calendar
+// opens one (lazy-date-popup.ts). From 720 a popover on any pointer: non-modal, anchored to the box, 6 below it, start edges together, kept on its axis, its
+// level its opener's plus one; Esc or a press outside closes it and changes nothing. Under 720 the bottom sheet: modal, level 1, titled with the field's
+// label, its 44px Close, no foot. Choosing closes either; focus returns to the actual opener on choosing, Esc, Close and the scrim alike.
+
+export interface DatePopupProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Chosen when the popup opens: the popover from 720, the sheet under it. */
+  mode: "popover" | "sheet";
+  /** What the popover sits under: the field's box, or the folded calendar's button. */
+  anchor: React.RefObject<HTMLElement | null>;
+  /** Where focus returns: the box when Alt+Down opened it, the button when the button did. */
+  opener: React.RefObject<HTMLElement | null>;
+  label: string;
+  closeLabel: string;
+  /** The opener's level plus one, from the part. */
+  level: SurfaceLevel;
+  layer?: React.CSSProperties;
+  /** The page's modal depth and host, read by the part: this module is built on its own (build.mjs), so it re-provides them to its own copy. */
+  depth: number;
+  host: React.RefObject<HTMLElement | null> | null;
+  view: Omit<CalendarViewProps, "place" | "root">;
+}
+
+/** The roving day (or the day list's row): where focus goes when the popup opens. */
+const rovingDay = (popup: HTMLElement | null) => popup?.querySelector<HTMLElement>(":is(.basalt-calendar-day, .basalt-calendar-row)[tabindex=\"0\"]") ?? true;
+
+export default function DatePopup({ depth, host, ...props }: DatePopupProps) {
+  return (
+    <ModalDepth.Provider value={depth}>
+      <ModalHost.Provider value={host}>
+        <Popup {...props} />
+      </ModalHost.Provider>
+    </ModalDepth.Provider>
+  );
+}
+
+function Popup({ open, onOpenChange, mode, anchor, opener, label, closeLabel, level, layer, view }: Omit<DatePopupProps, "depth" | "host">) {
+  const portalScope = usePortalScope();
+  const mark = usePopupInput<{ event?: Event; reason?: string }>();
+  const popup = React.useRef<HTMLDivElement | null>(null);
+  if (mode === "sheet") {
+    return (
+      <Sheet open={open} onOpenChange={(next) => onOpenChange(next)}>
+        <SheetContent side="bottom" ref={popup} className="basalt-calendar-sheet" initialFocus={() => rovingDay(popup.current)} finalFocus={opener}>
+          <SheetHeader closeLabel={closeLabel}>
+            <SheetTitle>{label}</SheetTitle>
+          </SheetHeader>
+          <SheetBody className="basalt-calendar-sheet-body">
+            <CalendarView {...view} place="sheet" />
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
+    );
+  }
+  return (
+    <BasePopover.Root
+      open={open}
+      onOpenChange={(next, details) => {
+        // A press on the box or its button while open is the opener's to toggle, never an outside press first.
+        const target = details.event?.target;
+        if (!next && target instanceof Node && anchor.current?.contains(target)) return;
+        if (next !== open) {
+          mark.change(next, details);
+          onOpenChange(next);
+        }
+      }}
+      onOpenChangeComplete={(next) => mark.complete(next)}
+    >
+      <BasePopover.Portal {...portalScope}>
+        <BasePopover.Positioner anchor={anchor} side="bottom" align="start" sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">
+          <BasePopover.Popup ref={popup} aria-label={label} initialFocus={() => rovingDay(popup.current)} finalFocus={opener} data-level={level} data-input={mark.input} className="basalt-popover basalt-calendar-popover">
+            {inLevel(level, <CalendarView {...view} place="popover" />)}
+          </BasePopover.Popup>
+        </BasePopover.Positioner>
+      </BasePopover.Portal>
+    </BasePopover.Root>
+  );
+}
