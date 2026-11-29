@@ -5,6 +5,7 @@ import { Progress as BaseProgress } from "@base-ui/react/progress";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { InfoIcon } from "@phosphor-icons/react/dist/csr/Info";
 import { NotchesIcon } from "@phosphor-icons/react/dist/csr/Notches";
+import { TerminalWindowIcon } from "@phosphor-icons/react/dist/csr/TerminalWindow";
 import { WarningIcon } from "@phosphor-icons/react/dist/csr/Warning";
 import { XCircleIcon } from "@phosphor-icons/react/dist/csr/XCircle";
 import * as React from "react";
@@ -447,9 +448,9 @@ export interface CodeBlockProps {
   title?: string;
   /**
    * The language's mark before the title (DECISIONS 488): 16px, in its owner's colours, a form for dark grounds and one for light. By default it is the
-   * `language`'s (`ts`, `tsx` and `typescript` take TypeScript's; `js`, `jsx` JavaScript's; `py`, `rs`, `css`, `html`, `json`, `yml`, `md` their own), never
-   * read from the title; a mark id names one (`"react"`); `false` draws none. Read only with `title`; a block with a `prompt` takes none unless it names
-   * one. Go, Swift, Bash and other languages show the title alone. The mark is hidden from assistive technology and the code region is named with the
+   * `language`'s (`ts`, `tsx` and `typescript` take TypeScript's; `js`, `jsx` JavaScript's; `py`, `rs`, `css`, `html`, `json`, `yml`, `md` their own;
+   * `bash`, `sh`, `zsh`, `shell` take a terminal glyph in secondary ink, DECISIONS 503), never read from the title; a mark id names one (`"react"`);
+   * `false` draws none. Read only with `title`; a block with a `prompt` takes none unless it names one. Go, Swift and other languages show the title alone. The mark is hidden from assistive technology and the code region is named with the
    * language in words ("deploy.ts, TypeScript code"). Its 16px seat is in the first frame; the mark paints into it when its module arrives.
    */
   mark?: LanguageMarkId | false;
@@ -686,12 +687,18 @@ export function CodeBlock({ code, language, title, mark, copyable = true, prompt
             <span className="basalt-code-name">
               {/* Decoration: hidden from assistive technology, the region's name says the language. The style holds the forms once loaded (a server that
                   preloaded the mark sends them; a client that has not loaded it yet matches the seat and paints when it has), and the palette's verdict. */}
-              <span
-                className="basalt-code-mark"
-                aria-hidden="true"
-                suppressHydrationWarning
-                style={{ "--_lm": `var(--basalt-palette-lang-${markId})`, ...(drawn ? { "--_ml": languageMarkUrl(drawn.onLight), "--_md": languageMarkUrl(drawn.onDark) } : null) } as React.CSSProperties}
-              />
+              {markId === "shell" ? (
+                // A shell block's glyph (DECISIONS 503): Phosphor's TerminalWindow at 16 in secondary ink, in the same seat; not a third-party mark, so no
+                // palette verdict and nothing to load.
+                <Icon icon={TerminalWindowIcon} size={16} className="basalt-code-glyph" />
+              ) : (
+                <span
+                  className="basalt-code-mark"
+                  aria-hidden="true"
+                  suppressHydrationWarning
+                  style={{ "--_lm": `var(--basalt-palette-lang-${markId})`, ...(drawn ? { "--_ml": languageMarkUrl(drawn.onLight), "--_md": languageMarkUrl(drawn.onDark) } : null) } as React.CSSProperties}
+                />
+              )}
               <span>{title}</span>
             </span>
           ) : (

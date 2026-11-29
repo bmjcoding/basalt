@@ -1439,15 +1439,16 @@ original source (a diff's Copy takes its new side, above). Comments stay upright
 ### Language marks
 
 Decided by the council (DECISIONS 488) with the owner's answers (DECISIONS 490: Go and Swift the name alone, Python the PSF's own file, marks on by
-default, JSON and YAML kept). **Status:** the implementation has not been reviewed.
+default, JSON and YAML kept; DECISIONS 503: a shell block takes a terminal glyph). Approved by the owner (DECISIONS 503). Neon reviewed the code; it had no red team.
 
 A titled `CodeBlock` shows its language's mark before the title: 16px (`size-icon-sm`), centred on the title's line, `space-2` before the words, never
 shrinking. The mark is the language's own, in its own colours, in a form for dark grounds and a form for light. It is the only colour in a code block's head.
 
 **What it identifies.** The mark comes from the `language` the author passed, or from `mark`, and never from the title: a title is any words. TSX and JSX
-take TypeScript's and JavaScript's mark; a framework's mark is named (`mark="react"`). A shell block would take Bash's mark only when its language is
-`bash`; Bash's drawing has not cleared (below), so a shell block shows its title alone. A block with a `prompt` is a command line, not a file, and takes
-none unless it names one; a `Terminal` never takes one. A language outside the set shows its title alone, never a stand-in glyph. `mark={false}` draws none.
+take TypeScript's and JavaScript's mark; a framework's mark is named (`mark="react"`). A shell block (`bash`, `sh`, `zsh`, `shell`, `shellscript`)
+takes no brand's mark: it takes a terminal glyph, Phosphor Bold's TerminalWindow at 16 in secondary ink, in the same seat (DECISIONS 503). It is Basalt's
+own icon, not a third-party mark, so it needs no manifest entry and no palette verdict, and it follows every other rule here: from the language, never the
+title; none in forced colours; printed. A block with a `prompt` is a command line, not a file, and takes none unless it names one; a `Terminal` never takes one. A language outside the set shows its title alone, never a stand-in glyph. `mark={false}` draws none.
 
 **Words say it too.** The mark is hidden from assistive technology and the block's region is named with the language in words ("deploy.ts, TypeScript
 code"), so the mark never carries a fact alone. It is not a control or a status: it does not change on hover, press, copy or any state, and a failed, stale
@@ -1466,12 +1467,12 @@ mark: no tile, plate or edge of ours, except the inside edge above. A language m
 service marks keep their rule.
 
 The set is TypeScript, JavaScript, Python, Rust, CSS, HTML, JSON, YAML, Markdown and React (`LanguageMarkId`); JSON's and YAML's are unofficial drawings
-with no terms from an owner, kept on the precedent of DECISIONS 297. Go and Swift are the title alone (DECISIONS 490), and so is Bash: its drawing is the
-FSF's under the Free Art License, whose guide asks that its colours not be changed, so the decided one-colour forms did not clear. `marks/manifest.json` records
+with no terms from an owner, kept on the precedent of DECISIONS 297. Go and Swift are the title alone (DECISIONS 490). Bash's drawing is the FSF's under
+the Free Art License, whose guide asks that its colours not be changed, so its mark did not clear; shell blocks take the terminal glyph instead (`shell`). `marks/manifest.json` records
 each entry's file, hash, licence, terms and changes, and `THIRD-PARTY-MARKS.md` carries each owner, licence, change and notice (the MIT notices for
 JavaScript and React, the CC BY credits for Rust and HTML5).
 
-**Modes.** More contrast changes nothing. In forced colours the mark is not drawn and holds no seat. In print it prints in the light form
+**Modes.** More contrast changes nothing. In forced colours the mark, and the shell's glyph, is not drawn and holds no seat. In print it prints in the light form
 (`print-color-adjust: exact`, with the `-webkit-` form). Under a palette that sets its own surfaces, a mark whose forms are not 3:1 on that palette's wells
 is not drawn there, in either theme; it is never greyed or recoloured. The palette's block writes one property a mark (`--basalt-palette-lang-<id>`); a
 palette written before the marks has none and draws no mark until it is emitted again. Python's exception is Basalt's own grounds only: under a palette with

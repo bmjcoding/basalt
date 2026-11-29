@@ -35,8 +35,10 @@ describe("the mark a block takes", () => {
       python: "python", py: "python", rust: "rust", rs: "rust", css: "css", html: "html", json: "json", yaml: "yaml", yml: "yaml", markdown: "markdown", md: "markdown",
     };
     for (const [language, mark] of Object.entries(table)) assert.equal(defaultLanguageMark(language), mark, language);
-    // Bash's drawing did not clear (marks/manifest.json, languageNotShipped), so bash takes none with the rest of the shells; Go and Swift are the name alone.
-    for (const language of ["bash", "sh", "shell", "zsh", "shellscript", "sql", "swift", "go", "golang", "kotlin", "", undefined]) assert.equal(defaultLanguageMark(language), undefined, String(language));
+    // Bash's drawing did not clear (marks/manifest.json, languageNotShipped): every shell takes the terminal glyph instead (DECISIONS 503). Go and Swift are
+    // the name alone.
+    for (const language of ["bash", "sh", "shell", "zsh", "shellscript", " Bash "]) assert.equal(defaultLanguageMark(language), "shell", language);
+    for (const language of ["sql", "swift", "go", "golang", "kotlin", "", undefined]) assert.equal(defaultLanguageMark(language), undefined, String(language));
   });
 
   test("never from the title; none without a title, with mark={false}, or with a prompt unless named; a named mark wins over the language", () => {
@@ -68,7 +70,7 @@ describe("the block", () => {
   test("the region is named with the language in words; with no mark it is as before", () => {
     assert.match(html({ code: TIDES, language: "ts", title: "tides.ts" }), /role="region" aria-label="tides\.ts, TypeScript code"/);
     assert.match(html({ code: TIDES, language: "tsx", title: "Tide.tsx", mark: "react" }), /aria-label="Tide\.tsx, React code"/);
-    assert.match(html({ code: "echo hi", language: "sh", title: "terminal" }), /aria-label="terminal code"/);
+    assert.match(html({ code: "SELECT 1;", language: "sql", title: "orders.sql" }), /aria-label="orders\.sql code"/);
     assert.match(html({ code: TIDES, language: "ts" }), /aria-label="Code"/);
     for (const id of IDS) assert.equal(languageMarkName(id), MANIFEST.languageMarks.find((m) => m.id === id).name);
   });
@@ -78,7 +80,17 @@ describe("the block", () => {
     assert.match(markup, /<figcaption class="basalt-code-title"><span>orders\.sql<\/span>/);
     assert.doesNotMatch(markup, /basalt-code-mark|data-mark/);
     assert.doesNotMatch(html({ code: TIDES, language: "ts", title: "tides.ts", mark: false }), /basalt-code-mark/);
-    assert.doesNotMatch(html({ code: "npm run tides", language: "bash", title: "terminal", prompt: "$" }), /basalt-code-mark/);
+    assert.doesNotMatch(html({ code: "npm run tides", language: "bash", title: "terminal", prompt: "$" }), /basalt-code-mark|basalt-code-glyph/, "a prompt block takes none");
+  });
+
+  test("a shell block takes the terminal glyph (DECISIONS 503): Phosphor's TerminalWindow at 16 in the seat, hidden, never from the title, no palette line", () => {
+    const markup = html({ code: "rsync -a dist/ harbour:/srv/tides", language: "bash", title: "deploy.sh" });
+    assert.match(markup, /<figcaption class="basalt-code-title" data-mark="shell"><span class="basalt-code-name"><svg[^>]*width="16" height="16"[^>]*viewBox="0 0 256 256" class="basalt-icon basalt-code-glyph" aria-hidden="true"/);
+    assert.doesNotMatch(markup, /basalt-code-mark|--basalt-palette-lang-shell/);
+    assert.match(markup, /aria-label="deploy\.sh, Shell code"/);
+    for (const language of ["sh", "zsh", "shell", "shellscript"]) assert.match(html({ code: "echo", language, title: "run" }), /basalt-code-glyph/, language);
+    assert.doesNotMatch(html({ code: "echo", title: "deploy.sh" }), /basalt-code-glyph/, "never from the title");
+    assert.doesNotMatch(html({ code: "echo", language: "bash", title: "deploy.sh", mark: false }), /basalt-code-glyph/);
   });
 
   test("preloadLanguageMarks draws a named mark in a server render, both forms in the seat; an unknown id is skipped", async () => {
@@ -172,7 +184,7 @@ describe("the set", () => {
     assert.equal(part.split("Permission is hereby granted, free of charge").length - 1, 2, "two MIT notices, in full");
     assert.match(part, /Rust Foundation[\s\S]*creativecommons\.org\/licenses\/by\/4\.0[\s\S]*one fill set to white/);
     assert.match(part, /HTML5 Logo by W3C[\s\S]*creativecommons\.org\/licenses\/by\/3\.0/);
-    assert.match(part, /Not shipped \(the title alone\): Go, Swift, Bash/);
+    assert.match(part, /Not shipped: Go \(the title alone\), Swift \(the title alone\), Bash \(a shell block takes a terminal glyph instead, DECISIONS 503\)/);
     assert.ok(JSON.parse(fs.readFileSync(path.join(pkg, "package.json"), "utf8")).files.includes("THIRD-PARTY-MARKS.md"));
   });
 });
@@ -287,13 +299,14 @@ describe("in the browser", () => {
   }
 
   test("forced colours: no mark and no seat; the title starts where an unmarked block's does", async () => {
-    const { page } = await open(render(`<div style={{ width: 480 }}><div id="marked"><B.CodeBlock title="tides.ts" language="typescript" code={${JS_TIDES}} /></div><div id="plain"><B.CodeBlock title="tides.sql" language="sql" code={${JS_TIDES}} /></div></div>`), { ...DESKTOP, forcedColors: "active" });
+    const { page } = await open(render(`<div style={{ width: 480 }}><div id="marked"><B.CodeBlock title="tides.ts" language="typescript" code={${JS_TIDES}} /></div><div id="plain"><B.CodeBlock title="tides.sql" language="sql" code={${JS_TIDES}} /></div><div id="shell"><B.CodeBlock title="deploy.sh" language="bash" code="echo" /></div></div>`), { ...DESKTOP, forcedColors: "active" });
     await settle(page);
     const out = await page.evaluate(() => {
       const left = (id) => { const root = document.getElementById(id); return root.querySelector(".basalt-code-title span:not(.basalt-code-name):not(.basalt-code-mark)").getBoundingClientRect().left - root.getBoundingClientRect().left; };
-      return { display: getComputedStyle(document.querySelector(".basalt-code-mark")).display, marked: left("marked"), plain: left("plain") };
+      return { display: getComputedStyle(document.querySelector(".basalt-code-mark")).display, glyph: getComputedStyle(document.querySelector("#shell .basalt-code-glyph")).display, marked: left("marked"), plain: left("plain") };
     });
     assert.equal(out.display, "none");
+    assert.equal(out.glyph, "none", "the shell's glyph is not drawn either");
     assert.equal(out.marked, out.plain);
     await page.close();
   });
@@ -352,6 +365,28 @@ describe("in the browser", () => {
         return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
       });
       assert.deepEqual(violations, []);
+      await page.close();
+    });
+  }
+});
+
+describe("the shell's glyph in the browser (DECISIONS 503)", () => {
+  for (const theme of ["dark", "light"]) {
+    test(`${theme}: 16px in the mark's seat, space-2 before the title, secondary ink; drawn under any palette and in print`, async () => {
+      const { page } = await open(render(`<div style={{ width: 480 }}><div id="ts"><B.CodeBlock title="tides.ts" language="ts" code="x" /></div><div id="sh" data-palette="old"><B.CodeBlock title="deploy.sh" language="bash" code="echo" /></div></div>`), DESKTOP, theme);
+      await settle(page);
+      const seat = (id) => page.evaluate((i) => {
+        const root = document.getElementById(i);
+        const seatEl = root.querySelector(".basalt-code-mark, .basalt-code-glyph").getBoundingClientRect();
+        const words = root.querySelector(".basalt-code-name > span:last-child").getBoundingClientRect();
+        return { x: seatEl.left - root.getBoundingClientRect().left, w: seatEl.width, h: seatEl.height, gap: words.left - seatEl.right };
+      }, id);
+      assert.deepEqual(await seat("sh"), await seat("ts"), "the same seat as a mark");
+      const ink = await page.evaluate(() => getComputedStyle(document.querySelector(".basalt-code-glyph")).color);
+      const probe = await page.evaluate(() => { const p = document.createElement("span"); p.style.color = "var(--basalt-text-secondary)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+      assert.equal(ink, probe);
+      await page.emulateMedia({ media: "print" });
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".basalt-code-glyph")).display), "block", "under a palette and in print");
       await page.close();
     });
   }

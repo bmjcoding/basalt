@@ -193,4 +193,4 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-Not shipped (the title alone): Go, Swift, Bash. The reasons are in `marks/manifest.json` in the Basalt repository.
+Not shipped: Go (the title alone), Swift (the title alone), Bash (a shell block takes a terminal glyph instead, DECISIONS 503). The reasons are in `marks/manifest.json` in the Basalt repository. A shell block's terminal glyph is Basalt's own icon (Phosphor, MIT), not a third-party mark.

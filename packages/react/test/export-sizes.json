@@ -68,7 +68,7 @@
   "Clock": 2922,
   "CloseGlyph": 2864,
   "Cluster": 280,
-  "CodeBlock": 39513,
+  "CodeBlock": 42789,
   "Columns": 265,
   "ColumnsItem": 257,
   "Combobox": 177955,
@@ -483,9 +483,9 @@
   "paletteBootstrap": 1912,
   "paletteMetas": 2073,
   "paletteThemeColorMeta": 1930,
-  "preloadCodeLanguages": 3418,
+  "preloadCodeLanguages": 3536,
   "preloadImageViewer": 191,
-  "preloadLanguageMarks": 1108,
+  "preloadLanguageMarks": 1164,
   "pressedShortcut": 2189,
   "readMessageTintChoice": 489,
   "rememberCount": 352,
@@ -584,11 +584,11 @@
   }
  },
  "package": {
-  "bytes": 1322035,
-  "gzip": 443799
+  "bytes": 1322271,
+  "gzip": 443829
  },
  "styles": {
-  "bytes": 787956,
-  "gzip": 99057
+  "bytes": 788133,
+  "gzip": 99072
  }
 }

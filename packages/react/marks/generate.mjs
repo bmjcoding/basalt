@@ -152,7 +152,7 @@ export function languageNotice() {
       ...(m.notice?.text ? ["", "```", m.notice.text, "```"] : []),
       "",
     ]),
-    `Not shipped (the title alone): ${(manifest.languageNotShipped ?? []).map((n) => n.language).join(", ")}. The reasons are in \`marks/manifest.json\` in the Basalt repository.`,
+    `Not shipped: ${(manifest.languageNotShipped ?? []).map((n) => `${n.language} (${n.instead ?? "the title alone"})`).join(", ")}. The reasons are in \`marks/manifest.json\` in the Basalt repository. A shell block's terminal glyph is Basalt's own icon (Phosphor, MIT), not a third-party mark.`,
     "",
   ];
 }

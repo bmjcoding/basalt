@@ -4,8 +4,14 @@
 // of them statically, so the index carries no mark. Nothing here runs at import: the cache is made on the first load.
 import * as React from "react";
 
-/** The marks Basalt ships (DECISIONS 488, 490). Basalt's own union; Go, Swift and Bash show the title alone (marks/manifest.json says why). */
-export type LanguageMarkId = "typescript" | "javascript" | "python" | "rust" | "css" | "html" | "json" | "yaml" | "markdown" | "react";
+/**
+ * The marks Basalt ships (DECISIONS 488, 490), and `shell`: a shell block's generic terminal glyph (DECISIONS 503), Phosphor's TerminalWindow in secondary
+ * ink, not a third-party mark. Basalt's own union; Go and Swift show the title alone (marks/manifest.json says why).
+ */
+export type LanguageMarkId = "typescript" | "javascript" | "python" | "rust" | "css" | "html" | "json" | "yaml" | "markdown" | "react" | "shell";
+
+/** A mark drawn from its owner's file, one module each: every id but the shell's glyph. */
+type OwnedMarkId = Exclude<LanguageMarkId, "shell">;
 
 /** A language mark's two forms as image URLs (`data:` SVG): the owner's drawing for light grounds and for dark, and its name in words. */
 export interface LanguageMark {
@@ -27,6 +33,7 @@ export function languageMarkName(id: LanguageMarkId): string {
     case "yaml": return "YAML";
     case "markdown": return "Markdown";
     case "react": return "React";
+    case "shell": return "Shell";
   }
 }
 
@@ -42,7 +49,7 @@ export function isLanguageMarkId(value: unknown): value is LanguageMarkId {
 
 function languageMarkFromId(value: string): LanguageMarkId | undefined {
   switch (value) {
-    case "typescript": case "javascript": case "python": case "rust": case "css": case "html": case "json": case "yaml": case "markdown": case "react":
+    case "typescript": case "javascript": case "python": case "rust": case "css": case "html": case "json": case "yaml": case "markdown": case "react": case "shell":
       return value;
     default:
       return undefined;
@@ -51,8 +58,8 @@ function languageMarkFromId(value: string): LanguageMarkId | undefined {
 
 /**
  * The mark a language takes by default (section 8's table): its name trimmed and in lower case, and nothing else looked at. TSX and JSX take
- * TypeScript's and JavaScript's mark (React is named, `mark="react"`). `sh`, `shell`, `zsh`, `shellscript`, `bash`, `sql`, `swift`, `go`, anything
- * else and no language take none.
+ * TypeScript's and JavaScript's mark (React is named, `mark="react"`). `bash`, `sh`, `zsh`, `shell` and `shellscript` take the shell's terminal glyph
+ * (DECISIONS 503). `sql`, `swift`, `go`, anything else and no language take none.
  */
 export function defaultLanguageMark(language?: string): LanguageMarkId | undefined {
   switch (language?.trim().toLowerCase()) {
@@ -65,6 +72,7 @@ export function defaultLanguageMark(language?: string): LanguageMarkId | undefin
     case "json": return "json";
     case "yaml": case "yml": return "yaml";
     case "markdown": case "md": return "markdown";
+    case "bash": case "sh": case "zsh": case "shell": case "shellscript": return "shell";
     default: return undefined;
   }
 }
@@ -83,7 +91,7 @@ export function blockLanguageMark({ title, language, mark, prompt }: { title?: s
 type MarkModule = { languageMark: LanguageMark };
 
 /** Each mark's module, one dynamic import a mark, so an app downloads only the marks it shows. */
-function importMark(id: LanguageMarkId): Promise<MarkModule> {
+function importMark(id: OwnedMarkId): Promise<MarkModule> {
   switch (id) {
     case "typescript": return import("./marks/lang-typescript.js");
     case "javascript": return import("./marks/lang-javascript.js");
@@ -107,8 +115,9 @@ export function languageMarkNow(id: LanguageMarkId): LanguageMark | null {
   return loaded?.get(id) ?? null;
 }
 
-/** Loads a mark's module. Resolves null when it fails: the seat stays, empty, and nothing moves (section 12). */
+/** Loads a mark's module. Resolves null when it fails: the seat stays, empty, and nothing moves (section 12). The shell's glyph has no module: null. */
 export function loadLanguageMark(id: LanguageMarkId): Promise<LanguageMark | null> {
+  if (id === "shell") return Promise.resolve(null);
   loaded ??= new Map();
   pending ??= new Map();
   const ready = loaded.get(id);
@@ -143,7 +152,7 @@ export function useLanguageMark(id: LanguageMarkId | undefined): LanguageMark | 
   const [, setTick] = React.useState(0);
   const now = id ? languageMarkNow(id) : null;
   React.useEffect(() => {
-    if (!id || now) return;
+    if (!id || id === "shell" || now) return;
     let live = true;
     loadLanguageMark(id).then((mark) => { if (mark && live) setTick((n) => n + 1); });
     return () => { live = false; };

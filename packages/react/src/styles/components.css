@@ -5802,14 +5802,17 @@
     margin-block-start: calc((var(--basalt-text-xs-line-height) - var(--basalt-size-icon-sm)) / 2);
     background: var(--_mf, var(--_ml, none)) center / contain no-repeat;
   }
+  /* A shell block's glyph (DECISIONS 503): a terminal window, Phosphor Bold at 16 in secondary ink, in the mark's seat and on the same line; it is Basalt's
+     own icon, not a mark, so a palette never hides it and print keeps it. */
+  .basalt-code-glyph { flex: none; margin-block-start: calc((var(--basalt-text-xs-line-height) - var(--basalt-size-icon-sm)) / 2); color: var(--basalt-text-secondary); }
   /* Under a palette (section 10): its block writes one property a mark (--basalt-palette-lang-<id>, block or none), measured on its own wells, and the mark
      reads it (--_lm). A palette block written before the marks carries no such line, and its marks are not drawn (--_lm-scope, the nearest palette's: none
      under any palette but Basalt's). The title then stands alone. */
   [data-palette]:where(:not([data-palette="basalt"], [data-palette=""])) { --_lm-scope: none; }
   [data-palette="basalt"] { --_lm-scope: initial; }
-  /* Forced colours draw no mark and hold no seat: the title's words and the region's name say the language. Print prints the light form exactly. */
+  /* Forced colours draw no mark or glyph and hold no seat: the title's words and the region's name say the language. Print prints the light form exactly. */
   @media (forced-colors: active) {
-    .basalt-code-mark { display: none; }
+    .basalt-code-mark, .basalt-code-glyph { display: none; }
   }
   @media print {
     .basalt-code-mark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
