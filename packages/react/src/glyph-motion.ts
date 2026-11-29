@@ -1,7 +1,8 @@
 // How core glyphs change into each other. The council allowed only these morphs (DECISIONS items 38, 54):
 //   - rest <-> selected of one glyph, where the opening closes into the fill;
 //   - a rotation group (the four arrows, the four chevrons, plus and close), which turns;
-//   - the drawn pairs menu <-> close, play <-> pause, copy <-> check and chevron-down <-> download, both ways.
+//   - the drawn pairs menu <-> close, play <-> pause, copy <-> check, chevron-down <-> download, plus <-> check and
+//     chevron-right <-> check, both ways (the last two: DECISIONS 468).
 // Every other change swaps at once: there are no neighbour morphs.
 //
 // A morph in flight keeps its identity: the two settled drawings it runs between, its kind, and how far along it is.
@@ -40,6 +41,11 @@ export type MorphKind = "same" | "group" | "pair";
 interface Pair {
   /** For each slot of the first glyph, the slot of the second it travels to. Absent: slot to the same slot. */
   readonly map?: readonly number[];
+  /**
+   * The slots of the first glyph whose partner is reversed by force, whatever the nearer-ends test says (DECISIONS 468, R4): a stroke that must
+   * keep a joint joined when the nearer ends would split it. The same slots in either direction, since a reversal is its own inverse.
+   */
+  readonly flip?: readonly number[];
 }
 
 /** The drawn pairs, written first glyph > second. Built when asked, so loading this module does nothing. */
@@ -50,6 +56,11 @@ function pairs(): Readonly<Record<string, Pair>> {
     "play>pause": { map: [0, 4, 1, 2, 3, 5, 6, 7] },
     "copy>check": {},
     "chevron-down>download": {},
+    // The bar's end and the upright's foot both travel to the check's corner: the crossing slides from the centre to the corner (DECISIONS 468).
+    "plus>check": {},
+    // The upper arm becomes the long arm and the lower arm the short leg. The lower arm is reversed by force, so the chevron's point (15, 12) lands on the
+    // check's corner (10, 18) on both strokes and the glyph turns a quarter clockwise as one joined shape (DECISIONS 468, R4).
+    "chevron-right>check": { map: [1, 0, 2, 3, 4, 5, 6, 7], flip: [1] },
   };
 }
 
@@ -67,14 +78,15 @@ const middle = (s: GlyphSlot): GlyphSlot => {
 };
 const reversed = (s: GlyphSlot): GlyphSlot => [s[6], s[7], s[4], s[5], s[2], s[3], s[0], s[1], s[8]];
 
-/** The slots of two different drawings, paired and eased to `e`: through the pair's map, nearer ends first, arrivals and departures from their middles. */
-function pairUp(from: readonly GlyphSlot[], to: readonly GlyphSlot[], map: readonly number[] | undefined, e: number) {
+/** The slots of two different drawings, paired and eased to `e`: through the pair's map, nearer ends first (unless the pair flips the slot), arrivals and departures from their middles. */
+function pairUp(from: readonly GlyphSlot[], to: readonly GlyphSlot[], pair: Pair | null, e: number) {
+  const map = pair?.map;
   return from.map((p, i) => {
     let q = (map ? to[map[i] as number] : to[i]) as GlyphSlot;
     if (p[8] > 0 && q[8] > 0) {
       const d1 = Math.hypot(p[0] - q[0], p[1] - q[1]) + Math.hypot(p[6] - q[6], p[7] - q[7]);
       const d2 = Math.hypot(p[0] - q[6], p[1] - q[7]) + Math.hypot(p[6] - q[0], p[7] - q[1]);
-      if (d2 < d1 - 1e-6) q = reversed(q);
+      if (pair?.flip?.includes(i) || d2 < d1 - 1e-6) q = reversed(q);
     } else if (p[8] > 0) q = middle(p);
     else if (q[8] > 0) p = middle(q);
     return lerpSlot(p, q, e);
@@ -88,7 +100,7 @@ export function between(a: Endpoint, b: Endpoint, e: number, pair: Pair | null):
   if (a.name === b.name) return { slots: a.slots.map((s, i) => lerpSlot(s, b.slots[i] as GlyphSlot, e)), angle: b.angle, f, loops, knock, cut, evenodd };
   // the shortest way round
   if (a.group && a.group === b.group) return { slots: b.slots, angle: a.angle + (((b.angle - a.angle + 540) % 360) - 180) * e, f, loops, knock, cut, evenodd };
-  return { slots: pairUp(a.slots.map((s) => turn(s, a.angle)), b.slots.map((s) => turn(s, b.angle)), pair?.map, e), angle: 0, f, loops: [], knock: [] };
+  return { slots: pairUp(a.slots.map((s) => turn(s, a.angle)), b.slots.map((s) => turn(s, b.angle)), pair, e), angle: 0, f, loops: [], knock: [] };
 }
 
 /** Set up a morph: how it runs from `from` to `target`. A pair drawn one way runs the other way by permuting the source. */
@@ -104,7 +116,8 @@ export function prepare(from: Endpoint, target: Endpoint): { kind: MorphKind | n
   if (!back) return { kind: null, from, pair: null };
   const turned = from.slots.map((s) => turn(s, from.angle));
   const permuted = back.map ? back.map.map((j) => turned[j] as GlyphSlot) : turned;
-  return { kind: "pair", from: { slots: permuted, angle: 0, f: from.f, loops: [], knock: [], group: null, name: from.name }, pair: null };
+  // The source is permuted into the target's slot order, so a back run needs no map; a forced reversal holds the same slots both ways (R4).
+  return { kind: "pair", from: { slots: permuted, angle: 0, f: from.f, loops: [], knock: [], group: null, name: from.name }, pair: back.flip ? { flip: back.flip } : null };
 }
 
 export interface MorphClock {

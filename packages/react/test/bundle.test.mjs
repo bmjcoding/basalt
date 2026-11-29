@@ -218,7 +218,10 @@ for (const [name, limit] of [["SheetHeader", 82_829], ["SearchDialog", 101_536]]
 // loaded. 153,687 on the head, +3,290 over main, so 143,232 to 146,522.
 // Blocks H1 fix pass 6 (picks-29nov decision, section 4): OptionChips `equalWidth` (the unseen labels in each label cell, the reason line, the count's default).
 // Measured with the size table (npm run sizes) on the pass's merge base and on its head, 38,624 to 39,381 (+757); the limit rises by that alone, 38,945 to 39,702.
-for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 39_702, true], ["LinkTabs", 147_431, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 804, false], ["CONFIRM_MS", 404, false]]) {
+// Icon details PR 2 (DECISIONS 468): SwitchRow's seat morphs (check-seat.tsx, the control's glyph slot, and Base UI's Checkbox.Indicator, which reads the
+// checked state). Measured with this file's graph() on origin/main c939fdc7 and on the PR 2 head merged with it: 28,785 to 29,716 (+931), so the limit rises by
+// that alone, 25,500 to 26,431. Main was already over its limit, by 3,285 (main's own overrun, recorded here and not absorbed).
+for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 26_431, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 39_702, true], ["LinkTabs", 147_431, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 804, false], ["CONFIRM_MS", 404, false]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -692,7 +695,10 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
 // The glyph engine (src/glyph-flight.tsx) is the one lazy module a control loads: its own file, which carries its own copy of the glyph drawing and the
 // engine, so that no other module is re-split for it. What an app fetches for it, once, after its first paint: measured 7,568 bytes minified (3.4 KB gzipped); DECISIONS 221
 // alone; the limit is that rounded up to the next 50. An app that also uses MorphIcon fetches the same file (the overlap is lazy bytes, never up front).
-const ENGINE_LIMIT = 7_600;
+// Icon details PR 2 (DECISIONS 468): the two drawn pairs and the forced reversal (glyph-motion.ts, which the engine's file carries). Measured with this file's
+// lazyGraph() on origin/main c939fdc7 and on the PR 2 head merged with it, the same for every row below: 8,779 to 8,907 (+128), so the limit rises by that
+// alone, 7,600 to 7,728. Main was already over its limit, by 1,179 (main's own overrun, recorded here and not absorbed).
+const ENGINE_LIMIT = 7_728;
 for (const [label, names] of [["a toggle", "Button"], ["a done seat", "IconButton"], ["navigation", "NavItem, TabBarItem"], ["the copy buttons", "CodeBlock, Terminal"], ["an app that already uses MorphIcon", "Button, IconButton, CopyGlyph, CheckGlyph, MorphIcon"]]) {
   test(`the glyph engine is one lazy file of at most ${ENGINE_LIMIT} bytes that an eager control fetches: ${label}`, async () => {
     const { bytes, files } = await lazyGraph(names);

@@ -267,7 +267,7 @@ export function runAll({ names, groups, pairs }) {
         else { swaps += 1; if (moving || !drawn) bad.push(`${a} → ${b} morphed`); }
       }
     }
-    push("allow-list", `every ordered pair of the ${names.length} names`, bad.length === 0 && morphs === 34 && swaps === names.length * (names.length - 1) - 34,
+    push("allow-list", `every ordered pair of the ${names.length} names`, bad.length === 0 && morphs === 38 && swaps === names.length * (names.length - 1) - 38,
       `${morphs} pairs morph and ${swaps} swap${bad.length ? `; wrong: ${bad.slice(0, 4).join(", ")}` : ""}`);
   }
   ref.done();

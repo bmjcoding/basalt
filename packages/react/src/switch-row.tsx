@@ -2,9 +2,7 @@ import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { CheckboxGroup as BaseCheckboxGroup } from "@base-ui/react/checkbox-group";
 import * as React from "react";
 
-import { CheckGlyph } from "./glyphs/check";
-import { PlusGlyph } from "./glyphs/plus";
-import { Icon } from "./icon";
+import { CheckSeat } from "./check-seat";
 import type { ChangeDetails, PartProps } from "./types";
 import { useMirrorRef } from "./mirror";
 import { withClass } from "./utils";
@@ -53,8 +51,8 @@ export interface SwitchRowProps extends PartProps<"span", "children" | "value" |
 }
 
 /**
- * A row that is one checkbox (DECISIONS 154, D9): an optional tile, a name and a kind, and a 16px seat where a plus (off) and a
- * check (on) cross over, so turning a row on moves nothing and is never colour alone. Off is secondary ink on an input-boundary edge;
+ * A row that is one checkbox (DECISIONS 154, D9): an optional tile, a name and a kind, and a 16px seat where a plus (off) morphs to a
+ * check (on), so turning a row on moves nothing and is never colour alone. Off is secondary ink on an input-boundary edge;
  * on is the selected wash and primary ink. 52px tall from 720px wide and 48px under it, whatever it holds. Use it where a person
  * switches things on and each carries more than a word (a device, a source, a plan); one value among words alone is a chip
  * (`MultiSelect`), and a setting that applies at once is a `Switch`.
@@ -69,11 +67,9 @@ export function SwitchRow({ tile, kind, children, className, inputRef, ...props 
         <span className="basalt-switch-row-name">{children}{kind ? <span className="basalt-visually-hidden">, </span> : null}</span>
         {kind ? <span className="basalt-switch-row-kind">{kind}</span> : null}
       </span>
-      {/* One 16px seat, both glyphs stacked in it: the plus and the check cross-fade. */}
-      <span className="basalt-switch-row-seat" aria-hidden="true">
-        <Icon icon={PlusGlyph} className="basalt-switch-row-plus" />
-        <Icon icon={CheckGlyph} className="basalt-switch-row-check" />
-      </span>
+      {/* One 16px seat, both glyphs stacked in it: the plus morphs to the check (DECISIONS 468), crossfading over 100ms under reduced motion. The checked state
+          is Base UI's, read through the indicator (which stays mounted), so an uncontrolled row morphs too. */}
+      <BaseCheckbox.Indicator keepMounted className="basalt-switch-row-seat" aria-hidden="true" render={(p, state) => <span {...p}><CheckSeat on={state.checked} plusClass="basalt-switch-row-plus" checkClass="basalt-switch-row-check" /></span>} />
     </BaseCheckbox.Root>
   );
 }

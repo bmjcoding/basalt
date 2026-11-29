@@ -3473,7 +3473,9 @@
   /* Where the label moves, the indicator waits for it to clear the seat, so the two never draw over each other, and fades in over duration-fast;
      it goes at once. Elsewhere (touch, reduced motion, a start-aligned column) it swaps at once, as it always has. */
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .basalt-table th[data-numeric]:is([aria-sort], :has(.basalt-sort:is(:hover, :focus-visible))) .basalt-sort-seat > .basalt-icon { transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out) calc(var(--basalt-duration-base) - var(--basalt-duration-fast)); }
+    .basalt-table th[data-numeric]:is([aria-sort], :has(.basalt-sort:is(:hover, :focus-visible))) .basalt-sort-seat > .basalt-icon:not(.basalt-sort-arrow) { transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out) calc(var(--basalt-duration-base) - var(--basalt-duration-fast)); }
+    /* The direction arrow's fade and its turn are one declaration, so neither drops the other. */
+    .basalt-table th[data-numeric][aria-sort] .basalt-sort-seat > .basalt-sort-arrow { transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out) calc(var(--basalt-duration-base) - var(--basalt-duration-fast)), rotate var(--basalt-duration-slow) var(--basalt-ease-out); }
   }
   .basalt-sort-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .basalt-sort-seat { position: relative; flex: none; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); color: var(--basalt-text-tertiary); }
@@ -3493,6 +3495,18 @@
   .basalt-table th[aria-sort] .basalt-sort-seat { color: var(--basalt-text-primary); }
   .basalt-table th[aria-sort="ascending"] .basalt-sort-up,
   .basalt-table th[aria-sort="descending"] .basalt-sort-down { opacity: 1; }
+  /* The direction arrow turns (DECISIONS 468): one arrow, the up drawing, half a turn for descending, so up to down is clockwise and back runs it back. It
+     turns over duration-slow on ease-out, only on the sorted header, on touch as anywhere; at once under reduced motion. While a header is unsorted its hidden
+     arrow already points the way its first sort will go (data-first-sort), with no transition, so a first sort never spins, and an arrow that leaves drops its
+     opacity at once, so it is never seen turning back. Only the arrow turns: no width, seat or label moves. Under an icon set that replaces either arrow, the
+     two (basalt-sort-up and basalt-sort-down) swap as before. */
+  .basalt-table th[data-first-sort="descending"] .basalt-sort-arrow { rotate: 180deg; }
+  .basalt-table th[aria-sort="ascending"] .basalt-sort-arrow { rotate: 0deg; }
+  .basalt-table th[aria-sort="descending"] .basalt-sort-arrow { rotate: 180deg; }
+  .basalt-table th[aria-sort] .basalt-sort-seat > .basalt-sort-arrow { opacity: 1; transition: rotate var(--basalt-duration-slow) var(--basalt-ease-out); }
+  @media (prefers-reduced-motion: reduce) {
+    .basalt-table th[aria-sort] .basalt-sort-seat > .basalt-sort-arrow { transition: none; }
+  }
 
   /* A column explainer (TableHeadExplainer; DECISIONS 257 and 261): the popover's own look (the opener's level plus one, the neutral rim,
      radius 12, shadow-overlay, space-4 inside, at most size-popover-max wide), placed by the script above the header or beside it, in
@@ -3620,6 +3634,10 @@
   .basalt-chip-seat > .basalt-icon { position: absolute; inset: 0; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
   .basalt-chip-check, .basalt-chip[data-checked] .basalt-chip-plus { opacity: 0; }
   .basalt-chip[data-checked] .basalt-chip-check { opacity: 1; }
+  /* The plus morphs to the check (DECISIONS 468): the morph's frame is drawn over the two stacked glyphs, which are out of sight while it runs and keep their
+     100ms crossfade for when it does not (reduced motion, a glyph an icon set replaced). */
+  .basalt-chip-seat > .basalt-glyph-frame, .basalt-switch-row-seat > .basalt-glyph-frame { position: absolute; inset: 0; }
+  :is(.basalt-chip-seat, .basalt-switch-row-seat):has(> .basalt-glyph-frame) > .basalt-icon { visibility: hidden; }
   .basalt-chip[data-checked] { background: var(--basalt-state-selected); color: var(--basalt-text-primary); }
   .basalt-chip[data-checked] .basalt-chip-seat { color: var(--basalt-text-primary); }
   @media (hover: hover) {

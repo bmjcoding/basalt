@@ -20,8 +20,8 @@ after(async () => { await browser?.close(); });
 
 const set = NAMES.filter((name) => !GLYPHS[name].board);
 const groups = Object.fromEntries(set.map((name) => [name, GLYPHS[name].group ?? null]));
-// The four drawn pairs of item 38, each drawn both ways (item 54): written here, apart from the code under test.
-const pairs = [["menu", "close"], ["play", "pause"], ["copy", "check"], ["chevron-down", "download"]];
+// The four drawn pairs of item 38, each drawn both ways (item 54), and the two of DECISIONS 468: written here, apart from the code under test.
+const pairs = [["menu", "close"], ["play", "pause"], ["copy", "check"], ["chevron-down", "download"], ["plus", "check"], ["chevron-right", "check"]];
 
 describe("the drawn set's morph checks, against the shipped MorphIcon", () => {
   let results;
@@ -48,9 +48,9 @@ describe("the drawn set's morph checks, against the shipped MorphIcon", () => {
       assert.ok(r.pass, `${r.title}: ${r.detail}`);
     });
   }
-  test("the allow-list: 34 settled morphs, and every other pair swaps", () => {
+  test("the allow-list: 38 settled morphs, and every other pair swaps", () => {
     const r = results.find((x) => x.id === "allow-list");
-    assert.match(r.detail, /^34 pairs morph and 1372 swap$/, r.detail);
+    assert.match(r.detail, /^38 pairs morph and 1368 swap$/, r.detail);
     assert.equal(results.length, 11 + 8, "every check ran");
   });
 });
@@ -68,7 +68,7 @@ describe("the shipped morph against the drawn set's engine", () => {
     cut: !!(GLYPHS[GLYPHS[name].of]?.cutKnock ?? GLYPHS[name].cutKnock),
     eo: !!(GLYPHS[GLYPHS[name].of]?.evenodd ?? GLYPHS[name].evenodd),
   }]));
-  const PAIRS = { "menu>close": { map: [0, 2, 1, 3, 4, 5, 6, 7] }, "play>pause": { map: [0, 4, 1, 2, 3, 5, 6, 7] }, "copy>check": {}, "chevron-down>download": {} };
+  const PAIRS = { "menu>close": { map: [0, 2, 1, 3, 4, 5, 6, 7] }, "play>pause": { map: [0, 4, 1, 2, 3, 5, 6, 7] }, "copy>check": {}, "chevron-down>download": {}, "plus>check": {}, "chevron-right>check": { map: [1, 0, 2, 3, 4, 5, 6, 7], flip: [1] } };
 
   test("every morph that ships passes through the same drawings, frame for frame", async () => {
     const { between, endpointOf, prepare } = await import(pathToFileURL(path.join(here, "..", "dist", "glyph-motion.js")).href);

@@ -120,7 +120,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   persistent; never past the viewport); after Esc the cell shows its own −2 ring. A column of one fixed form (a date, a time, a status)
   is sized for its longest form under WCAG 1.4.12 spacing, and so is a header's label for its column (a sortable header is its own
   button and opens no plate).
-- **The multi-select filter:** any-of-many is chips with no track (a check on, a plus off, a 100ms crossfade, kept under reduced motion), checkboxes
+- **The multi-select filter:** any-of-many is chips with no track (a check on, a plus off; the plus morphs to the check; a 100ms crossfade under reduced motion), checkboxes
   in a labelled group; seven or more values, or a toolbar, are a trigger and a checklist, by count and never viewport. A trigger with values chosen is its Secondary one rung up: the press fill, with no edge.
   Clear stays mounted and `aria-disabled` at zero, keeping focus. One debounced polite result line is what is spoken.
 - **The skip link and the required mark:** a focused skip link hangs under a sticky bar, `space-2` below its line, on the brand's start
@@ -270,7 +270,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **Icons:** the core set on the web (`@srasyndicate/basalt`, one module per glyph: 2.25 units
   on 24 at every size, an opening at rest that selected closes and fills (actions keep their drawing, except pause, whose bars fill
   when held), morphs only between rest
-  and selected, within a rotation group, and the four drawn pairs), and Phosphor Bold at 16, 20
+  and selected, within a rotation group, and the six drawn pairs: menu/close, play/pause, copy/check, chevron-down/download, plus/check and chevron-right/check), and Phosphor Bold at 16, 20
   and 24 for what the core set does not draw (a component never draws Phosphor's version of a core glyph: check, close, the
   chevrons, copy, plus, minus and search are the core's; the key glyphs ⌘ ⌥ ⌃ stay Phosphor's; glyphs are drawn at 16, 20 and 24,
   and at 12 only as a mark inside a box: a choice box's check or dash and a key chip's ⌘ ⌥ ⌃); Fill only on a selected glyph
