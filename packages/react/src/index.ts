@@ -1,5 +1,7 @@
 export { Button, IconButton } from "./button";
 export type { ButtonEdge, ButtonProps, ButtonVariant, ControlSize, IconButtonProps } from "./button";
+export { ButtonGroup, ToggleGroup } from "./button-group";
+export type { ButtonGroupProps, ToggleGroupProps } from "./button-group";
 export { Icon } from "./icon";
 export type { IconProps, IconSize } from "./icon";
 // The core set: one module per glyph, so an app bundles the ones it imports.

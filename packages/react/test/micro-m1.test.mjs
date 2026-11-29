@@ -152,7 +152,8 @@ for (const [label, options] of [["a fine pointer", FINE], ["a coarse pointer", C
       assert.notEqual(link["user-select"], "none", "a link stays selectable");
       assert.equal(link["touch-action"], "manipulation");
       assert.equal(link["-webkit-tap-highlight-color"], "rgba(0, 0, 0, 0)");
-      assert.equal((await style(page, ".basalt-choice-card-description", ["user-select"]))["user-select"], "text", "a choice card's description is selectable");
+      // DECISIONS 502: the whole card is the control, so its description takes the card's none (it was selectable from P1).
+      assert.notEqual((await style(page, ".basalt-choice-card-description", ["user-select"]))["user-select"], "text", "a choice card's description is not made selectable");
       for (const sel of ["#field", "#cell", "#static"]) assert.notEqual((await style(page, sel, ["user-select"]))["user-select"], "none", sel);
       assert.equal((await style(page, "#field", ["touch-action"]))["touch-action"], "auto", "never on a field");
       await page.close();
