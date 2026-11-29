@@ -623,7 +623,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   callout), and danger's title is in the danger ink. A neutral toast has no mark and no empty seat. Work that is running
   puts braille in that seat and updates the same toast in place to its result, so the title never moves; the seat is
   kept for the result, even an unmarked one, and the clock starts at the result. In forced colours the marks keep their
-  shapes (an icon, not a fill) in the system foreground.
+  shapes (an icon, not a fill) in the system foreground. Its one action is a `primary` `xs` Button; a toast of one line (a title and no
+  description) is centred on its action and Dismiss, and a title that wraps keeps the mark and the controls on its first line (the look port, DECISIONS 497).
   - **How long it lives.** A toast times out (5000ms, with the line) only when it is not the only copy of its information
     or action. It names where the rest lives (`home`: `"center"`, the notification center (`"centre"` is the older spelling and still works), `"row"`, the row in place, the app's own key, or
     "the page" when it only echoes a change the page already shows), and an action needs a home that is not the page.
@@ -1589,7 +1590,7 @@ type. `Heading size` takes `"6xl"`, `"7xl"`, `"hero"` and `"display"`; the roles
   group drawn at 40 is 8): 2 (a coverage strip's cells, `radius-2xs`, and a joined corner of a message bubble), 4 (badges, checkboxes), 6 (controls up to 32px, inputs included), 8 (controls 36px and up, code
   blocks and callouts), 12 (cards, menus, dialogs, message bubbles), 16 (bottom sheets, and the narrow menu's bottom corners; full-height
   side sheets are square), full (whatever is a circle or a capsule by meaning: avatars, dots, the navigation hover pill, the
-  switch, the radio, the slider's track and thumb, progress, meter, and the tab bar's circle). A nested radius is the outer
+  switch, the radio, the slider's track and thumb, progress, meter, the tab bar's circle, and the bottom sheet's grabber). A nested radius is the outer
   radius minus the padding: a segmented control on touch is a track of 8 holding 44px segments of 6. A joined inner corner is 0 (a `ButtonGroup`'s members, between two members; DECISIONS 498). Under a palette a Button's and a field's
   two steps are the palette's (and a Button may be `full`); see [Palettes](#palettes). 8 also takes a diagram's node and
   table card; 12 a diagram's group; full a flowchart's start or end (DECISIONS 281). **An app tile is a superellipse of exponent 5 at every size and takes no radius** (DECISIONS 162, vote 6; the shape is drawn by the tile's clip, and its hairline follows it). Status: decided by the council and approved by the owner (DECISIONS 138 and 139; the tile, DECISIONS 162); the implementation hasn't been reviewed.
@@ -1969,15 +1970,25 @@ implementation hasn't been reviewed.
   `size-dialog-width-wide`, 992px, decided in DECISIONS 158 (Q1; 3 to 1; DECISIONS 155's `118ch` was withdrawn, because on Basalt's dialog it draws 1,251.7px): 118 characters of Geist Mono at 14px (991.17px) rounded up, kept in px because the dialog's own face is not mono and Basalt's type sizes are px; capped by the viewport less 2 × `space-4`, with the dialog's own padding and scroll. Its first focus is
   its title (`tabindex="-1"`, no ring), so Enter on opening runs nothing. A wide `form` is not a reading dialog: it keeps a form's first focus, on its first field (the title when a touch opened it), so Enter on opening is a field's own (DECISIONS 242).
 - **Scrim.** Dialogs and sheets keep Basalt's `scrim` (black at 80% in dark, 40% in light); a product may re-point the token (4 to 0).
-- **A sheet's anatomy.** A head band (the title at `text-xl` 20/28, a count at `text-sm` in tertiary, a 44px close), a scrolling body and a foot, edge to edge with
-  no padding of the sheet's own; a `border-divider` under the head and above the foot; the head and the foot keep the safe areas. Motion is the sheet's own (300ms in,
+- **Dialogs** (the look port, rule 9; DECISIONS 497 and 500). Titles are `text-md` 16/24 at 600 in a Dialog, an Alert Dialog and a Sheet (the form dialog's head
+  keeps 20/28 and the wide sheet 18/26). The ordinary `Dialog` keeps 480 and `space-6`, title to description `space-2`, and has a corner Close: a ghost `sm`
+  IconButton `space-4` from the top and the end, a 44 hit area on touch, on by default (`closeButton={false}`), closing as Esc does and last in the tab order.
+  An `AlertDialog` is `size-dialog-width-sm` (400) with no corner Close; `danger` floats an XCircle at 20 in `status-danger` beside its title, with no box, and
+  its action stays Button's `danger` (red words and hairline), beside an `outline` Cancel that takes first focus. A sheet is one column at `space-5`; its Close
+  is 28 on a fine pointer from 720 and 44 on touch or under 720, and its head and foot rules are opt-in (`divided`; a `data-form` dialog stays ruled); its foot
+  may stack full-width buttons (`SheetFooter stacked`, the primary written first). A bottom sheet may take `handle`: a grabber `space-16` by `space-1-5`,
+  `radius-full`, in `border-input` (3:1), `aria-hidden`, in a 44 tall strip; a drag down past a quarter of its height, or a flick, dismisses it, and a visible
+  Close or Cancel, Esc and the scrim always close it too (WCAG 2.5.7). In forced colours the grabber is drawn as its own border. The in-flow `Drawer` is
+  unchanged. Status: decided (DECISIONS 497), the owner's thumbs up (500); the implementation not yet reviewed.
+- **A sheet's anatomy.** A head band (the title at `text-md` 16/24, a count at `text-sm` in tertiary, a close), a scrolling body and a foot, edge to edge with
+  no padding of the sheet's own; in a `divided` sheet a `border-divider` under the head and above the foot; the head and the foot keep the safe areas. Motion is the sheet's own (300ms in,
   225ms out), and **its scrim runs the panel's clock on every side** (300ms in on `ease-out`, 225ms out together; 100ms and 75ms under reduced motion;
   micro-details m4, X4): a modal surface and its scrim run one duration. A sheet that swaps its body in place (`step`) moves focus to its own title and scrolls the body to the top, so the new title is read out. A focused control's ring is never cut by the sheet: the scrolling body keeps `space-1-5` at each end, and a sheet's held actions keep
   `space-1-5` of clear room above their divider (B5 fix pass 1).
 - **A wide side sheet** (`SheetContent size="wide"`, cimip-gaps-3 T5; `size-sheet-width-wide`, 720): a record read while the list stays behind it. From
   720 it is 720 at most the window less `space-12`, so a strip of scrim stays to press; its body (680) clears `size-breakpoint-container-lg`, so the
   parts in it draw their wide forms. Under 720 the window's width. Its title takes the page's `h1` step, 18/26, and its sections follow at 16/24; **the
-  standard sheet and the form dialog keep 20/28.** First focus is its title, as a wide dialog's is. A form stays a form dialog; a whole workspace stays a
+  standard sheet is 16/24 and the form dialog keeps 20/28.** First focus is its title, as a wide dialog's is. A form stays a form dialog; a whole workspace stays a
   page. Status: decided by the council decider under DECISIONS 385 (a handoff; cimip-gaps-3 T5); the implementation not yet reviewed.
 - **The drawer** is a region in the flow with two titled halves: no portal, scrim, level reset, sheet motion, shadow, fill, rim or corner radius. Its top is a
   `border-divider` and nothing else (4 to 0; the prototype's brighter line broke the divider rule). Its height is the app's, in 24px rows. Under 720 it is a page that

@@ -1235,10 +1235,11 @@
   .basalt-dialog[data-ending-style],
   .basalt-dialog-backdrop[data-ending-style] { transition-duration: calc(var(--basalt-duration-slow) * 0.75); transition-timing-function: var(--basalt-ease-in); }
 
+  /* Dialog, Alert Dialog and Sheet titles are 16/24 at 600 (the look port, rule 9); the form dialog's head keeps 20/28 and the wide sheet 18/26. */
   .basalt-dialog-title {
     margin: 0;
-    font: var(--basalt-font-weight-semibold) var(--basalt-text-lg-size) / var(--basalt-text-lg-line-height) var(--basalt-font-family-sans);
-    letter-spacing: var(--basalt-text-lg-tracking);
+    font: var(--basalt-font-weight-semibold) var(--basalt-text-md-size) / var(--basalt-text-md-line-height) var(--basalt-font-family-sans);
+    letter-spacing: var(--basalt-text-md-tracking);
     text-wrap: balance;
     overflow-wrap: break-word;
   }
@@ -1248,6 +1249,27 @@
   .basalt-dialog[data-size="wide"] { width: min(var(--basalt-size-dialog-width-wide), calc(100vw - 2 * var(--basalt-space-4))); }
   /* A title takes focus from script (a wide dialog's first focus, a sheet's next step). Nothing operates it, so it draws no ring. */
   .basalt-dialog-title:focus { outline: none; }
+
+  /* The alert dialog is 400 (size-dialog-width-sm), capped by the viewport. */
+  /* stylelint-disable-next-line unit-disallowed-list -- a width that follows the window (a viewport unit), less the margins; a fixed-length token cannot say it */
+  .basalt-dialog[role="alertdialog"] { width: min(var(--basalt-size-dialog-width-sm), calc(100vw - 2 * var(--basalt-space-4))); }
+  /* A danger alert dialog: an XCircle at 20 in the danger ink floats at the title's start, centred on its first line, with no box; the title and the
+     description stand past it (the glyph and space-3). The mark is inside the title and anchored to it, and both rules find their parts at any depth, so a
+     title and description grouped in the app's own header keep the mark and the room. */
+  .basalt-dialog[data-danger] :is(.basalt-dialog-title, .basalt-dialog-description) { padding-inline-start: calc(var(--basalt-size-icon-md) + var(--basalt-space-3)); }
+  .basalt-dialog[data-danger] .basalt-dialog-title { position: relative; }
+  .basalt-alert-dialog-mark { position: absolute; inset-inline-start: 0; top: calc((var(--basalt-text-md-line-height) - var(--basalt-size-icon-md)) / 2); color: var(--basalt-status-danger); }
+
+  /* The corner Close (the look port, Dialog): a ghost sm IconButton space-4 from the top and the end, over what scrolls; the title stops short of it by
+     space-2, wherever the title sits (in the app's own header too). On touch and under 720 it stays drawn at its size and takes its 44 as hit area
+     (46: a hairline more on each side), inside the dialog. */
+  .basalt-dialog-close { position: absolute; top: var(--basalt-space-4); inset-inline-end: var(--basalt-space-4); }
+  .basalt-dialog[data-closable] .basalt-dialog-title { padding-inline-end: calc(var(--basalt-space-4) + var(--_basalt-control-sm, var(--basalt-size-control-sm)) + var(--basalt-space-2) - var(--basalt-space-6)); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-dialog .basalt-button.basalt-dialog-close { min-width: 0; min-height: 0; --_radius: var(--_corner); }
+    .basalt-dialog .basalt-dialog-close::before { content: ""; position: absolute; inset: calc((var(--_h) - var(--basalt-size-tap-min)) / 2 - var(--basalt-size-hairline)); }
+  }
 
   .basalt-dialog-description {
     margin: var(--basalt-space-2) 0 0;
@@ -1290,7 +1312,8 @@
   /* What the body holds after the description is one stack at the form gap (space-4): a block between the description and the first field (a row of ready answers,
      a callout, a sentence) sits space-4 above the field's label, as one field sits above the next. It collapses with the description's own space-5, which stays. */
   .basalt-dialog[data-form] .basalt-sheet-body > * + * { margin-top: var(--basalt-space-4); }
-  .basalt-dialog[data-form] .basalt-sheet-foot .basalt-dialog-actions { margin-top: 0; }
+  /* Actions in a foot band take the band's padding, never their own space-6 above it: in a form dialog and in every sheet. */
+  .basalt-sheet-foot .basalt-dialog-actions { margin-top: 0; }
   /* Under 720 a form is a full-screen modal: the whole window, square, no rim or shadow (no edge meets the page), level 1, rising from the bottom on the sheet's motion. The
      head takes the top safe area and the foot the bottom one; the foot's two actions are equal 44px buttons, Cancel first. An alert dialog stays centred at every width. */
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
@@ -2894,7 +2917,7 @@
   .basalt-tabbar-item:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
   /* More's bottom sheet: a title and Close, then Nav rows. */
   /* Close is hung at the head's end, its glyph on the sheet's line; the room is the sheet's own end padding less the end inset (DECISIONS 336). */
-  .basalt-tabbar-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--basalt-space-2); margin-bottom: var(--basalt-space-2); --basalt-edge-room-end: calc(max(var(--basalt-space-6), var(--_inset-end)) - var(--_inset-end)); --basalt-edge-room: initial; --basalt-edge-room-start: initial; }
+  .basalt-tabbar-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--basalt-space-2); margin-bottom: var(--basalt-space-2); --basalt-edge-room-end: calc(max(var(--basalt-space-5), var(--_inset-end)) - var(--_inset-end)); --basalt-edge-room: initial; --basalt-edge-room-start: initial; }
 
   @media (forced-colors: active) {
     @media (hover: hover) {
@@ -4286,6 +4309,10 @@
   .basalt-toast[data-running] .basalt-toast-seat { color: var(--basalt-text-primary); }
   .basalt-toast-seat .basalt-spinner { color: inherit; }
   .basalt-toast-text { flex: 1; min-width: 0; padding-top: calc(var(--basalt-space-0-5) / 2); /* optical alignment */ }
+  /* A toast of one line (a title, no description) is centred on its controls (the look port): the title's line and the mark sit on the 24px action and
+     Dismiss's centre. A title that wraps keeps them on its first line. */
+  .basalt-toast-content:not(:has(.basalt-toast-description:not(:empty))) .basalt-toast-text { padding-top: calc((var(--basalt-size-control-xs) - var(--basalt-text-sm-line-height)) / 2); }
+  .basalt-toast-content:not(:has(.basalt-toast-description:not(:empty))) .basalt-toast-seat { margin-top: calc((var(--basalt-size-control-xs) - var(--basalt-size-icon-sm)) / 2); }
   .basalt-toast-title { margin: 0; font: var(--basalt-font-weight-medium) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); }
   .basalt-toast-description { margin: var(--basalt-space-0-5) 0 0; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-secondary); }
   .basalt-toast-description:empty { display: none; }
@@ -9219,11 +9246,12 @@
     /* The sheet is the host (cimip-gaps-3 t7): it keeps the rim, the fill and the shadow and clips; its port (.basalt-sheet-scroll) scrolls, with the
        padding the sheet had (--_pad-*), and fades at each edge that hides more. */
     overflow: hidden;
-    --_pad-block-start: max(var(--basalt-space-6), env(safe-area-inset-top));
-    --_pad-inline-start: max(var(--basalt-space-6), var(--_inset-start));
-    --_pad-inline-end: max(var(--basalt-space-6), var(--_inset-end));
-    /* The bottom padding: space-6, or the home indicator's safe area where it is deeper. An on-screen keyboard covers the safe area, so there it is space-6. */
-    --_sheet-floor: max(var(--basalt-space-6), env(safe-area-inset-bottom));
+    /* One column at space-5 (the look port, Sheet). */
+    --_pad-block-start: max(var(--basalt-space-5), env(safe-area-inset-top));
+    --_pad-inline-start: max(var(--basalt-space-5), var(--_inset-start));
+    --_pad-inline-end: max(var(--basalt-space-5), var(--_inset-end));
+    /* The bottom padding: space-5, or the home indicator's safe area where it is deeper. An on-screen keyboard covers the safe area, so there it is space-5. */
+    --_sheet-floor: max(var(--basalt-space-5), env(safe-area-inset-bottom));
     --_pad-block-end: var(--_sheet-floor);
     background: var(--_surface, var(--basalt-surface-overlay));
     color: var(--basalt-text-primary);
@@ -9269,7 +9297,7 @@
   .basalt-sheet[data-side="right"][data-starting-style], .basalt-sheet[data-side="right"][data-ending-style] { transform: translateX(100%); }
   .basalt-sheet[data-side="left"][data-starting-style], .basalt-sheet[data-side="left"][data-ending-style] { transform: translateX(-100%); }
   .basalt-sheet[data-side="bottom"][data-starting-style], .basalt-sheet[data-side="bottom"][data-ending-style] { transform: translateY(100%); }
-  /* Actions stay at the foot of the sheet, on a divider, however long the content scrolls: as
+  /* Actions stay at the foot of the sheet, however long the content scrolls (on a divider in a divided sheet): as
      the sheet's last child, or the last child of a Form that is the sheet's child. */
   .basalt-sheet-scroll > .basalt-form { flex: 1 0 auto; }
   .basalt-sheet-scroll > .basalt-dialog-actions,
@@ -9277,16 +9305,17 @@
     position: sticky;
     bottom: calc(-1 * var(--_sheet-floor));
     margin-top: auto;
-    margin-inline: calc(-1 * var(--basalt-space-6));
+    margin-inline: calc(-1 * var(--basalt-space-5));
     margin-bottom: calc(-1 * var(--_sheet-floor));
     /* The box reaches space-1-5 above the band it draws, and that strip is clipped away: the content gets space-1-5 of clearance above the held
        actions, so a focused field right before them shows its whole ring at the end of the scroll. The band itself (the divider, then space-4)
        is where it was. */
-    padding: calc(var(--basalt-space-4) + var(--basalt-space-1-5)) var(--basalt-space-6) var(--_sheet-floor);
+    padding: calc(var(--basalt-space-4) + var(--basalt-space-1-5)) var(--basalt-space-5) var(--_sheet-floor);
     background: var(--_surface, var(--basalt-surface-overlay));
-    box-shadow: inset 0 calc(var(--basalt-space-1-5) + var(--basalt-size-hairline)) 0 var(--basalt-border-divider);
     clip-path: inset(var(--basalt-space-1-5) 0 0 0);
   }
+  .basalt-sheet[data-divided] > .basalt-sheet-scroll > .basalt-dialog-actions,
+  .basalt-sheet[data-divided] > .basalt-sheet-scroll > .basalt-form > .basalt-dialog-actions { box-shadow: inset 0 calc(var(--basalt-space-1-5) + var(--basalt-size-hairline)) 0 var(--basalt-border-divider); }
   .basalt-sheet[data-ending-style], .basalt-sheet-backdrop[data-ending-style] { transition-duration: calc(var(--basalt-duration-slower) * 0.75); transition-timing-function: var(--basalt-ease-in); }
 
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
@@ -9335,6 +9364,27 @@
   .basalt-sheet[data-size="wide"] .basalt-sheet-head .basalt-dialog-title { font-size: var(--basalt-text-lg-size); line-height: var(--basalt-text-lg-line-height); letter-spacing: var(--basalt-text-lg-tracking); }
   .basalt-sheet-head .basalt-dialog-description { margin: 0; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-tertiary); }
   .basalt-sheet-close { --_h: var(--_control-44); --_radius: var(--_corner-lg); flex: none; }
+  /* A sheet (the look port, rule 9): its title is 16/24 (the wide sheet's 18/26 above wins), its Close is a ghost sm (28, radius 6) on a fine pointer from
+     720 and 44 (radius 8) on touch or under 720, and its head and foot rules are opt-in (`divided`). The form dialog and the viewers keep their 20/28,
+     their 44 and their rules. */
+  .basalt-sheet .basalt-sheet-head .basalt-dialog-title { font-size: var(--basalt-text-md-size); line-height: var(--basalt-text-md-line-height); letter-spacing: var(--basalt-text-md-tracking); }
+  .basalt-sheet .basalt-sheet-close { --_h: var(--_basalt-control-sm, var(--basalt-size-control-sm)); --_radius: var(--_corner); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-sheet .basalt-sheet-close { --_h: var(--_control-44); --_radius: var(--_corner-lg); }
+  }
+  .basalt-sheet:not([data-divided]) .basalt-sheet-head { border-bottom: 0; }
+  .basalt-sheet:not([data-divided]) .basalt-sheet-foot { border-top: 0; }
+  /* A stacked foot (`SheetFooter stacked`): each action the foot's full width, in the order written, the primary first, whether the buttons are the foot's
+     own children or in its SheetActions. */
+  .basalt-sheet-foot[data-stacked],
+  .basalt-sheet-foot[data-stacked] .basalt-dialog-actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--basalt-space-2); }
+  /* A bottom sheet's grabber (`handle`): a space-16 by space-1-5 capsule in the input boundary (3:1), centred in a 44 tall strip at the top that takes the
+     drag; the column under it starts at the strip's foot. */
+  .basalt-sheet-handle { flex: none; display: flex; align-items: center; justify-content: center; height: var(--basalt-size-tap-min); touch-action: none; cursor: grab; }
+  .basalt-sheet-grabber { width: var(--basalt-space-16); height: var(--basalt-space-1-5); border-radius: var(--basalt-radius-full); background: var(--basalt-border-input); }
+  .basalt-sheet[data-handle] { --_pad-block-start: var(--basalt-space-0); }
+  .basalt-sheet[data-handle] .basalt-sheet-head { padding-block-start: var(--basalt-space-0); }
   .basalt-sheet-body {
     flex: 1 1 auto;
     min-height: 0;
@@ -10838,7 +10888,8 @@
     .basalt-accordion-trigger:active:not([data-disabled]) .basalt-accordion-caret { color: inherit; }
     /* A toast's mark keeps its shape here (the dots it replaced vanished): an icon is paths, and takes the system foreground. */
     .basalt-toast[data-status] .basalt-toast-seat,
-    .basalt-toast[data-status] .basalt-toast-title { color: CanvasText; }
+    .basalt-toast[data-status] .basalt-toast-title,
+    .basalt-alert-dialog-mark { color: CanvasText; }
     .basalt-toast:focus-visible, .basalt-toast-viewport:focus > .basalt-toast[data-front] { outline-color: Highlight; }
     /* The unread dots, the nav dot and the checked radio's dot are fills, which forced colours drop: each is drawn as its own border, as a
        status dot is (see the badge), so it takes the system colour of where it sits and needs no override on a lit row. A hovered entry
@@ -10847,6 +10898,8 @@
     .basalt-notification[data-unread] .basalt-notification-dot,
     .basalt-nav-dot,
     .basalt-menu-radio-dot { box-sizing: border-box; border: calc(var(--basalt-size-dot) / 2) solid; background: none; }
+    /* A bottom sheet's grabber is a fill too: drawn as its own border, in the sheet's system foreground. */
+    .basalt-sheet-grabber { box-sizing: border-box; border: calc(var(--basalt-space-1-5) / 2) solid; background: none; }
     .basalt-notification[data-status] .basalt-notification-mark { color: CanvasText; }
     @media (hover: hover) {
       .basalt-notification:hover { forced-color-adjust: none; background: Highlight; color: HighlightText; }
@@ -13151,7 +13204,7 @@
   }
   :root[data-screen-keyboard] .basalt-toast-viewport { bottom: calc(var(--_cover-bottom, var(--basalt-space-0)) + var(--basalt-keyboard-inset) + var(--basalt-space-4)); }
   /* A sheet is as tall as what is seen and stands on the keyboard, so its foot and its sticky actions stay reachable. */
-  :root[data-screen-keyboard] .basalt-sheet { --_sheet-floor: var(--basalt-space-6); }
+  :root[data-screen-keyboard] .basalt-sheet { --_sheet-floor: var(--basalt-space-5); }
   :root[data-screen-keyboard] .basalt-sheet:is([data-side="right"], [data-side="left"]) { top: var(--basalt-viewport-top); bottom: var(--basalt-keyboard-inset); }
   :root[data-screen-keyboard] .basalt-sheet[data-side="bottom"] { bottom: var(--basalt-keyboard-inset); max-height: calc(var(--basalt-viewport-height) * 0.9); }
   :root[data-screen-keyboard] .basalt-sheet-foot { padding-bottom: var(--basalt-space-5); }
@@ -13378,6 +13431,335 @@
     /* A latched member is a Highlight fill, and its ring is drawn inside it at −2: a Highlight ring there would vanish, so it is HighlightText, as an
        overflowing segmented control's chosen segment's is. */
     .basalt-button-group > .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):focus-visible { outline-color: HighlightText; }
+  }
+
+  /* ---- InputGroup (DECISIONS 492, 497, 498; Opus's spec, batch O1) ----
+     One field frame that holds what sits at a field's edges. The frame is the field: an Input's raised fill, its edge through the field hooks (a palette's
+     resting, hover and active edges, falling back to border-field and its more-contrast alias, never border-hover), its radius, --_basalt-control-md tall
+     (44 with 16px text on touch), and the +2 ring. The text inside is a bare port with no edge, no fill and no ring in any state; it keeps an Input's ink
+     and font. Addon words are secondary at text-sm, a count tertiary and tabular, a glyph 16 in secondary ink; space-2-5 at the frame's ends, space-1
+     between addons and round a ghost button. A press on a passive addon focuses the text (input-group.tsx); an addon's button keeps its own action,
+     focus and ring. Text cut at the end fades at rest (the cut-content fade on the port, below); focused, it scrolls with no mask. */
+  .basalt-input-group {
+    --_field-corner: var(--basalt-field-radius, var(--basalt-radius-sm));
+    --_field-corner-lg: var(--basalt-field-radius-lg, var(--basalt-radius-md));
+    --_row: var(--_basalt-control-md, var(--basalt-size-control-md));
+
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(var(--_row), auto) auto;
+    align-items: center;
+    min-width: 0;
+    border-radius: var(--_field-corner);
+    background: var(--basalt-surface-raised);
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--_field-edge, var(--basalt-border-field));
+    color: var(--basalt-text-primary);
+    cursor: text;
+    transition: box-shadow var(--basalt-duration-fast) var(--basalt-ease-out);
+  }
+  .basalt-input-group:not(:has(> .basalt-input-group-control:is(:disabled, [data-disabled]))) { --_field-edge: var(--basalt-field-edge); }
+  .basalt-input-group:has(> .basalt-input-group-control:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-input-group:has(> .basalt-input-group-control:is([data-invalid], [aria-invalid="true"])) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-status-danger); }
+  .basalt-input-group:has(> .basalt-input-group-control:is(:disabled, [data-disabled])) { background: var(--basalt-surface-sunken); color: var(--basalt-text-disabled); cursor: not-allowed; }
+  .basalt-input-group:has(> .basalt-input-group-control:is(:disabled, [data-disabled])) > :is(.basalt-input-group-addon, .basalt-input-group-foot) { color: var(--basalt-text-disabled); }
+  /* The port: the input's own box chrome is dropped, above every .basalt-input rule that paints it (the touch minimums, the invalid and disabled states,
+     the forced-colours border), so these are (0,3,0). Its ink and its font (13px at sm, 16px on a coarse pointer) stay .basalt-input's. */
+  .basalt-input-group > .basalt-input.basalt-input-group-control {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    padding-block: 0;
+    padding-inline: var(--basalt-space-2-5);
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+    text-overflow: clip;
+  }
+  .basalt-input-group > .basalt-input.basalt-input-group-control:is(:disabled, [data-disabled]) { color: var(--basalt-text-disabled); background: transparent; cursor: not-allowed; }
+  /* Beside a start addon the words begin space-2 after a glyph and space-1 after words (a prefix reads as part of the value). */
+  .basalt-input-group > .basalt-input-group-addon[data-slot="start"] + .basalt-input.basalt-input-group-control { padding-inline-start: var(--basalt-space-2); }
+  .basalt-input-group > .basalt-input-group-addon[data-slot="start"][data-words] + .basalt-input.basalt-input-group-control { padding-inline-start: var(--basalt-space-1); }
+  /* Focused, the text scrolls as an Input's does: no mask, at once and with no layout change. */
+  .basalt-input-group > .basalt-input-group-control:focus { mask-image: none; }
+  .basalt-input-group-addon {
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--basalt-space-1);
+    min-width: 0;
+    white-space: nowrap;
+    color: var(--basalt-text-secondary);
+    font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans);
+  }
+  .basalt-input-group-addon[data-slot="start"] { grid-column: 1; padding-inline-start: var(--basalt-space-2-5); }
+  .basalt-input-group-addon[data-slot="end"] { grid-column: 3; padding-inline-end: var(--basalt-space-2-5); }
+  .basalt-input-group-addon[data-slot="start"]:has(> .basalt-button:first-child) { padding-inline-start: var(--basalt-space-1); }
+  .basalt-input-group-addon[data-slot="end"]:has(> .basalt-button:last-child) { padding-inline-end: var(--basalt-space-1); }
+  .basalt-input-group-addon[data-slot="end"]:has(> .basalt-kbd:last-child) { padding-inline-end: var(--basalt-space-1-5); }
+  .basalt-input-group-addon > svg:not(.basalt-icon) { flex: none; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); }
+  .basalt-input-group-addon:not(:has(button, a[href], input, select, textarea, [tabindex])) { cursor: text; }
+  .basalt-input-group-count { color: var(--basalt-text-tertiary); font-variant-numeric: tabular-nums; }
+  /* A text area with a foot: the text spans the frame, the foot is a row under it, space-1 inside the frame and space-2 between its items. */
+  .basalt-input-group[data-foot] { grid-template-rows: auto auto; }
+  .basalt-input-group > .basalt-input.basalt-textarea.basalt-input-group-control {
+    min-height: calc(var(--basalt-text-base-line-height) * var(--_rows, 2) + var(--basalt-space-4));
+    padding: var(--basalt-space-2) var(--basalt-space-2-5);
+    resize: none;
+  }
+  .basalt-input-group-foot {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--basalt-space-2);
+    min-width: 0;
+    padding: var(--basalt-space-1);
+    color: var(--basalt-text-secondary);
+    font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans);
+  }
+  .basalt-input-group-foot > .basalt-input-group-count:last-child,
+  .basalt-input-group-foot > .basalt-input-group-count:has(+ .basalt-button:last-child) { margin-inline-start: auto; }
+  /* A palette's hover and active edges on the frame, as on an Input: never in forced colours, never on a disabled or invalid field. */
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      :where([data-palette]:not([data-palette="basalt"])) .basalt-input-group:hover:not(:has(> .basalt-input-group-control:is(:disabled, [data-disabled], [data-invalid], [aria-invalid="true"]))) { --_field-edge: var(--basalt-field-edge-hover, var(--basalt-field-edge)); }
+    }
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-input-group:has(> .basalt-input-group-control:focus):not(:has(> .basalt-input-group-control:is(:disabled, [data-disabled], [data-invalid], [aria-invalid="true"]))) { --_field-edge: var(--basalt-field-edge-active, var(--basalt-field-edge)); }
+  }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-input-group { --_row: max(var(--_basalt-control-md, var(--basalt-size-control-md)), var(--basalt-size-tap-min)); border-radius: var(--_field-corner-lg); }
+  }
+  /* Forced colours: the frame is a real ButtonText border (GrayText when disabled), its hairline taken from the row so nothing moves; the text has none.
+     The ring is the system's Highlight. */
+  @media (forced-colors: active) {
+    .basalt-input-group { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; grid-template-rows: minmax(calc(var(--_row) - 2 * var(--basalt-size-hairline)), auto) auto; }
+    .basalt-input-group:has(> .basalt-input-group-control:is(:disabled, [data-disabled])) { border-color: GrayText; }
+    .basalt-input-group:has(> .basalt-input-group-control:is(:disabled, [data-disabled])) > :is(.basalt-input-group-addon, .basalt-input-group-foot),
+    .basalt-input-group > .basalt-input.basalt-input-group-control:is(:disabled, [data-disabled]) { color: GrayText; }
+    .basalt-input-group:has(> .basalt-input-group-control:focus-visible) { outline-color: Highlight; }
+    .basalt-input-group > .basalt-input.basalt-input-group-control { border: 0; }
+    .basalt-input-group-addon > svg { color: inherit; }
+  }
+
+  /* ---- OtpField (DECISIONS 492, 497; Opus's spec, batch O1) ----
+     One real input (one-time-code, a numeric keypad) laid over a slot per digit, unseen: it is the tab stop, the label's target, the form's value and the
+     paste and autofill target, and it covers the slots, so a press anywhere on them reaches it. Its text is 16px, so a phone does not zoom. Each slot is
+     size-control-xl by size-tap-min (40 by 44), radius 8 (radius-md, from the size it is drawn at), the raised fill and a border-field hairline, its digit
+     Geist Mono 500 at text-lg, tabular. Slots are space-2 apart and a group's first slot space-2 further. The slot the next digit goes into takes the +2 ring,
+     only while the input has focus; there is no drawn caret (a blink would be a loop). Invalid, every slot's edge is the danger colour (the field's error
+     sentence says why); disabled, the sunken fill and disabled ink. */
+  .basalt-otp {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    align-self: start;
+    gap: var(--basalt-space-2);
+    max-width: 100%;
+  }
+  .basalt-otp-input {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: transparent;
+    caret-color: transparent;
+    font-size: var(--basalt-text-md-size);
+    letter-spacing: 0;
+    opacity: 0;
+    cursor: text;
+    outline: none;
+  }
+  .basalt-otp-slot {
+    box-sizing: border-box;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--basalt-size-control-xl);
+    height: var(--basalt-size-tap-min);
+    border-radius: var(--basalt-radius-md);
+    background: var(--basalt-surface-raised);
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-field);
+    color: var(--basalt-text-primary);
+    font: var(--basalt-font-weight-medium) var(--basalt-text-lg-size) / 1 var(--basalt-font-family-mono);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .basalt-otp-slot[data-group-start] { margin-inline-start: var(--basalt-space-2); }
+  .basalt-otp:has(> .basalt-otp-input:focus-visible) > .basalt-otp-slot[data-next] { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-otp:has(> .basalt-otp-input:is([data-invalid], [aria-invalid="true"])) > .basalt-otp-slot { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-status-danger); }
+  .basalt-otp:has(> .basalt-otp-input:is(:disabled, [data-disabled])) > .basalt-otp-slot { background: var(--basalt-surface-sunken); color: var(--basalt-text-disabled); }
+  .basalt-otp:has(> .basalt-otp-input:is(:disabled, [data-disabled])) > .basalt-otp-input { cursor: not-allowed; }
+  @media (forced-colors: active) {
+    .basalt-otp-slot { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; }
+    .basalt-otp:has(> .basalt-otp-input:is(:disabled, [data-disabled])) > .basalt-otp-slot { border-color: GrayText; color: GrayText; }
+    .basalt-otp:has(> .basalt-otp-input:focus-visible) > .basalt-otp-slot[data-next] { outline-color: Highlight; }
+  }
+
+  /* ---- NativeSelect (DECISIONS 492, 497, 498; Opus's spec, batch O1; a port of the HTML skill's select) ----
+     Form A, every browser: a real select drawn as an Input (.basalt-input gives it the fill, the edge and its palette hooks, the height, the radius, the
+     ring, the invalid and disabled paints, the touch minimums and 16px text on touch), the core chevron at 16 in secondary ink space-2-5 from the end, the
+     end padding leaving it room. Its open list is the system's, and on a phone its picker. */
+  .basalt-native-select-box { position: relative; display: block; min-width: 0; }
+  .basalt-input.basalt-native-select {
+    appearance: none;
+    padding-inline-end: calc(var(--basalt-space-2-5) + var(--basalt-size-icon-sm) + var(--basalt-space-2));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: var(--basalt-text-base-line-height);
+    text-align: start;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .basalt-input.basalt-native-select:is(:disabled, [data-disabled]) { cursor: not-allowed; }
+  .basalt-input.basalt-native-select:has(> option:checked[value=""]) { color: var(--basalt-text-tertiary); }
+  .basalt-input.basalt-native-select option { color: var(--basalt-text-primary); }
+  .basalt-native-select-glyph {
+    position: absolute;
+    inset-inline-end: var(--basalt-space-2-5);
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    color: var(--basalt-text-secondary);
+    pointer-events: none;
+  }
+  .basalt-native-select-box:has(> .basalt-native-select:is(:disabled, [data-disabled])) > .basalt-native-select-glyph { color: var(--basalt-text-disabled); }
+  /* Form B (the owner, DECISIONS 498): where the browser draws a styled list and the pointer is fine, the open list is Basalt's popup. The picker is its
+     opener's level plus one (data-picker-level, from the component), the rim, radius-lg, shadow-overlay, space-1 above and below its rows and space-1
+     from the field, at least the field's width. A row is size-menu-row tall, text-sm, secondary ink; the row under the pointer or the keys (whichever
+     moved last) takes the level's plate at radius-md, inset space-1 from the picker's sides, and lifts to primary ink with no weight change. The chosen
+     row's core check sits in a 16 seat at the start, reserved on every row. A group's label is tertiary at text-xs 500 and starts where the options'
+     words start, past the seat. The browser's own picker icon is hidden; the core chevron stays. It grows from .98 over duration-base on ease-out and
+     leaves at 0.75 on ease-in; a key that opens it runs no transition; under reduced motion it only fades. */
+  @supports (appearance: base-select) {
+    @media (pointer: fine) {
+      .basalt-input.basalt-native-select,
+      .basalt-input.basalt-native-select::picker(select) { appearance: base-select; }
+      .basalt-input.basalt-native-select {
+        --_pop-bg: var(--basalt-surface-1);
+        --_pop-plate: var(--basalt-plate-1);
+        --_words: calc(var(--basalt-space-1) + var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--basalt-space-2));
+        display: flex;
+        align-items: center;
+      }
+      .basalt-input.basalt-native-select[data-picker-level="2"] { --_pop-bg: var(--basalt-surface-2); --_pop-plate: var(--basalt-plate-2); }
+      .basalt-input.basalt-native-select[data-picker-level="3"] { --_pop-bg: var(--basalt-surface-3); --_pop-plate: var(--basalt-plate-3); }
+      .basalt-input.basalt-native-select::picker-icon { display: none; }
+      .basalt-input.basalt-native-select::picker(select) {
+        box-sizing: border-box;
+        min-width: anchor-size(width);
+        /* stylelint-disable-next-line unit-disallowed-list -- a height that follows the window (a viewport unit); a fixed-length token cannot say it */
+        max-height: min(var(--basalt-size-popup-max-height), 50vh);
+        overscroll-behavior: contain;
+        margin-block: var(--basalt-space-1);
+        padding: var(--basalt-space-1) 0;
+        border: var(--basalt-size-hairline) solid var(--basalt-border-rim);
+        border-top-color: var(--basalt-border-rim-top);
+        border-radius: var(--basalt-radius-lg);
+        background: var(--_pop-bg);
+        color: var(--basalt-text-secondary);
+        box-shadow: var(--basalt-shadow-overlay);
+        opacity: 1;
+        transform: none;
+        transition-property: opacity, transform, overlay, display;
+        transition-behavior: allow-discrete;
+        transition-duration: var(--basalt-duration-base);
+        transition-timing-function: var(--basalt-ease-out);
+      }
+      .basalt-input.basalt-native-select::picker(select):not(:popover-open) { opacity: 0; transform: scale(0.98); transition-duration: calc(var(--basalt-duration-base) * 0.75); transition-timing-function: var(--basalt-ease-in); }
+      @starting-style { .basalt-input.basalt-native-select::picker(select):popover-open { opacity: 0; transform: scale(0.98); } }
+      .basalt-input.basalt-native-select[data-input="key"]::picker(select),
+      .basalt-input.basalt-native-select[data-input="key"]::picker(select):not(:popover-open) { transition-duration: var(--basalt-duration-instant); }
+      @starting-style { .basalt-input.basalt-native-select[data-input="key"]::picker(select):popover-open { opacity: 1; transform: none; } }
+      .basalt-input.basalt-native-select option {
+        display: flex;
+        align-items: center;
+        gap: var(--basalt-space-2);
+        box-sizing: border-box;
+        min-height: var(--basalt-size-menu-row);
+        margin-inline: var(--basalt-space-1);
+        padding: 0 var(--basalt-space-2);
+        border-radius: var(--basalt-radius-md);
+        background: transparent;
+        color: var(--basalt-text-secondary);
+        font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        outline: none;
+        cursor: default;
+      }
+      .basalt-input.basalt-native-select option::checkmark {
+        content: "";
+        order: -1;
+        flex: none;
+        width: var(--basalt-size-icon-sm);
+        height: var(--basalt-size-icon-sm);
+        background: var(--basalt-text-primary);
+        mask: url("%glyph-mask:check%") center / contain no-repeat;
+      }
+      .basalt-input.basalt-native-select option:not(:checked)::checkmark { visibility: hidden; }
+      .basalt-input.basalt-native-select option:is(:focus-visible, :active:not(:disabled)) { background: var(--_pop-plate); color: var(--basalt-text-primary); }
+      @media (hover: hover) {
+        .basalt-input.basalt-native-select option:hover:not(:disabled) { background: var(--_pop-plate); color: var(--basalt-text-primary); }
+        /* One lit row: the pointer's unless the keys moved last (native-select.tsx writes data-input). */
+        .basalt-input.basalt-native-select:not([data-input="key"]):has(option:hover) option:focus-visible:not(:hover),
+        .basalt-input.basalt-native-select[data-input="key"] option:hover:not(:focus-visible) { background: transparent; color: var(--basalt-text-secondary); }
+      }
+      .basalt-input.basalt-native-select option:disabled { color: var(--basalt-text-disabled); }
+      .basalt-input.basalt-native-select optgroup {
+        display: block;
+        padding: var(--basalt-space-2) 0 0;
+        /* Chromium pads the label it draws for an optgroup (a part of its own, out of an author's reach) by half its font size on each side: taken back
+           here (the label is text-xs), so the label starts on the options' words. */
+        --_group-pad: calc(var(--_words) - var(--basalt-text-xs-size) / 2);
+        padding-inline-start: var(--_group-pad);
+        color: var(--basalt-text-tertiary);
+        font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
+      }
+      .basalt-input.basalt-native-select optgroup:first-child { padding-block-start: var(--basalt-space-1); }
+      .basalt-input.basalt-native-select optgroup option { margin-inline-start: calc(var(--basalt-space-1) - var(--_group-pad)); }
+      @media (prefers-reduced-motion: reduce) {
+        .basalt-input.basalt-native-select::picker(select),
+        .basalt-input.basalt-native-select::picker(select):not(:popover-open) { transform: none; }
+        @starting-style { .basalt-input.basalt-native-select::picker(select):popover-open { transform: none; } }
+      }
+      @media (forced-colors: active) {
+        .basalt-input.basalt-native-select::picker(select) { border-color: CanvasText; }
+        .basalt-input.basalt-native-select option:is(:focus-visible, :active:not(:disabled)) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+        .basalt-input.basalt-native-select option:is(:focus-visible, :active:not(:disabled))::checkmark { background: HighlightText; }
+        @media (hover: hover) {
+          .basalt-input.basalt-native-select option:hover:not(:disabled) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+          .basalt-input.basalt-native-select option:hover:not(:disabled)::checkmark { background: HighlightText; }
+        }
+        .basalt-input.basalt-native-select option::checkmark { forced-color-adjust: none; background: CanvasText; }
+        /* One lit row here too: the row the reset above puts out (the keys' while the pointer moved last, the pointer's while the keys did) goes back to the
+           system's colours, its check CanvasText on Canvas. The same selectors as the reset, later, so they win over the lit rows' Highlight. */
+        @media (hover: hover) {
+          .basalt-input.basalt-native-select:not([data-input="key"]):has(option:hover) option:focus-visible:not(:hover),
+          .basalt-input.basalt-native-select[data-input="key"] option:hover:not(:focus-visible) { forced-color-adjust: auto; background: transparent; color: inherit; }
+          .basalt-input.basalt-native-select:not([data-input="key"]):has(option:hover) option:focus-visible:not(:hover)::checkmark,
+          .basalt-input.basalt-native-select[data-input="key"] option:hover:not(:focus-visible)::checkmark { background: CanvasText; }
+        }
+      }
+    }
+  }
+  @media (forced-colors: active) {
+    .basalt-native-select-glyph { color: ButtonText; }
+    .basalt-native-select-box:has(> .basalt-native-select:is(:disabled, [data-disabled])) > .basalt-native-select-glyph { color: GrayText; }
   }
 
 }

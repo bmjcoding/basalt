@@ -10,7 +10,7 @@ import { useCardForm, useControlSize } from "./layers";
 import { ReserveErrorsContext } from "./field-reserve";
 import type { FormGridPlacement } from "./form-grid";
 import type { ChangeDetails, PartProps, ValidateActions } from "./types";
-import { withClass } from "./utils";
+import { join, withClass } from "./utils";
 import { useJoinedRef, useWriting } from "./wait";
 import type { WritingEmpty } from "./wait";
 
@@ -124,6 +124,31 @@ export function Input({ controlSize: ownSize, className, required, writing = fal
       data-size={controlSize}
       className={withClass("basalt-input", className)}
     />
+  );
+}
+
+export interface LabelProps extends React.ComponentPropsWithRef<"label"> {
+  /** "Required" directly after the words, in tertiary ink, hidden from assistive technology: the control's own `required` is what is said. Never an asterisk. */
+  required?: boolean;
+  /** "Optional" directly after the words, where the author marks it. `required` wins if both are set. */
+  optional?: boolean;
+  /** The word after a required label, for translation. Default "Required". */
+  requiredLabel?: string;
+  /** The word after an optional label, for translation. Default "Optional". */
+  optionalLabel?: string;
+}
+
+/**
+ * A control's visible name, drawn as a `Field`'s label is (`basalt-field-label`: 14/20 at 500 in primary ink, as wide as its words), for a control that is
+ * not in a `Field`. Name the control with `htmlFor`, or wrap it. Inside a `Field`, the field's own `label` is the label: don't add one.
+ */
+export function Label({ required, optional, requiredLabel = "Required", optionalLabel = "Optional", className, children, ...props }: LabelProps) {
+  const necessity = required ? requiredLabel : optional ? optionalLabel : null;
+  return (
+    <label {...props} className={join("basalt-field-label", className)}>
+      {children}
+      {necessity ? <span className="basalt-field-necessity" aria-hidden="true">{necessity}</span> : null}
+    </label>
   );
 }
 
