@@ -15,26 +15,87 @@ export function Separator({ className, ...props }: SeparatorProps) {
   return <BaseSeparator {...props} className={withClass("basalt-separator", className)} />;
 }
 
+/** A presence dot's status colour: `success` (here), `warning` (away), `danger` (busy), `neutral` (offline, tertiary ink). The words are the app's. */
+export type AvatarPresenceStatus = "success" | "warning" | "danger" | "neutral";
+
+/** A presence: the dot's status and the words that say it. The dot alone is never the state. */
+export interface AvatarPresence {
+  status: AvatarPresenceStatus;
+  /** The state in words ("In the shop", "Away"). Said after the name, and shown beside the avatar by the app (WCAG 1.4.1). */
+  label: string;
+}
+
+export type AvatarSize = 24 | 32 | 40 | 48;
+
 export interface AvatarProps extends React.ComponentProps<"span"> {
   name: string;
   src?: string;
-  size?: 24 | 32 | 40 | 48;
+  size?: AvatarSize;
   /**
    * The app's own initials, one or two letters, drawn in place of the ones Basalt takes from `name` (its first and last words), for a
    * name whose words are not in that order ("Doe, Jane Q" is "JD", not "DQ"). Drawn as given, upper-cased; `name` stays what is said.
    */
   initials?: string;
   fallback?: React.ReactNode;
+  /**
+   * A presence dot at the end-bottom corner: `size-dot` plus `size-cut` in the status colour, cut out of the avatar by a `size-cut` ring in its ground. Its `label`
+   * joins the avatar's name ("Rosa Delgado, In the shop"). Show the same words beside the avatar: the dot alone is never the state (the words beside it, already
+   * said, may then be `aria-hidden`).
+   */
+  presence?: AvatarPresence;
 }
 
-export function Avatar({ name, src, size = 32, initials: own, fallback, className, style, ...props }: AvatarProps) {
+export function Avatar({ name, src, size = 32, initials: own, fallback, presence, className, style, ...props }: AvatarProps) {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const initials = own?.trim() ? own.trim().toLocaleUpperCase() : [words[0], words.length > 1 ? words[words.length - 1] : undefined].filter(Boolean).map((word) => Array.from(word!)[0]).join("").toLocaleUpperCase();
-  return (
-    <BaseAvatar.Root {...props} role="img" aria-label={name} className={join("basalt-avatar", className)} style={{ width: size, height: size, ...style }}>
+  const parts = (
+    <>
       {src ? <BaseAvatar.Image src={src} alt="" className="basalt-avatar-image" /> : null}
       <BaseAvatar.Fallback aria-hidden="true" className="basalt-avatar-fallback">{fallback ?? (initials || "?")}</BaseAvatar.Fallback>
-    </BaseAvatar.Root>
+    </>
+  );
+  if (!presence) {
+    return (
+      <BaseAvatar.Root {...props} role="img" aria-label={name} className={join("basalt-avatar", className)} style={{ width: size, height: size, ...style }}>
+        {parts}
+      </BaseAvatar.Root>
+    );
+  }
+  // The dot sits past the circle's clip, so the avatar and its dot share a seat: the seat is the one image, named with the presence's words.
+  return (
+    <span {...props} role="img" aria-label={`${name}, ${presence.label}`} data-presence={presence.status} className={join("basalt-avatar-seat", className)} style={style}>
+      <BaseAvatar.Root className="basalt-avatar" style={{ width: size, height: size }}>{parts}</BaseAvatar.Root>
+      <span className="basalt-avatar-dot" aria-hidden="true" />
+    </span>
+  );
+}
+
+export interface AvatarGroupProps extends Omit<React.ComponentProps<"div">, "children"> {
+  /** `Avatar`s, as direct children. Each is drawn at the group's `size`. */
+  children: React.ReactNode;
+  /** The group's name, holding the full count ("On the bench today: 7 people"): the avatars past `max` are not drawn, so this is where they are said. */
+  label: string;
+  /** How many avatars to draw; the rest are one "+N" circle at the end. Default: every avatar. */
+  max?: number;
+  /** Every avatar's size, and the "+N" circle's. Default 32. Overlap is `space-1-5` at 24 and 32, `space-2` at 40 and 48. */
+  size?: AvatarSize;
+}
+
+/**
+ * Avatars in one overlapping row (look port O3): each later avatar over the one before, cut out of it by a `size-cut` ring in the ground (`--_surface`, or
+ * `surface-page`). Past `max` the rest are one "+N" circle of the same size on the level plate (`text-xs` 500, tabular, primary ink), hidden from assistive
+ * technology; the group is `role="group"`, named by `label`, which holds the full count.
+ */
+export function AvatarGroup({ children, label, max, size = 32, className, ...props }: AvatarGroupProps) {
+  const all = React.Children.toArray(children).filter(React.isValidElement);
+  const limit = max === undefined || !Number.isFinite(max) ? all.length : Math.max(0, Math.floor(max));
+  const shown = all.slice(0, limit);
+  const more = all.length - shown.length;
+  return (
+    <div {...props} role="group" aria-label={label} data-size={size} className={join("basalt-avatar-group", className)}>
+      {shown.map((avatar) => React.cloneElement(avatar as React.ReactElement<{ size?: AvatarSize }>, { size }))}
+      {more > 0 ? <span className="basalt-avatar-more" aria-hidden="true" style={{ width: size, height: size }}>+{more}</span> : null}
+    </div>
   );
 }
 
@@ -57,7 +118,7 @@ export function EmptyState({ title, description, icon, actions, headingLevel = 2
   const id = React.useId();
   return (
     <section {...props} aria-labelledby={id} className={join("basalt-empty-state", className)}>
-      {icon ? <Icon icon={icon} size={24} className="basalt-empty-state-icon" /> : null}
+      {icon ? <span className="basalt-empty-state-tile"><Icon icon={icon} size={20} className="basalt-empty-state-icon" /></span> : null}
       {React.createElement(`h${headingLevel}`, { id, className: "basalt-empty-state-title", "data-size": titleSize === "base" ? undefined : titleSize }, title)}
       {description ? <p className="basalt-empty-state-description">{description}</p> : null}
       {children}
