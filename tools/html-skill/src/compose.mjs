@@ -41,14 +41,18 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 // together): a valid ?palette= (or a value the link left for this tab) when the URL policy is on, then a valid saved id, then the default. It writes
 // data-palette and data-palette-source on the root before the first frame. Written only for a page composed with --palettes.
 const PALETTE_RESOLVE =
-  'function(i,d,u){var r=document.documentElement,p=null,s="default",k=function(v){return!!v&&i.indexOf(v)>=0};' +
+  'function(i,d,u,g){var r=document.documentElement,p=null,s="default",k=function(v){return!!v&&i.indexOf(v)>=0};' +
   'if(u){try{p=new URLSearchParams(location.search).get("palette")}catch(e){}' +
   'if(k(p)){s="url";try{sessionStorage.setItem("basalt-palette-url",p)}catch(e){}}' +
   'else{p=null;try{p=sessionStorage.getItem("basalt-palette-url")}catch(e){}if(k(p))s="url";else p=null}}' +
   'if(!p){try{p=localStorage.getItem("basalt-palette")}catch(e){}if(k(p))s="stored";else p=null}' +
-  'if(!p)p=d;r.setAttribute("data-palette",p);r.setAttribute("data-palette-source",s)}';
-/** The palette head line for these ids, default and URL policy: React's `paletteBootstrap(definePalettes(...))` exactly. */
-export const paletteInit = (ids, fallback, url) => `(${PALETTE_RESOLVE})(${JSON.stringify(ids)},${JSON.stringify(fallback)},${url ? "true" : "false"});`;
+  'if(!p)p=d;r.setAttribute("data-palette",p);r.setAttribute("data-palette-source",s);' +
+  // The browser's chrome (T10): with grounds, the live theme-color tag the theme's script made takes the palette's ground, or Basalt's for one with none.
+  'var m=g&&document.querySelector("meta[data-basalt-theme-color=live]");if(m){var x=g[p];if(x){m.setAttribute("data-light",x[0]);m.setAttribute("data-dark",x[1])}else{m.removeAttribute("data-light");m.removeAttribute("data-dark")}' +
+  'var t=r.getAttribute("data-theme"),w=t==="dark"||t!=="light"&&(r.classList.contains("dark")||!r.classList.contains("light")&&matchMedia("(prefers-color-scheme: dark)").matches);' +
+  'm.content=w?m.getAttribute("data-dark")||"#000000":m.getAttribute("data-light")||"#fafafa"}}';
+/** The palette head line for these ids, default, URL policy and grounds: React's `paletteBootstrap(definePalettes(...))` exactly. */
+export const paletteInit = (ids, fallback, url, grounds = null) => `(${PALETTE_RESOLVE})(${JSON.stringify(ids)},${JSON.stringify(fallback)},${url ? "true" : "false"}${grounds ? `,${JSON.stringify(grounds)}` : ""});`;
 /** The skill's names for the palette choice's first-frame rules (its segment's pill). */
 const SKILL_CHOICE = { choice: ".palette-choice", pill: "var(--pill-fill)", pillEdge: "var(--pill-edge)" };
 
@@ -57,11 +61,26 @@ const SKILL_CHOICE = { choice: ".palette-choice", pill: "var(--pill-fill)", pill
  * (a failure throws with every pair under its floor) and returns what compose writes: the ids (the first is the default), the URL policy, the CSS (Basalt's
  * own block, each palette's block and its more-contrast reset, and the choice's first-frame rules per id) and the metas the palettes module reads.
  */
-export async function loadPalettes(names, { url = true, parts = path.join(here, "parts"), baseDir = process.cwd() } = {}) {
-  if (!names.length) throw new Error("--palettes names no palette");
+export async function loadPalettes(names, { url = true, parts = path.join(here, "parts"), baseDir = process.cwd(), derive = [], log = () => {} } = {}) {
+  if (!names.length && !derive.length) throw new Error("--palettes names no palette");
   const kit = await import(pathToFileURL(path.join(parts, "palette-kit", "palettes.js")).href);
   const defs = [];
   const ids = [];
+  // --derive-palette (cimip-gaps-3 T10): each spec derived and corrected by the tokens package's derivePalette; a failing one fails composition, naming its pairs.
+  const derived = [];
+  for (const spec of derive) {
+    const input = parseDeriveSpec(spec);
+    let result;
+    try {
+      result = kit.derivePalette(input);
+    } catch (error) {
+      throw new Error(`--derive-palette ${spec}: ${error.message}`);
+    }
+    for (const move of result.moves) log(`${input.id} (move): ${move.theme} ${move.path} ${move.from} -> ${move.to} (${move.steps} step${Math.abs(move.steps) === 1 ? "" : "s"})`);
+    for (const pair of result.advisories) log(`${input.id} (advisory): ${kit.describePair(pair)}`);
+    if (!result.ok) throw new Error(`--derive-palette ${spec} fails ${result.failures.length} pair${result.failures.length === 1 ? "" : "s"}:\n${result.failures.map((p) => `  ${kit.describePair(p)}`).join("\n")}`);
+    derived.push(result.palette);
+  }
   for (const name of names) {
     let def = null;
     if (name === "basalt") ids.push("basalt");
@@ -74,12 +93,49 @@ export async function loadPalettes(names, { url = true, parts = path.join(here, 
       defs.push(def);
     }
   }
+  for (const def of derived) {
+    if (ids.includes(def.id)) throw new Error(`--derive-palette names ${def.id}, which is already listed`);
+    ids.push(def.id);
+    defs.push(def);
+  }
   if (new Set(ids).size !== ids.length) throw new Error("--palettes lists a palette twice");
   // The rule-4 paints (parts/palette-rules.css) come first, then Basalt's own block, each palette's, and the choice's first-frame rules.
   const css = `${read(parts, "palette-rules.css")}${kit.basaltPaletteCss()}${defs.length ? kit.paletteCss(defs, { chosenWord: SKILL_CHOICE }) : ""}@layer basalt {\n${kit.chosenWordCss("basalt", SKILL_CHOICE)}\n}\n`;
-  const advisories = defs.flatMap((def) => kit.verifyPalette(def).advisories.map((pair) => `${def.id} (advisory): ${kit.describePair(pair)}`));
-  const metas = [`<meta name="basalt-palettes" content="${ids.join(" ")}">`, `<meta name="basalt-palette-default" content="${ids[0]}">`, ...(url ? [] : ['<meta name="basalt-palette-url" content="off">'])];
-  return { ids, default: ids[0], url, css, metas, head: paletteInit(ids, ids[0], url), advisories };
+  const advisories = defs.filter((def) => !derived.includes(def)).flatMap((def) => kit.verifyPalette(def).advisories.map((pair) => `${def.id} (advisory): ${kit.describePair(pair)}`));
+  // The grounds, from the verified definitions (never copied by hand): the head line's, the static pair's and the meta the palettes module reads.
+  const grounds = {};
+  for (const def of defs) {
+    const ground = kit.paletteGround(def);
+    if (ground) grounds[def.id] = [ground.light, ground.dark];
+  }
+  const anyGround = Object.keys(grounds).length > 0;
+  const metas = [`<meta name="basalt-palettes" content="${ids.join(" ")}">`, `<meta name="basalt-palette-default" content="${ids[0]}">`, ...(url ? [] : ['<meta name="basalt-palette-url" content="off">']), ...(anyGround ? [`<meta name="basalt-palette-grounds" content="${Object.entries(grounds).map(([id, [l, d]]) => `${id}:${l}:${d}`).join(" ")}">`] : [])];
+  const themeColor = grounds[ids[0]] ? [`<meta name="theme-color" media="(prefers-color-scheme: light)" content="${grounds[ids[0]][0]}" data-basalt-theme-color>`, `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${grounds[ids[0]][1]}" data-basalt-theme-color>`] : null;
+  return { ids, default: ids[0], url, css, metas, themeColor, head: paletteInit(ids, ids[0], url, anyGround ? grounds : null), advisories };
+}
+
+/** `id=haze,hue=245,strength=50[,accent=255][,correct=false]` as derivePalette's input. */
+export function parseDeriveSpec(spec) {
+  const input = {};
+  for (const part of String(spec).split(",").map((p) => p.trim()).filter(Boolean)) {
+    const [key, value] = part.split("=");
+    if (value === undefined) throw new Error(`--derive-palette ${spec}: "${part}" is not key=value`);
+    if (key === "id") input.id = value;
+    else if (key === "hue" || key === "strength") {
+      const n = Number(value);
+      if (value.trim() === "" || !Number.isFinite(n)) throw new Error(`--derive-palette ${spec}: ${key} ${JSON.stringify(value)} is not a number`);
+      input.ground = { ...input.ground, [key]: n };
+    } else if (key === "accent") {
+      const n = Number(value);
+      if (value.trim() === "" || !Number.isFinite(n)) throw new Error(`--derive-palette ${spec}: accent ${JSON.stringify(value)} is not a number`);
+      input.accent = n;
+    } else if (key === "correct") {
+      if (value !== "true" && value !== "false") throw new Error(`--derive-palette ${spec}: correct is true or false`);
+      input.correct = value === "true";
+    } else throw new Error(`--derive-palette ${spec}: unknown key ${key} (the keys are id, hue, strength, accent, correct)`);
+  }
+  if (input.ground && (input.ground.hue === undefined || input.ground.strength === undefined)) throw new Error(`--derive-palette ${spec}: a ground is hue and strength together`);
+  return input;
 }
 
 // Sets the theme before first paint: the stored choice, else the system's; the browser chrome's live theme-color tag for it, first in the head (DECISIONS 420);
@@ -693,6 +749,15 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
     return ws;
   });
   for (const name of use) if (!(name in manifest.modules)) throw new Error(`basalt:use names "${name}", which is not a module (modules: ${Object.keys(manifest.modules).join(", ")})`);
+  // A palette scope (cimip-gaps-3 T10) is <div class="palette-scope" data-palette="…">: an element that names a palette by value without the class would inherit
+  // the outer palette's surfaces and paint no ground of its own. An attribute with no value (the command menu's <script type="application/json" data-palette>) names none.
+  for (const tag of markup.matchAll(/<([a-zA-Z][\w-]*)/g)) {
+    const { attrs } = readTag(markup, tag.index);
+    const named = attrs.find((a) => a[0] === "data-palette");
+    if (!named || !named[1] || !String(named[1]).trim()) continue;
+    const cls = attrs.find((a) => a[0] === "class")?.[1] ?? "";
+    if (!String(cls).split(/\s+/).includes("palette-scope")) throw new Error(`<${tag[1]} data-palette="${named[1]}"> names a palette without class="palette-scope": a scope is <div class="palette-scope" data-palette="${named[1]}">`);
+  }
   // A page composed with --palettes carries the palettes' runtime (another tab's choice, the link's palette cleared by a choice), with or without a chooser.
   if (palettes && "palettes" in manifest.modules) use.push("palettes");
 
@@ -723,7 +788,7 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
   const script = [
     read(parts, "core.js"),
     chosen.icons.length ? `${iconFile.notice}\nBasalt._.addIcons(${JSON.stringify(icons)});\n` : "",
-    ...chosen.modules.filter((n) => exists(parts, `${n}.js`)).map((n) => read(parts, `${n}.js`)),
+    ...chosen.modules.filter((n) => exists(parts, `${n}.js`)).map((n) => (palettes && exists(parts, `palettes/${n}.js`) ? read(parts, `palettes/${n}.js`) : read(parts, `${n}.js`))),
     // The glyph module defines addGlyphs, so the drawings come after the modules' scripts.
     chosen.glyphs.length ? `Basalt._.addGlyphs(${JSON.stringify(Object.fromEntries(chosen.glyphs.map((n) => [n, glyphFile[n]])))});\n` : "",
   ].join("");
@@ -743,7 +808,7 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
     `<meta name="viewport" content="width=device-width, initial-scale=1${chosen.modules.some((n) => manifest.modules[n].viewportFit) ? ", viewport-fit=cover" : ""}">`,
     '<meta name="color-scheme" content="dark light">',
     // The browser chrome's colour without script, the page ground of each theme (surface-page): markup no script touches. The head script's live tag goes first (DECISIONS 420).
-    ...THEME_COLOR,
+    ...(palettes?.themeColor ?? THEME_COLOR),
     `<title>${title}</title>`,
     ...headTags,
     `<script>${THEME_INIT}</script>`,
@@ -1064,7 +1129,7 @@ export function marksText(prefixes = [], { parts = path.join(here, "parts") } = 
 }
 
 function usage() {
-  console.error("usage: node .agent/skills/basalt-html/compose.mjs <body.html> [--out <page.html>] [--no-fonts] [--lang <code>] [--all] [--palettes LIST [--palette-url off]]\n       node .agent/skills/basalt-html/compose.mjs --usage [NAME ...]\n       node .agent/skills/basalt-html/compose.mjs --marks [PREFIX ...]");
+  console.error("usage: node .agent/skills/basalt-html/compose.mjs <body.html> [--out <page.html>] [--no-fonts] [--lang <code>] [--all] [--palettes LIST [--palette-url off]] [--derive-palette id=ID,hue=DEG,strength=0-100[,accent=DEG][,correct=false] ...]\n       node .agent/skills/basalt-html/compose.mjs --usage [NAME ...]\n       node .agent/skills/basalt-html/compose.mjs --marks [PREFIX ...]");
   process.exit(2);
 }
 
@@ -1075,6 +1140,7 @@ if (isMain) {
   const options = { fonts: true, lang: "en", all: false };
   let paletteNames = null;
   let paletteUrl = true;
+  const deriveSpecs = [];
   let input = null;
   let out = null;
   let usageNames = null;
@@ -1092,6 +1158,9 @@ if (isMain) {
     else if (a === "--palettes") {
       if (args[i + 1] === undefined || args[i + 1].startsWith("--")) usage();
       paletteNames = args[++i].split(",").map((n) => n.trim()).filter(Boolean);
+    } else if (a === "--derive-palette") {
+      if (args[i + 1] === undefined || args[i + 1].startsWith("--")) usage();
+      deriveSpecs.push(args[++i]);
     } else if (a === "--palette-url") {
       if (args[i + 1] !== "off" && args[i + 1] !== "on") usage();
       paletteUrl = args[++i] === "on";
@@ -1129,7 +1198,7 @@ if (isMain) {
         if (path.resolve(out) === path.resolve(input)) throw new Error(`${input} would be overwritten; name the page with --out`);
       }
       if (path.resolve(out) === path.resolve(input)) throw new Error("--out is the input file; name another file");
-      const palettes = paletteNames ? await loadPalettes(paletteNames, { url: paletteUrl }) : null;
+      const palettes = paletteNames || deriveSpecs.length ? await loadPalettes(paletteNames ?? [], { url: paletteUrl, derive: deriveSpecs, log: (line) => console.log(line) }) : null;
       for (const line of palettes?.advisories ?? []) console.log(line);
       const result = compose(fs.readFileSync(input, "utf8"), { ...options, baseDir: path.dirname(path.resolve(input)), palettes });
       fs.writeFileSync(out, result.html);

@@ -45,6 +45,19 @@
     });
     document.querySelectorAll('[data-palette-group] [data-palette-value]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-palette-value') === r[0])); });
     document.querySelectorAll('[data-palette-note]').forEach(function (n) { n.hidden = r[1] !== 'url'; });
+    chrome(r[0]);
+  }
+  /** The browser's chrome follows the palette's ground (cimip-gaps-3 T10): the live theme-color tag takes the pair compose wrote in basalt-palette-grounds. */
+  function chrome(id) {
+    var grounds = meta('basalt-palette-grounds');
+    if (!grounds) return;
+    var live = document.querySelector('meta[data-basalt-theme-color="live"]');
+    if (live) {
+      var pair = null;
+      grounds.split(/\s+/).forEach(function (e) { var q = e.split(':'); if (q.length === 3 && q[0] === id) pair = q; });
+      if (pair) { live.setAttribute('data-light', pair[1]); live.setAttribute('data-dark', pair[2]); } else { live.removeAttribute('data-light'); live.removeAttribute('data-dark'); }
+    }
+    if (_.syncThemeColor) _.syncThemeColor();
   }
   function setPalette(id) {
     var c = config();

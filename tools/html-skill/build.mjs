@@ -31,6 +31,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import * as esbuild from "esbuild";
+// The one stripping function (cimip-gaps-3 T10, DECISIONS 422, section 10): the tokens build asserts with it, and every plain part is written through it.
+import { stripPaletteHooks } from "@srasyndicate/basalt-tokens/palettes";
 
 import { GLYPHS, NAMES, knockOf, loopsOf, slots } from "../../packages/react/glyphs/source.mjs";
 import { iconData } from "./icons.mjs";
@@ -58,6 +60,8 @@ function tokensFile(name) {
 // The token CSS's print block (DECISIONS 306, 1.7) is React's: the skill keeps its own beforeprint switch to the light theme (core.js), so a page does not
 // carry the light set twice. Unifying the two is backlog.
 const tokensCss = () => tokensFile("tokens.css").replace(/\/\* Print \(DECISIONS 306[\s\S]*?\*\/\n@media print \{[\s\S]*?\n\}(\n|$)/, "");
+/** The token sheet a plain page carries: every palette hook taken off (T10), so a page composed without palettes is the page before them, byte for byte. */
+const plainTokensCss = () => stripPaletteHooks(tokensCss());
 
 /**
  * The generated tokens declare every alias again in the dark `prefers-color-scheme` block, because a nested
@@ -419,8 +423,10 @@ function diagramZoomCss() {
  * A module whose source imports React's engine (the diagram module): bundled into one script, the import inlined. It is a development build of the engine
  * (NODE_ENV "development"): the skill keeps the checks a production React build drops, since compose.mjs reports them when it writes a page.
  */
-function bundleModule(file, shimScale = false) {
-  const options = { entryPoints: [file], bundle: true, format: "iife", platform: "browser", target: "es2020", write: false, logLevel: "silent", legalComments: "inline", charset: "utf8", define: { "process.env.NODE_ENV": '"development"' } };
+function bundleModule(file, shimScale = false, contents = null) {
+  if (contents !== null && shimScale) throw new Error(`html-skill: ${path.basename(file)} has palette-only lines and a scale shim; bundle it from a file`);
+  const entry = contents === null ? { entryPoints: [file] } : { stdin: { contents, resolveDir: path.dirname(file), sourcefile: path.basename(file), loader: "js" } };
+  const options = { ...entry, bundle: true, format: "iife", platform: "browser", target: "es2020", write: false, logLevel: "silent", legalComments: "inline", charset: "utf8", define: { "process.env.NODE_ENV": '"development"' } };
   if (!shimScale) return esbuild.buildSync(options).outputFiles[0].text;
   // A plugin needs esbuild's asynchronous API, so this one bundle runs in a child process that prints it, and the build stays synchronous.
   const run = spawnSync(process.execPath, ["--input-type=module", "-e", SCALE_BUNDLER, JSON.stringify(options), SCALE_TS], { encoding: "utf8", cwd: repo, maxBuffer: 64 * 1024 * 1024 });
@@ -454,7 +460,7 @@ const DIAGRAM_SECTIONS = { "diagram-gantt": "  /* ---- Diagram gantt (DECISIONS 
 // was before palettes (a reader's own fallback, no transparent edge layer, no palette-only rule), so a plain page's core and modules do not grow.
 const PALETTE_HOOK = /var\(--(?:basalt-(?:link-|chosen-|checked-|brand-mark|button-|field-)[a-z-]*|_field-edge|_ink-disabled), /;
 export function withoutPaletteHooks(css) {
-  let out = css.replace(/var\(--basalt-link-ink, currentColor\)/g, "inherit");
+  let out = stripPaletteHooks(css).replace(/var\(--basalt-link-ink, currentColor\)/g, "inherit");
   for (let at = out.search(PALETTE_HOOK); at >= 0; at = out.search(PALETTE_HOOK)) {
     const open = out.indexOf(", ", at) + 2;
     let depth = 1;
@@ -470,6 +476,64 @@ export function withoutPaletteHooks(css) {
     .replace(/\n {2}\.input:not\(:disabled\), \.file-field[^\n]*--_field-edge[^\n]*\n/g, "\n");
 }
 
+/**
+ * A palette scope's panel aliases (cimip-gaps-3 T10, DECISIONS 422, section 2.4): for every rule that sets --panel-bg, --panel-next, --panel-well or
+ * --panel-plate on a selector S, the rule `S .palette-scope:not(%panel%)` with the same declarations, in source order and inside the same at-rules. A scope
+ * then holds the aliases of the surface it sits in, resolved in its own palette, and a panel that is itself a scope keeps its own level. Never hand-listed.
+ */
+export function scopeAliasRules(sheets) {
+  const ALIAS = /^--panel-(?:bg|next|well|plate)$/;
+  const out = [];
+  const splitTop = (text) => {
+    const parts = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === "(" || text[i] === "[") depth++;
+      else if (text[i] === ")" || text[i] === "]") depth--;
+      else if (text[i] === "," && depth === 0) {
+        parts.push(text.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+    parts.push(text.slice(start).trim());
+    return parts.filter(Boolean);
+  };
+  const walkBlock = (text, wrappers) => {
+    let i = 0;
+    while (i < text.length) {
+      const open = text.indexOf("{", i);
+      const semi = text.indexOf(";", i);
+      if (open < 0) break;
+      if (semi >= 0 && semi < open && text.slice(i, semi).trim().startsWith("@")) {
+        i = semi + 1;
+        continue;
+      }
+      const prelude = text.slice(i, open).trim();
+      let depth = 1;
+      let j = open + 1;
+      for (; j < text.length && depth > 0; j++) depth += text[j] === "{" ? 1 : text[j] === "}" ? -1 : 0;
+      const body = text.slice(open + 1, j - 1);
+      if (prelude.startsWith("@")) walkBlock(body, [...wrappers, prelude]);
+      else {
+        const decls = body.split(";").map((d) => d.trim()).filter((d) => ALIAS.test(d.split(":")[0].trim()));
+        if (decls.length) {
+          const selector = splitTop(prelude).map((sel) => `${sel} .palette-scope:not(%panel%)`).join(", ");
+          let rule = `${selector} { ${decls.join("; ")}; }`;
+          for (const w of [...wrappers].reverse()) rule = `${w} { ${rule} }`;
+          out.push(rule);
+        }
+      }
+      i = j;
+    }
+  };
+  for (const sheet of sheets) walkBlock(sheet.replace(/\/\*[\s\S]*?\*\//g, ""), []);
+  return out.join("\n");
+}
+
+/** A script with its palette-only lines (T10: between `/* basalt:palettes *\/` and `/* /basalt:palettes *\/`) taken out, for a plain page. */
+export const withoutPaletteLines = (text) => text.replace(/\n[ \t]*\/\* basalt:palettes \*\/[\s\S]*?\/\* \/basalt:palettes \*\//g, "");
+
 /** The module names in src/modules.json, in the order they are added to a page. */
 export function moduleNames() {
   return Object.keys(JSON.parse(src("modules.json")).modules);
@@ -483,37 +547,59 @@ export function build() {
   // The placer compose.mjs runs for an automatic diagram (DECISIONS 306, 1.8): React's placeDiagram, with elkjs left to resolve from the repository.
   files["parts/diagram-place.mjs"] = esbuild.buildSync({ entryPoints: [path.join(srcDir, "diagram-place.mjs")], bundle: true, format: "esm", platform: "node", target: "node20", write: false, logLevel: "silent", external: ["elkjs", "elkjs/*"] }).outputFiles[0].text;
   files["parts/palettes/core.css"] = minifyCss(`${dedupeSystemDark(filterTokens(tokensCss(), inCore))}\n${src("core.css")}`);
-  files["parts/core.css"] = minifyCss(`${dedupeSystemDark(filterTokens(tokensCss(), inCore))}\n${withoutPaletteHooks(src("core.css"))}`);
+  files["parts/core.css"] = minifyCss(`${dedupeSystemDark(filterTokens(plainTokensCss(), inCore))}\n${withoutPaletteHooks(src("core.css"))}`);
+  // A token slice holding a wrapped token (T10) is written twice too: plain with the hooks off, and as built under parts/palettes/ (compose picks the twin).
+  const twin = (name, plain, hooked) => {
+    files[`parts/${name}.css`] = minifyCss(plain);
+    if (plain !== hooked) files[`parts/palettes/${name}.css`] = minifyCss(hooked);
+  };
   files["parts/core.js"] = minifyJs(src("core.js"));
   for (const name of Object.keys(manifest.modules)) {
     // The accent module has no source file of its own: it is the tokens package's generated accents.css.
     if (name === "accent") files["parts/accent.css"] = minifyCss(tokensFile("accents.css"));
     // The art module is the token groups taken out of the core (see MODULE_TOKEN); it has no source file either.
-    if (name === "art") files["parts/art.css"] = minifyCss(dedupeSystemDark(filterTokens(tokensCss(), inArt)));
+    if (name === "art") twin("art", dedupeSystemDark(filterTokens(plainTokensCss(), inArt)), dedupeSystemDark(filterTokens(tokensCss(), inArt)));
     // The type-layout module's tokens come before its own rules, as the tokens come before the core's.
-    const tokens = name === "type-layout" ? `${filterTokens(tokensCss(), inTypeLayout)}\n` : name === "link-rows" ? `${filterTokens(tokensCss(), inLinkRows)}\n` : name === "fade" ? `${filterTokens(tokensCss(), inFade)}\n` : "";
+    const slice = (sheet) => (name === "type-layout" ? `${filterTokens(sheet, inTypeLayout)}\n` : name === "link-rows" ? `${filterTokens(sheet, inLinkRows)}\n` : name === "fade" ? `${filterTokens(sheet, inFade)}\n` : "");
+    const tokens = slice(plainTokensCss());
+    const hookedTokens = slice(tokensCss());
     // The diagram module's stylesheet is React's own section, renamed (diagramCss), so the two cannot drift; its script bundles React's engine.
-    if (name === "diagram") files["parts/diagram.css"] = minifyCss(`${dedupeSystemDark(filterTokens(tokensCss(), inDiagram))}\n${diagramCss()}`);
+    if (name === "diagram") twin("diagram", `${dedupeSystemDark(filterTokens(plainTokensCss(), inDiagram))}\n${diagramCss()}`, `${dedupeSystemDark(filterTokens(tokensCss(), inDiagram))}\n${diagramCss()}`);
     // The motion section, with the motion tokens (the diagram durations and speeds) that only an animated diagram reads.
-    if (name === "diagram-motion") files["parts/diagram-motion.css"] = minifyCss(`${filterTokens(tokensCss(), inDiagramMotion)}\n${diagramMotionCss()}`);
+    if (name === "diagram-motion") twin("diagram-motion", `${filterTokens(plainTokensCss(), inDiagramMotion)}\n${diagramMotionCss()}`, `${filterTokens(tokensCss(), inDiagramMotion)}\n${diagramMotionCss()}`);
     if (name === "diagram-zoom") files["parts/diagram-zoom.css"] = minifyCss(diagramZoomCss());
     if (Object.hasOwn(DIAGRAM_SECTIONS, name)) files[`parts/${name}.css`] = minifyCss(diagramCss(DIAGRAM_SECTIONS[name]));
     for (const ext of ["css", "js"]) {
       const file = path.join(srcDir, "modules", `${name}.${ext}`);
       if (!fs.existsSync(file)) continue;
       // The fade module bundles React's scroll-fade.ts (cimip-gaps-3 t7), as the diagram modules bundle React's engine.
-      if (ext === "js" && (DIAGRAM_SCRIPTS.has(name) || name === "fade")) files[`parts/${name}.js`] = minifyJs(bundleModule(file, name === "diagram-gantt" || name === "diagram-timeline"));
+      if (ext === "js" && (DIAGRAM_SCRIPTS.has(name) || name === "fade")) {
+        // Palette-only lines (T10) come out of the plain bundle; the palette twin is the bundle as written.
+        const text = fs.readFileSync(file, "utf8");
+        const plain = withoutPaletteLines(text);
+        files[`parts/${name}.js`] = minifyJs(plain === text ? bundleModule(file, name === "diagram-gantt" || name === "diagram-timeline") : bundleModule(file, false, plain));
+        if (plain !== text) files[`parts/palettes/${name}.js`] = minifyJs(bundleModule(file, name === "diagram-gantt" || name === "diagram-timeline"));
+      }
       else if (ext === "css") {
         const text = fs.readFileSync(file, "utf8");
         files[`parts/${name}.css`] = minifyCss(tokens + withoutPaletteHooks(text));
-        if (withoutPaletteHooks(text) !== text) files[`parts/palettes/${name}.css`] = minifyCss(tokens + text);
-      } else files[`parts/${name}.${ext}`] = minifyJs(fs.readFileSync(file, "utf8"));
+        if (withoutPaletteHooks(text) !== text || tokens !== hookedTokens) files[`parts/palettes/${name}.css`] = minifyCss(hookedTokens + text);
+      } else {
+        // A script with palette-only lines (T10, between /* basalt:palettes */ and /* /basalt:palettes */) is written twice too: plain without them.
+        const text = fs.readFileSync(file, "utf8");
+        const plain = withoutPaletteLines(text);
+        files[`parts/${name}.${ext}`] = minifyJs(plain);
+        if (plain !== text) files[`parts/palettes/${name}.${ext}`] = minifyJs(text);
+      }
     }
   }
   // The palette kit (cimip-gaps-3 T9): the tokens package's verifier and emitter with Basalt's resolved colours (Basalt ships no palette), so `compose.mjs
   // --palettes` proves and writes an author's palette with no other file. Copied as built (each is already small and plain); compose imports them only for --palettes.
-  files["parts/palette-rules.css"] = minifyCss(src("palette-rules.css"));
-  for (const name of ["palettes.js", "palette-base.js"]) files[`parts/palette-kit/${name}`] = fs.readFileSync(path.join(path.dirname(require.resolve("@srasyndicate/basalt-tokens/palettes")), name), "utf8");
+  // T10: a palette scope's panel aliases, generated from every rule in the core and the modules that sets one (scopeAliasRules), after the hand-written rules.
+  const sheets = [src("core.css"), ...Object.keys(manifest.modules).map((name) => path.join(srcDir, "modules", `${name}.css`)).filter((file) => fs.existsSync(file)).map((file) => fs.readFileSync(file, "utf8"))];
+  files["parts/palette-rules.css"] = minifyCss(`${src("palette-rules.css")}\n${scopeAliasRules(sheets)}`);
+  // The kit's modules (T10: the hooks, the pair table and the derivation beside the verifier), so --palettes and --derive-palette need no other file.
+  for (const name of ["palettes.js", "palette-base.js", "palette-hooks.js", "contrast-pairs.js", "derive.js"]) files[`parts/palette-kit/${name}`] = fs.readFileSync(path.join(path.dirname(require.resolve("@srasyndicate/basalt-tokens/palettes")), name), "utf8");
   // The icon paths are Phosphor's (MIT), so a page that draws them carries Phosphor's whole notice, as a legal comment a minifier keeps.
   const notice = licenceComment(path.join(findPackage("@phosphor-icons/react"), "LICENSE"), "The icon paths below are from Phosphor Icons (@phosphor-icons/react):");
   files["parts/icons.json"] = `${JSON.stringify({ notice, icons: iconData(JSON.parse(src("icons.json"))) })}\n`;

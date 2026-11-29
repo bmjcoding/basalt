@@ -3,6 +3,9 @@
    compose.mjs adds this sheet, after the modules', only to a page composed with --palettes, so no other page pays for it. Every value is a hook whose
    fallback is today's paint, so a basalt scope inside a palette draws today's pixels. */
 @layer basalt {
+  /* A palette scope (cimip-gaps-3 T10): <div class="palette-scope" data-palette="…">. A scope is a surface: it paints the fill of the level it sits in
+     (--panel-bg, which the generated rules after this sheet restate on it in its own palette) and sets its palette's ink, as React's PaletteScope does. */
+  .palette-scope { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
   /* From core.css. */
   /* A palette's primary edge (cimip-gaps-3 T9, rule 4): only under a palette, never in forced colours, only while the button is enabled; after the hover
      rule it outranks (the doubled class). With the hook unset it is a transparent hairline: no pixel. */
