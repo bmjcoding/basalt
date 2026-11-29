@@ -78,7 +78,7 @@ describe("painted against predicted (test 4)", () => {
   });
 
   // The decider's answer 1: a pressed checked control keeps the palette's checked fill (its ink is proved on that fill only); with no palette, and inside
-  // a basalt scope, the press is m1's action-primary-press.
+  // a basalt scope, the press is m1's action-primary-press, except on a choice card, which takes no press (DECISIONS 496).
   for (const def of [beryl, ochre]) for (const theme of ["light", "dark"]) {
     test(`${def.id}, ${theme}: a pressed checked checkbox, a pressed switch that is on and a pressed selected checkbox card keep the checked fill and ink`, async () => {
       const jsx = `<B.Checkbox defaultChecked id="c">On</B.Checkbox><B.Switch defaultChecked id="s">On</B.Switch><B.ChoiceCardGroup multiple><B.ChoiceCard multiple name="x" value="a" title="A" defaultChecked id="card" /></B.ChoiceCardGroup>`;
@@ -95,6 +95,8 @@ describe("painted against predicted (test 4)", () => {
             const mark = box === ".basalt-switch[data-checked]" ? ".basalt-switch-thumb[data-checked]" : box;
             assert.equal(await style(p, mark, mark.includes("thumb") ? "background-color" : "color"), rgb(def.checked.ink[theme]), `${def.id} ${theme}: ${box} pressed, its mark`);
           }
+          // With no palette a box presses as a primary Button does; the choice card takes no press (DECISIONS 496), so its box keeps the checked fill.
+          else if (box === ".basalt-choice-card-box") assert.equal(painted, await p.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--basalt-action-primary)"; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; }), "no palette: a pressed selected checkbox card keeps action-primary");
           else assert.equal(painted, await p.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--basalt-action-primary-press)"; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; }), `no palette: ${box} pressed is action-primary-press`);
           await p.mouse.up();
         }
