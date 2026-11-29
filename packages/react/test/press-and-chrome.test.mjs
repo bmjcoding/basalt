@@ -235,7 +235,7 @@ for (const theme of ["dark", "light"]) {
       await command.page.close();
     });
 
-    test("the parts of a field (NumberField steppers, the Combobox trigger) keep the colour step and move nothing, as every IconButton does", async () => {
+    test("the parts of a field keep the colour step and move nothing, as every IconButton does, except the Combobox caret, an opener, which shows its hover held (DECISIONS 476)", async () => {
       const { page } = await fixturePage(browser, `const Dot = () => <svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="4" fill="currentColor" /></svg>;
         ${render(`<div style={{ display: "flex", gap: 24, padding: 24 }}>
           <B.NumberField aria-label="Count" defaultValue={3} decrementLabel="Fewer" incrementLabel="More" />
@@ -245,18 +245,24 @@ for (const theme of ["dark", "light"]) {
       await settle(page);
       const parts = { Fewer: page.getByRole("button", { name: "Fewer" }), More: page.getByRole("button", { name: "More" }), "Show options": page.locator(".basalt-combobox-trigger"), Plain: page.locator('[data-name="plain"]') };
       const step = await resolve(page, "state-selected");
+      const hoverWash = await resolve(page, "state-hover");
+      const primary = await resolve(page, "text-primary", "color");
       for (const [name, button] of Object.entries(parts)) {
         const rest = await button.evaluate(rect);
         const box = await button.boundingBox();
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
         await settle(page);
-        const held = await button.evaluate((el) => ({ transform: getComputedStyle(el).transform, fill: getComputedStyle(el).backgroundColor, after: getComputedStyle(el, "::after").content }));
+        const held = await button.evaluate((el) => ({ transform: getComputedStyle(el).transform, fill: getComputedStyle(el).backgroundColor, ink: getComputedStyle(el).color, after: getComputedStyle(el, "::after").content }));
         const heldBox = await button.evaluate(rect);
         await page.mouse.up();
         await settle(page);
         assert.equal(held.transform, "none", `${name} does not scale while pressed`);
-        assert.equal(held.fill, step, `${name} keeps its colour step`);
+        if (name === "Show options") {
+          // The caret opens its list on pointer-down; held under a hovering mouse it shows its hover, never the selected wash.
+          assert.equal(held.fill, hoverWash, "the caret held shows its hover wash");
+          assert.equal(held.ink, primary, "the caret held shows its hover ink");
+        } else assert.equal(held.fill, step, `${name} keeps its colour step`);
         assert.equal(held.after, "none", `${name} has no pressed hit-area extension`);
         assert.deepEqual(heldBox, rest, `${name} keeps its rest box`);
       }
@@ -282,6 +288,36 @@ for (const theme of ["dark", "light"]) {
       const outside = await pressed(page, page.locator('[data-name="outside"]'), "color", "backgroundColor");
       assert.equal(outside.color, secondary, "pressed outside the header: unchanged");
       assert.equal(outside.backgroundColor, wash);
+      await page.close();
+    });
+
+    test("a ghost MenuTrigger in the header takes no wash on touch and keeps secondary ink; the ordinary ghost beside it keeps primary ink on its wash (DECISIONS 476)", async () => {
+      const { page } = await fixturePage(browser, `${render(`<header className="basalt-chrome" style={{ display: "flex", gap: 24, alignItems: "center", padding: "0 24px", height: 56 }}>
+        <B.Button variant="ghost" data-name="plain">Docs</B.Button>
+        <B.Menu><B.MenuTrigger render={<B.Button variant="ghost" data-name="opener" />}>Theme</B.MenuTrigger><B.MenuContent><B.MenuItem>Dark</B.MenuItem></B.MenuContent></B.Menu>
+      </header>`)}`, { theme, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      await settle(page);
+      assert.equal(await page.evaluate(() => matchMedia("(hover: none)").matches), true, "hover is unavailable");
+      const primary = await resolve(page, "text-primary", "color");
+      const secondary = await resolve(page, "text-secondary", "color");
+      const wash = await resolve(page, "state-selected");
+      const opener = page.locator('[data-name="opener"]');
+      const rest = await opener.evaluate((el) => ({ color: getComputedStyle(el).color, backgroundColor: getComputedStyle(el).backgroundColor }));
+      // Forced :active on the closed trigger, so its pointer-down opening cannot race the read.
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("DOM.enable"); await cdp.send("CSS.enable");
+      const { root } = await cdp.send("DOM.getDocument");
+      const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: '[data-name="opener"]' });
+      await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["active"] });
+      await settle(page);
+      const held = await opener.evaluate((el) => ({ color: getComputedStyle(el).color, backgroundColor: getComputedStyle(el).backgroundColor }));
+      await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
+      assert.deepEqual(held, rest, "the opener held equals it unheld");
+      assert.equal(held.color, secondary, "its ink stays secondary");
+      assert.notEqual(held.backgroundColor, wash, "no wash");
+      const plain = await pressed(page, page.locator('[data-name="plain"]'), "color", "backgroundColor");
+      assert.equal(plain.color, primary, "the ordinary ghost: primary ink");
+      assert.equal(plain.backgroundColor, wash, "on its wash");
       await page.close();
     });
 
