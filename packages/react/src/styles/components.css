@@ -10562,8 +10562,46 @@
   .basalt-avatar { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--basalt-radius-full); background: var(--basalt-surface-sunken-strong); color: var(--basalt-text-secondary); box-shadow: var(--basalt-shadow-hairline); font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / 1 var(--basalt-font-family-sans); }
   .basalt-avatar-image { width: 100%; height: 100%; object-fit: cover; }
   .basalt-avatar-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  /* Presence (look port O3): a dot of size-dot plus size-cut at the end-bottom corner, in its status colour, cut out of the avatar by a size-cut ring in the ground.
+     The seat holds the avatar and the dot, past the circle's clip; the words are the app's, beside it, and in the seat's name. */
+  .basalt-avatar-seat { position: relative; display: inline-flex; flex: none; }
+  .basalt-avatar-dot {
+    position: absolute;
+    inset-inline-end: var(--basalt-space-0);
+    inset-block-end: var(--basalt-space-0);
+    box-sizing: border-box;
+    width: calc(var(--basalt-size-dot) + var(--basalt-size-cut));
+    height: calc(var(--basalt-size-dot) + var(--basalt-size-cut));
+    border-radius: var(--basalt-radius-full);
+    background: var(--_presence, var(--basalt-text-tertiary));
+    box-shadow: 0 0 0 var(--basalt-size-cut) var(--_surface, var(--basalt-surface-page));
+  }
+  .basalt-avatar-seat[data-presence="success"] { --_presence: var(--basalt-status-success); }
+  .basalt-avatar-seat[data-presence="warning"] { --_presence: var(--basalt-status-warning); }
+  .basalt-avatar-seat[data-presence="danger"] { --_presence: var(--basalt-status-danger); }
+  .basalt-avatar-seat[data-presence="neutral"] { --_presence: var(--basalt-text-tertiary); }
+  /* Forced colours paint no author fill: the dot is a CanvasText disc (a border as wide as its radius, as a badge's dot is), cut by a Canvas outline. The words say which. */
+  @media (forced-colors: active) {
+    .basalt-avatar-dot { background: none; border: calc((var(--basalt-size-dot) + var(--basalt-size-cut)) / 2) solid CanvasText; box-shadow: none; outline: var(--basalt-size-cut) solid Canvas; }
+  }
   .basalt-empty-state { display: flex; flex-direction: column; align-items: center; gap: var(--basalt-space-2); padding: var(--basalt-space-8) var(--basalt-space-4); text-align: center; font-family: var(--basalt-font-family-sans); }
-  .basalt-empty-state-icon { color: var(--basalt-text-secondary); margin-bottom: var(--basalt-space-2); }
+  /* The icon's tile (look port O3): 40 (size-control-xl), padded space-2-5 so the glyph is 20, radius 8, the level plate with the hairline inside its edge, the
+     glyph in secondary ink at rest. */
+  .basalt-empty-state-tile {
+    box-sizing: border-box;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--basalt-size-control-xl);
+    height: var(--basalt-size-control-xl);
+    padding: var(--basalt-space-2-5);
+    margin-bottom: var(--basalt-space-2);
+    border-radius: var(--basalt-radius-md);
+    background: var(--basalt-plate);
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hairline);
+    color: var(--basalt-text-secondary);
+  }
+  .basalt-empty-state-icon { color: var(--basalt-text-secondary); }
   /* The title is a role with its own size, never its level's (cimip-gaps-3 T1): text-base at 500 by default, under an app bar's title and a section's
      heading at any level, apart from the description by weight and ink; titleSize md (a page's whole content) or lg. */
   .basalt-empty-state-title { margin: 0; color: var(--basalt-text-primary); font: var(--basalt-font-weight-medium) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); letter-spacing: var(--basalt-text-base-tracking); text-wrap: balance; }
@@ -11147,6 +11185,9 @@
      object-position, from two custom properties. Strokes do not scale: a 1px line stays 1px at every size. */
   .basalt-framed-art { position: absolute; inset: 0; overflow: hidden; background-color: var(--basalt-art-field); }
   .basalt-framed-art > :is(svg, canvas, picture, img, video) { display: block; width: 100%; height: 100%; object-fit: var(--_art-fit, cover); object-position: var(--_art-position, 50% 50%); }
+  /* Any child (look port O3): a map, an embed or an element of the app's own fills the frame; it is not hidden or named as one image, so its controls stay reachable. */
+  .basalt-framed-frame[data-child] > .basalt-framed-art > :not(svg, canvas, picture, img, video) { box-sizing: border-box; display: block; width: 100%; height: 100%; margin: 0; }
+  .basalt-framed-frame[data-child] > .basalt-framed-art > iframe { border: 0; }
   .basalt-stage-art > :is(canvas, picture, img, video) { object-fit: var(--_art-fit, cover); object-position: var(--_art-position, 50% 50%); }
   :is(.basalt-framed-art, .basalt-stage-art) svg * { vector-effect: non-scaling-stroke; }
 
@@ -13760,6 +13801,104 @@
   @media (forced-colors: active) {
     .basalt-native-select-glyph { color: ButtonText; }
     .basalt-native-select-box:has(> .basalt-native-select:is(:disabled, [data-disabled])) > .basalt-native-select-glyph { color: GrayText; }
+  }
+
+  /* ---- AvatarGroup (look port O3): avatars in one overlapping row, each later one over the one before, cut out of it by a size-cut ring in the ground. Overlap is
+     space-1-5 at 24 and 32, space-2 at 40 and 48. Past max, one "+N" circle of the same size on the level plate: text-xs 500, tabular, primary ink. */
+  .basalt-avatar-group { --_overlap: var(--basalt-space-1-5); display: inline-flex; align-items: center; vertical-align: middle; }
+  .basalt-avatar-group:is([data-size="40"], [data-size="48"]) { --_overlap: var(--basalt-space-2); }
+  .basalt-avatar-group > * + * { margin-inline-start: calc(-1 * var(--_overlap)); }
+  .basalt-avatar-group > :is(.basalt-avatar, .basalt-avatar-more),
+  .basalt-avatar-group > .basalt-avatar-seat > .basalt-avatar { box-shadow: var(--basalt-shadow-hairline), 0 0 0 var(--basalt-size-cut) var(--_surface, var(--basalt-surface-page)); }
+  .basalt-avatar-more {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--basalt-radius-full);
+    background: var(--basalt-plate);
+    color: var(--basalt-text-primary);
+    font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / 1 var(--basalt-font-family-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* Forced colours drop the rings: the "+N" keeps a CanvasText edge so it still reads as one more circle. */
+  @media (forced-colors: active) {
+    .basalt-avatar-more { border: var(--basalt-size-hairline) solid CanvasText; }
+  }
+
+  /* ---- Item (look port O3): a PanelRow's shape standing alone, padded space-3 by space-4. `outline` is an in-flow panel (its level, the rim, radius 12); `muted`
+     the level plate with no edge (a transparent edge, so both forms are one size and forced colours draw it). Media is an Avatar or a 32 tile (radius 6, the level
+     plate, the hairline, a 16 glyph in secondary ink); the title text-base 500, the description text-sm secondary. The item is the container its actions answer:
+     under 480 of its width they are a line of their own under the words. A linked item is one link: a chevron at its end, the hover wash and the press over its
+     fill (one colour from color-mix at the washes' own alphas), the ring at +2. */
+  .basalt-item {
+    --_item-fill: transparent;
+    box-sizing: border-box;
+    display: block;
+    min-width: 0;
+    margin: 0;
+    padding: var(--basalt-space-3) var(--basalt-space-4);
+    border: var(--basalt-size-hairline) solid transparent;
+    border-radius: var(--basalt-radius-lg);
+    background-color: var(--_item-fill);
+    color: var(--basalt-text-primary);
+    font: var(--basalt-font-weight-regular) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans);
+    letter-spacing: var(--basalt-text-base-tracking);
+    text-align: start;
+    text-decoration: none;
+    container-type: inline-size;
+  }
+  .basalt-item[data-variant="outline"] { --_item-fill: var(--_surface, var(--basalt-surface-raised)); border-color: var(--basalt-border-rim); border-top-color: var(--basalt-border-rim-top); }
+  .basalt-item[data-variant="muted"] { --_item-fill: var(--basalt-plate); }
+  .basalt-item-body { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--basalt-space-3); align-items: center; }
+  .basalt-item-body:has(> .basalt-item-end) { grid-template-columns: minmax(0, 1fr) auto; }
+  .basalt-item-body:has(> .basalt-item-media) { grid-template-columns: auto minmax(0, 1fr); }
+  .basalt-item-body:has(> .basalt-item-media):has(> .basalt-item-end) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .basalt-item-media { display: flex; align-items: center; }
+  .basalt-item-tile {
+    box-sizing: border-box;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--basalt-size-control-md);
+    height: var(--basalt-size-control-md);
+    border-radius: var(--basalt-radius-sm);
+    background: var(--basalt-plate);
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hairline);
+    color: var(--basalt-text-secondary);
+  }
+  .basalt-item-words { display: grid; gap: var(--basalt-space-0-5); min-width: 0; }
+  .basalt-item-title { font-weight: var(--basalt-font-weight-medium); overflow-wrap: break-word; }
+  .basalt-item-description { color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); letter-spacing: var(--basalt-text-sm-tracking); overflow-wrap: break-word; }
+  .basalt-item-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--basalt-space-2); }
+  .basalt-item-chevron { display: inline-flex; color: var(--basalt-text-secondary); }
+  .basalt-item-chevron:dir(rtl) { transform: scaleX(-1); }
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container (480px): a container query cannot read a token */
+  @container (width < 480px) {
+    .basalt-item-body:has(> .basalt-item-actions) { grid-template-columns: minmax(0, 1fr); }
+    .basalt-item-body:has(> .basalt-item-media):has(> .basalt-item-actions) { grid-template-columns: auto minmax(0, 1fr); }
+    .basalt-item-actions { grid-row: 2; grid-column: -2 / -1; justify-content: flex-start; margin-block-start: var(--basalt-space-2); }
+  }
+  a.basalt-item { cursor: pointer; transition: background-color var(--basalt-duration-fast) var(--basalt-ease-out); }
+  @media (hover: hover) {
+    a.basalt-item:hover { background-color: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--_item-fill)), color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--_item-fill))); transition-duration: var(--basalt-duration-instant); }
+    a.basalt-item:hover .basalt-item-chevron { color: var(--basalt-text-primary); }
+  }
+  a.basalt-item:active { background-color: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--_item-fill)), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--_item-fill))); }
+  @supports not (color: light-dark(white, black)) {
+    @media (hover: hover) {
+      a.basalt-item:hover { background-color: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--_item-fill)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--_item-fill))); }
+    }
+    a.basalt-item:active { background-color: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--_item-fill)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--_item-fill))); }
+  }
+  a.basalt-item:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  @media (prefers-reduced-motion: reduce) { a.basalt-item { transition: none; } }
+  @media (forced-colors: active) {
+    .basalt-item { border-color: CanvasText; }
+    .basalt-item-chevron { color: inherit; }
   }
 
 }
