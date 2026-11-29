@@ -82,12 +82,12 @@ for (const theme of ["dark", "light"]) {
 
 // ---- The sheet: head, body, foot and steps (D10b) ----
 
-const CART = (side = "right") => `(() => {
+const CART = (side = "right", divided = false) => `(() => {
   function Cart() {
     const [step, setStep] = React.useState("cart");
     return (
       <B.Sheet defaultOpen>
-        <B.SheetContent side="${side}" step={step}>
+        <B.SheetContent side="${side}" step={step}${divided ? " divided" : ""}>
           <B.SheetHeader closeLabel="Close cart"><B.SheetTitle>{step === "cart" ? "Your cart" : "Order summary"}</B.SheetTitle><B.SheetDescription>3 items</B.SheetDescription></B.SheetHeader>
           <B.SheetBody tabIndex={0}>{step === "cart" ? <ul>{Array.from({ length: 40 }, (_, i) => <li key={i}>Line {i}</li>)}</ul> : <p>The summary</p>}</B.SheetBody>
           <B.SheetFooter><button type="button" id="review" onClick={() => setStep(step === "cart" ? "summary" : "cart")}>Review order</button></B.SheetFooter>
@@ -100,18 +100,18 @@ const CART = (side = "right") => `(() => {
 
 for (const theme of ["dark", "light"]) {
   describe(`the sheet's anatomy (${theme})`, () => {
-    test("the sheet has no padding of its own; the head is 20/28 at 600 over a 13px count with a 44px close, on a divider; the foot is on a divider", async () => {
-      const { page } = await open(CART(), { theme, viewport: { width: 1440, height: 900 } });
+    test("the sheet has no padding of its own; the head is 16/24 at 600 over a 13px count with a 28px close (the look port); a divided sheet's head and foot are on dividers", async () => {
+      const { page } = await open(CART("right", true), { theme, viewport: { width: 1440, height: 900 } });
       await settle(page);
       assert.equal((await style(page.locator(".basalt-sheet"), "paddingTop", "paddingLeft")).paddingTop, "0px");
       const title = await style(page.locator(".basalt-sheet-head .basalt-dialog-title"), "fontSize", "lineHeight", "fontWeight", "letterSpacing");
-      assert.deepEqual(title, { fontSize: "20px", lineHeight: "28px", fontWeight: "600", letterSpacing: "-0.3px" });
+      assert.deepEqual(title, { fontSize: "16px", lineHeight: "24px", fontWeight: "600", letterSpacing: "-0.08px" });
       const count = await style(page.locator(".basalt-sheet-head .basalt-dialog-description"), "fontSize", "lineHeight", "color");
       assert.equal(count.fontSize, "13px");
       assert.equal(count.lineHeight, "18px");
       assert.equal(count.color, await resolve(page, "text-tertiary", "color"));
       const close = await box(page.locator(".basalt-sheet-close"));
-      assert.deepEqual([close.width, close.height], [44, 44], "44 at every pointer");
+      assert.deepEqual([close.width, close.height], [28, 28], "a ghost sm on a fine pointer from 720");
       assert.equal(await page.locator(".basalt-sheet-close").getAttribute("aria-label"), "Close cart");
       const head = await style(page.locator(".basalt-sheet-head"), "borderBottomWidth", "borderBottomColor", "paddingLeft", "paddingRight", "paddingTop");
       assert.deepEqual([head.borderBottomWidth, head.paddingLeft, head.paddingRight, head.paddingTop], ["1px", "20px", "12px", "12px"]);
@@ -120,6 +120,20 @@ for (const theme of ["dark", "light"]) {
       assert.deepEqual([foot.borderTopWidth, foot.paddingTop, foot.paddingLeft, foot.paddingBottom], ["1px", "16px", "20px", "20px"]);
       assert.equal(foot.borderTopColor, await resolve(page, "border-divider", "borderTopColor"));
       await page.close();
+    });
+
+    test("the look port: a sheet's rules are opt-in, and its Close is 44 on touch and under 720", async () => {
+      const plain = await open(CART(), { theme, viewport: { width: 1440, height: 900 } });
+      await settle(plain.page);
+      assert.equal((await style(plain.page.locator(".basalt-sheet-head"), "borderBottomWidth")).borderBottomWidth, "0px", "no rule under the head unless divided");
+      assert.equal((await style(plain.page.locator(".basalt-sheet-foot"), "borderTopWidth")).borderTopWidth, "0px", "no rule above the foot unless divided");
+      await plain.page.close();
+      const phone = await open(CART(), { theme, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      await settle(phone.page);
+      const close = await box(phone.page.locator(".basalt-sheet-close"));
+      assert.deepEqual([close.width, close.height], [44, 44], "44 on touch or under 720");
+      assert.equal((await style(phone.page.locator(".basalt-sheet-close"), "borderTopLeftRadius")).borderTopLeftRadius, "8px", "drawn at 44, so radius 8");
+      await phone.page.close();
     });
 
     test("the body scrolls between the head and the foot, and neither moves", async () => {

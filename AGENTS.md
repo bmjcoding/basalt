@@ -144,6 +144,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   and the timer's seat are there from a row's first frame. Under 340 of its own width the result and time go under the sentence, and 44 is a row's
   minimum, not its height. A link row's new-tab cue comes from `target="_blank"`. One `RunAnnouncer` a thread; a `Terminal` inside a trace is never a log.
 - **Danger is text plus a hairline in the danger colour,** never a red fill. A message that was not sent keeps its fill and takes the hairline, "Not sent" and XCircle.
+- **Dialogs:** titles are `text-md` 600 (Dialog, Alert Dialog, Sheet); a sheet's Close is 28 on a fine pointer from 720 and 44 on touch or
+  under 720; a sheet's head and foot rules are opt-in (`divided`).
 - **The button ladder:** primary, secondary, outline, ghost. Secondary is its level's plate with no edge, its hover and press the plate under the two washes
   as one colour (a dropdown's opener has no press step); a latched toggle (secondary or ghost) is the press fill, one rung up; outline is transparent with the hairline inside its box (decorative).
   A secondary holds no tertiary ink. In light the plate nearly matches a sunken ground: use outline there.
@@ -221,7 +223,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **Radius by role,** by the size a box is drawn at (a 32px control drawn at 44 on touch is 8; a `NumberField` group drawn at
   40 is 8; a joined inner corner is 0): 2 (a coverage strip's cells, a message bubble's joined corner), 4 (badges, checkboxes), 6 (controls up to 32px), 8 (36px and up, code blocks
   and callouts), 12 (cards, menus, dialogs, message bubbles), 16 (bottom sheets), full (avatars, dots, the navigation hover pill, the switch, the radio, the slider's track and
-  thumb, progress, meter, and the tab bar's circle); an app tile is a superellipse of exponent 5 and takes no radius. A nested radius is the outer radius minus the padding.
+  thumb, progress, meter, the tab bar's circle and the bottom sheet's grabber); an app tile is a superellipse of exponent 5 and takes no radius. A nested radius is the outer radius minus the padding.
 - **More contrast** (`prefers-contrast: more`; Increase Contrast on Apple platforms): three aliases and no new colour. Lines
   (the hairline, the divider, the rim, the pill's hairline) step to `border-input`, tertiary ink to `text-secondary`, a
   hovered edge (`border-hover`) to `text-secondary`, and a field's boundary (`border-field`, equal to `border-input` outside the

@@ -3,9 +3,12 @@
 // list of things to open, in one panel, where the band is the target, its hover is the row's wash and its focus is the flush −2 inset.
 import * as React from "react";
 
+import { ChevronRightGlyph } from "./glyphs/chevron-right";
+import { Icon } from "./icon";
 import { inLevel, usePanelLevel } from "./layers";
 import { useMergedRef } from "./merged-ref";
 import { NewTabGlyph, NewTabWords, opensNewTab } from "./new-tab";
+import type { IconComponent } from "./types";
 import { join } from "./utils";
 
 export interface PanelListProps extends React.ComponentProps<"ul"> {
@@ -155,4 +158,74 @@ export function PanelRow(props: PanelRowProps) {
       <button {...button} type={type} style={style} data-wrap={wrapped} className={classes}>{words(titled)}</button>
     </li>
   );
+}
+
+interface ItemOwnProps {
+  /** What the item is: primary ink at `text-base` 500. It wraps whole. */
+  title: React.ReactNode;
+  /** A second line: secondary ink at `text-sm`. */
+  description?: React.ReactNode;
+  /** `outline` (the default) is an in-flow panel: its level (one above what it sits in), the rim, radius 12. `muted` is the level plate with no edge. */
+  variant?: "outline" | "muted";
+  /** The seat before the words: an `Avatar`, drawn as it is. For a glyph, pass `icon`. */
+  media?: React.ReactNode;
+  /** A glyph on a 32 tile (`size-control-md`, radius 6, the level plate, the hairline), drawn at 16 in secondary ink, in place of `media`. Hidden from assistive technology. */
+  icon?: IconComponent;
+  /** The words a linked item that opens a new tab adds to its name, for translation. Default "(opens in a new tab)". */
+  newTabLabel?: string;
+}
+
+export type ItemProps = ItemOwnProps &
+  (
+    /** A linked item: the whole item is the link, ending in a chevron, with the hover wash and the ring at +2. It holds no other control. */
+    | ({ href: string; actions?: never } & Omit<React.ComponentProps<"a">, "title" | "children" | "href" | "media">)
+    /**
+     * A static item. `actions`: one or two controls (a `Button`, an `IconButton`), each saying what and whom, at the item's end; under 480 of the item's width, a
+     * line of their own under the words, on their start edge.
+     */
+    | ({ href?: undefined; actions?: React.ReactNode } & Omit<React.ComponentProps<"div">, "title" | "children">)
+  );
+
+/**
+ * A `PanelRow`'s shape standing alone (look port O3): media, the words and an action, padded `space-3` by `space-4`, outside any list. As wide as its space (it is
+ * the container its actions answer, so it does not size to its content). A linked item (`href`) is one link: the chevron at its end, the hover wash and a press over
+ * its fill, and the 2px ring at +2 outside it.
+ */
+export function Item(props: ItemProps) {
+  const { title, description, variant = "outline", media, icon, actions, newTabLabel, className, ...rest } = props;
+  const level = usePanelLevel();
+  const outline = variant === "outline";
+  const href = "href" in rest ? rest.href : undefined;
+  const newTab = href !== undefined ? opensNewTab((rest as React.ComponentProps<"a">).target) : false;
+  const seat = icon ? (
+    <span className="basalt-item-media"><span className="basalt-item-tile"><Icon icon={icon} size={16} /></span></span>
+  ) : media !== undefined && media !== null && media !== false ? <span className="basalt-item-media">{media}</span> : null;
+  const body = (
+    <span className="basalt-item-body">
+      {seat}
+      <span className="basalt-item-words">
+        <span className="basalt-item-title">
+          {title}
+          {newTab ? (
+            <>
+              <NewTabGlyph />
+              <NewTabWords label={newTabLabel} />
+            </>
+          ) : null}
+        </span>
+        {description !== undefined ? <span className="basalt-item-description">{description}</span> : null}
+      </span>
+      {href !== undefined ? (
+        <span className="basalt-item-end basalt-item-chevron"><Icon icon={ChevronRightGlyph} size={16} /></span>
+      ) : actions !== undefined && actions !== null && actions !== false ? <span className="basalt-item-end basalt-item-actions">{actions}</span> : null}
+    </span>
+  );
+  const shared = { "data-variant": variant, "data-level": outline ? level : undefined, className: join("basalt-item", className) };
+  const content = outline ? inLevel(level, body) : body;
+  if (href !== undefined) {
+    const { rel, ...link } = rest as React.ComponentProps<"a">;
+    const safe = newTab ? [...new Set([...(rel?.split(/\s+/).filter(Boolean) ?? []), "noopener", "noreferrer"])].join(" ") : rel;
+    return <a {...link} rel={safe} data-new-tab={newTab ? "" : undefined} {...shared}>{content}</a>;
+  }
+  return <div {...(rest as React.ComponentProps<"div">)} {...shared}>{content}</div>;
 }
