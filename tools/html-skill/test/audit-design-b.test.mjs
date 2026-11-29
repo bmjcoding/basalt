@@ -1,4 +1,4 @@
-// audit-design-b, the HTML skill's half: B1 (a cut cell can be read), B2 (a one-line notification entry on touch), B3 (the skip link under the
+// audit-design-b, the HTML skill's half: B1 (a cut cell can be read), B3 (the skip link under the
 // bar) and C3 (a required field), each compared with React's own (packages/react/test/audit-design-b.test.mjs) so the two outputs agree.
 // DECISIONS 138 and 139. Every test fails on origin/main. Synthetic data. The fixtures load no web font, so text widths differ on CI's runner:
 // every measured margin here is wider than a fallback font's width.
@@ -59,25 +59,6 @@ test("B3 with no bar the skill's skip link sits at the page's top start, as it d
   near(s.x, 8, "space-2"); near(s.y, 8, "space-2");
   assert.equal(await page.locator(".skip-link").evaluate((el) => getComputedStyle(el).borderTopLeftRadius), "8px");
   await context.close();
-});
-
-// ---- B2: a one-line notification entry on touch ----
-
-test("B2 the skill's one-line notification entry is 44 tall on touch, 40 with a mouse, and a two-line entry 58, as React's are", async () => {
-  const entries = `[{ id: 'a', title: 'Deploy finished', time: '2m ago', unread: true }, { id: 'b', title: 'Backup finished', description: 'ledger-replica, nightly', time: '1h ago' }]`;
-  const page_html = html(`<!-- basalt:use notifications --><div style="padding: 16px"><span id="bell"></span></div><script>window.centre = Basalt.notifications('#bell', { entries: ${entries} }); window.centre.open();</script>`);
-  for (const [touch, expected] of [[true, [44, 58]], [false, [40, 58]]]) {
-    const { page, context } = await openHtml(skillBrowser, page_html, { scheme: "dark", width: touch ? 390 : 1440, touch });
-    await page.locator(".notification").first().waitFor();
-    const heights = await page.locator(".notification").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
-    // (a fixture with no web font lays a line out a fraction off its token height)
-    heights.forEach((h, i) => near(h, expected[i], `${touch ? "touch" : "mouse"} entry ${i}`, 0.5));
-    if (touch) {
-      const centred = await page.locator(".notification").first().evaluate((e) => { const t = e.querySelector(".notification-title").getBoundingClientRect(); const r = e.getBoundingClientRect(); return [t.top - r.top, r.bottom - t.bottom]; });
-      near(centred[0], 12, "12 above"); near(centred[1], 12, "12 below");
-    }
-    await context.close();
-  }
 });
 
 // ---- C3: a required field ----
@@ -177,8 +158,8 @@ test("B1 the skill's plate is never past the viewport at 390, hover opens it aft
 
 describe("E2 the skill's modules draw the core glyph, as React's components do", () => {
   test("no module that draws one of the core set's names carries Phosphor's path for it, and the page is lighter or no heavier than the glyph module would have made it", () => {
-    const names = { menu: ["Check"], combobox: ["Check"], copy: ["Check", "X"], terminal: ["Copy", "Check"], toast: ["X"], number: ["Minus", "Plus"], filter: ["CaretDown", "MagnifyingGlass"], palette: ["MagnifyingGlass"], "command-list": ["MagnifyingGlass"] };
-    const bodies = { menu: "<!-- basalt:use menu --><p>x</p>", combobox: "<!-- basalt:use combobox --><p>x</p>", copy: `<button class="btn" data-copy-text="x">Copy</button>`, terminal: "<!-- basalt:use terminal --><p>x</p>", toast: "<!-- basalt:use toast --><p>x</p>", number: `<div class="number-field"><input class="input" type="number"></div>`, filter: "<!-- basalt:use filter --><p>x</p>", palette: `<button class="btn" data-open-palette>Open</button>`, "command-list": "<div data-commands></div>" };
+    const names = { menu: ["Check"], combobox: ["Check"], copy: ["Check", "X"], terminal: ["Copy", "Check"], filter: ["CaretDown", "MagnifyingGlass"], palette: ["MagnifyingGlass"] };
+    const bodies = { menu: "<!-- basalt:use menu --><p>x</p>", combobox: "<!-- basalt:use combobox --><p>x</p>", copy: `<button class="btn" data-copy-text="x">Copy</button>`, terminal: "<!-- basalt:use terminal --><p>x</p>", filter: "<!-- basalt:use filter --><p>x</p>", palette: `<button class="btn" data-open-palette>Open</button>`};
     for (const [module, icons] of Object.entries(names)) {
       const page = compose(`<title>E2</title>${bodies[module]}`, { fonts: false });
       assert.ok(page.modules.includes(module), `${module} is on its page`);
@@ -188,20 +169,6 @@ describe("E2 the skill's modules draw the core glyph, as React's components do",
     assert.deepEqual(compose(`<title>E2</title>${bodies.terminal}`, { fonts: false }).icons.sort(), ["CheckCircle", "Warning", "XCircle"]);
     assert.ok(compose(`<title>E2</title>${bodies.combobox}`, { fonts: false }).icons.includes("CaretUpDown"));
   });
-
-  for (const theme of THEMES) {
-    test(`a stepper, the copy button and the menu's check are 24-grid core drawings in the same markup the glyph module gives (${theme})`, async () => {
-      const body = `<!-- basalt:use menu --><!-- basalt:use glyph --><div class="number-field"><input class="input" type="number" value="2"></div><button class="btn" data-copy-text="x" id="cp"><span>Copy</span></button><span data-glyph="minus"></span><span data-glyph="plus"></span><span data-glyph="check"></span><span data-glyph="close"></span>`;
-      const { page, context } = await openHtml(skillBrowser, html(body), { scheme: theme });
-      await frames(page);
-      // (parsed and serialised the same way the stepper's own markup is, so only the drawing is compared)
-      const expected = await page.evaluate(() => { const t = document.createElement("div"); const parse = (h) => { t.innerHTML = h; return t.innerHTML; }; return { minus: parse(window.Basalt._.glyph("minus")), plus: parse(window.Basalt._.glyph("plus")) }; });
-      const steppers = await page.locator(".number-field .btn").evaluateAll((els) => els.map((e) => e.innerHTML));
-      assert.deepEqual(steppers, [expected.minus, expected.plus], "the stepper's SVG is exactly what the glyph module draws for minus and plus");
-      for (const html of steppers) assert.match(html, /viewBox="0 0 24 24"/);
-      await context.close();
-    });
-  }
 });
 
 // ---- Amendment 1 (DECISIONS 142), the skill's half ----

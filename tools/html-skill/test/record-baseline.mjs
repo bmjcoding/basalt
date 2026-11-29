@@ -18,7 +18,6 @@ const pages = {
   "kitchen-sink": read(here, "fixtures", "kitchen-sink.body.html"),
   forms: read(here, "fixtures", "forms.body.html"),
   tables: read(here, "fixtures", "tables.body.html"),
-  commands: read(here, "fixtures", "commands.body.html"),
   art: read(here, "fixtures", "art.body.html"),
   rest: read(here, "fixtures", "rest.body.html"),
 };

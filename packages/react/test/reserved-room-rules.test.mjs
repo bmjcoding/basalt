@@ -183,13 +183,10 @@ describe("The edge rule is one rule", () => {
     ],
     skill: [
       [".sheet-head", "--basalt-edge-room-end"],
-      [".search-form", "--basalt-edge-room"],
       [":is(.topbar, .app-header)", "--basalt-edge-room-end"],
       [".sheet-band", "--basalt-edge-room-end"],
       [".code-head", "--basalt-edge-room"],
       [".tab-bar-sheet-head", "--basalt-edge-room-end"],
-      [".notifications-head", "--basalt-edge-room"],
-      [".notifications-foot", "--basalt-edge-room"],
       [".filter-foot", "--basalt-edge-room"],
       [".panel-head", "--basalt-edge-room"],
       [".page > .section > .section-head", "--basalt-edge-room"],
@@ -309,9 +306,8 @@ describe("Markup", () => {
     assert.equal((fragment.match(/<li class="basalt-social-item">/g) ?? []).length, 2, "a fragment's links are items of the row");
     assert.ok(ruleFor(REACT, '.basalt-social-links[data-icon-only] > .basalt-social-item:not(:first-child)').some((r) => decl(r.body, "--basalt-edge-room-start") === "initial" && decl(r.body, "--basalt-edge-room") === "initial"), "only the first rendered item has the room");
   });
-  test("NotificationCenter's bell takes edge, and the skill's generated bell takes it from an option or its host", () => {
+  test("NotificationCenter's bell takes edge (the skill's bell left with its module, the HTML skill audit)", () => {
     assert.match(html(h(B.NotificationCenter, { entries: [], edge: "end" })), /data-edge="end"[^>]*class="basalt-button basalt-popover-trigger basalt-notifications-trigger"|class="basalt-button basalt-popover-trigger basalt-notifications-trigger"[^>]*data-edge="end"|data-edge="end"/);
-    assert.match(read(`${SKILL_DIR}/notifications.js`), /_\.pick\(o\.edge \|\| host\.getAttribute\('data-edge'\), \['start', 'end'\], ''\)/);
   });
   test("the popups that cannot render on a server hang their controls in source: the search's Close, the notification popup, the checklist foot, the More sheet", () => {
     const src = (file) => read(`packages/react/src/${file}`);
@@ -396,18 +392,20 @@ describe("The open items' ruling (DECISIONS 336): parts with no padding of their
     assert.ok(decl(ruleFor(REACT, ".basalt-release-head > .basalt-release-copy")[0].body, "margin-block"), "the head's height stays");
     assert.equal(decl(ruleFor(SKILL_ALL, ".release-head > .release-copy")[0].body, "margin-inline-end"), null);
   });
-  test("the boxes say their room to their direct children only, and the composer says none", () => {
-    const shell = ruleFor(REACT, ".basalt-app-main > :is(.basalt-drawer, .basalt-release-notes, .basalt-pane-layout), .basalt-app-foot > .basalt-composer")[0];
+  // Take A′ PR 3 (the a2 council's item 5): the composer is a framed field with its own padding, so it says its own room (space-3); the app foot and a card's
+  // content no longer lend it theirs.
+  test("the boxes say their room to their direct children only, and the composer says its own", () => {
+    const shell = ruleFor(REACT, ".basalt-app-main > :is(.basalt-drawer, .basalt-release-notes, .basalt-pane-layout)")[0];
     assert.equal(decl(shell.body, "--basalt-edge-room-start"), "calc(var(--_pad-start) - var(--_inset-start))");
     assert.equal(decl(shell.body, "--basalt-edge-room-end"), "calc(var(--_pad-end) - var(--_inset-end))");
-    // Take A′ PR 2: a composer in a card's content hangs into the card's inset (--_card-inset, space-5).
-    assert.equal(decl(ruleFor(REACT, ".basalt-card-content > .basalt-composer")[0].body, "--basalt-edge-room"), "var(--_card-inset, var(--basalt-space-4))", "the card's inset, and space-4 for parts outside a Card");
+    assert.equal(ruleFor(REACT, ".basalt-card-content > .basalt-composer").length, 0, "a card's content lends the composer no room");
+    assert.ok(!rules(REACT).some((r) => /\.basalt-app-foot > \.basalt-composer/.test(r.selector)), "nor does the app's foot");
     assert.ok(ruleFor(REACT, ".basalt-card").some((r) => decl(r.body, "--_card-inset") === "var(--basalt-space-5)"), "the card's inset is space-5");
     assert.equal(decl(ruleFor(SKILL_ALL, ":is(.page, .page > .section) > .release-notes")[0].body, "--basalt-edge-room"), "var(--basalt-gutter)");
     // PaneLayout's page column passes the page's room on, and beside the pane says the gap to it at the end (the pixel review's finding 2).
     assert.ok(ruleFor(REACT, ".basalt-pane-page > :is(.basalt-release-notes, .basalt-drawer)").some((r) => decl(r.body, "--basalt-edge-room-end") === "var(--basalt-size-gutter)"));
     assert.ok(ruleFor(SKILL_ALL, ".page .pane-page > .release-notes").some((r) => decl(r.body, "--basalt-edge-room-end") === "var(--basalt-size-gutter)"));
-    assert.ok(!rules(REACT).some((r) => /^\.basalt-composer\b/.test(r.selector) && /--basalt-edge-room/.test(r.body)), "the composer says no room of its own");
+    assert.equal(decl(ruleFor(REACT, ".basalt-composer")[0].body, "--basalt-edge-room"), "var(--basalt-space-3)", "the composer says its padding");
     assert.match(read("packages/react/src/composer.tsx"), /takes `edge="start"`/, "actions' doc says the first ghost action is hung");
   });
   test("a refused copy shows the close and says Copy failed; as its time ends the close is still the done glyph; a copy that worked shows the check", () => {

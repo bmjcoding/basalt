@@ -1,7 +1,7 @@
 // The HTML skill's parts of cimip-gaps-3 t4 (forms and controls): the field's one seat (.field-message), the file field (.file-field), the segment's status dot
-// and its track that scrolls while it overflows, the tab row's undrawn scrollbar and space-6 reveal, the chip's count and its seat, and the result line's held
+// and its track that scrolls while it overflows, the tab row's undrawn scrollbar and space-6 reveal, and the result line's held
 // width (data-reserve), its one line's height and its spoken form. A page composed from a body, opened in Chromium. Synthetic data only (a bakery and a photo
-// library). Written and not run: tests are paused (DECISIONS 359).
+// library). The option chip's count left with its module (the HTML skill audit, 29 Nov 2026). Written and not run: tests are paused (DECISIONS 359).
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
@@ -22,10 +22,6 @@ const BODY = `<main id="main" style="padding: 16px">
   </form>
   <div style="width: 320px"><div class="segment" role="group" aria-label="Forecast" id="wide"><button aria-pressed="true">Today</button><button aria-pressed="false">Next 3 days</button><button aria-pressed="false">Next 7 days</button><button aria-pressed="false">Next 14 days</button><button aria-pressed="false">Next 30 days</button></div></div>
   <div class="segment" role="group" aria-label="Tickets" id="dots"><button aria-pressed="true">All</button><button aria-pressed="false" data-status="danger">Late</button><button aria-pressed="false" data-status="pending">Waiting</button></div>
-  <fieldset class="option-chips"><legend class="option-chips-legend">Paper</legend><div class="option-chips-list">
-    <label class="option-chip"><input class="option-chip-input" type="radio" name="paper" value="c" checked><span class="option-chip-seat" aria-hidden="true"><span data-glyph="check"></span></span><span>Cotton</span><span class="visually-hidden">, 7</span><span class="option-chip-figure" id="seven" data-seat="512" aria-hidden="true"><span>7</span></span></label>
-    <label class="option-chip"><input class="option-chip-input" type="radio" name="paper" value="k"><span class="option-chip-seat" aria-hidden="true"><span data-glyph="check"></span></span><span>Kraft</span><span class="visually-hidden">, 512</span><span class="option-chip-figure" data-seat="512" aria-hidden="true"><span>512</span></span></label>
-  </div></fieldset>
   <p class="filter-result" id="lots" data-reserve="Showing 428 of 428 lots" data-spoken="12 lots shown">Showing 12 of 428 lots</p>
   <p class="filter-result" id="empty"></p>
 </main>`;
@@ -133,11 +129,9 @@ describe("the segment's dot and its scrolling track", () => {
   });
 });
 
-describe("the chip's count and the result line", () => {
-  test("every counted chip holds the seat's figures; the held result line keeps its width and says its spoken form; an empty line keeps one line's height", async () => {
+describe("the result line", () => {
+  test("the held result line keeps its width and says its spoken form; an empty line keeps one line's height", async () => {
     const { page } = await openHtml(browser, html);
-    const seat = await page.evaluate(() => [...document.querySelectorAll(".option-chip-figure")].map((f) => Math.round(f.getBoundingClientRect().width * 10)));
-    assert.equal(new Set(seat).size, 1, `one seat width: ${seat}`);
     const width = await page.locator("#lots").evaluate((el) => el.getBoundingClientRect().width);
     await page.evaluate(() => window.Basalt.filterResult(document.getElementById("lots"), "Showing 428 of 428 lots", 0, "428 lots shown"));
     await settle(page);

@@ -367,6 +367,10 @@ line per module, so an agent pays for the modules its page uses and no more. The
 `tools/html-skill/` (its README says how to add a module); edit those and run `npm run build`, never the files in the
 skill folder.
 
+The skill draws only what a static page needs (a report, explanation, mockup, dashboard or small offline tool). A part that needs a running
+app (its state, a server, a stream, a session or a live feed) is React's alone, and a prototype of a React component is built in React
+(`.review/director/dev.mjs`), not as a skill page; a React component gets a skill module only when such a page needs it (owner, 29 Nov 2026).
+
 `sites/` holds one Blacksand page built with the HTML skill: `sites/README.md` says how it is laid out and built. The single-file, no-network rule is the HTML skill's own
 (explanations, reports, mockups); how the real sites are built is not decided.
 

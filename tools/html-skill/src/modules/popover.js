@@ -1,7 +1,7 @@
 /* Basalt HTML script, popover module: positions a native popup beside its opener and looks after its focus. The popup is a
    <div class="panel float popover" popover id="x"> and the opener a <button popovertarget="x">; the browser opens, light-dismisses and closes
    it on Esc. This adds what it does not: the position (below and at the start, flipped and kept inside what is seen), focus into the popup,
-   focus back to the opener, closing when focus leaves, and the key mark: a popup a key opens or closes runs no transition (data-input="key"). The menu, the combobox, the notification centre and the tooltip use _.place and _.tabbables (a menu and a combobox popup keep focus where it is).
+   focus back to the opener, closing when focus leaves, and the key mark: a popup a key opens or closes runs no transition (data-input="key"). The menu, the combobox and the tooltip use _.place and _.tabbables (a menu and a combobox popup keep focus where it is).
    Source: tools/html-skill/src/modules/popover.js (do not edit the copy in the skill folder). */
 (function (B) {
   'use strict';
@@ -188,7 +188,7 @@
       var pop = e.target;
       if (!pop.matches || !pop.matches(POPUP)) return;
       // A plain popover's content moves into its port the first time it opens (cimip-gaps-3 t7); a popup that is its own list keeps its own.
-      if (e.newState === 'open' && pop.matches('.popover') && !pop.matches('.menu, .combobox-popup, .filter-popup, .notifications')) {
+      if (e.newState === 'open' && pop.matches('.popover') && !pop.matches('.menu, .combobox-popup, .filter-popup')) {
         var box = _.port(pop, 'popover-scroll', { axis: 'block', ring: 4 });
         // Named by its title, or else by its opener (given an id for it when it has none), as React's.
         _.scrollStop(box, function () {

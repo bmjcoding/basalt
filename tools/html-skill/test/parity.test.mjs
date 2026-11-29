@@ -173,18 +173,6 @@ const CASES = [
     pairs: [["ring", ".basalt-spinner", ".spinner", ["width", "height", "color"]]],
   },
   {
-    // The number field: React's one bordered group, [-] value [+]. The skill's script adds the two steppers.
-    id: "number",
-    react: `<NumberField aria-label="Count" defaultValue={3} />`,
-    skill: `<div><span class="number-field"><input class="input num" aria-label="Count" type="number" value="3"></span></div>`,
-    pairs: [
-      ["group", ".basalt-number-group", ".number-field", ["boxHeight", "boxWidth", "borderTopLeftRadius", "backgroundColor", "boxShadow", "display"]],
-      ["value", ".basalt-number-input", ".number-field > .input", [...GEOMETRY, "boxWidth", ...TYPE, "color", "backgroundColor", "boxShadow", "textAlign", "fontVariantNumeric"]],
-      ["decrease", ".basalt-number-group .basalt-button:first-child", ".number-field > .btn:first-child", [...GEOMETRY, "boxWidth", "color", "backgroundColor", "boxShadow", "borderTopLeftRadius"]],
-      ["increase", ".basalt-number-group .basalt-button:last-child", ".number-field > .btn:last-child", ["boxWidth", "boxHeight", "color", "backgroundColor"]],
-    ],
-  },
-  {
     // The accent dot, and the ink dot where no class is set; the word stays ink.
     id: "accent",
     react: `<div data-accent="cobalt"><Badge status="accent">Needs you</Badge></div><Badge status="accent">Needs you</Badge>`,
@@ -293,7 +281,7 @@ async function read(page, selector, props, { pseudo = null } = {}) {
 }
 
 
-// ---- The overlay layer: Dialog, AlertDialog, Sheet, Popover, Menu, Tooltip, Toast and the notification centre ----
+// ---- The overlay layer: Dialog, AlertDialog, Sheet, Popover, Menu and Tooltip (the toast and the notification centre left with their modules, the HTML skill audit) ----
 // Each is opened in React (open by default) and in the skill (opened from script), then settled, and the pairs read like the others. A popup's place
 // is read against its trigger (data-parity-trigger), so the two pages' layouts need not agree. Exit timing is read in the behaviour tests (parity-4).
 const PANEL = ["backgroundColor", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius", "borderTopColor", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "borderRightColor", "borderBottomColor", "borderLeftColor", "boxShadow", "color"];
@@ -304,8 +292,6 @@ const MENU_ROWS = {
   react: `import { DownloadIcon, TrashIcon } from "@phosphor-icons/react";`,
   menuReact: `<MenuItem icon={DownloadIcon} shortcut="⌘D">Duplicate</MenuItem><MenuSeparator /><MenuGroup><MenuGroupLabel>Sort by</MenuGroupLabel><MenuRadioGroup defaultValue="name"><MenuRadioItem value="name">Name</MenuRadioItem><MenuRadioItem value="date" description="Newest first">Date</MenuRadioItem></MenuRadioGroup></MenuGroup><MenuCheckboxItem defaultChecked>Show hidden</MenuCheckboxItem><MenuItem icon={TrashIcon} danger>Delete</MenuItem>`,
 };
-const NOTES = `[{ id: "a", title: "Deploy finished", description: "api, production", time: "2m ago", status: "success", unread: true }, { id: "b", title: "Build failed", time: "1h ago", status: "danger", unread: true }, { id: "c", title: "Invoice ready", time: "Yesterday" }, { id: "d", title: "In review: update the cache keys", time: "Yesterday", status: "pending" }, { id: "e", title: "Ines, Tomas and Ruth commented on your change", time: "2d", entries: [{ id: "e1", title: "Ines commented", time: "2d", unread: true }, { id: "e2", title: "Tomas commented", time: "3d" }] }]`;
-const NOTES_SKILL = NOTES.replaceAll('status: "success"', "status: 'success'").replaceAll('status: "pending"', "status: 'pending'");
 
 const OV_RECT = ["rectLeft", "rectTop", "boxWidth", "boxHeight"];
 const OVERLAYS = [
@@ -367,30 +353,6 @@ const OVERLAYS = [
       ["close", ".basalt-sheet-close", ".sheet-close", [...BOX, ...OV_RECT]],
       ["body", ".basalt-sheet-body", ".sheet-body", [...OV_RECT, ...PAD, "overflowY", "flexGrow"]],
       ["foot", ".basalt-sheet-foot", ".sheet-foot", [...OV_RECT, ...PAD, "borderTopWidth", "borderTopColor"]],
-    ],
-  },
-  {
-    // DECISIONS 155 (D13a): the search dialog, its field, its count and its result rows (a logo, a picture, a row of its own words).
-    id: "search dialog",
-    uses: "SearchDialog, SearchResults, SearchResult",
-    react: `flushSync(() => createRoot(document.getElementById("root")).render(<SearchDialog open onOpenChange={() => {}} title="Search the shop" label="Search products" placeholder="A brand, whey" query="whey" onQueryChange={() => {}} count="2 products"><SearchResults><SearchResult href="#a" media={<span style={{ display: "block", width: "100%", height: "100%" }} />} mediaShape="logo" detail="Brand" trailing="›">Alpha</SearchResult><SearchResult href="#b" media={<span style={{ display: "block", width: "100%", height: "100%" }} />} detail="Alpha · 2 lb" trailing="$39">Whey</SearchResult><SearchResult href="#c" centered>See all 12</SearchResult></SearchResults></SearchDialog>));`,
-    skill: `<dialog class="panel float modal dialog search" id="s"><h2 class="dialog-title visually-hidden" tabindex="-1">Search the shop</h2><form class="search-form" role="search"><label class="search-field"><span data-glyph="search"></span><span class="visually-hidden">Search products</span><input class="search-input" type="search" placeholder="A brand, whey" value="whey" autocomplete="off"></label><button type="button" class="btn search-close" data-variant="ghost" data-icon-only data-edge="end" aria-label="Close search" data-dialog-close><span data-glyph="close"></span></button></form><p class="search-count">2 products</p><ul class="search-results"><li><a class="search-result" href="#a"><span class="search-media" data-shape="logo"><span style="display:block;width:100%;height:100%"></span></span><span class="search-name"><span class="search-title">Alpha</span><span class="search-detail">Brand</span></span><span class="search-trailing">›</span></a></li><li><a class="search-result" href="#b"><span class="search-media"><span style="display:block;width:100%;height:100%"></span></span><span class="search-name"><span class="search-title">Whey</span><span class="search-detail">Alpha · 2 lb</span></span><span class="search-trailing">$39</span></a></li><li><a class="search-result" href="#c" data-centered><span class="search-name"><span class="search-title">See all 12</span></span></a></li></ul></dialog>`,
-    open: "Basalt.openDialog('#s')",
-    ready: { react: ".basalt-search", skill: "dialog.search[open]" },
-    pairs: [
-      ["dialog", ".basalt-dialog.basalt-search", "dialog.search", [...PANEL, ...PAD, "boxWidth", "boxHeight", "display", "flexDirection", "overflowY", "rectLeft", "rectTop"]],
-      ["form", ".basalt-search-form", ".search-form", [...OV_RECT, ...PAD, "display", "alignItems", "gap", "borderBottomWidth", "borderBottomColor", "borderTopLeftRadius"]],
-      ["field", ".basalt-search-input", ".search-input", [...TYPE, "color", ...OV_RECT, "backgroundColor"]],
-      ["close", ".basalt-search-close", ".search-close", [...BOX, ...OV_RECT]],
-      ["count", ".basalt-search-count", ".search-count", [...TYPE, "color", ...OV_RECT, ...PAD]],
-      ["results", ".basalt-search-results", ".search-results", [...OV_RECT, ...PAD, "overflowY"]],
-      ["logo row", ".basalt-search-result", ".search-results li:nth-child(1) .search-result", [...OV_RECT, ...PAD, ...TYPE, "color", "gap", "borderTopLeftRadius"]],
-      ["logo", ".basalt-search-media[data-shape=logo]", ".search-media[data-shape=logo]", OV_RECT],
-      ["picture row", ".basalt-search-item:nth-child(2) .basalt-search-result", ".search-results li:nth-child(2) .search-result", [...OV_RECT, ...PAD]],
-      ["picture", ".basalt-search-item:nth-child(2) .basalt-search-media", ".search-results li:nth-child(2) .search-media", OV_RECT],
-      ["detail", ".basalt-search-item:nth-child(2) .basalt-search-detail", ".search-results li:nth-child(2) .search-detail", [...TYPE, "color", ...OV_RECT]],
-      ["trailing", ".basalt-search-item:nth-child(2) .basalt-search-trailing", ".search-results li:nth-child(2) .search-trailing", [...TYPE, ...OV_RECT]],
-      ["row of its own words", ".basalt-search-item:nth-child(3) .basalt-search-result", ".search-results li:nth-child(3) .search-result", [...OV_RECT, "justifyContent"]],
     ],
   },
   {
@@ -496,67 +458,6 @@ const OVERLAYS = [
     ready: { react: ".basalt-tooltip", skill: "body" },
     pairs: [
       ["tooltip", ".basalt-tooltip", ".tooltip", [...PANEL, ...PAD, ...TYPE, "boxHeight", "display", "alignItems", "maxWidth", "gapAbove", ...ENTRY]],
-    ],
-  },
-  {
-    id: "toast",
-    uses: "ToastProvider, useToast, Button",
-    react: `function Show() { const t = B.useToast(); React.useEffect(() => { t.show({ title: "Sandbox deleted", description: "api-preview", status: "success", home: "centre", action: { label: "Undo", onClick() {} } }); }, []); return null; }
-      flushSync(() => createRoot(document.getElementById("root")).render(<ToastProvider><Show /></ToastProvider>));`,
-    skill: `<!-- basalt:use toast --><p>page</p>`,
-    open: "Basalt.toast({ title: 'Sandbox deleted', description: 'api-preview', status: 'success', home: 'centre', action: { label: 'Undo', onClick: function () {} } })",
-    ready: { react: ".basalt-toast", skill: ".toast" },
-    still: true,
-    pairs: [
-      ["viewport", ".basalt-toast-viewport", ".toast-viewport", ["position", "boxWidth", "rectRight", "rectBottom"]],
-      ["toast", ".basalt-toast", ".toast", [...PANEL, "boxWidth", "boxHeight", "position", "fontFamily", "transform", "opacity", "zIndex"]],
-      ["content", ".basalt-toast-content", ".toast-content", [...PAD, "gap", "alignItems", "display", "overflowX", "boxHeight"]],
-      ["seat", ".basalt-toast-seat", ".toast-seat", ["boxWidth", "boxHeight", "marginTop", "color", "display"]],
-      ["text", ".basalt-toast-text", ".toast-text", ["paddingTop", "boxHeight"]],
-      ["title", ".basalt-toast-title", ".toast-title", [...TYPE, "color", "marginTop", "boxHeight"]],
-      ["description", ".basalt-toast-description", ".toast-description", [...TYPE, "color", "marginTop", "boxHeight"]],
-      ["action", ".basalt-toast-action", ".toast-action", [...GEOMETRY, ...TYPE, ...COLOUR]],
-      ["dismiss", ".basalt-toast-close", ".toast-close", [...GEOMETRY, "color", "backgroundColor", "boxWidth"]],
-      ["drain", ".basalt-toast-drain", ".toast-drain", ["boxHeight", "backgroundColor", "position", "left", "right", "bottom", "animationDuration", "animationTimingFunction", "animationFillMode", "transformOrigin"]],
-    ],
-  },
-  {
-    id: "notification centre",
-    uses: "NotificationCentre",
-    react: `flushSync(() => createRoot(document.getElementById("root")).render(<div style={{ padding: 16 }}><NotificationCentre defaultOpen entries={${NOTES}} /></div>));`,
-    skill: `<!-- basalt:use notifications --><div style="padding: 16px"><span id="bell"></span></div>`,
-    open: `window.centre = Basalt.notifications('#bell', { entries: ${NOTES_SKILL}, viewAllHref: '#all' }); window.centre.open();`,
-    ready: { react: ".basalt-notifications", skill: ".notifications:popover-open" },
-    after: {
-      react: async (page) => { await page.evaluate(() => document.querySelector(".basalt-notifications-trigger").setAttribute("data-parity-trigger", "")); await page.locator(".basalt-notification").nth(1).hover(); },
-      skill: async (page) => { await page.evaluate(() => document.querySelector("#bell > .btn").setAttribute("data-parity-trigger", "")); await page.locator(".notification").nth(1).hover(); },
-    },
-    pairs: [
-      ["bell", ".basalt-notifications-trigger", "#bell > .btn", [...GEOMETRY, ...COLOUR, "boxWidth", "boxHeight", "position"]],
-      ["bell dot", ".basalt-notifications-trigger", "#bell > .btn .notifications-dot", ["boxWidth", "boxHeight", "backgroundColor", "borderTopLeftRadius", "position", "top", "right"], { pseudo: "::before", skillPseudo: null }], // React draws the dot on ::before since #105 (a pressed Button's ::after is its hit-box extension)
-      ["popover", ".basalt-notifications", ".notifications", [...PANEL, ...PAD, "boxWidth", "boxHeight", "display", "flexDirection", "overflowX", "gapBelow", "endOffset"]],
-      ["head", ".basalt-notifications-head", ".notifications-head", [...PAD, "gap", "display", "alignItems", "borderBottomWidth", "borderBottomColor", "boxHeight"]],
-      ["title", ".basalt-notifications-title", ".notifications-title", [...TYPE, "color", "marginTop", "boxHeight"]],
-      ["count", ".basalt-notifications-count", ".notifications-count", [...TYPE, "color", "fontVariantNumeric", "boxHeight"]],
-      ["mark all", ".basalt-notifications-mark", ".notifications-mark", [...GEOMETRY, ...TYPE, ...COLOUR]],
-      ["list", ".basalt-notifications-list", ".notifications-list", [...PAD, "listStyleType", "marginTop"]],
-      ["entry", ".basalt-notification:not(:hover)", ".notification:not(:hover)", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "display", "gridTemplateColumns", "columnGap", "boxHeight", "cursor"]],
-      ["entry plate", ".basalt-notification:not(:hover)", ".notification:not(:hover)", ["top", "bottom", "borderTopLeftRadius", "backgroundColor"], { pseudo: "::before" }],
-      ["unread dot", ".basalt-notification[data-unread] .basalt-notification-dot", ".notification[data-unread] .notification-dot", ["boxWidth", "boxHeight", "backgroundColor", "borderTopLeftRadius", "marginTop"]],
-      ["status mark", ".basalt-notification[data-status=success] .basalt-notification-mark", ".notification[data-status=success] .notification-mark", ["boxWidth", "boxHeight", "color", "marginTop"]],
-      ["pending mark", ".basalt-notification[data-status=pending] .basalt-notification-mark", ".notification[data-status=pending] .notification-mark", ["boxWidth", "boxHeight", "color", "marginTop"]],
-      ["group row", ".basalt-notification[data-group]", ".notification[data-group]", [...GEOMETRY, "color", "boxHeight", "gridTemplateColumns"]],
-      ["group count", ".basalt-notification-count", ".notification-count", [...TYPE, "color", "marginLeft", "fontVariantNumeric", "boxWidth"]],
-      ["group caret", ".basalt-notification-caret", ".notification-caret", ["boxWidth", "boxHeight", "color", "marginLeft"]],
-      ["group entries", ".basalt-notification-entries", ".notification-entries", ["paddingLeft", "listStyleType", "marginTop"]],
-      ["unread title", ".basalt-notification[data-unread] .basalt-notification-title", ".notification[data-unread] .notification-title", [...TYPE, "color", "boxHeight"]],
-      ["read title", ".basalt-notification:not([data-unread]) .basalt-notification-title", ".notification:not([data-unread]) .notification-title", ["color"]],
-      ["line", ".basalt-notification-line", ".notification-line", [...TYPE, "color", "boxHeight", "whiteSpace"]],
-      ["time", ".basalt-notification-time", ".notification-time", [...TYPE, "color", "marginTop", "boxHeight", "fontVariantNumeric"]],
-      ["hovered entry", ".basalt-notification:hover", ".notification:hover", ["color", "backgroundColor", "boxHeight"]],
-      ["hovered entry's own plate (the glide hides it)", ".basalt-notification:hover", ".notification:hover", ["backgroundColor"], { pseudo: "::before" }],
-      ["glide plate", ".basalt-notifications-scroll > .basalt-plate", ".notifications-scroll > .plate", ["backgroundColor", "borderTopLeftRadius", "boxHeight", "boxWidth", "display", "opacity"]],
-      ["foot", ".basalt-notifications-foot", ".notifications-foot", [...PAD, "display", "justifyContent", "borderTopWidth", "borderTopColor", "boxHeight"]],
     ],
   },
 ];
@@ -727,7 +628,7 @@ const FIGURES = [
 ];
 CASES.push(...FIGURES);
 
-// ---- Forms and selection (skill-parity-6): checkbox, radio, switch, the select's trigger, the choice card, the pressed toggle, table selection ----
+// ---- Forms (skill-parity-6): checkbox, radio, switch, the select's trigger and the pressed toggle (the choice card and table selection left with their modules) ----
 const BOXPROPS = ["boxWidth", "boxHeight", "borderTopLeftRadius", "backgroundColor", "boxShadow", "color", "opacity", "borderTopWidth", "cursor"];
 const LABEL = [...TYPE, "color", "display", "alignItems", "gap", "boxHeight", "cursor"];
 const CHOICES = [
@@ -795,29 +696,6 @@ const CHOICES = [
     ],
   },
   {
-    id: "choice card",
-    react: `<div style={{ width: 640 }}><ChoiceCardGroup aria-label="Plan"><ChoiceCard title="Pro" description="For teams that deploy daily." name="plan" value="pro" defaultChecked /><ChoiceCard title="Free" description="For trying it out." name="plan" value="free" /><ChoiceCard title="Off" description="Not available." name="plan" value="off" disabled /></ChoiceCardGroup></div><div style={{ width: 640 }}><ChoiceCardGroup multiple aria-label="Extras"><ChoiceCard multiple title="Logs" description="Keep ninety days." name="x" value="logs" defaultChecked /><ChoiceCard multiple title="Alerts" description="Page on failure." name="y" value="alerts" /></ChoiceCardGroup></div>`,
-    skill: `<div style="width: 640px"><div class="choice-card-group" role="radiogroup" aria-label="Plan"><label class="panel choice-card"><input class="choice-card-input" type="radio" name="plan" value="pro" checked aria-labelledby="c1t" aria-describedby="c1d"><span class="choice-card-head"><span class="choice-card-title" id="c1t">Pro</span><span class="choice-card-box" aria-hidden="true"></span></span><span class="choice-card-description" id="c1d">For teams that deploy daily.</span></label><label class="panel choice-card"><input class="choice-card-input" type="radio" name="plan" value="free" aria-labelledby="c2t" aria-describedby="c2d"><span class="choice-card-head"><span class="choice-card-title" id="c2t">Free</span><span class="choice-card-box" aria-hidden="true"></span></span><span class="choice-card-description" id="c2d">For trying it out.</span></label><label class="panel choice-card"><input class="choice-card-input" type="radio" name="plan" value="off" disabled aria-labelledby="c3t" aria-describedby="c3d"><span class="choice-card-head"><span class="choice-card-title" id="c3t">Off</span><span class="choice-card-box" aria-hidden="true"></span></span><span class="choice-card-description" id="c3d">Not available.</span></label></div></div><div style="width: 640px"><div class="choice-card-group" role="group" aria-label="Extras"><label class="panel choice-card"><input class="choice-card-input" type="checkbox" name="x" value="logs" checked aria-labelledby="c4t" aria-describedby="c4d"><span class="choice-card-head"><span class="choice-card-title" id="c4t">Logs</span><span class="choice-card-box" aria-hidden="true"></span></span><span class="choice-card-description" id="c4d">Keep ninety days.</span></label><label class="panel choice-card"><input class="choice-card-input" type="checkbox" name="y" value="alerts" aria-labelledby="c5t" aria-describedby="c5d"><span class="choice-card-head"><span class="choice-card-title" id="c5t">Alerts</span><span class="choice-card-box" aria-hidden="true"></span></span><span class="choice-card-description" id="c5d">Page on failure.</span></label></div></div>`,
-    pairs: [
-      ["group", ".basalt-choice-card-group:first-child", ".choice-card-group[role=radiogroup]", ["display", "gridTemplateColumns", "gap", "boxWidth", "boxHeight"]],
-      ["selected card", ".basalt-choice-card:has(input[value=pro])", ".choice-card:has(input[value=pro])", [...PANEL, "boxWidth", "boxHeight", "paddingBottom", "cursor", "borderTopLeftRadius"]],
-      ["unselected card", ".basalt-choice-card:has(input[value=free])", ".choice-card:has(input[value=free])", [...PANEL, "boxWidth", "boxHeight", "cursor"]],
-      ["disabled card", ".basalt-choice-card:has(input[value=off])", ".choice-card:has(input[value=off])", ["color", "cursor", "backgroundColor"]],
-      ["head", ".basalt-choice-card:has(input[value=pro]) .basalt-choice-card-head", ".choice-card:has(input[value=pro]) .choice-card-head", [...PAD, "display", "alignItems", "gap", "boxHeight"]],
-      ["title", ".basalt-choice-card:has(input[value=pro]) .basalt-choice-card-title", ".choice-card:has(input[value=pro]) .choice-card-title", [...TYPE, "color", "marginTop", "boxHeight", "boxWidth"]],
-      ["description", ".basalt-choice-card:has(input[value=pro]) .basalt-choice-card-description", ".choice-card:has(input[value=pro]) .choice-card-description", [...TYPE, "color", "marginTop", "paddingLeft", "paddingRight", "boxHeight", "display"]],
-      ["description, unselected", ".basalt-choice-card:has(input[value=free]) .basalt-choice-card-description", ".choice-card:has(input[value=free]) .choice-card-description", ["color"]],
-      ["box on", ".basalt-choice-card:has(input[value=pro]) .basalt-choice-card-box", ".choice-card:has(input[value=pro]) .choice-card-box", [...BOXPROPS, "marginTop", "inLeft"]],
-      ["box off", ".basalt-choice-card:has(input[value=free]) .basalt-choice-card-box", ".choice-card:has(input[value=free]) .choice-card-box", BOXPROPS],
-      ["box disabled", ".basalt-choice-card:has(input[value=off]) .basalt-choice-card-box", ".choice-card:has(input[value=off]) .choice-card-box", ["opacity"]],
-      ["dot", ".basalt-choice-card:has(input[value=pro]) .basalt-choice-card-dot", ".choice-card:has(input[value=pro]) .choice-card-box", ["boxWidth", "boxHeight", "borderTopLeftRadius", "ink", "opacity"], { skillPseudo: "::before" }],
-      ["dot, unselected", ".basalt-choice-card:has(input[value=free]) .basalt-choice-card-dot", ".choice-card:has(input[value=free]) .choice-card-box", ["opacity"], { skillPseudo: "::before" }],
-      ["checkbox box", ".basalt-choice-card:has(input[value=logs]) .basalt-choice-card-box", ".choice-card:has(input[value=logs]) .choice-card-box", [...BOXPROPS]],
-      ["check", ".basalt-choice-card:has(input[value=logs]) .basalt-choice-card-mark", ".choice-card:has(input[value=logs]) .choice-card-box", ["boxWidth", "boxHeight", "ink", "opacity"], { skillPseudo: "::before" }],
-      ["focus ring", ".basalt-choice-card:has(input[value=free])", ".choice-card:has(input[value=free])", OUTLINE, { focusIn: "input" }],
-    ],
-  },
-  {
     id: "pressed toggle",
     react: `<><Button pressed>Pause animations</Button><Button pressed={false}>Pause animations</Button><Button variant="ghost" pressed>Ghost</Button><Button variant="ghost" pressed={false}>Ghost</Button></>`,
     skill: `<button class="btn" aria-pressed="true"><span class="btn-check" aria-hidden="true"></span>Pause animations</button><button class="btn" aria-pressed="false"><span class="btn-check" aria-hidden="true"></span>Pause animations</button><button class="btn" data-variant="ghost" aria-pressed="true"><span class="btn-check" aria-hidden="true"></span>Ghost</button><button class="btn" data-variant="ghost" aria-pressed="false"><span class="btn-check" aria-hidden="true"></span>Ghost</button>`,
@@ -861,20 +739,6 @@ const CHOICES = [
       ["secondary rest", ".basalt-button[data-variant=secondary][aria-pressed=false]", ".btn:not([data-variant])[aria-pressed=false]", [...BOX, "boxWidth"]],
       ["glyph, pressed", ".basalt-button[data-variant=secondary][aria-pressed=true] > .basalt-icon", ".btn:not([data-variant])[aria-pressed=true] .btn-check > [data-pair] > svg:last-child", ["boxWidth", "boxHeight", "opacity", "ink"]],
       ["glyph, rest", ".basalt-button[data-variant=secondary][aria-pressed=false] > .basalt-icon", ".btn:not([data-variant])[aria-pressed=false] .btn-check > [data-pair] > svg:first-child", ["boxWidth", "boxHeight", "opacity", "ink"]],
-    ],
-  },
-  {
-    id: "table selection",
-    react: `<div style={{ width: 640 }}><TableContainer><Table><TableHeader><TableRow><TableHead style={{ width: 32, boxSizing: "border-box", paddingInline: 8 }}><Checkbox aria-label="Select all" indeterminate /></TableHead><TableHead>Run</TableHead></TableRow></TableHeader><TableBody><TableRow selected><TableCell style={{ width: 32, boxSizing: "border-box", paddingInline: 8 }}><Checkbox aria-label="Select one" defaultChecked /></TableCell><TableCell>run-0141</TableCell></TableRow><TableRow><TableCell style={{ width: 32, boxSizing: "border-box", paddingInline: 8 }}><Checkbox aria-label="Select two" /></TableCell><TableCell>run-0140</TableCell></TableRow></TableBody></Table></TableContainer></div>`,
-    skill: `<div style="width: 640px"><div class="panel table-wrap"><table><thead><tr><th class="select-col"><input type="checkbox" data-select-all aria-label="Select all"></th><th>Run</th></tr></thead><tbody><tr><td class="select-col"><input type="checkbox" aria-label="Select one" checked></td><td>run-0141</td></tr><tr><td class="select-col"><input type="checkbox" aria-label="Select two"></td><td>run-0140</td></tr></tbody></table></div></div>`,
-    pairs: [
-      ["header cell", "th:first-child", "th:first-child", ["boxWidth", "boxHeight", ...PAD, "backgroundColor"]],
-      ["body cell", "tbody tr:first-child td:first-child", "tbody tr:first-child td:first-child", ["boxWidth", "boxHeight", ...PAD]],
-      ["name cell", "tbody tr:first-child td:nth-child(2)", "tbody tr:first-child td:nth-child(2)", ["inLeft", "paddingLeft"]],
-      ["selected row", "tbody tr:first-child", "tbody tr:first-child", ["backgroundColor", "boxHeight"]],
-      ["unselected row", "tbody tr:nth-child(2)", "tbody tr:nth-child(2)", ["backgroundColor", "boxHeight"]],
-      ["row box", "tbody tr:first-child .basalt-checkbox", "tbody tr:first-child input", [...BOXPROPS, "inLeft", "inTop"]],
-      ["header box", "thead .basalt-checkbox", "thead input", [...BOXPROPS, "inLeft", "inTop"]],
     ],
   },
 ];
@@ -1207,7 +1071,7 @@ const TABLES = [
     width: 390,
     touch: true,
     react: `<div style={{ width: 358, margin: 16 }}><TableContainer><Table columns={[{ width: 40 }, { width: 160 }, { width: 140 }, { width: 120 }, {}]} minWidth={640} pinned={2}><TableHeader><TableRow><TableHead><Checkbox aria-label="Select all" /></TableHead><TableHead onSortChange={() => {}}>Name</TableHead><TableHead>Status</TableHead><TableHead numeric>Duration</TableHead><TableHead>Commit</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell><Checkbox aria-label="Select one" /></TableCell><TableRowHead>build-0141</TableRowHead><TableCell>Passed</TableCell><TableCell numeric>312</TableCell><TableCell mono>a1b2c3</TableCell></TableRow><TableRow selected><TableCell><Checkbox aria-label="Select two" defaultChecked /></TableCell><TableRowHead>build-0140</TableRowHead><TableCell>Failed</TableCell><TableCell numeric>45</TableCell><TableCell mono>d4e5f6</TableCell></TableRow></TableBody></Table></TableContainer></div>`,
-    skill: `<div style="width: 358px; margin: 16px"><div class="panel table-wrap"><table data-fixed data-pinned="2" style="min-width: 640px"><colgroup><col style="width: 40px"><col style="width: 160px"><col style="width: 140px"><col style="width: 120px"><col></colgroup><thead><tr><th class="select-col"><input type="checkbox" aria-label="Select all"></th><th data-sortable>Name</th><th scope="col">Status</th><th scope="col" data-numeric>Duration</th><th scope="col">Commit</th></tr></thead><tbody><tr><td class="select-col"><input type="checkbox" aria-label="Select one"></td><th scope="row">build-0141</th><td>Passed</td><td data-numeric>312</td><td data-mono>a1b2c3</td></tr><tr aria-selected="true"><td class="select-col"><input type="checkbox" aria-label="Select two" checked></td><th scope="row">build-0140</th><td>Failed</td><td data-numeric>45</td><td data-mono>d4e5f6</td></tr></tbody></table></div></div>`,
+    skill: `<div style="width: 358px; margin: 16px"><div class="panel table-wrap"><table data-fixed data-pinned="2" style="min-width: 640px"><colgroup><col style="width: 40px"><col style="width: 160px"><col style="width: 140px"><col style="width: 120px"><col></colgroup><thead><tr><th><input type="checkbox" aria-label="Select all"></th><th data-sortable>Name</th><th scope="col">Status</th><th scope="col" data-numeric>Duration</th><th scope="col">Commit</th></tr></thead><tbody><tr><td><input type="checkbox" aria-label="Select one"></td><th scope="row">build-0141</th><td>Passed</td><td data-numeric>312</td><td data-mono>a1b2c3</td></tr><tr aria-selected="true"><td><input type="checkbox" aria-label="Select two" checked></td><th scope="row">build-0140</th><td>Failed</td><td data-numeric>45</td><td data-mono>d4e5f6</td></tr></tbody></table></div></div>`,
     ready: { react: ".basalt-table[data-pinned]", skill: "table[data-pinned] .sort" },
     pairs: [
       ["header height on touch", "thead th:nth-child(3)", "thead th:nth-child(3)", [...BOXRECT, "paddingLeft"]],
@@ -1364,240 +1228,6 @@ const TABLES = [
   },
 ];
 
-
-// ---- The command list in the page, and list plus preview (step 7 of batch 7: DECISIONS 103) ----
-// React's CommandList and the skill's .command-list built from the same synthetic commands, beside each other. Rows are marked by script (data-parity-row, by the command's id)
-// because React's rows and the skill's share no attribute. The skill draws the field's trailing slot, the foot, the held height, the no-match state, the split and the push as React does.
-const CMD_LONG = "A description that is far too long for one line of this list, so it has to be cut with an ellipsis and never wrap";
-// Keys are written with Mod in both (m3 K5, X2): the skill reads an item's ⌘ as Mod, React draws a written ⌘ as ⌘ on every machine, so Mod is the one form both draw alike.
-const CMD_GROUPS = [
-  ["Sandbox", [
-    { id: "new", label: "New sandbox", icon: "TerminalWindow", description: "Create a fresh environment", keys: ["Mod", "N"] },
-    { id: "dup", label: "Duplicate", icon: "Download", description: "Copy the current one" },
-    { id: "rename", label: "Rename" },
-    { id: "del", label: "Delete sandbox", icon: "Trash", danger: true, description: "Remove it for good" },
-  ]],
-  ["Account", [
-    { id: "profile", label: "Profile" },
-    { id: "keys", label: "API keys", description: CMD_LONG, keys: ["Mod", "J"] },
-    { id: "billing", label: "Billing", description: "Plans and invoices" },
-    { id: "team", label: "Team" },
-  ]],
-];
-const CMD_IDS = CMD_GROUPS.flatMap(([, items]) => items.map((item) => item.id));
-const CMD_IMPORTS = `import { DownloadIcon, TerminalWindowIcon, TrashIcon } from "@phosphor-icons/react";\nconst { CommandList } = B;`;
-const cmdReactGroups = `[${CMD_GROUPS.map(([label, items]) => `{ label: ${JSON.stringify(label)}, commands: [${items.map((c) => `{ id: ${JSON.stringify(c.id)}, label: ${JSON.stringify(c.label)}${c.icon ? `, icon: ${c.icon}Icon` : ""}${c.description ? `, description: ${JSON.stringify(c.description)}` : ""}${c.keys ? `, shortcut: ${JSON.stringify(c.keys.join("+"))}` : ""}${c.danger ? ", danger: true" : ""}, onSelect() {} }`).join(", ")}] }`).join(", ")}]`;
-const CMD_DETAIL_REACT = `detail={(c) => <div style={{ height: 96 }}><h3 style={{ margin: 0, font: "inherit" }}>{c.label}</h3><p style={{ margin: 0 }}>{c.description ?? "No description"}</p><div><button>Run {c.label}</button></div></div>}`;
-const cmdSkillData = (preview) => `<script type="application/json" data-commands>${JSON.stringify({ groups: CMD_GROUPS.map(([label, items]) => ({ label, items })) })}</script>${preview ? CMD_IDS.map((id) => { const c = CMD_GROUPS.flatMap(([, items]) => items).find((x) => x.id === id); return `<template data-detail="${id}"><div style="height: 96px"><h3 style="margin: 0; font: inherit">${c.label}</h3><p style="margin: 0">${c.description ?? "No description"}</p><div><button>Run ${c.label}</button></div></div></template>`; }).join("") : ""}`;
-const cmdReact = (width, preview = false) => `<div style={{ width: ${width} }}><CommandList label="Console" groups={${cmdReactGroups}} ${preview ? CMD_DETAIL_REACT : ""} /></div>`;
-const cmdSkill = (width, preview = false) => `<div style="width: ${width}px"><div class="command-list" data-label="Console">${cmdSkillData(preview)}</div></div>`;
-const markRows = {
-  react: (p) => p.evaluate((ids) => [...document.querySelectorAll("[cmdk-item]")].forEach((el, i) => el.setAttribute("data-parity-row", ids[i])), CMD_IDS),
-  skill: (p) => p.evaluate((ids) => [...document.querySelectorAll(".command-results .row")].forEach((el, i) => el.setAttribute("data-parity-row", ids[i])), CMD_IDS),
-};
-const cmdOpen = (more) => ({ react: async (p) => { await markRows.react(p); await more?.react?.(p); }, skill: async (p) => { await markRows.skill(p); await more?.skill?.(p); } });
-const typeInto = (text) => ({ react: async (p) => { await p.locator(".basalt-command-input").focus(); await p.keyboard.type(text); }, skill: async (p) => { await p.locator(".input-row > input").focus(); await p.keyboard.type(text); } });
-const keysInto = (...keys) => ({ react: async (p) => { await p.locator(".basalt-command-input").focus(); for (const k of keys) await p.keyboard.press(k); }, skill: async (p) => { await p.locator(".input-row > input").focus(); for (const k of keys) await p.keyboard.press(k); } });
-const rowR = (id) => `[data-parity-row=${id}]`;
-const CMD_PANEL = ["backgroundColor", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor", "borderTopWidth", "borderRightWidth", "boxShadow", "boxWidth", "boxHeight", "display", "flexDirection", "overflowX", "overflowY", "color"];
-const CMD_ROW = [...BOXRECT, ...PAD, "display", "alignItems", "gridTemplateColumns", "gridTemplateRows", "columnGap", "rowGap", ...TYPE, "color", "backgroundColor", "cursor"];
-const CMD_LIST_PAIRS = [
-  ["panel", ".basalt-command-page", ".command-page", [...CMD_PANEL, "tabIndex"]],
-  ["band", ".basalt-command-search", ".input-row", [...BOXRECT, ...PAD, "gap", "backgroundColor", "borderBottomWidth", "borderBottomColor", "color", "display", "alignItems"]],
-  ["glass", ".basalt-command-search > svg", ".input-row > svg", [...BOXRECT, "color"]],
-  ["field", ".basalt-command-input", ".input-row > input", [...BOXRECT, ...TYPE, "color", "backgroundColor", "borderTopWidth", "paddingLeft", "outlineStyle"]],
-  ["placeholder", ".basalt-command-input", ".input-row > input", ["color", "opacity"], { pseudo: "::placeholder" }],
-  ["slot", ".basalt-command-slot", ".command-slot", [...BOXRECT, "color", "display"]],
-  ["body", ".basalt-command-body", ".command-body", [...BOXRECT, "position"]],
-  ["list", ".basalt-command-list", ".command-results", [...BOXRECT, ...PAD, "overflowY", "overscrollBehaviorY", "scrollPaddingTop", "position"]],
-  ["group heading", "[cmdk-group]:nth-child(2) [cmdk-group-heading]", ".command-sizer > :nth-child(1) .row-group", [...BOXRECT, ...TYPE, "color", "paddingTop", "paddingLeft", "paddingBottom"]],
-  ["second group heading", "[cmdk-group]:nth-child(3) [cmdk-group-heading]", ".command-sizer > :nth-child(2) .row-group", [...BOXRECT, ...TYPE, "color"]],
-  ["one-line row", rowR("rename"), rowR("rename"), CMD_ROW],
-  ["two-line row", rowR("new"), rowR("new"), [...CMD_ROW, "minHeight"]],
-  ["row glyph", `${rowR("new")} > svg`, `${rowR("new")} > svg`, [...BOXRECT, "color", "gridColumnStart", "gridRowStart", "marginRight"]],
-  ["row label", `${rowR("new")} .basalt-menu-item-label`, `${rowR("new")} .row-label`, [...BOXRECT, ...TYPE, "color", "overflowX", "textOverflow", "whiteSpace", "gridColumnStart", "gridRowStart"]],
-  ["row description", `${rowR("new")} .basalt-menu-item-description`, `${rowR("new")} .row-description`, [...BOXRECT, ...TYPE, "color", "overflowX", "textOverflow", "whiteSpace", "gridColumnStart", "gridColumnEnd", "gridRowStart"]],
-  ["row chip", `${rowR("new")} kbd[data-shortcut]`, `${rowR("new")} .kbd-group`, [...BOXRECT, "marginLeft", "gridColumnStart", "gridRowStart"]],
-  ["row chip key", `${rowR("new")} .basalt-kbd-key:last-child`, `${rowR("new")} .kbd:last-child`, [...BOXRECT, ...TYPE, "color", "backgroundColor", "fontFamily"]],
-  ["row without a glyph", rowR("billing"), rowR("billing"), [...BOXRECT, "gridTemplateColumns"]],
-  ["label without a glyph", `${rowR("billing")} .basalt-menu-item-label`, `${rowR("billing")} .row-label`, [...BOXRECT]],
-  ["long description", `${rowR("keys")} .basalt-menu-item-description`, `${rowR("keys")} .row-description`, [...BOXRECT, "textOverflow", "overflowX"]],
-  ["danger row", rowR("del"), rowR("del"), ["color", "boxHeight"]],
-  ["danger description", `${rowR("del")} .basalt-menu-item-description`, `${rowR("del")} .row-description`, ["color"]],
-  ["lit row at rest", rowR("new"), rowR("new"), ["color", "backgroundColor"]],
-  ["lit row's description at rest", `${rowR("new")} .basalt-menu-item-description`, `${rowR("new")} .row-description`, ["color"]],
-  ["lit row's plate at rest", rowR("new"), rowR("new"), ["backgroundColor", "borderTopLeftRadius", "boxHeight", "top", "bottom"], { pseudo: "::before" }],
-  ["lit row's chip at rest", `${rowR("new")} .basalt-kbd-key`, `${rowR("new")} .kbd`, ["color", "backgroundColor"]],
-  ["shared plate at rest", ".basalt-plate", ".command-results > .plate", ["opacity", "display", "backgroundColor", "borderTopLeftRadius"]],
-  ["foot", ".basalt-command-foot", ".command-foot", [...BOXRECT, ...PAD, "borderTopWidth", "borderTopColor", "display", "flexWrap", "alignItems", "columnGap", "rowGap", "color"]],
-  ["count", ".basalt-command-count", ".command-count", [...BOXRECT, ...TYPE, "color", "fontVariantNumeric", "marginTop", "marginBottom"]],
-  ["shown count", ".basalt-command-count > span[aria-hidden]", ".command-count > span[aria-hidden]", ["text", "boxWidth"]],
-  ["spoken count", ".basalt-command-count > span[role=status]", ".command-count > span[role=status]", ["text", "ariaLive", "ariaAtomic", "boxWidth", "boxHeight"]],
-  ["hints", ".basalt-command-hints", ".command-hints", [...BOXRECT, ...TYPE, "columnGap", "marginLeft", "display", "color", "ariaHidden"]],
-  ["hint", ".basalt-command-hints > span:nth-child(1)", ".command-hints > span:nth-child(1)", [...BOXRECT, "columnGap", "display", "alignItems"]],
-  ["arrow keys", ".basalt-command-keys", ".command-hints .kbd-group", [...BOXRECT, "columnGap", "display"]],
-  ["arrow key", ".basalt-command-keys .basalt-kbd-key", ".command-hints .kbd-group .kbd", [...BOXRECT, ...TYPE, "color", "backgroundColor", "borderTopLeftRadius"]],
-  ["Enter key", ".basalt-command-hints > span:nth-child(2) .basalt-kbd-key", ".command-hints > span:nth-child(2) .kbd", [...BOXRECT, ...TYPE, "color", "backgroundColor"]],
-  ["Esc hint", ".basalt-command-hints > span:nth-child(3)", ".command-hints > span:nth-child(3)", [...BOXRECT, "ownText"]],
-  ["Esc key", ".basalt-command-hints > span:nth-child(3) .basalt-kbd-key", ".command-hints > span:nth-child(3) .kbd", [...BOXRECT, ...TYPE, "color", "backgroundColor"]],
-];
-const CMD_IN_USE = { focusOn: [".basalt-command-input", ".input-row > input"] };
-const COMMANDS = [
-  { id: "command list", width: 1440, react: cmdReact(640), skill: cmdSkill(640), ready: { react: "[cmdk-item]", skill: ".command-results .row" }, open: cmdOpen(), pairs: CMD_LIST_PAIRS },
-  {
-    id: "command list, in use",
-    width: 1440,
-    react: cmdReact(640),
-    skill: cmdSkill(640),
-    ready: { react: "[cmdk-item]", skill: ".command-results .row" },
-    open: cmdOpen(),
-    pairs: [
-      ["field's ring", ".basalt-command-search", ".input-row", [...OUTLINE], CMD_IN_USE],
-      ["lit row", rowR("new"), rowR("new"), ["color", "backgroundColor"], CMD_IN_USE],
-      ["lit row's description", `${rowR("new")} .basalt-menu-item-description`, `${rowR("new")} .row-description`, ["color"], CMD_IN_USE],
-      ["lit row's label", `${rowR("new")} .basalt-menu-item-label`, `${rowR("new")} .row-label`, ["color"], CMD_IN_USE],
-      ["lit row's chip", `${rowR("new")} .basalt-kbd-key`, `${rowR("new")} .kbd`, ["color", "backgroundColor"], CMD_IN_USE],
-      ["lit row's glyph", `${rowR("new")} > svg`, `${rowR("new")} > svg`, ["color"], CMD_IN_USE],
-      ["shared plate on the two-line row", ".basalt-plate", ".command-results > .plate", ["opacity", "display", "backgroundColor", "borderTopLeftRadius", "boxWidth", "boxHeight", "transform", "transitionProperty", "transitionDuration", "transitionTimingFunction"], CMD_IN_USE],
-      ["group heading", "[cmdk-group]:nth-child(2) [cmdk-group-heading]", ".command-sizer > :nth-child(1) .row-group", ["color"], CMD_IN_USE],
-    ],
-  },
-  {
-    id: "command list, the one-line row lit",
-    width: 1440,
-    react: cmdReact(640),
-    skill: cmdSkill(640),
-    ready: { react: "[cmdk-item]", skill: ".command-results .row" },
-    open: cmdOpen(keysInto("ArrowDown", "ArrowDown")),
-    pairs: [
-      ["lit row", rowR("rename"), rowR("rename"), ["color", "backgroundColor"], CMD_IN_USE],
-      ["shared plate on the one-line row", ".basalt-plate", ".command-results > .plate", ["opacity", "backgroundColor", "boxWidth", "boxHeight", "transform"], CMD_IN_USE],
-      ["the row that was lit", rowR("new"), rowR("new"), ["color"], CMD_IN_USE],
-      ["the lit row's plate (own)", rowR("rename"), rowR("rename"), ["backgroundColor", "boxHeight"], { ...CMD_IN_USE, pseudo: "::before" }],
-    ],
-  },
-  {
-    id: "command list, a danger row lit",
-    width: 1440,
-    react: cmdReact(640),
-    skill: cmdSkill(640),
-    ready: { react: "[cmdk-item]", skill: ".command-results .row" },
-    open: cmdOpen(keysInto("ArrowDown", "ArrowDown", "ArrowDown")),
-    pairs: [
-      ["lit danger row", rowR("del"), rowR("del"), ["color", "backgroundColor"], CMD_IN_USE],
-      ["lit danger description", `${rowR("del")} .basalt-menu-item-description`, `${rowR("del")} .row-description`, ["color"], CMD_IN_USE],
-      ["lit danger glyph", `${rowR("del")} > svg`, `${rowR("del")} > svg`, ["color"], CMD_IN_USE],
-      ["shared plate on the danger row", ".basalt-plate", ".command-results > .plate", ["opacity", "backgroundColor", "boxWidth", "boxHeight", "transform"], CMD_IN_USE],
-    ],
-  },
-  {
-    id: "command list, no match",
-    width: 1440,
-    react: cmdReact(640),
-    skill: cmdSkill(640),
-    ready: { react: "[cmdk-item]", skill: ".command-results .row" },
-    open: cmdOpen(typeInto("zzz")),
-    pairs: [
-      ["panel", ".basalt-command-page", ".command-page", ["boxHeight", "boxWidth"]],
-      ["held body", ".basalt-command-body", ".command-body", [...BOXRECT]],
-      ["none", ".basalt-command-none", ".command-none", [...BOXRECT, ...PAD, "display", "flexDirection", "alignItems", "justifyContent", "rowGap", "textAlign", ...TYPE, "color", "position"]],
-      ["sentence", ".basalt-command-none p", ".command-none p", [...BOXRECT, ...TYPE, "color", "text", "marginTop", "marginBottom"]],
-      ["clear button", ".basalt-command-none button", ".command-none button", [...BOXRECT, ...TYPE, "color", "backgroundColor", "borderTopWidth", "borderTopLeftRadius", "text"]],
-      ["count", ".basalt-command-count > span[aria-hidden]", ".command-count > span[aria-hidden]", ["text", "boxWidth"]],
-      ["foot", ".basalt-command-foot", ".command-foot", [...BOXRECT]],
-      ["list is empty", ".basalt-command-list", ".command-results", [...BOXRECT, "overflowY"]],
-    ],
-  },
-  {
-    id: "list plus preview, split",
-    width: 1440,
-    react: cmdReact(900, true),
-    skill: cmdSkill(900, true),
-    ready: { react: ".basalt-command-split[data-mode=split]", skill: ".command-split[data-mode=split]" },
-    open: cmdOpen(),
-    pairs: [
-      ["split", ".basalt-command-split", ".command-split", [...BOXRECT, "display", "gridTemplateColumns", "columnGap", "alignItems"]],
-      ["list panel", ".basalt-command-page", ".command-page", [...CMD_PANEL, ...BOXRECT]],
-      ["pane panel", ".basalt-command-pane", ".command-pane", [...CMD_PANEL, ...BOXRECT, "contain"]],
-      ["pane body", ".basalt-command-pane-body", ".command-pane-body", [...BOXRECT, ...PAD]],
-      ["back band", ".basalt-command-back", ".command-back", ["display"]],
-      ["chevron", `${rowR("new")} .basalt-menu-item-chevron`, `${rowR("new")} .row-chevron`, ["display"]],
-      ["hints", ".basalt-command-hints > span:nth-child(2)", ".command-hints > span:nth-child(2)", ["ownText"]],
-      ["panel", ".basalt-command-page", ".command-page", ["boxHeight"]],
-      ["pane heading", ".basalt-command-pane-body h3", ".command-pane-body h3", ["text", "ariaHidden"]],
-      ["row", rowR("new"), rowR("new"), [...BOXRECT]],
-      ["hovered row's ink", rowR("dup"), rowR("dup"), ["color"], { hover: [rowR("dup"), rowR("dup")] }],
-      ["hovered row's description", `${rowR("dup")} .basalt-menu-item-description`, `${rowR("dup")} .row-description`, ["color"], { hover: [rowR("dup"), rowR("dup")] }],
-      ["hovered row keeps no plate", rowR("dup"), rowR("dup"), ["backgroundColor"], { pseudo: "::before", hover: [rowR("dup"), rowR("dup")] }],
-    ],
-  },
-  {
-    id: "list plus preview, just under the split",
-    width: 1440,
-    react: cmdReact(815, true),
-    skill: cmdSkill(815, true),
-    ready: { react: ".basalt-command-split[data-mode=push]", skill: ".command-split[data-mode=push]" },
-    open: cmdOpen(),
-    pairs: [
-      ["split", ".basalt-command-split", ".command-split", [...BOXRECT, "display", "gridTemplateColumns"]],
-      ["list panel", ".basalt-command-page", ".command-page", [...BOXRECT, "display"]],
-      ["pane panel", ".basalt-command-pane", ".command-pane", ["display"]],
-      ["chevron", `${rowR("new")} .basalt-menu-item-chevron`, `${rowR("new")} .row-chevron`, [...BOXRECT, "display", "color", "marginLeft", "gridColumnStart", "gridRowStart"]],
-      ["chevron without a description", `${rowR("rename")} .basalt-menu-item-chevron`, `${rowR("rename")} .row-chevron`, [...BOXRECT, "display", "marginLeft"]],
-      ["hints", ".basalt-command-hints > span:nth-child(2)", ".command-hints > span:nth-child(2)", ["ownText"]],
-      ["one-line row", rowR("rename"), rowR("rename"), [...BOXRECT, "gridTemplateColumns", "columnGap"]],
-      ["two-line row", rowR("new"), rowR("new"), [...BOXRECT, "gridTemplateColumns"]],
-    ],
-  },
-  {
-    id: "list plus preview, the push at 390",
-    width: 390,
-    touch: true,
-    react: cmdReact(390, true),
-    skill: cmdSkill(390, true),
-    ready: { react: ".basalt-command-split[data-mode=push]", skill: ".command-split[data-mode=push]" },
-    open: {
-      react: async (p) => { await markRows.react(p); await p.locator(rowR("dup")).tap(); await p.waitForSelector(".basalt-command-split[data-view=detail]"); },
-      skill: async (p) => { await markRows.skill(p); await p.locator(rowR("dup")).tap(); await p.waitForSelector(".command-split[data-view=detail]"); },
-    },
-    pairs: [
-      ["split", ".basalt-command-split", ".command-split", [...BOXRECT, "display", "gridTemplateColumns"]],
-      ["list panel", ".basalt-command-page", ".command-page", ["display"]],
-      ["pane panel", ".basalt-command-pane", ".command-pane", [...CMD_PANEL, ...BOXRECT]],
-      ["back band", ".basalt-command-back", ".command-back", [...BOXRECT, ...PAD, "display", "alignItems", "borderBottomWidth", "borderBottomColor"]],
-      ["back button", ".basalt-command-back button", ".command-back button", [...BOXRECT, ...PAD, ...TYPE, "color", "backgroundColor", "gap", "borderTopLeftRadius", "ariaLabel"]],
-      ["back glyph", ".basalt-command-back button svg", ".command-back button svg", [...BOXRECT, "color"]],
-      ["pane body", ".basalt-command-pane-body", ".command-pane-body", [...BOXRECT, ...PAD]],
-      ["pane heading", ".basalt-command-pane-body h3", ".command-pane-body h3", ["text"]],
-      ["heading has focus", ".basalt-command-pane-body h3", ".command-pane-body h3", ["outlineStyle", "tabIndex", "isActive"]],
-      ["region", ".basalt-command-pane", ".command-pane", ["role", "labelledByText"]],
-    ],
-  },
-  {
-    id: "list plus preview, the push at 390: the list",
-    width: 390,
-    touch: true,
-    react: cmdReact(390, true),
-    skill: cmdSkill(390, true),
-    ready: { react: ".basalt-command-split[data-mode=push]", skill: ".command-split[data-mode=push]" },
-    open: cmdOpen(),
-    pairs: [
-      ["split", ".basalt-command-split", ".command-split", [...BOXRECT, "display"]],
-      ["list panel", ".basalt-command-page", ".command-page", [...CMD_PANEL, ...BOXRECT]],
-      ["pane panel", ".basalt-command-pane", ".command-pane", ["display"]],
-      ["two-line row", rowR("new"), rowR("new"), [...CMD_ROW, "minHeight"]],
-      ["chevron", `${rowR("new")} .basalt-menu-item-chevron`, `${rowR("new")} .row-chevron`, [...BOXRECT, "display", "color"]],
-      ["one-line row", rowR("rename"), rowR("rename"), CMD_ROW],
-      ["chevron, one line", `${rowR("rename")} .basalt-menu-item-chevron`, `${rowR("rename")} .row-chevron`, [...BOXRECT, "display"]],
-      ["hints are not drawn on touch", ".basalt-command-hints", ".command-hints", ["display"]],
-      ["foot", ".basalt-command-foot", ".command-foot", [...BOXRECT, ...PAD]],
-      ["count", ".basalt-command-count", ".command-count", [...BOXRECT, ...TYPE]],
-      ["band", ".basalt-command-search", ".input-row", [...BOXRECT, ...PAD, "backgroundColor"]],
-      ["field", ".basalt-command-input", ".input-row > input", [...BOXRECT, ...TYPE]],
-      ["body", ".basalt-command-body", ".command-body", [...BOXRECT]],
-    ],
-  },
-];
 
 // ---- Art (step 8 of batch 7): the stage and paired art, and framed art ----
 // The stage under the site header (the bar stays smoked: React's clears only over a stage that declared its headroom, which a page can't prove), paired art, and a frame in
@@ -2062,24 +1692,6 @@ describe("each skill component renders as its React counterpart does, but for th
         await reactPage.waitForSelector(table.ready.react, { state: "attached" });
         for (const p of [reactPage, skillPage]) await settle(p);
         await compare(theme, table.id, reactPage, skillPage, table.pairs, null);
-        assert.deepEqual([errors, skillErrors], [[], []]);
-        await reactPage.close();
-        await context.close();
-      });
-    }
-
-    for (const command of COMMANDS) {
-      test(`${command.id} (${theme})`, async () => {
-        const touch = command.touch ? { isMobile: true, hasTouch: true } : {};
-        const { page: reactPage, errors } = await fixturePage(reactBrowser, `${CMD_IMPORTS}\ndocument.body.style.margin = "0";\nflushSync(() => createRoot(document.getElementById("root")).render(<>${command.react}</>));`, { theme, viewport: { width: command.width, height: command.width === 390 ? 844 : 900 }, ...touch });
-        await reactPage.addStyleTag({ content: APP_BODY });
-        if (command.touch) await reactPage.evaluate(() => { const meta = document.createElement("meta"); meta.name = "viewport"; meta.content = "width=device-width, initial-scale=1"; document.head.appendChild(meta); });
-        const { page: skillPage, context, errors: skillErrors } = await openHtml(skillBrowser, compose(`<title>Parity</title>${command.skill}`, { fonts: false }).html, { scheme: theme, width: command.width, touch: Boolean(command.touch) });
-        await skillPage.waitForSelector(command.ready.skill, { state: "attached" });
-        await reactPage.waitForSelector(command.ready.react, { state: "attached" });
-        for (const p of [reactPage, skillPage]) await settle(p);
-        if (command.open) { await command.open.react(reactPage); await command.open.skill(skillPage); for (const p of [reactPage, skillPage]) await settle(p); }
-        await compare(theme, command.id, reactPage, skillPage, command.pairs, null);
         assert.deepEqual([errors, skillErrors], [[], []]);
         await reactPage.close();
         await context.close();
