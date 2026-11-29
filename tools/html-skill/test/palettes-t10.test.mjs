@@ -55,9 +55,9 @@ test("compose refuses an element that names a palette without the scope class; a
 
 test("the scope alias rules are generated from every rule that sets a panel alias, inside the same at-rules", () => {
   const rules = scopeAliasRules(['@layer basalt { %panel% %panel% { --panel-bg: var(--basalt-surface-2); background: red; } .float.modal { --panel-well: var(--basalt-surface-sunken); } @supports not (color: light-dark(white, black)) { %panel% { --panel-plate: x; } } }']);
-  // A tinted scope takes the aliases as written; a basalt scope's twin reads each through --_basalt-tinted (fix pass 2).
+  // A tinted scope takes the aliases as written; a basalt scope's twin takes its own where its nearest palette is a tint, else its parent's (fix pass 2).
   assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope:not\(%panel%, \[data-palette="basalt"\]\) \{ --panel-bg: var\(--basalt-surface-2\); \} \}/);
-  assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope\[data-palette="basalt"\]:not\(%panel%\) \{ --panel-bg: var\(--_basalt-tinted\) var\(--basalt-surface-2\); \} \}/);
+  assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope\[data-palette="basalt"\]:not\(%panel%\) \{ --panel-bg: var\(--_basalt-untinted, var\(--basalt-surface-2\)\) var\(--_basalt-tinted, var\(--_panel-bg-up\)\); \} \}/);
   assert.match(rules, /\.float\.modal \.palette-scope:not\(%panel%, \[data-palette="basalt"\]\)/);
   assert.match(rules, /@supports not \(color: light-dark\(white, black\)\) \{ %panel% \.palette-scope/);
   assert.ok(!rules.includes("background: red"), "only the alias declarations");

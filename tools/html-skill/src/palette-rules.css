@@ -11,6 +11,8 @@
   :root { --_basalt-untinted: ; }
   [data-palette]:not([data-palette="basalt"]) { --_basalt-tinted: ; --_basalt-untinted: initial; }
   [data-palette="basalt"] > * { --_basalt-tinted: initial; --_basalt-untinted: ; }
+  /* A basalt scope's parent stashes its panel aliases, the off-tint branch of the scope's generated alias rules (a failed var() is invalid, not inherited). */
+  :has(> .palette-scope[data-palette="basalt"]) { --_panel-bg-up: var(--panel-bg); --_panel-next-up: var(--panel-next); --_panel-well-up: var(--panel-well); --_panel-plate-up: var(--panel-plate); }
   .palette-scope:not([data-palette="basalt"]) { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
   .palette-scope[data-palette="basalt"] { background-color: var(--_basalt-tinted) var(--panel-bg, var(--basalt-surface-page)); color: var(--_basalt-tinted) var(--basalt-text-primary); accent-color: var(--_basalt-tinted) var(--basalt-action-primary); }
   /* From core.css. */
