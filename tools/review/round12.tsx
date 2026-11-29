@@ -291,9 +291,9 @@ function TabsDemo() {
           <Tab value="runs">Runs</Tab>
           <Tab value="settings"><GearIcon size={16} aria-hidden /> Settings</Tab>
         </TabsList>
-        <TabsPanel value="overview"><Text size="sm" tone="secondary" style={{ paddingTop: 12 }}>Three sandboxes on a single k3s node.</Text></TabsPanel>
-        <TabsPanel value="runs"><Text size="sm" tone="secondary" style={{ paddingTop: 12 }}>142 runs this week.</Text></TabsPanel>
-        <TabsPanel value="settings"><Text size="sm" tone="secondary" style={{ paddingTop: 12 }}>Routes, keys and limits.</Text></TabsPanel>
+        <TabsPanel value="overview"><Text size="sm" tone="secondary">Three sandboxes on a single k3s node.</Text></TabsPanel>
+        <TabsPanel value="runs"><Text size="sm" tone="secondary">142 runs this week.</Text></TabsPanel>
+        <TabsPanel value="settings"><Text size="sm" tone="secondary">Routes, keys and limits.</Text></TabsPanel>
       </Tabs>
       <Caption>Segmented control: the horizontal size is unchanged; the selected pill has the dark wash</Caption>
       <SegmentedControl aria-label="Time range" defaultValue="7d">

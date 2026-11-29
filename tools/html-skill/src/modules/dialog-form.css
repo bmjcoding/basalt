@@ -9,6 +9,10 @@
   .dialog[data-form][data-held] { inset-block: var(--_top) auto; margin-block: 0; max-height: calc(100dvh - var(--_top) - var(--basalt-space-4)); }
   .dialog[data-form] .sheet-body { padding-block: var(--basalt-space-5); }
   .dialog[data-form] .sheet-body > .dialog-description:first-child { margin: 0 0 var(--basalt-space-5); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+  /* What the body holds after the description is one stack at the form gap (space-4): a block between the description and the first field (a row of ready answers,
+     a callout, a sentence) sits space-4 above the field's label, as one field sits above the next. It collapses with the description's own space-5, which stays
+     (spacing round 1, S5, React's rule). */
+  .dialog[data-form] .sheet-body > * + * { margin-top: var(--basalt-space-4); }
   .dialog[data-form] .sheet-foot .dialog-actions { margin-top: 0; }
   @media (width < %bp-md%) {
     /* stylelint-disable-next-line unit-disallowed-list -- the window's height (a viewport unit); a fixed-length token cannot say it */

@@ -1118,6 +1118,11 @@
     gap: var(--basalt-space-2);
     margin-top: var(--basalt-space-6);
   }
+  /* The ordinary dialog's first block sits space-4 under its head: under its title, or under its description when it has one, as a section's body sits under its
+     head (spacing round 1, S4). Title to description stays space-2 and to the actions space-6. A visually hidden title (SearchDialog's) adds nothing; the form
+     dialog keeps its own stack and the alert dialog its own rhythm. */
+  :is(.basalt-dialog:not([data-form], [role="alertdialog"], .basalt-search), .basalt-dialog:not([data-form], [role="alertdialog"], .basalt-search) > .basalt-dialog-scroll)
+    > :is(.basalt-dialog-title:not(.basalt-visually-hidden), .basalt-dialog-description) + :not(.basalt-dialog-description, .basalt-dialog-actions) { margin-top: var(--basalt-space-4); }
 
   /* A form dialog (DECISIONS 222; the owner's pick of Opus's prototype): a task opens in the center. The box is the dialog's, the parts are the sheet's head, body and foot
      (DECISIONS 155): edge to edge, the head and foot held, the body scrolling. Its top is held where it opened (the script writes --_dialog-top), so what grows grows
@@ -1263,6 +1268,10 @@
   .basalt-tabs-root[data-direction="forward"] .basalt-tabs[data-orientation="vertical"] > .basalt-tabs-panel { animation-name: basalt-slide-down; }
   .basalt-tabs-root[data-direction="back"] .basalt-tabs[data-orientation="vertical"] > .basalt-tabs-panel { animation-name: basalt-slide-up; }
   .basalt-tabs-panel { outline: none; }
+  /* A horizontal panel holds space-4 above its content, so the text never sits on the tab row; a vertical one holds none (the track's inline gap
+     separates them). The panel's own orientation, not an ancestor's, so a horizontal set inside vertical tabs gets its 16. A full-bleed panel writes its
+     own padding-top: 0, which wins over this layer (spacing round 1, reversing DECISIONS 69's 0). */
+  .basalt-tabs-panel[data-orientation="horizontal"] { padding-top: var(--basalt-space-4); }
   /* The panel being left (data-leaving: not the chosen tab's) goes at once: one change for a switch. Base UI keeps it mounted until its animations end
      (the 8px slide restarts on it as the direction changes), and in the flow it held the new panel under itself, off screen, for the slide's 200ms, then
      dropped it into place. Stacked panels keep its room (visibility), as they do for a hidden panel. */
@@ -2833,9 +2842,9 @@
     align-items: center;
     gap: var(--basalt-space-1-5);
     height: var(--basalt-size-badge);
-    /* The edge is a real 1px border, so forced colours keep it (an inset shadow is dropped there). It sits where the shadow did, and the
-       padding is reduced by the hairline, so the box and the word's place are the pixels they were. */
-    padding: 0 calc(var(--basalt-space-2) - var(--basalt-size-hairline));
+    /* The edge is a real 1px border, so forced colours keep it (an inset shadow is dropped there). The hairline comes out of the
+       padding, so the outer inset to the dot or the word is space-2-5 (10) on each side (spacing round 1, O1). */
+    padding: 0 calc(var(--basalt-space-2-5) - var(--basalt-size-hairline));
     border: var(--basalt-size-hairline) solid var(--basalt-border-hairline);
     border-radius: var(--basalt-radius-xs);
     font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / 1 var(--basalt-font-family-sans);
@@ -2896,6 +2905,8 @@
   }
 
   .basalt-card-header { padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
+  /* A header that ends the card, or sits on the footer's divider, keeps the card's inset below it (spacing round 1, O2). */
+  .basalt-card-header:is(:last-child, :has(+ .basalt-card-footer)) { padding-bottom: var(--basalt-space-4); }
   .basalt-card-content { padding: var(--basalt-space-4); }
   .basalt-card-footer {
     display: flex;
@@ -4642,8 +4653,16 @@
   :is(.basalt-menu, .basalt-popover)[data-input="key"],
   :is(.basalt-menu, .basalt-popover)[data-input="key"]:is([data-starting-style], [data-ending-style]) { transition-duration: var(--basalt-duration-instant); }
   :is(.basalt-menu, .basalt-popover)[data-input="key"][data-starting-style] { opacity: 1; transform: none; }
-  .basalt-popover-title { margin: 0; font-size: var(--basalt-text-base-size); font-weight: var(--basalt-font-weight-semibold); overflow-wrap: break-word; }
+  /* The title is its own size's line (14 on 20) and balanced, as the skill's and React's card and dialog titles (spacing round 1, S1). */
+  .basalt-popover-title { margin: 0; font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); font-weight: var(--basalt-font-weight-semibold); text-wrap: balance; overflow-wrap: break-word; }
   .basalt-popover-description { margin: var(--basalt-space-1) 0 0; color: var(--basalt-text-secondary); text-wrap: pretty; overflow-wrap: break-word; }
+  /* The body column's gaps (spacing round 1, S1): a title over anything but its description is space-2 above it, and a description over what follows (a
+     control, a link, a line) space-3; title to description stays space-1. Direct children only, so a horizontal head (the notification centre's title and
+     count) takes none. CountNames' divided head, StageRail's title, state and detail (4 then 8) and the explainers keep their own rhythm. */
+  :is(.basalt-popover:not(.basalt-count-names-panel, .basalt-run-stage-pop, .basalt-explainer), .basalt-popover-scroll)
+    > .basalt-popover-title + :not(.basalt-popover-description) { margin-top: var(--basalt-space-2); }
+  :is(.basalt-popover:not(.basalt-count-names-panel, .basalt-run-stage-pop, .basalt-explainer), .basalt-popover-scroll)
+    > .basalt-popover-description + * { margin-top: var(--basalt-space-3); }
   .basalt-popover-trigger:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   /* A count and the names it counts (cimip-gaps-3 T2, item 10). The trigger is TextButton in the surrounding text's size and ink, the count tabular, the
      chevron at 16 turning when open. The panel: size-menu-min to size-popover-max, no padding of its own: a title (text-base, 600) over a divider, the
@@ -8209,7 +8228,9 @@
   .basalt-drawer[hidden] { display: none; }
   .basalt-drawer-back { display: none; justify-self: start; }
   .basalt-drawer-section { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-top: var(--basalt-space-3); }
-  .basalt-drawer-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--basalt-space-3); min-height: var(--basalt-size-control-sm); }
+  /* The head (title and actions) sits space-3 above its body, as far as the half's own top: the body's +2 ring, drawn by the host while the body scrolls,
+     clears Close (spacing round 1, O4). */
+  .basalt-drawer-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--basalt-space-3); min-height: var(--basalt-size-control-sm); margin-bottom: var(--basalt-space-3); }
   .basalt-drawer-title { margin: 0; font: var(--basalt-font-weight-semibold) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); color: var(--basalt-text-primary); }
   .basalt-drawer-actions { display: flex; align-items: center; gap: var(--basalt-space-2); }
   /* The body's host (cimip-gaps-3 t7) takes the body's place in the column; the body stays the port and fades at each edge that hides more. */
@@ -10432,6 +10453,9 @@
      The theme choice keeps its shipped wrap. Before script, the control is as it ships. */
   .basalt-segmented:not(.basalt-theme-choice .basalt-segmented, .basalt-palette-choice .basalt-segmented) { box-sizing: border-box; max-width: 100%; }
   .basalt-segmented:not([data-orientation="vertical"], .basalt-theme-choice .basalt-segmented, .basalt-palette-choice .basalt-segmented) .basalt-segment { flex: none; }
+  /* The track hugs its segments (spacing round 1, S3): in a flex column (a stack, a Field, an app section) it was stretched, and painted empty track past
+     the last segment. fullWidth keeps its grid at 100%; the max-width above still holds a wider track to its column, where it scrolls in its port. */
+  .basalt-segmented:not([data-full-width], [data-orientation="vertical"], .basalt-theme-choice .basalt-segmented, .basalt-palette-choice .basalt-segmented) { width: fit-content; }
   .basalt-segmented[data-overflow] { overflow: hidden; }
   .basalt-segmented[data-overflow] > .basalt-segmented-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-behavior: auto; }
   .basalt-segmented[data-overflow] > .basalt-segmented-scroll::-webkit-scrollbar { display: none; }

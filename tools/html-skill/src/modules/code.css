@@ -6,7 +6,10 @@
   .code { border-radius: var(--basalt-radius-md); background-color: var(--panel-well); font: var(--basalt-font-weight-regular) var(--bh-sm-mono); font-variant-ligatures: none; }
   pre.code, .code-body { margin: 0; padding: var(--basalt-space-3) var(--basalt-space-4); overflow: auto; tab-size: 2; }
   .code code { font: inherit; }
-  .code-head { display: flex; align-items: center; gap: var(--basalt-space-2); min-height: var(--basalt-size-control-lg); padding-block: var(--basalt-space-1); padding-inline: var(--basalt-space-4); --basalt-edge-room: var(--basalt-space-4); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; font: var(--basalt-font-weight-medium) var(--bh-xs); color: var(--basalt-text-secondary); border-bottom: var(--basalt-size-hairline) solid var(--basalt-border-divider); }
+  .code-head { display: flex; align-items: center; gap: var(--basalt-space-2); min-height: var(--basalt-size-control-lg); padding-block: var(--basalt-space-1); padding-inline: var(--basalt-space-4); --basalt-edge-room: var(--basalt-space-4); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; font: var(--basalt-font-weight-medium) var(--bh-xs); color: var(--basalt-text-secondary); box-shadow: inset 0 calc(-1 * var(--basalt-size-hairline)) 0 var(--basalt-border-divider); }
+  /* The head is React's band (spacing round 1, after DECISIONS 336): its Copy hangs into the block padding, plate and hit area and never layout, so the band is
+     36 on a fine pointer and 44 on touch or under 720, the divider included. The divider is an inset line, as React's; a terminal's head keeps its own band. */
+  .code-head > [data-copy] { margin-block: calc(-1 * var(--basalt-space-1)); }
   .tok-k { color: var(--basalt-syntax-keyword); }
   .tok-s { color: var(--basalt-syntax-string); }
   .tok-n { color: var(--basalt-syntax-constant); }
@@ -35,5 +38,6 @@
   }
   @media (forced-colors: active) {
     .code-hint { border-top-color: CanvasText; color: CanvasText; }
+    .code-head { box-shadow: none; border-bottom: var(--basalt-size-hairline) solid CanvasText; padding-bottom: calc(var(--basalt-space-1) - var(--basalt-size-hairline)); }
   }
 }

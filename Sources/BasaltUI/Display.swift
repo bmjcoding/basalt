@@ -55,7 +55,7 @@ public struct BasaltBadge: View {
       if let status { Circle().fill(status.color).frame(width: Basalt.Size.dot, height: Basalt.Size.dot).accessibilityHidden(true) }
       Text(title).basaltType(Basalt.TypeScale.xs, weight: .medium).foregroundStyle(Basalt.Colors.textSecondary.color)
     }
-    .padding(.horizontal, plain ? 0 : Basalt.Space.s2)
+    .padding(.horizontal, plain ? 0 : Basalt.Space.s2_5)
     .padding(.vertical, plain ? 0 : Basalt.Space.s0_5)
     .overlay(RoundedRectangle(cornerRadius: Basalt.Radius.xs).strokeBorder(plain ? .clear : Basalt.Colors.borderHairline.color(contrast, increased: Basalt.Colors.lineContrast)))
     .accessibilityElement(children: .combine)

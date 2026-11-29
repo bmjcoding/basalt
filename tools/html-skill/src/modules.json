@@ -129,12 +129,12 @@
       "classes": [
         "segment"
       ],
-      "budget": 9041,
+      "budget": 9096,
       "usage": 710,
       "requires": [
         "fade"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 8500 to 8777 bytes, measured, for the host and port split (the port's rules, the pill on either) and the fade on the port."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 8500 to 8777 bytes, measured, for the host and port split (the port's rules, the pill on either) and the fade on the port. Spacing round 1 (DECISIONS 435; the council's decision in spacing-1/decision.md; the skill's budgets are soft): 9041 to 9096 bytes, measured against origin/main d58634b3, for the track hugging its buttons, the theme choice excluded (S3). Cap 9041 to 9096."
     },
     "forms": {
       "classes": [
@@ -333,7 +333,7 @@
       "text": [
         "role\\s*=\\s*[\"']?tab(?:list|panel)?\\b"
       ],
-      "budget": 7402,
+      "budget": 7422,
       "usage": 1700,
       "textWords": [
         "role=\"tab\", role=\"tablist\" or role=\"tabpanel\""
@@ -341,7 +341,7 @@
       "requires": [
         "fade"
       ],
-      "budgetReason": "m7 (DECISIONS 405, 409; the skill's budgets are soft): 5400 to 7180 bytes, measured, for the tabchange event, Basalt.selectTab, the fragment followed on load, at a same-page link's click and on Back and Forward, and data-tabs-hash's replace. m7 fix pass 1 (Astra): one shared group lookup that drops groups no longer in the document, 7180 to 7190 bytes, measured.",
+      "budgetReason": "m7 (DECISIONS 405, 409; the skill's budgets are soft): 5400 to 7180 bytes, measured, for the tabchange event, Basalt.selectTab, the fragment followed on load, at a same-page link's click and on Back and Forward, and data-tabs-hash's replace. m7 fix pass 1 (Astra): one shared group lookup that drops groups no longer in the document, 7180 to 7190 bytes, measured. Spacing round 1 (DECISIONS 435; the council's decision in spacing-1/decision.md; the skill's budgets are soft): 7402 to 7422 bytes, measured against origin/main d58634b3, for the panel's space-4 top, reversing DECISIONS 69's 0 (O3a). Cap 7402 to 7422.",
       "usageReason": "m7 (DECISIONS 405, 409; the skill's budgets are soft): 1150 to 1700 for the event, selectTab, the fragment and data-tabs-hash."
     },
     "link-tabs": {
@@ -505,8 +505,8 @@
       "attrs": [
         "data-line-numbers"
       ],
-      "budget": 4928,
-      "budgetReason": "cimip-gaps-3 t6 (DECISIONS 385; the skill's budgets are soft): the line-number script (code.js: the lines cut with their token spans, numbers drawn from data-n so a copy never takes them) and the sideways line under a block that overflows: 1042 to 4386 bytes (+3344); cap 1050 to 4386. Usage 406 to 660. cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 4386 to 4838 bytes, measured, for the bare pre.code's host, the ring moved to the well, and the fade on every block. micro-details m2 (DECISIONS 419; the skill's budgets are soft): 4838 to 4928 bytes, measured on origin/main 79453efb and the m2 head, for translate=\"no\" on the pre and no ligatures in the code. Cap 4838 to 4928.",
+      "budget": 5168,
+      "budgetReason": "cimip-gaps-3 t6 (DECISIONS 385; the skill's budgets are soft): the line-number script (code.js: the lines cut with their token spans, numbers drawn from data-n so a copy never takes them) and the sideways line under a block that overflows: 1042 to 4386 bytes (+3344); cap 1050 to 4386. Usage 406 to 660. cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 4386 to 4838 bytes, measured, for the bare pre.code's host, the ring moved to the well, and the fade on every block. micro-details m2 (DECISIONS 419; the skill's budgets are soft): 4838 to 4928 bytes, measured on origin/main 79453efb and the m2 head, for translate=\"no\" on the pre and no ligatures in the code. Cap 4838 to 4928. Spacing round 1 (DECISIONS 435; the council's decision in spacing-1/decision.md; the skill's budgets are soft): 4928 to 5168 bytes, measured against origin/main d58634b3, for the head as React's band: Copy hung into the block padding, the divider an inset line and a CanvasText border in forced colours (the CodeBlock head parity). Cap 4928 to 5168.",
       "usage": 660,
       "requires": [
         "fade"
@@ -537,8 +537,8 @@
         "status",
         "badge"
       ],
-      "budget": 1946,
-      "budgetReason": "micro-details m2 (DECISIONS 419; the skill's budgets are soft): 1878 to 1946 bytes, measured on origin/main 79453efb and the m2 head, for tabular figures on .status and .badge. Cap 1900 to 1946.",
+      "budget": 1948,
+      "budgetReason": "micro-details m2 (DECISIONS 419; the skill's budgets are soft): 1878 to 1946 bytes, measured on origin/main 79453efb and the m2 head, for tabular figures on .status and .badge. Cap 1900 to 1946. Spacing round 1 (DECISIONS 435; the council's decision in spacing-1/decision.md; the skill's budgets are soft): 1946 to 1948 bytes, measured against origin/main d58634b3, for the boxed badge's sides from 8 to 10 (O1). Cap 1946 to 1948.",
       "usage": 1000
     },
     "accent": {
@@ -1498,12 +1498,12 @@
       "attrs": [
         "popovertarget"
       ],
-      "budget": 8132,
+      "budget": 8383,
       "usage": 1100,
       "requires": [
         "fade"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 5900 to 6683 bytes, measured, for the popover's port, its stop and its -2 ring. T7 fix pass 1 (Astra): 6683 to 6807 bytes, measured, for the port named by its opener when it has no title. micro-details m2 (DECISIONS 419; the skill's budgets are soft): 6807 to 6842 bytes, measured on origin/main 79453efb and the m2 head, for the balanced title and the pretty description. Cap 6807 to 6842. micro-details m3 PR 1 fix pass 1 (Astra's review; the skill's budgets are soft): 6842 to 6858 bytes, measured, the Tab hold leaves a composing key to the input method (m3 X1). micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 6858 on origin/main 8213e73b to 8132 bytes, measured on the merged tree, for the visual viewport's room at 8px, the sideways room, the key mark (one last-input tracker, written in beforetoggle and cleared once painted), the visual viewport's resize and scroll, and a popover never taller than its room. Cap 6858 to 8132."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 5900 to 6683 bytes, measured, for the popover's port, its stop and its -2 ring. T7 fix pass 1 (Astra): 6683 to 6807 bytes, measured, for the port named by its opener when it has no title. micro-details m2 (DECISIONS 419; the skill's budgets are soft): 6807 to 6842 bytes, measured on origin/main 79453efb and the m2 head, for the balanced title and the pretty description. Cap 6807 to 6842. micro-details m3 PR 1 fix pass 1 (Astra's review; the skill's budgets are soft): 6842 to 6858 bytes, measured, the Tab hold leaves a composing key to the input method (m3 X1). micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 6858 on origin/main 8213e73b to 8132 bytes, measured on the merged tree, for the visual viewport's room at 8px, the sideways room, the key mark (one last-input tracker, written in beforetoggle and cleared once painted), the visual viewport's resize and scroll, and a popover never taller than its room. Cap 6858 to 8132. Spacing round 1 (DECISIONS 435; the council's decision in spacing-1/decision.md; the skill's budgets are soft): 8132 to 8383 bytes, measured against origin/main d58634b3, for the title's own 20px line and the body column's gaps, a title over a body space-2 and a description over what follows space-3 (S1). Cap 8132 to 8383."
     },
     "menu": {
       "classes": [
@@ -1585,12 +1585,12 @@
       "textWords": [
         "a call to Basalt.openDialog or Basalt.closeDialog"
       ],
-      "budget": 6695,
+      "budget": 6955,
       "usage": 1200,
       "requires": [
         "fade"
       ],
-      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 5150 to 6633 bytes, measured, for the dialog's and the sheet's ports, the sheet body's host, the held actions' strip and the stops. micro-details m2 (DECISIONS 419; the skill's budgets are soft): 6633 to 6651 bytes, measured on origin/main 79453efb and the m2 head, for the balanced title. Cap 6633 to 6651. micro-details m3 PR 1 fix pass 1 (Astra's review; the skill's budgets are soft): 6651 to 6667 bytes, measured, the Tab hold leaves a composing key to the input method (m3 X1). micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 6667 on origin/main 8213e73b to 6695 bytes, measured on the merged tree, for contained scroll on the portless dialog (S2). Cap 6667 to 6695."
+      "budgetReason": "cimip-gaps-3 t7 (DECISIONS 399; the skill's budgets are soft): 5150 to 6633 bytes, measured, for the dialog's and the sheet's ports, the sheet body's host, the held actions' strip and the stops. micro-details m2 (DECISIONS 419; the skill's budgets are soft): 6633 to 6651 bytes, measured on origin/main 79453efb and the m2 head, for the balanced title. Cap 6633 to 6651. micro-details m3 PR 1 fix pass 1 (Astra's review; the skill's budgets are soft): 6651 to 6667 bytes, measured, the Tab hold leaves a composing key to the input method (m3 X1). micro-details m4 (DECISIONS 405 and 409; the skill's budgets are soft): 6667 on origin/main 8213e73b to 6695 bytes, measured on the merged tree, for contained scroll on the portless dialog (S2). Cap 6667 to 6695. Spacing round 1 (DECISIONS 435; the council's decision in spacing-1/decision.md; the skill's budgets are soft): 6695 to 6955 bytes, measured against origin/main d58634b3, for the ordinary dialog's first block space-4 under its title or description, the form, alert and search dialogs and a hidden title excluded (S4). Cap 6695 to 6955."
     },
     "sheet": {
       "classes": [
@@ -1619,8 +1619,9 @@
         "sheet",
         "fade"
       ],
-      "budget": 2200,
-      "usage": 1350
+      "budget": 2236,
+      "usage": 1350,
+      "budgetReason": "Spacing round 1 (DECISIONS 435; the council's decision in spacing-1/decision.md; the skill's budgets are soft): 2168 to 2236 bytes, measured against origin/main d58634b3, for React's form-gap stack in the body, space-4 between blocks after the description (S5). Cap 2200 to 2236."
     },
     "search": {
       "classes": [

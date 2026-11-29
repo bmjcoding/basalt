@@ -52,8 +52,9 @@
   /* A tab's ring is the control ring at +2 outside the tab, as React's (DECISIONS 358, which ends DECISIONS 69's inset tab ring): the scrollport keeps
      the ring's room on every side. The code body's ring sits inside its scrolling block, so it is drawn inset and all four sides show. */
   .code-body:focus-visible { outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
-  /* The panel adds no space above its content, as React's TabsPanel (the page sets the space). */
-  .tabpanel { padding-top: 0; }
+  /* The panel holds space-4 above its content, as React's horizontal TabsPanel; a full-bleed panel writes its own padding-top: 0 (spacing round 1,
+     reversing DECISIONS 69's 0). */
+  .tabpanel { padding-top: var(--basalt-space-4); }
 
   @media (forced-colors: active) {
     .tab[aria-selected="true"]::after { background: Highlight; forced-color-adjust: none; }

@@ -163,9 +163,9 @@ describe("the status family out of forced colours, in the skill", () => {
         const dot = getComputedStyle(el, "::before");
         return { boxSizing: s.boxSizing, border: [s.borderTopWidth, s.borderTopStyle, s.borderTopColor], shadow: s.boxShadow, pad: s.paddingLeft, w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, text: range.getBoundingClientRect().width, dot: Number.parseFloat(dot.width), gap: Number.parseFloat(s.columnGap) };
       });
-      assert.deepEqual([edge.boxSizing, edge.border, edge.shadow, edge.pad], ["border-box", ["1px", "solid", await resolve(page, "var(--basalt-border-hairline)")], "none", "7px"]);
+      assert.deepEqual([edge.boxSizing, edge.border, edge.shadow, edge.pad], ["border-box", ["1px", "solid", await resolve(page, "var(--basalt-border-hairline)")], "none", "9px"]);
       assert.equal(edge.h, Number.parseFloat(await resolve(page, "var(--basalt-size-badge)", "width")));
-      assert.ok(Math.abs(edge.w - (16 + edge.dot + edge.gap + edge.text)) < 0.01, "the box is 2 x space-2 + the dot, the gap and the word: the border changed nothing");
+      assert.ok(Math.abs(edge.w - (20 + edge.dot + edge.gap + edge.text)) < 0.01, "the box is 2 x space-2-5 (spacing round 1, O1) + the dot, the gap and the word: the border changed nothing");
       assert.deepEqual(errors, []);
       assert.deepEqual(await axeViolations(page), []);
       await context.close();

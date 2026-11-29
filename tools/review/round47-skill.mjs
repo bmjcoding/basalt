@@ -23,7 +23,7 @@ const BODY = `<main style="padding: 16px; display: grid; gap: 20px; max-width: 4
   <input class="input" type="search" value="Synthetic" aria-label="Search">
   <div><button class="disclosure" data-disclosure aria-expanded="false" aria-controls="p1">Closed disclosure</button><div id="p1" hidden>Its content.</div>
   <button class="disclosure" data-disclosure aria-expanded="true" aria-controls="p2">Open disclosure</button><div id="p2">Its content.</div></div>
-  <div data-tabs><div class="tabs" role="tablist" aria-label="Views"><button class="tab" role="tab" id="t1" aria-controls="q1" aria-selected="true">One</button><button class="tab" role="tab" id="t2" aria-controls="q2" aria-selected="false" tabindex="-1">Two</button></div><div class="tabpanel" id="q1" role="tabpanel" aria-labelledby="t1" style="padding-top: 12px">Panel one.</div><div class="tabpanel" id="q2" role="tabpanel" aria-labelledby="t2" hidden>Panel two.</div></div>
+  <div data-tabs><div class="tabs" role="tablist" aria-label="Views"><button class="tab" role="tab" id="t1" aria-controls="q1" aria-selected="true">One</button><button class="tab" role="tab" id="t2" aria-controls="q2" aria-selected="false" tabindex="-1">Two</button></div><div class="tabpanel" id="q1" role="tabpanel" aria-labelledby="t1">Panel one.</div><div class="tabpanel" id="q2" role="tabpanel" aria-labelledby="t2" hidden>Panel two.</div></div>
   <nav class="link-tabs" aria-label="Pages"><ul><li><a class="link-tab" href="#a" aria-current="page"><span>One</span><span class="link-tab-line" aria-hidden="true"></span></a></li><li><a class="link-tab" href="#b"><span>Two</span><span class="link-tab-line" aria-hidden="true"></span></a></li></ul></nav>
 </main>
 <script>

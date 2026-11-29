@@ -52,6 +52,9 @@
      script sets) it scrolls with no scrollbar drawn, a button brought into view keeps the fade and space-1 clear (t7), and a button's ring is drawn inside at -2. With no
      script it is as it ships. */
   .segment { box-sizing: border-box; max-width: 100%; }
+  /* The track hugs its buttons, as React's (spacing round 1, S3): in a .stack it was stretched and painted empty track past the last one. The footer's theme
+     choice keeps its own wrap. */
+  .segment:not(.theme-choice .segment) { width: fit-content; }
   .segment button { flex: none; }
   /* The script splits the control into a host and a port, as React's (cimip-gaps-3 t7): the host (.segment) keeps the fill and the radius and loses its padding;
      the port (.segment-scroll, a real box at all times) holds the pill, the 2px padding, the gap and the buttons, so the control is the size and place it was.
