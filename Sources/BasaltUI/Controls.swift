@@ -7,7 +7,7 @@ extension View {
   /// system ring that Full Keyboard Access draws, so the two never double up.
   @ViewBuilder func basaltFocusRing(_ focused: Bool, radius: Double) -> some View {
     #if os(macOS)
-    overlay(RoundedRectangle(cornerRadius: radius + 4).strokeBorder(focused ? Basalt.Colors.borderFocus.color : .clear, lineWidth: Basalt.Size.focusWidth).padding(-4))
+    modifier(BasaltFocusRing(focused: focused, radius: radius))
     #else
     self
     #endif
@@ -20,6 +20,16 @@ extension View {
     #else
     self
     #endif
+  }
+}
+
+/// The ring in the palette's secondary ink (cimip-gaps-3 T10: focus follows the palette's secondary ink; Basalt's own with no palette).
+private struct BasaltFocusRing: ViewModifier {
+  let focused: Bool
+  let radius: Double
+  @Environment(\.basaltPalette) private var palette
+  func body(content: Content) -> some View {
+    content.overlay(RoundedRectangle(cornerRadius: radius + 4).strokeBorder(focused ? palette.color(.borderFocus).color : .clear, lineWidth: Basalt.Size.focusWidth).padding(-4))
   }
 }
 
@@ -81,30 +91,29 @@ struct BasaltButtonPaint: Equatable {
   var pressScale: Double
 
   static func of(_ variant: BasaltButtonVariant, size: BasaltControlSize, enabled: Bool, pressed: Bool, hovered: Bool, palette: Basalt.Palette, contrast: ColorSchemeContrast) -> BasaltButtonPaint {
-    let C = Basalt.Colors.self
     let p = palette
     var text: BasaltPaint
     if !enabled {
-      text = BasaltPaint(variant == .primary ? p.resolve(\.buttonPrimaryInkDisabled, or: C.textDisabled) : C.textDisabled)
+      text = BasaltPaint(variant == .primary ? p.resolve(\.buttonPrimaryInkDisabled, or: p.color(.textDisabled)) : p.color(.textDisabled))
     } else {
       switch variant {
-      case .primary: text = BasaltPaint(p.resolve(\.buttonPrimaryInk, or: C.actionPrimaryText))
-      case .danger: text = BasaltPaint(C.statusDanger)
-      case .ghost: text = BasaltPaint(hovered ? p.resolve(\.buttonGhostInkHover, or: C.textPrimary) : p.resolve(\.buttonGhostInk, or: C.textSecondary))
-      case .secondary: text = BasaltPaint(p.resolve(\.buttonSecondaryInk, or: C.textPrimary))
+      case .primary: text = BasaltPaint(p.resolve(\.buttonPrimaryInk, or: p.color(.actionPrimaryText)))
+      case .danger: text = BasaltPaint(p.color(.statusDanger))
+      case .ghost: text = BasaltPaint(hovered ? p.resolve(\.buttonGhostInkHover, or: p.color(.textPrimary)) : p.resolve(\.buttonGhostInk, or: p.color(.textSecondary)))
+      case .secondary: text = BasaltPaint(p.resolve(\.buttonSecondaryInk, or: p.color(.textPrimary)))
       }
     }
     var fill: BasaltPaint
     if variant == .primary {
-      if !enabled { fill = BasaltPaint(p.resolve(\.buttonPrimaryFillDisabled, or: C.stateSelected)) }
-      else if pressed { fill = BasaltPaint(p.resolve(\.buttonPrimaryFillPress, or: C.actionPrimaryPress)) }
-      else { fill = BasaltPaint(hovered ? p.resolve(\.buttonPrimaryFillHover, or: C.actionPrimaryHover) : p.resolve(\.buttonPrimaryFill, or: C.actionPrimary)) }
+      if !enabled { fill = BasaltPaint(p.resolve(\.buttonPrimaryFillDisabled, or: p.color(.stateSelected))) }
+      else if pressed { fill = BasaltPaint(p.resolve(\.buttonPrimaryFillPress, or: p.color(.actionPrimaryPress))) }
+      else { fill = BasaltPaint(hovered ? p.resolve(\.buttonPrimaryFillHover, or: p.color(.actionPrimaryHover)) : p.resolve(\.buttonPrimaryFill, or: p.color(.actionPrimary))) }
     } else if enabled && pressed {
-      fill = BasaltPaint(variant == .secondary ? p.resolve(\.buttonSecondaryFillPress, or: C.stateSelected) : C.stateSelected)
+      fill = BasaltPaint(variant == .secondary ? p.resolve(\.buttonSecondaryFillPress, or: p.color(.stateSelected)) : p.color(.stateSelected))
     } else if enabled && hovered && variant != .secondary {
-      fill = BasaltPaint(C.stateHover)
+      fill = BasaltPaint(p.color(.stateHover))
     } else {
-      fill = variant == .secondary ? BasaltPaint(p.resolve(\.buttonSecondaryFill, or: C.surfaceRaised)) : .clear
+      fill = variant == .secondary ? BasaltPaint(p.resolve(\.buttonSecondaryFill, or: p.color(.surfaceRaised))) : .clear
     }
     var edge: BasaltPaint
     switch variant {
@@ -114,12 +123,12 @@ struct BasaltButtonPaint: Equatable {
     case .ghost:
       edge = .clear
     case .danger:
-      edge = enabled ? BasaltPaint(C.statusDanger, opacity: hovered ? 0.7 : 0.45) : BasaltPaint(contrast == .increased ? C.lineContrast : C.borderHairline)
+      edge = enabled ? BasaltPaint(p.color(.statusDanger), opacity: hovered ? 0.7 : 0.45) : BasaltPaint(p.color(.borderHairline, contrast: contrast))
     case .secondary:
       if hovered && enabled {
-        edge = BasaltPaint(p.value(\.buttonSecondaryEdgeHover, contrast: contrast) ?? (contrast == .increased ? C.textSecondary : C.borderHover))
+        edge = BasaltPaint(p.value(\.buttonSecondaryEdgeHover, contrast: contrast) ?? (p.color(.borderHover, contrast: contrast)))
       } else {
-        edge = BasaltPaint(p.value(\.buttonSecondaryEdge, contrast: contrast) ?? (contrast == .increased ? C.lineContrast : C.borderHairline))
+        edge = BasaltPaint(p.value(\.buttonSecondaryEdge, contrast: contrast) ?? (p.color(.borderHairline, contrast: contrast)))
       }
     }
     return BasaltButtonPaint(text: text, fill: fill, edge: edge, radius: size.buttonRadius(palette), pressScale: palette.pressScale)
@@ -130,8 +139,8 @@ struct BasaltButtonPaint: Equatable {
 struct BasaltFieldPaint: Equatable {
   var edge: BasaltPaint
   static func of(error: Bool, focused: Bool, enabled: Bool = true, palette: Basalt.Palette, contrast: ColorSchemeContrast) -> BasaltFieldPaint {
-    if error { return BasaltFieldPaint(edge: BasaltPaint(Basalt.Colors.statusDanger)) }
-    let basalt = contrast == .increased ? Basalt.Colors.fieldContrast : Basalt.Colors.borderField
+    if error { return BasaltFieldPaint(edge: BasaltPaint(palette.color(.statusDanger))) }
+    let basalt = palette.color(.borderField, contrast: contrast)
     // A disabled field takes no palette edge: Basalt's boundary.
     if !enabled { return BasaltFieldPaint(edge: BasaltPaint(basalt)) }
     let resting = palette.value(\.fieldEdge, contrast: contrast) ?? basalt
@@ -145,12 +154,12 @@ struct BasaltTogglePaint: Equatable {
   var thumb: BasaltPaint
   var edge: BasaltPaint
   static func of(on: Bool, enabled: Bool = true, palette: Basalt.Palette, contrast: ColorSchemeContrast) -> BasaltTogglePaint {
-    let C = Basalt.Colors.self
+    let p = palette
     if on {
       // The palette's checked edge is never drawn on a disabled toggle.
-      return BasaltTogglePaint(track: BasaltPaint(palette.resolve(\.checkedFill, or: C.actionPrimary)), thumb: BasaltPaint(palette.resolve(\.checkedInk, or: C.actionPrimaryText)), edge: enabled ? BasaltPaint(palette.value(\.checkedEdge, contrast: contrast)) : .clear)
+      return BasaltTogglePaint(track: BasaltPaint(palette.resolve(\.checkedFill, or: p.color(.actionPrimary))), thumb: BasaltPaint(palette.resolve(\.checkedInk, or: p.color(.actionPrimaryText))), edge: enabled ? BasaltPaint(palette.value(\.checkedEdge, contrast: contrast)) : .clear)
     }
-    return BasaltTogglePaint(track: BasaltPaint(C.surfaceRaised), thumb: BasaltPaint(contrast == .increased ? C.inkContrast : C.textTertiary), edge: BasaltPaint(contrast == .increased ? C.fieldContrast : C.borderField))
+    return BasaltTogglePaint(track: BasaltPaint(p.color(.surfaceRaised)), thumb: BasaltPaint(p.color(.textTertiary, contrast: contrast)), edge: BasaltPaint(p.color(.borderField, contrast: contrast)))
   }
 }
 
@@ -258,24 +267,24 @@ public struct BasaltTextField: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Basalt.Space.s1_5) {
-      Text(title).basaltType(Basalt.TypeScale.sm, weight: .medium).foregroundStyle(Basalt.Colors.textPrimary.color)
+      Text(title).basaltType(Basalt.TypeScale.sm, weight: .medium).foregroundStyle(palette.color(.textPrimary).color)
       TextField(title, text: $text, prompt: prompt.map { Text($0) })
         .focused($focused)
         .basaltFocusEffectDisabled()
         .textFieldStyle(.plain)
         .basaltType(Basalt.TypeScale.base)
-        .foregroundStyle(enabled ? Basalt.Colors.textPrimary.color : Basalt.Colors.textDisabled.color)
+        .foregroundStyle(enabled ? palette.color(.textPrimary).color : palette.color(.textDisabled).color)
         .padding(.horizontal, Basalt.Space.s3)
         .padding(.vertical, Basalt.Space.s1_5)
         .frame(minHeight: BasaltControlSize.md.minimumHeight)
-        .background(Basalt.Colors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: BasaltControlSize.md.fieldRadius(palette)))
+        .background(palette.color(.surfaceRaised).color, in: RoundedRectangle(cornerRadius: BasaltControlSize.md.fieldRadius(palette)))
         .overlay(RoundedRectangle(cornerRadius: BasaltControlSize.md.fieldRadius(palette)).strokeBorder(BasaltFieldPaint.of(error: error != nil, focused: focused, enabled: enabled, palette: palette, contrast: contrast).edge.swiftUI))
         .basaltFocusRing(focused, radius: BasaltControlSize.md.fieldRadius(palette))
         .accessibilityLabel(Text(title))
         .accessibilityHint(Text(Self.hint(help: help, error: error) ?? ""))
       if let message = error ?? help {
         // The message is an element of its own, read after the field. An error is never the field's hint: a hint says what the control does.
-        Text(message).basaltType(Basalt.TypeScale.xs).foregroundStyle(error == nil ? Basalt.Colors.textSecondary.color : Basalt.Colors.statusDanger.color)
+        Text(message).basaltType(Basalt.TypeScale.xs).foregroundStyle(error == nil ? palette.color(.textSecondary).color : palette.color(.statusDanger).color)
       }
     }
     // A new error is said when it arrives (the field and its message are not together on the screen reader's cursor).
@@ -302,16 +311,16 @@ public struct BasaltTextEditor: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Basalt.Space.s1_5) {
-      Text(title).basaltType(Basalt.TypeScale.sm, weight: .medium).foregroundStyle(Basalt.Colors.textPrimary.color)
+      Text(title).basaltType(Basalt.TypeScale.sm, weight: .medium).foregroundStyle(palette.color(.textPrimary).color)
       TextEditor(text: $text)
         .focused($focused)
         .basaltFocusEffectDisabled()
         .basaltType(Basalt.TypeScale.base)
-        .foregroundStyle(enabled ? Basalt.Colors.textPrimary.color : Basalt.Colors.textDisabled.color)
+        .foregroundStyle(enabled ? palette.color(.textPrimary).color : palette.color(.textDisabled).color)
         .scrollContentBackground(.hidden)
         .padding(Basalt.Space.s2)
         .frame(minHeight: 100)
-        .background(Basalt.Colors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: palette.fieldCorner(Self.radius)))
+        .background(palette.color(.surfaceRaised).color, in: RoundedRectangle(cornerRadius: palette.fieldCorner(Self.radius)))
         .overlay(RoundedRectangle(cornerRadius: palette.fieldCorner(Self.radius)).strokeBorder(BasaltFieldPaint.of(error: false, focused: focused, enabled: enabled, palette: palette, contrast: contrast).edge.swiftUI))
         .basaltFocusRing(focused, radius: palette.fieldCorner(Self.radius))
         .accessibilityLabel(Text(title))
@@ -339,7 +348,7 @@ public struct BasaltToggleStyle: ToggleStyle {
     var body: some View {
       Button { configuration.isOn.toggle() } label: {
         HStack(spacing: Basalt.Space.s3) {
-          configuration.label.basaltType(Basalt.TypeScale.base).foregroundStyle(enabled ? Basalt.Colors.textPrimary.color : Basalt.Colors.textDisabled.color)
+          configuration.label.basaltType(Basalt.TypeScale.base).foregroundStyle(enabled ? palette.color(.textPrimary).color : palette.color(.textDisabled).color)
           Spacer(minLength: Basalt.Space.s3)
           Capsule()
             .fill(paint.track.swiftUI)
