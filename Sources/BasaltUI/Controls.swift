@@ -100,14 +100,13 @@ public enum BasaltControlSize: Sendable, CaseIterable {
   func fieldRadius(_ palette: Basalt.Palette) -> Double { palette.fieldCorner(radius) }
 }
 
-/// What a Basalt button draws in one state (cimip-gaps-3 T9): its ink, fill, edge, corner and press scale, from the variant, the state, the palette and the
+/// What a Basalt button draws in one state (cimip-gaps-3 T9): its ink, fill, edge and corner, from the variant, the state, the palette and the
 /// contrast setting. Both colour schemes are in each themed colour. With `Basalt.Palettes.basalt` it is Basalt's own paint.
 struct BasaltButtonPaint: Equatable {
   var text: BasaltPaint
   var fill: BasaltPaint
   var edge: BasaltPaint
   var radius: Double
-  var pressScale: Double
 
   /// The plate of the level a control sits on (0 the page, 1 to 3 panels), as the web's `--basalt-plate` follows `data-level`.
   /// Under a palette (cimip-gaps-3 T10) the palette's plate, from its own surfaces.
@@ -173,7 +172,7 @@ struct BasaltButtonPaint: Equatable {
         edge = BasaltPaint(hovered ? p.value(\.buttonSecondaryEdgeHover) : p.value(\.buttonSecondaryEdge))
       }
     }
-    return BasaltButtonPaint(text: text, fill: fill, edge: edge, radius: size.buttonRadius(palette), pressScale: palette.pressScale)
+    return BasaltButtonPaint(text: text, fill: fill, edge: edge, radius: size.buttonRadius(palette))
   }
 }
 
@@ -250,10 +249,8 @@ public struct BasaltButtonStyle: ButtonStyle {
         .background(fill, in: RoundedRectangle(cornerRadius: paint.radius))
         .overlay(RoundedRectangle(cornerRadius: paint.radius).strokeBorder(edge))
         .basaltFocusRing(focused, radius: paint.radius)
-        .scaleEffect(enabled && configuration.isPressed && !reducedMotion ? paint.pressScale : 1)
         .animation(reducedMotion ? nil : .basalt(Basalt.Duration.fast), value: configuration.isPressed)
-        // The hit shape goes on after the scale: scaleEffect keeps the layout size, so the target stays its full rest size
-        // (44pt on iOS) while the drawn surface shrinks, as the web's pressed ::after does.
+        // The hit shape is the rounded rest box (44pt on iOS).
         .contentShape(RoundedRectangle(cornerRadius: paint.radius))
         .onHover { hovered = $0 }
     }

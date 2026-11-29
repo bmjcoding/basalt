@@ -64,8 +64,8 @@ export const COLOR_HOOKS = [
   ["field.edgeHover", "--basalt-field-edge-hover"],
   ["field.edgeActive", "--basalt-field-edge-active"],
 ];
-/** The corner and press hooks. */
-export const SHAPE_HOOKS = ["--basalt-button-radius", "--basalt-button-radius-lg", "--basalt-field-radius", "--basalt-field-radius-lg", "--basalt-button-press-scale"];
+/** The corner hooks. (`button.press` is deprecated and emits nothing: Basalt no longer scales a press.) */
+export const SHAPE_HOOKS = ["--basalt-button-radius", "--basalt-button-radius-lg", "--basalt-field-radius", "--basalt-field-radius-lg"];
 /** The private duration of a field's edge transition: set in a palette that sets a field's hover or active edge, `initial` in every other block. */
 export const EDGE_DURATION = "--_basalt-palette-edge-duration";
 /** The neutral and status token hooks (T10): `--basalt-palette-<token>`. */
@@ -73,8 +73,8 @@ export const TOKEN_HOOKS = [...NEUTRAL_HOOKS, ...STATUS_HOOKS].map(([, token]) =
 /** The derived properties no author sets: the plates and the chrome, from the palette's surfaces. */
 export const DERIVED_HOOKS = DERIVED_TOKENS.map(hookName);
 export { SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER };
-/** Every property a palette block declares: T9's 37 (#183 added the Secondary's hover fill), the 28 token hooks, the 5 derived, the 2 computed for the
- * primary Button and the Secondary's hover pill edge (73). */
+/** Every property a palette block declares: T9's 36 (#183 added the Secondary's hover fill; #190 took the press scale), the 28 token hooks, the 5 derived, the 2 computed for the
+ * primary Button and the Secondary's hover pill edge (72; the press scale hook is gone, DECISIONS 456). */
 export const HOOKS = [...COLOR_HOOKS.map(([, name]) => name), ...SHAPE_HOOKS, EDGE_DURATION, ...TOKEN_HOOKS, ...DERIVED_HOOKS, SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER];
 /** The hooks that stand in for a line that steps under more contrast: reset to Basalt's there. Outline's two edges are decorative (no 3:1 floor, take A′
  * PR 1), so a palette may set a quiet one, and it must still step in the mode. */
@@ -94,6 +94,7 @@ const SHAPE = {
     outline: { ink: "pair", edge: "pair", edgeHover: "pair" },
     ghost: { ink: "pair", inkHover: "pair" },
     radius: "button-radius",
+    // Deprecated and ignored (Basalt no longer scales a press); still validated, so a typo fails and an existing palette passes.
     press: "press",
   },
   field: { edge: "pair", edgeHover: "pair", edgeActive: "pair", radius: "field-radius" },
@@ -690,7 +691,7 @@ const rgbAlpha = (hex, alpha) => {
   return `rgb(${r} ${g} ${b} / ${alpha})`;
 };
 
-/** The declarations of one palette block: every hook (73), `initial` for those the palette leaves unset. `def` undefined is Basalt's own block. */
+/** The declarations of one palette block: every hook (72), `initial` for those the palette leaves unset. `def` undefined is Basalt's own block. */
 export function paletteDeclarations(def) {
   const lines = COLOR_HOOKS.map(([path, name]) => {
     const pair = def && get(def, path);
@@ -699,7 +700,6 @@ export function paletteDeclarations(def) {
   const [button, buttonLg] = corners(def?.button?.radius);
   const [field, fieldLg] = corners(def?.field?.radius);
   lines.push(["--basalt-button-radius", button], ["--basalt-button-radius-lg", buttonLg], ["--basalt-field-radius", field], ["--basalt-field-radius-lg", fieldLg]);
-  lines.push(["--basalt-button-press-scale", def?.button?.press === "none" ? "1" : "initial"]);
   lines.push([EDGE_DURATION, def?.field?.edgeHover || def?.field?.edgeActive ? "var(--basalt-duration-fast)" : "initial"]);
   for (const [path, token] of NEUTRAL_HOOKS) {
     const pair = def && get(def, path);
@@ -840,7 +840,6 @@ export function paletteSwift(def, options = {}) {
   if (b) args.push(`buttonRadius: ${b === "full" ? "Basalt.Radius.full" : swiftCorner(b[0])}`, `buttonRadiusLarge: ${b === "full" ? "Basalt.Radius.full" : swiftCorner(b[1])}`);
   const f = def.field?.radius;
   if (f) args.push(`fieldRadius: ${swiftCorner(f[0])}`, `fieldRadiusLarge: ${swiftCorner(f[1])}`);
-  if (def.button?.press === "none") args.push("pressScale: 1");
   for (const [path, token] of NEUTRAL_HOOKS) {
     const pair = get(def, path);
     if (pair) args.push(`${swiftCamel(token)}: Basalt.ThemedColor(light: ${swiftRGBA(pair.light)}, dark: ${swiftRGBA(pair.dark)})`);

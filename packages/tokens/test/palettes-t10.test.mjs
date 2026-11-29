@@ -35,8 +35,8 @@ test("built CSS: every wrapper's fallback is the declaration before T10, and the
   assert.match(tokensCss, /--basalt-shadow-hairline: 0px 0px 0px 1px oklch\(0 0 0 \/ 0\.08\), 0px 0px 0px 1px var\(--basalt-palette-surface-0, oklch\(0\.9851 0 0\)\);/);
 });
 
-test("built CSS: every palette block names all 73 properties; Basalt's declares each initial; no private copy of a token exists", () => {
-  assert.equal(HOOKS.length, 73);
+test("built CSS: every palette block names all 72 properties (the press scale hook is gone, DECISIONS 456); Basalt's declares each initial; no private copy of a token exists", () => {
+  assert.equal(HOOKS.length, 72);
   for (const def of [ochre, derivePalette(hazeAccent).palette]) {
     const lines = paletteDeclarations(def);
     assert.deepEqual(lines.map(([n]) => n), [...HOOKS]);
@@ -162,7 +162,7 @@ test("the shipped verifier carries no row descriptions and reads the colour tabl
 
 test("T10 build answer 4: the Secondary's hover pill edge is secondary ink under a palette with its own surfaces, the input boundary everywhere else", async () => {
   const { COUNT_EDGE_HOVER, measurePalette, definePalette: define } = await import("../dist/js/palettes.js");
-  assert.equal(HOOKS.length, 73);
+  assert.equal(HOOKS.length, 72);
   const value = (def) => Object.fromEntries(paletteDeclarations(def))[COUNT_EDGE_HOVER];
   const hazeDef = derivePalette(haze).palette;
   assert.equal(value(hazeDef), "var(--basalt-palette-text-secondary, light-dark(var(--basalt-neutral-30), var(--basalt-neutral-73)))");

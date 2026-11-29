@@ -693,7 +693,7 @@ ${accentClasses.map((c) => `      case .${c.name}:\n        return ThemedColor(\
 
   /// A palette (cimip-gaps-3 T9, DECISIONS 403): values for the closed list of hooks, chosen beside the theme. Each colour is optional; an unset one
   /// is Basalt's own token, which \`Palette.resolve\` returns. The corners are where Basalt draws \`Radius.sm\` (the first) and \`Radius.md\` (the second);
-  /// \`pressScale\` is 0.98, or 1 for no press. A value type, so an app can make its own. Status colours, the focus ring and type are never a palette's.
+  /// \`pressScale\` is deprecated and ignored (Basalt no longer scales a press); it is kept so existing initializers compile. A value type, so an app can make its own. Status colours, the focus ring and type are never a palette's.
   public struct Palette: Sendable, Equatable, Identifiable {
     public let id: String
 ${palettesKit.SWIFT_COLOR_NAMES.map((n) => `    public let ${n}: ThemedColor?`).join("\n")}

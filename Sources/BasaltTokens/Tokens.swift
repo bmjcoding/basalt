@@ -317,7 +317,7 @@ extension Basalt {
       dark: RGBA(red: 1, green: 1, blue: 1, alpha: 1)
     )
 
-    /// action-primary while pressed: 85% of action-primary toward the page colour (about #bfbfbf in dark, #333333 in light). A press is a colour step; Button and IconButton also scale to .98.
+    /// action-primary while pressed: 85% of action-primary toward the page colour (about #bfbfbf in dark, #333333 in light).
     public static let actionPrimaryPress = ThemedColor(
       light: RGBA(red: 0.200007, green: 0.200007, blue: 0.200007, alpha: 1),
       dark: RGBA(red: 0.749072, green: 0.749072, blue: 0.749072, alpha: 1)
@@ -560,7 +560,7 @@ extension Basalt {
 
   /// A palette (cimip-gaps-3 T9, DECISIONS 403): values for the closed list of hooks, chosen beside the theme. Each colour is optional; an unset one
   /// is Basalt's own token, which `Palette.resolve` returns. The corners are where Basalt draws `Radius.sm` (the first) and `Radius.md` (the second);
-  /// `pressScale` is 0.98, or 1 for no press. A value type, so an app can make its own. Status colours, the focus ring and type are never a palette's.
+  /// `pressScale` is deprecated and ignored (Basalt no longer scales a press); it is kept so existing initializers compile. A value type, so an app can make its own. Status colours, the focus ring and type are never a palette's.
   public struct Palette: Sendable, Equatable, Identifiable {
     public let id: String
     public let linkInk: ThemedColor?

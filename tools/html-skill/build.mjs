@@ -500,7 +500,6 @@ export function withoutPaletteHooks(css) {
   }
   return out
     .replace(/0 0 0 var\(--basalt-size-hairline\) transparent, /g, "")
-    .replace(/scale\(clamp\(0\.98, 0\.98, 1\)\)/g, "scale(0.98)")
     .replace(/\s*--_ink-disabled: var\(--basalt-text-disabled\);/g, "")
     .replace(/\n {2}\.input:not\(:disabled\), \.file-field[^\n]*--_field-edge[^\n]*\n/g, "\n");
 }

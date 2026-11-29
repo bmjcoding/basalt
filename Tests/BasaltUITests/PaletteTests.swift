@@ -16,6 +16,7 @@ final class PaletteTests: XCTestCase {
     XCTAssertEqual(basalt.id, "basalt")
     XCTAssertNil(basalt.linkInk)
     XCTAssertNil(basalt.buttonPrimaryFill)
+    // Source compatibility only (DECISIONS 456): the stored value is kept and nothing reads it.
     XCTAssertEqual(basalt.pressScale, 0.98)
     XCTAssertEqual(beryl.buttonRadius, 4)
     XCTAssertEqual(beryl.buttonRadiusLarge, 6)
@@ -28,10 +29,31 @@ final class PaletteTests: XCTestCase {
     XCTAssertEqual(Basalt.Palettes.storageKey, "basalt-palette")
   }
 
+  /// `pressScale` is deprecated and ignored (DECISIONS 456: Basalt no longer scales a press). It is kept, with its clamp on the stored value, so an
+  /// existing `Palette(…, pressScale: 1)` still compiles; no button reads it.
   func testAPressScaleIsClampedBetweenPoint98AndOne() {
     XCTAssertEqual(Basalt.Palette(id: "x", pressScale: 0.5).pressScale, 0.98)
     XCTAssertEqual(Basalt.Palette(id: "x", pressScale: 3).pressScale, 1)
     XCTAssertEqual(Basalt.Palette(id: "x", pressScale: 1).pressScale, 1)
+  }
+
+  /// With the scale gone, every variant's held state is its fill step (DECISIONS 456): in light and dark, at standard and increased contrast, the pressed
+  /// fill differs from the unpressed one, hovered or not.
+  func testEveryVariantHasAHeldFillStep() {
+    func differs(_ a: BasaltPaint, _ b: BasaltPaint, light: Bool) -> Bool {
+      (light ? a.color?.light : a.color?.dark) != (light ? b.color?.light : b.color?.dark) || (a.color != nil && a.opacity != b.opacity)
+    }
+    for variant in BasaltButtonVariant.allCases {
+      for contrast in [ColorSchemeContrast.standard, .increased] {
+        for hovered in [false, true] {
+          let rest = BasaltButtonPaint.of(variant, size: .md, enabled: true, pressed: false, hovered: hovered, palette: basalt, contrast: contrast)
+          let held = BasaltButtonPaint.of(variant, size: .md, enabled: true, pressed: true, hovered: hovered, palette: basalt, contrast: contrast)
+          for light in [true, false] {
+            XCTAssertTrue(differs(held.fill, rest.fill, light: light), "\(variant) \(light ? "light" : "dark") \(contrast) hovered: \(hovered): the held fill steps")
+          }
+        }
+      }
+    }
   }
 
   func testTheResolverDropsSteppingLinesUnderIncreasedContrast() {
@@ -49,7 +71,6 @@ final class PaletteTests: XCTestCase {
       XCTAssertEqual(primary.fill, BasaltPaint(C.actionPrimary))
       XCTAssertEqual(primary.text, BasaltPaint(C.actionPrimaryText))
       XCTAssertEqual(primary.edge, .clear)
-      XCTAssertEqual(primary.pressScale, 0.98)
       XCTAssertEqual(primary.radius, BasaltControlSize.md.radius)
       let pressed = BasaltButtonPaint.of(.primary, size: .md, enabled: true, pressed: true, hovered: true, palette: basalt, contrast: contrast)
       XCTAssertEqual(pressed.fill, BasaltPaint(C.actionPrimaryPress))
