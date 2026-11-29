@@ -8,7 +8,7 @@ import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
 import ochre from "../../tokens/test/palettes/ochre.mjs";
-import { hazeAccent, haze as hazeInput } from "../../tokens/test/palettes/derived.mjs";
+import { hazeAccent, haze as hazeInput, strong as strongInput } from "../../tokens/test/palettes/derived.mjs";
 import { derivePalette, derivedColors, paletteCss, paletteGround, statusHex } from "../../tokens/dist/js/palettes.js";
 import { bundleFixture, launch, pkg, settle } from "./support.mjs";
 
@@ -18,7 +18,8 @@ after(async () => { await browser?.close(); });
 
 const accented = derivePalette(hazeAccent).palette;
 const haze = derivePalette(hazeInput).palette;
-const PALETTES = paletteCss([accented, haze, ochre]);
+const strong = derivePalette(strongInput).palette;
+const PALETTES = paletteCss([accented, haze, strong, ochre]);
 const index = await import(path.join(pkg, "dist", "index.js"));
 const rgb = (hex) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
 
@@ -162,6 +163,58 @@ describe("the fieldset-disabled primary inside a basalt scope (the decider's bui
     const { page: under } = await palettePage(`<B.PaletteScope palette="ochre">${button}</B.PaletteScope>`, { palette: "basalt" });
     assert.equal(await style(under, "#d", "background-color"), rgb(ochre.button.primary.fillDisabled.light), "a tint under a basalt root still takes the rule");
     await page.close(); await plain.close(); await under.close();
+  });
+});
+
+describe("a Secondary's count pill on its hover fill (T10 build answer 4)", () => {
+  const jsx = `<B.Button variant="secondary" count={3} id="c3">Filters</B.Button><B.Button variant="secondary" count={0} id="c0">Saved</B.Button><B.Button variant="secondary" count={2} aria-pressed="true" id="l">Latched</B.Button>`;
+  const edge = (page, sel) => style(page, `${sel} .basalt-button-count > span`, "box-shadow");
+  for (const def of [strong, haze]) for (const theme of ["light", "dark"]) {
+    test(`${def.id}, ${theme}: the input boundary at rest; secondary ink hovered, pressed, latched, and latched and hovered`, async () => {
+      const { page } = await palettePage(jsx, { palette: def.id, theme });
+      const secondary = await painted(page, "text-secondary");
+      const input = await page.evaluate(() => { const i = document.createElement("i"); i.style.color = "var(--basalt-border-input)"; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
+      for (const sel of ["#c3", "#c0"]) assert.ok((await edge(page, sel)).includes(input), `${sel} at rest`);
+      for (const sel of ["#c3", "#c0"]) {
+        await page.hover(sel);
+        assert.ok((await edge(page, sel)).includes(secondary), `${sel} hovered`);
+        await page.mouse.down();
+        assert.ok((await edge(page, sel)).includes(secondary), `${sel} pressed`);
+        await page.mouse.up();
+      }
+      assert.ok((await edge(page, "#l")).includes(secondary), "latched");
+      await page.hover("#l");
+      assert.ok((await edge(page, "#l")).includes(secondary), "latched and hovered");
+      await page.close();
+    });
+  }
+
+  test("inside a basalt scope in the tint, and under Ochre (no surfaces), hovered: the input boundary, equal to the default page's", async () => {
+    const { page: plain } = await palettePage(jsx);
+    await plain.hover("#c3");
+    const want = await edge(plain, "#c3");
+    for (const [palette, body] of [[strong.id, `<B.PaletteScope palette="basalt">${jsx}</B.PaletteScope>`], ["ochre", jsx]]) {
+      const { page } = await palettePage(body, { palette });
+      await page.hover("#c3");
+      assert.equal(await edge(page, "#c3"), want, palette);
+      await page.close();
+    }
+    await plain.close();
+  });
+
+  test("a dark theme region inside a light tinted root takes the dark secondary ink; forced colours and hover: none draw no step", async () => {
+    const { page } = await palettePage(`<B.PaletteScope palette="${strong.id}" theme="dark">${jsx}</B.PaletteScope>`, { palette: strong.id });
+    await page.hover("#c3");
+    assert.ok((await edge(page, "#c3")).includes(rgb(strong.neutral.text.secondary.dark)));
+    await page.close();
+    const { page: forced } = await palettePage(jsx, { palette: strong.id, forcedColors: "active" });
+    await forced.hover("#c3");
+    assert.equal(await edge(forced, "#c3"), "none");
+    await forced.close();
+    const { page: touch } = await palettePage(jsx, { palette: strong.id, hasTouch: true, isMobile: true });
+    const input = await touch.evaluate(() => { const i = document.createElement("i"); i.style.color = "var(--basalt-border-input)"; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
+    assert.ok((await edge(touch, "#c3")).includes(input), "with hover: none the edge never steps");
+    await touch.close();
   });
 });
 

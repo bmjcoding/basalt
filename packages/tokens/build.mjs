@@ -502,6 +502,8 @@ export const accentClasses = ${JSON.stringify(accentNames)};
 export const scope = ${JSON.stringify({ rule: scopeRule, more: scopeMore })};
 /** The action ink as the scope rule restates it: the fallback of a palette's on-ink. */
 export const onInkFallback = ${JSON.stringify(scopeRule.find(([prop]) => prop === "--basalt-action-primary-text")[1])};
+/** Secondary ink as the scope rule restates it: a palette's count pill edge on a Secondary's hover fill (T10 build answer 4). */
+export const secondaryInkPair = ${JSON.stringify(scopeRule.find(([prop]) => prop === "--basalt-text-secondary")[1])};
 /** Every name, aliases included (the alias's own floats are its target's): for tests and readers that index the table by name. Pure, so a bundle that does not read it drops it. */
 export const base = /* @__PURE__ */ expandBase();
 function expandBase() {
@@ -542,16 +544,9 @@ palettesKit.assertPalette((await import(pathToFileURL(path.join(here, "test", "p
 // The derivation's examples (blue haze, the strong blue, a warm tint, haze with an accent): each derived, corrected, and passing, or the build stops.
 {
   const derived = await import(pathToFileURL(path.join(here, "test", "palettes", "derived.mjs")).href);
-  // Open question for the decider (the merge of #183 into T10): #183's row for a Secondary's count pill (the input boundary at 3:1 on the hover fill) has
-  // only an alpha line and the derived plates as parties, which the correction never moves, so strong grounds fail it. An example whose only failing
-  // reader is that row is printed under this heading until the decider answers; any other failure still stops the build.
   for (const input of derived.default) {
     const result = palettesKit.derivePalette(input);
-    if (result.ok) continue;
-    const others = result.failures.filter((p) => p.reader !== "secondary-pill");
-    if (others.length) throw new Error(`derivePalette(${JSON.stringify(input)}) fails:\n${result.failures.map((p) => `  ${palettesKit.describePair(p)}`).join("\n")}`);
-    const worst = Math.min(...result.failures.map((p) => p.ratio));
-    console.log(`basalt tokens: open question (#183 into T10): ${input.id} fails only the Secondary count pill's edge on its hover fill (${result.failures.length} pairs, worst ${worst.toFixed(3)}:1)`);
+    if (!result.ok) throw new Error(`derivePalette(${JSON.stringify(input)}) fails:\n${result.failures.map((p) => `  ${palettesKit.describePair(p)}`).join("\n")}`);
   }
   if (palettesKit.derivePalette(derived.refused).ok) throw new Error("the refused example passes: a pale pinned underline must fail");
 }

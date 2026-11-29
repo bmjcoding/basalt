@@ -363,7 +363,10 @@ export function contrastRows() {
 
     // ---- Take A′, PR 1 (#183): a Secondary on its level's plate, at rest, hovered and pressed (the latched fill is the press fill) ----
     floor("secondary-inks", 4.5, BOTH, () => [0, 1, 2, 3].flatMap((level) => many(["text-primary", "text-secondary", "text-primary@amount"], secondaryOn(level)))),
-    floor("secondary-pill", 3, BOTH, () => [0, 1, 2, 3].flatMap((level) => [...on("border-input", secondaryOn(level).slice(0, 2)), ...on("text-secondary", secondaryOn(level).slice(2))])),
+    floor("secondary-pill", 3, BOTH, () => [0, 1, 2, 3].flatMap((level) => [...on("border-input", secondaryOn(level).slice(0, 1)), ...on("text-secondary", secondaryOn(level).slice(2))])),
+    // The hover fill (T10 build answer 4): the input boundary where the palette sets no surfaces (Basalt's own base included), secondary ink where it does.
+    floor("secondary-pill-hover", 3, BOTH, () => [0, 1, 2, 3].flatMap((level) => on("border-input", secondaryOn(level).slice(1, 2))), { when: (ctx) => !ctx.has("neutral.surface") }),
+    floor("secondary-pill-hover-ink", 3, BOTH, () => [0, 1, 2, 3].flatMap((level) => on("text-secondary", secondaryOn(level).slice(1, 2))), { when: (ctx) => ctx.has("neutral.surface") }),
     floor("secondary-edge-more", 3, ["more"], () => [0, 1, 2, 3].flatMap((level) => secondaryOn(level).flatMap(([n, fill], i) => {
       const edge = i === 0 ? "border-hairline" : "border-hover";
       return [{ on: n, fg: [edge, ...fill], bg: fill }, { on: `surface-${level} beside ${n}`, fg: [edge, ...fill], bg: [`surface-${level}`] }];
@@ -449,10 +452,13 @@ function hookRows() {
     row("button.primary.edge", 3, has("button.primary.edge"), () => on(hook("button.primary.edge"), S.all)),
     row("button.primary fills", 3, both((c) => c.has("button.primary.fill") && !c.has("button.primary.edge")), () => primaryFill.flatMap(([, fill]) => on(fill, S.all))),
     // Take A′, PR 1 (#183): a palette's Secondary fill is proved on its three fills, rest, hover and press, each the palette's or the fill under Basalt's wash
-    // (secondary-hover and secondary-press resolve either); the input boundary on rest and hover, secondary ink (the count pill's edge) on the press fill.
+    // (secondary-hover and secondary-press resolve either); the input boundary on rest (and on hover where the palette sets no surfaces), secondary ink
+    // (the count pill's edge) on the press fill (and on hover where it does: T10 build answer 4).
     // With no fill its ink is proved on the plates and their hover and press fills.
     row("button.secondary.ink on its fills", 4.5, has("button.secondary.fill"), () => many([hook("button.secondary.ink"), `${hook("button.secondary.ink")}@amount`, "text-primary", "text-secondary"], secondaryFills)),
-    row("border-input on the secondary fills", 3, has("button.secondary.fill"), () => on("border-input", secondaryFills.slice(0, 2))),
+    row("border-input on the secondary fills", 3, has("button.secondary.fill"), () => on("border-input", secondaryFills.slice(0, 1))),
+    row("the input boundary on the Secondary's hover fill", 3, both((c) => c.has("button.secondary.fill") && !c.has("neutral.surface")), () => on("border-input", secondaryFills.slice(1, 2))),
+    { ...row("the count pill's edge on the hover fill (text-secondary)", 3, both((c) => c.has("button.secondary.fill") && c.has("neutral.surface")), () => on("text-secondary", secondaryFills.slice(1, 2))), subject: "the count pill's edge on the hover fill (text-secondary)" },
     { ...row("the count pill's edge on the press fill (text-secondary)", 3, has("button.secondary.fill"), () => on("text-secondary", secondaryFills.slice(2))), subject: "the count pill's edge on the press fill (text-secondary)" },
     row("button.secondary.ink", 4.5, both((c) => !c.has("button.secondary.fill") && c.has("button.secondary.ink")), () => many([hook("button.secondary.ink"), `${hook("button.secondary.ink")}@amount`], secondaryPlates)),
     // Outline's two edges are decorative, as the hairline is (#183): no 3:1 floor; they step under more contrast (MORE_CONTRAST_RESET).

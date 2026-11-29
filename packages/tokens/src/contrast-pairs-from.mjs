@@ -4,6 +4,8 @@
 
 /** The test name (or guard) each row comes from, by id. */
 export const ROW_FROM = {
+  "secondary-pill-hover": "a Secondary's count pill: the input boundary holds 3:1 on the hover fill (a palette with no surfaces, and Basalt's own)",
+  "secondary-pill-hover-ink": "T10 build answer 4: under a palette that sets its own surfaces the count pill's edge on the hover fill is secondary ink, 3:1",
   "text-every-surface": "text meets 4.5:1 on every surface (1.4.3)",
   "necessity-word": "the necessity word (tertiary) holds 4.5:1 on levels 0 to 3, and the cell plate and skip link's primary ink holds on level 3",
   "syntax": "every syntax colour, including comments, meets 4.5:1 on every surface",
@@ -112,7 +114,7 @@ export const ROW_FROM = {
   "press-option-plate": "a pressed option row's plate holds 4.5:1 for primary ink, its description at secondary and danger, at levels 1 to 3",
   "press-raised": "a pressed select trigger and file input (the selected wash over the raised fill, one colour) hold 4.5:1 for primary and secondary ink",
   "secondary-inks": "a Secondary's label, note, zero count and amount hold 4.5:1 on its rest, hover and press fills (the latched fill too), at levels 0 to 3",
-  "secondary-pill": "a Secondary's count pill: the input boundary holds 3:1 on the rest and hover fills, and secondary ink holds 3:1 on the press and latched fill",
+  "secondary-pill": "a Secondary's count pill: the input boundary holds 3:1 on the rest fill, and secondary ink holds 3:1 on the press and latched fill",
   "secondary-edge-more": "under more contrast a Secondary's inset edge in every state holds 3:1 against its fill and against the ground",
   "kbd-everywhere": "T10: kbd text on the chip over every level, well, wash, plate and the chrome",
   "primary-count": "T10: a primary Button's count (the button's ink) and note (at opacity-amount) on its fills",

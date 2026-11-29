@@ -45,7 +45,7 @@ function Gauge() {
       <Callout status="warning" title="The north float is due for a check">It last reported 40 minutes ago.</Callout>
       <div style={row}>
         <Button variant="primary" count={3}>Alerts</Button>
-        <Button variant="secondary">Export</Button>
+        <Button variant="secondary" count={2}>Export</Button>
         <span style={{ color: "var(--basalt-text-tertiary)" }}>Find <Kbd>⌘</Kbd><Kbd>K</Kbd></span>
       </div>
     </div>
@@ -81,7 +81,7 @@ function Specimen({ palette }: { palette: string }) {
   if (result && !result.ok) {
     return (
       <Callout status="warning" title={`${palette} fails ${result.failures.length} pairs and is not written`}>
-        {result.failures.slice(0, 2).map((f) => describePair(f)).join("; ")}. An open question for the decider: the merge of #183 asks the Secondary count pill's edge to hold 3:1 on its hover fill, and on this ground only Basalt's alpha line and the derived plates are parties.
+        {result.failures.slice(0, 2).map((f) => describePair(f)).join("; ")}. Every row names its pair above.
       </Callout>
     );
   }
@@ -181,7 +181,7 @@ export const ROUND_96: Round = {
       name: "The strong blue (245° at 100)",
       intro: "The same hue at full strength. Fixed chart steps would fail here (the first heat fill 2.837:1 on the weakest dark level); carried through the ground's curve and corrected, every pair holds.",
       decisions: [
-        "After the merge of #183 this ground fails one new pair (the Secondary count pill's edge on its hover fill, 2.836:1 at worst): an open question for the decider, so it is shown as its report. Before the merge:",
+        "After the merge of #183 a Secondary's count pill takes its press edge (secondary ink) on the hover fill under a palette with its own surfaces: the input boundary falls to 2.836:1 there on this ground (T10 build answer 4, ruled by the decider alone).",
         "Six moves: the light quiet limit, light danger and warning, the dark first heat fill, dark danger seven steps lighter (on the hover and selected washes) and dark primary ink two steps lighter.",
         "A status moves only by whole lightness steps from Basalt's own, at most 12, hue and chroma held.",
         NOT_REVIEWED,

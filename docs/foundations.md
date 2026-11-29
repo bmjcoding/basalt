@@ -1061,11 +1061,14 @@ blue, warm tint and haze with an accent) that are never exported.
   selected checkbox choice card): its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`.
 - **Under a palette a primary Button's note and count are its ink**: a positive count's number and pill edge in the ink, the note and a zero count
   at `opacity-amount`.
+- **Under a palette that sets its own surfaces a Secondary's count pill takes its press edge on hover**: `text-secondary`, in both themes, a zero count's
+  too. On a tinted ground the input boundary falls under 3:1 on the hover fill in dark: on a few hues at strength 50, on every hue from 75 (2.80:1 at
+  worst). A palette on Basalt's own grounds, and a `basalt` scope, keep `border-input` there.
 - **A secondary Button's fill** (take A′, PR 1): `button.secondary.fill` needs `button.secondary.ink`; `fillHover` and `fillPress` are each optional and
   each needs `fill`. Unset, each is the resting fill (the palette's, or Basalt's plate) under the hover or the selected wash, as one colour, and the verifier
   proves the inks on the derived colour. A palette that sets a fill is proved on its three fills: its ink, the ink at `opacity-amount`, `text-primary` and
-  `text-secondary` at 4.5:1 on all three, the input boundary (the count pill's edge) at 3:1 on rest and hover, and secondary ink (the pill's edge there) at
-  3:1 on the press fill. A palette that sets a Secondary ink and no fill is proved on `plate-0` to `plate-3` and their derived hover and press fills. **The
+  `text-secondary` at 4.5:1 on all three, the input boundary (the count pill's edge) at 3:1 on rest and, where the palette sets no surfaces, on hover;
+  secondary ink at 3:1 on the hover fill where it does, and (the pill's edge there) at 3:1 on the press fill. A palette that sets a Secondary ink and no fill is proved on `plate-0` to `plate-3` and their derived hover and press fills. **The
   outline edges and the Secondary fill are decorative** in the matrix: their inks are proved, with no 3:1 floor, so a palette may set a quiet outline edge, and
   it is reset under more contrast.
 - **What a palette may never change:** status colours (except the lightness correction below) and danger's form, the focus ring's style (its
@@ -3418,7 +3421,7 @@ broke a rule, and each change is named.
   by the AA rule and not by vote; in dark the lifted secondary would hold, and the rule is kept, DECISIONS 166). Full ink in forced colours.
 - **The count pill (D11d, A11, A12).** `count` on a `Button`: an outlined pill 24 tall in `border-input`, the number 600, secondary at zero and
   primary above, never a fill and never a colour. On the press fill (a pressed or latched secondary, a latched ghost) its edge is `text-secondary`, a zero
-  count's too (5.45:1 dark, 5.94:1 light): there the input boundary is 2.97:1 at dark levels 2 and 3 (take A′, PR 1). At rest and on hover it stays `border-input` (3.10:1 or better). In forced colours a latched toggle's pill is `HighlightText`, edge and number, as its label is. The pill hugs its figures, 24 at least. The button holds a seat for two tabular digits round it and the pill ends that seat (0 to 99
+  count's too (5.45:1 dark, 5.94:1 light): there the input boundary is 2.97:1 at dark levels 2 and 3 (take A′, PR 1). At rest and on hover it stays `border-input` (3.10:1 or better). Under a palette that sets its own surfaces the edge is `text-secondary` on the hover fill too: on a tinted ground the input boundary falls to 2.80:1 there in dark (see [Palettes](#palettes)). In forced colours a latched toggle's pill is `HighlightText`, edge and number, as its label is. The pill hugs its figures, 24 at least. The button holds a seat for two tabular digits round it and the pill ends that seat (0 to 99
   never moves the button; a third digit widens it). It is `aria-hidden`; the button's name carries the count. Under a palette a primary Button's
   count and note are its ink (the zero count and the note at `opacity-amount`); see [Palettes](#palettes).
 - **Two lines (D11b).** `note` on a `Button`: the label (14/20, a `<code>` in it is mono) over a note (13/18, secondary), start-aligned, at least 64

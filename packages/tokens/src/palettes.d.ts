@@ -155,6 +155,7 @@ export declare const TOKEN_HOOKS: readonly string[];
 export declare const DERIVED_HOOKS: readonly string[];
 export declare const SELECTION_FILL: string;
 export declare const ON_INK: string;
+export declare const COUNT_EDGE_HOVER: string;
 export declare const HOOKS: readonly string[];
 export declare const MORE_CONTRAST_RESET: readonly string[];
 export declare const SWIFT_COLOR_NAMES: readonly string[];
@@ -177,7 +178,7 @@ export declare function assertPalette(def: PaletteDefinition, options?: VerifyOp
 export declare function describePair(pair: PaletteFinding): string;
 /** Which selected-text band a palette's primary fills take in one theme, and each band's worst numbers. */
 export declare function primarySelectionBand(def: PaletteDefinition | null, theme: "light" | "dark", options?: VerifyOptions & { visibleOnly?: boolean }): { band: "inverse" | "ordinary" | null; worst: { inverse: { show: number; ink: number }; ordinary: { show: number; ink: number } } | null };
-/** Every property a palette block declares (72), with its value or `initial`. */
+/** Every property a palette block declares (73), with its value or `initial`. */
 export declare function paletteDeclarations(def: PaletteDefinition | undefined): [string, string][];
 /** The palette choice's three first-frame rules for one id. */
 export declare function chosenWordCss(id: string, names?: ChosenWordNames): string;

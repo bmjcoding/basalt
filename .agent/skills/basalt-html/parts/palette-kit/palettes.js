@@ -8,9 +8,9 @@
 //
 // Nothing here runs at import beyond defining constants and functions; the pair table and its expansion are made at the first verification.
 
-import { leaves as BASALT, graph as GRAPH, moreContrast as MORE, seeds as SEEDS, selectionBands as BANDS, accentClasses as ACCENT_CLASSES, scope as SCOPE, onInkFallback as ON_INK_FALLBACK } from "./palette-base.js";
+import { leaves as BASALT, graph as GRAPH, moreContrast as MORE, seeds as SEEDS, selectionBands as BANDS, accentClasses as ACCENT_CLASSES, scope as SCOPE, onInkFallback as ON_INK_FALLBACK, secondaryInkPair as SECONDARY_INK_PAIR } from "./palette-base.js";
 import { contrastRows } from "./contrast-pairs.js";
-import { NEUTRAL_HOOKS, NEUTRAL_GROUPS, STATUS_HOOKS, FOLLOWERS, DERIVED_TOKENS, SELECTION_FILL, ON_INK, hookName, stripPaletteHooks } from "./palette-hooks.js";
+import { NEUTRAL_HOOKS, NEUTRAL_GROUPS, STATUS_HOOKS, FOLLOWERS, DERIVED_TOKENS, SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER, hookName, stripPaletteHooks } from "./palette-hooks.js";
 
 export { NEUTRAL_HOOKS, STATUS_HOOKS, stripPaletteHooks };
 // The derivation, from the same entry point (`@srasyndicate/basalt-tokens/palettes`). derive.js imports this module back; neither runs the other at import.
@@ -72,10 +72,10 @@ export const EDGE_DURATION = "--_basalt-palette-edge-duration";
 export const TOKEN_HOOKS = [...NEUTRAL_HOOKS, ...STATUS_HOOKS].map(([, token]) => hookName(token));
 /** The derived properties no author sets: the plates and the chrome, from the palette's surfaces. */
 export const DERIVED_HOOKS = DERIVED_TOKENS.map(hookName);
-export { SELECTION_FILL, ON_INK };
-/** Every property a palette block declares: T9's 37 (#183 added the Secondary's hover fill), the 28 token hooks, the 5 derived and the 2 computed for the
- * primary Button (72). */
-export const HOOKS = [...COLOR_HOOKS.map(([, name]) => name), ...SHAPE_HOOKS, EDGE_DURATION, ...TOKEN_HOOKS, ...DERIVED_HOOKS, SELECTION_FILL, ON_INK];
+export { SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER };
+/** Every property a palette block declares: T9's 37 (#183 added the Secondary's hover fill), the 28 token hooks, the 5 derived, the 2 computed for the
+ * primary Button and the Secondary's hover pill edge (73). */
+export const HOOKS = [...COLOR_HOOKS.map(([, name]) => name), ...SHAPE_HOOKS, EDGE_DURATION, ...TOKEN_HOOKS, ...DERIVED_HOOKS, SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER];
 /** The hooks that stand in for a line that steps under more contrast: reset to Basalt's there. Outline's two edges are decorative (no 3:1 floor, take A′
  * PR 1), so a palette may set a quiet one, and it must still step in the mode. */
 export const MORE_CONTRAST_RESET = ["--basalt-chosen-edge", "--basalt-button-secondary-edge", "--basalt-button-secondary-edge-hover", "--basalt-button-outline-edge", "--basalt-button-outline-edge-hover", "--basalt-field-edge", "--basalt-field-edge-hover", "--basalt-field-edge-active"];
@@ -662,7 +662,7 @@ const rgbAlpha = (hex, alpha) => {
   return `rgb(${r} ${g} ${b} / ${alpha})`;
 };
 
-/** The declarations of one palette block: every hook (72), `initial` for those the palette leaves unset. `def` undefined is Basalt's own block. */
+/** The declarations of one palette block: every hook (73), `initial` for those the palette leaves unset. `def` undefined is Basalt's own block. */
 export function paletteDeclarations(def) {
   const lines = COLOR_HOOKS.map(([path, name]) => {
     const pair = def && get(def, path);
@@ -692,6 +692,9 @@ export function paletteDeclarations(def) {
   lines.push([SELECTION_FILL, bands.every((b) => b === "inverse") ? "initial" : `light-dark(${THEMES.map((theme, i) => `var(--basalt-${BANDS[theme][bands[i]]})`).join(", ")})`]);
   // The action ink as the scope rule restates it (a constant, so a bundle that never writes Basalt's own block drops the scope rule's strings).
   lines.push([ON_INK, def ? `var(--basalt-button-primary-ink, ${ON_INK_FALLBACK})` : "initial"]);
+  // A Secondary's count pill takes its press edge on hover under a palette that sets its own surfaces (T10 build answer 4): secondary ink, in the pair form
+  // the scope rule restates, so it follows a theme set inside the palette.
+  lines.push([COUNT_EDGE_HOVER, surfaces ? SECONDARY_INK_PAIR : "initial"]);
   return lines;
 }
 

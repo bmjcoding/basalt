@@ -84,6 +84,9 @@ export const hookName = (token) => `--basalt-palette-${token}`;
 export const SELECTION_FILL = "--basalt-palette-primary-selection-fill";
 /** The private ink of what a primary Button holds beside its label: every palette's block declares it, Basalt's `initial`. */
 export const ON_INK = "--_basalt-palette-on-ink";
+/** The private edge of a Secondary's count pill on its hover fill (T10 build answer 4): secondary ink in a palette that sets its own surfaces, `initial`
+ * in every other block, Basalt's included. */
+export const COUNT_EDGE_HOVER = "--_basalt-palette-count-edge-hover";
 
 /**
  * A token sheet with every palette hook taken off: `var(--basalt-palette-<token>, X)` becomes `X`. With no palette the token sheet is the sheet

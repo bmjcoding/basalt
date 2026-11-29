@@ -48,6 +48,8 @@ function Readers() {
         <Button variant="primary" count={3}>Basket</Button>
         <Button variant="primary" count={0}>Saved</Button>
         <Button variant="secondary" count={12}>Filters</Button>
+        <Button variant="secondary" count={3}>Readings</Button>
+        <Button variant="secondary" count={0}>Alerts</Button>
         <Button variant="primary" amount="$24.00">Pay</Button>
       </div>
       <div style={{ ...row, maxWidth: 420 }}>

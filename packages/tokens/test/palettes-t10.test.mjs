@@ -1,4 +1,4 @@
-// T10's verifier, CSS and routes (cimip-gaps-3 T10, DECISIONS 422, tests 2, 6 and 11): the built token sheet's wrappers, every palette block's 72
+// T10's verifier, CSS and routes (cimip-gaps-3 T10, DECISIONS 422, tests 2, 6 and 11): the built token sheet's wrappers, every palette block's 73
 // properties, the scope rule's list, the verifier's failures by name, and every emitter refusing a failing palette under one policy. On the built
 // module (npm run build first). Written by the builder; not run under the pause (DECISIONS 359).
 import assert from "node:assert/strict";
@@ -35,8 +35,8 @@ test("built CSS: every wrapper's fallback is the declaration before T10, and the
   assert.match(tokensCss, /--basalt-shadow-hairline: 0px 0px 0px 1px oklch\(0 0 0 \/ 0\.08\), 0px 0px 0px 1px var\(--basalt-palette-surface-0, oklch\(0\.9851 0 0\)\);/);
 });
 
-test("built CSS: every palette block names all 72 properties; Basalt's declares each initial; no private copy of a token exists", () => {
-  assert.equal(HOOKS.length, 72);
+test("built CSS: every palette block names all 73 properties; Basalt's declares each initial; no private copy of a token exists", () => {
+  assert.equal(HOOKS.length, 73);
   for (const def of [ochre, derivePalette(hazeAccent).palette]) {
     const lines = paletteDeclarations(def);
     assert.deepEqual(lines.map(([n]) => n), [...HOOKS]);
@@ -46,7 +46,7 @@ test("built CSS: every palette block names all 72 properties; Basalt's declares 
   for (const name of HOOKS) assert.ok(own.includes(`${name}: initial;`), name);
   // The private properties are the edge duration and the on-ink, each declared by every block; nothing copies a token into a private name.
   const privates = [...new Set([...own.matchAll(/(--_[\w-]+):/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(privates, ["--_basalt-palette-edge-duration", ON_INK].sort());
+  assert.deepEqual(privates, ["--_basalt-palette-count-edge-hover", "--_basalt-palette-edge-duration", ON_INK].sort());
   // The on-ink of a named palette is its button ink, else its action ink as a light-dark pair; the band property is initial while both themes keep the inverse.
   const ochreLines = Object.fromEntries(paletteDeclarations(ochre));
   assert.match(ochreLines[ON_INK], /^var\(--basalt-button-primary-ink, var\(--basalt-palette-action-primary-text, light-dark\(var\(--basalt-neutral-100\), var\(--basalt-neutral-0\)\)\)\)$/);
@@ -158,4 +158,38 @@ test("the shipped verifier carries no row descriptions and reads the colour tabl
   assert.ok(!dist("palettes.js").includes("contrast-pairs-from"), "the verifier does not load the map from the tests to the rows");
   assert.match(dist("palettes.js"), /import \{ leaves as BASALT,/);
   assert.match(dist("palette-base.js"), /export const base = \/\* @__PURE__ \*\/ expandBase\(\);/);
+});
+
+test("T10 build answer 4: the Secondary's hover pill edge is secondary ink under a palette with its own surfaces, the input boundary everywhere else", async () => {
+  const { COUNT_EDGE_HOVER, measurePalette, definePalette: define } = await import("../dist/js/palettes.js");
+  assert.equal(HOOKS.length, 73);
+  const value = (def) => Object.fromEntries(paletteDeclarations(def))[COUNT_EDGE_HOVER];
+  const hazeDef = derivePalette(haze).palette;
+  assert.equal(value(hazeDef), "var(--basalt-palette-text-secondary, light-dark(var(--basalt-neutral-30), var(--basalt-neutral-73)))");
+  for (const def of [ochre, undefined]) assert.equal(value(def), "initial");
+  const beryl = (await import("./palettes/beryl.mjs")).default;
+  assert.equal(value(beryl), "initial");
+  const pairsOf = (def) => measurePalette(def).filter((r) => r.reader.startsWith("secondary-pill"));
+  for (const def of [derivePalette(strong).palette, hazeDef]) {
+    const rows = pairsOf(def);
+    assert.ok(!rows.some((r) => r.reader === "secondary-pill-hover"), `${def.id}: no input boundary on a hover fill`);
+    const ink = rows.filter((r) => r.reader === "secondary-pill-hover-ink");
+    assert.ok(ink.length > 0 && ink.every((r) => r.ratio >= 3), `${def.id}: secondary ink on the hover fills at 3:1`);
+  }
+  for (const def of [null, ochre]) {
+    const rows = pairsOf(def);
+    assert.ok(rows.some((r) => r.reader === "secondary-pill-hover"), "the input boundary on the hover fill, as #183 has it");
+    assert.ok(!rows.some((r) => r.reader === "secondary-pill-hover-ink"));
+  }
+  // A palette with surfaces and its own Secondary fill is measured in secondary ink on its hover fill; with no surfaces, in the input boundary.
+  const fill = { light: "#eef2f6", dark: "#1a2530" };
+  const ink = { light: "#111111", dark: "#f2f2f2" };
+  const own = define({ ...structuredClone(hazeDef), id: "own", button: { secondary: { fill, ink } } });
+  assert.ok(measurePalette(own).some((r) => r.reader === "hook:the count pill's edge on the hover fill (text-secondary)"));
+  assert.ok(!measurePalette(own).some((r) => r.reader === "hook:the input boundary on the Secondary's hover fill"));
+  const bare = define({ id: "bare", button: { secondary: { fill, ink } } });
+  assert.ok(measurePalette(bare).some((r) => r.reader === "hook:the input boundary on the Secondary's hover fill"));
+  // A pinned ground on which the rest edge fails is still refused, with that pair named.
+  const grey = Object.fromEntries(["0", "1", "2", "3", "sunken", "sunkenStrong"].map((k) => [k, { light: "#9a9a9a", dark: "#5a5a5a" }]));
+  assert.ok(verifyPalette(define({ id: "dimrest", neutral: { surface: grey } })).failures.some((f) => f.reader === "secondary-pill" && f.subject === "border-input"));
 });
