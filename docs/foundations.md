@@ -3419,8 +3419,9 @@ A picture in the flow is a distinct object, so a panel's geometry.
 - **The rim** is a real 1px border outside the art (`border-rim`, lit on top in dark), never laid over its pixels. **Radius 12** on the page
   (`radius-lg`); inside a panel the nested-radius rule (a card's 12 less its 20 of padding is square). **No shadow:** it does not float.
 - **Drawn art** goes in the same frame (`art` in place of `src`, an inline `svg` or `canvas`): it keeps its proportions and fills the box (`fit="slice"`, the default; `meet` shows all of it on `art-field`), held at its `anchor` (`end floor` is `xMaxYMax`), and its lines do not scale (`vector-effect: non-scaling-stroke`). `Stage` takes the same `fit` and `anchor`, `slice` by default too; a drawing's own `preserveAspectRatio` stands unless a `fit` or an `anchor` is passed. A drawing that must recompose for its box is the site's own, and so is one with labels set on it (DECISIONS 146 F and 162, vote 3).
-- **An aspect ratio is always set,** from the four tokens (`aspect-photo`, 3:2, is the default), so the frame reserves its box before the art
-  loads and nothing shifts. The art fills it with `object-fit: cover`.
+- **An aspect ratio is always set,** from the four tokens (`aspect-photo`, 3:2, is the default) or any other (`ratio`, `"21 / 9"` or a number), so the frame
+  reserves its box before the art loads and nothing shifts. The art fills it with `object-fit: cover`. **Any child** (a map, a video, an embed) takes the same frame,
+  fills it and speaks for itself: it is never hidden or named as one image, so its own controls and words stay reachable (look port O3).
 - **While it loads,** and if it fails, the frame shows `surface-placeholder` and nothing else: no shimmer (a placeholder is not running work, so it does not loop), no spinner, no
   blurred preview (blur belongs to the chrome). Once decoded the art fades in over `duration-base` on `ease-out` (100ms, opacity only, under
   reduced motion). If it fails, meaningful art shows its alt text in secondary at 13/18, centred; decorative art shows nothing.
