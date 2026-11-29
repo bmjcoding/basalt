@@ -5,13 +5,16 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch } from "./support.mjs";
+import { fixturePage, launch, settle } from "./support.mjs";
 
 let browser;
 before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const PRELUDE = `
+import { loadFlight } from "./dist/control-icon.js";
+// React's scheduler runs on a MessageChannel, which the virtual clock leaves alone: a state set when the engine arrives has been drawn after this.
+const idle = async () => { for (let i = 0; i < 4; i++) await new Promise((resolve) => { const c = new MessageChannel(); c.port1.onmessage = () => resolve(); c.port2.postMessage(0); }); };
 const root = createRoot(document.getElementById("root"));
 const options = [{ value: "a", label: "Apples" }, { value: "b", label: "Pears" }, { value: "c", label: "Plums" }];
 function Steps() {
@@ -35,8 +38,8 @@ window.mount = (kind) => flushSync(() => root.render(
   kind === "steps" ? <Steps /> :
   <Sorted />
 ));
-// The engine loads on demand: wait for its module before a change is asked for.
-window.engine = () => import("./dist/glyph-flight.js").then(() => true);
+// The engine loads on demand: wait for it through the controls' own loader (so control-icon's reference to it is set) before a change is asked for.
+window.engine = async () => { await loadFlight(); await idle(); return true; };
 `;
 
 const open = (options = {}) => fixturePage(browser, PRELUDE, { clock: true, ...options });
@@ -70,7 +73,8 @@ for (const [kind, control, seat, check] of [["chips", ".basalt-chip", ".basalt-c
       assert.equal(await frames(page, seat), 0, "no morph under reduced motion");
       const fade = await page.locator(`${control} ${check}`).first().evaluate((el) => getComputedStyle(el).transitionDuration);
       assert.equal(fade, "0.1s", "the check fades in over duration-fast");
-      await page.clock.runFor(150);
+      // The crossfade is a CSS transition, which the virtual clock does not move: let it finish.
+      await settle(page);
       assert.equal(await opacity(page, `${control} ${check}`), 1);
     });
   });
@@ -114,10 +118,11 @@ describe("TableHead: the sort arrow turns", () => {
       assert.doesNotMatch(await transition(), /rotate/, "no turn while unsorted");
       await name.locator("button").click();
       assert.equal(await turn(name), "0deg", "ascending: up, with no spin on the first sort");
-      assert.equal(await transition(), reducedMotion === "reduce" ? "all 0s" : "rotate 0.2s");
+      assert.equal(await transition(), reducedMotion === "reduce" ? "none 0s" : "rotate 0.2s");
       await name.locator("button").click();
       assert.equal(await name.getAttribute("aria-sort"), "descending");
-      await page.clock.runFor(250);
+      // The turn is a CSS transition, which the virtual clock does not move: let it finish.
+      await settle(page);
       assert.equal(await turn(name), "180deg", "descending: the same arrow, turned");
       await page.close();
     }

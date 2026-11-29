@@ -281,7 +281,7 @@ describe("IconButton done", () => {
     await page.close();
   });
 
-  for (const [name, icon] of [["a core pair the engine does not allow (Plus and Check)", "PlusGlyph"], ["a long-tail icon and the core Check (Warning and Check)", "WarningIcon"]]) {
+  for (const [name, icon] of [["a core pair the engine does not allow (Download and Check; Plus and Check became a drawn pair in DECISIONS 468)", "DownloadGlyph"], ["a long-tail icon and the core Check (Warning and Check)", "WarningIcon"]]) {
     test(`${name}: the seat stays mounted and its 100ms crossfade runs, part-way in both directions`, async () => {
       const { page, errors } = await open();
       await page.evaluate(() => window.loadFlight());
