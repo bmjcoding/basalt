@@ -13,8 +13,11 @@
   [data-palette="basalt"] > * { --_basalt-tinted: initial; --_basalt-untinted: ; }
   /* A basalt scope's parent stashes its panel aliases, the off-tint branch of the scope's generated alias rules (a failed var() is invalid, not inherited). */
   :has(> .palette-scope[data-palette="basalt"]) { --_panel-bg-up: var(--panel-bg); --_panel-next-up: var(--panel-next); --_panel-well-up: var(--panel-well); --_panel-plate-up: var(--panel-plate); }
-  .palette-scope:not([data-palette="basalt"]) { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
-  .palette-scope[data-palette="basalt"] { background-color: var(--_basalt-tinted) var(--panel-bg, var(--basalt-surface-page)); color: var(--_basalt-tinted) var(--basalt-text-primary); accent-color: var(--_basalt-tinted) var(--basalt-action-primary); }
+  /* Never in forced colours (fix pass 2): a paint Basalt does not draw today. */
+  @media (forced-colors: none) {
+    .palette-scope:not([data-palette="basalt"]) { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
+    .palette-scope[data-palette="basalt"] { background-color: var(--_basalt-tinted) var(--panel-bg, var(--basalt-surface-page)); color: var(--_basalt-tinted) var(--basalt-text-primary); accent-color: var(--_basalt-tinted) var(--basalt-action-primary); }
+  }
   /* From core.css. */
   /* A palette's primary edge (cimip-gaps-3 T9, rule 4): only under a palette, never in forced colours, only while the button is enabled; after the hover
      rule it outranks (the doubled class). With the hook unset it is a transparent hairline: no pixel. */

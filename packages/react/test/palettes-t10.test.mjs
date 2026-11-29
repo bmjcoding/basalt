@@ -265,6 +265,15 @@ describe("a basalt scope off a tint keeps main's paint, and the nearest palette 
   });
 });
 
+describe("a scope's paint is never drawn in forced colours (fix pass 2)", () => {
+  test("a tinted scope and a basalt scope under a tint paint no fill of their own in forced colours, so a card's rim beside them is untouched", async () => {
+    const jsx = `<B.Card><B.PaletteScope palette="basalt" theme="dark" id="b"><B.Button variant="secondary">Save</B.Button></B.PaletteScope></B.Card><B.PaletteScope palette="${haze.id}" id="h"><p>Words</p></B.PaletteScope>`;
+    const { page } = await palettePage(jsx, { palette: accented.id, theme: "light", forcedColors: "active" });
+    for (const sel of ["#b", "#h"]) assert.equal(await style(page, sel, "background-color"), "rgba(0, 0, 0, 0)", `${sel} paints nothing in forced colours`);
+    await page.close();
+  });
+});
+
 describe("the fieldset-disabled primary inside a basalt scope (the decider's build answer 2)", () => {
   test("hovered inside basalt inside a tint it paints the default page's hover fill; a tint under a basalt root keeps the palette's disabled pair", async () => {
     const button = `<fieldset disabled><B.Button variant="primary" id="d">Held</B.Button></fieldset>`;

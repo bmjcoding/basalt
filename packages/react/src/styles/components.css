@@ -85,8 +85,11 @@
   :root { --_basalt-untinted: ; }
   [data-palette]:not([data-palette="basalt"]) { --_basalt-tinted: ; --_basalt-untinted: initial; }
   [data-palette="basalt"] > * { --_basalt-tinted: initial; --_basalt-untinted: ; }
-  .basalt-palette-scope:not([data-palette="basalt"]) { background-color: var(--_surface, var(--basalt-surface-page)); color: var(--basalt-text-primary); }
-  .basalt-palette-scope[data-palette="basalt"] { background-color: var(--_basalt-tinted) var(--_surface, var(--basalt-surface-page)); color: var(--_basalt-tinted) var(--basalt-text-primary); }
+  /* A paint Basalt does not draw today, so never in forced colours (fix pass 2): there the scope paints nothing and the system colours hold. */
+  @media (forced-colors: none) {
+    .basalt-palette-scope:not([data-palette="basalt"]) { background-color: var(--_surface, var(--basalt-surface-page)); color: var(--basalt-text-primary); }
+    .basalt-palette-scope[data-palette="basalt"] { background-color: var(--_basalt-tinted) var(--_surface, var(--basalt-surface-page)); color: var(--_basalt-tinted) var(--basalt-text-primary); }
+  }
   [data-level="0"] { --basalt-plate: var(--basalt-plate-0); }
   [data-level="1"] { --basalt-plate: var(--basalt-plate-1); }
   [data-level="2"] { --basalt-plate: var(--basalt-plate-2); }
