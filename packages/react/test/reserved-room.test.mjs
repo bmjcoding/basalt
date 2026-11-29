@@ -565,7 +565,8 @@ describe("The composer", () => {
     const page = await open(COMPOSER(600, ""), DESKTOP, "dark");
     const m = await read(page);
     assert.equal(m.status.height, 0, "the empty status has no height");
-    assert.ok(Math.abs(m.composer.bottom - Math.max(m.send.bottom, m.extra.bottom)) <= 0.5, "the composer ends under its row");
+    // Take A′ PR 3: the composer is a frame with space-3 inside, so its bottom is 12 under its row.
+    assert.ok(Math.abs(m.composer.bottom - Math.max(m.send.bottom, m.extra.bottom) - 12) <= 0.5, "the frame ends 12 under its row");
     await page.close();
   });
   test("a status that fits is in the row and overlaps nothing; at 290 with two actions a long one takes its own row and Send stays on the first; the live region is one element throughout", async () => {
@@ -582,8 +583,9 @@ describe("The composer", () => {
     for (const s of ["", "Ada is typing", "Ada, Grace and Edsger are typing"]) {
       await narrow.evaluate((s) => window.__setStatus(s), s);
       await settle(narrow);
-      assert.equal(await narrow.evaluate(() => document.querySelectorAll(".basalt-composer [aria-live=polite]").length), 1);
-      assert.equal(await narrow.evaluate(() => document.querySelector(".basalt-composer [aria-live=polite]").__mark === true), true, `the same live region after "${s}"`);
+      // The status is always mounted; it is polite while the field has focus and off before (statusLive "focus", gaps3-e2), so it is found by its class.
+      assert.equal(await narrow.evaluate(() => document.querySelectorAll(".basalt-composer .basalt-composer-status[aria-live]").length), 1);
+      assert.equal(await narrow.evaluate(() => document.querySelector(".basalt-composer .basalt-composer-status").__mark === true), true, `the same live region after "${s}"`);
     }
     await narrow.close();
   });
@@ -652,14 +654,13 @@ describe("Kept", () => {
 });
 
 // ---- The open items' ruling (DECISIONS 336): parts with no padding of their own hang into the room of the box they sit in, and the refused icon-only copy.
-describe("A drawer, a release and a composer hang into the room of the box they sit in", () => {
+describe("A drawer and a release hang into the room of the box they sit in", () => {
   const SHELL_ROOM = (child) => `<div className="basalt-app-main" style={{ "--_pad-start": "16px", "--_pad-end": "16px", paddingInline: 16 }}>${child}</div>`;
   const plain = (c) => `<div id="plain">${c}</div>`;
   // [name, fixture by room, the box whose room it is, the control, side, the widths it is drawn at]
   const PARTS = [
     ["the drawer's Back", (room) => (room ? SHELL_ROOM : plain)(`<B.Drawer label="Record" onBack={() => {}}><div>Half</div><div>Half</div></B.Drawer>`), (room) => (room ? ".basalt-app-main" : "#plain"), ".basalt-drawer-back", "start", ["390 on touch"]],
     ["a release's Copy link", (room) => (room ? SHELL_ROOM : plain)(`<B.ReleaseNotes releases={HARBOR} form="notes" product="Harbor" />`), (room) => (room ? ".basalt-app-main" : "#plain"), ".basalt-release-copy", "end", ["1440", "390 on touch"]],
-    ["the composer's first ghost action", (room) => `<B.Card><B.CardContent>${room ? "" : "<div id=\"plain\">"}<B.Composer label="Message" onSend={() => {}} actions={<B.IconButton icon={B.PlusGlyph} label="Attach" edge="start" />} />${room ? "" : "</div>"}</B.CardContent></B.Card>`, (room) => (room ? ".basalt-card-content" : "#plain"), ".basalt-composer-extra .basalt-button", "start", ["1440", "390 on touch"]],
   ];
   const PRELUDE = `const HARBOR = ${JSON.stringify(HARBOR)};`;
   for (const [name, fixture, box, control, side, drawn] of PARTS) {
@@ -698,6 +699,28 @@ describe("A drawer, a release and a composer hang into the room of the box they 
     await page.close();
   });
 });
+// Take A′ PR 3 (the a2 council's item 5): the composer is a framed field that says its own room (its space-3), so its first ghost action hangs into the
+// frame's padding wherever the composer sits (in a card's content or not): by its inset where the room allows (8 at 32), by the room alone where it does not
+// (12 of 14 at the 44 it is on touch, its glyph then 2 past the frame's line). Measured from the composer itself.
+describe("The composer's first ghost action hangs into the frame's own room", () => {
+  for (const [where, fixture] of [["in a card's content", (c) => `<B.Card><B.CardContent>${c}</B.CardContent></B.Card>`], ["on its own", (c) => `<div>${c}</div>`]]) {
+    for (const [width, options] of WIDTHS) {
+      for (const dir of DIRS) {
+        test(`the composer ${where}, ${width}, ${dir}: hung into the frame's 12, its ring drawn and whole`, async () => {
+          const page = await open(fixture(`<B.Composer label="Message" onSend={() => {}} actions={<B.IconButton icon={B.PlusGlyph} label="Attach" edge="start" />} />`), options, "dark", dir);
+          const m = await line(page, ".basalt-composer", null, ".basalt-composer-extra .basalt-button", "start");
+          const inset = width === "1440" ? 8 : 14;
+          assert.ok(Math.abs(m.pad - 12) <= 0.5, `the frame's room is its 12 (${m.pad})`);
+          assert.ok(Math.abs(m.hang - Math.min(inset, m.pad)) <= 0.5, `it hangs ${m.hang}`);
+          assert.ok(Math.abs(m.shown - (m.pad + Math.max(0, inset - m.pad))) <= 0.5, `its glyph ${m.shown} from the frame's edge`);
+          ringIsWhole(m, m.clear >= 4 - 0.5 ? 2 : -2);
+          await page.close();
+        });
+      }
+    }
+  }
+});
+
 
 describe("An icon-only copy that is refused shows the close for 1500ms, then Copy returns", () => {
   for (const [name, fixture, button] of [
