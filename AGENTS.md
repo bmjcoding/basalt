@@ -49,8 +49,10 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 
 - **Monochrome.** Colour appears only in named roles: a product's accent, status, syntax inside code, a service's own mark on a
   diagram's card, and under a palette the palette's roles (a link, the chosen mark, a checked control, the Button variants, a field's edge, an
-  opted-in brand mark), and confirmation (the check of a finished action as it lands: deep cobalt, glyph only, then back to ink; never a selection, a
-  word or a primary or danger button; its own ink under a cobalt accent); Basalt's default stays monochrome otherwise. Never decorative. Colour never carries meaning alone: pair it with
+  opted-in brand mark), confirmation (the check of a finished action as it lands: deep cobalt, glyph only, then back to ink; never a selection, a
+  word or a primary or danger button; its own ink under a cobalt accent), and a reader's message tint on a messenger's two bubble fills (neutral by
+  default; not an accent and not a palette; proved and emitted only by `messageTint` and `messageTintStyle`); Basalt's default stays monochrome otherwise.
+  Never decorative. Colour never carries meaning alone: pair it with
   a word, icon or shape. Syntax colours never carry status (diff colours are a deferred
   exception).
 - **Palettes** (`data-palette`, DECISIONS 403): a closed list of hooks, each read with today's declaration as its fallback, so no palette moves no
@@ -261,7 +263,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   (`usePinnedEdges`, `data-pinned-edge`). `AppShell`'s `foot` holds still; a `Tray` docks the rows that wait on the reader (a sheet under 720). A toast whose
   only home is the page closes when the page changes; under 720 the toast stack hangs from the bar, `space-2` below it (DECISIONS 274).
 - **Both themes, always.** Every visual change is previewed and contrast-tested in dark and
-  light. Selected text is the selection wash with primary ink (the inverse pair on an inverse fill).
+  light. Selected text is the selection wash with primary ink (the inverse pair on an inverse fill); a message bubble's bare words take the bubble's own
+  band (white at 18% in dark; black at 60% on a filled tint), a gate under every palette (chat PR 4).
 - **Styling comes from tokens.** No raw colours in component CSS. Lengths come from
   `--basalt-*` tokens; a raw length needs a lint exception that says why (see Checks).
 - **Don't copy another system's values.** Vercel, Linear, GitHub Primer and the rest

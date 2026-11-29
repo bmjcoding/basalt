@@ -216,3 +216,7 @@ export declare function stripPaletteHooks(css: string): string;
 export declare function contrast(a: readonly number[], b: readonly number[]): number;
 /** ΔEok between two sRGB colours. */
 export declare function deltaEok(a: readonly number[], b: readonly number[]): number;
+
+// The message tint (chat round, PR 4): the same declarations as `@srasyndicate/basalt-tokens/message-tint`.
+export { messageTint, messageTintStyle, messageTintSwatchStyle, messageTintPresets, messageTintStrip, isMessageTintChoice, MessageTintInputError, MESSAGE_TINT_ENGINE, MESSAGE_TINT_HOOKS } from "./message-tint.js";
+export type { MessageTint, MessageTintChoice, MessageTintKind, MessageTintPair, MessageTintCorrection, MessageTintAdvisory, MessageTintPreset, MessageTintPresetId, MessageTintStop, MessageTintColors, MessageTintTheme } from "./message-tint.js";

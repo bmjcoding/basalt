@@ -1262,6 +1262,8 @@ extension Basalt {
     public static let messageMeasureSm: Double = 44
     /// An image in a message bubble (MessageImage) is at most this on its longer side, so a portrait image never fills a phone's screen.
     public static let messageImageWidth: Double = 360
+    /// The bubble colors setting (MessageTintPicker): its popover's width from 720, at most the window less the popover's edge room.
+    public static let messageTintWidth: Double = 360
     /// Below it: the phone (the tab bar, the menu sheet, the narrow gutter). A media query cannot read a token, so CSS writes this number beside a lint exception that names the token.
     public static let breakpointMd: Double = 720
     /// From it, the sidebar; below it, down to the medium breakpoint, the rail.
