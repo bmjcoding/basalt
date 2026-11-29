@@ -162,26 +162,32 @@ describe("forced colours: a checked chip keeps Highlight through hover and press
 });
 
 describe("forced colours: a latched ghost toggle hung at an edge keeps a ring at +2 and at -2", () => {
-  // Room 0 leaves less than 4 past the hang, so the ring goes inside at -2; room 44 leaves enough, so it stays at +2.
-  const JSX = `<div style={{ display: "grid", gap: 24, padding: 24 }}>
-    <div style={{ display: "flex", paddingInline: 12, ["--basalt-edge-room"]: "0px" }}><B.Button id="inset" variant="ghost" edge="start" pressed>Pause</B.Button></div>
-    <div style={{ display: "flex", paddingInline: 44, ["--basalt-edge-room"]: "44px" }}><B.Button id="outset" variant="ghost" edge="start" pressed>Pause</B.Button></div>
+  // Each side reads its own room. Every case gives the other side the opposite room, so a forced rule that read the wrong side's room would draw the
+  // wrong one of the two rings: start inset (start room 0, end 44), start outset (44, 0), end inset (end 0, start 44), end outset (44, 0), and the
+  // start edge in right to left, where it is the right-hand edge.
+  const row = (id, edge, start, end, dir = "ltr") => `<div dir="${dir}" style={{ display: "flex", justifyContent: "${edge === "start" ? "flex-start" : "flex-end"}", paddingInline: 44, ["--basalt-edge-room-start"]: "${start}px", ["--basalt-edge-room-end"]: "${end}px" }}><B.Button id="${id}" variant="ghost" edge="${edge}" pressed>Pause</B.Button></div>`;
+  const JSX = `<div style={{ display: "grid", gap: 24, padding: 24, width: 600 }}>
+    ${row("start-in", "start", 0, 44)}${row("start-out", "start", 44, 0)}${row("end-in", "end", 44, 0)}${row("end-out", "end", 0, 44)}${row("rtl-in", "start", 0, 44, "rtl")}${row("rtl-out", "start", 44, 0, "rtl")}
   </div>`;
   for (const theme of THEMES) {
-    test(`${theme}: -2 is a HighlightText band on the fill and no outline; +2 is a Highlight outline and no band`, async () => {
+    test(`${theme}: -2 is a HighlightText band on the fill and no outline; +2 is a Highlight outline and no band; start, end and right to left`, async () => {
       const { page } = await open(JSX, theme);
       const [highlight, text] = [await system(page, "Highlight"), await system(page, "HighlightText")];
-      await ringByKeys(page, "#inset");
-      const inset = await paint(page, "#inset");
-      assert.ok(inset.focusVisible, `${theme} inset: :focus-visible`);
-      assert.equal(inset.outlineOffset, "-2px", `${theme} inset: the ring is inside`);
-      assert.equal(inset.outlineWidth, "0px", `${theme} inset: no outline on the fill`);
-      assert.ok(inset.shadow.includes(text) && inset.shadow.includes("inset") && /\b2px\b/.test(inset.shadow), `${theme} inset: a 2px HighlightText band (${inset.shadow})`);
-      await ringByKeys(page, "#outset");
-      await assertRing(page, "#outset", highlight, `${theme} outset`);
-      const outset = await paint(page, "#outset");
-      assert.equal(outset.outlineOffset, "2px", `${theme} outset: the ring is outside`);
-      assert.ok(outset.shadow === "none" || /\b0px 0px 0px 0px\b/.test(outset.shadow), `${theme} outset: no band (${outset.shadow})`);
+      for (const id of ["start-in", "end-in", "rtl-in"]) {
+        await ringByKeys(page, `#${id}`);
+        const inset = await paint(page, `#${id}`);
+        assert.ok(inset.focusVisible, `${theme} ${id}: :focus-visible`);
+        assert.equal(inset.outlineOffset, "-2px", `${theme} ${id}: the ring is inside`);
+        assert.equal(inset.outlineWidth, "0px", `${theme} ${id}: no outline on the fill`);
+        assert.ok(inset.shadow.includes(text) && inset.shadow.includes("inset") && /\b2px\b/.test(inset.shadow), `${theme} ${id}: a 2px HighlightText band (${inset.shadow})`);
+      }
+      for (const id of ["start-out", "end-out", "rtl-out"]) {
+        await ringByKeys(page, `#${id}`);
+        await assertRing(page, `#${id}`, highlight, `${theme} ${id}`);
+        const outset = await paint(page, `#${id}`);
+        assert.equal(outset.outlineOffset, "2px", `${theme} ${id}: the ring is outside`);
+        assert.ok(outset.shadow === "none" || /\b0px 0px 0px 0px\b/.test(outset.shadow), `${theme} ${id}: no band (${outset.shadow})`);
+      }
       await page.close();
     });
   }
@@ -190,7 +196,7 @@ describe("forced colours: a latched ghost toggle hung at an edge keeps a ring at
 describe("forced colours: the header's pressed ghost ink, and a checked chip that is disabled", () => {
   const OPTIONS = `[{ value: "a", label: "Alpha" }, { value: "b", label: "Beta" }]`;
   const JSX = `<div className="basalt-chrome" style={{ padding: 12 }}><B.Pagination page={3} pageCount={7} onPageChange={() => {}} /><B.Button id="bar-held" variant="ghost" pressed>Pause</B.Button></div>
-    <div style={{ display: "grid", gap: 24, padding: 24, width: 480 }}>
+    <div style={{ display: "grid", gap: 24, padding: 24, width: 480, background: "Canvas" }}>
       <B.MultiSelect label="Carrier" options={${OPTIONS}} defaultValue={["a"]} disabled />
       <B.OptionChips legend="Flavour" options={${OPTIONS}} defaultValue="a" disabled />
       <B.SwitchRowGroup aria-label="Sources" defaultValue={["a"]}><B.SwitchRow value="a" kind="Kind" disabled>Alpha</B.SwitchRow></B.SwitchRowGroup>
@@ -226,6 +232,34 @@ describe("forced colours: the header's pressed ghost ink, and a checked chip tha
           for (const c of colours) assert.equal(c, gray, `${theme} ${box} ${part}: GrayText`);
         }
       }
+      await page.close();
+    });
+  }
+});
+
+describe("forced colours: a checked option that becomes unavailable is GrayText on Canvas and keeps its ring", () => {
+  // A controlled value stays chosen while its option takes an unavailable reason: the chip is aria-disabled, still reachable by the keys.
+  const JSX = `<div style={{ padding: 24, width: 480, background: "Canvas" }}>
+    <B.OptionChips legend="Size" value="l" onValueChange={() => {}} options={[{ value: "l", label: "Large", count: 4, unavailable: "Sold out" }, { value: "m", label: "Medium", count: 12 }]} />
+  </div>`;
+  for (const theme of THEMES) {
+    test(`${theme}: no Highlight fill, its label, reason, count and check GrayText, and a Highlight ring from the keys`, async () => {
+      const { page } = await open(JSX, theme);
+      const [gray, highlight] = [await system(page, "GrayText"), await system(page, "Highlight")];
+      const chip = ".basalt-option-chip[data-checked][data-unavailable]";
+      assert.equal(await page.locator(chip).count(), 1, "the chosen value is the unavailable one");
+      const canvas = await page.evaluate(() => { const i = document.createElement("i"); i.style.cssText = "forced-color-adjust: none; background-color: Canvas"; document.body.append(i); const v = getComputedStyle(i).backgroundColor; i.remove(); return v; });
+      const fill = await page.locator(chip).evaluate((n) => { let e = n; while (e && getComputedStyle(e).backgroundColor === "rgba(0, 0, 0, 0)") e = e.parentElement; return e ? getComputedStyle(e).backgroundColor : ""; });
+      assert.equal(fill, canvas, `${theme}: on Canvas, no Highlight fill`);
+      const p = await paint(page, chip);
+      assert.equal(p.border, gray, `${theme}: a GrayText border`);
+      for (const part of [".basalt-option-chip-label", ".basalt-option-chip-note", ".basalt-option-chip-figure", ".basalt-option-chip-seat", ".basalt-option-chip-seat > .basalt-icon"]) {
+        assert.equal(await page.locator(`${chip} ${part}`).count(), 1, `${part}: drawn`);
+        assert.equal((await paint(page, `${chip} ${part}`)).colour, gray, `${theme} ${part}: GrayText`);
+      }
+      assert.equal(await page.locator(`${chip} .basalt-option-chip-seat > .basalt-icon`).evaluate((n) => getComputedStyle(n).opacity), "1", "the check shows");
+      await ringByKeys(page, chip);
+      await assertRing(page, chip, highlight, `${theme} unavailable and chosen`);
       await page.close();
     });
   }

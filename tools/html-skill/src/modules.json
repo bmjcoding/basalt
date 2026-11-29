@@ -250,8 +250,8 @@
       "textWords": [
         "a .btn with aria-pressed"
       ],
-      "budget": 4490,
-      "budgetReason": "Take A′ PR 1 (the a2 council's buttons; soft): 2386 bytes on origin/main d58634b3 to 2548 (+162) for the latched .btn one rung up (the press fill, a ghost's from the plate, the tripled class over the new hover) and its more-contrast edge. Cap 2400 to 2548. Then 2548 to 3009 after Astra's review: the latched ghost's press fill (with its no-light-dark form) moved here from the core, a disabled latched .btn (disabled, aria-disabled or a fieldset's) drawing disabled and keeping its more-contrast edge, and the paint kept out of forced colours. Cap 2548 to 3009. Then 3009 to 3107 after Astra's re-review: a latched .btn showing its ring (data-loading, or a static aria-busy) keeps its resting fill and edge. Cap 3009 to 3107. Usage 900 to 938: main's text was already 925, and the pressed line now says the press fill is a rung up. Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 3107 to 4490 bytes, measured, so a latched toggle's ring is named Highlight, and a latched ghost toggle hung at an edge keeps a ring at -2 (a HighlightText inset band, the edge rule's clamp written again).",
+      "budget": 4521,
+      "budgetReason": "Take A′ PR 1 (the a2 council's buttons; soft): 2386 bytes on origin/main d58634b3 to 2548 (+162) for the latched .btn one rung up (the press fill, a ghost's from the plate, the tripled class over the new hover) and its more-contrast edge. Cap 2400 to 2548. Then 2548 to 3009 after Astra's review: the latched ghost's press fill (with its no-light-dark form) moved here from the core, a disabled latched .btn (disabled, aria-disabled or a fieldset's) drawing disabled and keeping its more-contrast edge, and the paint kept out of forced colours. Cap 2548 to 3009. Then 3009 to 3107 after Astra's re-review: a latched .btn showing its ring (data-loading, or a static aria-busy) keeps its resting fill and edge. Cap 3009 to 3107. Usage 900 to 938: main's text was already 925, and the pressed line now says the press fill is a rung up. Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 3107 to 4490 bytes, measured, so a latched toggle's ring is named Highlight, and a latched ghost toggle hung at an edge keeps a ring at -2 (a HighlightText inset band, the edge rule's clamp written again). Fix pass 2 (PR #185): 4490 to 4521 bytes, measured, so the latched ghost toggle's offset reads the same --_ring-at as its band.",
       "usage": 938
     },
     "rows": {
@@ -485,9 +485,9 @@
         "option-chip-note",
         "option-chip-figure"
       ],
-      "budget": 8530,
+      "budget": 8680,
       "usage": 1580,
-      "budgetReason": "Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 7883 to 8530 bytes, measured, so a checked option chip keeps Highlight through a press, rings in Highlight, and is GrayText on Canvas when disabled."
+      "budgetReason": "Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 7883 to 8530 bytes, measured, so a checked option chip keeps Highlight through a press, rings in Highlight, and is GrayText on Canvas when disabled. Fix pass 2 (PR #185): 8530 to 8680 bytes, measured, so a checked chip that is unavailable (aria-disabled, by the script's attribute or :has()) is GrayText on Canvas too."
     },
     "code": {
       "classes": [
@@ -1489,9 +1489,9 @@
         "data-palette-note",
         "data-palette-value"
       ],
-      "budget": 4678,
+      "budget": 4796,
       "usage": 2000,
-      "budgetReason": "cimip-gaps-3 T9 (DECISIONS 403): the palette choice and the menu group (React's PaletteChoiceControl and PaletteMenuGroup), measured at 4285 bytes. cimip-gaps-3 T9 (DECISIONS 403; the skill's budgets are soft): 4285 to 4344 bytes, measured on the tree merged with origin/main 091bbd19, for the palettes (a popup built on the body copies its opener's data-palette). A plain page's stylesheets are main's to the byte: the hooked ones are in parts/palettes/, for a page composed with --palettes. Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 4380 to 4678 bytes, measured, so the chosen word's ring is named again after this module's own focus shorthand (Highlight, HighlightText in an overflowing track)."
+      "budgetReason": "cimip-gaps-3 T9 (DECISIONS 403): the palette choice and the menu group (React's PaletteChoiceControl and PaletteMenuGroup), measured at 4285 bytes. cimip-gaps-3 T9 (DECISIONS 403; the skill's budgets are soft): 4285 to 4344 bytes, measured on the tree merged with origin/main 091bbd19, for the palettes (a popup built on the body copies its opener's data-palette). A plain page's stylesheets are main's to the byte: the hooked ones are in parts/palettes/, for a page composed with --palettes. Forced-colours fix on main (T10 ruling 1, PR #185; the skill's budgets are soft): 4380 to 4678 bytes, measured, so the chosen word's ring is named again after this module's own focus shorthand (Highlight, HighlightText in an overflowing track). Fix pass 2 (PR #185): 4678 to 4796 bytes, measured, so an overflowing track's rings are inside at -2 in forced colours, as the segment module draws them."
     },
     "popover": {
       "classes": [

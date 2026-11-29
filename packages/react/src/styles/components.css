@@ -9827,7 +9827,8 @@
     .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):focus-visible { outline-color: Highlight; }
     /* A latched ghost toggle hung at an edge with less than 4 of room takes its ring inside at -2, on its own Highlight fill, where a Highlight ring would
        vanish: there the ring is HighlightText, drawn as an inset band, and the outline goes to nothing. The offset is the edge rule's own (the clamp
-       above, written again here because a colour cannot read an offset): +2 gives the outline its full width and no band, -2 no outline and the full band. */
+       above, written again here because a colour cannot read an offset, and the offset itself read from it, so the two cannot part; the source test checks the
+       copy against the edge rule): +2 gives the outline its full width and no band, -2 no outline and the full band. */
     .basalt-button[aria-pressed="true"][data-variant="ghost"][data-edge="start"]:focus-visible {
       --_ring-at: clamp(calc(-1 * var(--basalt-size-focus-width)),
         calc((var(--basalt-edge-room-start, var(--basalt-edge-room, calc(var(--_hang) + var(--basalt-size-tap-min)))) - var(--_hang)
@@ -9842,6 +9843,7 @@
     }
     .basalt-button[aria-pressed="true"][data-variant="ghost"][data-edge]:focus-visible {
       --_ring-out: clamp(calc(0 * var(--basalt-size-focus-width)), calc(var(--_ring-at) + var(--basalt-size-focus-width)), var(--basalt-size-focus-width));
+      outline-offset: var(--_ring-at);
       outline-width: var(--_ring-out);
       box-shadow: inset 0 0 0 calc(var(--basalt-size-focus-width) - var(--_ring-out)) HighlightText;
     }
@@ -10203,11 +10205,13 @@
     .basalt-switch-row[data-disabled] :is(.basalt-switch-row-kind, .basalt-switch-row-seat),
     .basalt-option-chip[data-disabled] .basalt-option-chip-seat,
     .basalt-option-chip[data-unavailable] .basalt-option-chip-seat { color: GrayText; border-color: GrayText; }
-    /* Checked and disabled: no Highlight fill (it is transparent, on Canvas), so every part is GrayText, the seat an empty GrayText ring with its check. */
+    /* Checked and disabled, or checked and then made unavailable (it keeps its focus and its Highlight ring): no Highlight fill (it is transparent, on
+       Canvas), so every part is GrayText, the seat an empty GrayText ring with its check. */
+    .basalt-option-chip[data-unavailable][data-checked] { background: transparent; border-color: GrayText; color: GrayText; }
     .basalt-switch-row[data-disabled][data-checked] :is(.basalt-switch-row-name, .basalt-switch-row-kind, .basalt-switch-row-seat, .basalt-icon),
-    .basalt-option-chip[data-disabled][data-checked] :is(.basalt-option-chip-label, .basalt-option-chip-note, .basalt-option-chip-figure) { color: GrayText; }
-    .basalt-option-chip[data-disabled][data-checked] .basalt-option-chip-seat { background: Canvas; border-color: GrayText; color: GrayText; }
-    .basalt-option-chip[data-disabled][data-checked] .basalt-option-chip-seat > .basalt-icon { color: GrayText; }
+    .basalt-option-chip:is([data-disabled], [data-unavailable])[data-checked] :is(.basalt-option-chip-label, .basalt-option-chip-note, .basalt-option-chip-figure) { color: GrayText; }
+    .basalt-option-chip:is([data-disabled], [data-unavailable])[data-checked] .basalt-option-chip-seat { background: Canvas; border-color: GrayText; color: GrayText; }
+    .basalt-option-chip:is([data-disabled], [data-unavailable])[data-checked] .basalt-option-chip-seat > .basalt-icon { color: GrayText; }
     .basalt-link-tab-line { forced-color-adjust: none; background: Highlight; }
     .basalt-text-button[data-disabled] { color: GrayText; }
   }

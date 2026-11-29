@@ -17,6 +17,9 @@
     /* The ring above ties the segment module's system ring and comes later: the chosen word opts out of colour adjustment, so its ring is named again,
        Highlight outside and HighlightText inside an overflowing track's -2. */
     .palette-choice .segment:not([data-overflow]) button:is([aria-pressed="true"], [aria-checked="true"]):focus-visible { outline-color: Highlight; }
+    /* While the track scrolls, its rings are inside at -2, as the segment module draws them: this module's shorthand above ties that and comes later, so
+       the offset is named again here (forced colours only; the same tie on screen is logged on the PR). */
+    .palette-choice .segment[data-overflow] button:focus-visible { outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
     .palette-choice .segment[data-overflow] button:is([aria-pressed="true"], [aria-checked="true"]):focus-visible { outline-color: HighlightText; }
   }
   .palette-choice-note { flex-basis: 100%; margin: 0; color: var(--basalt-text-tertiary); font: var(--basalt-font-weight-regular) var(--bh-sm); letter-spacing: var(--basalt-text-sm-tracking); }

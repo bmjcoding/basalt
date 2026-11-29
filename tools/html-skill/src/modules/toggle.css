@@ -55,11 +55,13 @@
     .btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"], [data-variant="ghost"]):focus-visible { outline-color: Highlight; }
     /* A latched ghost toggle hung at an edge with less than 4 of room takes its ring inside at -2, on its own Highlight fill, where a Highlight ring would
        vanish: there the ring is HighlightText, drawn as an inset band, and the outline goes to nothing. The offset is the core's edge rule's own (its clamp,
-       written again here because a colour cannot read an offset): +2 gives the outline its full width and no band, -2 no outline and the full band. */
+       written again here because a colour cannot read an offset, and the offset itself read from it, so the two cannot part; the source test checks the copy
+       against the core's): +2 gives the outline its full width and no band, -2 no outline and the full band. */
     .btn[aria-pressed="true"][data-variant="ghost"][data-edge="start"]:focus-visible { --_ring-at: clamp(calc(-1 * var(--basalt-size-focus-width)), calc((var(--basalt-edge-room-start, var(--basalt-edge-room, calc(var(--_hang) + var(--basalt-size-tap-min)))) - var(--_hang) - var(--basalt-size-focus-offset) - var(--basalt-size-focus-width)) * 999 + var(--basalt-size-focus-offset)), var(--basalt-size-focus-offset)); }
     .btn[aria-pressed="true"][data-variant="ghost"]:is([data-edge="end"], :is(.panel-head, .section-head) > :last-child):focus-visible { --_ring-at: clamp(calc(-1 * var(--basalt-size-focus-width)), calc((var(--basalt-edge-room-end, var(--basalt-edge-room, calc(var(--_hang) + var(--basalt-size-tap-min)))) - var(--_hang) - var(--basalt-size-focus-offset) - var(--basalt-size-focus-width)) * 999 + var(--basalt-size-focus-offset)), var(--basalt-size-focus-offset)); }
     .btn.btn.btn[aria-pressed="true"][data-variant="ghost"]:is([data-edge], :is(.panel-head, .section-head) > :last-child):focus-visible {
       --_ring-out: clamp(calc(0 * var(--basalt-size-focus-width)), calc(var(--_ring-at) + var(--basalt-size-focus-width)), var(--basalt-size-focus-width));
+      outline-offset: var(--_ring-at);
       outline-width: var(--_ring-out);
       box-shadow: inset 0 0 0 calc(var(--basalt-size-focus-width) - var(--_ring-out)) HighlightText;
     }
