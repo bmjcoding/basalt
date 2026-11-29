@@ -23,6 +23,18 @@ const resolve = (page, token, property = "color") => page.evaluate(([token, prop
   return value;
 }, [token, property]);
 const open = (body, options, before = "") => fixturePage(browser, `${before}\ncreateRoot(document.getElementById("root")).render(${body});`, options);
+/** An element's padding box (inside its border) and content box (inside its padding), in the viewport. */
+const inner = (locator) => locator.evaluate((el) => {
+  const r = el.getBoundingClientRect();
+  const s = getComputedStyle(el);
+  const n = (v) => Number.parseFloat(v) || 0;
+  const pad = { x: r.x + n(s.borderLeftWidth), y: r.y + n(s.borderTopWidth), right: r.right - n(s.borderRightWidth), bottom: r.bottom - n(s.borderBottomWidth) };
+  const content = { x: pad.x + n(s.paddingLeft), y: pad.y + n(s.paddingTop), right: pad.right - n(s.paddingRight), bottom: pad.bottom - n(s.paddingBottom) };
+  return { pad, content };
+});
+/** The right edge of an element's words as drawn (its text's line boxes), whatever its padding. */
+const inkRight = (locator) => locator.evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return Math.max(...[...range.getClientRects()].map((r) => r.right)); });
+const LONG = "Rename the us-central-staging environment and every scheduled run that still uses its old name";
 const near = (actual, expected, message, tolerance = 0.5) => assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} (expected ${expected})`);
 
 const DIALOG = (props = "") => `<B.Dialog defaultOpen><B.DialogTrigger id="opener">Open</B.DialogTrigger><B.DialogContent ${props}><B.DialogTitle id="title">Rename environment</B.DialogTitle><B.DialogDescription>Shown in deploy logs.</B.DialogDescription><B.Field label="Name"><B.Input id="field" /></B.Field><B.DialogActions><B.DialogClose id="cancel" render={<B.Button variant="outline" />}>Cancel</B.DialogClose><B.Button id="save" variant="primary">Save</B.Button></B.DialogActions></B.DialogContent></B.Dialog>`;
@@ -41,7 +53,7 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
 
-    test("a corner Close: ghost sm, 28, space-4 from the top and the end, named, last in the tab order, and it closes the dialog", async () => {
+    test("a corner Close: ghost sm, 28, named, space-4 from the top and the end of the padding box (inside the rim)", async () => {
       const { page } = await open(DIALOG(), { theme, ...DESKTOP });
       await settle(page);
       const close = page.locator(".basalt-dialog-close");
@@ -49,11 +61,31 @@ for (const theme of ["dark", "light"]) {
       assert.equal(await close.getAttribute("aria-label"), "Close");
       assert.equal(await close.getAttribute("data-variant"), "ghost");
       const c = await box(close);
-      const d = await box(page.locator(".basalt-dialog"));
+      const d = (await inner(page.locator(".basalt-dialog"))).pad;
       assert.deepEqual([c.width, c.height], [28, 28]);
-      near(c.y - d.y, 16, "top inset");
-      near(d.right - c.right, 16, "end inset");
-      assert.ok((await box(page.locator("#title"))).right <= c.x - 8 + 0.5, "the title stops space-2 short of the Close");
+      near(c.y - d.y, 16, "top inset, inside the rim");
+      near(d.right - c.right, 16, "end inset, inside the rim");
+      await page.close();
+    });
+
+    for (const [name, wrap, options] of [["as the port's child, at 1440", false, DESKTOP], ["in the app's own header, at 390", true, PHONE]]) {
+      test(`a long title stops space-2 short of the corner Close: ${name}`, async () => {
+        const title = `<B.DialogTitle id="title">${LONG}</B.DialogTitle>`;
+        const { page } = await open(`<B.Dialog defaultOpen><B.DialogContent>${wrap ? `<header>${title}</header>` : title}<B.DialogDescription>Shown in deploy logs.</B.DialogDescription></B.DialogContent></B.Dialog>`, { theme, ...options });
+        await settle(page);
+        const c = await box(page.locator(".basalt-dialog-close"));
+        const t = page.locator("#title");
+        assert.ok((await inner(t)).content.right <= c.x - 8 + 0.5, "the title's content box ends space-2 before the Close");
+        assert.ok(await inkRight(t) <= c.x - 8 + 0.5, "and so do its words, on every line");
+        assert.ok((await box(t)).height > 24, "the long title wraps");
+        await page.close();
+      });
+    }
+
+    test("the corner Close is last in the tab order, and it closes the dialog", async () => {
+      const { page } = await open(DIALOG(), { theme, ...DESKTOP });
+      await settle(page);
+      const close = page.locator(".basalt-dialog-close");
       assert.equal(await page.evaluate(() => document.activeElement?.id), "field", "first focus is unchanged: the first field");
       assert.equal(await page.evaluate(() => { const all = [...document.querySelector(".basalt-dialog").querySelectorAll("button, input")]; return all.at(-1)?.classList.contains("basalt-dialog-close"); }), true, "the Close is the last tab stop");
       await close.click();
@@ -122,6 +154,21 @@ for (const theme of ["dark", "light"]) {
       assert.equal(await page.locator(".basalt-dialog").evaluate((el) => document.getElementById(el.getAttribute("aria-labelledby")).textContent), "Revoke signing key?", "the name is the words alone");
       await page.close();
     });
+
+    test("danger through the app's own header: the mark stays on the title's first line and the title and description keep their room, at 390", async () => {
+      const { page } = await open(`<B.AlertDialog defaultOpen><B.AlertDialogContent danger><header><B.AlertDialogTitle id="title">${LONG}</B.AlertDialogTitle><B.AlertDialogDescription id="desc">Artifacts signed with key 14 stop verifying.</B.AlertDialogDescription></header><B.AlertDialogActions><B.AlertDialogCancel render={<B.Button variant="outline" />}>Cancel</B.AlertDialogCancel></B.AlertDialogActions></B.AlertDialogContent></B.AlertDialog>`, { theme, ...PHONE });
+      await settle(page);
+      const t = await box(page.locator("#title"));
+      const m = await box(page.locator(".basalt-alert-dialog-mark"));
+      near(m.x, t.x, "at the title's start");
+      near(m.y - t.y, 2, "centred on its first line");
+      for (const part of ["#title", "#desc"]) {
+        assert.equal((await style(page.locator(part), "paddingInlineStart")).paddingInlineStart, "32px", `${part} stands past the mark`);
+        const words = await page.locator(part).evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return Math.min(...[...range.getClientRects()].map((r) => r.x)); });
+        assert.ok(words >= m.x + m.width + 12 - 0.5, `${part}'s words start space-3 past the mark`);
+      }
+      await page.close();
+    });
   });
 
   describe(`the look port, M2: Sheet (${theme})`, () => {
@@ -148,6 +195,26 @@ for (const theme of ["dark", "light"]) {
       assert.deepEqual(await style(page.locator("#t"), "fontSize", "lineHeight"), { fontSize: "20px", lineHeight: "28px" });
       const close = await box(page.locator(".basalt-sheet-close"));
       assert.deepEqual([close.width, close.height], [44, 44]);
+      await page.close();
+    });
+
+    test("a foot's actions take the band's padding, with no space-6 of their own above them", async () => {
+      const { page } = await open(SHEET("divided"), { theme, ...DESKTOP });
+      await settle(page);
+      assert.equal((await style(page.locator(".basalt-sheet-foot .basalt-dialog-actions"), "marginTop")).marginTop, "0px");
+      const foot = await inner(page.locator(".basalt-sheet-foot"));
+      near((await box(page.locator("#save"))).y, foot.content.y, "the actions start on the band's padding");
+      await page.close();
+    });
+
+    test("a stacked foot stacks its own button children too, each the foot's full width", async () => {
+      const { page } = await open(`<B.Sheet defaultOpen><B.SheetContent><B.SheetHeader closeLabel="Close"><B.SheetTitle>Quota</B.SheetTitle></B.SheetHeader><B.SheetBody><p>Limits</p></B.SheetBody><B.SheetFooter stacked><B.Button id="save" variant="primary">Save</B.Button><B.SheetClose id="cancel" render={<B.Button variant="outline" />}>Cancel</B.SheetClose></B.SheetFooter></B.SheetContent></B.Sheet>`, { theme, ...DESKTOP });
+      await settle(page);
+      const foot = (await inner(page.locator(".basalt-sheet-foot"))).content;
+      const save = await box(page.locator("#save"));
+      const cancel = await box(page.locator("#cancel"));
+      for (const [b, n] of [[save, "the primary"], [cancel, "Cancel"]]) { near(b.x, foot.x, `${n} starts at the foot's edge`); near(b.right, foot.right, `${n} ends at the foot's edge`); }
+      near(cancel.y - save.bottom, 8, "space-2 between them");
       await page.close();
     });
 
@@ -213,6 +280,32 @@ for (const theme of ["dark", "light"]) {
       assert.equal(await page.locator(".basalt-sheet").count(), 0, "past a quarter, it closes");
       await page.close();
     });
+
+    for (const [name, root] of [
+      ["a controlled sheet that stays open", `function App() { const [taps, setTaps] = React.useState(0); return <B.Sheet open onOpenChange={() => {}}><B.SheetContent side="bottom" handle><B.SheetHeader closeLabel="Close"><B.SheetTitle>Quota</B.SheetTitle></B.SheetHeader><B.SheetBody><div style={{ height: 240 }}><button id="tap" type="button" onClick={() => setTaps((n) => n + 1)}>Tapped {taps}</button></div></B.SheetBody></B.SheetContent></B.Sheet>; }`],
+      ["a close the app cancels", `function App() { const [taps, setTaps] = React.useState(0); return <B.Sheet defaultOpen onOpenChange={(open, details) => { if (!open) details.cancel(); }}><B.SheetContent side="bottom" handle><B.SheetHeader closeLabel="Close"><B.SheetTitle>Quota</B.SheetTitle></B.SheetHeader><B.SheetBody><div style={{ height: 240 }}><button id="tap" type="button" onClick={() => setTaps((n) => n + 1)}>Tapped {taps}</button></div></B.SheetBody></B.SheetContent></B.Sheet>; }`],
+    ]) {
+      test(`a dismissing drag that does not close (${name}) settles the sheet back, and it still answers`, async () => {
+        const { page } = await open("<App />", { theme, ...PHONE }, root);
+        await settle(page);
+        const sheet = page.locator(".basalt-sheet");
+        const rest = await box(sheet);
+        const strip = await box(page.locator(".basalt-sheet-handle"));
+        const x = strip.x + strip.width / 2;
+        const y = strip.y + strip.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, y + rest.height / 2, { steps: 8 });
+        await page.mouse.up();
+        await settle(page);
+        assert.equal(await sheet.count(), 1, "still open");
+        assert.deepEqual(await sheet.evaluate((el) => [el.style.transform, el.style.transition]), ["", ""], "no drag style is left on it");
+        near((await box(sheet)).y, rest.y, "back where it rests, on screen");
+        await page.locator("#tap").click();
+        assert.equal(await page.locator("#tap").textContent(), "Tapped 1", "a press inside it still lands");
+        await page.close();
+      });
+    }
 
     test("the drag is never the only way: the head's Close, Esc and the scrim close it", async () => {
       for (const how of ["close", "escape", "scrim"]) {

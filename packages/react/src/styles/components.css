@@ -1254,15 +1254,17 @@
   /* stylelint-disable-next-line unit-disallowed-list -- a width that follows the window (a viewport unit), less the margins; a fixed-length token cannot say it */
   .basalt-dialog[role="alertdialog"] { width: min(var(--basalt-size-dialog-width-sm), calc(100vw - 2 * var(--basalt-space-4))); }
   /* A danger alert dialog: an XCircle at 20 in the danger ink floats at the title's start, centred on its first line, with no box; the title and the
-     description stand past it (the glyph and space-3). */
-  .basalt-dialog[data-danger] > .basalt-dialog-scroll > :is(.basalt-dialog-title, .basalt-dialog-description) { padding-inline-start: calc(var(--basalt-size-icon-md) + var(--basalt-space-3)); }
-  .basalt-dialog[data-danger] > .basalt-dialog-scroll > .basalt-dialog-title { position: relative; }
+     description stand past it (the glyph and space-3). The mark is inside the title and anchored to it, and both rules find their parts at any depth, so a
+     title and description grouped in the app's own header keep the mark and the room. */
+  .basalt-dialog[data-danger] :is(.basalt-dialog-title, .basalt-dialog-description) { padding-inline-start: calc(var(--basalt-size-icon-md) + var(--basalt-space-3)); }
+  .basalt-dialog[data-danger] .basalt-dialog-title { position: relative; }
   .basalt-alert-dialog-mark { position: absolute; inset-inline-start: 0; top: calc((var(--basalt-text-md-line-height) - var(--basalt-size-icon-md)) / 2); color: var(--basalt-status-danger); }
 
   /* The corner Close (the look port, Dialog): a ghost sm IconButton space-4 from the top and the end, over what scrolls; the title stops short of it by
-     space-2. On touch and under 720 it stays drawn at its size and takes its 44 as hit area (46: a hairline more on each side), inside the dialog. */
+     space-2, wherever the title sits (in the app's own header too). On touch and under 720 it stays drawn at its size and takes its 44 as hit area
+     (46: a hairline more on each side), inside the dialog. */
   .basalt-dialog-close { position: absolute; top: var(--basalt-space-4); inset-inline-end: var(--basalt-space-4); }
-  .basalt-dialog[data-closable] > .basalt-dialog-scroll > .basalt-dialog-title { padding-inline-end: calc(var(--basalt-space-4) + var(--_basalt-control-sm, var(--basalt-size-control-sm)) + var(--basalt-space-2) - var(--basalt-space-6)); }
+  .basalt-dialog[data-closable] .basalt-dialog-title { padding-inline-end: calc(var(--basalt-space-4) + var(--_basalt-control-sm, var(--basalt-size-control-sm)) + var(--basalt-space-2) - var(--basalt-space-6)); }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
     .basalt-dialog .basalt-button.basalt-dialog-close { min-width: 0; min-height: 0; --_radius: var(--_corner); }
@@ -1310,7 +1312,8 @@
   /* What the body holds after the description is one stack at the form gap (space-4): a block between the description and the first field (a row of ready answers,
      a callout, a sentence) sits space-4 above the field's label, as one field sits above the next. It collapses with the description's own space-5, which stays. */
   .basalt-dialog[data-form] .basalt-sheet-body > * + * { margin-top: var(--basalt-space-4); }
-  .basalt-dialog[data-form] .basalt-sheet-foot .basalt-dialog-actions { margin-top: 0; }
+  /* Actions in a foot band take the band's padding, never their own space-6 above it: in a form dialog and in every sheet. */
+  .basalt-sheet-foot .basalt-dialog-actions { margin-top: 0; }
   /* Under 720 a form is a full-screen modal: the whole window, square, no rim or shadow (no edge meets the page), level 1, rising from the bottom on the sheet's motion. The
      head takes the top safe area and the foot the bottom one; the foot's two actions are equal 44px buttons, Cancel first. An alert dialog stays centred at every width. */
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
@@ -9372,8 +9375,10 @@
   }
   .basalt-sheet:not([data-divided]) .basalt-sheet-head { border-bottom: 0; }
   .basalt-sheet:not([data-divided]) .basalt-sheet-foot { border-top: 0; }
-  /* A stacked foot (`SheetFooter stacked`): each action the foot's full width, in the order written, the primary first. */
-  .basalt-sheet-foot[data-stacked] .basalt-dialog-actions { flex-direction: column; align-items: stretch; }
+  /* A stacked foot (`SheetFooter stacked`): each action the foot's full width, in the order written, the primary first, whether the buttons are the foot's
+     own children or in its SheetActions. */
+  .basalt-sheet-foot[data-stacked],
+  .basalt-sheet-foot[data-stacked] .basalt-dialog-actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--basalt-space-2); }
   /* A bottom sheet's grabber (`handle`): a space-16 by space-1-5 capsule in the input boundary (3:1), centred in a 44 tall strip at the top that takes the
      drag; the column under it starts at the strip's foot. */
   .basalt-sheet-handle { flex: none; display: flex; align-items: center; justify-content: center; height: var(--basalt-size-tap-min); touch-action: none; cursor: grab; }

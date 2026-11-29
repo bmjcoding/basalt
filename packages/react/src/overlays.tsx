@@ -175,7 +175,8 @@ const FLICK = 0.5;
 
 /**
  * The grabber's strip: a drag down on it moves the sheet with the pointer (no transition while it is held), and on release the sheet either leaves from where it
- * is (past a quarter of its height, or a flick) or settles back on its own motion. Upward never moves it. A cancelled pointer settles it back.
+ * is (past a quarter of its height, or a flick) or settles back on its own motion. Upward never moves it. A cancelled pointer, and a close the app cancels or
+ * a controlled sheet that stays open, settle it back.
  */
 function SheetGrabber({ sheet }: { sheet: React.RefObject<HTMLDivElement | null> }) {
   const actions = React.useContext(DialogActionsRef);
@@ -183,11 +184,13 @@ function SheetGrabber({ sheet }: { sheet: React.RefObject<HTMLDivElement | null>
   const settle = (leave: boolean) => {
     const box = sheet.current;
     drag.current = null;
+    // The close is only asked for: an app may cancel it (`details.cancel()`) or keep a controlled sheet open. So the drag's inline styles always go, and the
+    // sheet's own state decides where it goes from where it was let go: closing, its exit style takes it down; still open, its motion brings it back. The
+    // close's state is committed with this pointer event, before the next paint, so the move is one transition either way and the sheet is never left off-screen.
+    if (leave) actions?.current?.close();
     if (!box) return;
     box.style.transition = "";
-    // Leaving, it goes on from where it was let go (to its own exit place); settling, the inline offset goes and its motion brings it back.
-    box.style.transform = leave ? "translateY(100%)" : "";
-    if (leave) actions?.current?.close();
+    box.style.transform = "";
   };
   return (
     <div
