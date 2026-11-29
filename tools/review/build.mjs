@@ -120,6 +120,7 @@ const skillPages = {
 // review: no hand emulation). Its loader builds the base in a temporary worktree and returns the base's generated CSS, its components and its skill pages.
 const base95 = !wanted.length || wanted.includes("95") ? await (await import("./round95-before.mjs")).baseBuild95(repo) : null;
 if (base95) Object.assign(skillPages, base95.skillPages);
+const base99 = !wanted.length || wanted.includes("99") ? await (await import("./round99-before.mjs")).baseBuild99(repo) : null;
 
 const bundle = await esbuild.build({
   entryPoints: [path.join(here, "walkthrough.tsx")],
@@ -132,7 +133,9 @@ const bundle = await esbuild.build({
   // Round 34 shows the HTML skill's pinned table beside React's: the skill page is composed here and drawn in a frame.
   define: { "process.env.NODE_ENV": '"production"', __SKILL_PAGES__: JSON.stringify(skillPages), __ROUND34_SKILL_SEGMENT__: JSON.stringify(compose('<title>Skill segment</title><div style="margin: 16px; display: flex; flex-direction: column; gap: 12px"><div class="segment" role="group" aria-label="Range"><button type="button" aria-pressed="false">Day</button><button type="button" aria-pressed="true">Week</button><button type="button" aria-pressed="false">Month</button></div><div data-tabs><div class="tabs" role="tablist" aria-label="Views"><button class="tab" role="tab" id="t0" aria-controls="p0" aria-selected="false">Inbox</button><button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">Drafts</button></div><div class="tabpanel" id="p0" role="tabpanel" aria-labelledby="t0" hidden></div><div class="tabpanel" id="p1" role="tabpanel" aria-labelledby="t1"></div></div></div>', { fonts: true }).html), __ROUND34_SKILL_TABLE__: JSON.stringify(compose(`<title>Skill table</title><div style="width: 358px; margin: 16px"><div class="panel table-wrap" id="frame"><table data-fixed data-pinned="1" style="min-width: 560px"><colgroup><col style="width: 130px"><col style="width: 120px"><col style="width: 120px"><col></colgroup><thead><tr><th scope="col">Run</th><th scope="col">Status</th><th scope="col">Region</th><th scope="col">Duration</th></tr></thead><tbody><tr><th scope="row">run-0142</th><td>Ready</td><td>Frankfurt</td><td>4m 12s</td></tr><tr id="hovered-row" data-wt-force="hover"><th scope="row">run-0141</th><td>Building</td><td>Ashburn</td><td>2m 50s</td></tr><tr aria-selected="true"><th scope="row">run-0140</th><td>Error</td><td>Sydney</td><td>11m 03s</td></tr></tbody></table></div></div>`, { fonts: true }).html) },
   nodePaths: [path.join(repo, "node_modules")],
-  loader: { ".png": "dataurl", ".jpg": "dataurl" },
+  // A block's stylesheet is read as text (round 99 draws it in a <style>), and a block's `@srasyndicate/basalt` is this build's source, so the page holds one Basalt.
+  loader: { ".png": "dataurl", ".jpg": "dataurl", ".css": "text" },
+  alias: { "@srasyndicate/basalt": path.join(reactPkg, "src", "index.ts") },
   logLevel: "warning",
 });
 const js = inlineScript(bundle.outputFiles[0].text);
@@ -172,7 +175,7 @@ const css = sheet({
   accents: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/accents.css"), "utf8"),
   paletteBase: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/palette-base.css"), "utf8"),
 });
-const baseCss = base95 ? { 95: sheet(base95) } : {};
+const baseCss = { ...(base95 ? { 95: sheet(base95) } : {}), ...(base99 ? { 99: sheet(base99) } : {}) };
 
 const pages = {};
 for (const id of rounds) {
@@ -648,6 +651,11 @@ for (const id of rounds) {
           await untilQuiet(page, `round ${id}/${step.id}/${state}/${theme}/${width}`);
           if (stilled) await finishStill(page);
           const name = `${String(n).padStart(2, "0")}-${step.id}${stateFull === "default" ? "" : `-${state}`}${tag}${scale === 1 ? "-1x" : ""}-${theme}.png`;
+          // From round 99 a shot at 390 is the phone's width exactly (780px at 2x): a page that scrolls sideways fails the shot.
+          if (Number(id) >= 99 && width === 390) {
+            const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+            if (wide > width) throw new Error(`round ${id}/${step.id}/${state}/${theme}: the page scrolls sideways at 390 (${wide}px wide)`);
+          }
           await page.screenshot({ path: path.join(dir, name), fullPage: !overlay });
           await page.close();
         }

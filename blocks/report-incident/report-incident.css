@@ -1,0 +1,2 @@
+/* Report an incident: the two actions on one row, space-2 apart. */
+.report-incident-actions { display: flex; flex-wrap: wrap; gap: var(--basalt-space-2); }
