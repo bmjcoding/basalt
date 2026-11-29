@@ -402,9 +402,19 @@ describe("targets (2.5)", () => {
 
   test("the container at 308 fits; at 307 and at 307.75 it takes the inset back (in a card) or folds (bare): no fraction of a pixel is granted", async () => {
     for (const [wrap, width, expected] of [["bare", 308, "grid"], ["bare", 307, "fold"], ["bare", 307.75, "fold"], ["card", 307, "inset"]]) {
-      const inner = wrap === "card" ? `<B.Card style={{ width: ${width + 32 + 2} }}><B.CardContent>${cal()}</B.CardContent></B.Card>` : `<div style={{ width: ${width} }}>${cal()}</div>`;
+      // A card's content is its width less its two insets (the card's own, 20) and its two 1px rims: the card is sized so the content measures `width`.
+      const inner = wrap === "card" ? `<B.Card id="card" style={{ width: ${width} + 2 * 20 + 2 }}><B.CardContent>${cal()}</B.CardContent></B.Card>` : `<div style={{ width: ${width} }}>${cal()}</div>`;
       const page = await open(inner, PHONE(600));
+      if (wrap === "card") {
+        const content = await page.locator(".basalt-card-content").evaluate((el) => { const s = getComputedStyle(el); return el.getBoundingClientRect().width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); });
+        assert.equal(content, width, "the card's content box measures the width under test");
+      }
       assert.equal(await page.locator(".basalt-calendar").getAttribute("data-form"), expected, `${wrap} at ${width}`);
+      if (wrap === "card") {
+        // Taking the inset back runs the grid edge to edge inside the card's rims: both of the grid's edges are on the card's inner edges.
+        const [grid, card] = await page.evaluate(() => [document.querySelector(".basalt-calendar-grid").getBoundingClientRect(), document.querySelector("#card").getBoundingClientRect()].map((r) => [r.left, r.right]));
+        assert.deepEqual(grid, [card[0] + 1, card[1] - 1]);
+      }
       await page.close();
     }
   });

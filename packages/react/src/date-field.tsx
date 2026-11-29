@@ -29,7 +29,7 @@ import { useEarlyInput, restoreSelection } from "./early-text";
 import { useFieldDraft } from "./field";
 import { FieldGroupContext } from "./field-group";
 import { CalendarGlyph } from "./glyphs/calendar";
-import { ModalDepth, ModalHost, useFloatingLayer, usePopupLevel } from "./layers";
+import { ModalDepth, ModalHost, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
 import { lazyDatePopup } from "./lazy-date-popup";
 import { isComposingKey } from "./platform";
 import { causeOf } from "./popup-input";
@@ -130,12 +130,13 @@ export function DateField(props: DateFieldProps) {
   const actions = React.useRef<ValidateActions | null>(null);
   const wrapper = React.useRef<HTMLDivElement | null>(null);
   const className = join("basalt-date-field", props.className);
-  const size = props.controlSize ?? "md";
-  if (field) return <div ref={wrapper} className={className} data-size={size}><DateFieldBody {...props} wrapper={wrapper} validateNow={() => field.validate()} /></div>;
+  // The box takes the size the context gives where the app names none: `lg` (36, radius 8) in a card's form, as `Input` does.
+  const size = useControlSize(props.controlSize);
+  if (field) return <div ref={wrapper} className={className} data-size={size}><DateFieldBody {...props} controlSize={size} wrapper={wrapper} validateNow={() => field.validate()} /></div>;
   // Outside a Field: a bare field root on the element the field already draws (no label, no foot, no new element, no pixel), so Base UI registers the twin.
   return (
     <BaseField.Root ref={wrapper} actionsRef={actions} className={className} data-size={size}>
-      <DateFieldBody {...props} wrapper={wrapper} validateNow={() => actions.current?.validate()} />
+      <DateFieldBody {...props} controlSize={size} wrapper={wrapper} validateNow={() => actions.current?.validate()} />
     </BaseField.Root>
   );
 }
@@ -178,6 +179,8 @@ function DateFieldBody({
   const value = valueProp !== undefined ? valueProp : own;
   const valueRef = React.useRef(value);
   valueRef.current = value;
+  // The date a form receives: what the twin holds.
+  const iso = value ? civilDateToISO(value) : "";
   const [text, setText] = React.useState(() => (value ? formatNumeric(value, locale) : ""));
   // A draft: the words of text that is not a date that can be chosen, and whether they are said (after blur, or a refused native submit).
   const [draft, setDraft] = React.useState<{ words: string; said: boolean } | null>(null);
@@ -244,16 +247,22 @@ function DateFieldBody({
   // Custom validity (the audit's table is in the PR). The date field's own refusal (a draft's words, or a value the app set that cannot be chosen) is "ours".
   // - The twin carries ours while there is one, so a Basalt Form and a native form refuse a submit. When ours ends it is taken off the twin, by a flag that
   //   says the twin's message is ours (never by reading `validationMessage`, which a disabled input hides), and a field Base UI holds invalid is validated
-  //   again after the commit: a Field validator's refusal that ours displaced comes back, and a refusal that was only ours goes.
-  // - The box is the date field's alone: it carries ours, else whatever the twin refuses that the box cannot see (a required value white space left empty,
-  //   a Field validator's words), else nothing; it is written on every render, so no stale message survives a disable, a read-only spell or a reset.
+  //   again after the commit: a Field validator's refusal that ours displaced comes back, and a refusal that was only ours goes. That validation waits
+  //   while the field is disabled and runs when it is enabled.
+  // - The field remembers the last refusal it did not write for the date it holds (a Field validator's, or a missing value): `known`. It lasts until a
+  //   fresh verdict for that date arrives, so it holds while a validator's promise is pending, across a disabled spell, and while ours covered it.
+  // - The box is the date field's alone and is written on every render: ours, else what the twin refuses, else what is known. So the box refuses a native
+  //   submit as soon as it can be submitted, even in the task that enables a fieldset, before the twin's own state has caught up.
   const twinMine = React.useRef(false);
   const revalidateAfter = React.useRef(false);
+  const ourWords = React.useRef<Set<string> | null>(null);
+  const known = React.useRef<{ iso: string; message: string } | null>(null);
   const applyValidity = React.useCallback((ours: string | null) => {
     const shadow = twin.current;
     const element = box.current;
     if (shadow) {
       if (ours) {
+        (ourWords.current ??= new Set()).add(ours);
         shadow.setCustomValidity(ours);
         twinMine.current = true;
       } else if (twinMine.current) {
@@ -264,15 +273,22 @@ function DateFieldBody({
     }
     if (element) {
       const carried = !ours && shadow && shadow.willValidate && !shadow.validity.valid ? shadow.validationMessage : "";
-      element.setCustomValidity(ours ?? carried);
+      element.setCustomValidity(ours ?? (carried || known.current?.message || ""));
     }
   }, []);
   const setValidity = React.useCallback((message: string) => applyValidity(message || null), [applyValidity]);
+  // The latest verdict Base UI reached (kept while the field is disabled, and while a validator's promise is pending): a refusal of the date held, in words
+  // the date field did not write, is what is known; a pass for that date, or another date, ends it.
+  const verdict = root.validityData;
+  if (known.current && known.current.iso !== iso) known.current = null;
+  if (verdict.value === iso && verdict.state.valid === true) known.current = null;
+  else if (verdict.value === iso && verdict.state.valid === false && verdict.error && !ourWords.current?.has(verdict.error)) known.current = { iso, message: verdict.error };
   React.useLayoutEffect(() => {
     applyValidity(refusal);
-    if (revalidateAfter.current) {
+    // A validation owed since ours came off runs once the field can be validated (not while it is disabled).
+    if (revalidateAfter.current && !off) {
       revalidateAfter.current = false;
-      if (root.state.valid === false || root.invalid === true) validatePending.current = true;
+      if (verdict.state.valid === false || known.current || root.invalid === true) validatePending.current = true;
     }
   });
 
@@ -337,7 +353,6 @@ function DateFieldBody({
   };
 
   // A new controlled value while the box is not focused replaces the text and ends a draft; while it is focused the typed text stays until blur.
-  const iso = value ? civilDateToISO(value) : "";
   // The text a person sees is brought back to the accepted value: the box shows the value in the locale's form, and a draft ends.
   const reconcile = () => {
     appChanged.current = false;

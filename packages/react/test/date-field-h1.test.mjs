@@ -585,10 +585,92 @@ describe("pass 1 (Astra's review of PR 188): what is seen, what is valid and wha
     // A second opening by a key, then one by the pointer: the pointer's has its entrance (a starting phase with the shipped duration).
     frames = await opening("key");
     assert.ok(frames.every((frame) => frame.input === "key" || (!frame.starting && !frame.ending)), JSON.stringify(frames));
-    await page.keyboard.press("Escape");
+    await page.close();
+  });
+
+  test("a pointer's first opening (a fresh field, the lazy mount) has the shipped entrance: a starting frame with the pointer's duration", async () => {
+    const page = await open(`createRoot(document.getElementById("root")).render(${field("defaultValue={{ year: 2026, month: 12, day: 10 }}")});`);
+    await page.evaluate(() => {
+      window.frames = [];
+      const look = () => {
+        const el = document.querySelector(".basalt-calendar-popover");
+        if (el) window.frames.push({ starting: el.hasAttribute("data-starting-style"), input: el.getAttribute("data-input"), duration: getComputedStyle(el).transitionDuration });
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.locator(".basalt-date-field-open").click();
+    await page.locator(".basalt-calendar-popover").waitFor();
     await settle(page);
-    frames = await opening("pointer");
-    assert.ok(frames.some((frame) => frame.starting && frame.input !== "key" && !/^0s/.test(frame.duration)), `the pointer's opening has its entrance: ${JSON.stringify(frames)}`);
+    const frames = await page.evaluate(() => window.frames);
+    assert.ok(frames.some((frame) => frame.starting && frame.input !== "key" && !/^0s/.test(frame.duration)), `the first opening has its entrance: ${JSON.stringify(frames)}`);
+    await page.close();
+  });
+
+  test("a native form: a validator's refusal survives a brief draft that ends while the surrounding Field is disabled, and is in force when it is enabled", async () => {
+    const page = await open(`
+      function App() {
+        const [off, setOff] = React.useState(false);
+        window.toggle = () => setOff((was) => !was);
+        return <form id="f" onSubmit={(event) => { event.preventDefault(); window.data = [...(window.data ?? []), new FormData(event.currentTarget).getAll("day")]; }}>
+          <B.Field label="Day" name="day" disabled={off} validationMode="onBlur" validate={(value) => (String(value).startsWith("2027-01") ? "January is closed." : null)}><B.DateField today={${TODAY}} /></B.Field>
+          <button id="go">Send</button>
+        </form>;
+      }
+      createRoot(document.getElementById("root")).render(<App />);`);
+    await type(page, "01/12/2027");
+    await box(page).focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Backspace");
+    await box(page).blur();
+    await page.evaluate(() => window.toggle());
+    await page.waitForTimeout(30);
+    await page.evaluate(() => window.toggle());
+    await page.waitForTimeout(30);
+    assert.equal(await box(page).inputValue(), "01/12/2027");
+    const messages = await page.evaluate(() => [...document.querySelectorAll('input.basalt-date-field-input, input[name="day"]')].map((el) => el.validationMessage));
+    assert.deepEqual(messages, ["January is closed.", "January is closed."]);
+    await page.locator("#go").click();
+    await page.waitForTimeout(50);
+    assert.equal((await page.evaluate(() => window.data ?? [])).length, 0, "nothing is submitted");
+    await page.close();
+  });
+
+  test("a native form with a promise validator: a brief draft, then Enter while the second answer is pending, submits nothing", async () => {
+    const page = await open(formPage(`<B.Field label="Day" name="day" validationMode="onChange" validate={(value) => new Promise((resolve) => setTimeout(() => resolve(String(value).startsWith("2027-01") ? "January is closed." : null), 300))}><B.DateField today={${TODAY}} /></B.Field>`, { native: true }));
+    await type(page, "01/12/2027");
+    await page.waitForTimeout(400);
+    assert.equal(await box(page).evaluate((el) => el.validationMessage), "January is closed.");
+    await box(page).focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("7");
+    assert.equal(await box(page).evaluate((el) => el.validationMessage), "January is closed.", "the known refusal holds while the answer is pending");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(50);
+    assert.deepEqual((await sent(page)).data, [], "Enter submits nothing");
+    await page.waitForTimeout(400);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('input.basalt-date-field-input, input[name="day"]')].map((el) => el.validationMessage)), ["January is closed.", "January is closed."]);
+    await page.close();
+  });
+
+  test("a native fieldset enabled in the same task as requestSubmit(): a refusal held before it was disabled is in force on the box", async () => {
+    const page = await open(formPage(`<fieldset id="set"><B.Field label="Day" name="day" validationMode="onBlur" validate={(value) => (String(value).startsWith("2027-01") ? "January is closed." : null)}><B.DateField today={${TODAY}} /></B.Field></fieldset>`, { native: true }));
+    await type(page, "01/12/2027");
+    await page.evaluate(() => { document.getElementById("set").disabled = true; });
+    await page.waitForTimeout(50);
+    await page.evaluate(() => { document.getElementById("set").disabled = false; document.getElementById("f").requestSubmit(); });
+    await page.waitForTimeout(50);
+    assert.deepEqual((await sent(page)).data, [], "the native submit is refused on the box");
+    await page.close();
+  });
+
+  test("in a card's form the box takes the card's size (36, radius 8), as a Select beside it does", async () => {
+    const page = await open(`createRoot(document.getElementById("root")).render(<B.Card><B.CardContent><B.Form><B.FormGrid><B.Field label="Bike" column={1} row={1}><B.Select options={[{ value: "a", label: "A" }]} /></B.Field><B.Field label="Day" column={2} row={1}><B.DateField today={${TODAY}} /></B.Field></B.FormGrid></B.Form></B.CardContent></B.Card>);`);
+    const [select, dateBox, radius] = await page.evaluate(() => [document.querySelector(".basalt-select-trigger").getBoundingClientRect().height, document.querySelector("input.basalt-date-field-input").getBoundingClientRect().height, getComputedStyle(document.querySelector("input.basalt-date-field-input")).borderTopLeftRadius]);
+    assert.equal(dateBox, 36);
+    assert.equal(select, dateBox);
+    assert.equal(radius, "8px");
     await page.close();
   });
 
