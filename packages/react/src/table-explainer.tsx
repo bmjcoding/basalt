@@ -2,7 +2,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 
 import { GRACE, LEAVE, WAIT } from "./cell-peek";
-import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
+import { inPopupLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { isComposingKey } from "./platform";
 import { join } from "./utils";
 import { usePortalScope } from "./palette-scope";
@@ -402,7 +402,7 @@ export function TableHeadExplainer({ title, className, style, children, id, ...p
               className={join("basalt-popover basalt-explainer", className)}
               style={{ zIndex: layer?.zIndex ?? "var(--basalt-layer-popover)", ...style }}
             >
-              {inLevel(
+              {inPopupLevel(
                 level,
                 <>
                   {title ? <p className="basalt-popover-title basalt-explainer-title">{title}</p> : null}

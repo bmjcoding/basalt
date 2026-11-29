@@ -840,7 +840,7 @@ describe("framed art", () => {
   test("inside a panel the radius is the outer radius less the padding", async () => {
     const p = await framedPage(`<B.Card><B.CardContent>${art()}</B.CardContent></B.Card>`);
     await p.waitForFunction(() => document.querySelector(".basalt-framed-frame")?.getAttribute("data-phase") === "loaded");
-    // A card is 12 and its content pads 16: 12 less 16 is square.
+    // A card is 12 and its content pads 20 (take A′ PR 2): 12 less 20 is square.
     assert.equal(await p.locator(".basalt-framed-frame").evaluate((el) => getComputedStyle(el).borderTopLeftRadius), "0px");
     await p.evaluate(() => { document.querySelector(".basalt-card-content").style.setProperty("--_panel-pad", "4px"); });
     assert.equal(await p.locator(".basalt-framed-frame").evaluate((el) => getComputedStyle(el).borderTopLeftRadius), "8px", "12 less a 4px padding");

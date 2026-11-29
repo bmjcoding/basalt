@@ -5,7 +5,7 @@ import { SearchGlyph } from "./glyphs/search";
 import { Button } from "./button";
 import { CommandHints, CommandRowContent, commandRowShape, commandValue } from "./command-row";
 import { Icon } from "./icon";
-import { BAND_LEVEL, inLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer, usePanelLevel } from "./layers";
+import { BAND_LEVEL, inLevel, inPopupLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer, usePanelLevel } from "./layers";
 import { useModalOutside } from "./modal-outside";
 import { heldForComposition, isComposingKey } from "./keyboard";
 import type { MatchRange } from "./search-match";
@@ -264,7 +264,7 @@ export function CommandMenuShell({ open, onOpenChange, groups, placeholder = "Se
         <BaseDialog.Portal {...portalScope}>
           <BaseDialog.Backdrop className="basalt-dialog-backdrop basalt-command-backdrop" style={{ zIndex: layer.backdrop }} />
           <BaseDialog.Popup ref={popupRef} className="basalt-dialog basalt-command" data-level={MODAL_LEVEL} style={{ zIndex: layer.popup }} aria-label={label ?? "Command menu"}>
-            {inLevel(
+            {inPopupLevel(
               MODAL_LEVEL,
               Panel ? (
                 <Panel groups={groups} placeholder={placeholder} label={label ?? "Command menu"} listLabel={listLabel} filter={filter} hints={hints} noun={noun} count={count} empty={empty} onOpenChange={onOpenChange} search={search} onSearchChange={setSearch} />

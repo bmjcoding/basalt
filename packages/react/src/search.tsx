@@ -11,6 +11,7 @@ import type { FocusTarget } from "./types";
 import { Portless, useFadeRef } from "./fade-port";
 import { type ScrollFade, watchScrollFade } from "./scroll-fade";
 import { useEarlyInput } from "./early-text";
+import { useControlSize } from "./layers";
 import { join } from "./utils";
 
 /**
@@ -242,7 +243,10 @@ export interface SearchFieldProps {
  * the button. Words wider than the field fade at each side that hides more while it is not focused, and are plain while it is (cimip-gaps-3 t8). It is a
  * `role="search"` form. Esc empties it first and only the next Esc leaves (`onEscape`). The browser's own clear × is hidden: the field has one ×.
  */
-export function SearchField({ label, value, onValueChange, placeholder, onSubmit, onOpen, onEscape, clearLabel = "Clear search", controlSize = "md", disabled, readOnly, inputRef, inputProps, className }: SearchFieldProps) {
+export function SearchField({ label, value, onValueChange, placeholder, onSubmit, onOpen, onEscape, clearLabel = "Clear search", controlSize: ownSize, disabled, readOnly, inputRef, inputProps, className }: SearchFieldProps) {
+  // In a Field in a card it is one step up, as the fields beside it (take A′ PR 2, the decider's answer); over a list, in no Field, it keeps md. The default
+  // is only ever lg, which its own type allows.
+  const controlSize = useControlSize(ownSize) as "sm" | "md" | "lg";
   const off = Boolean(disabled ?? inputProps?.disabled);
   const fixed = off || Boolean(readOnly ?? inputProps?.readOnly);
   const own = React.useRef<HTMLInputElement | null>(null);

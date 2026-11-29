@@ -433,7 +433,7 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   never changed while it scrolls, so nothing in the table moves; a column cut by the edge is not a cue when the next
   column is numeric, because an end-aligned column shows only its empty start.
 - **The flat table and the two-line cell** (DECISIONS 162, D18b). A `TableContainer` with `flat` draws no border, radius, fill or shadow and adds no level, so a
-  panel that holds the table (a `Card`) has one box and not two: what it holds keeps the card's level, and the card's own `space-4` padding is the table's
+  panel that holds the table (a `Card`) has one box and not two: what it holds keeps the card's level, and the card's own `space-5` (20) inset is the table's
   inset (the slab's 20 to 32px went with the slab, D18a). The header band keeps its fill (`surface-sunken-strong`); how a square band reads inside a rounded
   card the owner has seen and approved (DECISIONS 163: "yep these are fine"). A flat table's cells are padded `space-2` above and below, and a cell holding a
   `TableCall` is padded `space-2` above and below in every table, flat or rimmed, so a two-line call row is 54 in every density (cimip-gaps-3 T3). `TableCall` is a two-line cell's content: a call in primary at
@@ -1213,8 +1213,8 @@ steps, so they'd render differently on native.
 | `text-2xl` | 24 / 30 | −0.02em | Section |
 | `text-xl` | 20 / 28 | −0.015em | The lead from 720 |
 | `text-lg` | 18 / 26 | −0.01em | The lead under 720, and an app's lead |
-| `text-md` | 16 / 24 | −0.005em | Body in docs and marketing |
-| `text-base` | 14 / 20 | 0 | Body and controls in apps; the rows of every popup (13 / 18 in compact); a card's title, at 600 |
+| `text-md` | 16 / 24 | −0.005em | Body in docs and marketing; a card's title, at 500 |
+| `text-base` | 14 / 20 | 0 | Body and controls in apps; the rows of every popup (13 / 18 in compact); a card's description, and a field's label in a card, at 500 |
 | `text-sm` | 13 / 18 | 0 | Tables, sidebars, and popup rows in compact density |
 | `text-xs` | 12 / 16 | 0.01em | Labels, captions, a field's helper text |
 
@@ -1359,8 +1359,50 @@ type. `Heading size` takes `"6xl"`, `"7xl"`, `"hero"` and `"display"`; the roles
   ordinary dialog; title to description stays `space-2` and to the actions `space-6`; the form dialog, the alert dialog and the search dialog keep their own). A
   popover's title is 14/20; a title over anything but its description is `space-2` above it, and a description over what follows (a control, a link, a line)
   `space-3`, title to description staying `space-1` (CountNames' divided head, a stage's popover and the explainers keep their own rhythm). A card header that ends
-  the card or sits on its footer's divider keeps the card's `space-4` below it. A code block's head is 36 on a fine pointer and 44 on touch or under 720, the
+  the card or sits on its footer keeps the card's `space-5` below it (see [Cards](#cards-the-inset-the-head-the-foot-and-a-form)). A code block's head is 36 on a fine pointer and 44 on touch or under 720, the
   divider included, its Copy hung into the band's block padding, in React and the skill.
+
+### Cards: the inset, the head, the foot and a form
+
+Take A′, item 2 (the a2 council: Neon drafted, Astra checked, Fable decided, revised after both final positions). **Status:** decided by the council; the owner's
+approval is the PR that builds it; the implementation has not been reviewed.
+
+- **The inset is `space-5` (20)** on `CardHeader`, `CardContent` and `CardFooter`, at every density and width, through one private property. Its readers follow
+  it: a flat table's inset is the card's, framed art's corner is the card's 12 less its 20 (square), and an icon-only link row and a composer hang into the
+  card's 20. The HTML skill's `.card` and `.panel-pad` are 20 (`.lg` 24 from 720), a `.panel-head` 20 at its sides; SwiftUI's `BasaltCard` pads `space-5`.
+- **`CardTitle` is 16/24 at 500** (`text-md`, with `text-md-tracking`, as every other `text-md` title carries), balanced. **`CardDescription` is 14/20**
+  (`text-base`) in secondary ink, `space-1` under the title. A chart's or a diagram's figure title stays 14/20 at 600; `ChoiceCard` and `LinkCard` keep their own titles.
+- **The parts own the room between them** (Astra's fourth review). In a `Card` each part is 20 from the next, whatever they are (a head over a body, a body
+  over the foot, a head over the foot), and the first and last are 20 from the rim: block margins of the inset that collapse, so an element that draws no
+  box (a hidden input, `display: none`, `[hidden]`, a template) adds nothing and a `display: contents` wrapper passes its parts through. Each part keeps
+  what it holds inside it (its own formatting context). A `Card` is block flow for this; one an app makes a flex or grid container takes the margins side by
+  side. **Supported compositions with a `Form`:** a `Form` that is the card's child holding its parts (header, content, foot), which is block flow too, so its
+  parts are 20 apart and an app's gap on it has nothing to add; a `Form` inside `CardContent` holding `Field`s, which keeps its own gap (`space-4`, or the
+  app's). A `Field` straight in a card's child `Form` is `space-4` from a `Field` and 20 from a part (the larger wins). Card parts outside a `Card` keep their
+  former geometry (`space-4`, the foot `space-3` and ruled), so nothing outside a card moves.
+- **The foot is the card's actions row:** end-aligned, `space-2` between its buttons, the inset at its sides and under it, and it draws no rule, as a dialog's actions row
+  has none. `CardFooter divided` restores the rule for a foot that is a section of its own (a note, a count), with `space-3` above and below. The rule goes by
+  what the foot is, never by whether a `form` element is present.
+- **The head.** `CardHeader divided` draws the rule under the head: a ruled head is a band, and its words take the card's 20 on all four sides, so a
+  description has 20 under its last line. `CardHeader action` puts one control at the head's end, `space-3` from the words: the
+  words wrap and the control never shrinks. **The head's action is a ghost icon on the title's line** (the owner's change on PR 2): an `IconButton`, ghost
+  unless the app names a variant, with no border or fill at rest, its glyph secondary, and ghost's own hover and press unchanged (the glyph lifts to primary over the hover wash), centred on the title's first line and hung by
+  `edge="end"` into the head's padding so its glyph's end edge is the card's inset (its 32, 44 on touch, and its +2 ring kept). An icon-only Button never shrinks anywhere (`flex: none`), in React and the skill.
+- **A form in a card is one step up.** Where the app names no size, a control inside a `Field` or a `Form` in a card, and a button in `CardFooter` (its
+  buttons alone: another control in a foot keeps its size), is `lg` (36, radius 8), and a field's label is 14/20 at 500. It covers Button, IconButton, Input, Select, Combobox, NumberField, MultiSelect (its chips and its
+  trigger), FileInput (its Clear keeps `xs`), a SearchField in a `Field` (over a list, in no `Field`, it keeps its size), a Textarea's corner, and a segmented control (32px segments in a 36px track). A `FormGrid` in a card is 36 throughout, in columns and stacked. An explicit size wins;
+  compact density steps it to 32 and 6; touch stays 44 with 16px entry. The context changes which size a control takes, never what `lg` is. A toolbar, a
+  table action or a filter in a card that is not in a `Field` or a `Form` keeps its own size. **A `Composer` resets it, and the card context with it:** everything
+  inside a `Composer` takes the size it takes outside a card (Send at `md`, the app's actions as written, a `Field` among them), wherever the composer sits.
+  In the skill, a `.field` or a `form` in a `.card` steps its controls without `data-size` (chips, a `.file-field`, a `.segment` and a `.number-field` too, each
+  keeping its own `data-size`) and its label up the same way, and never what leaves the flow (a `.float`, a native popover or dialog opened from it). A
+  `role="search"` form is never a card form, in React (a `Form role="search"`, a `SearchField`'s own form) or the skill. The skill decides by position as
+  React's context does: a `.card` inside a `.float`, a popover or a dialog makes its own card form again, and a card inside a card's form is still in that form,
+  at the nearest boundary the stylesheet can see (a popover inside a custom element's shadow root is not one; mark its host). React's context crosses an
+  app's own portal, so an unsized control portalled straight out of a card's `Form` keeps `lg`; Basalt's modals and popups clear it.
+  The two named additions (FileInput and SearchField, and the skill's `.panel-head` at 20 on every panel) are the decider's answers on PR 2, ruled alone.
+- **Position is a context.** `Card` gives what it holds the card context, as it gives its level; a modal or a popup resets it wherever it resets the level, so
+  a dialog or a menu opened from a card holds no card form.
 
 ## Elevation
 
@@ -2517,7 +2559,7 @@ card keeps its owner's colours ([Service marks](#service-marks)). One node may b
 
 - Its order is the chart's: the title and source, the drawing, the key, the key hint, the summary (a required `figcaption`), then
   "View as list" and the list, with "Expand" beside "View as list".
-- **The title** is the figure's name, at `CardTitle`'s size: `text-base` at 600 in primary ink (14/20), at every `heading` level.
+- **The title** is the figure's name: `text-base` at 600 in primary ink (14/20), at every `heading` level. It is a figure's title, not a card's (`CardTitle` is 16/24 at 500).
   `heading` (2 to 6, 3 by default) places the title in the page's outline and changes no size. The size is what Basalt's own styles give: a page that sizes bare heading elements with unlayered rules resizes the title too, as it would any Basalt part drawn as a heading, so size a page's headings by class or with `Heading`, or keep element rules in a layer ordered before `basalt`. A figure's title is not a section's
   heading and is not sized to match the headings beside it, so on a page with larger headings it is smaller than they are. A chart's
   title is still `text-md` (BACKLOG, the chart title's size). (DECISIONS 386.)
@@ -3106,7 +3148,7 @@ read, and it would cost every page. The pixels come from a screenshot decoded on
 A picture in the flow is a distinct object, so a panel's geometry.
 
 - **The rim** is a real 1px border outside the art (`border-rim`, lit on top in dark), never laid over its pixels. **Radius 12** on the page
-  (`radius-lg`); inside a panel the nested-radius rule (a card's 12 less its 16 of padding is square). **No shadow:** it does not float.
+  (`radius-lg`); inside a panel the nested-radius rule (a card's 12 less its 20 of padding is square). **No shadow:** it does not float.
 - **Drawn art** goes in the same frame (`art` in place of `src`, an inline `svg` or `canvas`): it keeps its proportions and fills the box (`fit="slice"`, the default; `meet` shows all of it on `art-field`), held at its `anchor` (`end floor` is `xMaxYMax`), and its lines do not scale (`vector-effect: non-scaling-stroke`). `Stage` takes the same `fit` and `anchor`, `slice` by default too; a drawing's own `preserveAspectRatio` stands unless a `fit` or an `anchor` is passed. A drawing that must recompose for its box is the site's own, and so is one with labels set on it (DECISIONS 146 F and 162, vote 3).
 - **An aspect ratio is always set,** from the four tokens (`aspect-photo`, 3:2, is the default), so the frame reserves its box before the art
   loads and nothing shifts. The art fills it with `object-fit: cover`.
@@ -3616,7 +3658,8 @@ round 2). React's alone: the HTML skill's `forms`, `segment` and `dialog-form` m
   each other share every track: a label, a control's top and bottom, a hint and an error on one row sit on the same pixel across the columns (measured 0px at 1440, 1024 and 720, with errors showing). The spaces are Basalt's and each is held by its
   track as a margin: the field gap (`space-1-5`) inside a field, the form gap (`space-4`) above a label that is not in the first row, `space-8` between columns. A ratio sets the columns (`columns="3-2"`). A field that spans rows keeps its label on the
   first row's label track and its hint and error on the last row's; its control (a `Textarea`) fills what is between, so its bottom is the bottom of the control beside it. Every control is `size-control-md` (32) tall: the input, the combobox, the
-  segmented control (28 segments in a 2px track), and a `Switch`'s row (its 18px switch centred in the 32). Every edge is straight: a field's label, control and hint start at its column's edge, and a control ends at it. **It answers the
+  segmented control (28 segments in a 2px track), and a `Switch`'s row (its 18px switch centred in the 32); in a card it is `size-control-lg` (36) throughout (32 segments in the
+  36 track, the switch centred in 36), as [a form in a card](#cards-the-inset-the-head-the-foot-and-a-form) is. Every edge is straight: a field's label, control and hint start at its column's edge, and a control ends at it. **It answers the
   width it is given, not the window:** it is the columns where its own width is at least `size-breakpoint-container-lg` (640) and the window at least `size-breakpoint-md` (720), and
   one column in the markup's order anywhere else (a phone, the 480 form dialog, a narrow pane on a wide screen), the field gap and the form gap as in any `Form`; the grid's frame is the
   container its width is read from. Not measured: a tablet from 720 with a touch pointer, where Basalt draws touch targets at 44 (a segmented control is then 48 and the
@@ -3651,7 +3694,7 @@ app's forms, toolbars and filters. No new tokens.
   `FormGrid` the seat sits on the hint track and the error track stays 0. **Not for a hint that must stay:** a hint holding a link, a control or a standing instruction keeps the
   two-line form (development warns). No XCircle on a field's error: a glyph on every error is a system-wide change to ask on its own. The HTML skill: `.field-message` holds `.hint`
   and `.error` in one cell, and `aria-invalid="true"` on the control picks the one seen (the page swaps `aria-describedby`).
-- **A file field** (`FileInput`, a control for `Field`). One box drawn as `Input` is (32 at `md`, 44 on touch and under 720 from the first frame; 16px text on touch), inside
+- **A file field** (`FileInput`, a control for `Field`). One box drawn as `Input` is (32 at `md`, 36 in a card's form, 44 on touch and under 720 from the first frame; 16px text on touch), inside
   `space-2` apart: Phosphor Bold `Paperclip` at 16 in secondary ink (the field attaches; it does not upload), the file line (one line, cut: "No file chosen" in tertiary, one file's
   name in primary, or "3 files chosen"), then "Choose file" (`text-sm`, 500, primary) while empty, or one file's size (`text-xs`, tertiary, tabular) and Clear (a ghost `xs`
   `IconButton`, the core close, a 44 target on touch that does not grow the box). The box's height never changes. **The native input is the control:** it covers the box (all but

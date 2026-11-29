@@ -6,7 +6,7 @@ import { DotSep } from "./dot-sep";
 import { ArrowRightGlyph } from "./glyphs/arrow-right";
 import { ExternalGlyph } from "./glyphs/external";
 import { Icon } from "./icon";
-import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
+import { inPopupLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { lazyAnchoredPopover } from "./lazy-popover";
 import { causeOf, type PopupCause } from "./popup-input";
 import { NewTabWords, opensNewTab } from "./new-tab";
@@ -117,7 +117,7 @@ export function Stat({ label, value, note, source, time, timeZone, now, locale, 
         ) : null}
         {HintPopover ? (
           <React.Suspense fallback={null}>
-            <HintPopover open={hintOpen} cause={hintCause} onOpenChange={setHintOpen} anchor={hintRef} level={hintLevel} layer={hintLayer} wrap={(node) => inLevel(hintLevel, node)} id={hintId} title={hintTitle ?? label}>
+            <HintPopover open={hintOpen} cause={hintCause} onOpenChange={setHintOpen} anchor={hintRef} level={hintLevel} layer={hintLayer} wrap={(node) => inPopupLevel(hintLevel, node)} id={hintId} title={hintTitle ?? label}>
               <div className="basalt-popover-description">{hint}</div>
             </HintPopover>
           </React.Suspense>

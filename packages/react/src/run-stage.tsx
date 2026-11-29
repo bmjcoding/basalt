@@ -3,7 +3,7 @@ import * as React from "react";
 import { ControlIcon, loadFlight } from "./control-icon";
 import { ChevronDownGlyph } from "./glyphs/chevron-down";
 import { ChevronRightGlyph } from "./glyphs/chevron-right";
-import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
+import { inPopupLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { lazyAnchoredPopover } from "./lazy-popover";
 import { causeOf, type PopupCause } from "./popup-input";
 import { Reserve } from "./reserve";
@@ -272,7 +272,7 @@ export function RunStage({ name, state, word, meta, start, end, format, spoken, 
         {hasContent && !inPlace && (popoverOpen || everOpened) ? (
           // The rail's popover is loaded when a node first opens one, so a rail that never does carries no popover.
           <React.Suspense fallback={null}>
-            <RailPopover open={popoverOpen} cause={cause} onOpenChange={(next) => { if (next !== isOpen) setOpen(next); }} anchor={triggerRef} align="center" level={popLevel} layer={popLayer} wrap={(node) => inLevel(popLevel, node)} id={popId} className="basalt-run-stage-pop" state={state} title={name}>
+            <RailPopover open={popoverOpen} cause={cause} onOpenChange={(next) => { if (next !== isOpen) setOpen(next); }} anchor={triggerRef} align="center" level={popLevel} layer={popLayer} wrap={(node) => inPopupLevel(popLevel, node)} id={popId} className="basalt-run-stage-pop" state={state} title={name}>
               <p className="basalt-run-stage-pop-state">
                 <span className="basalt-run-stage-word">{said}</span>
                 {start !== undefined ? <>{" "}{timer}</> : null}

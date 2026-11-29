@@ -17,7 +17,7 @@ import { loadFlight } from "./control-icon";
 import { Icon } from "./icon";
 import { codeLanguageStatus, highlightCode, loadCodeLanguage } from "./syntax";
 import type { CodeToken } from "./syntax";
-import { inLevel, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
+import { inLevel, inPopupLevel, useControlSize, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
 import { EDGE_PADDING, KEEP_AXIS, PopupInputContext, usePopupInput } from "./popup-input";
 import type { Align, ChangeDetails, FocusTarget, OpenChangeDetails, PartProps, PlacementOffset, PlacementProps, PopoverHandle, PopupActions, Side } from "./types";
 import { FadePort, popupName, Portless } from "./fade-port";
@@ -99,6 +99,8 @@ export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, i
   const own = React.useRef<HTMLTextAreaElement | null>(null);
   const written = useWriting(writing, value, own, writingEmpty);
   const inRequiredField = useInRequiredField();
+  // In a card's form its corner is a large field's (take A′, item 2): radius 8, 6 under compact. It names no size of its own.
+  const large = useControlSize(undefined) === "lg";
   useFitToText(own, autosize, written.value);
   // The bounds are the stylesheet's, from the rows the component is given.
   const sized = autosize ? ({ ...style, "--_rows": rows, "--_max-rows": Math.max(rows, maxRows) } as React.CSSProperties) : style;
@@ -113,7 +115,7 @@ export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, i
       required={required ?? (inRequiredField || undefined)}
       readOnly={written.busy || readOnly}
       className={join("basalt-input basalt-textarea", className)}
-      render={<textarea rows={rows} {...props} onKeyDown={modEnter ? (event) => { onKeyDown?.(event); submitOnModEnter(event, written.busy); } : onKeyDown} style={sized} ref={useJoinedRef(ref, own)} aria-busy={written.busy ? true : props["aria-busy"]} data-writing={written.shown ? "" : undefined} data-autosize={autosize ? "" : undefined} />}
+      render={<textarea rows={rows} data-card-form={large ? "" : undefined} {...props} onKeyDown={modEnter ? (event) => { onKeyDown?.(event); submitOnModEnter(event, written.busy); } : onKeyDown} style={sized} ref={useJoinedRef(ref, own)} aria-busy={written.busy ? true : props["aria-busy"]} data-writing={written.shown ? "" : undefined} data-autosize={autosize ? "" : undefined} />}
     />
   );
 }
@@ -204,7 +206,7 @@ export function PopoverContent({ side = "bottom", align = "start", sideOffset = 
   return (
     <BasePopover.Portal {...portalScope}>
       <BasePopover.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} alignOffset={alignOffset} collisionAvoidance={collisionAvoidance ?? KEEP_AXIS} collisionBoundary={collisionBoundary} collisionPadding={collisionPadding ?? EDGE_PADDING} sticky={sticky} style={layer} className="basalt-positioner">
-        <BasePopover.Popup {...props} data-level={level} data-input={input} className={withClass("basalt-popover", className)}>{portless ? inLevel(level, children) : <FadePort className="basalt-popover-scroll" labelledBy={popupName}>{inLevel(level, children)}</FadePort>}</BasePopover.Popup>
+        <BasePopover.Popup {...props} data-level={level} data-input={input} className={withClass("basalt-popover", className)}>{portless ? inPopupLevel(level, children) : <FadePort className="basalt-popover-scroll" labelledBy={popupName}>{inPopupLevel(level, children)}</FadePort>}</BasePopover.Popup>
       </BasePopover.Positioner>
     </BasePopover.Portal>
   );
