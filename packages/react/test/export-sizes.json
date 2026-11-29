@@ -73,7 +73,8 @@
   "CommandBlock": 5333,
   "CommandList": 39245,
   "CommandMenu": 90982,
-  "Composer": 58196,
+  "Composer": 62742,
+  "ComposerContext": 32160,
   "ConnectionBar": 19494,
   "CopyButton": 20316,
   "CopyGlyph": 2884,
@@ -116,7 +117,7 @@
   "ExternalGlyph": 2830,
   "Field": 30400,
   "Fieldset": 6390,
-  "FileDrop": 34488,
+  "FileDrop": 34608,
   "FileInput": 44651,
   "FileRows": 40092,
   "FilterResult": 1039,
@@ -498,11 +499,11 @@
   }
  },
  "package": {
-  "bytes": 1211895,
-  "gzip": 404135
+  "bytes": 1215446,
+  "gzip": 405405
  },
  "styles": {
-  "bytes": 682951,
-  "gzip": 85581
+  "bytes": 691192,
+  "gzip": 86657
  }
 }

@@ -234,7 +234,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **Density and touch:** compact moves controls one step down, with a floor of 24px. Touch
   targets stay at least 44px whatever the density, on touch and in any window under 720 whatever the pointer (16px text entry stays touch-only), except a chart's day, reached by drag and by the keys (the phase lane's marks keep 44px), and a stream message's More control and time link, which are 44 wide and keep their line: 32 tall in a head, 24 in a joined entry (the second named exception, DECISIONS 393; never under WCAG 2.5.8's 24 by 24); a diagram's card that answers a tap is 44px tall. A toast's Dismiss and action keep their pointer size and take
   the 44px as hit area inside the toast's padding. A still table's selection column is 44 wide. Text entry is 16px on touch. A one-line notification entry is at least 44 tall on
-  touch, and a `Link` on a line of its own has a 44px hit box with no change to layout, its words raised over a stacked neighbour's box; a link in a sentence keeps its line.
+  touch, and a `Link` on a line of its own has a 44px hit box with no change to layout, its words raised over a stacked neighbour's box; a link in a sentence keeps its line. In the composer's tray a tile's
+  Remove keeps its 20px disc where it is and lays its 44px box along the row (24 past the tile's end edge, 20 inside; 6 above, 38 below), with a 24px
+  column gap at touch size.
 - **The phone and what is pinned:** while an on-screen keyboard is up (`data-screen-keyboard`) the tab bar and the phone's status bar are covered, and the
   foot, sheets, dialogs, the command menu and the toasts are laid out on what is seen. A page that pins more than the bar opts into measured sizes
   (`usePinnedEdges`, `data-pinned-edge`). `AppShell`'s `foot` holds still; a `Tray` docks the rows that wait on the reader (a sheet under 720). A toast whose

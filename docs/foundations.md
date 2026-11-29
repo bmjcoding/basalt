@@ -4570,6 +4570,33 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   shown as chips beside Send (`ActionShortcut`). A key never sends, and never picks a name, while an input method is composing (`isComposing`, or the key code 229 some engines send instead). The key presses Send, so a key and a press are one send and the button's own wait
   (`waitForAnswer`) guards both: a second Enter while a message is out sends nothing. On success the field is cleared, unless its text changed while the send was out; a refusal (a
   rejection, or `false`) keeps the words. A press on Send keeps focus, and a phone's keyboard, in the field; after a keyboard press on Send, focus goes back to the field.
+- **The tray** (`Composer`'s `queue`, a `useFileQueue`; the chat round's decision, 2.7, and B9 after the final positions): the files a message will carry, drawn
+  inside the frame above the text (the frame's `space-2-5` to it), one wrapping list on one floor (bottom-aligned), its items `space-3` apart both ways, so
+  Remove's disc and ring (10px past a tile) cross nothing. **An image is a tile:** `size-thumb` (64) square, border-box, radius 8, the rim (an image's frame
+  is the object), the image covering. Ready (attached or sent), the tile is a button that opens the app's viewer (`onPreview`, given the image's object URL
+  and its own size, read from the image, never a fixed one, and the tile for focus to return to). Waiting or sending, the image is dimmed under a `Spinner`
+  at 16. **Failed, the whole tile is the Retry button**, named "Retry {name}: Not sent", the same dim with XCircle and "Retry" (text-xs, 500) on a
+  `surface-top` chip, and the 45% danger hairline over the frame's fill: no red wash. **Any other file is a chip:** 32 tall, radius 6, the hairline (a chip
+  is not a panel), the kind glyph at 16, the name at `text-xs` 500 cut with an ellipsis, its size and kind in secondary and the state's word, then a ghost
+  `xs` Retry when it failed and a ghost `xs` Remove; failed, the danger hairline and "Not sent" in `status-danger`. The state words are the queue's
+  (`FileRows`': "Waiting", "Sending", "Sent", "Not sent"). **Remove on a tile** is a 20px disc (`size-icon-md`) at its top end corner, `space-1-5` outside
+  it on both sides, `surface-top` with the hairline, the core close at 16; its ring is the disc's, and its hit box is 24 on a fine pointer. **At touch
+  size** (a coarse pointer, or a window under 720) the disc is drawn where it is and its 44 by 44 box lies along the row: 24px past the tile's end edge and
+  20 inside it, 6 above its top edge and 38 below it, so each tile keeps a band 44 wide and 64 tall at its start side for Preview or Retry. The column gap
+  is then `space-6` (the box ends where the next item begins), the row gap stays `space-3` and a row keeps `space-6` after its last item; the chip is 44
+  tall with radius 8 and its Retry and Remove are 44 by 44 inside it. Mirrored right to left. Focus after Remove goes to the next item's Remove, else the
+  previous one's, else the composer's first action (its text when it has none); after Retry, to that item's Remove. The composer holds the queue's input
+  (hidden; one surface a queue): the app's attach action opens it (`fileInputRef`), and files pasted into the text or dropped on the frame join through the
+  queue's own checks, refusals and line. The tray's IconButtons and glyphs are a chunk the composer loads only when it has a queue.
+- **Send with a file.** Send is enabled with text, or with at least one file in the queue that has not failed; `onSend` is given the text and those files.
+  The queue is the app's, so the app clears it when its send is done.
+- **The context** (`ComposerContext`, `Composer`'s `context`; B6): what the text is for while it is not a new message, an edit or a reply, as one band on
+  one line across the frame's top with a divider under it, 36 tall (44 on touch), the frame's 12 from it to the text: a glyph at 16 (the core `edit` while
+  editing), the title at `text-xs` 500 in secondary ("Editing message"), the time in tertiary in a `bdi`, and Cancel (ghost `xs`) with an Esc chip
+  (`data-shortcut`) at the end. No excerpt when editing (the text already holds the words); one cut line of the other person's words for a reply. Not a box:
+  no fill, no rim, no plate. Esc in the text cancels as Cancel does (a mention picker's own Esc is taken first, and a dialog round the composer stays
+  open), and focus goes back to the text. The band's title and time describe the text. The app keeps the draft and its files when an edit opens, and a
+  message's status comes only from its own result.
 - **A mention** (`Mention`) is the trigger and the name, "@Ana Ruiz", at 500 in primary ink: a glyph and a weight mark it, never a colour, and it wraps with its text. The trigger is a prop
   ("#billing"). A mention that calls on the reader (`you`) also sits on its level's plate (`--basalt-plate`), radius 4, 2px each side of its own (given back by a margin, the plate ate half the space before it), drawn on
   every line it wraps to; in forced colours it is `Mark` with `MarkText`, and in print the plate is dropped.
@@ -4660,6 +4687,10 @@ transparency, more contrast gives the opaque bar; it claims no more than that.
 
 The conversation stream (messages, notes, quotes, the entry you came to, the disclosure row, the activity list and presence) was decided and built by Opus on the
 no-council path (DECISIONS 226 and 265), with no council vote; its implementation is reviewed by Astra, and the owner sees round 56's pictures before merge.
+
+The composer's tray and its context (the chat round's PR 2) were decided by the council (Neon and Opus drafted, Astra checked, Fable decided, then revised
+after the final positions) and port the prototype the owner approved (DECISIONS 442, 443, 446, 451); B6 and B9 change that look and wait for his eye. Their
+implementation has not been reviewed.
 
 Loading in the page's own shape (`LoadingShape` and its parts) was decided by Opus and approved by the owner (DECISIONS 247, 248, 249b and 258), with no
 council vote; its implementation is reviewed by Astra.

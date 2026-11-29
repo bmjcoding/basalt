@@ -385,7 +385,10 @@ export type { CaptionedColumnProps, CaptionedColumnsProps, CaptionedColumnsSize 
 export { PeriodStepper } from "./period-stepper";
 export type { PeriodStepperProps } from "./period-stepper";
 export { Composer } from "./composer";
+export { ComposerContext } from "./composer-context";
 export { typingStatus } from "./typing-status";
 export type { ComposerProps } from "./composer";
+export type { ComposerContextProps } from "./composer-context";
+export type { ComposerTrayImage, ComposerTrayWords } from "./composer-tray";
 export { Mention, MentionPicker } from "./mention";
 export type { MentionOption, MentionPickDetails, MentionPickerProps, MentionProps } from "./mention";

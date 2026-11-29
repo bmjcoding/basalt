@@ -4674,6 +4674,8 @@
      ghost action hangs into it. */
   .basalt-composer {
     --basalt-edge-room: var(--basalt-space-3);
+    /* Its padding, for a band that runs across its top (the context): the forced-colours border takes a hairline from it. */
+    --_composer-pad: var(--basalt-space-3);
     --basalt-edge-room-start: initial;
     --basalt-edge-room-end: initial;
     box-sizing: border-box;
@@ -4724,7 +4726,7 @@
   /* Forced colours: the frame is a real ButtonText border (GrayText when disabled), its hairline taken from the padding (and from the room it lends a hung
      action, so the action stops inside the border) so nothing moves; the text has none. The ring is the system's Highlight, as a field's. */
   @media (forced-colors: active) {
-    .basalt-composer { --basalt-edge-room: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; padding: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); }
+    .basalt-composer { --basalt-edge-room: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); --_composer-pad: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; padding: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); }
     .basalt-composer:is([data-disabled], :has(> .basalt-composer-field:is(:disabled, [data-disabled]))) { border-color: GrayText; }
     .basalt-composer:has(> .basalt-composer-field:focus-visible) { outline-color: Highlight; }
     .basalt-input.basalt-textarea.basalt-composer-field { border: 0; }
@@ -4749,6 +4751,225 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* ---- The composer's tray and its context (the chat round's decision, 2.7 and 6.2 B6, B9) ----
+     The tray is the files a message will carry, inside the frame above the text (the frame's own row gap, space-2-5, to the text): one wrapping list on
+     one floor (bottom-aligned), its items space-3 apart both ways, so Remove's disc and ring (10px past a tile) cross nothing. An image is a tile: 64
+     square, border-box, radius 8, the rim (an image's frame is the object), the image covering; a ready tile is the button that opens the app's viewer
+     (zoom-in), a waiting or sending one is dimmed under a spinner, a failed one is the Retry button with the same dim, XCircle and "Retry" on a
+     surface-top chip and the 45% danger hairline over the frame's fill (no red wash). Any other file is a chip: 32 tall, radius 6, the hairline (a chip
+     is not a panel), the kind glyph at 16, the name at text-xs 500 cut with an ellipsis, its size and kind in secondary, a ghost xs Retry when it failed
+     and a ghost xs Remove; failed, the danger hairline and "Not sent" in the danger colour. Remove on a tile is a 20px disc at its top end corner, 6px
+     outside it on both sides, surface-top with the hairline, the core close at 16; the ring is the disc's, and its box is 24 on a fine pointer. At touch
+     size (a coarse pointer, or a window under 720) the disc stays where it is and its 44px box lies along the row: 24 past the tile's end edge and 20
+     inside it, 6 above its top edge and 38 below it, so the tile keeps a band 44 wide and 64 tall at its start side for Preview or Retry; the column gap
+     is space-6 (the box ends where the next item begins), the row gap stays space-3 and a row keeps space-6 after its last item. Mirrored right to left
+     by logical properties. */
+  .basalt-composer-tray {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--basalt-space-3);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    cursor: auto;
+  }
+  .basalt-composer-tile {
+    position: relative;
+    flex: none;
+    inline-size: var(--basalt-size-thumb);
+    block-size: var(--basalt-size-thumb);
+  }
+  .basalt-composer-tile-face {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: var(--basalt-size-hairline) solid var(--basalt-border-rim);
+    border-top-color: var(--basalt-border-rim-top);
+    border-radius: var(--basalt-radius-md);
+    background: light-dark(var(--basalt-surface-sunken), var(--basalt-surface-3));
+    color: var(--basalt-text-secondary);
+    font: inherit;
+  }
+  button.basalt-composer-tile-face { cursor: pointer; }
+  .basalt-composer-tile:is([data-state="attached"], [data-state="sent"]) > button.basalt-composer-tile-face { cursor: zoom-in; }
+  button.basalt-composer-tile-face:disabled { cursor: not-allowed; }
+  button.basalt-composer-tile-face:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  @media (hover: hover) {
+    button.basalt-composer-tile-face:not(:disabled):hover { border-color: var(--basalt-border-hover); }
+  }
+  .basalt-composer-tile[data-state="failed"] > .basalt-composer-tile-face { border-color: color-mix(in srgb, var(--basalt-status-danger) 45%, var(--basalt-surface-raised)); }
+  .basalt-composer-tile-image { grid-area: 1 / 1; display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .basalt-composer-tile-glyph { grid-area: 1 / 1; }
+  /* The dim of a file not yet sent (the prototype's), the same for waiting, sending and failed. */
+  .basalt-composer-tile:is([data-state="waiting"], [data-state="sending"], [data-state="failed"]) .basalt-composer-tile-image { opacity: 0.4; }
+  .basalt-composer-tile-busy {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    color: var(--basalt-text-secondary);
+  }
+  .basalt-composer-tile-busy::before {
+    content: "";
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    inline-size: var(--basalt-size-control-sm);
+    block-size: var(--basalt-size-control-sm);
+    border: var(--basalt-size-hairline) solid var(--basalt-border-hairline);
+    border-radius: var(--basalt-radius-full);
+    background: var(--basalt-surface-top);
+  }
+  .basalt-composer-tile-busy > .basalt-spinner { grid-area: 1 / 1; }
+  .basalt-composer-tile-chip {
+    position: absolute;
+    inset-inline: var(--basalt-space-0-5);
+    inset-block-end: var(--basalt-space-0-5);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--basalt-space-0-5);
+    padding: var(--basalt-space-0-5);
+    border: var(--basalt-size-hairline) solid var(--basalt-border-hairline);
+    border-radius: var(--basalt-radius-xs);
+    background: var(--basalt-surface-top);
+    color: var(--basalt-text-primary);
+    font-size: var(--basalt-text-xs-size);
+    line-height: var(--basalt-text-xs-line-height);
+    font-weight: var(--basalt-font-weight-medium);
+    white-space: nowrap;
+  }
+  .basalt-composer-tile-chip > .basalt-icon { color: var(--basalt-status-danger); }
+  /* Remove: the button is the hit box, the disc is drawn inside it where it is on a desktop. */
+  .basalt-composer-tile-remove {
+    --_disc-start: var(--basalt-space-0-5);
+    --_disc-top: var(--basalt-space-0-5);
+    position: absolute;
+    z-index: 1;
+    inset-block-start: calc(-1 * var(--basalt-space-2));
+    inset-inline-end: calc(-1 * var(--basalt-space-2));
+    inline-size: var(--basalt-size-control-xs);
+    block-size: var(--basalt-size-control-xs);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--basalt-text-secondary);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .basalt-composer-tile-remove:disabled { cursor: not-allowed; }
+  .basalt-composer-tile-disc {
+    position: absolute;
+    inset-block-start: var(--_disc-top);
+    inset-inline-start: var(--_disc-start);
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    inline-size: var(--basalt-size-icon-md);
+    block-size: var(--basalt-size-icon-md);
+    border: var(--basalt-size-hairline) solid var(--basalt-border-hairline);
+    border-radius: var(--basalt-radius-full);
+    background: var(--basalt-surface-top);
+    transition-property: color, border-color;
+    transition-duration: var(--basalt-duration-fast);
+    transition-timing-function: var(--basalt-ease-out);
+  }
+  @media (hover: hover) {
+    .basalt-composer-tile-remove:not(:disabled):hover { color: var(--basalt-text-primary); }
+    .basalt-composer-tile-remove:not(:disabled):hover > .basalt-composer-tile-disc { border-color: var(--basalt-border-hover); }
+  }
+  .basalt-composer-tile-remove:focus-visible { outline: none; }
+  .basalt-composer-tile-remove:focus-visible > .basalt-composer-tile-disc { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-composer-chip {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--basalt-space-1-5);
+    max-inline-size: 100%;
+    min-width: 0;
+    min-block-size: var(--basalt-size-control-md);
+    padding-block: var(--basalt-space-1);
+    padding-inline: var(--basalt-space-2) var(--basalt-space-1);
+    border-radius: var(--basalt-radius-sm);
+    background: light-dark(var(--basalt-surface-sunken), var(--basalt-surface-3));
+    box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--_chip-edge, var(--basalt-border-hairline));
+  }
+  .basalt-composer-chip[data-state="failed"] { --_chip-edge: color-mix(in srgb, var(--basalt-status-danger) 45%, var(--basalt-surface-raised)); }
+  .basalt-composer-chip-glyph { display: inline-flex; flex: none; color: var(--basalt-text-secondary); }
+  .basalt-composer-chip-words { display: inline-flex; align-items: baseline; gap: var(--basalt-space-1-5); min-width: 0; font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
+  .basalt-composer-chip-name {
+    min-width: 0;
+    /* stylelint-disable-next-line unit-disallowed-list -- 18ch, the approved prototype's cap on a chip's name (chat-a2, DECISIONS 442); no token names a chip's measure */
+    max-inline-size: 18ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--basalt-font-weight-medium);
+    color: var(--basalt-text-primary);
+  }
+  .basalt-composer-chip-meta { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--basalt-text-secondary); }
+  .basalt-composer-chip[data-state="failed"] .basalt-composer-chip-state { font-weight: var(--basalt-font-weight-medium); color: var(--basalt-status-danger); }
+  .basalt-composer-chip > .basalt-button { flex: none; }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-composer-tray { column-gap: var(--basalt-space-6); padding-inline-end: var(--basalt-space-6); }
+    .basalt-composer-tile-remove {
+      --_disc-start: var(--basalt-space-1-5);
+      --_disc-top: var(--basalt-space-0);
+      inset-block-start: calc(-1 * var(--basalt-space-1-5));
+      inset-inline-end: calc(-1 * var(--basalt-space-6));
+      inline-size: var(--basalt-size-tap-min);
+      block-size: var(--basalt-size-tap-min);
+    }
+    /* 44 tall with radius 8 (the drawn-box rule), and its Retry and Remove 44 by 44 inside it: the hairline is an inset edge, so they fill it. */
+    .basalt-composer-chip { min-block-size: var(--basalt-size-tap-min); padding-block: 0; padding-inline-end: 0; border-radius: var(--basalt-radius-md); }
+  }
+  @media (forced-colors: active) {
+    .basalt-composer-chip { box-shadow: none; outline: var(--basalt-size-hairline) solid CanvasText; outline-offset: calc(-1 * var(--basalt-size-hairline)); }
+    .basalt-composer-tile-face, .basalt-composer-tile-disc, .basalt-composer-tile-chip, .basalt-composer-tile-busy::before { border-color: CanvasText; }
+    .basalt-composer-tile-remove:focus-visible > .basalt-composer-tile-disc, button.basalt-composer-tile-face:focus-visible { outline-color: Highlight; }
+  }
+
+  /* The context (B6): one line across the frame's top, 36 tall (44 at touch size), a divider under it and the frame's own 12 from it to the text: the
+     glyph at 16, the title at text-xs 500 and the time in tertiary, a reply's excerpt cut on the same line, Cancel and its Esc chip at the end. Not a box:
+     no fill, no rim, no plate. */
+  .basalt-composer-context {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--basalt-space-2);
+    min-width: 0;
+    min-block-size: var(--basalt-size-control-lg);
+    margin-block: calc(-1 * var(--_composer-pad)) calc(var(--_composer-pad) - var(--basalt-space-2-5));
+    margin-inline: calc(-1 * var(--_composer-pad));
+    padding-inline: var(--_composer-pad);
+    border-block-end: var(--basalt-size-hairline) solid var(--basalt-border-divider);
+    font-size: var(--basalt-text-xs-size);
+    line-height: var(--basalt-text-xs-line-height);
+    color: var(--basalt-text-secondary);
+    cursor: auto;
+  }
+  .basalt-composer-context > .basalt-icon { flex: none; }
+  .basalt-composer-context-head { display: inline-flex; align-items: baseline; gap: var(--basalt-space-1-5); flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+  .basalt-composer-context-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--basalt-font-weight-medium); }
+  .basalt-composer-context-time { flex: none; font-variant-numeric: tabular-nums; color: var(--basalt-text-tertiary); }
+  .basalt-composer-context-excerpt { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--basalt-text-tertiary); }
+  .basalt-composer-context-cancel { flex: none; margin-inline-start: auto; }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-composer-context { min-block-size: var(--basalt-size-tap-min); }
   }
 
   /* A mention is the trigger and the name at 500 in primary ink: a glyph and a weight mark it, never a colour. It wraps with its text. One

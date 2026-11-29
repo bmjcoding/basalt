@@ -779,6 +779,8 @@ extension Basalt {
     public static let switchThumb: Double = 14
     /// Keyboard-key height, everywhere a Kbd appears.
     public static let kbd: Double = 20
+    /// An image tile in the composer's tray: 64 square, border-box (the chat round's decision, 2.7).
+    public static let thumb: Double = 64
     /// Badge height.
     public static let badge: Double = 22
     /// Default table row height; compact and touch densities override it.

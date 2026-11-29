@@ -786,6 +786,14 @@
       },
       "$description": "Keyboard-key height, everywhere a Kbd appears."
     },
+    "thumb": {
+      "$type": "dimension",
+      "$value": {
+        "value": 64,
+        "unit": "px"
+      },
+      "$description": "An image tile in the composer's tray: 64 square, border-box (the chat round's decision, 2.7)."
+    },
     "badge": {
       "$type": "dimension",
       "$value": {
