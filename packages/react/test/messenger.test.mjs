@@ -1,0 +1,499 @@
+// The messenger (chat round, PR 1; Fable's decision, final with its revisions after the final positions; section 5.2's list for PR 1): Messenger, Message,
+// MessageBlock, MessageFile, MessageImage, useFollowEnd and JumpToLatest. Driven in Chromium against the built package and its stylesheet. Synthetic data in
+// two unlike domains (a berth dispatch and a bakery's order desk). Tests are paused (DECISIONS 359): written with the PR, not run.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import { after, before, describe, test } from "node:test";
+
+import { fixturePage, launch, settle } from "./support.mjs";
+
+const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+
+let browser;
+before(async () => { browser = await launch(); });
+after(async () => { await browser?.close(); });
+
+const WIDE = { viewport: { width: 1440, height: 900 } };
+const NARROW_FINE = { viewport: { width: 700, height: 900 } };
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true };
+const COARSE_WIDE = { viewport: { width: 1440, height: 900 }, hasTouch: true };
+const open = async (body, options = WIDE, theme = "dark", extra = {}) => {
+  const { page, errors } = await fixturePage(browser, body, { theme, standards: true, ...options, ...extra });
+  await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); margin: 0; } button, input { font: inherit; }" });
+  await settle(page);
+  page.errors = errors;
+  return page;
+};
+// Every fixture defines the app's action row (ACTIONS, below) at the top level, so it is one component across renders.
+const render = (jsx, wrapper = "") => `${ACTIONS}
+function App() { ${wrapper} return (${jsx}); }
+createRoot(document.getElementById("root")).render(<App />);`;
+/** The line boxes of the words in `selector`, text nodes only (never the corner control's seat), as rects. */
+const textRects = (page, selector) => page.evaluate((s) => {
+  const root = document.querySelector(s);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement?.closest(".basalt-message-seat, .basalt-visually-hidden") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  const out = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) { const range = document.createRange(); range.selectNodeContents(n); for (const r of range.getClientRects()) if (r.width > 0) out.push({ x: r.x, right: r.right, y: r.y, top: r.top, bottom: r.bottom }); }
+  return out;
+}, selector);
+const box = (page, selector) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom, top: r.top, left: r.left } : null; }, selector);
+const boxes = (page, selector) => page.evaluate((s) => [...document.querySelectorAll(s)].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom, top: r.top, left: r.left }; }), selector);
+const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y));
+const style = (page, selector, property, pseudo = null) => page.evaluate(([s, p, ps]) => getComputedStyle(document.querySelector(s), ps).getPropertyValue(p), [selector, property, pseudo]);
+const axe = async (page) => {
+  await page.addScriptTag({ content: axeSource });
+  return page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"], resultTypes: ["violations"] })).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`));
+};
+/** Parses a computed colour into [r, g, b, a] in 0..1, through a canvas, as the browser composites it. */
+const rgba = (page, css) => page.evaluate((c) => {
+  const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = c;
+  ctx.fillRect(0, 0, 1, 1);
+  return [...ctx.getImageData(0, 0, 1, 1).data];
+}, css);
+
+// The app's actions: Basalt's example row (Edit, Copy, Copy link), each with a name that says whose message it is. `four` adds a fourth.
+const ACTIONS = `function Acts({ who, own, four, text = "Words" }) {
+  const copy = B.useCopyResult();
+  const whose = own ? "your message" : "the message from " + who;
+  return <>
+    {own ? <B.Tooltip content="Edit"><B.IconButton icon={B.EditGlyph} label={"Edit " + whose} size="xs" className="act-edit" /></B.Tooltip> : null}
+    <B.Tooltip content={copy.status || "Copy"}><B.IconButton icon={B.CopyGlyph} label={"Copy " + whose} size="xs" className="act-copy" done={copy.done} doneIcon={copy.doneIcon} onClick={() => { if (text) copy.copy(text); }} /></B.Tooltip>
+    <B.Tooltip content="Copy link"><B.IconButton icon={B.CopyGlyph} label={"Copy a link to " + whose} size="xs" className="act-link" /></B.Tooltip>
+    {four ? <B.Tooltip content="Edit"><B.IconButton icon={B.EditGlyph} label={"Edit, again, " + whose} size="xs" /></B.Tooltip> : null}
+    {four && !own ? <B.Tooltip content="Copy"><B.IconButton icon={B.EditGlyph} label={"A fourth for " + whose} size="xs" /></B.Tooltip> : null}
+    <B.StatusLine className="said">{copy.status}</B.StatusLine>
+  </>;
+}`;
+
+const THREAD = (size = "md", dir = "ltr") => `<div dir="${dir}" style={{ padding: 24, maxWidth: 960 }}><B.Card><B.CardContent>
+  <B.Messenger label="Berth dispatch" size="${size}" id="thread">
+    <B.EventLogRule>Today</B.EventLogRule>
+    <B.StreamNote id="note" time="8:02 AM" mark={<B.Icon icon={B.SettingsGlyph} size={16} />}>Slip B-14 reassigned from Osprey to Kestrel for the morning.</B.StreamNote>
+    <B.Message id="t1" author="Maren Solberg" time="8:14 AM" join="first" meta={<B.Presence status="active" label="On watch" />} actions={<Acts who="Maren Solberg" />}>Hoist three is clear.</B.Message>
+    <B.Message id="t2" author="Maren Solberg" time="8:15 AM" join="middle" actions={<Acts who="Maren Solberg" />}>Lift crew is ready when you are, and the forecast says the wind drops after nine, so the window is about two hours before the next squall line.</B.Message>
+    <B.Message id="t3" author="Maren Solberg" time="8:15 AM" join="last" actions={<Acts who="Maren Solberg" />}>OK?</B.Message>
+    <B.Message id="y1" own author="Theo Vance" time="8:16 AM" join="first" status="Sent" actions={<Acts who="Theo Vance" own />}>Good. Start with the <a id="link" href="#crane">north crane</a>.</B.Message>
+    <B.Message id="y2" own author="Theo Vance" time="8:16 AM" join="last" status="Sent" actions={<Acts who="Theo Vance" own />}>Ready now.</B.Message>
+    <B.Message id="alone" author="Kenji Sato" time="8:20 AM" actions={<Acts who="Kenji Sato" />}>Pedestal NP-B14 held at 240 V.</B.Message>
+  </B.Messenger>
+</B.CardContent></B.Card></div>`;
+
+// ---- Geometry ----
+describe("the join, the sides and the widths", () => {
+  for (const dir of ["ltr", "rtl"]) {
+    test(`${dir}: a group's corners are 2 on the sender's side and 12 elsewhere, and its bubbles stand 2 apart`, async () => {
+      const page = await open(render(THREAD("md", dir)));
+      const radii = await page.evaluate(() => Object.fromEntries(["t1", "t2", "t3", "y1", "y2", "alone"].map((id) => {
+        const s = getComputedStyle(document.querySelector(`#${id} .basalt-message-bubble`));
+        return [id, [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius]];
+      })));
+      // Theirs join on the start side, yours on the end side; right to left mirrors both.
+      const start = dir === "ltr" ? [0, 3] : [1, 2];
+      const end = dir === "ltr" ? [1, 2] : [0, 3];
+      const at = (r, corner) => r[corner];
+      assert.equal(at(radii.t1, start[1]), "2px", "a first bubble of theirs: its block-end start corner");
+      assert.equal(at(radii.t1, start[0]), "12px");
+      assert.deepEqual([at(radii.t2, start[0]), at(radii.t2, start[1])], ["2px", "2px"], "a middle bubble: both start corners");
+      assert.equal(at(radii.t3, start[0]), "2px", "a last bubble: its block-start start corner");
+      assert.equal(at(radii.t3, start[1]), "12px");
+      assert.equal(at(radii.y1, end[1]), "2px", "a first bubble of yours: its block-end end corner");
+      assert.equal(at(radii.y2, end[0]), "2px", "a last bubble of yours: its block-start end corner");
+      for (const r of [...end.map((c) => at(radii.t2, c)), ...start.map((c) => at(radii.y1, c)), ...radii.alone]) assert.equal(r, "12px");
+      const seams = await page.evaluate(() => [["t1", "t2"], ["t2", "t3"], ["y1", "y2"]].map(([a, b]) => document.querySelector(`#${b} .basalt-message-bubble`).getBoundingClientRect().top - document.querySelector(`#${a} .basalt-message-bubble`).getBoundingClientRect().bottom));
+      assert.deepEqual(seams, [2, 2, 2]);
+      // Theirs stand on the start side, yours on the end.
+      const t = await box(page, "#t3 .basalt-message-bubble");
+      const y = await box(page, "#y2 .basalt-message-bubble");
+      const list = await box(page, "#thread");
+      if (dir === "ltr") { assert.ok(t.left < list.left + 60); assert.ok(Math.abs(y.right - list.right) < 1); } else { assert.ok(t.right > list.right - 60); assert.ok(Math.abs(y.left - list.left) < 1); }
+      assert.deepEqual(page.errors, []);
+    });
+  }
+
+  test("widths: at most 75% or 54ch of the track at 1440 and in a 640 container; 48px free for More at 390, in a container under 640 and in sm", async () => {
+    const long = "Lift crew is ready when you are, and the forecast says the wind drops after nine, so the window is about two hours before the next squall line comes through the outer harbour.";
+    const cases = [
+      { options: WIDE, width: 900, size: "md", rule: "wide" },
+      { options: WIDE, width: 640, size: "md", rule: "wide" },
+      { options: WIDE, width: 600, size: "md", rule: "seat" },
+      { options: PHONE, width: 358, size: "md", rule: "seat" },
+      { options: WIDE, width: 360, size: "sm", rule: "seat" },
+    ];
+    for (const c of cases) {
+      const page = await open(render(`<div style={{ width: ${c.width} }}><B.Messenger label="x" size="${c.size}"><B.Message id="m" author="Maren Solberg" time="8:15 AM">${long}</B.Message><B.Message id="o" own author="Theo" time="8:16 AM">${long}</B.Message></B.Messenger></div>`), c.options);
+      const r = await page.evaluate(() => {
+        const track = document.querySelector("#m .basalt-message-track").getBoundingClientRect().width;
+        const bubble = document.querySelector("#m .basalt-message-bubble").getBoundingClientRect().width;
+        const own = document.querySelector("#o .basalt-message-bubble").getBoundingClientRect();
+        const list = document.querySelector(".basalt-messenger").getBoundingClientRect();
+        const ch = (() => { const s = document.createElement("span"); s.textContent = "0"; document.querySelector("#m .basalt-message-text").append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; })();
+        return { track, bubble, ownWidth: own.width, ownTrack: document.querySelector("#o .basalt-message-track").getBoundingClientRect().width, ch, ownRight: own.right, listRight: list.right };
+      });
+      const measure = (c.size === "sm" ? 44 : 54) * r.ch;
+      const cap = c.rule === "wide" ? Math.min(0.75 * r.track, measure) : Math.min(r.track - 48, measure);
+      assert.ok(Math.abs(r.bubble - cap) <= 1, `${c.width} ${c.size}: theirs is ${r.bubble}, the rule says ${cap}`);
+      assert.ok(Math.abs(r.ownWidth - (c.rule === "wide" ? Math.min(0.75 * r.ownTrack, measure) : Math.min(r.ownTrack - 48, measure))) <= 1, `${c.width}: yours`);
+      assert.ok(Math.abs(r.ownRight - r.listRight) < 1, "yours ends on the thread's end edge");
+      await page.close();
+    }
+  });
+
+  test("the sender row's name starts on the words' line (0px), space-1-5 above the bubble", async () => {
+    const page = await open(render(THREAD()));
+    const r = await page.evaluate(() => {
+      const author = document.querySelector("#t1 .basalt-message-author").getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector("#t1 .basalt-message-text"));
+      const words = range.getClientRects()[0];
+      return { name: author.left, words: words.left, gap: document.querySelector("#t1 .basalt-message-bubble").getBoundingClientRect().top - document.querySelector("#t1 .basalt-message-sender").getBoundingClientRect().bottom };
+    });
+    assert.equal(r.name, r.words);
+    assert.equal(r.gap, 6);
+  });
+
+  test("nothing moves when the actions show, in the foot and in the lane; the More seat is laid out at rest; a focus changes no box", async () => {
+    for (const options of [WIDE, PHONE]) {
+      const page = await open(render(THREAD()), options);
+      const all = () => boxes(page, ".basalt-message-bubble, .basalt-message-foot, .basalt-message-side, .basalt-message-said");
+      const rest = await all();
+      await page.hover("#t2 .basalt-message-bubble");
+      await settle(page);
+      assert.deepEqual(await all(), rest, "hovering a middle bubble moves nothing");
+      await page.hover("#t3 .basalt-message-bubble");
+      await settle(page);
+      assert.deepEqual(await all(), rest, "hovering a last bubble moves nothing");
+      await page.keyboard.press("Tab");
+      for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
+      assert.deepEqual(await all(), rest, "a focus moves nothing");
+      if (options === PHONE) {
+        const seats = await boxes(page, ".basalt-message-side");
+        for (const s of seats) assert.equal(s.width, 48, "the More seat is 48 wide beside every bubble");
+      }
+      await page.close();
+    }
+  });
+
+  test("the lane at a container of exactly 640 with four actions and 12:59 PM, and again under WCAG 1.4.12 spacing: no overlap, no wrap, nothing outside the row", async () => {
+    const body = `<div id="box" style={{ width: 640 }}><B.Messenger label="x">
+      <B.Message id="a" author="Maren Solberg" time="12:59 PM" join="first" actions={<Acts who="Maren Solberg" four />}>Lift crew is ready when you are, and the forecast says the wind drops after nine, so the window is about two hours before the next squall line comes through.</B.Message>
+      <B.Message id="b" author="Maren Solberg" time="12:59 PM" join="last" actions={<Acts who="Maren Solberg" four />}>OK?</B.Message>
+    </B.Messenger></div>`;
+    for (const spacing of [false, true]) {
+      const page = await open(render(body));
+      if (spacing) await page.addStyleTag({ content: "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }" });
+      await page.hover("#a .basalt-message-bubble");
+      await settle(page);
+      const r = await page.evaluate(() => {
+        const lane = document.querySelector("#a .basalt-message-lane");
+        const kids = [...lane.children].flatMap((el) => el.matches(".basalt-message-actions") ? [...el.children].filter((c) => c.matches("button")) : [el]).map((el) => el.getBoundingClientRect());
+        const row = document.querySelector("#a .basalt-message-track").getBoundingClientRect();
+        const bubble = document.querySelector("#a .basalt-message-bubble").getBoundingClientRect();
+        return { lane: lane.getBoundingClientRect(), kids: kids.map((k) => ({ x: k.x, right: k.right, y: k.y, bottom: k.bottom })), row: { x: row.x, right: row.right }, bubble: { right: bubble.right }, shown: getComputedStyle(lane).opacity };
+      });
+      assert.equal(r.shown, "1");
+      assert.equal(new Set(r.kids.map((k) => Math.round(k.y))).size, 1, "the lane is one line: nothing wraps");
+      for (let i = 1; i < r.kids.length; i++) assert.ok(r.kids[i].x >= r.kids[i - 1].right - 0.5, "no two parts of the lane overlap");
+      assert.ok(r.lane.right <= r.row.right + 0.5 && r.lane.x >= r.row.x - 0.5, "the lane is inside the row");
+      assert.ok(r.lane.x >= r.bubble.right, "the lane is beside the bubble, never over it");
+      await page.close();
+    }
+  });
+
+  test("a window of 700 with a fine pointer draws More at 24 and no lane; under 720 every bubble keeps a 44px More box (touch size)", async () => {
+    const page = await open(render(THREAD()), NARROW_FINE);
+    assert.equal(await style(page, "#t2 .basalt-message-lane", "display"), "none");
+    const more = await boxes(page, ".basalt-message-more .basalt-stream-more");
+    assert.equal(more.length, 6, "one More beside every bubble, the last of a group included");
+    for (const m of more) { assert.equal(m.width, 44); assert.equal(m.height, 44); }
+    assert.equal(await style(page, "#t3 .basalt-message-foot > .basalt-message-actions", "display"), "none", "the foot holds words only");
+    await page.close();
+  });
+
+  for (const size of ["md", "sm"]) {
+    test(`${size}: three one-line joined bubbles at touch size are each at least 44 tall, the seam 2px, and no two More boxes meet`, async () => {
+      const body = `<B.Messenger label="x" size="${size}">
+        <B.Message id="a" author="Rosa Lindqvist" time="6:02 AM" join="first" actions={<Acts who="Rosa Lindqvist" />}>Rye is up.</B.Message>
+        <B.Message id="b" author="Rosa Lindqvist" time="6:02 AM" join="middle" actions={<Acts who="Rosa Lindqvist" />}>Oven two.</B.Message>
+        <B.Message id="c" author="Rosa Lindqvist" time="6:03 AM" join="last" actions={<Acts who="Rosa Lindqvist" />}>Done?</B.Message>
+      </B.Messenger>`;
+      const page = await open(render(body), PHONE);
+      const bubbles = await boxes(page, ".basalt-message-bubble");
+      for (const b of bubbles) assert.ok(b.height >= 44, `a bubble is ${b.height} tall`);
+      assert.deepEqual([bubbles[1].top - bubbles[0].bottom, bubbles[2].top - bubbles[1].bottom], [2, 2]);
+      const more = await boxes(page, ".basalt-message-more .basalt-stream-more");
+      for (let i = 1; i < more.length; i++) assert.equal(overlap(more[i - 1], more[i]), 0);
+      for (let i = 0; i < more.length; i++) assert.ok(Math.abs(more[i].bottom - bubbles[i].bottom) < 0.5, "More's box ends on its bubble's bottom edge");
+      await page.close();
+    });
+  }
+});
+
+// ---- Targets ----
+describe("targets at touch size", () => {
+  for (const options of [PHONE, COARSE_WIDE]) {
+    test(`${options === PHONE ? "under 720" : "a coarse pointer"}: More, every action in its popover and the corner control are 44 by 44; no two boxes overlap; the foot holds no control`, async () => {
+      const body = `<div style={{ maxWidth: 720 }}><B.Messenger label="x">
+        <B.Message id="t" author="Maren Solberg" time="8:14 AM" actions={<Acts who="Maren Solberg" />}>Hoist three is clear.</B.Message>
+        <B.Message id="f" own author="Theo Vance" time="8:29 AM" failed={{ reason: "The relay timed out.", actions: <><B.Button size="sm" variant="primary">Retry</B.Button><B.Button size="sm" variant="outline">Edit</B.Button></> }} actions={<Acts who="Theo Vance" own />}>Holding the <a id="flink" href="#gate">north gate</a> open for the crew until 09:30 and setting the secondary spring lines.</B.Message>
+      </B.Messenger></div>`;
+      const page = await open(render(body), options);
+      const corner = await box(page, "#f .basalt-message-failed-control");
+      assert.deepEqual([corner.width, corner.height], [44, 44]);
+      const bubble = await box(page, "#f .basalt-message-bubble");
+      assert.ok(Math.abs(corner.top - (bubble.top - 4)) < 0.5 && Math.abs((options === PHONE ? corner.right : corner.right) - (bubble.right + 4)) < 0.5, "the corner control's box reaches 4px outside the corner");
+      // Its box covers no link and no word.
+      const words = await textRects(page, "#f .basalt-message-text");
+      for (const w of words) assert.equal(overlap(corner, w), 0, "no word lies under the corner control");
+      assert.equal(overlap(corner, await box(page, "#flink")), 0);
+      const more = await boxes(page, ".basalt-message-more .basalt-stream-more");
+      for (const m of more) assert.deepEqual([m.width, m.height], [44, 44]);
+      assert.equal(await page.evaluate(() => [...document.querySelectorAll(".basalt-message-foot")].some((f) => [...f.querySelectorAll("button, a")].some((c) => c.getClientRects().length))), false, "the foot holds no control");
+      await page.tap("#t .basalt-stream-more");
+      await page.waitForSelector(".basalt-stream-more-popup");
+      await settle(page);
+      const popup = await boxes(page, ".basalt-stream-more-popup button");
+      assert.ok(popup.length >= 2);
+      for (const b of popup) assert.ok(b.width >= 44 && b.height >= 44, "every action in the popover is 44");
+      for (let i = 1; i < popup.length; i++) assert.equal(overlap(popup[i - 1], popup[i]), 0);
+      await page.close();
+    });
+  }
+});
+
+// ---- Failed ----
+describe("a message that was not sent", () => {
+  const FAILED = (first = "Holding the north gate open for the crew until 09:30 and setting the secondary spring lines on B-14 so the stern swings clear.") => `<div style={{ padding: 24, maxWidth: 720 }}><B.Card><B.CardContent><B.Messenger label="x">
+    <B.Message id="ok" own author="Theo Vance" time="8:28 AM" status="Sent">Sent fine.</B.Message>
+    <B.Message id="f" own author="Theo Vance" time="8:29 AM" failed={{ reason: "The relay timed out.", actions: <><B.Button size="sm" variant="primary" id="retry">Retry</B.Button><B.Button size="sm" variant="outline">Edit</B.Button></> }}>${first}</B.Message>
+    <B.Message id="other" author="Maren Solberg" time="8:30 AM" actions={<B.Tooltip content="Copy" defaultOpen><B.IconButton icon={B.CopyGlyph} label="Copy" size="xs" id="other-copy" /></B.Tooltip>}>Copy that.</B.Message>
+  </B.Messenger></B.CardContent></B.Card></div>`;
+
+  for (const theme of ["dark", "light"]) {
+    test(`${theme}: the fill is the unfailed one; the rim is danger at 45% over the bubble's own fill on every side; the glyph is danger; the foot says Not sent`, async () => {
+      const page = await open(render(FAILED()), WIDE, theme);
+      const r = await page.evaluate(() => {
+        const f = getComputedStyle(document.querySelector("#f .basalt-message-bubble"));
+        const ok = getComputedStyle(document.querySelector("#ok .basalt-message-bubble"));
+        const probe = document.createElement("span");
+        probe.style.color = `color-mix(in srgb, var(--basalt-status-danger) 45%, ${ok.backgroundColor})`;
+        document.querySelector("#ok .basalt-message-bubble").append(probe);
+        const mix = getComputedStyle(probe).color;
+        probe.style.color = "var(--basalt-status-danger)";
+        const danger = getComputedStyle(probe).color;
+        probe.remove();
+        return { fill: f.backgroundColor, okFill: ok.backgroundColor, sides: [f.borderTopColor, f.borderRightColor, f.borderBottomColor, f.borderLeftColor], mix, danger, glyph: getComputedStyle(document.querySelector("#f .basalt-message-failed-control")).color, word: document.querySelector("#f .basalt-message-failed-word").textContent, wordInk: getComputedStyle(document.querySelector("#f .basalt-message-failed-word")).color };
+      });
+      assert.equal(r.fill, r.okFill, "never a red fill");
+      assert.deepEqual(await Promise.all(r.sides.map((c) => rgba(page, c))), await Promise.all([r.mix, r.mix, r.mix, r.mix].map((c) => rgba(page, c))));
+      assert.equal(r.glyph, r.danger);
+      assert.equal(r.word, "Not sent");
+      assert.equal(r.wordInk, r.danger);
+      await page.close();
+    });
+  }
+
+  test("under more contrast the rim is full danger on the plate, and the fill stays the unfailed one", async () => {
+    const page = await open(render(FAILED()), WIDE, "dark", { contrast: "more" });
+    const r = await page.evaluate(() => {
+      const f = getComputedStyle(document.querySelector("#f .basalt-message-bubble"));
+      const probe = document.createElement("span");
+      probe.style.color = "var(--basalt-status-danger)";
+      document.body.append(probe);
+      const danger = getComputedStyle(probe).color;
+      probe.remove();
+      return { rim: [f.borderTopColor, f.borderLeftColor], danger, fill: f.backgroundColor, okFill: getComputedStyle(document.querySelector("#ok .basalt-message-bubble")).backgroundColor };
+    });
+    assert.deepEqual(r.rim, [r.danger, r.danger]);
+    assert.equal(r.fill, r.okFill);
+    await page.close();
+  });
+
+  test("the seat shortens the first line only (md, fine pointer), and two lines at touch size", async () => {
+    for (const [options, short] of [[WIDE, 1], [PHONE, 2]]) {
+      const page = await open(render(FAILED("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five twenty-six twenty-seven twenty-eight twenty-nine thirty")), options);
+      const rows = new Map();
+      for (const r of await textRects(page, "#f .basalt-message-text")) { const key = Math.round(r.top); rows.set(key, Math.max(rows.get(key) ?? 0, r.right)); }
+      const lines = { ends: [...rows.values()], seatLeft: (await box(page, "#f .basalt-message-seat")).left };
+      assert.ok(lines.ends.length > short + 1);
+      for (let i = 0; i < short; i++) assert.ok(lines.ends[i] <= lines.seatLeft, `line ${i + 1} wraps short of the seat`);
+      assert.ok(lines.ends[short] > lines.seatLeft, `line ${short + 1} runs the full width`);
+      await page.close();
+    }
+  });
+
+  test("a block that begins a failed message starts under the seat's line at its full width", async () => {
+    const page = await open(render(FAILED(`<B.StreamQuote id="q" cite="Maren Solberg">Kestrel is ten minutes out.</B.StreamQuote>`)));
+    const r = await page.evaluate(() => ({ quote: document.querySelector("#q").getBoundingClientRect(), text: document.querySelector("#f .basalt-message-text").getBoundingClientRect(), seat: document.querySelector("#f .basalt-message-seat").getBoundingClientRect(), control: document.querySelector("#f .basalt-message-failed-control").getBoundingClientRect() }));
+    assert.equal(r.quote.width, r.text.width, "the quote is the words' full width");
+    assert.ok(r.quote.top >= r.control.bottom - 0.5, "it starts under the control's line");
+    assert.equal(Math.round(r.quote.top - r.text.top), 20, "20px above it in md");
+    await page.close();
+  });
+
+  test("its tooltip opens on hover; a press opens the popover at level 3 in a card; only its own tooltip closes; Esc returns focus", async () => {
+    const page = await open(render(FAILED()));
+    await page.hover("#f .basalt-message-failed-control");
+    await page.waitForSelector(".basalt-tooltip:has-text('Not sent · The relay timed out.')");
+    assert.match(await page.getAttribute("#f .basalt-message-failed-control", "aria-label"), /^Not sent: The relay timed out\.$/);
+    await page.click("#f .basalt-message-failed-control");
+    await page.waitForSelector(".basalt-message-failed-popover");
+    await settle(page);
+    assert.equal(await page.getAttribute(".basalt-message-failed-popover", "data-level"), "3");
+    assert.equal(await page.locator(".basalt-tooltip:has-text('Not sent')").count(), 0, "its own tooltip is closed");
+    assert.equal(await page.getAttribute("#f .basalt-message-failed-control", "aria-describedby"), null, "and its description cleared");
+    assert.equal(await page.locator(".basalt-tooltip:has-text('Copy')").count(), 1, "another message's tooltip is untouched");
+    assert.equal(await page.textContent(".basalt-message-failed-title"), "Not sent");
+    assert.equal(await page.textContent(".basalt-message-failed-reason"), "The relay timed out.");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-message-failed-control")), true);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+});
+
+// ---- Semantics ----
+describe("semantics", () => {
+  test("the hidden prefix; no aria-label and never tabindex 0 on a bubble; Tab skips every bubble; action names; bdi on times and names", async () => {
+    const page = await open(render(THREAD()));
+    const r = await page.evaluate(() => ({
+      theirs: document.querySelector("#t1 .basalt-message-bubble > .basalt-visually-hidden").textContent,
+      yours: document.querySelector("#y1 .basalt-message-bubble > .basalt-visually-hidden").textContent,
+      labels: [...document.querySelectorAll(".basalt-message-bubble")].map((b) => b.getAttribute("aria-label")),
+      tabs: [...document.querySelectorAll(".basalt-message-bubble")].map((b) => b.getAttribute("tabindex")),
+      bdi: [...document.querySelectorAll(".basalt-message-foot bdi.basalt-message-time, .basalt-message-lane bdi.basalt-message-time, bdi.basalt-message-author")].length,
+      names: [...document.querySelectorAll("#y1 .basalt-message-foot .basalt-message-actions button")].map((b) => b.getAttribute("aria-label")),
+      more: document.querySelector("#t2 .basalt-stream-more")?.getAttribute("aria-label"),
+      list: document.querySelector("#thread").getAttribute("role"),
+    }));
+    assert.equal(r.theirs, "Maren Solberg, 8:14 AM. ");
+    assert.equal(r.yours, "You, 8:16 AM, Sent. ");
+    assert.ok(r.labels.every((l) => l === null));
+    assert.ok(r.tabs.every((t) => t === null));
+    assert.ok(r.bdi >= 6);
+    assert.deepEqual(r.names, ["Edit your message", "Copy your message", "Copy a link to your message"]);
+    assert.equal(r.more, "Actions for the message from Maren Solberg, 8:15 AM");
+    assert.equal(r.list, "list");
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-message-bubble")), false, "Tab never stops on a bubble");
+    }
+    assert.deepEqual(await axe(page), []);
+    await page.close();
+  });
+
+  test("after an arrival the bubble is focused with tabindex -1 and no ring, washed inside its rim, its word's room kept; it stays focused once the mark clears", async () => {
+    const page = await open(render(`<B.Messenger label="x">
+      <B.Message id="a" author="Maren Solberg" time="8:14 AM">One.</B.Message>
+      <B.Message id="b" author="Maren Solberg" time="8:15 AM" arrived>Two.</B.Message>
+    </B.Messenger>`));
+    await settle(page);
+    const r = await page.evaluate(() => {
+      const b = document.querySelector("#b .basalt-message-bubble");
+      const a = document.querySelector("#a .basalt-message-bubble");
+      return { focused: document.activeElement === b, tab: b.getAttribute("tabindex"), outline: getComputedStyle(b).outlineStyle, fill: getComputedStyle(b).backgroundColor, rest: getComputedStyle(a).backgroundColor, rim: getComputedStyle(b).borderTopColor, restRim: getComputedStyle(a).borderTopColor, word: document.querySelector("#b .basalt-stream-word")?.textContent, row: document.querySelector("#b .basalt-message-sender, #b .basalt-message-word").getBoundingClientRect().height };
+    });
+    assert.equal(r.focused, true);
+    assert.equal(r.tab, "-1");
+    assert.equal(r.outline, "none");
+    assert.notEqual(r.fill, r.rest, "the wash is on its fill");
+    assert.equal(r.rim, r.restRim, "inside its rim: the rim is unchanged");
+    assert.equal(r.word, "Linked");
+    await page.mouse.click(5, 5);
+    await settle(page);
+    const after = await page.evaluate(() => ({ tab: document.querySelector("#b .basalt-message-bubble").getAttribute("tabindex"), row: document.querySelector("#b .basalt-message-sender, #b .basalt-message-word").getBoundingClientRect().height }));
+    assert.equal(after.tab, "-1");
+    assert.equal(after.row, r.row, "the word's room is kept");
+    await page.close();
+  });
+
+  test("Jump to latest: shown away from the end; a press goes to the end and focuses the first new message with tabindex -1; the count is isolated", async () => {
+    const page = await open(render(`<div ref={port} id="port" style={{ height: 240, overflowY: "auto" }}>
+      <B.Messenger label="x">{items.map((n) => <B.Message key={n} id={"m" + n} author="Rosa Lindqvist" time={"6:" + String(n).padStart(2, "0") + " AM"}>Loaf {n} is out of oven two and cooling on the rack by the door.</B.Message>)}</B.Messenger>
+      <B.JumpToLatest follow={follow} />
+    </div>`, `const port = React.useRef(null); const follow = B.useFollowEnd(port); const [items, setItems] = React.useState([1, 2, 3, 4, 5, 6, 7, 8]); window.add = () => setItems((now) => [...now, now.length + 1]);`));
+    const atEnd = await page.evaluate(() => { const p = document.querySelector("#port"); return p.scrollHeight - p.clientHeight - p.scrollTop; });
+    assert.ok(atEnd <= 2, "it opens at the end");
+    assert.equal(await page.getAttribute(".basalt-jump-to-latest", "data-shown"), null);
+    await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
+    await settle(page);
+    await page.evaluate(() => { window.add(); window.add(); });
+    await settle(page);
+    assert.equal(await page.getAttribute(".basalt-jump-to-latest", "data-shown"), "");
+    assert.equal(await page.textContent(".basalt-jump-to-latest"), "2 new messages");
+    assert.equal(await page.locator(".basalt-jump-to-latest bdi").textContent(), "2");
+    await page.click(".basalt-jump-to-latest");
+    await settle(page);
+    const r = await page.evaluate(() => ({ focused: document.activeElement === document.querySelector("#m9 .basalt-message-bubble"), tab: document.querySelector("#m9 .basalt-message-bubble").getAttribute("tabindex"), end: (() => { const p = document.querySelector("#port"); return p.scrollHeight - p.clientHeight - p.scrollTop; })() }));
+    assert.equal(r.focused, true, "the first new message");
+    assert.equal(r.tab, "-1");
+    assert.ok(r.end <= 2);
+    await page.close();
+  });
+
+  test("copy: the check and Copied after a write, the close and Copy failed after a refusal, said once in the line", async () => {
+    for (const allowed of [true, false]) {
+      const page = await open(render(`<B.Messenger label="x"><B.Message id="m" author="Maren Solberg" time="8:14 AM" actions={<Acts who="Maren Solberg" text="Hoist three is clear." />}>Hoist three is clear.</B.Message></B.Messenger>`));
+      await page.evaluate((ok) => { Object.defineProperty(navigator, "clipboard", { value: { writeText: () => (ok ? Promise.resolve() : Promise.reject(new Error("refused"))) } }); }, allowed);
+      await page.hover("#m .basalt-message-bubble");
+      await page.click("#m .basalt-message-foot .act-copy");
+      await page.waitForFunction(() => document.querySelector("#m .basalt-message-foot .said")?.textContent !== "");
+      assert.equal(await page.textContent("#m .basalt-message-foot .said"), allowed ? "Copied" : "Copy failed");
+      assert.equal(await page.getAttribute("#m .basalt-message-foot .act-copy", "data-done"), "");
+      await page.close();
+    }
+  });
+});
+
+// ---- The note, the image and the file ----
+describe("what a thread and a bubble hold", () => {
+  test("a note is centred, its mark secondary on the sentence's first line, the time isolated", async () => {
+    const page = await open(render(THREAD()), PHONE);
+    const r = await page.evaluate(() => {
+      const note = document.querySelector("#note");
+      const mark = note.querySelector(".basalt-stream-gutter").getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(note.querySelector(".basalt-stream-note-text"));
+      const first = range.getClientRects()[0];
+      const list = document.querySelector("#thread").getBoundingClientRect();
+      const n = note.getBoundingClientRect();
+      return { markTop: mark.top, firstTop: first.top, firstBottom: first.bottom, center: Math.abs((n.left + n.right) / 2 - (list.left + list.right) / 2), ink: getComputedStyle(note.querySelector(".basalt-stream-gutter")).color, secondary: getComputedStyle(note).color, bidi: getComputedStyle(note.querySelector(".basalt-stream-time")).unicodeBidi };
+    });
+    assert.ok(r.markTop >= r.firstTop - 1 && r.markTop < r.firstBottom, "the mark is on the sentence's first line");
+    assert.ok(r.center < 1, "centred");
+    assert.equal(r.ink, r.secondary);
+    assert.equal(r.bidi, "isolate");
+    await page.close();
+  });
+
+  test("an image is at most 360 on its longer side, keeps its ratio before it loads, and has a name at every width", async () => {
+    const page = await open(render(`<B.Messenger label="x"><B.Message id="m" author="Nadia Osei" time="8:31 AM">
+      <B.MessageImage id="tall" src="data:," alt="A bow line" width={850} height={1600} name="bow-line.jpg" facts="3.9 KB · 850 × 1600" />
+      <B.MessageImage id="wide" src="data:," alt="An approach" width={1600} height={850} name="approach.svg" facts="4.2 KB · 1600 × 850" />
+      <B.MessageFile id="file" name="berth-b14-survey-november-morning-watch.pdf" size="420 KB" kind="PDF" onDownload={() => {}} />
+    </B.Message></B.Messenger>`), PHONE);
+    const r = await page.evaluate(() => ({ tall: document.querySelector("#tall .basalt-message-image-frame").getBoundingClientRect(), wide: document.querySelector("#wide .basalt-message-image-frame").getBoundingClientRect(), name: document.querySelector("#tall .basalt-message-image-open").getAttribute("aria-label"), download: document.querySelector("#file button")?.getAttribute("aria-label"), fileLevel: document.querySelector("#file").getAttribute("data-level"), bubbleLevel: document.querySelector("#m .basalt-message-bubble").getAttribute("data-level") }));
+    assert.ok(Math.abs(r.tall.height - 360) < 1 && Math.abs(r.tall.width - 360 * 850 / 1600) < 1, `the portrait is ${r.tall.width} by ${r.tall.height}`);
+    assert.ok(r.wide.width <= 360 + 0.5);
+    assert.equal(r.name, "Open image bow-line.jpg");
+    assert.equal(r.download, "Download berth-b14-survey-november-morning-watch.pdf");
+    assert.equal(Number(r.fileLevel), Number(r.bubbleLevel) + 1, "a file is a panel at the bubble's level plus one");
+    await page.close();
+  });
+
+  test("no tertiary ink inside your bubble: it is drawn as secondary", async () => {
+    const page = await open(render(`<B.Messenger label="x"><B.Message id="m" own author="Theo Vance" time="8:31 AM"><B.StreamQuote id="q" cite="Maren Solberg" time="8:14 AM">Clear.</B.StreamQuote><p>Copy.</p></B.Message></B.Messenger>`), WIDE, "light");
+    const r = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--basalt-text-secondary)";
+      document.body.append(probe);
+      const secondary = getComputedStyle(probe).color;
+      probe.remove();
+      return { cite: getComputedStyle(document.querySelector("#q .basalt-stream-quote-cite")).color, secondary };
+    });
+    assert.equal(r.cite, r.secondary);
+    await page.close();
+  });
+});
