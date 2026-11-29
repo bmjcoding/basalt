@@ -474,6 +474,10 @@ const scopeValue = (name) => {
     }).join(", ");
   }
   if (colourTokens.light[name]?.$type !== "color") throw new Error(`scope rule: ${name} differs between the themes and is not a colour`);
+  // A token that reads the same hook in both themes takes it once, round the pair of its fallbacks: the same value, shorter.
+  const hook = /^var\((--basalt-palette-[\w-]+), (.*)\)$/;
+  const [lh, dh] = [hook.exec(l), hook.exec(d)];
+  if (lh && dh && lh[1] === dh[1]) return `var(${lh[1]}, ${lh[2] === dh[2] ? lh[2] : `light-dark(${lh[2]}, ${dh[2]})`})`;
   return `light-dark(${l}, ${d})`;
 };
 const scopeRule = Object.keys(lightDecls).filter((name) => closure.has(name)).map((name) => [`--${PREFIX}-${name}`, scopeValue(name)]);

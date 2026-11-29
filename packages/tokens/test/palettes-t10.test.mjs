@@ -49,7 +49,7 @@ test("built CSS: every palette block names all 71 properties; Basalt's declares 
   assert.deepEqual(privates, ["--_basalt-palette-edge-duration", ON_INK].sort());
   // The on-ink of a named palette is its button ink, else its action ink as a light-dark pair; the band property is initial while both themes keep the inverse.
   const ochreLines = Object.fromEntries(paletteDeclarations(ochre));
-  assert.match(ochreLines[ON_INK], /^var\(--basalt-button-primary-ink, light-dark\(/);
+  assert.match(ochreLines[ON_INK], /^var\(--basalt-button-primary-ink, var\(--basalt-palette-action-primary-text, light-dark\(var\(--basalt-neutral-100\), var\(--basalt-neutral-0\)\)\)\)$/);
   assert.equal(ochreLines[SELECTION_FILL], "light-dark(var(--basalt-black-24), var(--basalt-black-24))", "Ochre: the ordinary band in light, the inverse in dark");
   assert.equal(Object.fromEntries(paletteDeclarations(derivePalette(haze).palette))[SELECTION_FILL], "initial");
 });
@@ -60,7 +60,13 @@ test("built CSS: the scope rule lists exactly the graph's closure, each as a lig
   for (const follower of ["surface-page", "surface-raised", "chart-observed", "syntax-comment", "diagram-focal", "selection-ink", "art-quiet-limit"]) assert.ok(names.includes(follower), `${follower} follows a hooked token`);
   for (const independent of ["state-hover", "state-selected", "border-input", "border-rim", "selection-fill", "surface-kbd"]) assert.ok(!names.includes(independent), `${independent} reads no hook`);
   const light = Object.fromEntries([...tokensCss.match(/:root, \[data-theme="light"\], \.light \{([\s\S]*?)\n\}/)[1].matchAll(/(--basalt-[\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]));
-  for (const [name, value] of scope.rule) if (!name.endsWith("shadow-hairline")) assert.ok(value === light[name] || value.startsWith(`light-dark(${light[name]}, `), `${name}: ${value}`);
+  // Each is the light block's declaration, a light-dark pair of the two, or (when both read one hook) that hook round the pair of their fallbacks.
+  const hooked = /^var\((--basalt-palette-[\w-]+), (.*)\)$/;
+  for (const [name, value] of scope.rule) {
+    if (name.endsWith("shadow-hairline")) continue;
+    const once = hooked.exec(light[name] ?? "");
+    assert.ok(value === light[name] || value.startsWith(`light-dark(${light[name]}, `) || (once && (value === light[name] || value.startsWith(`var(${once[1]}, light-dark(${once[2]}, `))), `${name}: ${value}`);
+  }
   assert.ok(scope.more.some(([n, v]) => n === "--basalt-text-tertiary" && v === "var(--basalt-ink-contrast)"));
   assert.ok(scope.more.some(([n, v]) => n === "--basalt-border-hover" && v === "var(--basalt-text-secondary)"));
   const css = basaltPaletteCss();
