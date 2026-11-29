@@ -136,7 +136,7 @@ function Foot({ state }: { state: string }) {
           {before ? <CardFooter><span style={body}>Updated 4 minutes ago</span></CardFooter> : <CardFooter divided><span style={body}>Updated 4 minutes ago</span></CardFooter>}
         </C>
       </div>
-      <p style={label}>The first foot is an actions row: no rule. The second is a note, so it keeps its rule (divided), space-3 above and below.</p>
+      <p style={label}>{before ? "Main: every foot draws a rule, space-3 above and below." : "The first foot is an actions row: no rule. The second is a note, so it keeps its rule (divided), space-3 above and below."}</p>
     </div>
   );
 }
@@ -172,7 +172,7 @@ function Head({ state }: { state: string }) {
           </C>
         ))}
       </div>
-      <p style={label}>After: CardHeader divided and action. The words take the card&apos;s 20 on every side, so a two-line description has 20 under it before the rule; the control is top-aligned, space-3 from the words, and keeps its square.</p>
+      <p style={label}>{before ? "Main: an app writes its own row for a head with a control, with no rule under it." : "After: CardHeader divided and action. The words take the card's 20 on every side, so a two-line description has 20 under it before the rule; the control is top-aligned, space-3 from the words, and keeps its square."}</p>
     </div>
   );
 }
@@ -295,7 +295,7 @@ function Flat({ state }: { state: string }) {
     <div style={stack}>
       <Banner before={before} />
       <div style={grid}>{table("Loans due", LOANS, ["Title", "Branch", "Due"])}{table("On the stands", REPAIRS, ["Bike", "Work", "Ready"])}</div>
-      <p style={label}>A flat table has the card&apos;s one box: its inset is the card&apos;s, now 20.</p>
+      <p style={label}>{before ? "Main: a flat table has the card's one box, inset 16." : "A flat table has the card's one box: its inset is the card's, now 20."}</p>
     </div>
   );
 }
@@ -324,7 +324,7 @@ function Readers({ state }: { state: string }) {
           </CardContent>
         </C>
       </div>
-      <p style={label}>Framed art takes the card&apos;s 12 less its 20 (square); the first icon-only link hangs into the card&apos;s 20, its glyph on the content line.</p>
+      <p style={label}>{before ? "Main: framed art takes the card's 12 less its 16 (square); the first icon-only link hangs into the card's 16." : "Framed art takes the card's 12 less its 20 (square); the first icon-only link hangs into the card's 20, its glyph on the content line."}</p>
     </div>
   );
 }

@@ -35,7 +35,7 @@
      with radius 8 (a textarea takes the corner and keeps its lines). Touch keeps 44 (below). */
   .card .field > :is(label, .label) { font-size: calc(var(--basalt-text-sm-size) + (var(--basalt-text-base-size) - var(--basalt-text-sm-size)) * var(--_cf, 0) * var(--_cff, 0)); line-height: calc(var(--basalt-text-sm-line-height) + (var(--basalt-text-base-line-height) - var(--basalt-text-sm-line-height)) * var(--_cf, 0) * var(--_cff, 0)); }
   .card :is(.field, form:not([role="search"])) :is(.input, .number-field):not([data-size]) { border-radius: calc(var(--basalt-field-radius, var(--basalt-radius-sm)) + (var(--basalt-field-radius-lg, var(--basalt-radius-md)) - var(--basalt-field-radius, var(--basalt-radius-sm))) * var(--_cf, 0) * var(--_cff, 0)); }
-  .card :is(.field, form:not([role="search"])) .input:not([data-size], textarea) { height: calc(var(--basalt-size-control-md) + (var(--basalt-size-control-lg) - var(--basalt-size-control-md)) * var(--_cf, 0) * var(--_cff, 0)); }
+  .card :is(.field, form:not([role="search"])) .input:not([data-size], textarea, .number-field[data-size] > .input) { height: calc(var(--basalt-size-control-md) + (var(--basalt-size-control-lg) - var(--basalt-size-control-md)) * var(--_cf, 0) * var(--_cff, 0)); }
   .card :is(.field, form:not([role="search"])) .number-field > .input { border-radius: 0; }
 
   /* ---- A hint and an error in one seat (React's Field reserveError): .field-message holds both in one cell, so the cell is the taller and an error moves
@@ -109,8 +109,10 @@
   /* On touch and under 720 the field, the search field's clear button and the file button are 44px targets. */
   @media (pointer: coarse), (width < %bp-md%) {
     .input { height: var(--basalt-size-tap-min); border-radius: var(--basalt-field-radius-lg, var(--basalt-radius-md)); }
-    .card :is(.field, form:not([role="search"])) .input:not([data-size], textarea) { height: var(--basalt-size-tap-min); }
+    .card :is(.field, form:not([role="search"])) .input:not([data-size], textarea, .number-field[data-size] > .input) { height: var(--basalt-size-tap-min); }
     .card :is(.field, form:not([role="search"])) :is(.input, .number-field):not([data-size]) { border-radius: var(--basalt-field-radius-lg, var(--basalt-radius-md)); }
+    /* The number field's value keeps its square corners and straight dividers here too (Astra's fourth review: the touch corner had curved them). */
+    .card :is(.field, form:not([role="search"])) .number-field > .input { border-radius: 0; }
     .input[type="search"]::-webkit-search-cancel-button { width: var(--basalt-size-tap-min); height: var(--basalt-size-tap-min); }
     input[type="file"]::file-selector-button { min-height: var(--basalt-size-tap-min); }
   }

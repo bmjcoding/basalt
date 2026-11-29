@@ -38,6 +38,10 @@ const BODY = `<main class="page stack">
   <dialog open id="dlg2" style="position: static"><div class="card"><div class="field"><label for="o2">Outer</label><input class="input" id="o2">
     <div class="panel float popover" popover id="pop2"><div class="card"><div class="field"><label for="deep" id="deep-label">Deep</label><input class="input" id="deep"></div></div><div class="field"><label for="beside" id="beside-label">Beside</label><input class="input" id="beside"></div></div></div></div></dialog>
   <div class="card"><div class="field"><label for="fin">On the input</label><span class="file-field" id="ff-in"><input type="file" id="fin" data-size="md"></span></div></div>
+  <div class="card"><form onsubmit="return false"><button class="btn" id="nest-outer-bare">A</button><div class="field"><label for="x1">F</label><button class="btn" id="nest-outer-field">B</button></div>
+    <div class="card"><button class="btn" id="nest-inner-bare">C</button><div class="field"><label for="x2">G</label><button class="btn" id="nest-inner-field">D</button></div></div></form></div>
+  <div class="card"><form onsubmit="return false"><div class="field"><span class="label">Kept</span><div class="segment" data-size="md" role="group" aria-label="Kept" id="seg-md"><button type="button" aria-pressed="true">A</button><button type="button">B</button></div></div>
+    <div class="field"><label for="nmd">Kept</label><span class="number-field" data-size="md" id="nf-md"><input class="input num" type="number" id="nmd" value="1"></span></div></form></div>
 </main>`;
 
 const page = async (extra = {}) => {
@@ -162,6 +166,28 @@ describe("A′ PR 2 in the skill: a form in a card", () => {
     assert.equal((await box(p, "#ff-in")).height, 32, "after: the enhanced box keeps 32");
     await p.locator("#ff-in").evaluate((el) => el.removeAttribute("data-ready"));
     assert.equal(await p.locator("#fin").evaluate((el) => parseFloat(getComputedStyle(el, "::file-selector-button").height)), 32, "before: the native button keeps 32");
+    await context.close();
+  });
+
+  // Astra's fourth review of PR 2.
+  test(".card > form > .card: a bare .btn and one in a .field are 36 at both levels, as React draws them", async () => {
+    const { page: p, context } = await page();
+    for (const id of ["nest-outer-bare", "nest-outer-field", "nest-inner-bare", "nest-inner-field"]) assert.equal((await box(p, `#${id}`)).height, 36, id);
+    await context.close();
+  });
+
+  test("an explicit data-size on a .segment or a .number-field keeps its own size in a card's form", async () => {
+    const { page: p, context } = await page();
+    assert.equal((await box(p, "#seg-md button")).height, 28, "the segment keeps 28 in its 32 track");
+    const nf = await box(p, "#nf-md");
+    assert.deepEqual([nf.height, nf.radius], [32, "6px"], "the number field keeps 32 and 6");
+    await context.close();
+  });
+
+  test("on touch the card form's number field keeps its value square and its dividers straight", async () => {
+    const { page: p, context } = await page({ width: 390, touch: true });
+    assert.equal(await p.locator("#n").evaluate((el) => getComputedStyle(el).borderTopLeftRadius), "0px");
+    assert.equal((await box(p, "#nf")).radius, "8px", "the group's outer corner");
     await context.close();
   });
 

@@ -1369,7 +1369,15 @@ approval is the PR that builds it; the implementation has not been reviewed.
   card's 20. The HTML skill's `.card` and `.panel-pad` are 20 (`.lg` 24 from 720), a `.panel-head` 20 at its sides; SwiftUI's `BasaltCard` pads `space-5`.
 - **`CardTitle` is 16/24 at 500** (`text-md`, with `text-md-tracking`, as every other `text-md` title carries), balanced. **`CardDescription` is 14/20**
   (`text-base`) in secondary ink, `space-1` under the title. A chart's or a diagram's figure title stays 14/20 at 600; `ChoiceCard` and `LinkCard` keep their own titles.
-- **The foot is the card's actions row:** end-aligned, `space-2` between its buttons, padded `0 space-5 space-5`, and it draws no rule, as a dialog's actions row
+- **The parts own the room between them** (Astra's fourth review). In a `Card` each part is 20 from the next, whatever they are (a head over a body, a body
+  over the foot, a head over the foot), and the first and last are 20 from the rim: block margins of the inset that collapse, so an element that draws no
+  box (a hidden input, `display: none`, `[hidden]`, a template) adds nothing and a `display: contents` wrapper passes its parts through. Each part keeps
+  what it holds inside it (its own formatting context). A `Card` is block flow for this; one an app makes a flex or grid container takes the margins side by
+  side. **Supported compositions with a `Form`:** a `Form` that is the card's child holding its parts (header, content, foot), which is block flow too, so its
+  parts are 20 apart and an app's gap on it has nothing to add; a `Form` inside `CardContent` holding `Field`s, which keeps its own gap (`space-4`, or the
+  app's). A `Field` straight in a card's child `Form` is `space-4` from a `Field` and 20 from a part (the larger wins). Card parts outside a `Card` keep their
+  former geometry (`space-4`, the foot `space-3` and ruled), so nothing outside a card moves.
+- **The foot is the card's actions row:** end-aligned, `space-2` between its buttons, the inset at its sides and under it, and it draws no rule, as a dialog's actions row
   has none. `CardFooter divided` restores the rule for a foot that is a section of its own (a note, a count), with `space-3` above and below. The rule goes by
   what the foot is, never by whether a `form` element is present.
 - **The head.** `CardHeader divided` draws the rule under the head: a ruled head is a band, and its words take the card's 20 on all four sides, so a
@@ -1381,10 +1389,12 @@ approval is the PR that builds it; the implementation has not been reviewed.
   compact density steps it to 32 and 6; touch stays 44 with 16px entry. The context changes which size a control takes, never what `lg` is. A toolbar, a
   table action or a filter in a card that is not in a `Field` or a `Form` keeps its own size. **A `Composer` resets it, and the card context with it:** everything
   inside a `Composer` takes the size it takes outside a card (Send at `md`, the app's actions as written, a `Field` among them), wherever the composer sits.
-  A `Form` laid out from a card's parts keeps the parts' own insets between them (its `space-4` gap stands between anything else). In the skill, a `.field` or
-  a `form` in a `.card` steps its controls without `data-size` (chips and a `.file-field` too) and its label up the same way, and never what leaves the flow (a
-  `.float`, a native popover or dialog opened from it). A `role="search"` form is never a card form, in React (a `Form role="search"`, a `SearchField`'s own form) or the skill, and in the skill a
-  `.card` inside a `.float`, a popover or a dialog makes its own card form again.
+  In the skill, a `.field` or a `form` in a `.card` steps its controls without `data-size` (chips, a `.file-field`, a `.segment` and a `.number-field` too, each
+  keeping its own `data-size`) and its label up the same way, and never what leaves the flow (a `.float`, a native popover or dialog opened from it). A
+  `role="search"` form is never a card form, in React (a `Form role="search"`, a `SearchField`'s own form) or the skill. The skill decides by position as
+  React's context does: a `.card` inside a `.float`, a popover or a dialog makes its own card form again, and a card inside a card's form is still in that form,
+  at the nearest boundary the stylesheet can see (a popover inside a custom element's shadow root is not one; mark its host). React's context crosses an
+  app's own portal, so an unsized control portalled straight out of a card's `Form` keeps `lg`; Basalt's modals and popups clear it.
   The two named additions (FileInput and SearchField, and the skill's `.panel-head` at 20 on every panel) are the decider's answers on PR 2, ruled alone.
 - **Position is a context.** `Card` gives what it holds the card context, as it gives its level; a modal or a popup resets it wherever it resets the level, so
   a dialog or a menu opened from a card holds no card form.

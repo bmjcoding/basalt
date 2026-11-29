@@ -245,10 +245,11 @@
      inline padding, framed art's corner, an icon-only link row's edge room). */
   .panel-pad, .card { --_panel-inset: var(--basalt-space-5); padding: var(--_panel-inset); }
   /* The card's form, by position as React's card context is (take A′, item 2; Astra's reviews): --_cf is 1 in a .card and 0 in what leaves the flow (a
-     .float, a native popover or dialog) and in a search form, so the nearest of them decides at any depth; --_cff is 1 in a .field or a form and 0 again at
-     each .card. A control the card form steps takes their product: 1 steps it, 0 leaves it as it is anywhere else. */
-  .card { --_cf: 1; --_cff: 0; }
-  :is(.float, [popover], dialog, form[role="search"]) { --_cf: 0; }
+     .float, a native popover or dialog) and in a search form; --_cff is 1 in a .field or a form in a card and 0 again in what leaves the flow. The nearest
+     boundary the stylesheet can see decides (a shadow root's own popover is not one). A card inside a card's form is still in that form, as in React. A
+     control the card form steps takes their product: 1 steps it, 0 leaves it as it is anywhere else. */
+  .card { --_cf: 1; }
+  :is(.float, [popover], dialog, form[role="search"]) { --_cf: 0; --_cff: 0; }
   .card :is(.field, form) { --_cff: 1; }
   @media (width >= %bp-md%) { .panel-pad.lg, .card.lg { --_panel-inset: var(--basalt-space-6); } }
   /* A panel head keeps its band's space-3 above and below, and the panel's inset (space-5) at its sides, so its words stand on the body's line (take A′, item 2). */

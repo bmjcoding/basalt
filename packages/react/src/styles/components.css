@@ -2404,7 +2404,7 @@
      (DECISIONS 336, the open items' ruling). The main and the foot say theirs, their padding less the side insets, to their direct children only, so a
      control deeper in never hangs into room that is not its own. */
   .basalt-app-main > :is(.basalt-drawer, .basalt-release-notes, .basalt-pane-layout), .basalt-app-foot > .basalt-composer { --basalt-edge-room-start: calc(var(--_pad-start) - var(--_inset-start)); --basalt-edge-room-end: calc(var(--_pad-end) - var(--_inset-end)); --basalt-edge-room: initial; }
-  .basalt-card-content > .basalt-composer { --basalt-edge-room: var(--_card-inset); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
+  .basalt-card-content > .basalt-composer { --basalt-edge-room: var(--_card-inset, var(--basalt-space-4)); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
 
   /* ---- An app page's rhythm (cimip-gaps-3 T5, item 1) ----
      The ladder: the h1 at 18/26 and 600 (the bar's title, and AppPageHead's), a section at 16/24 and 600, a sub-section at 14/20 and 600. A head's
@@ -2956,35 +2956,53 @@
     font-family: var(--basalt-font-family-sans);
   }
 
-  /* The card's inset (take A′, the a2 council's item 2): space-5 (20) on its header, content and footer, at every density and width, through one private
-     property its readers follow (a flat table's inset is the content's, framed art's corner, social links' and a composer's edge room). */
-  .basalt-card { --_card-inset: var(--basalt-space-5); }
-  .basalt-card-header { padding: var(--_card-inset) var(--_card-inset) 0; }
-  /* A header that ends the card, or sits on the footer, keeps the card's inset below it (spacing round 1, O2). What draws nothing (a hidden input, a
-     template, [hidden]) does not count as a sibling: a header with only such things after it still ends the card (Astra's third review). */
-  .basalt-card-header:is(:not(:has(~ :not(:is([hidden], input[type="hidden"], template, script, style)))), :has(+ .basalt-card-footer, + :is([hidden], input[type="hidden"], template, script, style) + .basalt-card-footer)) { padding-bottom: var(--_card-inset); }
-  /* A divided head is a band: its words take the card's inset on every side, then the rule (the owner's fault in A′: 0px under a two-line description). */
-  .basalt-card-header[data-divided] { padding-bottom: var(--_card-inset); box-shadow: inset 0 calc(-1 * var(--basalt-size-hairline)) 0 var(--basalt-border-divider); }
-  /* A head with one control at its end: the words wrap, the control is top-aligned with the title, space-3 from the words, and never shrinks. */
-  .basalt-card-header[data-action] { display: flex; align-items: flex-start; gap: var(--basalt-space-3); }
-  .basalt-card-header-words { flex: 1 1 auto; min-width: 0; }
-  .basalt-card-header-action { display: flex; flex: none; align-items: center; gap: var(--basalt-space-2); }
-  .basalt-card-content { padding: var(--_card-inset); }
-  /* The foot is the card's actions row and draws no rule, as a dialog's actions row has none: it sits the card's inset under what is above it (the
-     content's own padding, or the header's), and the inset from the rim. A divided foot is a section of its own (a note, a count): the rule, space-3
-     above and below. */
+  /* Card parts outside a Card (an app that composes them on its own) keep main's geometry: space-4, the header's inset under it when it ends or sits
+     on the foot, a foot of space-3 and space-4 with its rule. Nothing outside a Card moves (Astra's fourth review). */
+  .basalt-card-header { padding: var(--basalt-space-4) var(--basalt-space-4) 0; }
+  .basalt-card-header:is(:last-child, :has(+ .basalt-card-footer)) { padding-bottom: var(--basalt-space-4); }
+  .basalt-card-content { padding: var(--basalt-space-4); }
   .basalt-card-footer {
     display: flex;
     justify-content: flex-end;
     gap: var(--basalt-space-2);
-    padding: 0 var(--_card-inset) var(--_card-inset);
+    padding: var(--basalt-space-3) var(--basalt-space-4);
+    box-shadow: inset 0 var(--basalt-size-hairline) 0 var(--basalt-border-divider);
   }
-  .basalt-card-footer[data-divided] { padding-block: var(--basalt-space-3); box-shadow: inset 0 var(--basalt-size-hairline) 0 var(--basalt-border-divider); }
+  /* A divided head (new): the rule under it, its words the inset above the rule. */
+  .basalt-card-header[data-divided] { padding-bottom: var(--_card-inset, var(--basalt-space-4)); box-shadow: inset 0 calc(-1 * var(--basalt-size-hairline)) 0 var(--basalt-border-divider); }
+  /* A head with one control at its end: the words wrap, the control is top-aligned with the title, space-3 from the words, and never shrinks. */
+  .basalt-card-header[data-action] { display: flex; align-items: flex-start; gap: var(--basalt-space-3); }
+  .basalt-card-header-words { flex: 1 1 auto; min-width: 0; }
+  .basalt-card-header-action { display: flex; flex: none; align-items: center; gap: var(--basalt-space-2); }
+
+  /* In a Card (take A′, the a2 council's item 2): the inset is space-5 (20) at every density and width, through one private property its readers follow
+     (a flat table's inset is the content's, framed art's corner, social links' and a composer's edge room). The parts own the space between them as
+     block margins of the inset, which collapse: two parts are 20 apart whatever they are (a head over a body, a body over the foot, a head over the
+     foot), and the first and last are 20 from the rim. Nothing a sibling selector counts: an element that draws no box (a hidden input, display: none, a
+     template) has no margin and adds nothing; a display: contents wrapper passes its parts through. Each part is a formatting context of its own
+     (flow-root, or the flex it already is), so what it holds keeps its own margins inside it. A Card is block flow for this: an app that makes a Card a
+     flex or grid container takes the margins as written, side by side. The foot is the card's actions row and draws no rule, as a dialog's actions row has
+     none; a divided foot is a section of its own (a note, a count), its rule space-3 above and below it, and the rim the inset under its text. */
+  .basalt-card { --_card-inset: var(--basalt-space-5); }
+  .basalt-card :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer) { margin-block: var(--_card-inset); padding: 0 var(--_card-inset); }
+  .basalt-card :is(.basalt-card-header:not([data-action]), .basalt-card-content) { display: flow-root; }
+  .basalt-card .basalt-card-footer:not([data-divided]) { box-shadow: none; }
+  .basalt-card .basalt-card-header[data-divided] { padding-bottom: var(--_card-inset); }
+  .basalt-card .basalt-card-footer[data-divided] { margin-bottom: 0; padding-block: var(--basalt-space-3); }
+  /* A part an app hides with the hidden attribute is hidden: its own display (the foot's flex, flow-root here) would otherwise outrank the browser's. */
+  :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)[hidden],
+  .basalt-card :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)[hidden] { display: none; }
+  /* A Form that is the card's child holds the card's parts: it is block flow too, so their margins meet across it (an app's own form gap has nothing to
+     add to). Anything else it holds directly (a Field) is space-4 from its neighbours, and the inset from a part, since the larger margin wins. */
+  .basalt-card > .basalt-form { display: block; }
+  .basalt-card > .basalt-form > :not(.basalt-card-header, .basalt-card-content, .basalt-card-footer) { margin-block: var(--basalt-space-4); }
   /* Forced colours drop a box-shadow, so a divided head's and a divided foot's rule is a real CanvasText border there, its hairline taken from the padding
-     so nothing moves (as a code block's title rule is). */
+     so nothing moves (as a code block's title rule is), in a card and out of one. */
   @media (forced-colors: active) {
-    .basalt-card-header[data-divided] { box-shadow: none; border-bottom: var(--basalt-size-hairline) solid CanvasText; padding-bottom: calc(var(--_card-inset) - var(--basalt-size-hairline)); }
-    .basalt-card-footer[data-divided] { box-shadow: none; border-top: var(--basalt-size-hairline) solid CanvasText; padding-top: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); }
+    .basalt-card-header[data-divided],
+    .basalt-card .basalt-card-header[data-divided] { box-shadow: none; border-bottom: var(--basalt-size-hairline) solid CanvasText; padding-bottom: calc(var(--_card-inset, var(--basalt-space-4)) - var(--basalt-size-hairline)); }
+    .basalt-card-footer[data-divided],
+    .basalt-card .basalt-card-footer[data-divided] { box-shadow: none; border-top: var(--basalt-size-hairline) solid CanvasText; padding-top: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); }
   }
 
   .basalt-card-title {
@@ -3007,11 +3025,6 @@
   /* The field's own label only (bare, or in its label action's row), never a label in a field it holds (a Composer's action resets the card form). */
   .basalt-field[data-card-form] > .basalt-field-label,
   .basalt-field[data-card-form] > .basalt-field-label-row > .basalt-field-label { font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); }
-  /* A Form laid out from a card's own parts and nothing else that draws (a hidden input does not count): their insets are the room between them, so the
-     form's gap is 0 there (found in round 97: it put the actions 36 under the last field). A form that also holds Fields or anything else keeps its gap,
-     Basalt's space-4 or the app's own, untouched (Astra's reviews of PR 2: margins there compounded an app's gap and counted hidden inputs). */
-  .basalt-form:has(> :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer)):not(:has(> :not(.basalt-card-header, .basalt-card-content, .basalt-card-footer, :is([hidden], input[type="hidden"], template, script, style)))) { gap: 0; }
-
   /* ---- Choice card: a native radio or checkbox wearing a card ----
      The whole card is the label; the input is visually hidden (it covers the card, invisible, so it stays focusable) and a real
      choice box sits in a seat on the header line, reserved on every choice card, so choosing moves no title. Selected is the
@@ -8026,6 +8039,7 @@
     }
     .basalt-input,
     .basalt-input[data-size],
+    .basalt-input.basalt-textarea[data-card-form],
     .basalt-select-trigger,
     .basalt-select-trigger[data-size] { border-radius: var(--_field-corner-lg); }
     /* A horizontal tab is drawn at 44 here (its top corners, as the 48 and 56 tabs have). The vertical tab is 8 already, and a taller tab keeps its own. */
@@ -8248,7 +8262,9 @@
     /* Two classes, as the 40px rule it replaces: a single class is outranked by it and never applied, leaving text under the 44px caret. */
     .basalt-input.basalt-combobox-input { padding-inline-end: var(--basalt-size-tap-min); }
     .basalt-number-group .basalt-button { min-width: var(--basalt-size-tap-min); }
-    .basalt-number-group { border-radius: var(--_field-corner-lg); }
+    /* A sized group (lg in a card's form, compact or not) is drawn at 44 here too, so it is 8 (Astra's fourth review: compact had kept 6). */
+    .basalt-number-group,
+    .basalt-number-group[data-size] { border-radius: var(--_field-corner-lg); }
     .basalt-slider-control { min-height: var(--basalt-size-tap-min); }
   }
 
@@ -9197,7 +9213,7 @@
   .basalt-social-links[data-icon-only] { column-gap: var(--basalt-space-1); }
   /* An icon-only row's first link is hung at the start, its glyph on the line, only where the box round it declares room: a card's space-4
      (DECISIONS 336, S9). A row that ends a card hangs its spare half into the card's padding, so the glyph's foot is the card's line. */
-  .basalt-card-content > .basalt-social-links[data-icon-only] { --basalt-edge-room: var(--_card-inset); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
+  .basalt-card-content > .basalt-social-links[data-icon-only] { --basalt-edge-room: var(--_card-inset, var(--basalt-space-4)); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
   /* Every icon-only link carries edge="start"; only the first rendered item has the room, so the rest stand where they are. */
   .basalt-social-links[data-icon-only] > .basalt-social-item:not(:first-child) { --basalt-edge-room: initial; --basalt-edge-room-start: initial; }
   .basalt-card-content:last-child > .basalt-social-links[data-icon-only]:last-child { margin-block-end: calc((var(--basalt-size-icon-sm) - var(--basalt-size-control-md)) / 2); }
@@ -9947,7 +9963,7 @@
   .basalt-framed[data-aspect="photo"] { --_aspect: var(--basalt-aspect-photo); }
   .basalt-framed[data-aspect="screen"] { --_aspect: var(--basalt-aspect-screen); }
   .basalt-framed[data-aspect="wide"] { --_aspect: var(--basalt-aspect-wide); }
-  .basalt-card-content { --_panel-pad: var(--_card-inset); }
+  .basalt-card-content { --_panel-pad: var(--_card-inset, var(--basalt-space-4)); }
   .basalt-framed-frame {
     position: relative;
     box-sizing: border-box;
