@@ -76,7 +76,8 @@
 
     /* A row: a 40px hit area with a 36px plate inside it, secondary ink; the lit row takes the plate and lifts to primary. */
     select.input option {
-      --_h: var(--basalt-size-menu-row);
+      /* 36, the skill's shipped row: size-menu-row went to 32 for React's one popup row (DECISIONS 497), and the skill keeps its rows until its own port */
+      --_h: var(--basalt-size-control-lg);
       --_inset: var(--basalt-space-0-5);
       position: relative;
       isolation: isolate;

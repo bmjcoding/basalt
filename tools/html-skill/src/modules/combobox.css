@@ -26,7 +26,8 @@
   .combobox-empty:empty { display: none; }
 
   .combobox-option {
-    --_h: var(--basalt-size-menu-row);
+    /* 36, the skill's shipped row: size-menu-row went to 32 for React's one popup row (DECISIONS 497), and the skill keeps its rows until its own port */
+    --_h: var(--basalt-size-control-lg);
     --_inset: var(--basalt-space-0-5);
     --_gap: var(--basalt-space-2-5);
     box-sizing: border-box;

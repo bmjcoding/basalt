@@ -148,7 +148,9 @@ async function lazyGraph(names, extra = "") {
 // Then fix pass 2 (Astra's red team of #200): the done seat keeps the last change it showed, so the colour's timing and a done glyph replaced while done
 // stays on (a refused copy retried within its window) crossfade from it; measured the same way on f7b05aa7 and on the fix, each limit rising by the
 // increase alone. Button 19,959 to 20,286 (+327); Drawer 21,210 to 21,537 (+327); LoopsToggleIcon 20,499 to 20,830 (+331); SheetHeader 82,499 to 82,829 (+330); SearchDialog 101,204 to 101,536 (+332); ToastProvider 102,424 to 102,750 (+326); NotificationCentre 169,601 to 169,933 (+332); Toolbar set 60,824 to 61,154 (+330); ReleaseNotes 70,453 to 70,781 (+328). (LoopsToggle, +330, stays under its 40,000.)
-for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 20_286], ["Kbd", 11_000], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_830], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 21_537]]) {
+// The look port, M1 (DECISIONS 497, rule 1), measured with this file's own graph() on origin/main 6d487238 and on the head (not by running this file,
+// DECISIONS 359): `Kbd plain` adds 52 to Kbd's static graph, 11,784 to 11,836; main was already over its 11,000, so the limit rises by the increase alone, to 11,052.
+for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 20_286], ["Kbd", 11_052], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_830], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 21_537]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -402,9 +404,10 @@ test("one glyph's bundle holds that glyph's drawing and not another's", async ()
 // not the rest of Phosphor, and no Base UI.
 // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main 091bbd19 (m1, m5, m7) and on the m3 head merged with it. A limit main was under becomes the head's figure plus one byte (the test is strict), with no rounding; a limit main was already over rises by this branch's increase alone, so main's own overrun stays its own: a bound chip names this machine's keys (shortcut.ts's table of each key's identity, chip and words, and the platform's order of a chord's
 // modifiers). Kbd's bundle is 9,682 on main and 10,862 on the head (+1,180), so 10,000 to 10,863. Its static graph (10,996) stays under its 11,000.
+// The look port, M1 (DECISIONS 497, rule 1): `Kbd plain`, the keys without the fill in a popup row, adds 52 (10,914 in export-sizes.json), so 10,863 to 10,915.
 test("Kbd alone is small and carries only the three modifier icons", async () => {
   const { bytes, inputs } = await bundle("Kbd");
-  assert.ok(bytes < 10_863, `Kbd bundle is ${bytes} bytes`);
+  assert.ok(bytes < 10_915, `Kbd bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /@base-ui|cmdk|@radix-ui|shiki/.test(f)), []);
   const icons = inputs.filter((f) => /@phosphor-icons\/react\/dist\/csr\//.test(f)).map((f) => path.basename(f)).sort();
   assert.deepEqual(icons, ["Command.es.js", "Control.es.js", "Option.es.js"]);
@@ -655,7 +658,8 @@ test("the short bar plot's `compact` prop, the wording audit's word boundaries, 
   // 1,100 to 1,200 in the pixel review's fix round of 336 (finding 1): on a gap day the date line says the gap's reason, and reserves both forms; 48,163 measured.
   // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main 091bbd19 (m1, m5, m7) and on the m3 head merged with it. A limit main was under becomes the head's figure plus one byte (the test is strict), with no rounding; a limit main was already over rises by this branch's increase alone, so main's own overrun stays its own: the chart's key hints are Kbd chips, which carry the bound table. TimeChart 48,637 on main (464 over the 1,200 allowance before
   // this branch), 49,829 on the head (+1,192), so the allowance rises by the increase alone, 1,200 to 2,392.
-  assert.ok(bytes < 46_973 + 2_392, `TimeChart bundle is ${bytes} bytes; the prop, the boundaries, the platform rule, the legend's forms, the date line's reason and the bound keys may add 2,392`);
+  // The look port, M1 (DECISIONS 497, rule 1): the chart's key hints draw Kbd, whose `plain` form adds 52, so the allowance rises by that alone, 2,392 to 2,444.
+  assert.ok(bytes < 46_973 + 2_444, `TimeChart bundle is ${bytes} bytes; the prop, the boundaries, the platform rule, the legend's forms, the date line's reason, the bound keys and Kbd's plain form may add 2,444`);
 });
 
 test("RangeMeter carries Base UI's Meter and no other part, no Phosphor and no Shiki; TimeChart and PhaseChart load no Shiki or cmdk", async () => {
@@ -664,7 +668,8 @@ test("RangeMeter carries Base UI's Meter and no other part, no Phosphor and no S
   assert.ok(meter.inputs.some((f) => /@base-ui\/react\/(esm\/)?meter\//.test(f)), "Base UI's Meter is in");
   assert.ok(!meter.inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|progress)\//.test(f)));
   // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main 091bbd19 (m1, m5, m7) and on the m3 head merged with it. A limit main was under becomes the head's figure plus one byte (the test is strict), with no rounding; a limit main was already over rises by this branch's increase alone, so main's own overrun stays its own: PhaseChart 51,885 on main, 53,077 on the head (+1,192, the bound table in its chart's Kbd chips), so 52,000 to 53,078; TimeChart's 49,829 stays under 50,000.
-  for (const [name, limit] of [["TimeChart", 50_000], ["PhaseChart", 53_078]]) {
+  // The look port, M1 (DECISIONS 497, rule 1): Kbd's `plain` form adds 52 to the chart's key hints; PhaseChart 53,077 to 53,129 in export-sizes.json, so 53,078 to 53,130.
+  for (const [name, limit] of [["TimeChart", 50_000], ["PhaseChart", 53_130]]) {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
     assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), [], name); // the chart's key hint draws Kbd, which carries the shortcut icons: that was so before this port

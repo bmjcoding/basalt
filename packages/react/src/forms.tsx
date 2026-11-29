@@ -7,9 +7,10 @@ import { CaretUpDownIcon } from "@phosphor-icons/react/dist/csr/CaretUpDown";
 import * as React from "react";
 
 import { CheckGlyph } from "./glyphs/check";
+import { CloseGlyph } from "./glyphs/close";
 import { MinusGlyph } from "./glyphs/minus";
 import { PlusGlyph } from "./glyphs/plus";
-import { IconButton, type ControlSize } from "./button";
+import { Button, IconButton, type ControlSize } from "./button";
 import { useInRequiredField } from "./field-group";
 import { ReserveErrorsContext } from "./field-reserve";
 import { FieldsetDisabledProvider, useFieldsetDisabled } from "./fieldset-context";
@@ -121,13 +122,15 @@ export interface ComboboxOption {
   /** A second line under the label (13/18, tertiary, one line). Use it only when the label can't tell options apart. It is searched too, after the label. */
   description?: string;
   disabled?: boolean;
+  /**
+   * The heading the option is listed under (DECISIONS 497): options with the same `group` are drawn together under it, 12/16 at 500 in tertiary ink,
+   * in the order each group first appears. Options with no group come first, under no heading.
+   */
+  group?: string;
 }
 
-export interface ComboboxProps {
+interface ComboboxBaseProps {
   options: readonly ComboboxOption[];
-  value?: string | null;
-  defaultValue?: string | null;
-  onValueChange?: (value: string | null, details: ChangeDetails) => void;
   inputValue?: string;
   defaultInputValue?: string;
   onInputValueChange?: (value: string, details: ChangeDetails) => void;
@@ -168,8 +171,51 @@ export interface ComboboxProps {
   inputProps?: Omit<React.ComponentProps<"input">, "className" | "value" | "defaultValue" | "children">;
 }
 
-/** A searchable Select. The chosen value must come from the supplied options. Label it with Field; in a required field it carries `required`. */
-export function Combobox({ options, placeholder = "Search…", emptyMessage = "No options match.", controlSize: ownSize, className, inputProps, modal = false, inputRef, autoComplete = "off", "aria-label": label, onOpenChange, onOpenChangeComplete, ...props }: ComboboxProps) {
+export interface ComboboxSingleProps extends ComboboxBaseProps {
+  multiple?: false;
+  value?: string | null;
+  defaultValue?: string | null;
+  onValueChange?: (value: string | null, details: ChangeDetails) => void;
+}
+
+export interface ComboboxMultipleProps extends ComboboxBaseProps {
+  /**
+   * Choose any number (DECISIONS 497): the chosen values are chips in the field's frame, each with its own remove, and Clear empties them. The list stays
+   * open as values are chosen. For a toolbar's filter use `MultiSelect`.
+   */
+  multiple: true;
+  value?: readonly string[];
+  defaultValue?: readonly string[];
+  onValueChange?: (value: string[], details: ChangeDetails) => void;
+  /** The name of a chip's remove button, from the option's label. "Remove …" by default. */
+  removeLabel?: (label: string) => string;
+  /** The words of the Clear button. "Clear" by default. */
+  clearLabel?: string;
+}
+
+export type ComboboxProps = ComboboxSingleProps | ComboboxMultipleProps;
+
+/** The options in their groups, in the order each group first appears; ungrouped options first, under no heading. */
+function groupOptions(options: readonly ComboboxOption[]): { value: string; items: string[] }[] {
+  const loose: string[] = [];
+  const groups = new Map<string, string[]>();
+  for (const option of options) {
+    if (option.group === undefined) loose.push(option.value);
+    else groups.set(option.group, [...(groups.get(option.group) ?? []), option.value]);
+  }
+  const named = [...groups].map(([value, items]) => ({ value, items }));
+  return loose.length ? [{ value: "", items: loose }, ...named] : named;
+}
+
+/**
+ * A searchable Select. The chosen value must come from the supplied options. Label it with Field; in a required field it carries `required`.
+ * Its rows are the one popup row (DECISIONS 497): the chosen value's check sits at the row's end, in a 16px seat every row keeps, so the labels start
+ * flush with their group's heading. With `multiple` the chosen values are chips in the field's frame.
+ */
+export function Combobox(props: ComboboxProps) {
+  const { options, placeholder = "Search…", emptyMessage = "No options match.", controlSize: ownSize, className, inputProps, modal = false, inputRef, autoComplete = "off", "aria-label": label, onOpenChange, onOpenChangeComplete, ...rest } = props;
+  const multiple = rest.multiple === true;
+  const { removeLabel = (name: string) => `Remove ${name}`, clearLabel = "Clear", ...root } = rest as Partial<ComboboxMultipleProps> & typeof rest;
   const controlSize = useControlSize(ownSize);
   const portalScope = usePortalScope();
   // Typing or a key that opens or closes the list runs no transition; a pointer runs the shipped one (micro-details m4, K8).
@@ -177,7 +223,9 @@ export function Combobox({ options, placeholder = "Search…", emptyMessage = "N
   const mirror = useMirrorRef(inputRef);
   const layer = useFloatingLayer();
   const level = usePopupLevel();
+  const frame = React.useRef<HTMLDivElement>(null);
   const byValue = new Map(options.map((option) => [option.value, option]));
+  const grouped = options.some((option) => option.group !== undefined);
   // A description is a search keyword: with none given, a typed query also finds the words under a label.
   const described = options.some((option) => option.description);
   const inRequiredField = useInRequiredField();
@@ -187,27 +235,86 @@ export function Combobox({ options, placeholder = "Search…", emptyMessage = "N
     const option = byValue.get(value);
     return `${option?.label ?? value}`.toLowerCase().includes(needle) || (option?.description?.toLowerCase().includes(needle) ?? false);
   };
+  const labelOf = (value: string) => byValue.get(value)?.label ?? value;
+  const row = (value: string) => (
+    <BaseCombobox.Item key={value} value={value} disabled={byValue.get(value)?.disabled} data-described={byValue.get(value)?.description ? "" : undefined} data-trail="" className="basalt-menu-item">
+      <span className="basalt-menu-item-label">{labelOf(value)}</span>
+      {byValue.get(value)?.description ? <span className="basalt-menu-item-description">{byValue.get(value)?.description}</span> : null}
+      {/* The check's seat, at the row's end and kept on every row, so a label never moves when its row is chosen. */}
+      <span className="basalt-menu-check basalt-combobox-check"><BaseCombobox.ItemIndicator className="basalt-select-check"><Icon icon={CheckGlyph} size={16} /></BaseCombobox.ItemIndicator></span>
+    </BaseCombobox.Item>
+  );
+  const input = (chips: boolean) => (
+    // Its text is matched, not read: the browser's correction is off unless the caller's inputProps say otherwise (m3 F5).
+    <BaseCombobox.Input autoComplete={autoComplete} autoCorrect="off" autoCapitalize="off" spellCheck={false} {...inputProps} aria-label={label ?? inputProps?.["aria-label"]} placeholder={placeholder} data-size={chips ? undefined : controlSize} className={chips ? "basalt-combobox-chips-input" : "basalt-input basalt-combobox-input"} />
+  );
+  // The options as Base UI's items: grouped as { value, items } when any option names a group, else the bare values.
+  const items = grouped ? groupOptions(options) : options.map((option) => option.value);
   return (
-    <BaseCombobox.Root {...(described && props.filter === undefined ? { filter: describedFilter } : null)} {...props} onOpenChange={(open, details) => mark.change(open, details as OpenChangeDetails)} onOpenChangeComplete={mark.complete} autoComplete={autoComplete} required={props.required ?? (inRequiredField || undefined)} inputRef={mirror} modal={modal} items={options.map((option) => option.value)} itemToStringLabel={(value) => byValue.get(value)?.label ?? value}>
-      <BaseCombobox.InputGroup className={join("basalt-combobox", className)}>
-        {/* Its text is matched, not read: the browser's correction is off unless the caller's inputProps say otherwise (m3 F5). */}
-        <BaseCombobox.Input autoComplete={autoComplete} autoCorrect="off" autoCapitalize="off" spellCheck={false} {...inputProps} aria-label={label ?? inputProps?.["aria-label"]} placeholder={placeholder} data-size={controlSize} className="basalt-input basalt-combobox-input" />
-        <BaseCombobox.Trigger render={<IconButton icon={CaretUpDownIcon} iconSlot="select-caret" label="Show options" size={controlSize} />} className="basalt-combobox-trigger" />
-      </BaseCombobox.InputGroup>
+    <BaseCombobox.Root
+      {...(described && root.filter === undefined ? { filter: describedFilter } : null)}
+      {...(root as object)}
+      multiple={multiple}
+      onOpenChange={(open: boolean, details: unknown) => mark.change(open, details as OpenChangeDetails)}
+      onOpenChangeComplete={mark.complete}
+      autoComplete={autoComplete}
+      required={root.required ?? (inRequiredField || undefined)}
+      inputRef={mirror}
+      modal={modal}
+      items={items as never}
+      itemToStringLabel={(value: string) => labelOf(value)}
+    >
+      {multiple ? (
+        <div
+          ref={frame}
+          className={join("basalt-combobox basalt-combobox-multiple", className)}
+          // The whole field is the text entry's target (44 tall on touch): a press on its padding, or anywhere that is not a chip, a remove or Clear, goes
+          // to the input, as a field's own box does.
+          onClick={(event) => {
+            if ((event.target as Element).closest("button, input, .basalt-combobox-chip")) return;
+            frame.current?.querySelector<HTMLInputElement>(".basalt-combobox-chips-input")?.focus();
+          }}
+        >
+          <BaseCombobox.Chips className="basalt-combobox-chips">
+            <BaseCombobox.Value>
+              {(values: string[]) => (
+                <>
+                  {values.map((value) => (
+                    <BaseCombobox.Chip key={value} className="basalt-combobox-chip" aria-label={labelOf(value)}>
+                      <span className="basalt-combobox-chip-label">{labelOf(value)}</span>
+                      <BaseCombobox.ChipRemove className="basalt-combobox-chip-remove" aria-label={removeLabel(labelOf(value))}>
+                        <Icon icon={CloseGlyph} size={16} />
+                      </BaseCombobox.ChipRemove>
+                    </BaseCombobox.Chip>
+                  ))}
+                  {input(true)}
+                </>
+              )}
+            </BaseCombobox.Value>
+          </BaseCombobox.Chips>
+          <BaseCombobox.Clear render={<Button variant="ghost" size="xs">{clearLabel}</Button>} className="basalt-combobox-clear" />
+        </div>
+      ) : (
+        <BaseCombobox.InputGroup className={join("basalt-combobox", className)}>
+          {input(false)}
+          <BaseCombobox.Trigger render={<IconButton icon={CaretUpDownIcon} iconSlot="select-caret" label="Show options" size={controlSize} />} className="basalt-combobox-trigger" />
+        </BaseCombobox.InputGroup>
+      )}
       <BaseCombobox.Portal {...portalScope}>
-        <BaseCombobox.Positioner sideOffset={6} collisionPadding={EDGE_PADDING} style={layer} className="basalt-positioner">
+        <BaseCombobox.Positioner anchor={multiple ? frame : undefined} sideOffset={6} collisionPadding={EDGE_PADDING} style={layer} className="basalt-positioner">
           <BaseCombobox.Popup data-level={level} data-input={mark.input} className="basalt-menu basalt-combobox-popup">
             <MenuPort field>
             <GlidePlate />
             <BaseCombobox.Empty className="basalt-combobox-empty">{emptyMessage}</BaseCombobox.Empty>
             <BaseCombobox.List>
-              {(value: string) => (
-                <BaseCombobox.Item key={value} value={value} disabled={byValue.get(value)?.disabled} data-described={byValue.get(value)?.description ? "" : undefined} data-lead="" className="basalt-menu-item">
-                  <span className="basalt-menu-check"><BaseCombobox.ItemIndicator className="basalt-select-check"><Icon icon={CheckGlyph} size={16} /></BaseCombobox.ItemIndicator></span>
-                  <span className="basalt-menu-item-label">{byValue.get(value)?.label ?? value}</span>
-                  {byValue.get(value)?.description ? <span className="basalt-menu-item-description">{byValue.get(value)?.description}</span> : null}
-                </BaseCombobox.Item>
-              )}
+              {grouped
+                ? (group: { value: string; items: string[] }) => (
+                    <BaseCombobox.Group key={group.value} items={group.items} className="basalt-combobox-group">
+                      {group.value ? <BaseCombobox.GroupLabel className="basalt-menu-group-label">{group.value}</BaseCombobox.GroupLabel> : null}
+                      <BaseCombobox.Collection>{row}</BaseCombobox.Collection>
+                    </BaseCombobox.Group>
+                  )
+                : row}
             </BaseCombobox.List>
             </MenuPort>
           </BaseCombobox.Popup>
