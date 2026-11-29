@@ -699,7 +699,9 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
   // CodeBlock lines (DECISIONS 488, PR 1, #212): CodeLine's `mark` (its `data-line` attribute), which Terminal shares; the new code-lines helpers are
   // tree-shaken out of Terminal. +21 by the size table on the head merged with origin/main c2ae722e (52,873 to 52,894; this file's graph() measures
   // 56,246 on that head, main's overrun, not this branch's, tests being paused under DECISIONS 359), so the limit rises by the increase alone: 50,581 to 50,602.
-  assert.ok(bytes < 50_602, `Terminal bundle is ${bytes} bytes`);
+  // The agent trace, PR 2 (agent-trace decision.md, section 9): Terminal reads the trace's context (trace-context.ts), so inside a trace its window is never
+  // a log. This file's graph() on origin/main 6d487238 (56,246) and on the PR 2 head (56,326, +80): the limit rises by the increase alone, 50,602 to 50,682.
+  assert.ok(bytes < 50_682, `Terminal bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|tooltip)\//.test(f)));
 });
@@ -712,7 +714,10 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
 // alone, 7,600 to 7,728. Main was already over its limit, by 1,179 (main's own overrun, recorded here and not absorbed).
 // The icon lift (DECISIONS 468, PR 3): a frame in flight keeps the seat's data-tall. lazyGraph() on origin/claude/icon-morphs ff7d8b2c, 8,907, and on the lift head
 // merged with it, 9,117 (+210): the limit rises by that alone, 7,728 to 7,938.
-const ENGINE_LIMIT = 7_938;
+// The agent trace, PR 2, after the reviews of #220: a seat the run moved under the hold swaps at once (glyph-still.ts, one context on a registered symbol so
+// the engine's own copy finds the trace's). lazyGraph() on origin/main 94417942, 9,117, and on the PR 2 head, 9,310 (+193): 7,938 to 8,131. Main's overrun
+// (9,117 against 7,938) is main's, not absorbed.
+const ENGINE_LIMIT = 8_131;
 for (const [label, names] of [["a toggle", "Button"], ["a done seat", "IconButton"], ["navigation", "NavItem, TabBarItem"], ["the copy buttons", "CodeBlock, Terminal"], ["an app that already uses MorphIcon", "Button, IconButton, CopyGlyph, CheckGlyph, MorphIcon"]]) {
   test(`the glyph engine is one lazy file of at most ${ENGINE_LIMIT} bytes that an eager control fetches: ${label}`, async () => {
     const { bytes, files } = await lazyGraph(names);
@@ -1082,8 +1087,13 @@ test("RunTimeline with RunStep loads Base UI's button and nothing else of Base U
 // The agent trace, PR 1 (agent-trace decision.md, sections 6 and 13): each part's limit is its graph() on the PR 1 head (merged with origin/main 666aebaa; TraceStep 64,786) rounded up to the next 50. TraceStep carries
 // DisclosureRow (Base UI's collapsible), the shared faces, RunTimer and the overlay's ArrowsOutSimple, and no kind glyph; each kind is its own module and loads
 // one Phosphor glyph and no Base UI; TraceList, TraceThought and TraceDiff load neither.
+// PR 2 (the turn and streaming: what opens by itself, the reader's rules, the root's port in trace-port.ts and the Terminal context in trace-context.ts),
+// this file's graph() on origin/main 94417942 and on the PR 2 head after the reviews of #220 (the arrival's guard, the port's direct reading and its
+// watch while a part waits, the held seat's swap): TraceStep 64,782 to 71,180 (+6,398), so 64,800 to 71,198; TraceList 1,808 to 3,723 (+1,915), so 2,000
+// to 3,915; TraceThought and TraceDiff unchanged. Trace is new: 66,845 (with "Done" before an app's head, DECISIONS 503), rounded up to the next 50. Trace carries DisclosureRow (Base
+// UI's collapsible), StageMark's faces and RunTimer, and neither a kind glyph nor the overlay's ArrowsOutSimple (TraceStep's alone).
 for (const [name, limit, marks] of [
-  ["TraceStep", 64_800, null], ["TraceList", 2_000, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
+  ["Trace", 66_900, null], ["TraceStep", 71_198, null], ["TraceList", 3_915, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
   ["TraceKindCommand", 4_000, ["TerminalWindow"]], ["TraceKindRead", 3_800, ["File"]], ["TraceKindWeb", 6_650, ["Globe"]],
   ["TraceKindThought", 6_950, ["Brain"]], ["TraceKindSubtask", 5_300, ["TreeStructure"]], ["TraceKindTool", 5_250, ["Wrench"]],
 ]) {
@@ -1096,8 +1106,8 @@ for (const [name, limit, marks] of [
       assert.deepEqual(inputs.filter((f) => /@base-ui/.test(f)), [], `${name} loads Base UI`);
       assert.deepEqual(glyphs, marks);
     } else {
-      assert.ok(!glyphs.some((g) => /^(TerminalWindow|File|Globe|Brain|TreeStructure|Wrench)$/.test(g)), `TraceStep loads a kind glyph: ${glyphs.join(", ")}`);
-      assert.ok(!inputs.some((f) => /trace-kind-/.test(f)), "TraceStep imports a kind module");
+      assert.ok(!glyphs.some((g) => /^(TerminalWindow|File|Globe|Brain|TreeStructure|Wrench)$/.test(g)), `${name} loads a kind glyph: ${glyphs.join(", ")}`);
+      assert.ok(!inputs.some((f) => /trace-kind-/.test(f)), `${name} imports a kind module`);
     }
   });
 }

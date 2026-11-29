@@ -5038,8 +5038,9 @@ draws an agent's turn on the same marks, words and timer. Nothing new is named `
 ### The trace
 
 **Status.** Decided by the council (Neon and Opus drafted, Astra checked, Fable decided; `.review/council/agent-trace/decision.md`); the owner tried both
-drafts (DECISIONS 482). PR 1 builds the rows (`TraceList`, `TraceStep`, `TraceThought`, `TraceDiff`, the kind glyphs); the turn's head (`Trace`), what opens
-by itself, the reader's rules and the `Terminal` context are PR 2, and a trace in a bubble is PR 3. The implementation hasn't been reviewed.
+drafts (DECISIONS 482). PR 1 built the rows (`TraceList`, `TraceStep`, `TraceThought`, `TraceDiff`, the kind glyphs; #210, the owner's thumbs up, DECISIONS
+501); PR 2 builds the turn's head (`Trace`), what opens by itself, the reader's rules, kept-mounted lists, focus, the `Terminal` context and an arriving row's
+fade; a trace in a bubble is PR 3. PR 2's implementation hasn't been reviewed.
 
 An agent's turn, as a list of sentence rows on `DisclosureRow`'s grid and the run family's marks, words, timer and announcer: no second status system. A
 small family of its own, not a mode of `RunTimeline` (two scroll models, two detail rules and a nesting rule behind one prop). Classes begin
@@ -5075,22 +5076,51 @@ are; nothing migrates.
   500. Failed: `XCircle` in `status-danger`, the word in `status-danger` at 500. Skipped and canceled: their marks, the word and sentence tertiary. An app's
   `word` is always drawn, in its state's ink. The ring fades straight to the kind glyph: the kind is a face in `StageMark`'s own stack, crossfading over
   `duration-fast` on `ease-out`, kept under reduced motion, at once under the hold. `StageMark`'s own props take no passed face.
-- **The head** (PR 2). Its mark is always `StageMark`; it is the one place every state's word is drawn. Its lines: Not started, Queued, Working, Retrying,
-  "Worked for 19 s", "Finished with a warning in 19 s", "Failed after 19 s" ("Failed" in `status-danger` at 500), Skipped, "Canceled after 19 s"; with no
-  times an ended line is the words alone. The time comes from `formatRunTime`: tenths under a second ("0.4 s"), whole seconds cut to a minute (its whole
-  form, which the rail draws), then "12 min 34 s". A running head's timer reads "Started 2:41 PM" under the hold. With the app's `word` the head is the
-  word alone, in its state's ink; with the app's `head`, Basalt says `word ?? STAGE_WORDS[state]` before it. A head's count is the turn's direct rows.
+- **The head.** `Trace` is one agent turn: a head row on the same shell that folds the turn's steps, which start on the head's line (the turn's detail is
+  not indented). Its mark is always `StageMark` (a turn that passed shows the outline check once); it is the one place every state's word is drawn, and its
+  ink is the step table's. Its lines: Not started, Queued, Working, Retrying, "Worked for 19 s", "Finished with a warning in 19 s", "Failed after 19 s"
+  ("Failed" in `status-danger` at 500), Skipped, "Canceled after 19 s"; with no times an ended line is the words alone. The time comes from `formatRunTime`:
+  tenths under a second ("0.4 s"), whole seconds cut to a minute (its whole form, which the rail draws), then "12 min 34 s", in a `time` with the ISO
+  duration, `carried` added first. A queued, running or retrying head's time is `RunTimer` in the row's end, and a running one reads "Started 2:41 PM" under
+  the hold, in a seat that holds that form from the first frame. With the app's `word` the head is the word alone, in its state's ink and weight, then the
+  result, then the time in the timer's seat (ticking while unfinished, frozen once ended, and with no `end` an ended turn shows none), said once; with
+  the app's `head`, Basalt says the state's word before it, hidden: `word`, else "Done" for a turn that passed (the trace's own word, DECISIONS 494 and
+  503), else `STAGE_WORDS[state]`. The turn is its own inline-size container, so the head takes the narrow form under 340 too. A head's count is the
+  turn's direct rows (every kind; a step retried is one step), and the announcer's end event uses the same number.
 - **Running, with no shimmer.** The ring, the sentence in primary and a ticking `RunTimer`, nothing else: a sweep across words is not a loop the motion
   rules list, cannot promise 4.5:1 on every frame, and would be a second running signal. Text that streams grows at its end with no caret. A row that
-  arrives fades in over `duration-base`, opacity only (PR 2).
-- **Streaming** (PR 2). The turn opens while queued, running or retrying and folds when it ends success; a thought or sub-task opens while it runs; output
-  is closed by default and opens once on a failure or warning; a retried failure is one row. A part opens or closes by itself only while the reader has not
-  touched it, never over their focus or a selection that touches it, and never moves what they are reading: above the end a close waits, and so does an
-  opening that is not wholly below what they see. A panel holding a `TraceList` stays mounted while closed (`hidden="until-found"`); one holding output is
-  unmounted. The trace has no scroller of its own; steps are appended at the end; the mark, end and timer seats are there from a row's first frame.
-- **One announcer** (PR 2). One `RunAnnouncer` for the thread's agent, never one per trace; the trace is never a live region, and a `Terminal` inside it is
-  never a `log`.
-- **Narrow.** The root list is its own inline-size container. From 340 (`size-breakpoint-container-sm`) a row is one line. Under 340 the result and time go
+  arrives after its list's first frame fades in over `duration-base` on `ease-out`, opacity only, as a `RunTimeline` step does (100ms under reduced
+  motion, at once under the hold); it never grows in by height, and a row present when the list mounts does not fade.
+- **Streaming.** The turn opens while queued, running or retrying and folds when it ends success (a turn that ends failed, warning or canceled stays open);
+  a step whose direct child is a `TraceThought` or a `TraceList` opens while it runs or retries and closes when it ends success; output is closed by
+  default, opens once when it fails or warns, stays open through the retry and closes when the retry passes (`autoOpen`: `running`, `failure` or `never`; an
+  app that wraps the thought or list in its own component says it, and so does a tool whose output arrives live). A retried failure is one row. The reader
+  wins: a part opens or closes by itself only while untouched. A press on its own row, or on any row inside it (a fold, a link, an overlay opener), makes it
+  and every part that holds it the reader's for good, and find-in-page opening it counts as a press. When a close would land while focus is inside the
+  detail, or any selected range touches the detail (it starts in it, ends in it or runs across it, dragged either way), the part stays open and becomes the
+  reader's. While the reader is not at the end of what scrolls the trace (the nearest ancestor that scrolls and has a scroll range, else the window, its
+  geometry read at that moment) a close waits; so does an opening, unless the part's row is wholly below what the port shows, and so does a row that
+  arrives wanting to be open (a running thought, a failure) above the reader: its row and mark arrive at once, its detail on their return. Both land when
+  they return to the end (by a scroll, a jump, or a change of size that ends the range), and the state and the reader's choice are read again then: a
+  failure whose retry has since passed does not open. The mark, the
+  drawn word, the result and the announcer never wait. Controlled (`open`), Basalt never moves a part and still calls `onOpenChange(next, "run")` when the
+  run would, under the same rules (a controlled row that arrives wanting to be open hears it too); `defaultOpen` is the app's starting choice, and the run
+  never moves it. A panel holding a `TraceList` (the turn's, a
+  sub-task's) stays mounted while closed (`hidden="until-found"`, from the first time a list in it mounts, through the app's own wrapper too), so every
+  nested row keeps the reader's choice through a parent's fold and find-in-page reaches a folded turn; one holding output or a thought is unmounted, so a
+  closed `CodeBlock` never loads a grammar. Under the hold a part the run moves lands at once, its panel and its chevron (no morph), whether Basalt or a
+  controlling app applies it. The trace has no scroller of its own; the thread's port
+  follows the end while the reader is there and shows `JumpToLatest` when they leave. Steps are appended at the end; the mark, end and timer seats are
+  there from a row's first frame.
+- **Focus.** Tab moves row to row; Enter and Space fold; a plain row is not a tab stop; no roving arrows. Focus moves only when a part goes from open to
+  closed with focus inside its detail, and then to its own row; with the rules above that is only an app's controlled close. A press on an overlay opener
+  touches the turn, so the turn does not fold behind the sheet it opened, and Base UI returns focus to the row on Esc; `onPress` hands the app the row
+  for the overlay's `finalFocus`, and an app that closes the turn itself passes the head.
+- **One announcer.** One `RunAnnouncer` for the thread's agent, mounted with the thread, never one per trace: the start, a failure with its reason, a retry
+  when it starts, an approval needed, a cancel and who made it, and the end with its outcome and time; never a step that passed, a thought, a timer, a fold
+  or the answer's text. The trace is never a live region, and a `Terminal` inside a `Trace` or a `TraceList` is never a `log` (a context the trace sets and
+  `Terminal` reads; it changes the role only, no pixel).
+- **Narrow.** The turn, and a root list with no turn around it, is its own inline-size container. From 340 (`size-breakpoint-container-sm`) a row is one line. Under 340 the result and time go
   under the sentence, start-aligned on its edge, a middle dot between them; the end seat stays on the first line. Heights there are minimums: on touch a
   stacked row is `space-1` above and below, so one sentence line and one facts line are exactly 44; with a fine pointer 46; more lines grow the row. A
   trace in a `StreamMessage` at 390 is about 290 wide, so it is the narrow form.
@@ -5098,8 +5128,9 @@ are; nothing migrates.
 - **Modes.** Tokens only; no new token and no new contrast pair. More contrast: tertiary steps to secondary, so not started, skipped and canceled rows share
   ended rows' ink and their marks and words part them. Forced colours: marks are `currentColor`, words keep their weight and take their row's ink, `CanvasText`
   (the danger ink drops; the word and `XCircle` stay) or `LinkText` in a link row (its end arrow too); nothing steps back; the queued mark is still. Reduced motion: the ring fades; the
-  seat's crossfade stays; folds land at once. The hold: the ring and queued mark stand still, a step's running time hides with its seat kept. Print: as the
-  hold.
+  seat's crossfade stays; folds land at once; an arrival fades over 100ms. The hold: the ring and queued mark stand still, every change of state and every
+  self-open or self-close lands at once, a step's running time hides with its seat kept, and the head reads "Started 2:41 PM". A demonstration does not
+  start under the hold; a run the reader starts runs. Print: as the hold; what is open prints open.
 - **Where it sits.** A `StreamMessage`, above the answer, `space-2` apart; a page, as a flat `TraceList`; a side column or pane. In a `Message` bubble from
   PR 3; until then development warns. The HTML skill draws none.
 

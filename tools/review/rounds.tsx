@@ -172,6 +172,7 @@ import { ROUND_104 } from "./round104";
 import { ROUND_105 } from "./round105";
 import { ROUND_106 } from "./round106";
 import { ROUND_107 } from "./round107";
+import { ROUND_108 } from "./round108";
 import { ROUND_113 } from "./round113";
 import { ROUND_116 } from "./round116";
 
@@ -791,5 +792,6 @@ ROUNDS.push(ROUND_104);
 ROUNDS.push(ROUND_105);
 ROUNDS.push(ROUND_106);
 ROUNDS.push(ROUND_107);
+ROUNDS.push(ROUND_108);
 ROUNDS.push(ROUND_113);
 ROUNDS.push(ROUND_116);
