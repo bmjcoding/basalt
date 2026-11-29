@@ -13,6 +13,7 @@ import { ArrowDownGlyph } from "./glyphs/arrow-down";
 import { DownloadGlyph } from "./glyphs/download";
 import { Icon } from "./icon";
 import { inLevel, inPopupLevel, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
+import { useMergedRef } from "./merged-ref";
 import { safeHref } from "./safe-href";
 import { watchScrollFade } from "./scroll-fade";
 import { holdsFocusable } from "./scroll-stop";
@@ -64,14 +65,27 @@ export interface MessengerProps extends Omit<React.ComponentProps<"ol">, "childr
  * port scrolls it, `useFollowEnd` follows its end while the reader is at it and counts what arrives below, and the app says a new message through its
  * `StatusLine`. A new sender's group starts `space-4` below the last entry; bubbles of one group stand `space-0-5` apart.
  */
-export function Messenger({ label, size = "md", youLabel = "You", tint, className, style, children, ...props }: MessengerProps) {
+export function Messenger({ label, size = "md", youLabel = "You", tint, className, style, ref, children, ...props }: MessengerProps) {
   // The hooks, from the one emitter: empty for anything it does not write, so the kind below is "neutral" exactly when nothing is painted.
   const hooks = React.useMemo(() => messageTintStyle(tint as Parameters<typeof messageTintStyle>[0]), [tint]);
   const kind: MessageTintKind = Object.keys(hooks).length && tint ? tint.kind : "neutral";
   const context = React.useMemo(() => ({ you: youLabel, tint: kind }), [youLabel, kind]);
+  // A change of tint is instant (Astra's red team of #206): the commit that writes the new hooks also writes `data-tint-switching`, which zeroes every
+  // transition in the thread, so a fill and its inks change together; the layout effect flushes style and the next commit takes the attribute off. The
+  // first render is not a change.
+  const key = JSON.stringify(hooks);
+  const [applied, setApplied] = React.useState(key);
+  const switching = key !== applied;
+  const list = React.useRef<HTMLOListElement>(null);
+  const listRef = useMergedRef(list, ref);
+  React.useLayoutEffect(() => {
+    if (!switching) return;
+    if (list.current) void getComputedStyle(list.current).backgroundColor;
+    setApplied(key);
+  }, [switching, key]);
   return (
     <MessengerContext.Provider value={context}>
-      <ol role="list" aria-label={label} {...props} data-size={size} data-tint={kind === "neutral" ? undefined : kind} style={kind === "neutral" ? style : ({ ...hooks, ...style } as React.CSSProperties)} className={classes("basalt-messenger", className)}>{children}</ol>
+      <ol role="list" aria-label={label} {...props} ref={listRef} data-size={size} data-tint={kind === "neutral" ? undefined : kind} data-tint-switching={switching ? "" : undefined} style={kind === "neutral" ? style : ({ ...hooks, ...style } as React.CSSProperties)} className={classes("basalt-messenger", className)}>{children}</ol>
     </MessengerContext.Provider>
   );
 }

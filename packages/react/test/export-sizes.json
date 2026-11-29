@@ -198,7 +198,7 @@
   "MessagePage": 846,
   "MessageTintPicker": 21412,
   "MessagesGlyph": 2976,
-  "Messenger": 1421,
+  "Messenger": 1875,
   "Meter": 9875,
   "MinusGlyph": 2800,
   "MoreGlyph": 2809,
@@ -524,11 +524,11 @@
   }
  },
  "package": {
-  "bytes": 1281787,
-  "gzip": 431088
+  "bytes": 1282007,
+  "gzip": 431167
  },
  "styles": {
-  "bytes": 756465,
-  "gzip": 94724
+  "bytes": 757160,
+  "gzip": 94794
  }
 }

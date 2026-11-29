@@ -1242,8 +1242,11 @@ them (the inks, a link's underline and ring, the well, the failure glyph, the se
   reader's fallback is the neutral thread's paint.
 - **The status distance** (T9's policy: ΔEok from danger, warning and success against danger-to-warning in that theme) fails a preset at build and is an
   advisory in words for a custom choice.
-- **Modes:** more contrast steps every bubble's rim by the alias; a failed bubble's rim is full danger where danger holds 3:1 on its fill, else the mode's
-  rim. Forced colours read no hook. Print takes the light values.
+- **Modes:** more contrast steps every bubble's rim by the alias; your failed bubble's rim is full danger where danger holds 3:1 on its fill, else the
+  mode's rim, and theirs is full danger (gated on their fill). The failure glyph reads its own side's fill the same way. Forced colours read no hook. Print
+  takes the light values.
+- **A change of tint is instant,** as a theme switch is: the thread's new fills and inks change in one frame, with no transition (`data-tint-switching`), so
+  no frame paints a new ink on an old fill.
 - **The setting** (`MessageTintPicker`): a ghost settings IconButton with a `Tooltip`, both "Bubble colors", placed by the app (a card head's action); a
   `Popover` at its opener's level plus one, `size-message-tint-width` (360) wide, from 720, and a bottom `Sheet` under 720. Inside: the title and Reset
   (mounted, `aria-disabled` on Neutral); the preview (a theirs and a yours `sm` bubble on the popup's ground, no box), "Theirs · Yours" and the choice's

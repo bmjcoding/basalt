@@ -1,3 +1,4 @@
+import { DirectionProvider } from "@base-ui/react/direction-provider";
 import * as React from "react";
 
 import { Button } from "./button";
@@ -49,7 +50,10 @@ export default function TintPopup({ trigger, open, onOpenChange, narrow, surface
   // First focus on opening: the presets' one tab stop (the chosen preset, or the first), found in this popup alone.
   const popup = React.useRef<HTMLDivElement | null>(null);
   const firstFocus = React.useCallback(() => popup.current?.querySelector<HTMLElement>('.basalt-tint-presets [role="radio"][tabindex="0"]') ?? true, []);
+  // Base UI reads direction from its own provider, not the DOM: the sliders measure a press and turn the horizontal arrows by it, so the trigger's direction
+  // is given to it here too (as Toolbar does), and the mirrored hue scale and its input agree (Astra's red team of #206).
   return (
+    <DirectionProvider direction={dir ?? "ltr"}>
     <ModalDepth.Provider value={depth}>
       <ModalHost.Provider value={host}>
         <SurfaceLevelContext.Provider value={surface}>
@@ -82,6 +86,7 @@ export default function TintPopup({ trigger, open, onOpenChange, narrow, surface
         </SurfaceLevelContext.Provider>
       </ModalHost.Provider>
     </ModalDepth.Provider>
+    </DirectionProvider>
   );
 }
 

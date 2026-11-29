@@ -11987,8 +11987,19 @@
     background-color: var(--_fill);
     color: var(--_ink);
     overflow-wrap: anywhere;
-    /* The arrival's wash goes as the stream's does; the rim never transitions. */
+    /* The arrival's wash goes as the stream's does; the rim never transitions. A change of tint is not a transition: its fill and inks change together, at
+       once (data-tint-switching, below), so no frame shows the new ink on the old fill. */
     transition: background-color calc(var(--basalt-duration-slow) * 0.75) var(--basalt-ease-in);
+  }
+  /* A tint change is instant, as a theme switch is (DECISIONS 420): for the one style change that applies the thread's new hooks every transition's duration
+     and delay in the thread is zero, and nothing else is touched (Astra's red team of #206: Stone to Cobalt in light drew white ink on Stone, 1.24:1, while
+     the fill moved). Messenger sets the attribute with the new hooks, flushes style and takes it off; an app does not set it. */
+  .basalt-messenger[data-tint-switching],
+  .basalt-messenger[data-tint-switching] *,
+  .basalt-messenger[data-tint-switching] ::before,
+  .basalt-messenger[data-tint-switching] ::after {
+    transition-duration: var(--basalt-duration-instant) !important;
+    transition-delay: var(--basalt-duration-instant) !important;
   }
   .basalt-message-bubble[data-level="1"] { --_next: var(--basalt-surface-2); }
   .basalt-message-bubble[data-level="2"],
@@ -12144,8 +12155,12 @@
   .basalt-message[data-failed] .basalt-message-text { margin-block-end: calc(-1 * var(--basalt-size-hairline)); }
   .basalt-message[data-failed] .basalt-message-text::after { content: ""; display: block; height: var(--basalt-size-hairline); }
   .basalt-message-seat > .basalt-button { display: flex; }
-  .basalt-message-failed-control.basalt-button[data-variant="ghost"] { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); }
-  @media (hover: hover) { .basalt-message-failed-control.basalt-button[data-variant="ghost"]:hover:not([data-disabled]) { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); } }
+  /* The failure glyph is danger; in your bubble it is the engine's choice for your fill (your ink on a filled tint). Theirs reads its own fill: danger, which
+     the engine gates at 3:1 on their fill and their arrived fill (Astra's red team of #206). */
+  .basalt-message-failed-control.basalt-button[data-variant="ghost"] { color: var(--basalt-status-danger); }
+  @media (hover: hover) { .basalt-message-failed-control.basalt-button[data-variant="ghost"]:hover:not([data-disabled]) { color: var(--basalt-status-danger); } }
+  .basalt-message[data-own] .basalt-message-failed-control.basalt-button[data-variant="ghost"] { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); }
+  @media (hover: hover) { .basalt-message[data-own] .basalt-message-failed-control.basalt-button[data-variant="ghost"]:hover:not([data-disabled]) { color: var(--basalt-message-own-mark, var(--basalt-status-danger)); } }
   .basalt-message-failed-head { display: flex; align-items: center; gap: var(--basalt-space-1-5); color: var(--basalt-status-danger); }
   .basalt-message-failed-title { color: var(--basalt-text-primary); }
   .basalt-message-failed-reason { font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
@@ -12218,7 +12233,8 @@
   }
   @media (prefers-contrast: more) {
     /* The failed rim is full danger where it is 3:1 on the bubble's own fill (the neutral plate); a tint that does not reach it names the mode's rim. */
-    .basalt-message[data-failed] .basalt-message-bubble { border-color: var(--basalt-message-own-failed-rim, var(--basalt-status-danger)); }
+    .basalt-message[data-failed] .basalt-message-bubble { border-color: var(--basalt-status-danger); }
+    .basalt-message[data-own][data-failed] .basalt-message-bubble { border-color: var(--basalt-message-own-failed-rim, var(--basalt-status-danger)); }
   }
   @media (forced-colors: active) {
     .basalt-message-bubble,

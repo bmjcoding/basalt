@@ -247,10 +247,10 @@ describe("MessageTintPicker", () => {
     assert.deepEqual(await page.evaluate(() => window.last), { preset: "neutral" });
     assert.equal(await page.evaluate(() => document.querySelector(".basalt-tint-reset").getAttribute("aria-disabled")), "true");
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains("basalt-tint-reset")), true);
-    await page.locator(".basalt-tint-custom [role=slider]").first().focus();
+    await page.getByRole("slider", { name: "Hue" }).focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.evaluate(() => window.last.strength), 30);
-    await page.locator(".basalt-tint-custom [role=slider]").nth(1).focus();
+    await page.getByRole("slider", { name: "Strength" }).focus();
     await page.keyboard.press("Home");
     assert.deepEqual(await page.evaluate(() => window.last), { preset: "neutral" });
     await page.close();
@@ -395,6 +395,70 @@ describe("Neon's review of #206", () => {
     await page.keyboard.press("Tab");
     const image = await page.evaluate(() => ({ ring: getComputedStyle(document.querySelector("#img .basalt-message-image-open")).outlineColor, ink: getComputedStyle(document.querySelector("#c .basalt-message-bubble")).color }));
     assert.equal(image.ring, image.ink);
+    await page.close();
+  });
+});
+
+describe("Astra's red team of #206", () => {
+  const PICKER = (initial, attrs = "") => render(`<div ${attrs} style={{ padding: 40, display: "flex", justifyContent: "flex-end" }}><B.MessageTintPicker choice={choice} onChoiceChange={(c) => { window.last = c; setChoice(c); }} /></div>`, `const [choice, setChoice] = React.useState(${initial});`);
+
+  test("right to left, the sliders' input follows the mirrored scale: ArrowLeft raises Hue and Strength, and a press a quarter in from the left is about 270°", async () => {
+    for (const options of [WIDE, PHONE]) {
+      const page = await open(PICKER(`{ hue: 90, strength: 50 }`, `dir="rtl"`), options, "light");
+      await page.getByRole("button", { name: "Bubble colors" }).click();
+      await page.waitForSelector(".basalt-tint-presets");
+      await page.getByRole("slider", { name: "Hue" }).focus();
+      await page.keyboard.press("ArrowLeft");
+      assert.deepEqual(await page.evaluate(() => window.last), { hue: 91, strength: 50 });
+      await page.keyboard.press("ArrowRight");
+      assert.deepEqual(await page.evaluate(() => window.last), { hue: 90, strength: 50 });
+      await page.getByRole("slider", { name: "Strength" }).focus();
+      await page.keyboard.press("ArrowLeft");
+      assert.deepEqual(await page.evaluate(() => window.last), { hue: 90, strength: 55 });
+      const control = await page.locator(".basalt-tint-slider").first().locator(".basalt-slider-control").boundingBox();
+      await page.mouse.click(control.x + control.width * 0.25, control.y + control.height / 2);
+      const hue = await page.evaluate(() => window.last.hue);
+      assert.ok(Math.abs(hue - 270) <= 8, `a press a quarter in from the left reads ${hue}°`);
+      await page.close();
+    }
+  });
+
+  test("a change of tint is instant: Stone to Cobalt in light changes fill and ink in one frame, with no transition running and no failing pair painted", async () => {
+    const page = await open(render(`<div><B.Messenger label="x" tint={messageTint({ preset: p })}><B.Message own author="Theo Vance" time="8:16 AM">Cleats 4 and 6 are clear.</B.Message></B.Messenger><button id="go" onClick={() => setP(p === "stone" ? "cobalt" : "stone")}>Go</button></div>`, `const [p, setP] = React.useState("stone");`), WIDE, "light");
+    for (let i = 0; i < 2; i++) {
+      const r = await page.evaluate(async () => {
+        document.querySelector("#go").click();
+        await new Promise((done) => requestAnimationFrame(() => done(undefined)));
+        const b = document.querySelector(".basalt-message-bubble");
+        const cs = getComputedStyle(b);
+        return { running: b.getAnimations().length, bg: cs.backgroundColor, ink: cs.color, switching: document.querySelector(".basalt-messenger").hasAttribute("data-tint-switching") };
+      });
+      assert.equal(r.running, 0, "no transition on a tint change");
+      assert.equal(r.switching, false, "the window is closed after the commit");
+      assert.ok(ratio(await rgba(page, r.ink), await rgba(page, r.bg)) >= 4.5, `ink on fill in the first frame: ${r.ink} on ${r.bg}`);
+    }
+    await page.close();
+  });
+
+  test("a failed message reads its own side's fill: theirs on light Cobalt keeps a danger glyph and, under more contrast, a danger rim; yours takes the engine's", async () => {
+    const page = await open(render(`<B.Messenger label="x" tint={messageTint({ preset: "cobalt" })}>
+      <B.Message id="t" author="Maren Solberg" time="8:14 AM" failed={{ reason: "The dock relay timed out." }}>Kestrel is ten minutes out.</B.Message>
+      <B.Message id="y" own author="Theo Vance" time="8:16 AM" failed={{ reason: "The dock relay timed out." }}>Holding the north gate.</B.Message>
+    </B.Messenger>`), WIDE, "light");
+    const read = () => page.evaluate(() => {
+      const sys = (v) => { const e = document.createElement("span"); e.style.color = v; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+      const glyph = (id) => getComputedStyle(document.querySelector(`#${id} .basalt-message-failed-control`)).color;
+      const rim = (id) => getComputedStyle(document.querySelector(`#${id} .basalt-message-bubble`)).borderTopColor;
+      return { theirGlyph: glyph("t"), yourGlyph: glyph("y"), theirRim: rim("t"), yourRim: rim("y"), danger: sys("var(--basalt-status-danger)"), input: sys("var(--basalt-border-input)"), ink: getComputedStyle(document.querySelector("#y .basalt-message-bubble")).color, theirFill: getComputedStyle(document.querySelector("#t .basalt-message-bubble")).backgroundColor };
+    });
+    const r = await read();
+    assert.equal(r.theirGlyph, r.danger);
+    assert.equal(r.yourGlyph, r.ink, "danger is 1.11:1 on Cobalt in light: your glyph is your ink");
+    assert.ok(ratio(await rgba(page, r.theirGlyph), await rgba(page, r.theirFill)) >= 3);
+    await page.emulateMedia({ contrast: "more" });
+    const m = await read();
+    assert.equal(m.theirRim, m.danger);
+    assert.equal(m.yourRim, m.input);
     await page.close();
   });
 });
