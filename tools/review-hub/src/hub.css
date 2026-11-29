@@ -1,0 +1,40 @@
+/* The review hub's own layout, on Basalt's classes: hub.mjs puts it in the page's <style>, after Basalt's. Tokens only. */
+.hub-q { font-size: var(--basalt-text-lg-size); line-height: var(--basalt-text-lg-line-height); font-weight: var(--basalt-font-weight-medium); margin: 0; max-width: var(--basalt-size-prose-width); }
+.hub-facts { margin: 0; max-width: var(--basalt-size-prose-width); }
+.hub-state { margin: calc(-1 * var(--basalt-space-2)) 0 var(--basalt-space-4); }
+.hub-summary { display: grid; gap: var(--basalt-space-8); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--basalt-size-list-width)), 1fr)); margin-top: var(--basalt-space-8); }
+.hub-sum-h { margin: 0; font-size: var(--basalt-text-lg-size); line-height: var(--basalt-text-lg-line-height); }
+.hub-summary ol { margin: var(--basalt-space-2) 0 0; padding-inline-start: var(--basalt-space-5); display: grid; gap: var(--basalt-space-1); }
+.hub-controls { display: flex; flex-wrap: wrap; gap: var(--basalt-space-3); align-items: center; margin-bottom: var(--basalt-space-4); }
+
+/* Pictures */
+.hub-shot { display: block; width: 100%; height: auto; border: var(--basalt-size-hairline) solid var(--basalt-border-rim); border-radius: var(--basalt-radius-lg); background: var(--basalt-surface-1); }
+.hub-fig { margin: 0; display: grid; gap: var(--basalt-space-2); align-content: start; min-width: 0; }
+.hub-fig[data-phone] { max-width: var(--basalt-size-sheet-width); }
+.hub-fig figcaption, .hub-compare figcaption { color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
+.hub-pair { display: grid; gap: var(--basalt-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--basalt-size-list-width)), 1fr)); align-items: start; }
+
+/* Before and after: one picture over the other, the second cut at the range's value; or the two side by side. No line is drawn at the cut. */
+.hub-compare { margin: 0; display: grid; gap: var(--basalt-space-2); min-width: 0; --hub-split: 50%; }
+.hub-compare-stage { display: grid; }
+.hub-compare-side { min-width: 0; display: grid; gap: var(--basalt-space-2); align-content: start; }
+.hub-compare[data-mode="slider"] .hub-compare-side { grid-area: 1 / 1; }
+.hub-compare[data-mode="slider"] .hub-compare-side[data-side="after"] { clip-path: inset(0 0 0 var(--hub-split)); }
+.hub-compare[data-mode="slider"] .hub-compare-word { display: none; }
+.hub-compare[data-mode="side"] .hub-compare-stage { gap: var(--basalt-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--basalt-size-list-width)), 1fr)); align-items: start; }
+.hub-compare[data-mode="side"] .hub-compare-range { display: none; }
+.hub-compare-range { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--basalt-space-3); align-items: center; }
+.hub-compare-range input { width: 100%; }
+.hub-open { white-space: nowrap; }
+
+/* Frames: a built app sizes to its content; an embedded page is most of the window. */
+.hub-frame { display: block; width: 100%; height: var(--basalt-size-popup-max-height); border: var(--basalt-size-hairline) solid var(--basalt-border-rim); border-radius: var(--basalt-radius-lg); background: var(--basalt-surface-page); }
+/* stylelint-disable-next-line unit-disallowed-list -- a tall frame is most of the window, which only a viewport unit says */
+.hub-frame[data-height="tall"] { height: 85vh; }
+.hub-links { display: flex; flex-wrap: wrap; gap: var(--basalt-space-1) var(--basalt-space-4); margin: 0; padding: 0; list-style: none; }
+
+/* Answers */
+.hub-answer { display: grid; gap: var(--basalt-space-4); padding-top: var(--basalt-space-2); }
+.hub-answer-label { font-weight: var(--basalt-font-weight-medium); margin: 0 0 var(--basalt-space-1); }
+.hub-checks { display: grid; gap: var(--basalt-space-1); }
+.hub-out { width: 100%; font-family: var(--basalt-font-family-mono); }
