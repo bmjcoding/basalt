@@ -1235,10 +1235,11 @@
   .basalt-dialog[data-ending-style],
   .basalt-dialog-backdrop[data-ending-style] { transition-duration: calc(var(--basalt-duration-slow) * 0.75); transition-timing-function: var(--basalt-ease-in); }
 
+  /* Dialog, Alert Dialog and Sheet titles are 16/24 at 600 (the look port, rule 9); the form dialog's head keeps 20/28 and the wide sheet 18/26. */
   .basalt-dialog-title {
     margin: 0;
-    font: var(--basalt-font-weight-semibold) var(--basalt-text-lg-size) / var(--basalt-text-lg-line-height) var(--basalt-font-family-sans);
-    letter-spacing: var(--basalt-text-lg-tracking);
+    font: var(--basalt-font-weight-semibold) var(--basalt-text-md-size) / var(--basalt-text-md-line-height) var(--basalt-font-family-sans);
+    letter-spacing: var(--basalt-text-md-tracking);
     text-wrap: balance;
     overflow-wrap: break-word;
   }
@@ -1248,6 +1249,27 @@
   .basalt-dialog[data-size="wide"] { width: min(var(--basalt-size-dialog-width-wide), calc(100vw - 2 * var(--basalt-space-4))); }
   /* A title takes focus from script (a wide dialog's first focus, a sheet's next step). Nothing operates it, so it draws no ring. */
   .basalt-dialog-title:focus { outline: none; }
+
+  /* The alert dialog is 400 (size-dialog-width-sm), capped by the viewport. */
+  /* stylelint-disable-next-line unit-disallowed-list -- a width that follows the window (a viewport unit), less the margins; a fixed-length token cannot say it */
+  .basalt-dialog[role="alertdialog"] { width: min(var(--basalt-size-dialog-width-sm), calc(100vw - 2 * var(--basalt-space-4))); }
+  /* A danger alert dialog: an XCircle at 20 in the danger ink floats at the title's start, centred on its first line, with no box; the title and the
+     description stand past it (the glyph and space-3). The mark is inside the title and anchored to it, and both rules find their parts at any depth, so a
+     title and description grouped in the app's own header keep the mark and the room. */
+  .basalt-dialog[data-danger] :is(.basalt-dialog-title, .basalt-dialog-description) { padding-inline-start: calc(var(--basalt-size-icon-md) + var(--basalt-space-3)); }
+  .basalt-dialog[data-danger] .basalt-dialog-title { position: relative; }
+  .basalt-alert-dialog-mark { position: absolute; inset-inline-start: 0; top: calc((var(--basalt-text-md-line-height) - var(--basalt-size-icon-md)) / 2); color: var(--basalt-status-danger); }
+
+  /* The corner Close (the look port, Dialog): a ghost sm IconButton space-4 from the top and the end, over what scrolls; the title stops short of it by
+     space-2, wherever the title sits (in the app's own header too). On touch and under 720 it stays drawn at its size and takes its 44 as hit area
+     (46: a hairline more on each side), inside the dialog. */
+  .basalt-dialog-close { position: absolute; top: var(--basalt-space-4); inset-inline-end: var(--basalt-space-4); }
+  .basalt-dialog[data-closable] .basalt-dialog-title { padding-inline-end: calc(var(--basalt-space-4) + var(--_basalt-control-sm, var(--basalt-size-control-sm)) + var(--basalt-space-2) - var(--basalt-space-6)); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-dialog .basalt-button.basalt-dialog-close { min-width: 0; min-height: 0; --_radius: var(--_corner); }
+    .basalt-dialog .basalt-dialog-close::before { content: ""; position: absolute; inset: calc((var(--_h) - var(--basalt-size-tap-min)) / 2 - var(--basalt-size-hairline)); }
+  }
 
   .basalt-dialog-description {
     margin: var(--basalt-space-2) 0 0;
@@ -1290,7 +1312,8 @@
   /* What the body holds after the description is one stack at the form gap (space-4): a block between the description and the first field (a row of ready answers,
      a callout, a sentence) sits space-4 above the field's label, as one field sits above the next. It collapses with the description's own space-5, which stays. */
   .basalt-dialog[data-form] .basalt-sheet-body > * + * { margin-top: var(--basalt-space-4); }
-  .basalt-dialog[data-form] .basalt-sheet-foot .basalt-dialog-actions { margin-top: 0; }
+  /* Actions in a foot band take the band's padding, never their own space-6 above it: in a form dialog and in every sheet. */
+  .basalt-sheet-foot .basalt-dialog-actions { margin-top: 0; }
   /* Under 720 a form is a full-screen modal: the whole window, square, no rim or shadow (no edge meets the page), level 1, rising from the bottom on the sheet's motion. The
      head takes the top safe area and the foot the bottom one; the foot's two actions are equal 44px buttons, Cancel first. An alert dialog stays centred at every width. */
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
@@ -2894,7 +2917,7 @@
   .basalt-tabbar-item:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
   /* More's bottom sheet: a title and Close, then Nav rows. */
   /* Close is hung at the head's end, its glyph on the sheet's line; the room is the sheet's own end padding less the end inset (DECISIONS 336). */
-  .basalt-tabbar-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--basalt-space-2); margin-bottom: var(--basalt-space-2); --basalt-edge-room-end: calc(max(var(--basalt-space-6), var(--_inset-end)) - var(--_inset-end)); --basalt-edge-room: initial; --basalt-edge-room-start: initial; }
+  .basalt-tabbar-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--basalt-space-2); margin-bottom: var(--basalt-space-2); --basalt-edge-room-end: calc(max(var(--basalt-space-5), var(--_inset-end)) - var(--_inset-end)); --basalt-edge-room: initial; --basalt-edge-room-start: initial; }
 
   @media (forced-colors: active) {
     @media (hover: hover) {
@@ -4286,6 +4309,10 @@
   .basalt-toast[data-running] .basalt-toast-seat { color: var(--basalt-text-primary); }
   .basalt-toast-seat .basalt-spinner { color: inherit; }
   .basalt-toast-text { flex: 1; min-width: 0; padding-top: calc(var(--basalt-space-0-5) / 2); /* optical alignment */ }
+  /* A toast of one line (a title, no description) is centred on its controls (the look port): the title's line and the mark sit on the 24px action and
+     Dismiss's centre. A title that wraps keeps them on its first line. */
+  .basalt-toast-content:not(:has(.basalt-toast-description:not(:empty))) .basalt-toast-text { padding-top: calc((var(--basalt-size-control-xs) - var(--basalt-text-sm-line-height)) / 2); }
+  .basalt-toast-content:not(:has(.basalt-toast-description:not(:empty))) .basalt-toast-seat { margin-top: calc((var(--basalt-size-control-xs) - var(--basalt-size-icon-sm)) / 2); }
   .basalt-toast-title { margin: 0; font: var(--basalt-font-weight-medium) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); }
   .basalt-toast-description { margin: var(--basalt-space-0-5) 0 0; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-secondary); }
   .basalt-toast-description:empty { display: none; }
@@ -9219,11 +9246,12 @@
     /* The sheet is the host (cimip-gaps-3 t7): it keeps the rim, the fill and the shadow and clips; its port (.basalt-sheet-scroll) scrolls, with the
        padding the sheet had (--_pad-*), and fades at each edge that hides more. */
     overflow: hidden;
-    --_pad-block-start: max(var(--basalt-space-6), env(safe-area-inset-top));
-    --_pad-inline-start: max(var(--basalt-space-6), var(--_inset-start));
-    --_pad-inline-end: max(var(--basalt-space-6), var(--_inset-end));
-    /* The bottom padding: space-6, or the home indicator's safe area where it is deeper. An on-screen keyboard covers the safe area, so there it is space-6. */
-    --_sheet-floor: max(var(--basalt-space-6), env(safe-area-inset-bottom));
+    /* One column at space-5 (the look port, Sheet). */
+    --_pad-block-start: max(var(--basalt-space-5), env(safe-area-inset-top));
+    --_pad-inline-start: max(var(--basalt-space-5), var(--_inset-start));
+    --_pad-inline-end: max(var(--basalt-space-5), var(--_inset-end));
+    /* The bottom padding: space-5, or the home indicator's safe area where it is deeper. An on-screen keyboard covers the safe area, so there it is space-5. */
+    --_sheet-floor: max(var(--basalt-space-5), env(safe-area-inset-bottom));
     --_pad-block-end: var(--_sheet-floor);
     background: var(--_surface, var(--basalt-surface-overlay));
     color: var(--basalt-text-primary);
@@ -9269,7 +9297,7 @@
   .basalt-sheet[data-side="right"][data-starting-style], .basalt-sheet[data-side="right"][data-ending-style] { transform: translateX(100%); }
   .basalt-sheet[data-side="left"][data-starting-style], .basalt-sheet[data-side="left"][data-ending-style] { transform: translateX(-100%); }
   .basalt-sheet[data-side="bottom"][data-starting-style], .basalt-sheet[data-side="bottom"][data-ending-style] { transform: translateY(100%); }
-  /* Actions stay at the foot of the sheet, on a divider, however long the content scrolls: as
+  /* Actions stay at the foot of the sheet, however long the content scrolls (on a divider in a divided sheet): as
      the sheet's last child, or the last child of a Form that is the sheet's child. */
   .basalt-sheet-scroll > .basalt-form { flex: 1 0 auto; }
   .basalt-sheet-scroll > .basalt-dialog-actions,
@@ -9277,16 +9305,17 @@
     position: sticky;
     bottom: calc(-1 * var(--_sheet-floor));
     margin-top: auto;
-    margin-inline: calc(-1 * var(--basalt-space-6));
+    margin-inline: calc(-1 * var(--basalt-space-5));
     margin-bottom: calc(-1 * var(--_sheet-floor));
     /* The box reaches space-1-5 above the band it draws, and that strip is clipped away: the content gets space-1-5 of clearance above the held
        actions, so a focused field right before them shows its whole ring at the end of the scroll. The band itself (the divider, then space-4)
        is where it was. */
-    padding: calc(var(--basalt-space-4) + var(--basalt-space-1-5)) var(--basalt-space-6) var(--_sheet-floor);
+    padding: calc(var(--basalt-space-4) + var(--basalt-space-1-5)) var(--basalt-space-5) var(--_sheet-floor);
     background: var(--_surface, var(--basalt-surface-overlay));
-    box-shadow: inset 0 calc(var(--basalt-space-1-5) + var(--basalt-size-hairline)) 0 var(--basalt-border-divider);
     clip-path: inset(var(--basalt-space-1-5) 0 0 0);
   }
+  .basalt-sheet[data-divided] > .basalt-sheet-scroll > .basalt-dialog-actions,
+  .basalt-sheet[data-divided] > .basalt-sheet-scroll > .basalt-form > .basalt-dialog-actions { box-shadow: inset 0 calc(var(--basalt-space-1-5) + var(--basalt-size-hairline)) 0 var(--basalt-border-divider); }
   .basalt-sheet[data-ending-style], .basalt-sheet-backdrop[data-ending-style] { transition-duration: calc(var(--basalt-duration-slower) * 0.75); transition-timing-function: var(--basalt-ease-in); }
 
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
@@ -9335,6 +9364,27 @@
   .basalt-sheet[data-size="wide"] .basalt-sheet-head .basalt-dialog-title { font-size: var(--basalt-text-lg-size); line-height: var(--basalt-text-lg-line-height); letter-spacing: var(--basalt-text-lg-tracking); }
   .basalt-sheet-head .basalt-dialog-description { margin: 0; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-tertiary); }
   .basalt-sheet-close { --_h: var(--_control-44); --_radius: var(--_corner-lg); flex: none; }
+  /* A sheet (the look port, rule 9): its title is 16/24 (the wide sheet's 18/26 above wins), its Close is a ghost sm (28, radius 6) on a fine pointer from
+     720 and 44 (radius 8) on touch or under 720, and its head and foot rules are opt-in (`divided`). The form dialog and the viewers keep their 20/28,
+     their 44 and their rules. */
+  .basalt-sheet .basalt-sheet-head .basalt-dialog-title { font-size: var(--basalt-text-md-size); line-height: var(--basalt-text-md-line-height); letter-spacing: var(--basalt-text-md-tracking); }
+  .basalt-sheet .basalt-sheet-close { --_h: var(--_basalt-control-sm, var(--basalt-size-control-sm)); --_radius: var(--_corner); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-sheet .basalt-sheet-close { --_h: var(--_control-44); --_radius: var(--_corner-lg); }
+  }
+  .basalt-sheet:not([data-divided]) .basalt-sheet-head { border-bottom: 0; }
+  .basalt-sheet:not([data-divided]) .basalt-sheet-foot { border-top: 0; }
+  /* A stacked foot (`SheetFooter stacked`): each action the foot's full width, in the order written, the primary first, whether the buttons are the foot's
+     own children or in its SheetActions. */
+  .basalt-sheet-foot[data-stacked],
+  .basalt-sheet-foot[data-stacked] .basalt-dialog-actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--basalt-space-2); }
+  /* A bottom sheet's grabber (`handle`): a space-16 by space-1-5 capsule in the input boundary (3:1), centred in a 44 tall strip at the top that takes the
+     drag; the column under it starts at the strip's foot. */
+  .basalt-sheet-handle { flex: none; display: flex; align-items: center; justify-content: center; height: var(--basalt-size-tap-min); touch-action: none; cursor: grab; }
+  .basalt-sheet-grabber { width: var(--basalt-space-16); height: var(--basalt-space-1-5); border-radius: var(--basalt-radius-full); background: var(--basalt-border-input); }
+  .basalt-sheet[data-handle] { --_pad-block-start: var(--basalt-space-0); }
+  .basalt-sheet[data-handle] .basalt-sheet-head { padding-block-start: var(--basalt-space-0); }
   .basalt-sheet-body {
     flex: 1 1 auto;
     min-height: 0;
@@ -10838,7 +10888,8 @@
     .basalt-accordion-trigger:active:not([data-disabled]) .basalt-accordion-caret { color: inherit; }
     /* A toast's mark keeps its shape here (the dots it replaced vanished): an icon is paths, and takes the system foreground. */
     .basalt-toast[data-status] .basalt-toast-seat,
-    .basalt-toast[data-status] .basalt-toast-title { color: CanvasText; }
+    .basalt-toast[data-status] .basalt-toast-title,
+    .basalt-alert-dialog-mark { color: CanvasText; }
     .basalt-toast:focus-visible, .basalt-toast-viewport:focus > .basalt-toast[data-front] { outline-color: Highlight; }
     /* The unread dots, the nav dot and the checked radio's dot are fills, which forced colours drop: each is drawn as its own border, as a
        status dot is (see the badge), so it takes the system colour of where it sits and needs no override on a lit row. A hovered entry
@@ -10847,6 +10898,8 @@
     .basalt-notification[data-unread] .basalt-notification-dot,
     .basalt-nav-dot,
     .basalt-menu-radio-dot { box-sizing: border-box; border: calc(var(--basalt-size-dot) / 2) solid; background: none; }
+    /* A bottom sheet's grabber is a fill too: drawn as its own border, in the sheet's system foreground. */
+    .basalt-sheet-grabber { box-sizing: border-box; border: calc(var(--basalt-space-1-5) / 2) solid; background: none; }
     .basalt-notification[data-status] .basalt-notification-mark { color: CanvasText; }
     @media (hover: hover) {
       .basalt-notification:hover { forced-color-adjust: none; background: Highlight; color: HighlightText; }
@@ -13145,7 +13198,7 @@
   }
   :root[data-screen-keyboard] .basalt-toast-viewport { bottom: calc(var(--_cover-bottom, var(--basalt-space-0)) + var(--basalt-keyboard-inset) + var(--basalt-space-4)); }
   /* A sheet is as tall as what is seen and stands on the keyboard, so its foot and its sticky actions stay reachable. */
-  :root[data-screen-keyboard] .basalt-sheet { --_sheet-floor: var(--basalt-space-6); }
+  :root[data-screen-keyboard] .basalt-sheet { --_sheet-floor: var(--basalt-space-5); }
   :root[data-screen-keyboard] .basalt-sheet:is([data-side="right"], [data-side="left"]) { top: var(--basalt-viewport-top); bottom: var(--basalt-keyboard-inset); }
   :root[data-screen-keyboard] .basalt-sheet[data-side="bottom"] { bottom: var(--basalt-keyboard-inset); max-height: calc(var(--basalt-viewport-height) * 0.9); }
   :root[data-screen-keyboard] .basalt-sheet-foot { padding-bottom: var(--basalt-space-5); }

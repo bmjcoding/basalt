@@ -315,7 +315,7 @@ describe("SheetContent size=\"wide\"", () => {
     }
   });
 
-  test("the title is 18/26 in a wide sheet and 20/28 in a standard sheet and a form dialog; first focus is the title; focus returns to the opener", async () => {
+  test("the title is 18/26 in a wide sheet, 16/24 in a standard sheet (the look port) and 20/28 in a form dialog; first focus is the title; focus returns to the opener", async () => {
     const { page } = await open(render(SHEET("wide")), WIDE);
     assert.deepEqual(await page.$eval(".basalt-sheet .basalt-dialog-title", (el) => [getComputedStyle(el).fontSize, getComputedStyle(el).lineHeight]), ["18px", "26px"]);
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-dialog-title")), true);
@@ -324,8 +324,9 @@ describe("SheetContent size=\"wide\"", () => {
     assert.equal(await page.evaluate(() => document.activeElement?.id), "opener");
     await page.close();
     const standard = await open(render(SHEET("default", true)), WIDE);
-    const sizes = await standard.page.evaluate(() => [...document.querySelectorAll(".basalt-dialog-title")].map((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).lineHeight]));
-    for (const size of sizes) assert.deepEqual(size, ["20px", "28px"]);
+    const size = (selector) => standard.page.$eval(selector, (el) => [getComputedStyle(el).fontSize, getComputedStyle(el).lineHeight]);
+    assert.deepEqual(await size(".basalt-sheet .basalt-dialog-title"), ["16px", "24px"]);
+    assert.deepEqual(await size("#formtitle"), ["20px", "28px"]);
     await standard.page.close();
   });
 });
