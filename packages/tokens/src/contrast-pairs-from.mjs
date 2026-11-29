@@ -46,6 +46,8 @@ export const ROW_FROM = {
   "meter-words": "the meter's secondary words on every level and well",
   "source-line": "the stat's source line (tertiary) and a terminal's prompt hold 4.5:1 on the page, on every level and on every well",
   "transcript-marks": "a transcript's marks hold 3:1 on every well",
+  "code-line-text": "a code block's marked lines: primary, secondary (the promoted comment and number) and the four syntax hues hold 4.5:1 on the added, removed and highlight bands, in both themes and under more contrast (DECISIONS 488)",
+  "code-line-signs": "a code block's marked lines: the added sign (status-success), the removed sign (status-danger) and the highlight chevron (secondary) hold 3:1 on their bands (DECISIONS 488)",
   "transcript-text": "an error's text 4.5:1 on every well, commands and output",
   "chart-roles": "observed, plan and the hatch hold 3:1 on every level, on the band and on the plate; the baseline on the level and the plate",
   "chart-lit": "the lit gradient's three stops each hold 3:1 on every level and on the picked day's plate",

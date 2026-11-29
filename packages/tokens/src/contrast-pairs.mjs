@@ -33,6 +33,8 @@ const WELLS = ["surface-sunken", "surface-well-2", "surface-well-3"];
 const STATUS = ["status-success", "status-warning", "status-danger"];
 const HEAT = ["chart-heat-1", "chart-heat-2", "chart-heat-3", "chart-heat-4"];
 const LIT = ["chart-lit-top", "chart-lit-mid", "chart-lit-base"];
+/** A code block's three line bands (DECISIONS 488). */
+const CODE_LINES = ["code-line-added", "code-line-removed", "code-line-highlight"];
 
 /** @param {string[]} names @returns {[string, string[]][]} */
 const g = (names) => names.map((n) => [n, [n]]);
@@ -199,6 +201,12 @@ export function contrastRows() {
     floor("source-line", 4.5, REST, () => on("text-tertiary", g(SURFACES))),
     floor("transcript-marks", 3, REST, () => many(["status-success", "status-warning"], g(WELLS))),
     floor("transcript-text", 4.5, REST, () => many(["status-danger", "text-primary", "text-secondary"], g(WELLS))),
+
+    // ---- A code block's marked lines (DECISIONS 488, section 10): three opaque bands, one value a theme, the same on every well. On a band tertiary ink steps
+    // to secondary (comments and the line number), so primary, secondary and the four syntax hues are its text; each band's sign is its mark. Both modes:
+    // more contrast moves no band, and a palette never sets one (they are not hooks), so a palette's effective statuses and inks are proved on them here. ----
+    floor("code-line-text", 4.5, BOTH, () => many(["text-primary", "text-secondary", "syntax-keyword", "syntax-string", "syntax-constant", "syntax-function"], g(CODE_LINES))),
+    floor("code-line-signs", 3, BOTH, () => [...on("status-success", g(["code-line-added"])), ...on("status-danger", g(["code-line-removed"])), ...on("text-secondary", g(["code-line-highlight"]))]),
 
     // ---- Charts ----
     floor("chart-roles", 3, REST, () => LEVELS.flatMap((level) => {

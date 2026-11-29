@@ -83,6 +83,24 @@ extension Basalt {
       dark: RGBA(red: 0.590479, green: 0.590479, blue: 0.590479, alpha: 1)
     )
 
+    /// A CodeBlock diff's added line (DECISIONS 488): an opaque band, one value a theme, the same on levels 1 to 3, with the core plus at 16 in status-success in the gutter. Band and sign always go together. Only on a CodeBlock's diff rows: never a table row, a list, a file tree, a log or a count. Every syntax colour, primary and secondary ink hold 4.5:1 on it, and the sign 3:1, in both themes and under more contrast.
+    public static let codeLineAdded = ThemedColor(
+      light: RGBA(red: 0.827477, green: 0.976304, blue: 0.843061, alpha: 1),
+      dark: RGBA(red: 0.075455, green: 0.212033, blue: 0.102733, alpha: 1)
+    )
+
+    /// A CodeBlock diff's removed line (DECISIONS 488): an opaque band, one value a theme, the same on levels 1 to 3, with the core minus at 16 in status-danger in the gutter. A removed line is not danger: the red-fill rule for controls, callouts and messages is unchanged. Only on a CodeBlock's diff rows. Every syntax colour, primary and secondary ink hold 4.5:1 on it, and the sign 3:1, in both themes and under more contrast.
+    public static let codeLineRemoved = ThemedColor(
+      light: RGBA(red: 0.999792, green: 0.894179, blue: 0.882413, alpha: 1),
+      dark: RGBA(red: 0.293336, green: 0.11368, blue: 0.113757, alpha: 1)
+    )
+
+    /// A CodeBlock's highlighted line (DECISIONS 488): a neutral opaque band, one value a theme, the same on levels 1 to 3, with the core chevron-right at 16 in secondary ink in the gutter. Every syntax colour, primary and secondary ink hold 4.5:1 on it, and the chevron 3:1, in both themes and under more contrast.
+    public static let codeLineHighlight = ThemedColor(
+      light: RGBA(red: 0.913693, green: 0.913693, blue: 0.913693, alpha: 1),
+      dark: RGBA(red: 0.16855, green: 0.16855, blue: 0.16855, alpha: 1)
+    )
+
     /// Confirmation (DECISIONS 468): deep cobalt, the owner's pick between cobalt and royal. The check that lands when the reader's own action finishes, on the control or row they acted on, for the moment it lands, then back to its ink. Glyph only, the check only: never a word, an edge, a fill, a selection, a status, a primary or danger button, or any other glyph. 3:1 as a glyph on every level, well, wash and Secondary plate; lowest 3.31:1 in dark (a pressed Secondary on plate-2) and 5.82:1 in light (one on plate-0). Read through --basalt-confirm-mute (an accent class too near it) and --basalt-confirm-mark (a palette's hook).
     public static let confirmGlyph = ThemedColor(
       light: RGBA(red: 0.11314, green: 0.262692, blue: 0.708518, alpha: 1),
@@ -796,6 +814,9 @@ extension Basalt {
       case syntaxConstant = "syntax-constant"
       case syntaxFunction = "syntax-function"
       case syntaxComment = "syntax-comment"
+      case codeLineAdded = "code-line-added"
+      case codeLineRemoved = "code-line-removed"
+      case codeLineHighlight = "code-line-highlight"
       case confirmGlyph = "confirm-glyph"
       case surface0 = "surface-0"
       case surface1 = "surface-1"
@@ -909,6 +930,9 @@ extension Basalt {
       case .syntaxConstant: return Colors.syntaxConstant.light
       case .syntaxFunction: return Colors.syntaxFunction.light
       case .syntaxComment: return side(.textTertiary, dark: false, increased: increased)
+      case .codeLineAdded: return Colors.codeLineAdded.light
+      case .codeLineRemoved: return Colors.codeLineRemoved.light
+      case .codeLineHighlight: return Colors.codeLineHighlight.light
       case .confirmGlyph: return Colors.confirmGlyph.light
       case .surface0: return surface0?.light ?? Colors.surface0.light
       case .surface1: return surface1?.light ?? Colors.surface1.light
@@ -999,6 +1023,9 @@ extension Basalt {
       case .syntaxConstant: return Colors.syntaxConstant.dark
       case .syntaxFunction: return Colors.syntaxFunction.dark
       case .syntaxComment: return side(.textTertiary, dark: true, increased: increased)
+      case .codeLineAdded: return Colors.codeLineAdded.dark
+      case .codeLineRemoved: return Colors.codeLineRemoved.dark
+      case .codeLineHighlight: return Colors.codeLineHighlight.dark
       case .confirmGlyph: return Colors.confirmGlyph.dark
       case .surface0: return surface0?.dark ?? Colors.surface0.dark
       case .surface1: return surface1?.dark ?? Colors.surface1.dark

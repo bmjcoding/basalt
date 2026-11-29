@@ -1305,9 +1305,52 @@ and light mode is no louder than dark. The colours are separate from status and 
 accents. Every syntax colour, including comments, meets 4.5:1 on every surface in both
 themes and stays inside sRGB.
 
-Planned exception: a future diff view may show added and removed lines in the status success
-and danger colours, because there they are status. It needs +/− markers and line
-backgrounds as well, so it waits for that component; CodeBlock doesn't colour diffs. The source is the `color.syntax` group, generated into CSS, TypeScript and Swift.
+The source is the `color.syntax` group, generated into CSS, TypeScript and Swift.
+
+**Diff lines** (DECISIONS 488). A `CodeBlock` given `diff` shows added and removed lines in the status hues, because there they are status. An added line is a
+`code-line-added` band with the core plus at 16 in `status-success` in the gutter; a removed line is a `code-line-removed` band with the core minus in
+`status-danger`. Band and sign always go together. The sign is the line's state for a reader who cannot tell the hues apart; it is named "Added" or
+"Removed" for assistive technology and no word is drawn beside it (the plus and minus are a diff's signs, not status marks). `diff` reads a hunk's body,
+not its headers: each line's first character is its marker (`+`, `-` or a space; any other first character, or an empty line, is unchanged and keeps every
+character), the marker is never drawn, selected or copied, and the old side and the new side are coloured apart, so a removed comment opener never colours
+the lines that stay. The block is described by one hidden sentence ("2 lines added, 1 line removed.").
+
+**Highlighted lines.** `highlight` points a reader to lines with `code-line-highlight`, a neutral band, and the core chevron-right at 16 in secondary ink
+in the gutter, named "Highlighted", with line numbers on or off. With numbers on, the line's number also lifts to primary ink. Lines are named by the numbers
+a reader sees, counted from `startLine`; a number outside the block is ignored and a range is clipped to it. The block is described by one hidden sentence
+("Lines 121 and 125 to 127 are highlighted.").
+
+**The gutter.** A block with `diff` or `highlight` has one mark seat (16px plus `space-2`, `CodeLine`'s) on every line, after the numbers' column, so no
+line's text moves when a line is marked. One seat, one band a row: a diff ignores `highlight`, and a block with `prompt` draws neither (the prompt has the
+seat); each warns in development.
+
+**The band** runs the block's whole width, through both inline paddings and across everything the block scrolls, drawn by the row's own box and never by a
+shadow. It is square, never a bar, an edge or an outline. A wrapped line's band covers all its visual lines; its sign is on the first.
+
+**Ink on a band.** Tertiary ink steps to secondary on a marked row: comments and the line number. Every syntax colour, primary and secondary ink are 4.5:1
+on each band and each sign is 3:1, in both themes and under more contrast; the contrast tests and the palette verifier read every band (the lowest text pair
+is the light string colour on the highlight band, 4.67:1; the lowest sign the light success plus on the added band, 3.94:1). The bands are opaque, one value
+a theme, the same on levels 1 to 3, and not palette hooks: a palette never sets them, and its effective inks and statuses are proved on them. A band has no
+floor against its well, because every state has a shape.
+
+| Token | Dark | Light |
+|---|---|---|
+| `code-line-added` | `oklch(0.299 0.064 148)` #13361A | `oklch(0.946 0.060 148)` #D3F9D7 |
+| `code-line-removed` | `oklch(0.299 0.070 22.2)` #4B1D1D | `oklch(0.940 0.030 25.3)` #FFE4E1 |
+| `code-line-highlight` | `oklch(0.289 0 0)` #2B2B2B | `oklch(0.934 0 0)` #E9E9E9 |
+
+**Numbers.** A diff's numbers follow the new side, counted from `startLine`; a removed line has an empty number seat. Two number columns are not drawn.
+
+**Where the hues may be.** The band hues and the coloured signs appear only on a `CodeBlock`'s diff rows: not on a table row, a list, a file tree, a log or
+a count ("+18 −4" in a trace stays monochrome). A removed line is not danger: "danger is text plus a hairline, never a red fill" governs controls, callouts
+and messages and is unchanged. The syntax colours stay syntax.
+
+**Forced colours:** no band is drawn; the three glyphs are `CanvasText` and the code is system text. **Print:** bands and glyphs print
+(`print-color-adjust: exact`); where a printer drops backgrounds the glyphs remain. Nothing here moves, so reduced motion changes nothing.
+
+**Copy.** An ordinary block copies its source exactly, as before. A diff's button is "Copy updated code" and copies the new side: every unchanged and added
+line, its marker removed, with its own line ending (CRLF, indentation, empty lines and a final newline kept as written). A diff with no new side (a deletion
+only) has no Copy button: a button that copies nothing and then says it copied is false.
 
 Pass the language explicitly; a title is a display label, not a language detector. Twelve
 grammars ship with the package: shell, CSS, HTML, JavaScript, JSON, JSX, Python, SQL, Swift,
@@ -1317,8 +1360,8 @@ bundle, loaded the first time a block in that language renders; nothing comes fr
 Until then the code shows as plain text, and colour arrives without moving the layout. An app
 that wants highlighted HTML from the server awaits `preloadCodeLanguages([...])` before
 rendering. CSS variables switch colours with the theme.
-Source is rendered as React text, with its whitespace preserved; copying always uses the
-original source. Comments stay upright, by choice.
+Source is rendered as React text, with its whitespace preserved; copying an ordinary block always uses the
+original source (a diff's Copy takes its new side, above). Comments stay upright, by choice.
 
 ### Interface type
 

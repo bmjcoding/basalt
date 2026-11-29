@@ -292,6 +292,8 @@ export { useMediaQuery } from "./use-media";
 export { GlidePlate } from "./plate";
 export type { GlidePlateProps } from "./plate";
 export { preloadCodeLanguages } from "./syntax";
+// A CodeBlock highlight: a line, or lines and inclusive ranges, by the numbers a reader sees (DECISIONS 488).
+export type { CodeHighlight } from "./code-lines";
 export type { AccordionItemProps, AccordionProps, CalloutProps, CalloutStatus, CodeBlockProps, PopoverCloseProps, PopoverContentProps, PopoverProps, PopoverTriggerProps, ProgressProps, SkeletonProps, TextareaProps } from "./feedback";
 export type { NumberTickerProps } from "./number-ticker";
 export type { SpinnerProps, SpinnerVariant } from "./spinner";

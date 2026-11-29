@@ -67,7 +67,7 @@
   "Clock": 2922,
   "CloseGlyph": 2836,
   "Cluster": 280,
-  "CodeBlock": 33058,
+  "CodeBlock": 36730,
   "Columns": 265,
   "ColumnsItem": 257,
   "Combobox": 177737,
@@ -259,7 +259,7 @@
   "Reflow": 6022,
   "ReflowItem": 470,
   "Refreshing": 1911,
-  "ReleaseIndex": 31389,
+  "ReleaseIndex": 31391,
   "ReleaseNotes": 70438,
   "Reserve": 556,
   "Reveal": 22479,
@@ -383,7 +383,7 @@
   "TabsList": 46694,
   "TabsPanel": 36621,
   "TabsPanels": 331,
-  "Terminal": 52319,
+  "Terminal": 52340,
   "Text": 2439,
   "TextButton": 11840,
   "TextMorph": 4681,
@@ -518,11 +518,11 @@
   }
  },
  "package": {
-  "bytes": 1275616,
-  "gzip": 428036
+  "bytes": 1279018,
+  "gzip": 429338
  },
  "styles": {
-  "bytes": 748967,
-  "gzip": 93816
+  "bytes": 751811,
+  "gzip": 94111
  }
 }

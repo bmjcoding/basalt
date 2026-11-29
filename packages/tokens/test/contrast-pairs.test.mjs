@@ -73,3 +73,21 @@ test("the grounds are the shipped tests' grounds: the eight role surfaces and we
   assert.deepEqual(SURFACES, ["surface-page", "surface-raised", "surface-overlay", "surface-top", "surface-sunken", "surface-sunken-strong", "surface-well-2", "surface-well-3"]);
   assert.deepEqual(LEVELS, ["surface-0", "surface-1", "surface-2", "surface-3"]);
 });
+
+test("a code block's line bands are rows of the shared table, so every emitter's verifier proves them on a palette (DECISIONS 488, section 10)", () => {
+  const text = byId("code-line-text");
+  const signs = byId("code-line-signs");
+  assert.equal(text.floor, 4.5);
+  assert.equal(signs.floor, 3);
+  for (const row of [text, signs]) assert.deepEqual(row.modes, ["rest", "more"]);
+  for (const theme of ["light", "dark"]) {
+    const grounds = new Set(text.pairs(theme).map((p) => p.on));
+    assert.deepEqual([...grounds].sort(), ["code-line-added", "code-line-highlight", "code-line-removed"]);
+    for (const ink of ["text-primary", "text-secondary", "syntax-keyword", "syntax-string", "syntax-constant", "syntax-function"]) {
+      assert.equal(text.pairs(theme).filter((p) => p.fg[0] === ink).length, 3, `${ink} on each band`);
+    }
+    assert.deepEqual(signs.pairs(theme).map((p) => [p.fg[0], p.on]), [["status-success", "code-line-added"], ["status-danger", "code-line-removed"], ["text-secondary", "code-line-highlight"]]);
+  }
+  const results = measurePalette(null).filter((r) => r.reader === "code-line-text" || r.reader === "code-line-signs");
+  assert.ok(results.length > 0 && results.every((r) => r.pass), "Basalt's own bands pass");
+});
