@@ -62,14 +62,15 @@ describe("the paperclip in forced colours", () => {
     });
   }
 
-  test("outside forced colours the lift to primary ink is unchanged: FileDrop's glyph is primary on hover and under a drag", async () => {
+  // The owner's picks (29 Nov, take B): the glyph is the plus, which the drag words replace (it has no drag lift now); this test holds the new look.
+  test("outside forced colours FileDrop's plus is primary on hover, and under a drag it gives way to the words", async () => {
     const { page } = await fixturePage(browser, BODY, { theme: "dark", viewport: { width: 1000, height: 700 } });
     await settle(page);
     const primary = await page.evaluate(() => { const s = document.createElement("span"); s.style.color = "var(--basalt-text-primary)"; document.body.append(s); const v = getComputedStyle(s).color; s.remove(); return v; });
     const drop = page.locator("#drop .basalt-file-input");
     await drop.evaluate((el) => el.setAttribute("data-drag", ""));
     await settle(page);
-    assert.equal((await colours(page, "drop")).icon, primary, "under a drag");
+    assert.equal(await page.locator("#drop .basalt-file-drop-plus").evaluate((el) => getComputedStyle(el).opacity), "0", "under a drag the plus is not shown");
     await drop.evaluate((el) => el.removeAttribute("data-drag"));
     const box = await drop.boundingBox();
     await page.mouse.move(box.x + 12, box.y + box.height / 2);
