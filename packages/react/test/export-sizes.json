@@ -46,7 +46,7 @@
   "CONFIRM_MS": 35,
   "COPIED_MS": 39,
   "CSPProvider": 449,
-  "Calendar": 41146,
+  "Calendar": 41148,
   "CalendarGlyph": 3010,
   "Callout": 12452,
   "CaptionedColumn": 350,
@@ -69,7 +69,7 @@
   "Clock": 2922,
   "CloseGlyph": 2864,
   "Cluster": 280,
-  "CodeBlock": 36956,
+  "CodeBlock": 42789,
   "Columns": 265,
   "ColumnsItem": 257,
   "Combobox": 182619,
@@ -125,7 +125,7 @@
   "Field": 30668,
   "Fieldset": 6405,
   "FileDrop": 35450,
-  "FileInput": 47196,
+  "FileInput": 47198,
   "FileRows": 41062,
   "FilterResult": 1039,
   "FilterToolbar": 24159,
@@ -491,8 +491,9 @@
   "paletteBootstrap": 1912,
   "paletteMetas": 2073,
   "paletteThemeColorMeta": 1930,
-  "preloadCodeLanguages": 2143,
+  "preloadCodeLanguages": 3536,
   "preloadImageViewer": 191,
+  "preloadLanguageMarks": 1164,
   "pressedShortcut": 2189,
   "readMessageTintChoice": 489,
   "rememberCount": 352,
@@ -548,14 +549,54 @@
   "diagram-interop": {
    "bytes": 141767,
    "gzip": 40960
+  },
+  "marks/lang-css": {
+   "bytes": 3702,
+   "gzip": 895
+  },
+  "marks/lang-html": {
+   "bytes": 1460,
+   "gzip": 499
+  },
+  "marks/lang-javascript": {
+   "bytes": 2603,
+   "gzip": 830
+  },
+  "marks/lang-json": {
+   "bytes": 5051,
+   "gzip": 1429
+  },
+  "marks/lang-markdown": {
+   "bytes": 841,
+   "gzip": 391
+  },
+  "marks/lang-python": {
+   "bytes": 12020,
+   "gzip": 1847
+  },
+  "marks/lang-react": {
+   "bytes": 973,
+   "gzip": 385
+  },
+  "marks/lang-rust": {
+   "bytes": 17071,
+   "gzip": 2931
+  },
+  "marks/lang-typescript": {
+   "bytes": 3760,
+   "gzip": 1178
+  },
+  "marks/lang-yaml": {
+   "bytes": 1156,
+   "gzip": 508
   }
  },
  "package": {
-  "bytes": 1339236,
-  "gzip": 448909
+  "bytes": 1342326,
+  "gzip": 449931
  },
  "styles": {
-  "bytes": 804413,
-  "gzip": 101184
+  "bytes": 805670,
+  "gzip": 101418
  }
 }

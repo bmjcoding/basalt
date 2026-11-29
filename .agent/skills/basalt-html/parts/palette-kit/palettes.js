@@ -12,6 +12,7 @@ import { leaves as BASALT, graph as GRAPH, moreContrast as MORE, seeds as SEEDS,
 import { contrastRows } from "./contrast-pairs.js";
 import { contrast, deltaEok, fitChroma, fromHex, oklchToHex, over, toHex, toOklch, withAlpha } from "./color.js";
 import { NEUTRAL_HOOKS, NEUTRAL_GROUPS, STATUS_HOOKS, FOLLOWERS, DERIVED_TOKENS, SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER, hookName, stripPaletteHooks } from "./palette-hooks.js";
+import { LANGUAGE_MARK_INKS } from "./language-marks.js";
 
 export { NEUTRAL_HOOKS, STATUS_HOOKS, stripPaletteHooks };
 // The derivation, from the same entry point (`@srasyndicate/basalt-tokens/palettes`). derive.js imports this module back; neither runs the other at import.
@@ -84,9 +85,14 @@ export const TOKEN_HOOKS = [...NEUTRAL_HOOKS, ...STATUS_HOOKS].map(([, token]) =
 /** The derived properties no author sets: the plates and the chrome, from the palette's surfaces. */
 export const DERIVED_HOOKS = DERIVED_TOKENS.map(hookName);
 export { SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER };
+/** A code block's language marks under a palette (DECISIONS 488, section 10): one derived property a mark, `block` where every ink of both its forms holds
+ * 3:1 on the palette's three wells in both themes (or the palette sets no surfaces of its own) and `none` where one does not; Basalt's own block writes
+ * `initial`. A palette written before the marks has no such line, and components.css draws none of its marks. Web only: Swift draws no code block mark. */
+export const LANGUAGE_MARK_HOOKS = Object.keys(LANGUAGE_MARK_INKS).map((id) => `--basalt-palette-lang-${id}`);
 /** Every property a palette block declares: T9's 37 (#183 added the Secondary's hover fill; #190 took the press scale; DECISIONS 468 the confirmation mark), the 28
- * token hooks, the 5 derived, the 3 computed for the primary Button and the Secondary's hover pill edge (73; the press scale hook is gone, DECISIONS 456). */
-export const HOOKS = [...COLOR_HOOKS.map(([, name]) => name), ...SHAPE_HOOKS, EDGE_DURATION, ...TOKEN_HOOKS, ...DERIVED_HOOKS, SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER];
+ * token hooks, the 5 derived, the 3 computed for the primary Button and the Secondary's hover pill edge (73; the press scale hook is gone, DECISIONS 456), and
+ * one a language mark (DECISIONS 488: 10, so 83). */
+export const HOOKS = [...COLOR_HOOKS.map(([, name]) => name), ...SHAPE_HOOKS, EDGE_DURATION, ...TOKEN_HOOKS, ...DERIVED_HOOKS, SELECTION_FILL, ON_INK, COUNT_EDGE_HOVER, ...LANGUAGE_MARK_HOOKS];
 /** The hooks that stand in for a line that steps under more contrast: reset to Basalt's there. Outline's two edges are decorative (no 3:1 floor, take A′
  * PR 1), so a palette may set a quiet one, and it must still step in the mode. */
 export const MORE_CONTRAST_RESET = ["--basalt-chosen-edge", "--basalt-button-secondary-edge", "--basalt-button-secondary-edge-hover", "--basalt-button-outline-edge", "--basalt-button-outline-edge-hover", "--basalt-field-edge", "--basalt-field-edge-hover", "--basalt-field-edge-active"];
@@ -681,7 +687,42 @@ export function paletteDeclarations(def) {
   // A Secondary's count pill takes its press edge on hover under a palette that sets its own surfaces (T10 build answer 4): secondary ink, in the pair form
   // the scope rule restates, so it follows a theme set inside the palette.
   lines.push([COUNT_EDGE_HOVER, surfaces ? SECONDARY_INK_PAIR : "initial"]);
+  // The language marks (DECISIONS 488, section 10): drawn or not under this palette, in both themes at once; Basalt's own block leaves each initial.
+  const marks = def ? languageMarksUnder(def) : null;
+  for (const id of Object.keys(LANGUAGE_MARK_INKS)) lines.push([`--basalt-palette-lang-${id}`, marks ? (marks[id].drawn ? "block" : "none") : "initial"]);
   return lines;
+}
+
+/** The wells a code block sits on at levels 1 to 3. */
+const MARK_WELLS = ["surface-sunken", "surface-well-2", "surface-well-3"];
+
+/**
+ * Each language mark under a palette (DECISIONS 488, section 10): whether it is drawn, and every ink under 3:1 on one of the palette's three wells
+ * (`{ theme, well, ink, ratio }`). A palette that sets no surfaces of its own passes every mark, as Basalt does. Under a palette Python's recorded
+ * exception does not hold: its inks are measured like any other, so a palette with its own light wells draws no Python mark.
+ */
+export function languageMarksUnder(def, options = {}) {
+  const own = Boolean(def && get(def, "neutral.surface"));
+  const out = {};
+  const values = own ? Object.fromEntries(THEMES.map((theme) => [theme, resolver(def, theme, "rest", options)])) : null;
+  for (const [id, forms] of Object.entries(LANGUAGE_MARK_INKS)) {
+    const failures = [];
+    if (own) {
+      for (const theme of THEMES) {
+        for (const well of MARK_WELLS) {
+          const ground = values[theme](well).c;
+          for (const ink of forms[theme]) {
+            const [hex, alpha] = ink.split("@");
+            const c = alpha === undefined ? fromHex(hex) : over(withAlpha(fromHex(hex), Number(alpha)), ground);
+            const ratio = contrast(c, ground);
+            if (ratio < 3) failures.push({ theme, well, ink, ratio });
+          }
+        }
+      }
+    }
+    out[id] = { drawn: failures.length === 0, failures };
+  }
+  return out;
 }
 
 const block = (selector, lines, indent) => `${indent}${selector} {\n${lines.map(([name, v]) => `${indent}  ${name}: ${v};`).join("\n")}\n${indent}}`;

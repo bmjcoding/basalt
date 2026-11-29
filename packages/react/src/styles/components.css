@@ -5858,6 +5858,35 @@
   .basalt-code-copy { position: absolute; top: var(--basalt-space-1-5); inset-inline-end: var(--basalt-space-1-5); }
   .basalt-code-title { display: flex; align-items: center; justify-content: space-between; min-height: var(--basalt-size-control-sm); }
   .basalt-code-title .basalt-code-copy { position: static; margin-block: calc(-1 * var(--basalt-space-1)); margin-inline: 0; }
+  /* A titled block's language mark (DECISIONS 488, section 6): 16px before the title, centred on the title's first line, space-2 before the words,
+     never shrinking, the only colour in the head. It is the owner's drawing as a background image, so its colours cannot be restyled: the form for the
+     block's theme (--_dkm, the diagram marks' switch above: empty in dark, initial in light and in print, so paper takes the light form). The seat is
+     drawn from the first frame; until the module arrives, or if it fails, it is empty and nothing moves. More contrast changes nothing. */
+  .basalt-code-name { display: flex; align-items: flex-start; gap: var(--basalt-space-2); min-width: 0; }
+  .basalt-code-mark {
+    --_mf: var(--_dkm) var(--_md);
+    display: var(--_lm, var(--_lm-scope, block));
+    flex: none;
+    width: var(--basalt-size-icon-sm);
+    height: var(--basalt-size-icon-sm);
+    margin-block-start: calc((var(--basalt-text-xs-line-height) - var(--basalt-size-icon-sm)) / 2);
+    background: var(--_mf, var(--_ml, none)) center / contain no-repeat;
+  }
+  /* A shell block's glyph (DECISIONS 503): a terminal window, Phosphor Bold at 16 in secondary ink, in the mark's seat and on the same line; it is Basalt's
+     own icon, not a mark, so a palette never hides it and print keeps it. */
+  .basalt-code-glyph { flex: none; margin-block-start: calc((var(--basalt-text-xs-line-height) - var(--basalt-size-icon-sm)) / 2); color: var(--basalt-text-secondary); }
+  /* Under a palette (section 10): its block writes one property a mark (--basalt-palette-lang-<id>, block or none), measured on its own wells, and the mark
+     reads it (--_lm). A palette block written before the marks carries no such line, and its marks are not drawn (--_lm-scope, the nearest palette's: none
+     under any palette but Basalt's). The title then stands alone. */
+  [data-palette]:where(:not([data-palette="basalt"], [data-palette=""])) { --_lm-scope: none; }
+  [data-palette="basalt"] { --_lm-scope: initial; }
+  /* Forced colours draw no mark or glyph and hold no seat: the title's words and the region's name say the language. Print prints the light form exactly. */
+  @media (forced-colors: active) {
+    .basalt-code-mark, .basalt-code-glyph { display: none; }
+  }
+  @media print {
+    .basalt-code-mark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
 
   /* Base UI's one inline style, drawn here so a page under `style-src 'self'` can turn Base UI's style elements off (`CSPProvider disableStyleElements`) and see
      the same thing: the element Base UI marks scrolls with no scrollbar. Base UI's own rule is these two declarations; with its style element on, both agree. */

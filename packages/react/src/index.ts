@@ -316,6 +316,9 @@ export { useMediaQuery } from "./use-media";
 export { GlidePlate } from "./plate";
 export type { GlidePlateProps } from "./plate";
 export { preloadCodeLanguages } from "./syntax";
+// A titled CodeBlock's language mark (DECISIONS 488): the ids Basalt ships, a mark's two forms, and the preload a server render awaits to draw them.
+export { preloadLanguageMarks } from "./language-marks";
+export type { LanguageMark, LanguageMarkId } from "./language-marks";
 // A CodeBlock highlight: a line, or lines and inclusive ranges, by the numbers a reader sees (DECISIONS 488).
 export type { CodeHighlight } from "./code-lines";
 export type { AccordionItemProps, AccordionProps, CalloutProps, CalloutStatus, CodeBlockProps, PopoverCloseProps, PopoverContentProps, PopoverProps, PopoverTriggerProps, ProgressProps, SkeletonProps, TextareaProps } from "./feedback";

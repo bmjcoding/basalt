@@ -2,6 +2,8 @@
 // 2048px on its longer side and the box is the smallest one that holds every pixel it inks, stroke, clip and all, outward to a hundredth of a unit.
 // The numbers are then the manifest's, so generate.mjs makes the same files on every machine. Run it when a source file is added or replaced:
 // node packages/react/marks/fit.mjs
+// The language marks (DECISIONS 488, section 12) are fitted the same way, from their forms as language.mjs writes them; `--lang` fits those alone and
+// leaves every service mark's recorded box as it is.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +12,7 @@ import { chromium } from "playwright";
 
 import { launchOptions } from "../../../scripts/chromium-launch.mjs";
 import { dataUri, strip, swap } from "./clean.mjs";
+import { languageSvgs } from "./language.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const manifestFile = path.join(here, "manifest.json");
@@ -40,7 +43,8 @@ const bounds = (uri) => page.evaluate(async ({ uri, side }) => {
   return [x0, y0, Math.round((x1 - x0) * 100) / 100, Math.round((y1 - y0) * 100) / 100];
 }, { uri, side: SIDE });
 
-for (const mark of manifest.marks) {
+const onlyLanguages = process.argv.includes("--lang");
+for (const mark of onlyLanguages ? [] : manifest.marks) {
   mark.viewBox = {};
   const changes = new Set();
   for (const form of ["light", "dark"]) {
@@ -52,6 +56,15 @@ for (const mark of manifest.marks) {
     changes.add("fitted");
   }
   mark.changes = ["stripped", "fitted", "swapped"].filter((c) => changes.has(c));
+  console.log(mark.id.padEnd(32), JSON.stringify(mark.viewBox), mark.changes.join(", "));
+}
+for (const mark of manifest.languageMarks ?? []) {
+  const svgs = languageSvgs(mark);
+  mark.viewBox = {};
+  for (const form of ["light", "dark"]) mark.viewBox[form] = await bounds(dataUri(svgs[form]));
+  // What was done to the file, in the order it was done: stripped (what does not draw), fitted, then each form's own changes.
+  const ops = [...new Set(["light", "dark"].flatMap((form) => mark.forms[form].changes.map((c) => c.op)))];
+  mark.changes = ["stripped", "fitted", ...ops];
   console.log(mark.id.padEnd(32), JSON.stringify(mark.viewBox), mark.changes.join(", "));
 }
 await browser.close();

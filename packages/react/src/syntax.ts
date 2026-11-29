@@ -1,5 +1,8 @@
 import type { HighlighterCore, LanguageRegistration, ThemeRegistration } from "shiki/core";
 
+import { defaultLanguageMark, loadLanguageMark } from "./language-marks";
+import type { LanguageMarkId } from "./language-marks";
+
 /** A run of code text and its colour. Public signatures avoid Shiki's types, so an app's
  *  type-check never has to compile Shiki's declarations. */
 export interface CodeToken { content: string; offset: number; color?: string }
@@ -82,11 +85,13 @@ export function codeLanguageStatus(language?: string): "plain" | "ready" | "load
 }
 
 /**
- * Loads Shiki and the grammars for these languages. CodeBlock calls it on its own; await it
- * before server rendering to send highlighted HTML in the first response.
+ * Loads Shiki and the grammars for these languages, and each language's default mark (DECISIONS 488, section 8: `ts` loads TypeScript's). CodeBlock
+ * calls it on its own; await it before server rendering to send highlighted HTML, and the marks, in the first response. A mark named with `mark`
+ * (`"react"`) is loaded by `preloadLanguageMarks`.
  */
 export function preloadCodeLanguages(languages: readonly string[]): Promise<void> {
-  return Promise.all(languages.map(loadCodeLanguage)).then(() => undefined);
+  const marks = languages.map(defaultLanguageMark).filter((id): id is LanguageMarkId => id !== undefined);
+  return Promise.all([...languages.map(loadCodeLanguage), ...marks.map(loadLanguageMark)]).then(() => undefined);
 }
 
 /** Resolves true when the language is ready to highlight, false when it stays plain text. */

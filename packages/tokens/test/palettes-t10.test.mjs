@@ -1,4 +1,4 @@
-// T10's verifier, CSS and routes (cimip-gaps-3 T10, DECISIONS 422, tests 2, 6 and 11): the built token sheet's wrappers, every palette block's 73
+// T10's verifier, CSS and routes (cimip-gaps-3 T10, DECISIONS 422, tests 2, 6 and 11): the built token sheet's wrappers, every palette block's 83
 // properties, the scope rule's list, the verifier's failures by name, and every emitter refusing a failing palette under one policy. On the built
 // module (npm run build first). Written by the builder; not run under the pause (DECISIONS 359).
 import assert from "node:assert/strict";
@@ -35,8 +35,8 @@ test("built CSS: every wrapper's fallback is the declaration before T10, and the
   assert.match(tokensCss, /--basalt-shadow-hairline: 0px 0px 0px 1px oklch\(0 0 0 \/ 0\.08\), 0px 0px 0px 1px var\(--basalt-palette-surface-0, oklch\(0\.9851 0 0\)\);/);
 });
 
-test("built CSS: every palette block names all 73 properties (the press scale hook is gone, DECISIONS 456); Basalt's declares each initial; no private copy of a token exists", () => {
-  assert.equal(HOOKS.length, 73);
+test("built CSS: every palette block names all 83 properties (the press scale hook is gone, DECISIONS 456; ten language marks, DECISIONS 488); Basalt's declares each initial; no private copy of a token exists", () => {
+  assert.equal(HOOKS.length, 83);
   for (const def of [ochre, derivePalette(hazeAccent).palette]) {
     const lines = paletteDeclarations(def);
     assert.deepEqual(lines.map(([n]) => n), [...HOOKS]);
@@ -208,7 +208,7 @@ test("the shipped verifier carries no row descriptions and reads the colour tabl
 
 test("T10 build answer 4: the Secondary's hover pill edge is secondary ink under a palette with its own surfaces, the input boundary everywhere else", async () => {
   const { COUNT_EDGE_HOVER, measurePalette, definePalette: define } = await import("../dist/js/palettes.js");
-  assert.equal(HOOKS.length, 73);
+  assert.equal(HOOKS.length, 83);
   const value = (def) => Object.fromEntries(paletteDeclarations(def))[COUNT_EDGE_HOVER];
   const hazeDef = derivePalette(haze).palette;
   assert.equal(value(hazeDef), "var(--basalt-palette-text-secondary, light-dark(var(--basalt-neutral-30), var(--basalt-neutral-73)))");
@@ -293,4 +293,29 @@ test("T10 build answer 7, closed by chat PR 4: selected text in a bubble is a ga
   const primary = (input) => derivePalette(input).moves.find((m) => m.theme === "dark" && m.path === "neutral.text.primary")?.steps;
   assert.deepEqual([primary(haze), primary(derived.strong), primary(derived.warm)], [1, 2, 1]);
   assert.ok(!derivePalette(derived.strong).moves.some((m) => m.cleared.some((c) => c.reader.startsWith("messenger-selection"))));
+});
+
+// A code block's language marks under a palette (DECISIONS 488, section 10; PR 2). Written while tests are paused (DECISIONS 359): not yet run.
+test("language marks: one line a mark in every palette block; Basalt's initial, a palette with no surfaces draws all, one with its own wells draws only the marks whose every ink holds 3:1 on them", async () => {
+  const { LANGUAGE_MARK_HOOKS, languageMarksUnder } = await import("../dist/js/palettes.js");
+  const { LANGUAGE_MARK_INKS } = await import("../dist/js/language-marks.js");
+  assert.deepEqual(LANGUAGE_MARK_HOOKS, ["typescript", "javascript", "python", "rust", "css", "html", "json", "yaml", "markdown", "react"].map((id) => `--basalt-palette-lang-${id}`));
+  for (const name of LANGUAGE_MARK_HOOKS) assert.ok(HOOKS.includes(name), name);
+  const lines = (def) => Object.fromEntries(paletteDeclarations(def).filter(([n]) => n.startsWith("--basalt-palette-lang-")));
+  for (const v of Object.values(lines(undefined))) assert.equal(v, "initial");
+  for (const v of Object.values(lines(ochre))) assert.equal(v, "block", "Ochre sets no surfaces: every mark passes as on Basalt's own");
+  // Haze sets its own surfaces: Python's light inks are measured like any other (its exception is Basalt's grounds only), and YAML's red falls under 3:1 on
+  // Haze's dark level-3 well.
+  const hazeDef = derivePalette(haze).palette;
+  const verdict = languageMarksUnder(hazeDef);
+  assert.equal(lines(hazeDef)["--basalt-palette-lang-python"], "none");
+  assert.ok(verdict.python.failures.some((f) => f.theme === "light" && f.ink === "#FFD43B"));
+  for (const [id, { drawn, failures }] of Object.entries(verdict)) {
+    assert.equal(lines(hazeDef)[`--basalt-palette-lang-${id}`], drawn ? "block" : "none", id);
+    assert.equal(drawn, failures.length === 0);
+    for (const f of failures) assert.ok(f.ratio < 3 && LANGUAGE_MARK_INKS[id][f.theme].includes(f.ink), `${id}: ${JSON.stringify(f)}`);
+  }
+  // The emitted CSS carries the line, so a palette file written before the marks (no line) is told apart by components.css.
+  assert.match(paletteCss([hazeDef]), /--basalt-palette-lang-python: none;/);
+  assert.match(basaltPaletteCss(), /--basalt-palette-lang-python: initial;/);
 });

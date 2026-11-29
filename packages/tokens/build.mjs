@@ -547,7 +547,7 @@ function expandBase() {
   return out;
 }
 `);
-for (const name of ["palette-hooks.mjs", "contrast-pairs.mjs", "contrast-pairs-from.mjs", "derive.mjs", "color.mjs", "message-tint.mjs", "message-tint-style.mjs"]) write(`js/${name.replace(/\.mjs$/, ".js")}`, `${header.replace("tokens/*.tokens.json", `src/${name}`)}${fs.readFileSync(path.join(here, "src", name), "utf8")}`);
+for (const name of ["palette-hooks.mjs", "contrast-pairs.mjs", "contrast-pairs-from.mjs", "derive.mjs", "color.mjs", "message-tint.mjs", "message-tint-style.mjs", "language-marks.mjs"]) write(`js/${name.replace(/\.mjs$/, ".js")}`, `${header.replace("tokens/*.tokens.json", `src/${name}`)}${fs.readFileSync(path.join(here, "src", name), "utf8")}`);
 write("js/palettes.js", `${header.replace("tokens/*.tokens.json", "src/palettes.mjs")}${fs.readFileSync(path.join(here, "src", "palettes.mjs"), "utf8")}`);
 write("js/palettes.d.ts", fs.readFileSync(path.join(here, "src", "palettes.d.ts"), "utf8"));
 for (const name of ["message-tint.d.ts", "message-tint-style.d.ts"]) write(`js/${name}`, fs.readFileSync(path.join(here, "src", name), "utf8"));
