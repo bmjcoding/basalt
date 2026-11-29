@@ -72,11 +72,10 @@
       var seat = document.createElement('span');
       seat.className = 'sort-seat';
       seat.setAttribute('aria-hidden', 'true');
-      // One direction arrow, the up drawing, which the stylesheet turns half a turn for descending (DECISIONS 468). The first direction is written on the th,
-      // so a hidden arrow already points the way the first sort will go.
+      // One direction arrow, the up drawing, which the stylesheet turns half a turn for descending (DECISIONS 468). Nothing is written on the th: a hidden
+      // arrow is pre-turned from the author's `data-first-sort` or, without one, from the column's current `data-numeric`, as the press below reads them.
       seat.innerHTML = _.icon('CaretUpDown') + _.glyph('arrow-up');
       ['sort-caret', 'sort-arrow'].forEach(function (cls, i) { seat.children[i].classList.add(cls); });
-      if (!th.hasAttribute('data-first-sort')) th.setAttribute('data-first-sort', th.hasAttribute('data-numeric') ? 'descending' : 'ascending');
       button.appendChild(label);
       button.appendChild(seat);
       th.insertBefore(button, th.firstChild);

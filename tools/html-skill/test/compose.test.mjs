@@ -612,7 +612,7 @@ describe("budgets", () => {
     // soft-budget rule (budgets.coreReason); the 44 KiB line holds.
     // Take A′ PR 1 (the a2 council's buttons): the default .btn on its plate, outline and the more-contrast edge take the core from 45225 (origin/main d58634b3,
     // already past the 44 KiB line after m4) to 48274 bytes, under the same soft-budget rule (budgets.coreReason); the line moves to 48 KiB.
-    // The icon lift (DECISIONS 468, PR 3): its two tokens and the head rule take the core from 49073 to 49292 bytes, under the same soft-budget rule
+    // The icon lift (DECISIONS 468, PR 3): its two tokens and the head rule take the core from 49134 to 49292 bytes, under the same soft-budget rule
     // (budgets.coreReason); the line moves to 49 KiB.
     assert.ok(bytes < 49 * 1024, "well under 80 KiB");
   });

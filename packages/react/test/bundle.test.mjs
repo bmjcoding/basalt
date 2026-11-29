@@ -145,7 +145,10 @@ async function lazyGraph(names, extra = "") {
 // e8134346 and on the head (not by running this file: tests are paused, DECISIONS 359, and that copy puts main over several limits already); each limit rises by
 // the increase alone: a done seat's phase hook (confirm-ink.ts, its glyph-name check and duration-slow) and the morph
 // predicate the seat reads while rendering, in every graph that holds a Button. Button 19,476 to 19,959 (+483); Drawer 20,726 to 21,210 (+484); LoopsToggleIcon 20,000 to 20,499 (+499); SheetHeader 82,000 to 82,499 (+499); SearchDialog 100,706 to 101,204 (+498); useConfirm 800 to 804 (+4); CONFIRM_MS 400 to 404 (+4); ToastProvider 101,938 to 102,424 (+486); NotificationCentre 169,053 to 169,601 (+548); Toolbar set 60,278 to 60,824 (+546); ReleaseNotes 69,971 to 70,453 (+482).
-for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 19_959], ["Kbd", 11_000], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_499], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 21_210]]) {
+// Then fix pass 2 (Astra's red team of #200): the done seat keeps the last change it showed, so the colour's timing and a done glyph replaced while done
+// stays on (a refused copy retried within its window) crossfade from it; measured the same way on f7b05aa7 and on the fix, each limit rising by the
+// increase alone. Button 19,959 to 20,286 (+327); Drawer 21,210 to 21,537 (+327); LoopsToggleIcon 20,499 to 20,830 (+331); SheetHeader 82,499 to 82,829 (+330); SearchDialog 101,204 to 101,536 (+332); ToastProvider 102,424 to 102,750 (+326); NotificationCentre 169,601 to 169,933 (+332); Toolbar set 60,824 to 61,154 (+330); ReleaseNotes 70,453 to 70,781 (+328). (LoopsToggle, +330, stays under its 40,000.)
+for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 20_286], ["Kbd", 11_000], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_830], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 21_537]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -194,7 +197,7 @@ test("the image viewer's dialog is its own lazy module: imported only by import(
 // micro-details m3 PR 3, forms (F5; DECISIONS 405, 409), measured with this file's own graph() on origin/main e77b083e and on the m3 head merged with it: SearchDialog
 // takes inputProps (a search over code or ids turns the browser's correction off), 99,456 on main and 99,491 on the head (+35), so 99,467 to 99,492 (the head's figure
 // plus one byte, the test being strict).
-for (const [name, limit] of [["SheetHeader", 82_499], ["SearchDialog", 101_204]]) {
+for (const [name, limit] of [["SheetHeader", 82_829], ["SearchDialog", 101_536]]) {
   test(`${name} alone, with splitting, loads Base UI's dialog and the close button and no command panel (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes (limit ${limit})`);
@@ -215,7 +218,10 @@ for (const [name, limit] of [["SheetHeader", 82_499], ["SearchDialog", 101_204]]
 // loaded. 153,687 on the head, +3,290 over main, so 143,232 to 146,522.
 // Blocks H1 fix pass 6 (picks-29nov decision, section 4): OptionChips `equalWidth` (the unseen labels in each label cell, the reason line, the count's default).
 // Measured with the size table (npm run sizes) on the pass's merge base and on its head, 38,624 to 39,381 (+757); the limit rises by that alone, 38,945 to 39,702.
-for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 25_500, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 39_702, true], ["LinkTabs", 147_431, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 804, false], ["CONFIRM_MS", 404, false]]) {
+// Icon details PR 2 (DECISIONS 468): SwitchRow's seat morphs (check-seat.tsx, the control's glyph slot, and Base UI's Checkbox.Indicator, which reads the
+// checked state). Measured with this file's graph() on origin/main c939fdc7 and on the PR 2 head merged with it: 28,785 to 29,716 (+931), so the limit rises by
+// that alone, 25,500 to 26,431. Main was already over its limit, by 3,285 (main's own overrun, recorded here and not absorbed).
+for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 26_431, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 39_702, true], ["LinkTabs", 147_431, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 804, false], ["CONFIRM_MS", 404, false]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -551,7 +557,7 @@ test("command-panel.js keeps Phosphor's full MIT notice as a preserved legal com
 // open as the entry itself raised (use-peek-rows.ts loads the lazy plate) and its Popover marks a key's open (popup-input.ts). NotificationCentre 166,180 to
 // 168,506 (+2,326), so 166,208 to 168,534. Fix pass 2: the bell's controller is seeded from a Tab that landed while it loaded, an entry wraps in place on its
 // pixels when its plate has no room below it, and an entry drawn again with other words is measured afresh. 168,661 on the head, so 168,534 to 168,662.
-for (const [name, limit] of [["ToastProvider", 102_424], ["useToast", 5_921], ["NotificationCentre", 169_601]]) {
+for (const [name, limit] of [["ToastProvider", 102_750], ["useToast", 5_921], ["NotificationCentre", 169_933]]) {
   test(`${name} alone stays lean and loads no Shiki, cmdk or grammar`, async () => {
     // The static graph under splitting: what loads first. A control's glyph engine loads on demand and is not in it (and has a limit of its own, below).
     const { bytes, inputs } = await graph(name);
@@ -568,7 +574,7 @@ for (const [name, limit] of [["ToastProvider", 102_424], ["useToast", 5_921], ["
 // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // the whole toolbar set 59,340 on main, 59,470 with E6 (+130), so 59,343 to 59,473.
-for (const [name, limit] of [["Toolbar", 25_000], ["Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator", 60_824]]) {
+for (const [name, limit] of [["Toolbar", 25_000], ["Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator", 61_154]]) {
   test(`${name.length > 10 ? "Every toolbar part" : name} stays small and loads no Shiki, cmdk or grammar (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -681,8 +687,8 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
   // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
   // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
   // Terminal 50,042 on main, 50,172 with E6 (+130), so 50,053 to 50,183.
-  // The icon lift (DECISIONS 468, PR 3): data-tall from the glyph as given, and the lift's rules; this file's graph() on origin/claude/icon-morphs dd54d5a8
-  // (55,262, already over: tests are paused, DECISIONS 359, so that overrun is not this branch's) and on the lift head (55,488, +226): 50,355 to 50,581.
+  // The icon lift (DECISIONS 468, PR 3): data-tall from the glyph as given, and the lift's rules; this file's graph() on origin/claude/icon-morphs ff7d8b2c
+  // (55,594, already over: tests are paused, DECISIONS 359, so that overrun is not this branch's) and on the lift head merged with it (55,820, +226): 50,355 to 50,581.
   assert.ok(bytes < 50_581, `Terminal bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|tooltip)\//.test(f)));
@@ -691,9 +697,12 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
 // The glyph engine (src/glyph-flight.tsx) is the one lazy module a control loads: its own file, which carries its own copy of the glyph drawing and the
 // engine, so that no other module is re-split for it. What an app fetches for it, once, after its first paint: measured 7,568 bytes minified (3.4 KB gzipped); DECISIONS 221
 // alone; the limit is that rounded up to the next 50. An app that also uses MorphIcon fetches the same file (the overlap is lazy bytes, never up front).
-// The icon lift (DECISIONS 468, PR 3): a frame in flight keeps the seat's data-tall. lazyGraph() on origin/claude/icon-morphs dd54d5a8 measures 8,907 (already
-// over: tests are paused, DECISIONS 359, so that overrun is not this branch's) and on the lift head 9,117 (+210): the limit rises by that alone, 7,600 to 7,810.
-const ENGINE_LIMIT = 7_810;
+// Icon details PR 2 (DECISIONS 468): the two drawn pairs and the forced reversal (glyph-motion.ts, which the engine's file carries). Measured with this file's
+// lazyGraph() on origin/main c939fdc7 and on the PR 2 head merged with it, the same for every row below: 8,779 to 8,907 (+128), so the limit rises by that
+// alone, 7,600 to 7,728. Main was already over its limit, by 1,179 (main's own overrun, recorded here and not absorbed).
+// The icon lift (DECISIONS 468, PR 3): a frame in flight keeps the seat's data-tall. lazyGraph() on origin/claude/icon-morphs ff7d8b2c, 8,907, and on the lift head
+// merged with it, 9,117 (+210): the limit rises by that alone, 7,728 to 7,938.
+const ENGINE_LIMIT = 7_938;
 for (const [label, names] of [["a toggle", "Button"], ["a done seat", "IconButton"], ["navigation", "NavItem, TabBarItem"], ["the copy buttons", "CodeBlock, Terminal"], ["an app that already uses MorphIcon", "Button, IconButton, CopyGlyph, CheckGlyph, MorphIcon"]]) {
   test(`the glyph engine is one lazy file of at most ${ENGINE_LIMIT} bytes that an eager control fetches: ${label}`, async () => {
     const { bytes, files } = await lazyGraph(names);
@@ -951,7 +960,7 @@ test("the imports plugin never rewrites a file that resolves another copy of Bas
 // the head row a callout draws only when it is given one), so the limit goes up by that increase, 68,578 to 68,753.
 // micro-details m2 (DECISIONS 419), measured with this file's own graph() and bundle() on origin/main 79453efb and on the m2 head; each limit rises by the increase alone: the release date's month and day glued through formatToParts (release-date.ts). VersionLink 2,111 to 2,300 (+189; 2,150 to 2,339), ReleaseIndex 31,035 to
 // 31,224 (+189; 31,050 to 31,239), ReleaseNotes 68,629 to 68,875 (+246; 68,753 to 68,999).
-for (const [name, limit] of [["VersionLink", 2_339], ["ReleaseIndex", 31_614], ["ReleaseNotes", 70_453]]) {
+for (const [name, limit] of [["VersionLink", 2_339], ["ReleaseIndex", 31_614], ["ReleaseNotes", 70_781]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -1077,7 +1086,7 @@ test("Stat and StageRail load the anchored popover only on demand", async () => 
 // cimip-gaps-3 T9 (DECISIONS 403, test 10): an icon set's cost, measured with bundle() on the T9 head (the default Button is in the Button limit above, with its
 // +427 for the lookup): IconProvider alone 259 bytes, defineGlyph with the renderer 2,794, one glyph (CloseGlyph) 2,836, Icon 745 (384 on main); each limit
 // the measure rounded up to the next 50. The icon lift (DECISIONS 468, PR 3): Icon works out tallness from the glyph as given and draws data-tall, 745 to 863
-// bytes with bundle() on origin/claude/icon-morphs dd54d5a8 and the lift head, so 800 to 900.
+// bytes with bundle() on origin/claude/icon-morphs ff7d8b2c and the lift head merged with it, so 800 to 900.
 for (const [name, limit] of [["IconProvider", 300], ["defineGlyph", 2_850], ["Icon", 900]]) {
   test(`${name} alone, for an icon set, is small and loads no Base UI, Phosphor or engine`, async () => {
     const { bytes, inputs } = await bundle(name);

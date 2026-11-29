@@ -836,3 +836,33 @@ describe("reduced motion, forced colours, touch and axe", () => {
     assert.ok(!used(`<table><tr><td>x</td></tr></table>`).includes("filter"));
   });
 });
+
+// DECISIONS 468, Astra's final red team of #201: the first direction is read live, never saved. A header with no `data-first-sort` takes its first direction
+// from whether it is `data-numeric` when it is pressed, and its hidden arrow is pre-turned the same way, so a page that changes a header's type (a text
+// column reused for numbers, or back) gets the largest number first and the arrow that says so. An author's `data-first-sort` still wins.
+describe("still table: the first direction follows the header's type now", () => {
+  for (const theme of THEMES) {
+    test(`an unsorted header that changes type turns its hidden arrow and asks for its new first direction (${theme})`, async () => {
+      const { page, context } = await open({ scheme: theme });
+      await page.evaluate(() => document.addEventListener("sortchange", (e) => { window.__sort = e.detail; e.preventDefault(); }));
+      const th = (n) => page.locator("#runs thead th").nth(n);
+      const turn = (n) => th(n).locator(".sort-arrow").evaluate((el) => getComputedStyle(el).rotate);
+      assert.equal(await th(3).getAttribute("data-first-sort"), null, "setup writes no first direction");
+      assert.equal(await turn(3), "0deg", "a text header's hidden arrow points up");
+      // Owner (text) is reused for numbers: the first press asks for descending, and the hidden arrow already points down.
+      await th(3).evaluate((el) => el.setAttribute("data-numeric", ""));
+      assert.equal(await turn(3), "180deg", "now numeric, the hidden arrow points down");
+      await th(3).locator(".sort").click();
+      assert.deepEqual(await page.evaluate(() => window.__sort), { index: 3, direction: "descending" }, "the largest first");
+      assert.equal(await turn(3), "180deg", "no spin on the first sort");
+      // Duration (numeric) is reused for words: ascending first, the hidden arrow up.
+      await th(2).evaluate((el) => el.removeAttribute("data-numeric"));
+      assert.equal(await turn(2), "0deg", "now text, the hidden arrow points up");
+      await th(2).locator(".sort").click();
+      assert.deepEqual(await page.evaluate(() => window.__sort), { index: 2, direction: "ascending" });
+      // An author's override still wins over the type: Started is descending-first whatever it holds.
+      assert.equal(await turn(4), "180deg");
+      await context.close();
+    });
+  }
+});
