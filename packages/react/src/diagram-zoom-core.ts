@@ -1,9 +1,11 @@
-// The diagram viewer's stage (DECISIONS 301, part 9, as DECISIONS 310): zoom and pan for a figure laid out once at 100%, for React's viewer and the HTML
-// skill's diagram-zoom module alike. Plain DOM and no React, so the two zoom, pan, pinch and speak the same way. Nothing here runs when the module loads.
+// The viewer's stage (DECISIONS 301, part 9, as DECISIONS 310): zoom and pan for content laid out once at 100%, for React's diagram viewer, the HTML
+// skill's diagram-zoom module and React's image viewer (the chat round, PR 3: the diagram viewer's dialog with an image in it) alike. Plain DOM and no
+// React, so the three zoom, pan, pinch and speak the same way. Nothing here runs when the module loads.
 //
-// The layer holds the laid-out figure at its real CSS pixels; the zoom is one `transform: scale()` on it, inside a sizer as large as the zoomed drawing
-// (plus the stage's padding) so the stage has something to scroll. A pan is a scroll. Nothing is animated: a step, the wheel and a pinch land at once.
-// The engine never measures a zoomed figure: the viewer gives this the layer's size at 100% (`size`), read with the zoom taken off.
+// The layer holds the content at its real CSS pixels (a laid-out figure, or an image at one image pixel to one CSS pixel); the zoom is one
+// `transform: scale()` on it, inside a sizer as large as the zoomed content (plus the stage's padding) so the stage has something to scroll. A pan is a
+// scroll. Nothing is animated: a step, the wheel and a pinch land at once. The controller never measures zoomed content: the viewer gives it the layer's
+// size at 100% (`size`), read with the zoom taken off. `attachZoom` knows nothing of what the layer holds: the rest of this module is the diagram's.
 
 import type { Dyn, Measured, Model } from "./diagram-core";
 
@@ -21,6 +23,7 @@ export function viewerHint(entries: Array<{ keys: string[]; words: string }>): A
 /** The ladder the buttons and keys step on (9.4): a browser's own, shortened. */
 export const ZOOM_STEPS = [25, 33, 50, 67, 75, 100, 125, 150, 200, 300, 400];
 const MAX = 4;
+/** The most Fit enlarges by default: a drawing's 200% (DECISIONS 310, 9.4). An image's host sets 1, so Fit never enlarges it past 100%. */
 const FIT_CAP = 2;
 /** The wheel (9.4): the zoom is multiplied by 2 to the power of minus a hundredth of the delta, one event's delta held to 25 either way. */
 const WHEEL_STEP = 100;
@@ -38,6 +41,8 @@ export interface ZoomState {
   atMin: boolean;
   atMax: boolean;
   atFit: boolean;
+  /** The zoom is 100%: one CSS pixel of the content to one CSS pixel of the window ("Actual size" for an image). */
+  atActual: boolean;
   /** "View as list" is open: the zoom controls are disabled and the stage scrolls as a page. */
   listOpen: boolean;
 }
@@ -45,10 +50,19 @@ export interface ZoomState {
 export interface ZoomHost {
   /** The scrolling box (role="group", tabindex 0). */
   stage: HTMLElement;
-  /** Sized to the zoomed drawing; its padding is the stage's padding (space-6 from 720, space-4 under it). */
+  /** Sized to the zoomed content; its padding is the stage's padding (space-6 from 720, space-4 under it). */
   sizer: HTMLElement;
-  /** The laid-out figure's box: the transform is on it. */
+  /** The content's box at 100% (a laid-out figure, an image): the transform is on it. */
   layer: HTMLElement;
+  /** The most Fit may enlarge, as a ratio: 2 (200%, a drawing's) unless the host says otherwise; an image's is 1, so Fit never enlarges it. */
+  fitCap?: number;
+  /**
+   * Fit under 1% is the fraction itself, said "under 1%" (an image's: a very long image is drawn, not lost at 0). Off by default: a drawing's Fit is the
+   * largest whole per cent, as it has always been.
+   */
+  fractionalFit?: boolean;
+  /** Whether the zoom takes a key it would otherwise take (`+`, `−`, `0` with no Ctrl, Command or Alt): false leaves it to the browser. All by default. */
+  takesKey?: (event: KeyboardEvent) => boolean;
   /** The one polite status line, visually hidden. */
   status: HTMLElement;
   /** `duration-slower` in ms: the status speaks once the level has rested this long. */
@@ -57,11 +71,17 @@ export interface ZoomHost {
 }
 
 export interface ZoomController {
-  /** The layer's laid-out size at 100%, in CSS pixels, after every layout. */
-  size: (width: number, height: number) => void;
-  zoomIn: () => void;
+  /**
+   * The layer's size at 100%, in CSS pixels, after every layout. `fresh` says the content is new (the next image): it opens at Fit from its start, as
+   * the first content did, whatever the reader had zoomed, and nothing is spoken.
+   */
+  size: (width: number, height: number, fresh?: boolean) => void;
+  /** One step in, about a point of the window (the middle of the stage by default: the buttons and the keys). */
+  zoomIn: (at?: { x: number; y: number }) => void;
   zoomOut: () => void;
   fit: () => void;
+  /** 100% ("Actual size"), about a point of the window (the middle of the stage by default), at once. */
+  actual: (at?: { x: number; y: number }) => void;
   state: () => ZoomState;
   /** The list is in the stage in place of the drawing (9.9): gestures stop; closing it brings the drawing back at its zoom and place. */
   list: (open: boolean) => void;
@@ -74,6 +94,7 @@ interface Pt { x: number; y: number }
 
 export function attachZoom(host: ZoomHost): ZoomController {
   const { stage, sizer, layer, status } = host;
+  const fitCap = host.fitCap ?? FIT_CAP;
   let W = 0, H = 0;
   let zoom = 1, fitZoom = 1;
   // The reader has zoomed: a resize keeps their zoom (inside the new limits) and the point at the middle; untouched, it stays at Fit.
@@ -91,17 +112,19 @@ export function attachZoom(host: ZoomHost): ZoomController {
     if (!W || !H) return 1;
     const p = pad();
     const cw = stage.clientWidth - 2 * p, ch = stage.clientHeight - 2 * p;
-    if (cw <= 0 || ch <= 0) return Math.min(1, FIT_CAP);
-    // The largest whole per cent at which the whole drawing shows inside the padding, 200% at most.
+    if (cw <= 0 || ch <= 0) return Math.min(1, fitCap);
+    // The largest whole per cent at which the whole content shows inside the padding, the host's cap at most (200% for a drawing, 100% for an image).
+    // A host that asks for it (an image's): under 1% the whole per cent is 0, which would draw nothing, so the fraction itself is Fit there.
     const raw = Math.min(cw / W, ch / H);
-    return Math.min(FIT_CAP, Math.floor(raw * 100 + 1e-6) / 100);
+    const whole = Math.floor(raw * 100 + 1e-6) / 100;
+    return Math.min(fitCap, host.fractionalFit && whole <= 0 ? raw : whole);
   }
 
   function state(): ZoomState {
     const min = minOf();
     return {
       zoom, level: Math.round(zoom * 100), fit: fitZoom, min, max: MAX,
-      atMin: zoom <= min + EPS, atMax: zoom >= MAX - EPS, atFit: Math.abs(zoom - fitZoom) < EPS, listOpen,
+      atMin: zoom <= min + EPS, atMax: zoom >= MAX - EPS, atFit: Math.abs(zoom - fitZoom) < EPS, atActual: Math.abs(zoom - 1) < EPS, listOpen,
     };
   }
   function changed() {
@@ -110,7 +133,7 @@ export function attachZoom(host: ZoomHost): ZoomController {
   }
   function speak() {
     clearTimeout(speakTimer);
-    const words = `Zoom ${Math.round(zoom * 100)}%`;
+    const words = host.fractionalFit && zoom < 0.01 ? "Zoom under 1%" : `Zoom ${Math.round(zoom * 100)}%`;
     // Once the level has not changed for duration-slower, so a pinch is spoken once.
     speakTimer = window.setTimeout(() => { if (words !== spoken) { spoken = words; status.textContent = words; } }, host.rest);
   }
@@ -147,11 +170,11 @@ export function attachZoom(host: ZoomHost): ZoomController {
     speak();
   }
 
-  function step(up: boolean) {
+  function step(up: boolean, about?: Pt) {
     touched = true;
     const at = zoom * 100;
     const next = up ? ZOOM_STEPS.find((s) => s > at + 0.5) : [...ZOOM_STEPS].reverse().find((s) => s < at - 0.5);
-    zoomTo(next === undefined ? (up ? MAX : minOf()) : next / 100);
+    zoomTo(next === undefined ? (up ? MAX : minOf()) : next / 100, about ?? middle());
   }
 
   function toFit() {
@@ -166,8 +189,10 @@ export function attachZoom(host: ZoomHost): ZoomController {
     speak();
   }
 
-  function size(width: number, height: number) {
+  function size(width: number, height: number, fresh = false) {
     if (!width || !height) return;
+    // New content: the last content's pending level is not said, and the next level is said even if it is the same words.
+    if (fresh) { touched = false; clearTimeout(speakTimer); spoken = ""; }
     const keep = touched && W && H ? contentAt(middle()) : null;
     W = width;
     H = height;
@@ -199,6 +224,7 @@ export function attachZoom(host: ZoomHost): ZoomController {
   // m3 X1: no composition guard: the stage holds no text.
   function onKey(event: KeyboardEvent) {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || listOpen) return;
+    if (host.takesKey && !host.takesKey(event)) return;
     if (event.key === "+" || event.key === "=") { event.preventDefault(); step(true); } else if (event.key === "-" || event.key === "−") { event.preventDefault(); step(false); } else if (event.key === "0") { event.preventDefault(); toFit(); }
   }
 
@@ -297,9 +323,14 @@ export function attachZoom(host: ZoomHost): ZoomController {
 
   return {
     size,
-    zoomIn: () => step(true),
+    zoomIn: (at?: Pt) => step(true, at),
     zoomOut: () => step(false),
     fit: toFit,
+    actual(at?: Pt) {
+      if (listOpen) return;
+      touched = true;
+      zoomTo(1, at ?? middle());
+    },
     state,
     list(open: boolean) {
       if (open === listOpen) return;

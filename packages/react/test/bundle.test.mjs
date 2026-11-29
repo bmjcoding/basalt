@@ -150,6 +150,29 @@ for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleto
   });
 }
 
+// The image viewer (the chat round, PR 3): what an app pays up front for `ImageViewer` is the loader and its types, never the dialog, the buttons, the zoom or
+// Base UI, which load with image-viewer-dialog.js the first time an image opens (section 5.2, "Sizes": the entry's cost with and without the viewer). Measured
+// on the PR 3 head with this file's graph(): ImageViewer 805 bytes and preloadImageViewer 334; each limit the measurement rounded up to the next 50. Fix pass 1
+// (Astra's review of PR 192): ImageViewer reads what held focus at the request to open, before the dialog loads (805 to 1,014, +209), so its limit rises by
+// that alone, 850 to 1,059. Fix pass 2 (Astra's second review): the dialog stays drawn through its exit, and a request to open during it reopens it (1,014
+// to 1,229, +215), so 1,059 to 1,274.
+for (const [name, limit] of [["ImageViewer", 1_274], ["preloadImageViewer", 350]]) {
+  test(`${name} alone loads only the viewer's loader (${limit} bytes at most), never its dialog, zoom, buttons or Base UI`, async () => {
+    const { bytes, chunks, inputs } = await graph(name);
+    assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
+    assert.deepEqual(inputs.filter((f) => /image-viewer-dialog|diagram-zoom-core|button|@base-ui|@phosphor-icons|dialog/.test(f)), []);
+  });
+}
+
+test("the image viewer's dialog is its own lazy module: imported only by import(), built with what it needs inlined, and holding none of the diagram's engine", () => {
+  const loader = nodeFs.readFileSync(path.join(pkg, "dist", "image-viewer.js"), "utf8");
+  assert.match(loader, /import\("\.\/image-viewer-dialog\.js"\)/);
+  assert.ok(!/from "\.\/image-viewer-dialog\.js"/.test(loader), "the loader imports the dialog statically");
+  const dialog = nodeFs.readFileSync(path.join(pkg, "dist", "image-viewer-dialog.js"), "utf8");
+  assert.ok(!/from "\.\/chunk-/.test(dialog), "the dialog shares a chunk with the static graph");
+  for (const word of ["measureViewerFigure", "revealIn", "viewerHint", "drawnSize"]) assert.ok(!dialog.includes(word), `the dialog holds the diagram's ${word}`);
+});
+
 // The overlays and search batch (DECISIONS 155). A sheet's head and the search dialog are Base UI's dialog plus a Button for the close, and nothing else:
 // no cmdk (the command panel is the one lazy module), no Phosphor, and the listbox, the opening list, the notice bar and the trigger load no Base UI at all.
 // cimip-gaps-2 B5 (DECISIONS 246: trim first, then the raise a feature needs): every modal lays itself out above an on-screen keyboard (the shared

@@ -6904,8 +6904,8 @@
   /* The count's key entry, set as the count is. */
   .basalt-diagram-key-letters[data-replicas] { font-family: var(--basalt-font-family-sans); font-weight: var(--basalt-font-weight-medium); font-variant-numeric: tabular-nums; }
 
-  .basalt-diagram-hint { display: flex; flex-wrap: wrap; gap: var(--basalt-space-1) var(--basalt-space-4); margin: 0; color: var(--basalt-text-tertiary); font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans); }
-  .basalt-diagram-hint > span { display: inline-flex; align-items: center; gap: var(--basalt-space-1); }
+  :is(.basalt-diagram-hint, .basalt-image-viewer-hint) { display: flex; flex-wrap: wrap; gap: var(--basalt-space-1) var(--basalt-space-4); margin: 0; color: var(--basalt-text-tertiary); font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans); }
+  :is(.basalt-diagram-hint, .basalt-image-viewer-hint) > span { display: inline-flex; align-items: center; gap: var(--basalt-space-1); }
   /* On touch (DECISIONS 306, 1.5), where lines are drawn, the hint's seat says how to trace; nowhere else. */
   .basalt-diagram-tap-hint { display: none; margin: 0; color: var(--basalt-text-tertiary); font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans); }
   /* Each hint is in the markup only where the layout traces (DECISIONS 392); elsewhere it is hidden. */
@@ -7188,11 +7188,11 @@
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
   @media (width >= 720px) {
     /* stylelint-disable-next-line unit-disallowed-list -- the window less space-4 on every side (viewport units); a fixed-length token cannot say it */
-    .basalt-dialog[data-form].basalt-diagram-viewer, .basalt-dialog[data-form][data-held].basalt-diagram-viewer { width: calc(100vw - 2 * var(--basalt-space-4)); max-width: none; height: calc(100dvh - 2 * var(--basalt-space-4)); max-height: none; }
+    .basalt-dialog[data-form]:is(.basalt-diagram-viewer, .basalt-image-viewer), .basalt-dialog[data-form][data-held].basalt-diagram-viewer { width: calc(100vw - 2 * var(--basalt-space-4)); max-width: none; height: calc(100dvh - 2 * var(--basalt-space-4)); max-height: none; }
   }
-  .basalt-diagram-viewer .basalt-sheet-head { flex: none; }
+  :is(.basalt-diagram-viewer, .basalt-image-viewer) .basalt-sheet-head { flex: none; }
   .basalt-diagram-viewer-source { overflow-wrap: break-word; }
-  .basalt-diagram-stage {
+  :is(.basalt-diagram-stage, .basalt-image-viewer-stage) {
     /* The stage's padding round the drawing (9.4), the travel that makes a press a drag (space-1), the margin a focused card keeps from the edge (space-4),
        and the rest before the zoom is spoken (duration-slower), read by the script. */
     --_pad: var(--basalt-space-4);
@@ -7210,62 +7210,119 @@
     outline: none;
   }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
-  @media (width >= 720px) { .basalt-diagram-stage { --_pad: var(--basalt-space-6); } }
+  @media (width >= 720px) { :is(.basalt-diagram-stage, .basalt-image-viewer-stage) { --_pad: var(--basalt-space-6); } }
   /* The flush field's ring: the stage meets the dialog's clipping edges, so its ring is inset at -2. */
-  .basalt-diagram-stage:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
-  .basalt-diagram-stage[data-pannable] { cursor: grab; }
-  .basalt-diagram-stage[data-pannable][data-dragging] { cursor: grabbing; }
+  :is(.basalt-diagram-stage, .basalt-image-viewer-stage):focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
+  :is(.basalt-diagram-stage, .basalt-image-viewer-stage)[data-pannable] { cursor: grab; }
+  :is(.basalt-diagram-stage, .basalt-image-viewer-stage)[data-pannable][data-dragging] { cursor: grabbing; }
   /* The list is the page's list, in the stage at 100%: ordinary touch scrolling, its words selectable. */
   .basalt-diagram-stage[data-list] { display: block; touch-action: pan-y; }
   .basalt-diagram-probe { position: absolute; top: 0; left: 0; height: 0; visibility: hidden; pointer-events: none; }
   .basalt-diagram-probe[data-probe="row"] { width: calc(var(--basalt-size-page-width) - 2 * var(--basalt-size-gutter)); }
   .basalt-diagram-probe[data-probe="contain"] { width: var(--basalt-size-breakpoint-container); }
   /* The sizer is as large as the zoomed drawing, plus the padding; its auto margins centre a drawing smaller than the stage and resolve to 0 past it. */
-  .basalt-diagram-sizer { position: relative; flex: none; box-sizing: content-box; margin: auto; padding: var(--_pad); }
+  :is(.basalt-diagram-sizer, .basalt-image-viewer-sizer) { position: relative; flex: none; box-sizing: content-box; margin: auto; padding: var(--_pad); }
   .basalt-diagram-sizer[hidden] { display: none; }
   /* The sizer is the drawing's own box at the zoom (the one-column ruling): a capped column's layer is wider than its drawing, and what is past the drawing
      is empty, so it is clipped and adds no scroll extent. */
   .basalt-diagram-sizer { overflow: clip; }
-  .basalt-diagram-layer { position: absolute; top: var(--_pad); inset-inline-start: var(--_pad); transform-origin: 0 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .basalt-diagram-layer:dir(rtl) { transform-origin: 100% 0; }
+  :is(.basalt-diagram-layer, .basalt-image-viewer-layer) { position: absolute; top: var(--_pad); inset-inline-start: var(--_pad); transform-origin: 0 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  :is(.basalt-diagram-layer, .basalt-image-viewer-layer):dir(rtl) { transform-origin: 100% 0; }
   /* The viewer's figure shows its drawing alone: the dialog holds its title, its key, its hint and its controls. */
   .basalt-diagram[data-viewer] { gap: 0; }
   .basalt-diagram[data-viewer] > :is(.basalt-diagram-head, .basalt-diagram-key, .basalt-diagram-hint, .basalt-diagram-tap-hint, .basalt-diagram-foot, .basalt-diagram-list, .basalt-diagram-summary) { display: none; }
   .basalt-diagram-viewer-list { box-sizing: border-box; max-width: calc(var(--basalt-size-page-width) - 2 * var(--basalt-size-gutter) + 2 * var(--_pad)); padding: var(--_pad); }
   /* The zoom row's first control (Zoom out) is hung at the foot's start, its glyph on the line the key starts on (DECISIONS 336); the room is the foot's start padding less the inset. */
-  .basalt-diagram-viewer-foot { display: flex; flex-direction: column; gap: var(--basalt-space-3); padding-block-start: var(--basalt-space-3); --basalt-edge-room-start: calc(max(var(--basalt-space-5), var(--_inset-start)) - var(--_inset-start)); --basalt-edge-room: initial; --basalt-edge-room-end: initial; }
+  :is(.basalt-diagram-viewer-foot, .basalt-image-viewer-foot) { display: flex; flex-direction: column; gap: var(--basalt-space-3); padding-block-start: var(--basalt-space-3); --basalt-edge-room-start: calc(max(var(--basalt-space-5), var(--_inset-start)) - var(--_inset-start)); --basalt-edge-room: initial; --basalt-edge-room-end: initial; }
   .basalt-diagram-viewer-key { --_ground: var(--_surface, var(--basalt-surface-overlay)); }
   .basalt-diagram-viewer-key .basalt-diagram-key { padding-block-start: 0; border-top: 0; }
   .basalt-diagram-viewer-key[data-layout="drawn"] .basalt-diagram-entry[data-when="stacked"], .basalt-diagram-viewer-key[data-layout="stacked"] .basalt-diagram-entry[data-when="drawn"], .basalt-diagram-viewer-key[data-bare] .basalt-diagram-entry[data-line] { display: none; }
-  .basalt-diagram-viewer-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2); }
+  :is(.basalt-diagram-viewer-row, .basalt-image-viewer-row) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2); }
   /* The end group's auto margin is the zoom group's end (the foot decision, 3.1): where the hint shows it grows first and the margin is 0; where it does not
      (touch) the margin sends the end group to the row's end; and an end group on a row of its own has none, so it starts on the start edge. */
-  .basalt-diagram-zoom { display: flex; align-items: center; gap: var(--basalt-space-1); margin-inline-end: auto; }
+  :is(.basalt-diagram-zoom, .basalt-image-viewer-zoom) { display: flex; align-items: center; gap: var(--basalt-space-1); margin-inline-end: auto; }
   /* The level between the two buttons, its width held for "400%" so the buttons never move. */
-  .basalt-diagram-level { display: inline-grid; justify-items: center; color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); font-variant-numeric: tabular-nums; }
-  .basalt-diagram-level::before { content: attr(data-reserve); grid-area: 1 / 1; visibility: hidden; }
-  .basalt-diagram-level > span { grid-area: 1 / 1; }
-  .basalt-diagram-viewer-hint { flex: 1 1 auto; min-width: 0; }
+  :is(.basalt-diagram-level, .basalt-image-viewer-level) { display: inline-grid; justify-items: center; color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); font-variant-numeric: tabular-nums; }
+  :is(.basalt-diagram-level, .basalt-image-viewer-level)::before { content: attr(data-reserve); grid-area: 1 / 1; visibility: hidden; }
+  :is(.basalt-diagram-level, .basalt-image-viewer-level) > span { grid-area: 1 / 1; }
+  :is(.basalt-diagram-viewer-hint, .basalt-image-viewer-hint) { flex: 1 1 auto; min-width: 0; }
   /* The end group ("View as list", then the skill's downloads or an app's actions) wraps and is never cut. */
-  .basalt-diagram-viewer-end { display: flex; flex-wrap: wrap; gap: var(--basalt-space-2); min-width: 0; }
+  :is(.basalt-diagram-viewer-end, .basalt-image-viewer-end) { display: flex; flex-wrap: wrap; gap: var(--basalt-space-2); min-width: 0; }
   @media (pointer: coarse) {
-    .basalt-diagram-zoom .basalt-button, .basalt-diagram-viewer-end .basalt-button { min-height: var(--basalt-size-tap-min); min-width: var(--basalt-size-tap-min); }
+    :is(.basalt-diagram-zoom, .basalt-image-viewer-zoom) .basalt-button, :is(.basalt-diagram-viewer-end, .basalt-image-viewer-end) .basalt-button { min-height: var(--basalt-size-tap-min); min-width: var(--basalt-size-tap-min); }
   }
   @media (forced-colors: active) {
-    .basalt-diagram-level { color: CanvasText; }
-    .basalt-diagram-viewer-foot [aria-disabled="true"] { color: GrayText; }
+    :is(.basalt-diagram-level, .basalt-image-viewer-level) { color: CanvasText; }
+    :is(.basalt-diagram-viewer-foot, .basalt-image-viewer-foot) [aria-disabled="true"] { color: GrayText; }
   }
   /* The viewer and its scrim do not print: the page prints its own figure, untraced and light. "Expand" does not print. */
   @media print {
     /* With no transition: a display transition (the dialog's own, allow-discrete) would hold it on screen past the change. */
-    .basalt-diagram-expand, .basalt-diagram-viewer { display: none !important; transition: none !important; }
+    .basalt-diagram-expand, :is(.basalt-diagram-viewer, .basalt-image-viewer) { display: none !important; transition: none !important; }
+  }
+
+  /* ---- Image viewer (the chat round, PR 3: Fable's decision 2.8 and 6.2 B1): the diagram viewer's dialog with an image in it ----
+     The box, the stage, the sizer, the layer and the foot's row are the diagram viewer's rules above (each names both). What is the image's own: the stage is
+     level 2 inside the level-1 dialog, a band and not a box (its fill, no rim); the image is bare in it, with no radius and no edge, at its own pixels; the
+     name wraps anywhere, since a file's name is one long word; Previous and Next point the way they go right to left. Decided by the council; the
+     implementation has not been reviewed. */
+  .basalt-image-viewer-stage { background: var(--_surface, var(--basalt-surface-2)); }
+  /* The port holds the stage, and its ring: the stage's own −2 outline is painted under its transformed layer, so a zoomed image would cover it. The ring
+     is drawn on a layer over the stage instead, fixed to what is seen, the flush field's −2 inset as before. */
+  .basalt-image-viewer-port { position: relative; flex: 1 1 auto; display: flex; min-height: 0; }
+  .basalt-image-viewer-stage:focus-visible { outline: none; }
+  .basalt-image-viewer-port:has(> .basalt-image-viewer-stage:focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus);
+    outline-offset: calc(-1 * var(--basalt-size-focus-width));
+  }
+  /* The sizer is the image's box at the zoom: the layer is the image at 100%, so past a scaled-down image's box it is clipped and adds no scroll extent. */
+  .basalt-image-viewer-sizer { overflow: clip; }
+  .basalt-image-viewer-img { display: block; max-width: none; max-height: none; }
+  /* The arrows' hint entry while zoomed (they scroll there): unseen, its room kept, so the row does not move. */
+  .basalt-image-viewer-hint > [data-off] { visibility: hidden; }
+  .basalt-image-viewer-title { overflow-wrap: anywhere; }
+  .basalt-image-viewer-step:dir(rtl) svg { transform: scaleX(-1); }
+  /* Closed and running its exit, the dialog is still drawn but takes no press: the page behind is live again, so a thumbnail under it opens the viewer
+     again (a reopen during the exit). No pixel changes. */
+  dialog.basalt-dialog.basalt-image-viewer:not([open]), dialog.basalt-dialog.basalt-image-viewer:not([open])::backdrop { pointer-events: none; }
+  /* Its exit is a fade alone (the owner, 29 Nov 2026: a shift as it closed). The box and what it holds keep still: no scale from 720, no fall under it, and
+     the page keeps its lock (no scrollbar comes back to move a centred box) until the exit has run. The entry keeps the dialog's own motion. */
+  dialog.basalt-dialog.basalt-image-viewer:not([open]) { transform: translate(-50%, -50%); }
+  :root:has(dialog.basalt-image-viewer[data-exiting]) { overflow: hidden; }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
+  @media (width < 720px) {
+    dialog.basalt-dialog.basalt-image-viewer:not([open]) { opacity: 0; transform: none; }
+  }
+  /* A press on the image zooms (at Fit in, zoomed back out), and the cursor says which; a drag keeps its grab. */
+  .basalt-image-viewer-stage[data-press="in"] .basalt-image-viewer-img { cursor: zoom-in; }
+  .basalt-image-viewer-stage[data-press="out"] .basalt-image-viewer-img { cursor: zoom-out; }
+  .basalt-image-viewer-stage[data-dragging] .basalt-image-viewer-img { cursor: grabbing; }
+  /* On a row of its own (under the zoom controls, in a narrow window), the end group's first glyph (Previous) is on the line Zoom out's glyph is hung on: the group
+     is moved toward the start by Previous's inset, never past the room the foot declares. Moved by relative position, not a margin, so it changes no
+     layout and cannot change whether the row wraps. The script marks the row's wrap (data-wrapped). */
+  .basalt-image-viewer-end[data-wrapped][data-steps] {
+    --_hang: min(calc((var(--_basalt-control-sm, var(--basalt-size-control-sm)) - var(--basalt-size-icon-sm)) / 2), var(--basalt-edge-room-start, var(--basalt-space-0)));
+    position: relative;
+    inset-inline-start: calc(-1 * var(--_hang));
+  }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; the touch sizes' own condition */
+  @media (pointer: coarse), (width < 720px) {
+    .basalt-image-viewer-end[data-wrapped][data-steps] { --_hang: min(calc((var(--basalt-size-tap-min) - var(--basalt-size-icon-sm)) / 2), var(--basalt-edge-room-start, var(--basalt-space-0))); }
+  }
+  @media (forced-colors: active) {
+    .basalt-image-viewer-stage { background: Canvas; }
   }
 
   /* ---- Diagram viewer, React's dialog (DECISIONS 310): the form dialog's box on a native modal <dialog>, as the HTML skill's is ----
      Base UI's dialog is not imported by the viewer's chunk (it would widen the Base UI chunk every component shares), so the box's motion is written here for
      the native element: from 720 a scale from .98 and a fade over duration-slow, under it the sheet's rise over duration-slower, each out at three quarters on
      ease-in, and a fade alone under reduced motion. The scrim is its ::backdrop. The page behind does not scroll while it is open. */
-  dialog.basalt-dialog.basalt-diagram-viewer {
+  dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer) {
     --_out: calc(var(--basalt-duration-slow) * 0.75);
     margin: 0;
     /* The rim stays (the form dialog's own, B4 of the pixel review): only the browser's dialog margin and its inline and block insets are reset, so the box is
@@ -7281,27 +7338,27 @@
     transition-duration: var(--_out);
     transition-timing-function: var(--basalt-ease-in);
   }
-  dialog.basalt-dialog.basalt-diagram-viewer[open] { opacity: 1; transform: translate(-50%, -50%); transition-duration: var(--basalt-duration-slow); transition-timing-function: var(--basalt-ease-out); }
-  @starting-style { dialog.basalt-dialog.basalt-diagram-viewer[open] { opacity: 0; transform: translate(-50%, -50%) scale(0.98); } }
-  dialog.basalt-dialog.basalt-diagram-viewer::backdrop { background: var(--basalt-scrim); opacity: 0; transition: opacity var(--_out) var(--basalt-ease-in), overlay var(--_out) allow-discrete, display var(--_out) allow-discrete; }
-  dialog.basalt-dialog.basalt-diagram-viewer[open]::backdrop { opacity: 1; transition-duration: var(--basalt-duration-slow); transition-timing-function: var(--basalt-ease-out); }
-  @starting-style { dialog.basalt-dialog.basalt-diagram-viewer[open]::backdrop { opacity: 0; } }
-  :root:has(dialog.basalt-diagram-viewer[open]) { overflow: hidden; }
+  dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open] { opacity: 1; transform: translate(-50%, -50%); transition-duration: var(--basalt-duration-slow); transition-timing-function: var(--basalt-ease-out); }
+  @starting-style { dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open] { opacity: 0; transform: translate(-50%, -50%) scale(0.98); } }
+  dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)::backdrop { background: var(--basalt-scrim); opacity: 0; transition: opacity var(--_out) var(--basalt-ease-in), overlay var(--_out) allow-discrete, display var(--_out) allow-discrete; }
+  dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open]::backdrop { opacity: 1; transition-duration: var(--basalt-duration-slow); transition-timing-function: var(--basalt-ease-out); }
+  @starting-style { dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open]::backdrop { opacity: 0; } }
+  :root:has(dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open]) { overflow: hidden; }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
   @media (width < 720px) {
-    dialog.basalt-dialog.basalt-diagram-viewer { --_out: calc(var(--basalt-duration-slower) * 0.75); opacity: 1; transform: translateY(100%); }
-    dialog.basalt-dialog.basalt-diagram-viewer[open] { transform: none; transition-duration: var(--basalt-duration-slower); }
-    @starting-style { dialog.basalt-dialog.basalt-diagram-viewer[open] { opacity: 1; transform: translateY(100%); } }
+    dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer) { --_out: calc(var(--basalt-duration-slower) * 0.75); opacity: 1; transform: translateY(100%); }
+    dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open] { transform: none; transition-duration: var(--basalt-duration-slower); }
+    @starting-style { dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open] { opacity: 1; transform: translateY(100%); } }
   }
   @media (prefers-reduced-motion: reduce) {
-    dialog.basalt-dialog.basalt-diagram-viewer, dialog.basalt-dialog.basalt-diagram-viewer[open] { transform: translate(-50%, -50%); }
-    @starting-style { dialog.basalt-dialog.basalt-diagram-viewer[open] { transform: translate(-50%, -50%); } }
+    dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer), dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open] { transform: translate(-50%, -50%); }
+    @starting-style { dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open] { transform: translate(-50%, -50%); } }
   }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
   @media (width < 720px) and (prefers-reduced-motion: reduce) {
-    dialog.basalt-dialog.basalt-diagram-viewer, dialog.basalt-dialog.basalt-diagram-viewer[open] { opacity: 0; transform: none; }
-    dialog.basalt-dialog.basalt-diagram-viewer[open] { opacity: 1; }
-    @starting-style { dialog.basalt-dialog.basalt-diagram-viewer[open] { opacity: 0; transform: none; } }
+    dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer), dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open] { opacity: 0; transform: none; }
+    dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open] { opacity: 1; }
+    @starting-style { dialog.basalt-dialog:is(.basalt-diagram-viewer, .basalt-image-viewer)[open] { opacity: 0; transform: none; } }
   }
 
   /* ---- Diagram gantt (DECISIONS 359, Planning 1.1): a row a task on one time scale, its own module (diagram-gantt.ts; the skill's diagram-gantt) ----

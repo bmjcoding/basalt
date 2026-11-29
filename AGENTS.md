@@ -295,6 +295,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   is never scaled. elkjs loads on demand or not at all: place at build time. "Expand" opens the viewer: the drawn layout in a dialog (full screen under
   720), laid out at 100% and zoomed by the reader with one transform, from Fit or 100% to 400%, in steps that land at once; it pans by scrolling; it
   is never a picture, a `viewBox` or CSS `zoom`; it is still, and it does not print.
+  The viewer holds an image too (`ImageViewer`): the same dialog and zoom, where Fit never enlarges an image past 100%, "Actual size" is one
+  image pixel to one CSS pixel, and at Fit the inline arrows go to the previous and next image.
 - **Type:** Geist and Geist Mono at 400, 500 and 600 only, and a `Geist Fallback` face (local Arial, one face per weight) that reduces the shift when Geist
   arrives; it does not promise the same wrap at every width.
 - **Display type:** two roles a page writes, hero (96/96; 72/76 from 720 to 1023; 44/48 under 720) and display (72/76; 56/60; 36/40), made of the fixed
@@ -398,9 +400,9 @@ say so if you report one.
 `npm run lint`, `npm test`, `npm run check` and `npm run ci:local` run every step and fail at the end, ending in one line a step (passed or failed, and for a failed
 test step the files that failed), so one failing file does not hide the steps after it. The steps print in order, each under its own header: the first failing section
 of the log is the first failure, and the summary marks it. `ci.yml`'s own steps are unchanged. Renders and browser tests launch Chromium through
-`scripts/chromium-launch.mjs` (overlay scrollbars and full raster), so a docked laptop and an undocked one draw the same pixels. Five
+`scripts/chromium-launch.mjs` (overlay scrollbars and full raster), so a docked laptop and an undocked one draw the same pixels. Six
 tests that look at classic scrollbars (`tools/html-skill/test/parity-4.test.mjs` and `parity-8.test.mjs`, and
-`packages/react/test/table-filter.test.mjs`, `stage-transcript.test.mjs` and `run-timeline.test.mjs`) launch with the module's `ignoreDefaultArgs` removed on purpose. The brand test
+`packages/react/test/table-filter.test.mjs`, `stage-transcript.test.mjs`, `run-timeline.test.mjs` and `image-viewer.test.mjs`) launch with the module's `ignoreDefaultArgs` removed on purpose. The brand test
 (`brand/test/brand.test.mjs`) launches Chromium without the module: nothing in `brand/` is edited alongside the tooling, so it has not been moved
 to the module, and should be the next time `brand/` is changed.
 
