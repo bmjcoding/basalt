@@ -1,0 +1,159 @@
+// Take A′ into Basalt, PR 3 (the a2 council's decision, item 5, with its revisions): the composer in one frame. The frame is the field (surface-raised, a 1px
+// border-field edge through the field hooks, radius 8, space-3 inside, space-2-5 between the text and the row); the text inside has no edge, padding or ring in
+// any state; the frame draws the ring at +2 while the text has focus and keeps its edge; each action keeps its own ring; the text's height is its lines
+// exactly; a disabled frame is surface-sunken with disabled ink and Basalt's own boundary under a palette; forced colours draw a real ButtonText border.
+// The owner's complaint: "the message text box has a box inside a box". Written by the builder; not run under the pause (DECISIONS 359).
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+
+import { definePalette, paletteCss } from "../../tokens/dist/js/palettes.js";
+import { fixturePage, launch, settle } from "./support.mjs";
+
+let browser;
+before(async () => { browser = await launch(); });
+after(async () => { await browser?.close(); });
+
+const THEMES = ["dark", "light"];
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const render = (jsx) => `createRoot(document.getElementById("root")).render(<>${jsx}</>);`;
+const open = async (jsx, options = {}) => {
+  const { page, errors } = await fixturePage(browser, render(jsx), { ...DESKTOP, ...options });
+  if (options.isMobile) await page.evaluate(() => { const meta = document.createElement("meta"); meta.name = "viewport"; meta.content = "width=device-width, initial-scale=1"; document.head.append(meta); });
+  await settle(page);
+  return { page, errors };
+};
+
+const COMPOSER = (props = "") => `<div style={{ width: 480, maxWidth: "100%", padding: 24 }}><B.Composer id="c" label="Message the desk" placeholder="Ask about a loan" actions={<B.IconButton id="attach" icon={B.PlusGlyph} label="Attach a file" edge="start" />} onSend={() => {}} ${props} /></div>`;
+const FIELD = "#c .basalt-composer-field";
+
+/** The frame's and the text's paint, and their boxes. */
+const read = (page) => page.evaluate(() => {
+  const frame = document.getElementById("c");
+  const text = frame.querySelector(".basalt-composer-field");
+  const f = getComputedStyle(frame);
+  const t = getComputedStyle(text);
+  const fr = frame.getBoundingClientRect();
+  const tr = text.getBoundingClientRect();
+  const row = frame.querySelector(".basalt-composer-actions").getBoundingClientRect();
+  return {
+    frame: { shadow: f.boxShadow, border: `${f.borderTopWidth} ${f.borderTopStyle}`, borderColour: f.borderTopColor, bg: f.backgroundColor, colour: f.color, radius: f.borderTopLeftRadius, padding: f.paddingTop, outline: `${f.outlineStyle} ${f.outlineWidth} ${f.outlineOffset}`, top: fr.top, left: fr.left },
+    text: { shadow: t.boxShadow, border: t.borderTopWidth, bg: t.backgroundColor, padding: [t.paddingTop, t.paddingLeft], outline: t.outlineStyle, height: tr.height, top: tr.top, left: tr.left, bottom: tr.bottom },
+    rowTop: row.top,
+  };
+});
+const colour = (page, css) => page.evaluate((v) => { const i = document.createElement("i"); i.style.color = v; document.body.append(i); const out = getComputedStyle(i).color; i.remove(); return out; }, css);
+const fill = (page, css) => page.evaluate((v) => { const i = document.createElement("i"); i.style.backgroundColor = v; document.body.append(i); const out = getComputedStyle(i).backgroundColor; i.remove(); return out; }, css);
+/** The text draws nothing of its own: no edge, no fill, no ring, no padding. */
+const textIsBare = (t, why) => {
+  assert.ok(t.shadow === "none", `${why}: no inset edge on the text (${t.shadow})`);
+  assert.equal(t.border, "0px", `${why}: no border on the text`);
+  assert.equal(t.bg, "rgba(0, 0, 0, 0)", `${why}: no fill on the text`);
+  assert.equal(t.outline, "none", `${why}: no ring on the text`);
+};
+
+describe("A′ PR 3: the composer in one frame", () => {
+  for (const theme of THEMES) {
+    test(`${theme}: the frame is the field: surface-raised, a 1px border-field edge, radius 8, space-3 inside, space-2-5 to the row; the text is bare`, async () => {
+      const { page, errors } = await open(COMPOSER(), { theme });
+      const r = await read(page);
+      assert.equal(r.frame.bg, await fill(page, "var(--basalt-surface-raised)"));
+      assert.ok(r.frame.shadow.includes(await colour(page, "var(--basalt-border-field)")) && /inset/.test(r.frame.shadow), `the frame's inset edge (${r.frame.shadow})`);
+      assert.deepEqual([r.frame.radius, r.frame.padding], ["8px", "12px"]);
+      assert.equal(Math.round(r.text.top - r.frame.top), 12, "the text 12 inside the frame");
+      assert.equal(Math.round(r.rowTop - r.text.bottom), 10, "space-2-5 from the text to the row");
+      textIsBare(r.text, "at rest");
+      assert.deepEqual(r.text.padding, ["0px", "0px"]);
+      assert.deepEqual(errors, []);
+    });
+
+    test(`${theme}: one edge in every state: hover, focus, and hover while focused; the ring is the frame's at +2, its edge kept under it`, async () => {
+      const { page } = await open(COMPOSER(), { theme });
+      const edge = await colour(page, "var(--basalt-border-field)");
+      await page.locator(FIELD).hover();
+      await settle(page);
+      let r = await read(page);
+      textIsBare(r.text, "hover");
+      assert.equal(r.frame.outline.split(" ")[0], "none", "no ring on hover");
+      await page.locator(FIELD).focus();
+      await settle(page);
+      r = await read(page);
+      textIsBare(r.text, "focus");
+      assert.equal(r.frame.outline, "solid 2px 2px", "the frame's ring at +2");
+      assert.ok(r.frame.shadow.includes(edge), "the frame's edge stays under the ring");
+      await page.locator(FIELD).hover();
+      await settle(page);
+      textIsBare((await read(page)).text, "hover while focused");
+    });
+
+    test(`${theme}: an action keeps its own ring; the frame draws none while an action has focus`, async () => {
+      const { page } = await open(COMPOSER(), { theme });
+      await page.locator(FIELD).focus();
+      await page.keyboard.press("Tab");
+      await settle(page);
+      assert.equal(await page.evaluate(() => document.activeElement?.id), "attach");
+      const ring = await page.locator("#attach").evaluate((el) => getComputedStyle(el).outlineStyle);
+      assert.equal(ring, "solid", "the action's own ring");
+      assert.equal((await read(page)).frame.outline.split(" ")[0], "none", "no frame ring");
+    });
+  }
+
+  test("the text's height is its lines exactly: rows at rest, maxRows at the cap", async () => {
+    const { page } = await open(COMPOSER(`rows={3} maxRows={5}`));
+    assert.equal(Math.round((await read(page)).text.height), 60, "three 20px lines");
+    await page.locator(FIELD).click();
+    await page.keyboard.type("one");
+    for (const line of ["two", "three", "four", "five", "six", "seven"]) { await page.keyboard.press("Shift+Enter"); await page.keyboard.type(line); }
+    assert.equal(Math.round((await read(page)).text.height), 100, "five lines, the cap");
+  });
+
+  test("a press on the frame's own padding puts the caret in the text", async () => {
+    const { page } = await open(COMPOSER());
+    const r = await read(page);
+    await page.mouse.click(r.frame.left + 4, r.frame.top + 4);
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-composer-field")), true);
+  });
+
+  test("forced colours: the frame is a real ButtonText border with its hairline taken from the padding; the text has none", async () => {
+    const { page } = await open(COMPOSER());
+    const plain = await read(page);
+    await page.emulateMedia({ forcedColors: "active" });
+    const r = await read(page);
+    assert.equal(r.frame.border, "1px solid");
+    assert.equal(r.text.border, "0px");
+    assert.equal(Math.round(r.text.top - r.frame.top), Math.round(plain.text.top - plain.frame.top), "the text does not move");
+  });
+
+  for (const theme of THEMES) {
+    test(`${theme}: disabled under a palette: surface-sunken, disabled ink, Basalt's own boundary (never the palette's edge)`, async () => {
+      const inked = definePalette({ id: "inked", field: { edge: { light: "#5a5a5a", dark: "#8a8a8a" } } });
+      const { page } = await open(`<div data-palette="inked">${COMPOSER("disabled")}</div>`, { theme });
+      await page.addStyleTag({ content: paletteCss([inked]) });
+      await settle(page);
+      const r = await read(page);
+      assert.equal(r.frame.bg, await fill(page, "var(--basalt-surface-sunken)"));
+      assert.equal(r.frame.colour, await colour(page, "var(--basalt-text-disabled)"));
+      assert.ok(r.frame.shadow.includes(await colour(page, "var(--basalt-border-field)")), `Basalt's boundary (${r.frame.shadow})`);
+      textIsBare(r.text, "disabled");
+      // Enabled, the same palette's edge is the frame's.
+      const live = await open(`<div data-palette="inked">${COMPOSER()}</div>`, { theme });
+      await live.page.addStyleTag({ content: paletteCss([inked]) });
+      await settle(live.page);
+      assert.ok((await read(live.page)).frame.shadow.includes(await colour(live.page, theme === "dark" ? "#8a8a8a" : "#5a5a5a")), "the palette's resting edge on the frame");
+    });
+  }
+
+  test("on a phone the frame keeps its geometry and its first ghost action hangs into the frame's 12", async () => {
+    const { page } = await open(COMPOSER(), PHONE);
+    const r = await read(page);
+    assert.deepEqual([r.frame.radius, r.frame.padding], ["8px", "12px"]);
+    const attach = await page.locator("#attach").evaluate((el) => ({ hang: -parseFloat(getComputedStyle(el).marginInlineStart) }));
+    assert.equal(attach.hang, 12, "a 44 box with a 16 glyph hangs 14, capped by the frame's 12 of room");
+  });
+
+  test("in a card's form the composer keeps its sizes and draws one frame (no card-form corner on the text)", async () => {
+    const { page } = await open(`<B.Card><B.CardContent><B.Form><B.Composer id="c" label="Message" onSend={() => {}} /></B.Form></B.CardContent></B.Card>`);
+    assert.equal(await page.locator("#c .basalt-composer-send").evaluate((el) => Math.round(el.getBoundingClientRect().height)), 32, "Send at md");
+    textIsBare((await read(page)).text, "in a card's form");
+  });
+});

@@ -288,15 +288,16 @@ describe("Composer", () => {
     const page = await open(COMPOSER(`rows={2} maxRows={4}`));
     const h = () => page.locator(field).evaluate((el) => ({ h: el.getBoundingClientRect().height, scroll: el.scrollHeight > el.clientHeight + 1, resize: getComputedStyle(el).resize }));
     const two = await h();
-    assert.equal(two.h, 56, "two 20px lines and 16 of padding");
+    // Take A′ PR 3: the text has no padding of its own (the frame holds it), so its height is its lines exactly.
+    assert.equal(two.h, 40, "two 20px lines, exactly");
     assert.equal(two.resize, "none");
     await page.locator(field).click();
     await page.keyboard.type("one");
     for (const line of ["two", "three"]) { await page.keyboard.press("Shift+Enter"); await page.keyboard.type(line); }
-    assert.equal((await h()).h, 76, "three lines");
+    assert.equal((await h()).h, 60, "three lines");
     for (const line of ["four", "five", "six"]) { await page.keyboard.press("Shift+Enter"); await page.keyboard.type(line); }
     const capped = await h();
-    assert.equal(capped.h, 96, "four lines, the cap");
+    assert.equal(capped.h, 80, "four lines, the cap");
     assert.equal(capped.scroll, true, "past the cap it scrolls");
     await page.close();
   });

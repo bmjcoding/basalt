@@ -124,6 +124,7 @@ if (base95) Object.assign(skillPages, base95.skillPages);
 const base97 = !wanted.length || wanted.includes("97") ? await (await import("./round97-before.mjs")).baseBuild97(repo) : null;
 if (base97) Object.assign(skillPages, base97.skillPages);
 const base99 = !wanted.length || wanted.includes("99") ? await (await import("./round99-before.mjs")).baseBuild99(repo) : null;
+const base101 = !wanted.length || wanted.includes("101") ? await (await import("./round101-before.mjs")).baseBuild101(repo) : null;
 
 const bundle = await esbuild.build({
   entryPoints: [path.join(here, "walkthrough.tsx")],
@@ -178,7 +179,7 @@ const css = sheet({
   accents: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/accents.css"), "utf8"),
   paletteBase: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/palette-base.css"), "utf8"),
 });
-const baseCss = { ...(base95 ? { 95: sheet(base95) } : {}), ...(base97 ? { 97: sheet(base97) } : {}), ...(base99 ? { 99: sheet(base99) } : {}) };
+const baseCss = { ...(base95 ? { 95: sheet(base95) } : {}), ...(base97 ? { 97: sheet(base97) } : {}), ...(base99 ? { 99: sheet(base99) } : {}), ...(base101 ? { 101: sheet(base101) } : {}) };
 
 const pages = {};
 for (const id of rounds) {
