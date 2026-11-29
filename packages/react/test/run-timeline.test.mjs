@@ -135,6 +135,43 @@ describe("the tail's ink", () => {
     await settle(page);
     assert.ok((await opacities()).every((o) => o === 1), "focus");
   });
+
+  // DECISIONS 479: on a touch screen (no hover, no focus from a drag) the rows a reader scrolled back to stayed at the deepest step, 0.12.
+  test("a reader scrolled away from the end lifts the tail, with no hover or focus; back at the end it recedes again", async () => {
+    const page = await open(APP({ width: 390 }), { initial: Array.from({ length: 14 }, (_, i) => done(i + 1)), hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    const win = page.locator(".basalt-run-steps-window");
+    const state = () => page.evaluate(() => ({
+      reading: document.querySelector(".basalt-run-steps-window").hasAttribute("data-reading"),
+      deepest: Math.min(...[...document.querySelectorAll(".basalt-run-step[data-tail] .basalt-run-step-line")].map((l) => Number(getComputedStyle(l).opacity))),
+      hovered: document.querySelector(".basalt-run-steps-window").matches(":hover, :focus-within"),
+    }));
+    const at = await state();
+    assert.equal(at.reading, false, "at the end the reader is following");
+    assert.ok(at.deepest < 0.2, "the deepest rows recede at the end");
+    // A drag's scroll, as a finger makes it: the window moves and nothing is hovered or focused.
+    await win.evaluate((el) => { el.scrollTop = 0; });
+    await frames(page);
+    await settle(page);
+    const away = await state();
+    assert.equal(away.hovered, false);
+    assert.equal(away.reading, true);
+    assert.equal(away.deepest, 1, "every tail row is lifted to the first step");
+    // Scrolled back up past the first row and down again by a reader: still away from the end, still lifted.
+    await win.evaluate((el) => { el.scrollTop = 20; });
+    await frames(page);
+    assert.equal((await state()).reading, true);
+    await win.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await frames(page);
+    await settle(page);
+    const back = await state();
+    assert.equal(back.reading, false, "back at the end it follows again");
+    assert.ok(back.deepest < 0.2, "and the tail recedes again");
+    // The window's top edge mask still takes only a cut row, never a whole one, while lifted.
+    await win.evaluate((el) => { el.scrollTop = 7; });
+    await frames(page);
+    const masked = await page.evaluate(() => [...document.querySelectorAll(".basalt-run-step")].filter((li) => getComputedStyle(li).maskImage !== "none").length);
+    assert.ok(masked <= 1);
+  });
 });
 
 describe("open and the toggle", () => {
