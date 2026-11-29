@@ -1,6 +1,6 @@
 // Reserved room in the HTML skill (DECISIONS 336), in a browser, beside packages/react/test/reserved-room.test.mjs: the heads the skill hangs by itself
-// (the panel head, the code head, the terminal's compact copy, a card's row of 20px marks), the toast's targets along its row, the search dialog's held top
-// while one open dialog's results change, and the selection column from a `width` attribute and from a stylesheet. The data is synthetic.
+// (the panel head, the code head, the terminal's compact copy, a card's row of 20px marks). The toast's targets, the search dialog's held top and the
+// selection column left with their modules (the HTML skill audit, 29 Nov 2026). The data is synthetic.
 // WRITTEN, NOT RUN: browser tests are paused (DECISIONS 330).
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
@@ -82,97 +82,5 @@ describe("The heads the skill hangs by itself", () => {
         }
       }
     }
-  }
-});
-
-describe("The toast's targets", () => {
-  for (const theme of THEMES) {
-    test(`${theme}, 390 on touch: the action and Dismiss are at least 44, inside the toast and apart, and the row answers action, toast, Dismiss across their whole hit areas`, async () => {
-      const p = await page(`<main class="page"><p>A toast.</p></main><script>addEventListener("load", function () { Basalt.toast({ title: "Draft moved", action: { label: "Go", onClick: function () {} }, timeout: 0 }); });</script>`, { theme, width: 390, touch: true });
-      await p.waitForSelector(".toast-close");
-      await settle(p);
-      const t = await p.evaluate(() => {
-        const toast = document.querySelector(".toast");
-        return { toast: toast.getBoundingClientRect().toJSON(), action: window.__hit(toast.querySelector(".toast-action")), dismiss: window.__hit(toast.querySelector(".toast-close")) };
-      });
-      for (const box of [t.action, t.dismiss]) {
-        assert.ok(box.width >= 44 - 0.5 && box.height >= 44 - 0.5, `${box.width} by ${box.height}`);
-        assert.ok(box.left >= t.toast.left - 0.5 && box.right <= t.toast.right + 0.5 && box.top >= t.toast.top - 0.5 && box.bottom <= t.toast.bottom + 0.5, "inside the toast");
-      }
-      const y = (t.dismiss.top + t.dismiss.bottom) / 2;
-      const owners = await p.evaluate(([from, to, y]) => { let out = ""; for (let x = Math.ceil(from); x < Math.floor(to); x += 1) { const el = document.elementFromPoint(x + 0.5, y); out += el?.closest(".toast-close") ? "d" : el?.closest(".toast-action") ? "a" : el?.closest(".toast") ? "t" : "-"; } return out; }, [t.action.left, t.dismiss.right, y]);
-      const m = /^(a+)(t+)(d+)$/.exec(owners);
-      assert.ok(m, owners);
-      assert.ok(Math.abs(m[1].length - Math.floor(t.action.width)) <= 1 && Math.abs(m[3].length - Math.floor(t.dismiss.width)) <= 1, owners);
-      await p.close();
-    });
-  }
-});
-
-describe("The search dialog's held top", () => {
-  const SEARCH = `<button class="btn" data-dialog-open="#q">Search</button>
-<dialog class="panel float modal dialog search" id="q" aria-label="Search the shop"><form class="search-form" role="search"><label class="search-field"><span data-glyph="search"></span><span class="visually-hidden">Search products</span><input class="search-input" type="search" value="whey"></label><button type="button" class="btn search-close" data-variant="ghost" data-icon-only data-edge="end" aria-label="Close search" data-dialog-close><span data-glyph="close"></span></button></form>
-<p class="search-count">0 products</p><ul class="search-results"></ul></dialog>
-<script>addEventListener("load", function () { document.getElementById("q").showModal(); });</script>`;
-  // Rows are written with DOM calls, as a page's own search would.
-  const rows = (p, n) => p.evaluate((n) => {
-    const list = document.querySelector(".search-results");
-    list.replaceChildren(...Array.from({ length: n }, (_, i) => { const li = document.createElement("li"); const a = document.createElement("a"); a.className = "search-result"; a.href = `#r${i}`; const name = document.createElement("span"); name.className = "search-name"; name.textContent = `Result ${i + 1}`; a.append(name); li.append(a); return li; }));
-    document.querySelector(".search-count").textContent = `${n} products`;
-  }, n);
-  const read = (p) => p.evaluate(() => {
-    const d = document.querySelector("dialog.search").getBoundingClientRect();
-    const l = document.querySelector(".search-results").getBoundingClientRect();
-    return { ys: [document.querySelector(".search-input").getBoundingClientRect().y, document.querySelector(".search-count").getBoundingClientRect().y], gap: d.bottom - l.bottom, list: l.height, height: d.height };
-  });
-  for (const [form, width, shorter] of [["1440", 1440, null], ["390 with the keyboard up", 390, 480]]) {
-    test(`${form}: the field and count keep their y as one open dialog's results change, and the box ends under its results`, async () => {
-      const p = await page(SEARCH, { width, touch: width === 390 });
-      await p.waitForSelector("dialog.search[data-held]");
-      if (shorter) { await p.setViewportSize({ width, height: shorter }); await settle(p); }
-      const reads = [];
-      for (const n of [0, 2, 8, 2, 0]) { await rows(p, n); await settle(p); reads.push(await read(p)); }
-      for (const r of reads) { assert.deepEqual(r.ys, reads[0].ys, JSON.stringify(reads.map((x) => x.ys))); assert.ok(Math.abs(r.gap - reads[0].gap) <= 0.5, "the box ends under its results"); }
-      assert.equal(reads[0].list, 0, "an empty list has no height");
-      assert.ok(reads[2].height > reads[0].height, "the box grows with its results");
-      await p.close();
-    });
-  }
-  test("the top is placed again when the usable window changes", async () => {
-    const p = await page(SEARCH, { width: 390, touch: true });
-    await p.waitForSelector("dialog.search[data-held]");
-    const top = () => p.evaluate(() => document.querySelector("dialog.search").style.getPropertyValue("--_top"));
-    const tall = await top();
-    await p.setViewportSize({ width: 390, height: 480 });
-    await settle(p);
-    assert.notEqual(await top(), tall, "a shorter window places it again");
-    await p.close();
-  });
-});
-
-describe("The selection column", () => {
-  const TABLE = (col, style = "") => `<style>${style}</style><main class="page"><div class="panel table-wrap" role="region" aria-label="Runs" tabindex="0" style="max-width: 420px"><table data-fixed><colgroup>${col}<col style="width: 140px"><col></colgroup>
-<thead><tr><th class="select-col"><input type="checkbox" data-select-all aria-label="Select all runs"></th><th data-sortable>Run</th><th>Status</th></tr></thead>
-<tbody><tr><td class="select-col"><input type="checkbox" aria-label="Select run-0142"></td><td>run-0142</td><td>Ready</td></tr></tbody></table></div></main>`;
-  test("the box's two sides on a fine pointer: 8 / 8 in 32, 12 / 12 in 40, 14 / 14 in 44, 16 / 16 in 48, 16 / 28 in 60, 16 / 48 in 80 (never more than space-4 from the start)", async () => {
-    for (const dir of DIRS) {
-      for (const [w, want] of [[32, [8, 8]], [40, [12, 12]], [44, [14, 14]], [48, [16, 16]], [60, [16, 28]], [80, [16, 48]]]) {
-        const p = await page(TABLE(`<col style="width: ${w}px">`), { width: 1440, dir });
-        const sides = await p.evaluate(() => { const td = document.querySelector("tbody td.select-col"); const cell = td.getBoundingClientRect(); const box = td.querySelector("input").getBoundingClientRect(); const rtl = getComputedStyle(td).direction === "rtl"; return (rtl ? [cell.right - box.right, box.left - cell.left] : [box.left - cell.left, cell.right - box.right]).map((v) => Math.round(v * 10) / 10); });
-        assert.deepEqual(sides, want, `${dir}, ${w}`);
-        await p.close();
-      }
-    }
-  });
-  for (const [given, col, style] of [["a width attribute", `<col width="40">`, ""], ["a stylesheet", `<col class="pick">`, ".pick { width: 40px; }"]]) {
-    test(`the select column given 40 by ${given}: 40 on a fine pointer with the box centred, 44 on touch`, async () => {
-      for (const [width, touch, want] of [[1440, false, 40], [390, true, 44]]) {
-        const p = await page(TABLE(col, style), { width, touch });
-        const m = await p.evaluate(() => { const cell = document.querySelector("tbody td.select-col").getBoundingClientRect(); const box = document.querySelector("tbody td.select-col input").getBoundingClientRect(); return { w: cell.width, gaps: [box.left - cell.left, cell.right - box.right] }; });
-        assert.ok(Math.abs(m.w - want) <= 0.5, `${width}: ${m.w}`);
-        assert.ok(Math.abs(m.gaps[0] - m.gaps[1]) <= 0.5, `centred: ${m.gaps}`);
-        await p.close();
-      }
-    });
   }
 });

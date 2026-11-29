@@ -165,14 +165,14 @@ describe("D: more contrast in the skill's pages, in both themes and under a them
 });
 
 describe("E1: a control drawn at 44 on touch is radius 8", () => {
-  test("a button, an input and a select are 8 on touch and 6 with a fine pointer; a number field's group is 8 on touch", async () => {
-    const BODY = '<button class="btn" id="b">Save</button><input class="input" id="i" aria-label="i"><select class="input" id="s" aria-label="s"><option>One</option></select><span class="number-field" id="n"><input class="input num" type="number" aria-label="n"></span>';
+  test("a button, an input and a select are 8 on touch and 6 with a fine pointer", async () => {
+    const BODY = '<button class="btn" id="b">Save</button><input class="input" id="i" aria-label="i"><select class="input" id="s" aria-label="s"><option>One</option></select>';
     const radius = (page, id) => page.locator(id).evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
     const fine = await open(BODY, { scheme: "dark" });
-    assert.deepEqual([await radius(fine.page, "#b"), await radius(fine.page, "#i"), await radius(fine.page, "#n")], ["6px", "6px", "6px"]);
+    assert.deepEqual([await radius(fine.page, "#b"), await radius(fine.page, "#i")], ["6px", "6px"]);
     await fine.context.close();
     const touch = await open(BODY, { scheme: "dark", touch: true, width: 390 });
-    for (const id of ["#b", "#i", "#s", "#n"]) assert.equal(await radius(touch.page, id), "8px", id);
+    for (const id of ["#b", "#i", "#s"]) assert.equal(await radius(touch.page, id), "8px", id);
     await touch.context.close();
   });
 });

@@ -1069,6 +1069,30 @@
       },
       "$description": "The widest line of display type, in the headline's own em: about 28 characters of Geist at 600, so a headline is a block and never a strip across the row. In Swift it is the number of ems (13), for a frame's maximum width."
     },
+    "message-measure": {
+      "$type": "dimension",
+      "$value": {
+        "value": 54,
+        "unit": "ch"
+      },
+      "$description": "The widest message bubble in a messenger thread (md), and a centred note's line, in the words' own ch: a bubble is at most this or 75% of its track. In Swift it is the number of ch (54)."
+    },
+    "message-measure-sm": {
+      "$type": "dimension",
+      "$value": {
+        "value": 44,
+        "unit": "ch"
+      },
+      "$description": "The widest message bubble in a compact (sm) messenger thread, in the words' own ch. In Swift it is the number of ch (44)."
+    },
+    "message-image-width": {
+      "$type": "dimension",
+      "$value": {
+        "value": 360,
+        "unit": "px"
+      },
+      "$description": "An image in a message bubble (MessageImage) is at most this on its longer side, so a portrait image never fills a phone's screen."
+    },
     "breakpoint-md": {
       "$type": "dimension",
       "$value": {

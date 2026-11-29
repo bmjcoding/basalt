@@ -217,11 +217,11 @@
     el.__bhLines = function () {};
     var n = Number(el.getAttribute('data-lines'));
     if (n >= 1) el.style.setProperty('--_lines', String(Math.floor(n)));
-    // An option of a list, a popup's row or a notification entry is read by its list's own controller; data-peek="off" only cuts.
-    if (el.getAttribute('data-peek') === 'off' || el.closest('[role="option"], .menu-item, .filter-row, .notification')) return el.__bhLines;
+    // An option of a list or a popup's row is read by its list's own controller; data-peek="off" only cuts.
+    if (el.getAttribute('data-peek') === 'off' || el.closest('[role="option"], .menu-item, .filter-row')) return el.__bhLines;
     var host = el.parentElement && el.parentElement.closest(CONTROL);
     var control = host && host.tagName === 'LABEL' ? host.control : host;
-    // In a popup (a notification entry in the bell) the keys wait: focus opens the plate after the tooltip's 600ms (micro-details m4, G4).
+    // In a popup the keys wait: focus opens the plate after the tooltip's 600ms (micro-details m4, G4).
     var waits = !!(host && el.closest('[popover]')), armed = false, armT = 0;
     var api = peek({
       hosts: host ? [host].concat(control && !host.contains(control) ? [control] : []) : [el],

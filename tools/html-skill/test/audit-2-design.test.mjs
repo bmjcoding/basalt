@@ -1,6 +1,6 @@
 // audit-2-design (DECISIONS 167), the HTML skill's half: Q6 the core set's check, minus and close where the skill drew Phosphor's, and an icon list that no longer
 // offers Phosphor versions of core glyphs; Q7a the disclosure chevron is the core chevron at 16, turned 180 degrees when open; Q7b the reduced-motion ring fades to
-// 0.55 on the token curve; and the skill's half of Q9a, Q9d and Q9f (the period stepper's line, a tab's radius and the option chip's edge), so the skill still draws what
+// 0.55 on the token curve; and the skill's half of Q9a and Q9d (the period stepper's line and a tab's radius; Q9f's option chip left with its module), so the skill still draws what
 // React draws. Each test fails on the commit before the change. Both themes; 1440 and 390 where the part draws.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
@@ -28,8 +28,8 @@ describe("Q6: the skill draws the core set's check, minus and close", () => {
     const carried = compose("<title>T</title><i data-icon=\"Copy\"></i><i data-icon=\"Trash\"></i>", { fonts: false }).icons;
     assert.ok(!carried.includes("Copy") && carried.includes("Trash"));
   });
-  test("the checkbox, the indeterminate box, the choice card's box, the select option's check and the search clear mark are core drawings in the stylesheet", () => {
-    for (const [part, selector] of [["choice", 'input[type="checkbox"]:not([role="switch"])::before'], ["choice", ":indeterminate::before"], ["choice-card", ".choice-card-box::before"], ["select", "::checkmark"], ["forms", "::-webkit-search-cancel-button"]]) {
+  test("the checkbox, the indeterminate box, the select option's check and the search clear mark are core drawings in the stylesheet", () => {
+    for (const [part, selector] of [["choice", 'input[type="checkbox"]:not([role="switch"])::before'], ["choice", ":indeterminate::before"], ["select", "::checkmark"], ["forms", "::-webkit-search-cancel-button"]]) {
       const text = rules(read(skillDir, "parts", `${part}.css`), selector);
       assert.ok(text.includes("mask"), `${part}: ${selector} is a mask`);
       assert.ok(!PHOSPHOR_ICON.test(text), `${part}: ${selector} is not a Phosphor drawing`);
@@ -103,16 +103,6 @@ describe("Q9a, Q9d, Q9f in the skill: the period stepper's line, a tab's radius 
       const body = '<div data-tabs><div class="tabs" role="tablist" aria-label="V"><button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">One</button></div><div class="tabpanel" id="p1" role="tabpanel" aria-labelledby="t1">x</div></div><nav class="link-tabs" aria-label="Pages"><ul><li><a class="link-tab" href="#a" aria-current="page"><span>One</span><span class="link-tab-line" aria-hidden="true"></span></a></li></ul></nav>';
       const { page: p, context } = await openHtml(browser, page(body), { scheme: theme });
       for (const selector of [".tab", ".link-tab"]) assert.deepEqual(await p.locator(selector).first().evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomLeftRadius, s.height]; }), ["8px", "8px", "0px", "36px"], selector);
-      await context.close();
-    });
-    test(`${theme}, 1440: under more contrast an option chip's edge is border-field`, async () => {
-      const body = '<fieldset class="option-chips"><legend class="option-chips-legend">Flavour</legend><div class="option-chips-list"><label class="option-chip"><input class="option-chip-input" type="radio" name="f" value="v"><span class="option-chip-seat" aria-hidden="true"><span data-glyph="check"></span></span><span>Vanilla</span></label></div></fieldset>';
-      const { page: p, context } = await openHtml(browser, page(body), { scheme: theme });
-      await p.emulateMedia({ contrast: "more" });
-      await p.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
-      const got = await p.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--basalt-border-field)"; document.body.append(probe); const field = getComputedStyle(probe).color; probe.style.color = "var(--basalt-border-input)"; const input = getComputedStyle(probe).color; probe.remove(); return [getComputedStyle(document.querySelector(".option-chip")).borderTopColor, field, input]; });
-      assert.notEqual(got[1], got[2], "the mode steps border-field and not border-input");
-      assert.equal(got[0], got[1]);
       await context.close();
     });
   }

@@ -61,7 +61,7 @@ export interface DiagramViewerProps {
   onClose: () => void;
 }
 
-const EMPTY: ZoomState = { zoom: 1, level: 100, fit: 1, min: 1, max: 4, atMin: false, atMax: false, atFit: true, listOpen: false };
+const EMPTY: ZoomState = { zoom: 1, level: 100, fit: 1, min: 1, max: 4, atMin: false, atMax: false, atFit: true, atActual: true, listOpen: false };
 
 /** A length token's value in CSS pixels, read from a probe the stage holds. */
 const probeWidth = (stage: HTMLElement | null, which: string) => stage?.querySelector<HTMLElement>(`.${P}-probe[data-probe="${which}"]`)?.offsetWidth ?? 0;

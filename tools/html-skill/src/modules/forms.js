@@ -1,4 +1,4 @@
-/* Basalt HTML script, forms module: the file field (React's FileInput), Mod+Enter in a textarea (data-submit-key) and data-autofocus (Basalt.waitForm is the wait module's). Source: tools/html-skill/src/modules/forms.js (do not edit the copy in the skill folder). */
+/* Basalt HTML script, forms module: the file field (React's FileInput), Mod+Enter in a textarea (data-submit-key) and data-autofocus. Source: tools/html-skill/src/modules/forms.js (do not edit the copy in the skill folder). */
 (function (B) {
   'use strict';
   var _ = B._;
