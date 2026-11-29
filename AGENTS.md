@@ -55,9 +55,11 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **Palettes** (`data-palette`, DECISIONS 403): a closed list of hooks, each read with today's declaration as its fallback, so no palette moves no
   pixel. Paints Basalt does not draw today exist only under a palette and never in forced colours. A scope is whole; a popup keeps its scope. Corners are
   two steps (0 to 12; a Button may be `full`). Never: status, danger, the focus ring, the 600 and the chosen shape, type, spacing,
-  density, heights, motion. `paletteCss` is the only emitter and verifies every pair. No neutral hooks until T10 (DECISIONS 422).
-  Basalt ships no palette: an app defines its own with `definePalette`, verified; Beryl and Ochre are test examples, never exported. A theme builder that
-  derives a palette from a few base choices is the next step.
+  density, heights, motion. Every emitter verifies first, on the pair table the contrast tests run. T10 (DECISIONS 422): neutral hooks
+  for the surfaces, inks, action set, chart marks and art tones, each token reading its hook with today's declaration as the fallback; a status may move
+  only by whole lightness steps for a tinted ground; a value the caller writes is pinned; focus follows the palette's secondary ink; a tinted scope stands on its
+  own ground, by rules that name its own palette; a `basalt` scope only unsets hooks, and inside a palette with a `neutral` group it is not supported yet. Basalt ships no palette and no builder: an app defines one with `definePalette` or derives one with `derivePalette`, verified; the examples are
+  test fixtures, never exported.
 - **WCAG 2.2 AA everywhere:** 4.5:1 for text, 3:1 for boundaries, focus and icons, on every surface the pair can appear on, in both
   themes. One exception, by name: a `RunTimeline`'s tail recedes below 4.5:1 from its second row (`opacity-recede-2` to `-5`), because
   the control above it opens the whole record at full contrast (WCAG G174); its window's top edge fades only the tail row it cuts, from the second step; it never recedes under more contrast or in forced colours. Contrast tests prove it; add a
@@ -189,7 +191,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   rest; a row too long for any plate is shown whole in place, and PageDown and PageUp page it. See foundations, "Popup rows".
 - **Keyboard keys are chips:** a fill with no border, 20px tall (`size-kbd`), one per key, 2px apart; ⌘ ⌥ ⌃ are
   Phosphor icons at 12 inside the chip. A bound shortcut names this machine's keys (Ctrl Alt Shift off Apple's systems) and a key in text is drawn as written (foundations, "Keyboard keys"). Only real shortcuts, one per row, never on the primary fill; the chip is
-  `aria-hidden` and the item carries `aria-keyshortcuts`. Shortcut chips (`data-shortcut`) and hint legends
+  `aria-hidden` and the item carries `aria-keyshortcuts`. An icon-only control's shortcut is in its tooltip (`Tooltip shortcut`), never chips beside it
+  (the composer's Send). Shortcut chips (`data-shortcut`) and hint legends
   (`data-kbd-hint`) hide on touch until a hardware key is pressed; a bare `Kbd` in text stays. **One modifier across platforms** (DECISIONS 244): write
   a shortcut with `Mod` ("Mod+Enter"), Command on Apple's systems (⌘, `Meta` in `aria-keyshortcuts`) and Control on Windows, Linux and ChromeOS ("Ctrl", `Control`); bind it with
   `pressedShortcut(event, shortcuts)` or `isModKey(event)`, from the same `isApplePlatform()`, so the hint and the binding agree. A client render is right on its first frame; a server-rendered page's `Mod` chips settle at hydration (the server's answer is Control).
@@ -247,7 +250,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   the 44px as hit area inside the toast's padding. A still table's selection column is 44 wide. Text entry is 16px on touch. A one-line notification entry is at least 44 tall on
   touch, and a `Link` on a line of its own has a 44px hit box with no change to layout, its words raised over a stacked neighbour's box; a link in a sentence keeps its line.
   A calendar's day is a 44 target on touch; with less room than seven targets the grid takes back its panel's inset, and under that it folds to a button
-  that opens the month; a sheet with less safe width than seven targets lists the month's days, one row each.
+  that opens the month; a sheet with less safe width than seven targets lists the month's days, one row each. In the composer's tray a tile's
+  Remove keeps its 20px disc where it is and lays its 44px box along the row (24 past the tile's end edge, 20 inside; 6 above, 38 below), with a 24px
+  column gap at touch size.
 - **The phone and what is pinned:** while an on-screen keyboard is up (`data-screen-keyboard`) the tab bar and the phone's status bar are covered, and the
   foot, sheets, dialogs, the command menu and the toasts are laid out on what is seen. A page that pins more than the bar opts into measured sizes
   (`usePinnedEdges`, `data-pinned-edge`). `AppShell`'s `foot` holds still; a `Tray` docks the rows that wait on the reader (a sheet under 720). A toast whose
@@ -391,7 +396,7 @@ app (its state, a server, a stream, a session or a live feed) is React's alone, 
 
 | Command | What it checks | When |
 |---|---|---|
-| `npm run lint` | Token-only CSS (Stylelint), type-aware JS/TS/JSX correctness (Oxlint, the sink rules among it), the dependency allowlist, the sink check (`scripts/check-sinks.mjs`, read from the syntax tree), and the public-surface vocabulary. Takes seconds. | Before every commit. The pre-commit hook runs it for you. |
+| `npm run lint` | Token-only CSS (Stylelint), type-aware JS/TS/JSX correctness (Oxlint, the sink rules among it), the dependency allowlist, the sink check (`scripts/check-sinks.mjs`, read from the syntax tree), the public-surface vocabulary, and the colour readers (`scripts/check-colour-readers.mjs`, T10: no script reads a colour token's text outside the named readers). Takes seconds. | Before every commit. The pre-commit hook runs it for you. |
 | `npm test` | The tokens' tests (contrast and the generated outputs), the React package's typecheck, build and browser tests (behaviour, accessibility with axe in both themes, bundle size and the size table, the browser floor), then the HTML skill's, the brand's and the sites' tests | Before every push |
 | `npm run check` | Everything CI runs on Linux but the generated-Swift drift check (it compares with the commit, so `ci:local` runs it): lint, tests, reference previews, packed-package consumer | Before opening a PR |
 | `npm run ci:local` | Both CI jobs, from `ci.yml`'s own steps: the Linux job above plus the generated-Swift drift check, then `swift build` and `swift test` | Before every merge while CI can't run (GitHub Actions minutes run out), on the PR's exact head and again after resolving conflicts. Post the result on the PR. |

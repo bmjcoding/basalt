@@ -115,7 +115,7 @@ function textareaBounds(rows: number, maxRows: number | undefined, autosize: boo
  * text's and its bottom end corner is Send's.
  * @internal
  */
-export function TextareaControl({ className, rows = 4, autosize = false, maxRows, resizable = true, id, name, value, defaultValue, disabled, autoFocus, required, readOnly, writing = false, writingEmpty, submitOnModEnter: modEnter = false, onKeyDown, ref, style, ...props }: TextareaProps) {
+export function TextareaControl({ className, rows = 4, autosize = false, maxRows, resizable = true, id, name, value, defaultValue, disabled, autoFocus, required, readOnly, writing = false, writingEmpty, submitOnModEnter: modEnter = false, onKeyDown, ref, style, "aria-describedby": describedBy, ...props }: TextareaProps) {
   const own = React.useRef<HTMLTextAreaElement | null>(null);
   const written = useWriting(writing, value, own, writingEmpty);
   const inRequiredField = useInRequiredField();
@@ -137,6 +137,9 @@ export function TextareaControl({ className, rows = 4, autosize = false, maxRows
     <BaseField.Control
       id={id}
       name={name}
+      // A description of the caller's own (a composer's context band) goes to the control, not the rendered element: Base UI merges it there with the
+      // Field's hint and error ids, where the element's own props are merged last and would replace them (Astra's red team of #196).
+      aria-describedby={describedBy}
       value={written.value}
       defaultValue={defaultValue}
       disabled={disabled}

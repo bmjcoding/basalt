@@ -42,6 +42,8 @@ const external = ["react", "react/*", "react-dom", "react-dom/*", "@base-ui/reac
 // The notice (without its comment marks) that the panel's banner carries and that the opt-in Phosphor plugin (src/tooling/phosphor.ts) puts
 // in front of the icons it trims. It is one string, so the two comments are identical and a bundler that holds both keeps one copy.
 const phosphorNotice = `Bundles four icons from @phosphor-icons/react.\n${fs.readFileSync(path.join(packageDir("@phosphor-icons/react"), "LICENSE"), "utf8").trim().replaceAll("*/", "* /")}`;
+// The composer's tray (below) bundles its own set: the same licence, its own first line.
+const trayPhosphorNotice = `Bundles icons from @phosphor-icons/react.\n${fs.readFileSync(path.join(packageDir("@phosphor-icons/react"), "LICENSE"), "utf8").trim().replaceAll("*/", "* /")}`;
 await esbuild.build({
   bundle: true,
   format: "esm",
@@ -196,6 +198,26 @@ await esbuild.build({
   external: external.filter((name) => !name.startsWith("@phosphor-icons")),
   plugins: [{ name: "lazy-flight", setup(build) { build.onResolve({ filter: /^\.\/glyph-flight$/ }, (args) => (args.kind === "dynamic-import" ? { path: "./glyph-flight.js", external: true } : undefined)); } }],
   banner: { js: `"use client";` },
+});
+
+// The composer's tray (composer-tray.tsx, the chat round's PR 2) is one more lazy module, loaded by the composer only when it has a queue, and built the same
+// way and for the same reason as a diagram's actions: its IconButtons, their morph engine and its Phosphor glyphs come inlined with it, so a composer that
+// carries no files is what it was, and the tray shares no file with the rest of the package. Its copy of IconButton has its own contexts: the composer
+// resets the card form round it anyway, so the tray's buttons take the size they take outside a card, as the composer's own do.
+await esbuild.build({
+  bundle: true,
+  format: "esm",
+  platform: "neutral",
+  target: "es2022",
+  jsx: "automatic",
+  logLevel: "warning",
+  entryPoints: [path.join(here, "src/composer-tray.tsx")],
+  outdir: dist,
+  external: external.filter((name) => !name.startsWith("@phosphor-icons")),
+  plugins: [{ name: "lazy-flight", setup(build) { build.onResolve({ filter: /^\.\/glyph-flight$/ }, (args) => (args.kind === "dynamic-import" ? { path: "./glyph-flight.js", external: true } : undefined)); } }],
+  // Like the command panel, the tray carries copies of Phosphor's icons (Retry, the kind glyphs, XCircle, and the key glyphs ⌘ ⌥ ⌃ its tooltips' chips
+  // draw), so it carries Phosphor's whole MIT notice as a legal comment (/*!), which its licence requires beside any copy and a consumer's minifier keeps.
+  banner: { js: `"use client";\n/*! ${trayPhosphorNotice}\n*/` },
 });
 
 // The plate that shows cut text whole (peek-plate.ts) is one more lazy module, loaded by use-peek.ts on the first hover of a cut part. Since cimip-gaps-3 t7 its
@@ -369,8 +391,9 @@ await esbuild.build({
 });
 
 // The rail's tooltip for the version at the foot is the fifth (AppShell loads it when the rail shows a version), built the same way and, like the Sources
-// popup, with Base UI's tooltip inlined, so the shell's own import is what it was. Its one cost: the shell's TooltipProvider does not reach this copy, so
-// the version's tooltip keeps its own open delay rather than the rail's shared one.
+// popup, with Base UI's tooltip inlined, so the shell's own import is what it was. The composer's Send and FileRows' Retry and Remove load it too. Under an
+// app's TooltipProvider the inlined Tooltip draws with the provider's own Base UI primitive (display.tsx, tooltipHostContext), so it takes the provider's
+// delay and group; with no provider it uses its own copy.
 await esbuild.build({
   bundle: true,
   format: "esm",
@@ -428,7 +451,7 @@ await esbuild.build({
   // The core glyphs are modules of their own (src/glyphs), so an app that imports HomeGlyph bundles only HomeGlyph.
   entryPoints: [
     // index.ts is not bundled: it is a barrel of `export { … } from "./module"` and is written as one, below, so each export comes from the module that holds it.
-    ...fs.readdirSync(path.join(here, "src")).filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".d.ts") && !["command-panel.tsx", "glyph-flight.tsx", "diagram-motion.tsx", "diagram-motion-core.ts", "diagram-interop.ts", "diagram-viewer.tsx", "image-viewer-dialog.tsx", "diagram-actions.tsx", "diagram-zoom-core.ts", "diagram-elk.ts", "release-sources.tsx", "rail-tooltip.tsx", "stream-more.tsx", "message-failed.tsx", "anchored-popover.tsx", "notification-shape.tsx", "peek-plate.ts", "peek-popup.ts", "palette-select.tsx", "date-popup.tsx", "index.ts"].includes(f)).map((f) => path.join(here, "src", f)),
+    ...fs.readdirSync(path.join(here, "src")).filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".d.ts") && !["command-panel.tsx", "glyph-flight.tsx", "diagram-motion.tsx", "diagram-motion-core.ts", "diagram-interop.ts", "diagram-viewer.tsx", "image-viewer-dialog.tsx", "diagram-actions.tsx", "composer-tray.tsx", "diagram-zoom-core.ts", "diagram-elk.ts", "release-sources.tsx", "rail-tooltip.tsx", "stream-more.tsx", "message-failed.tsx", "anchored-popover.tsx", "notification-shape.tsx", "peek-plate.ts", "peek-popup.ts", "palette-select.tsx", "date-popup.tsx", "index.ts"].includes(f)).map((f) => path.join(here, "src", f)),
     ...fs.readdirSync(path.join(here, "src", "glyphs")).filter((f) => /\.ts$/.test(f)).map((f) => path.join(here, "src", "glyphs", f)),
     // The service marks (DECISIONS 292, 2.6): one module a mark under dist/marks, at @srasyndicate/basalt/marks/<id>, never imported by the index, so an
     // app pays for the marks it imports and no others. Generated by marks/generate.mjs.
@@ -439,7 +462,7 @@ await esbuild.build({
     ...fs.readdirSync(path.join(here, "src", "tooling")).filter((f) => /\.ts$/.test(f)).map((f) => path.join(here, "src", "tooling", f)),
   ],
   define: { __PHOSPHOR_NOTICE__: JSON.stringify(phosphorNotice), __BASALT_ROOT_MAP__: JSON.stringify(JSON.stringify(rootMap)) },
-  plugins: [{ name: "lazy-modules", setup(build) { build.onResolve({ filter: /^\.\/(command-panel|glyph-flight|diagram-motion|diagram-viewer|image-viewer-dialog|diagram-layout|diagram-text|diagram-actions|diagram-elk|release-sources|rail-tooltip|stream-more|message-failed|anchored-popover|notification-shape|peek-plate|peek-popup|palette-select|date-popup)$/ }, (args) => (args.kind === "dynamic-import" ? { path: `${args.path}.js`, external: true } : undefined)); } }],
+  plugins: [{ name: "lazy-modules", setup(build) { build.onResolve({ filter: /^\.\/(command-panel|glyph-flight|diagram-motion|diagram-viewer|image-viewer-dialog|diagram-layout|diagram-text|diagram-actions|composer-tray|diagram-elk|release-sources|rail-tooltip|stream-more|message-failed|anchored-popover|notification-shape|peek-plate|peek-popup|palette-select|date-popup)$/ }, (args) => (args.kind === "dynamic-import" ? { path: `${args.path}.js`, external: true } : undefined)); } }],
   outdir: dist,
   bundle: true,
   splitting: true,
@@ -492,7 +515,7 @@ const needsClient = (file, seen = new Set()) => {
   seen.add(file);
   return staticImports(fs.readFileSync(path.join(dist, file), "utf8")).some((specifier) => clientImport.test(specifier) || (/^\.\/chunk-/.test(specifier) && needsClient(specifier.slice(2), seen)));
 };
-for (const file of fs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !path.basename(f).startsWith("chunk-") && !["command-panel.js", "glyph-flight.js", "diagram-motion.js", "diagram-interop.js", "diagram-viewer.js", "image-viewer-dialog.js", "diagram-actions.js", "diagram-elk.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "notification-shape.js", "peek-plate.js", "peek-popup.js", "palette-select.js", "date-popup.js"].includes(f))) {
+for (const file of fs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !path.basename(f).startsWith("chunk-") && !["command-panel.js", "glyph-flight.js", "diagram-motion.js", "diagram-interop.js", "diagram-viewer.js", "image-viewer-dialog.js", "diagram-actions.js", "composer-tray.js", "diagram-elk.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "notification-shape.js", "peek-plate.js", "peek-popup.js", "palette-select.js", "date-popup.js"].includes(f))) {
   const code = fs.readFileSync(path.join(dist, file), "utf8");
   if (needsClient(file)) fs.writeFileSync(path.join(dist, file), `"use client";\n${code}`);
 }
@@ -577,6 +600,12 @@ const tokens = fs.readFileSync(require.resolve("@srasyndicate/basalt-tokens/toke
 // The two style sheets ship without their comments and whitespace (minify-css.mjs); the commented source stays in the repository and in the demo page below.
 fs.writeFileSync(path.join(dist, "components.css"), minifyCss(components));
 fs.writeFileSync(path.join(dist, "styles.css"), minifyCss(`${tokens}\n${components}`));
+// The palette selector inventory (cimip-gaps-3 T10, build answer 6): every selector the stylesheet holds that names data-palette or a scope requires a
+// palette other than basalt, or is one main has; the build throws otherwise, and on none at all.
+{
+  const { assertPaletteSelectors, MAIN_PALETTE_SELECTORS } = await import("../../scripts/palette-selectors.mjs");
+  console.log(`palette selector inventory: ${assertPaletteSelectors(fs.readFileSync(path.join(dist, "styles.css"), "utf8"), MAIN_PALETTE_SELECTORS, "styles.css")} selectors in styles.css, each requiring a tint or main's own`);
+}
 // The consumer lint's view of this release (lint/manifest.mjs): every component, its props and the values its fix-it messages print, so `basalt-lint`
 // and the shareable Stylelint config read the same contract without a parser. No module imports it.
 {

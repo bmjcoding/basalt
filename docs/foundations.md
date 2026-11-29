@@ -525,9 +525,11 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   edge belongs to the variant, never to the state: a latched secondary keeps the edge every secondary has in the mode, at `border-hover`; a latched ghost gains
   none, and its fill, its primary ink and its glyph's selected form or check carry it. A disabled latched toggle (its own or a fieldset's) draws disabled, never the press fill; its glyph's selected form or check keeps the state. A filter trigger with values chosen takes the same press fill without the toggle's semantics (see "The multi-select filter", below). A text toggle carries its glyph (`icon`) in a 16px seat before the label. Pressed, the seat shows the
   glyph's selected form, or the core check where the glyph has none; the two crossfade over `duration-fast`. The seat is never
-  empty, and both states are one width. An IconButton toggle carries no check: the plate, the ink step and the glyph's
-  selected form (a core glyph closes and fills (pause fills its bars); a `fillSafe` Phosphor glyph fills) say it. A press of a latched toggle keeps
-  its fill; the glyph and fill change on release. In forced colours it is `Highlight` with `HighlightText` for the fill, the label and the seat, at rest,
+  empty, and both states are one width. An IconButton toggle carries no check: the press fill, the ink step and the glyph's
+  selected form (a core glyph closes and fills (pause fills its bars); a `fillSafe` Phosphor glyph fills) say it. On the press fill the label holds 9.56:1
+  or better in dark and 12.60:1 in light. In dark a latched ghost's label does not gain contrast on its own fill (0.98 to 1.04 times the resting label's;
+  1.55 in light): the fill (1.69:1 or more from its level in dark, 1.36:1 in light), the ink step (1.75:1 and 2.12:1) and the glyph carry the state. A
+  press of a latched toggle keeps its fill; the glyph and fill change on release. In forced colours it is `Highlight` with `HighlightText` for the fill, the label and the seat, at rest,
   hovered, pressed and focused. Reduced motion is the 100ms crossfade. A text-only on/off with no glyph to fill is a
   `Switch`; exactly one of many is a segmented control, never toggle buttons.
 - **External links** (`Link`, and a `Button` or `IconButton` rendered as an anchor; council, DECISIONS 95). The arrow means
@@ -1056,10 +1058,10 @@ no palette (or `data-palette="basalt"`) every pixel is Basalt's. A palette's col
 `@supports (color: light-dark(white, black))`, so a theme nested inside a palette root, system dark, print (the light value) and more contrast all
 resolve as they do for the theme. (cimip-gaps-3 T9, DECISIONS 403; decided by the council's heavy round under the owner's handoff.)
 
-**Basalt ships no palette.** An app defines its own with `definePalette` (`@srasyndicate/basalt-tokens/palettes`), and `paletteCss` verifies it
-before writing its CSS; Basalt's own look is `basalt`, every hook unset. The next step is a theme builder that derives a palette from a few base
-choices (the owner on #177, 28 Nov). The tests, the pixel proof and the review round use two example palettes, Beryl and Ochre, that are never
-exported.
+**Basalt ships no palette.** An app defines its own with `definePalette` (`@srasyndicate/basalt-tokens/palettes`), or derives one with
+`derivePalette`, and every emitter verifies it before writing it; Basalt's own look is `basalt`, every hook unset. There is no builder, picker or
+preview (the owner, 28 Nov). The tests, the pixel proof and the review round use example palettes (Beryl, Ochre, and the derived blue haze, strong
+blue, warm tint and haze with an accent) that are never exported.
 
 | Role | Hooks (`--basalt-…`) | Reads | Falls back to |
 |---|---|---|---|
@@ -1073,7 +1075,7 @@ exported.
 
 - **Paints Basalt does not draw today** (a primary's edge, a checked edge, a field's hover and active edge, the current page's own hover and
   press, a primary Button's note and count in its ink) exist only under a palette and never in forced colours, and an edge from them is never
-  drawn on a disabled control. Every value they read falls back to today's paint, so an explicit `basalt` scope inside a palette is Basalt. One
+  drawn on a disabled control. Every value they read falls back to today's paint, so an explicit `basalt` scope inside a palette that sets no `neutral` group is Basalt. One
   exception (blocks H3): `FileDrop`'s hover edge is drawn with no palette (secondary ink at 1px, primary under more contrast), as the pressable
   box it is, the way `SwitchRow`'s and `OptionChip`'s edges lift; a palette's `field-edge-hover` replaces it.
 - **A scope is whole:** every palette block declares every hook (`initial` for those it leaves), so nothing leaks in from the palette outside
@@ -1086,23 +1088,73 @@ exported.
   selected checkbox choice card): its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`.
 - **Under a palette a primary Button's note and count are its ink**: a positive count's number and pill edge in the ink, the note and a zero count
   at `opacity-amount`.
+- **Under a palette that sets its own surfaces a Secondary's count pill takes its press edge on hover**: `text-secondary`, in both themes, a zero count's
+  too. On a tinted ground the input boundary falls under 3:1 on the hover fill in dark: on a few hues at strength 50, on every hue from 75 (2.80:1 at
+  worst). A palette on Basalt's own grounds, and a `basalt` scope, keep `border-input` there.
 - **A secondary Button's fill** (take A′, PR 1): `button.secondary.fill` needs `button.secondary.ink`; `fillHover` and `fillPress` are each optional and
   each needs `fill`. Unset, each is the resting fill (the palette's, or Basalt's plate) under the hover or the selected wash, as one colour, and the verifier
   proves the inks on the derived colour. A palette that sets a fill is proved on its three fills: its ink, the ink at `opacity-amount`, `text-primary` and
-  `text-secondary` at 4.5:1 on all three, the input boundary (the count pill's edge) at 3:1 on rest and hover, and secondary ink (the pill's edge there) at
-  3:1 on the press fill. A palette that sets a Secondary ink and no fill is proved on `plate-0` to `plate-3` and their derived hover and press fills. **The
+  `text-secondary` at 4.5:1 on all three, the input boundary (the count pill's edge) at 3:1 on rest and, where the palette sets no surfaces, on hover;
+  secondary ink at 3:1 on the hover fill where it does, and (the pill's edge there) at 3:1 on the press fill. A palette that sets a Secondary ink and no fill is proved on `plate-0` to `plate-3` and their derived hover and press fills. **The
   outline edges and the Secondary fill are decorative** in the matrix: their inks are proved, with no 3:1 floor, so a palette may set a quiet outline edge, and
   it is reset under more contrast.
-- **What a palette may never change:** status colours and danger's form, the focus ring (style and colour), the 600 and the shape of every chosen
-  item, no outline as a state, no vertical bar, the rim, the levels, the one smoked surface, type, spacing, density, control heights, the 44px
-  targets, motion beyond the press on or off. More contrast and forced colours outrank it: under more contrast the chosen edge, the secondary
-  Button's edges, the outline Button's edges and the field edges are Basalt's.
-- **Proof:** `paletteCss` (`@srasyndicate/basalt-tokens/palettes`) is the only emitter and it verifies first: every pair of the decision's matrix,
-  raw ratios, on every level and well, each under the hover and selected washes, and the plates (4.5:1 for an ink, 3:1 for a line, an edge or a
-  fill that is the boundary), in both themes; the status distance (ΔEok from danger, warning and success against danger-to-warning) is a failure
-  for a palette verified as Basalt's own (`{ own: true }`, as the examples are) and an advisory for an app's. `basalt-palette <file.mjs>` and `compose.mjs --palettes` run the same proof.
-- **Neutrals:** this release ships no neutral hooks; tinted surfaces, text and lines come in the next round (T10, DECISIONS 422, the owner: "Tint
-  everything").
+- **What a palette may never change:** status colours (except the lightness correction below) and danger's form, the focus ring's style (its
+  colour is the palette's secondary ink, below), the 600 and the shape of every chosen item, no outline as a state, no vertical bar, the rim and
+  every line (Basalt's alpha lines over the palette's ground), the order of the levels, the one smoked surface, type, spacing, density, control
+  heights, the 44px targets, motion beyond the press on or off. More contrast and forced colours outrank it: under more contrast the chosen edge,
+  the secondary Button's edges, the outline Button's edges and the field edges are Basalt's.
+- **Proof:** every emitter (`paletteCss`, `paletteSwift`, `paletteJson`, the CLI and compose) verifies first under one policy (`{ own, accentClass }`).
+  The verifier runs the pair table the shipped contrast tests run (`contrast-pairs.js`: every floor, order and step, each in the modes its
+  assertion runs in) on the palette's effective colours, then the palette's own hook rows, raw ratios, in both themes and under more contrast; the
+  status distance (ΔEok from danger, warning and success against danger-to-warning) is a failure for a palette verified as Basalt's own
+  (`{ own: true }`, as the examples are) and an advisory for an app's, and so is an accent class unless the product names the class it sets.
+  `basalt-palette <file.mjs>` and `compose.mjs --palettes` run the same proof. One pair is reported and not yet gated under a palette (T10 build
+  answer 7): selected text in your own arrived message bubble, 4.19:1 at worst on the swept grounds in dark; Basalt's own holds it, and chat PR 4 closes it.
+- **Neutrals** (cimip-gaps-3 T10, DECISIONS 422; the owner: "Tint everything"). Each group is whole or absent, every value an opaque pair; the
+  hook is `--basalt-palette-<token>`, and each token reads it with its own declaration as the fallback, so with no palette the token sheet is
+  Basalt's, character for character once the wrappers are off:
+
+  | Group | Tokens |
+  |---|---|
+  | `neutral.surface` | `surface-0` to `-3`, `surface-sunken`, `surface-sunken-strong` |
+  | `neutral.text` | `text-primary`, `-secondary`, `-tertiary`, `-disabled` |
+  | `neutral.action` | `action-primary`, `-primary-hover`, `-primary-press`, `-primary-text` |
+  | `neutral.chart` | `chart-heat-1` to `-4`, `chart-lit-top`, `-mid`, `-base` |
+  | `neutral.art` | `art-tone-1` to `-4` |
+  | `status` (steps) | `status-danger`, `-warning`, `-success` |
+
+  Tokens that hold one of those values by a primitive follow it (the focus colour, the more-contrast inks, `text-inverse`, `art-field`,
+  `surface-placeholder` and the hairline's second ring), and the plates and the chrome are computed from the palette's surfaces. No author sets an
+  input boundary: lines stay Basalt's alpha lines over the palette's ground.
+- **Status is lightness only, from Basalt's own:** a palette with its own surfaces may move a status colour by whole steps of 0.005 OKLCH
+  lightness, at most 12 either way, only as far as a pair on its own ground needs; hue and chroma stay Basalt's, and a status is never written as
+  a colour. **A value the caller writes is pinned:** a correction never moves it; a pinned value that fails is a failure naming the nearest
+  lightness that would pass. **Focus follows the palette's secondary ink** (there is no focus hook), proved at 3:1 on every ground it can lie over.
+- **A tinted scope stands on its own ground:** a `PaletteScope` in any palette but `basalt` restates the tokens in its own palette, paints
+  the fill of the level it sits in with its palette's ink, and its inks are proved on its own surfaces only (in the HTML skill, an element
+  with `class="palette-scope"` and a named `data-palette`; compose refuses a named palette without the class). Every rule that does this
+  names the scope's own palette, so it holds wherever the scope is mounted, moved or cloned, and on a page where nothing names a palette
+  but `basalt` no scope rule matches any element. A palette with no `neutral` group stands on Basalt's ground the same way.
+- **A `basalt` scope unsets hooks and nothing else:** it is the plain element it was, with no paint, the level and the tokens it inherits
+  (a themed one keeps its plate-0), and a host's `data-level` and a page's own rules on it keep their paint. Inside a palette with no
+  `neutral` group that is Basalt's own look. Inside a palette that sets one it is not supported yet, because the tokens it inherits are
+  the tint's: compose refuses it on a page composed with such a palette, and `PaletteScope` warns in development. A raw `data-palette` on
+  an app's own element is not a scope. For Basalt's colours on Basalt's ground inside a tinted page, scope a palette defined with an id
+  alone (`definePalette({ id: "plain" })`): it verifies, and its scope restates Basalt's tokens on Basalt's level fill. A popup the skill's script builds (a tooltip, the diagram viewer) copies its opener's
+  palette only, as before.
+  One stated limit: a primary Button that a disabled fieldset turns off, in a tint inside a `basalt` scope inside a tint (three scopes deep),
+  draws as Basalt's own, without the palette's disabled pair.
+- **Selected text on a palette's primary fills** takes whichever band holds there: the inverse band when it shows 1.5:1 from each fill and the
+  palette's ink reads 4.5:1 on it, else the ordinary band, else the palette fails.
+- **Deriving:** `derivePalette({ id, ground: { hue, strength }, accent, pin, correct })` turns a ground hue and strength (0 to 100) and an optional
+  accent hue into a frozen definition, corrects only what it derived (lightness only, on a 0.005 grid, reporting every move), and is proved by the
+  same verifier; an invalid input throws, a definition that fails returns `ok: false`. `basalt-palette --derive --id haze --hue 245 --strength 50
+  --out src/palettes/haze` writes `haze.css` and `haze.palette.json` (with `--swift`, `haze.swift`); the app reads the option's `ground` from the
+  JSON, renders `<html data-palette={palettes.default}>`, and puts `paletteBootstrap(palettes)` after the theme's script, so the browser's chrome and
+  the first frame are the palette's with or without script. At run time (a tenant's hue) load the engine on demand, as any heavy dependency:
+  `const { derivePalette, paletteCss } = await import("@srasyndicate/basalt-tokens/palettes")`; the app mounts the CSS itself. The skill:
+  `compose.mjs --derive-palette id=haze,hue=245,strength=50`.
+- **The offline diagram exporters keep Basalt's fixed theme colours** (`paletteFor(theme)`): an exported file is shared output, as for an accent.
 - React: `definePalettes`, `paletteBootstrap` (or the file
   `head/palette.js` with `paletteMetas`), `PaletteProvider`, `usePalette`, `PaletteScope`, `PaletteChoiceControl` (the theme choice's contract,
   a `Select` from five palettes) and `PaletteMenuGroup`. A saved palette is `localStorage["basalt-palette"]`; a link's `?palette=` lasts the tab
@@ -1121,7 +1173,9 @@ Mono.
 
 Show a chip only for a real shortcut the app binds, at most one shortcut per row, at the row's end
 in Menu and CommandMenu, in the CommandMenu footer and in tooltips; never on the primary fill (the
-chip is 2.23:1 there). The chip is `aria-hidden`. The item carries `aria-keyshortcuts` ("Meta+K")
+chip is 2.23:1 there). **An icon-only control's shortcut is in its tooltip** (`Tooltip shortcut`), never in chips beside it (the owner's pick for
+the composer's Send, 29 Nov, Build C): the tooltip shows the control's name and the key, and writes `aria-keyshortcuts` on the control beside any
+it already carries. `ActionShortcut`'s chips beside a control stay for a control with words (a form's "Save" with ⌘↵). The chip is `aria-hidden`. The item carries `aria-keyshortcuts` ("Meta+K")
 and an `aria-describedby` that says it in words ("Command K"), so the name stays "Copy" and not
 "Copy C".
 
@@ -3467,7 +3521,7 @@ broke a rule, and each change is named.
   by the AA rule and not by vote; in dark the lifted secondary would hold, and the rule is kept, DECISIONS 166). Full ink in forced colours.
 - **The count pill (D11d, A11, A12).** `count` on a `Button`: an outlined pill 24 tall in `border-input`, the number 600, secondary at zero and
   primary above, never a fill and never a colour. On the press fill (a pressed or latched secondary, a latched ghost) its edge is `text-secondary`, a zero
-  count's too (5.45:1 dark, 5.94:1 light): there the input boundary is 2.97:1 at dark levels 2 and 3 (take A′, PR 1). At rest and on hover it stays `border-input` (3.10:1 or better). In forced colours a latched toggle's pill is `HighlightText`, edge and number, as its label is. The pill hugs its figures, 24 at least. The button holds a seat for two tabular digits round it and the pill ends that seat (0 to 99
+  count's too (5.45:1 dark, 5.94:1 light): there the input boundary is 2.97:1 at dark levels 2 and 3 (take A′, PR 1). At rest and on hover it stays `border-input` (3.10:1 or better). Under a palette that sets its own surfaces the edge is `text-secondary` on the hover fill too: on a tinted ground the input boundary falls to 2.80:1 there in dark (see [Palettes](#palettes)). In forced colours a latched toggle's pill is `HighlightText`, edge and number, as its label is. The pill hugs its figures, 24 at least. The button holds a seat for two tabular digits round it and the pill ends that seat (0 to 99
   never moves the button; a third digit widens it). It is `aria-hidden`; the button's name carries the count. Under a palette a primary Button's
   count and note are its ink (the zero count and the note at `opacity-amount`); see [Palettes](#palettes).
 - **Two lines (D11b).** `note` on a `Button`: the label (14/20, a `<code>` in it is mono) over a note (13/18, secondary), start-aligned, at least 64
@@ -4829,7 +4883,7 @@ implementation hasn't been reviewed by the panel). Candidates D14a, D14b, D15, X
   columns of at least 480px. The facts' column gap is 32 (the prototype's 4ch is about 34).
 - **Inline-label rows** (`InlineFields`, `InlineField`; V10, R12): V10 had no majority, so option (a) stands. A label in `size-field-label-inline` (80), then a bare field; each row's bottom line is
   `border-field` (equal to `border-input` outside more contrast, so a field's boundary steps with the others); on focus a real 2px outline at −2 inset round the row; at least 44 tall, a textarea grows its row; 16px on touch.
-- **The Send hint** (`ActionShortcut`; V11): Send stays primary with `aria-keyshortcuts="Meta+Enter"`; the two chips stand beside it as a hint, hidden on touch until a hardware key.
+- **The shortcut hint** (`ActionShortcut`; V11): a worded action (a form's "Save") stays primary with `aria-keyshortcuts="Meta+Enter"`; the two chips stand beside it as a hint, hidden on touch until a hardware key. An icon-only control carries its key in its tooltip instead (Keyboard keys); the composer's Send is one.
 - **Single-key shortcuts** (`useShortcuts`, `useSingleKeys`, `SingleKeysSwitch`, `ShortcutList`; V12): an app-level hook that ignores keys with a modifier, keys typed in a field, anything inside
   `[data-own-keys]` and a key pressed inside a dialog, sheet, popover, the command menu, a menu or a listbox (an app's own `role="dialog"` too; a toast is not one; back on the page the keys run), plus a "Single-key shortcuts" Switch in the help dialog (default on, stored lazily as `basalt-keys`; off takes every key, `?` included), or in a menu its row, `SingleKeysMenuItem` (a `MenuCheckboxItem`, "Single-key shortcuts", checked while on, one line, on the same store; never a `Switch` in a menu; cimip-gaps-3 t6). The help dialog also has a visible opener that is not a single key.
 - **Route focus** (`useRouteFocus`; X10, m7): the key is the page, not the address. A change of query on one page (a filter, a page number, a sort, a mirrored tab) and a
@@ -4880,17 +4934,47 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   the text (an app's attachments) sits in the same frame, never in a second box. It says its own room (`--basalt-edge-room`, its `space-3`), so its first ghost
   action hangs into it. Growth, sending, mentions, the status and the action sizes are as below, in a card's form too (it resets the card form).
 - **The composer** (`Composer`). The field is Basalt's `Textarea` with an accessible name (`label`) and no visible label; the placeholder says where the message goes too. Under it a row:
-  the app's own actions at its start (ghost `sm` buttons: attach, a format toggle) and Send, a primary Button, always the row's last, at its end. The status is in that row, after the app's actions: `text-xs` in tertiary ink, one line, cut with an ellipsis (the live region holds
+  the app's own actions at its start (ghost `sm` buttons: attach, a format toggle) and Send, always the row's last, at its end. **Send is a square primary `IconButton`**
+  with the core arrow up at 16, named by `sendLabel` ("Send"; the owner's pick, 29 Nov, Build C; up never mirrors). **The row keeps its sizes:** Send at md (32,
+  radius 6) on a pointer and 44 with radius 8 on touch, the app's actions as written (the owner chose md over the row at 44 on every pointer, DECISIONS 465). The status is in that row, after the app's actions: `text-xs` in tertiary ink, one line, cut with an ellipsis (the live region holds
   the whole text), a live region that is always mounted and polite while the field has focus (`statusLive`: `"focus"` by default, `"always"` or `"off"`), so "is typing" reaches the
   person writing and not one reading round it: who is typing (`typingStatus`: "Ana is typing", "Ana and Ben are typing", "Ana, Ben, and Cy are typing", "4 people
   are typing") or anything the app says there. When its words do not fit beside the actions it takes a row of its own under them, and Send stays on the first row. With no status no line
   is held. The first of the app's actions, when ghost, takes `edge="start"`: its glyph is on the text's start line, hung into the frame's padding. The field starts at `rows` lines (default 2, the textarea's own least) and grows with its text a line at a time
   to `maxRows` (default 8), then scrolls; it has no resize handle, since its height is its text's. Where the browser cannot size a field to its content (`field-sizing`), it is measured, within
   the same bounds.
-- **Sending.** Enter sends and Shift+Enter is a new line (the soft keyboard's key says Send), or with `sendKey="Mod+Enter"` Enter is a new line and the platform's modifier with Enter sends,
-  shown as chips beside Send (`ActionShortcut`). A key never sends, and never picks a name, while an input method is composing (`isComposing`, or the key code 229 some engines send instead). The key presses Send, so a key and a press are one send and the button's own wait
+- **Sending.** Enter sends and Shift+Enter is a new line (the soft keyboard's key says Send), or with `sendKey="Mod+Enter"` Enter is a new line and the platform's modifier with Enter sends.
+  **The key is in Send's tooltip, in both modes** ("Send" with "Enter", or "Send ⌘↵" and "Send Ctrl Enter"), on hover and on keyboard focus, never chips beside Send; Send carries it as
+  `aria-keyshortcuts` at all times. The tooltip loads on demand once a composer has mounted (the rail's tooltip module), so the composer's own import does not carry it. A key never sends, and never picks a name, while an input method is composing (`isComposing`, or the key code 229 some engines send instead). The key presses Send, so a key and a press are one send and the button's own wait
   (`waitForAnswer`) guards both: a second Enter while a message is out sends nothing. On success the field is cleared, unless its text changed while the send was out; a refusal (a
   rejection, or `false`) keeps the words. A press on Send keeps focus, and a phone's keyboard, in the field; after a keyboard press on Send, focus goes back to the field.
+- **The tray** (`Composer`'s `queue`, a `useFileQueue`; the chat round's decision, 2.7, and B9 after the final positions): the files a message will carry, drawn
+  inside the frame above the text (the frame's `space-2-5` to it), one wrapping list on one floor (bottom-aligned), its items `space-3` apart both ways, so
+  Remove's disc and ring (10px past a tile) cross nothing. **An image is a tile:** `size-thumb` (64) square, border-box, radius 8, the rim (an image's frame
+  is the object), the image covering. Ready (attached or sent), the tile is a button that opens the app's viewer (`onPreview`, given the image's object URL
+  and its own size, read from the image, never a fixed one, and the tile for focus to return to). Waiting or sending, the image is dimmed under a `Spinner`
+  at 16. **Failed, the whole tile is the Retry button**, named "Retry {name}: Not sent", the same dim with XCircle and "Retry" (text-xs, 500) on a
+  `surface-top` chip, and the 45% danger hairline over the frame's fill: no red wash. **Any other file is a chip:** 32 tall, radius 6, the hairline (a chip
+  is not a panel), the kind glyph at 16, the name at `text-xs` 500 cut with an ellipsis, its size and kind in secondary and the state's word, then a ghost
+  `xs` Retry when it failed (the clockwise arrow, Basalt's one Retry glyph, with "Retry" in its tooltip) and a ghost `xs` Remove (with "Remove" in its tooltip); failed, the danger hairline and "Not sent" in `status-danger`. Where the facts do not fit beside the name (a narrow tray, a phone's 44px actions), they take a second line under it, so the name is never cut to a letter and the state's word is never cut. The state words are the queue's
+  (`FileRows`': "Waiting", "Sending", "Sent", "Not sent"). **Remove on a tile** is a 20px disc (`size-icon-md`) at its top end corner, `space-1-5` outside
+  it on both sides, `surface-top` with the hairline, the core close at 16; its ring is the disc's, and its hit box is 24 on a fine pointer. **At touch
+  size** (a coarse pointer, or a window under 720) the disc is drawn where it is and its 44 by 44 box lies along the row: 24px past the tile's end edge and
+  20 inside it, 6 above its top edge and 38 below it, so each tile keeps a band 44 wide and 64 tall at its start side for Preview or Retry. The column gap
+  is then `space-6` (the box ends where the next item begins), the row gap stays `space-3` and a row keeps `space-6` after its last item; the chip is 44
+  tall with radius 8 and its Retry and Remove are 44 by 44 inside it. Mirrored right to left. Focus after Remove goes to the next item's Remove, else the
+  previous one's, else the composer's first action (its text when it has none); after Retry, to that item's Remove. The composer holds the queue's input
+  (hidden; one surface a queue): the app's attach action opens it (`fileInputRef`), and files pasted into the text or dropped on the frame join through the
+  queue's own checks, refusals and line. The tray's IconButtons and glyphs are a chunk the composer loads only when it has a queue.
+- **Send with a file.** Send is enabled with text, or with at least one file in the queue that has not failed; `onSend` is given the text and those files.
+  The queue is the app's, so the app clears it when its send is done.
+- **The context** (`ComposerContext`, `Composer`'s `context`; B6): what the text is for while it is not a new message, an edit or a reply, as one band on
+  one line across the frame's top with a divider under it, 36 tall (44 on touch), the frame's 12 from it to the text: a glyph at 16 (the core `edit` while
+  editing), the title at `text-xs` 500 in secondary ("Editing message"), the time in tertiary in a `bdi`, and Cancel (ghost `xs`) with an Esc chip
+  (`data-shortcut`) at the end. No excerpt when editing (the text already holds the words); one cut line of the other person's words for a reply. Not a box:
+  no fill, no rim, no plate. Esc in the text cancels as Cancel does (a mention picker's own Esc is taken first, and a dialog round the composer stays
+  open), and focus goes back to the text. The band's title and time describe the text. The app keeps the draft and its files when an edit opens, and a
+  message's status comes only from its own result.
 - **A mention** (`Mention`) is the trigger and the name, "@Ana Ruiz", at 500 in primary ink: a glyph and a weight mark it, never a colour, and it wraps with its text. The trigger is a prop
   ("#billing"). A mention that calls on the reader (`you`) also sits on its level's plate (`--basalt-plate`), radius 4, 2px each side of its own (given back by a margin, the plate ate half the space before it), drawn on
   every line it wraps to; in forced colours it is `Mark` with `MarkText`, and in print the plate is dropped.
@@ -4905,7 +4989,7 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   wrap, as every popup row is (whether a described row may wrap is open). It enters and leaves as a popup does.
 - **The plate is public.** The lit row's plate as one opaque colour per level is the tokens `plate-0` to `plate-3` (the selected wash composited over the level, or in dark over the next
   level; a test holds each to that recipe), in both themes and in Swift, and `--basalt-plate`, which follows the level a part sits in (`data-level`; the page and a nested theme root start
-  at `plate-0`). An app's own list draws its active row with it as Basalt's do (and gives that row a forced-colours form of its own, `Highlight` with `HighlightText`, since a fill is dropped there); Basalt's pressed toggle, chosen card and chosen peek read it, painting the pixel the private recipe did.
+  at `plate-0`). An app's own list draws its active row with it as Basalt's do (and gives that row a forced-colours form of its own, `Highlight` with `HighlightText`, since a fill is dropped there); Basalt's chosen card and chosen peek read it, painting the pixel the private recipe did; a pressed toggle reads it under the selected wash (take A′, PR 1).
 - **No space step above `space-32`.** The 160 an app asked for was a label column, which `size-description-label` names. A space step is a gap; past 64 the scale holds only the section gaps
   (96 and 128, `size-section-gap-md` and `size-section-gap`), and a larger gap than those has no role.
 - **The HTML skill** draws none of these: they are React's alone. A page the skill writes is read, not written into, so a composer and a picker have no use there; a quoted mention is words.
@@ -4981,6 +5065,10 @@ transparency, more contrast gives the opaque bar; it claims no more than that.
 
 The conversation stream (messages, notes, quotes, the entry you came to, the disclosure row, the activity list and presence) was decided and built by Opus on the
 no-council path (DECISIONS 226 and 265), with no council vote; its implementation is reviewed by Astra, and the owner sees round 56's pictures before merge.
+
+The composer's tray and its context (the chat round's PR 2) were decided by the council (Neon and Opus drafted, Astra checked, Fable decided, then revised
+after the final positions) and port the prototype the owner approved (DECISIONS 442, 443, 446, 451); B6 and B9 change that look and wait for his eye. Their
+implementation has not been reviewed.
 
 Loading in the page's own shape (`LoadingShape` and its parts) was decided by Opus and approved by the owner (DECISIONS 247, 248, 249b and 258), with no
 council vote; its implementation is reviewed by Astra.

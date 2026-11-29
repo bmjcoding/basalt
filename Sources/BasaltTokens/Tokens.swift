@@ -599,6 +599,40 @@ extension Basalt {
     public let fieldRadius: Double?
     public let fieldRadiusLarge: Double?
     public let pressScale: Double
+    // The token hooks (cimip-gaps-3 T10): the neutral surfaces, inks, action set, chart marks and art tones, the status colours a lightness correction
+    // moved (a side that did not move is Basalt's own), and the plates the palette's surfaces give. Read them through `color(_:increased:)`.
+    public let surface0: ThemedColor?
+    public let surface1: ThemedColor?
+    public let surface2: ThemedColor?
+    public let surface3: ThemedColor?
+    public let surfaceSunken: ThemedColor?
+    public let surfaceSunkenStrong: ThemedColor?
+    public let textPrimary: ThemedColor?
+    public let textSecondary: ThemedColor?
+    public let textTertiary: ThemedColor?
+    public let textDisabled: ThemedColor?
+    public let actionPrimary: ThemedColor?
+    public let actionPrimaryHover: ThemedColor?
+    public let actionPrimaryPress: ThemedColor?
+    public let actionPrimaryText: ThemedColor?
+    public let chartHeat1: ThemedColor?
+    public let chartHeat2: ThemedColor?
+    public let chartHeat3: ThemedColor?
+    public let chartHeat4: ThemedColor?
+    public let chartLitTop: ThemedColor?
+    public let chartLitMid: ThemedColor?
+    public let chartLitBase: ThemedColor?
+    public let artTone1: ThemedColor?
+    public let artTone2: ThemedColor?
+    public let artTone3: ThemedColor?
+    public let artTone4: ThemedColor?
+    public let statusDanger: ThemedColor?
+    public let statusWarning: ThemedColor?
+    public let statusSuccess: ThemedColor?
+    public let plate0: ThemedColor?
+    public let plate1: ThemedColor?
+    public let plate2: ThemedColor?
+    public let plate3: ThemedColor?
 
     public init(
       id: String,
@@ -637,7 +671,39 @@ extension Basalt {
       buttonRadiusLarge: Double? = nil,
       fieldRadius: Double? = nil,
       fieldRadiusLarge: Double? = nil,
-      pressScale: Double = 0.98
+      pressScale: Double = 0.98,
+      surface0: ThemedColor? = nil,
+      surface1: ThemedColor? = nil,
+      surface2: ThemedColor? = nil,
+      surface3: ThemedColor? = nil,
+      surfaceSunken: ThemedColor? = nil,
+      surfaceSunkenStrong: ThemedColor? = nil,
+      textPrimary: ThemedColor? = nil,
+      textSecondary: ThemedColor? = nil,
+      textTertiary: ThemedColor? = nil,
+      textDisabled: ThemedColor? = nil,
+      actionPrimary: ThemedColor? = nil,
+      actionPrimaryHover: ThemedColor? = nil,
+      actionPrimaryPress: ThemedColor? = nil,
+      actionPrimaryText: ThemedColor? = nil,
+      chartHeat1: ThemedColor? = nil,
+      chartHeat2: ThemedColor? = nil,
+      chartHeat3: ThemedColor? = nil,
+      chartHeat4: ThemedColor? = nil,
+      chartLitTop: ThemedColor? = nil,
+      chartLitMid: ThemedColor? = nil,
+      chartLitBase: ThemedColor? = nil,
+      artTone1: ThemedColor? = nil,
+      artTone2: ThemedColor? = nil,
+      artTone3: ThemedColor? = nil,
+      artTone4: ThemedColor? = nil,
+      statusDanger: ThemedColor? = nil,
+      statusWarning: ThemedColor? = nil,
+      statusSuccess: ThemedColor? = nil,
+      plate0: ThemedColor? = nil,
+      plate1: ThemedColor? = nil,
+      plate2: ThemedColor? = nil,
+      plate3: ThemedColor? = nil
     ) {
       self.id = id
       self.linkInk = linkInk
@@ -677,10 +743,332 @@ extension Basalt {
       self.fieldRadiusLarge = fieldRadiusLarge
       // Nothing below .98 and nothing above 1, as on the web.
       self.pressScale = min(max(pressScale, 0.98), 1)
+      self.surface0 = surface0
+      self.surface1 = surface1
+      self.surface2 = surface2
+      self.surface3 = surface3
+      self.surfaceSunken = surfaceSunken
+      self.surfaceSunkenStrong = surfaceSunkenStrong
+      self.textPrimary = textPrimary
+      self.textSecondary = textSecondary
+      self.textTertiary = textTertiary
+      self.textDisabled = textDisabled
+      self.actionPrimary = actionPrimary
+      self.actionPrimaryHover = actionPrimaryHover
+      self.actionPrimaryPress = actionPrimaryPress
+      self.actionPrimaryText = actionPrimaryText
+      self.chartHeat1 = chartHeat1
+      self.chartHeat2 = chartHeat2
+      self.chartHeat3 = chartHeat3
+      self.chartHeat4 = chartHeat4
+      self.chartLitTop = chartLitTop
+      self.chartLitMid = chartLitMid
+      self.chartLitBase = chartLitBase
+      self.artTone1 = artTone1
+      self.artTone2 = artTone2
+      self.artTone3 = artTone3
+      self.artTone4 = artTone4
+      self.statusDanger = statusDanger
+      self.statusWarning = statusWarning
+      self.statusSuccess = statusSuccess
+      self.plate0 = plate0
+      self.plate1 = plate1
+      self.plate2 = plate2
+      self.plate3 = plate3
     }
 
     /// Basalt's own look as a member of the type, so a modifier reads `.basaltPalette(.basalt)`; an app's own palettes are its own members.
     public static var basalt: Palette { Palettes.basalt }
+
+    /// Every colour token Basalt's views paint, for `color(_:increased:)`.
+    public enum Token: String, Sendable, CaseIterable {
+      case statusDanger = "status-danger"
+      case statusSuccess = "status-success"
+      case statusWarning = "status-warning"
+      case syntaxKeyword = "syntax-keyword"
+      case syntaxString = "syntax-string"
+      case syntaxConstant = "syntax-constant"
+      case syntaxFunction = "syntax-function"
+      case syntaxComment = "syntax-comment"
+      case surface0 = "surface-0"
+      case surface1 = "surface-1"
+      case surface2 = "surface-2"
+      case surface3 = "surface-3"
+      case surfacePage = "surface-page"
+      case surfaceRaised = "surface-raised"
+      case surfaceOverlay = "surface-overlay"
+      case surfaceTop = "surface-top"
+      case surfaceSunken = "surface-sunken"
+      case surfaceWell2 = "surface-well-2"
+      case surfaceWell3 = "surface-well-3"
+      case surfaceSunkenStrong = "surface-sunken-strong"
+      case surfaceKbd = "surface-kbd"
+      case surfaceChrome = "surface-chrome"
+      case surfacePlaceholder = "surface-placeholder"
+      case textPrimary = "text-primary"
+      case textSecondary = "text-secondary"
+      case textTertiary = "text-tertiary"
+      case textDisabled = "text-disabled"
+      case textInverse = "text-inverse"
+      case borderRim = "border-rim"
+      case borderRimTop = "border-rim-top"
+      case borderHairline = "border-hairline"
+      case borderHover = "border-hover"
+      case borderDivider = "border-divider"
+      case borderInput = "border-input"
+      case borderField = "border-field"
+      case borderFocus = "border-focus"
+      case stateHover = "state-hover"
+      case stateSelected = "state-selected"
+      case selectionFill = "selection-fill"
+      case selectionInk = "selection-ink"
+      case selectionFillInverse = "selection-fill-inverse"
+      case plate0 = "plate-0"
+      case plate1 = "plate-1"
+      case plate2 = "plate-2"
+      case plate3 = "plate-3"
+      case actionPrimary = "action-primary"
+      case actionPrimaryHover = "action-primary-hover"
+      case actionPrimaryPress = "action-primary-press"
+      case actionPrimaryText = "action-primary-text"
+      case chartObserved = "chart-observed"
+      case chartPlan = "chart-plan"
+      case chartBand = "chart-band"
+      case chartMissing = "chart-missing"
+      case chartGrid = "chart-grid"
+      case chartBaseline = "chart-baseline"
+      case chartAxis = "chart-axis"
+      case chartLitTop = "chart-lit-top"
+      case chartLitMid = "chart-lit-mid"
+      case chartLitBase = "chart-lit-base"
+      case chartHeat1 = "chart-heat-1"
+      case chartHeat2 = "chart-heat-2"
+      case chartHeat3 = "chart-heat-3"
+      case chartHeat4 = "chart-heat-4"
+      case diagramEdgeMain = "diagram-edge-main"
+      case diagramEdge = "diagram-edge"
+      case diagramEdgeDim = "diagram-edge-dim"
+      case diagramStructure = "diagram-structure"
+      case diagramFocal = "diagram-focal"
+      case diagramFocalInk = "diagram-focal-ink"
+      case diagramFocalRule = "diagram-focal-rule"
+      case diagramFocalRuleContrast = "diagram-focal-rule-contrast"
+      case diagramHit = "diagram-hit"
+      case diagramFocalHit = "diagram-focal-hit"
+      case artField = "art-field"
+      case artTone1 = "art-tone-1"
+      case artTone2 = "art-tone-2"
+      case artTone3 = "art-tone-3"
+      case artTone4 = "art-tone-4"
+      case artMark = "art-mark"
+      case artQuietLimit = "art-quiet-limit"
+      case lineContrast = "line-contrast"
+      case inkContrast = "ink-contrast"
+      case fieldContrast = "field-contrast"
+      case scrim = "scrim"
+    }
+
+    /// The token's colour under this palette (cimip-gaps-3 T10), following the alias chain the CSS follows; with `increased` (Increase Contrast) the
+    /// more-contrast aliases first. Under `Palettes.basalt` it is Basalt's own token. Generated from the same graph as the web's token sheet.
+    public func color(_ token: Token, increased: Bool = false) -> ThemedColor {
+      ThemedColor(light: side(token, dark: false, increased: increased), dark: side(token, dark: true, increased: increased))
+    }
+
+    func side(_ token: Token, dark: Bool, increased: Bool) -> RGBA {
+      if increased {
+        switch token {
+        case .borderHairline: return side(.lineContrast, dark: dark, increased: true)
+        case .borderRim: return side(.lineContrast, dark: dark, increased: true)
+        case .borderRimTop: return side(.lineContrast, dark: dark, increased: true)
+        case .borderDivider: return side(.lineContrast, dark: dark, increased: true)
+        case .textTertiary: return side(.inkContrast, dark: dark, increased: true)
+        case .borderField: return side(.fieldContrast, dark: dark, increased: true)
+        case .borderHover: return side(.textSecondary, dark: dark, increased: true)
+        case .diagramFocalRule: return side(.diagramFocalRuleContrast, dark: dark, increased: true)
+        case .diagramHit: return side(.textPrimary, dark: dark, increased: true)
+        default: break
+        }
+      }
+      return dark ? darkSide(token, increased: increased) : lightSide(token, increased: increased)
+    }
+
+    private func lightSide(_ token: Token, increased: Bool) -> RGBA {
+      switch token {
+      case .statusDanger: return statusDanger?.light ?? Colors.statusDanger.light
+      case .statusSuccess: return statusSuccess?.light ?? Colors.statusSuccess.light
+      case .statusWarning: return statusWarning?.light ?? Colors.statusWarning.light
+      case .syntaxKeyword: return Colors.syntaxKeyword.light
+      case .syntaxString: return Colors.syntaxString.light
+      case .syntaxConstant: return Colors.syntaxConstant.light
+      case .syntaxFunction: return Colors.syntaxFunction.light
+      case .syntaxComment: return side(.textTertiary, dark: false, increased: increased)
+      case .surface0: return surface0?.light ?? Colors.surface0.light
+      case .surface1: return surface1?.light ?? Colors.surface1.light
+      case .surface2: return surface2?.light ?? Colors.surface2.light
+      case .surface3: return surface3?.light ?? Colors.surface3.light
+      case .surfacePage: return side(.surface0, dark: false, increased: increased)
+      case .surfaceRaised: return side(.surface1, dark: false, increased: increased)
+      case .surfaceOverlay: return side(.surface2, dark: false, increased: increased)
+      case .surfaceTop: return side(.surface3, dark: false, increased: increased)
+      case .surfaceSunken: return surfaceSunken?.light ?? Colors.surfaceSunken.light
+      case .surfaceWell2: return side(.surfaceSunken, dark: false, increased: increased)
+      case .surfaceWell3: return side(.surfaceSunken, dark: false, increased: increased)
+      case .surfaceSunkenStrong: return surfaceSunkenStrong?.light ?? Colors.surfaceSunkenStrong.light
+      case .surfaceKbd: return Colors.surfaceKbd.light
+      case .surfaceChrome: return Colors.surfaceChrome.light
+      case .surfacePlaceholder: return surfaceSunkenStrong?.light ?? Colors.surfacePlaceholder.light
+      case .textPrimary: return textPrimary?.light ?? Colors.textPrimary.light
+      case .textSecondary: return textSecondary?.light ?? Colors.textSecondary.light
+      case .textTertiary: return textTertiary?.light ?? Colors.textTertiary.light
+      case .textDisabled: return textDisabled?.light ?? Colors.textDisabled.light
+      case .textInverse: return actionPrimaryText?.light ?? Colors.textInverse.light
+      case .borderRim: return Colors.borderRim.light
+      case .borderRimTop: return Colors.borderRimTop.light
+      case .borderHairline: return Colors.borderHairline.light
+      case .borderHover: return Colors.borderHover.light
+      case .borderDivider: return Colors.borderDivider.light
+      case .borderInput: return Colors.borderInput.light
+      case .borderField: return side(.borderInput, dark: false, increased: increased)
+      case .borderFocus: return textSecondary?.light ?? Colors.borderFocus.light
+      case .stateHover: return Colors.stateHover.light
+      case .stateSelected: return Colors.stateSelected.light
+      case .selectionFill: return Colors.selectionFill.light
+      case .selectionInk: return side(.textPrimary, dark: false, increased: increased)
+      case .selectionFillInverse: return Colors.selectionFillInverse.light
+      case .plate0: return plate0?.light ?? Colors.plate0.light
+      case .plate1: return plate1?.light ?? Colors.plate1.light
+      case .plate2: return plate2?.light ?? Colors.plate2.light
+      case .plate3: return plate3?.light ?? Colors.plate3.light
+      case .actionPrimary: return actionPrimary?.light ?? Colors.actionPrimary.light
+      case .actionPrimaryHover: return actionPrimaryHover?.light ?? Colors.actionPrimaryHover.light
+      case .actionPrimaryPress: return actionPrimaryPress?.light ?? Colors.actionPrimaryPress.light
+      case .actionPrimaryText: return actionPrimaryText?.light ?? Colors.actionPrimaryText.light
+      case .chartObserved: return side(.textPrimary, dark: false, increased: increased)
+      case .chartPlan: return side(.textSecondary, dark: false, increased: increased)
+      case .chartBand: return side(.stateHover, dark: false, increased: increased)
+      case .chartMissing: return side(.borderInput, dark: false, increased: increased)
+      case .chartGrid: return side(.borderDivider, dark: false, increased: increased)
+      case .chartBaseline: return side(.borderInput, dark: false, increased: increased)
+      case .chartAxis: return side(.textTertiary, dark: false, increased: increased)
+      case .chartLitTop: return chartLitTop?.light ?? Colors.chartLitTop.light
+      case .chartLitMid: return chartLitMid?.light ?? Colors.chartLitMid.light
+      case .chartLitBase: return chartLitBase?.light ?? Colors.chartLitBase.light
+      case .chartHeat1: return chartHeat1?.light ?? Colors.chartHeat1.light
+      case .chartHeat2: return chartHeat2?.light ?? Colors.chartHeat2.light
+      case .chartHeat3: return chartHeat3?.light ?? Colors.chartHeat3.light
+      case .chartHeat4: return chartHeat4?.light ?? Colors.chartHeat4.light
+      case .diagramEdgeMain: return side(.textPrimary, dark: false, increased: increased)
+      case .diagramEdge: return side(.textSecondary, dark: false, increased: increased)
+      case .diagramEdgeDim: return side(.borderInput, dark: false, increased: increased)
+      case .diagramStructure: return side(.borderInput, dark: false, increased: increased)
+      case .diagramFocal: return side(.actionPrimary, dark: false, increased: increased)
+      case .diagramFocalInk: return side(.actionPrimaryText, dark: false, increased: increased)
+      case .diagramFocalRule: return Colors.diagramFocalRule.light
+      case .diagramFocalRuleContrast: return Colors.diagramFocalRuleContrast.light
+      case .diagramHit: return side(.textSecondary, dark: false, increased: increased)
+      case .diagramFocalHit: return side(.actionPrimaryHover, dark: false, increased: increased)
+      case .artField: return surface0?.light ?? Colors.artField.light
+      case .artTone1: return artTone1?.light ?? Colors.artTone1.light
+      case .artTone2: return artTone2?.light ?? Colors.artTone2.light
+      case .artTone3: return artTone3?.light ?? Colors.artTone3.light
+      case .artTone4: return artTone4?.light ?? Colors.artTone4.light
+      case .artMark: return side(.textPrimary, dark: false, increased: increased)
+      case .artQuietLimit: return side(.artTone2, dark: false, increased: increased)
+      case .lineContrast: return Colors.lineContrast.light
+      case .inkContrast: return textSecondary?.light ?? Colors.inkContrast.light
+      case .fieldContrast: return textSecondary?.light ?? Colors.fieldContrast.light
+      case .scrim: return Colors.scrim.light
+      }
+    }
+
+    private func darkSide(_ token: Token, increased: Bool) -> RGBA {
+      switch token {
+      case .statusDanger: return statusDanger?.dark ?? Colors.statusDanger.dark
+      case .statusSuccess: return statusSuccess?.dark ?? Colors.statusSuccess.dark
+      case .statusWarning: return statusWarning?.dark ?? Colors.statusWarning.dark
+      case .syntaxKeyword: return Colors.syntaxKeyword.dark
+      case .syntaxString: return Colors.syntaxString.dark
+      case .syntaxConstant: return Colors.syntaxConstant.dark
+      case .syntaxFunction: return Colors.syntaxFunction.dark
+      case .syntaxComment: return side(.textTertiary, dark: true, increased: increased)
+      case .surface0: return surface0?.dark ?? Colors.surface0.dark
+      case .surface1: return surface1?.dark ?? Colors.surface1.dark
+      case .surface2: return surface2?.dark ?? Colors.surface2.dark
+      case .surface3: return surface3?.dark ?? Colors.surface3.dark
+      case .surfacePage: return side(.surface0, dark: true, increased: increased)
+      case .surfaceRaised: return side(.surface1, dark: true, increased: increased)
+      case .surfaceOverlay: return side(.surface2, dark: true, increased: increased)
+      case .surfaceTop: return side(.surface3, dark: true, increased: increased)
+      case .surfaceSunken: return surfaceSunken?.dark ?? side(.surface1, dark: true, increased: increased)
+      case .surfaceWell2: return side(.surface2, dark: true, increased: increased)
+      case .surfaceWell3: return side(.surface3, dark: true, increased: increased)
+      case .surfaceSunkenStrong: return surfaceSunkenStrong?.dark ?? side(.surface2, dark: true, increased: increased)
+      case .surfaceKbd: return Colors.surfaceKbd.dark
+      case .surfaceChrome: return Colors.surfaceChrome.dark
+      case .surfacePlaceholder: return surface3?.dark ?? Colors.surfacePlaceholder.dark
+      case .textPrimary: return textPrimary?.dark ?? Colors.textPrimary.dark
+      case .textSecondary: return textSecondary?.dark ?? Colors.textSecondary.dark
+      case .textTertiary: return textTertiary?.dark ?? Colors.textTertiary.dark
+      case .textDisabled: return textDisabled?.dark ?? Colors.textDisabled.dark
+      case .textInverse: return actionPrimaryText?.dark ?? Colors.textInverse.dark
+      case .borderRim: return Colors.borderRim.dark
+      case .borderRimTop: return Colors.borderRimTop.dark
+      case .borderHairline: return Colors.borderHairline.dark
+      case .borderHover: return Colors.borderHover.dark
+      case .borderDivider: return Colors.borderDivider.dark
+      case .borderInput: return Colors.borderInput.dark
+      case .borderField: return side(.borderInput, dark: true, increased: increased)
+      case .borderFocus: return side(.textSecondary, dark: true, increased: increased)
+      case .stateHover: return Colors.stateHover.dark
+      case .stateSelected: return Colors.stateSelected.dark
+      case .selectionFill: return Colors.selectionFill.dark
+      case .selectionInk: return side(.textPrimary, dark: true, increased: increased)
+      case .selectionFillInverse: return Colors.selectionFillInverse.dark
+      case .plate0: return plate0?.dark ?? Colors.plate0.dark
+      case .plate1: return plate1?.dark ?? Colors.plate1.dark
+      case .plate2: return plate2?.dark ?? Colors.plate2.dark
+      case .plate3: return plate3?.dark ?? Colors.plate3.dark
+      case .actionPrimary: return actionPrimary?.dark ?? Colors.actionPrimary.dark
+      case .actionPrimaryHover: return actionPrimaryHover?.dark ?? Colors.actionPrimaryHover.dark
+      case .actionPrimaryPress: return actionPrimaryPress?.dark ?? Colors.actionPrimaryPress.dark
+      case .actionPrimaryText: return actionPrimaryText?.dark ?? Colors.actionPrimaryText.dark
+      case .chartObserved: return side(.textPrimary, dark: true, increased: increased)
+      case .chartPlan: return side(.textSecondary, dark: true, increased: increased)
+      case .chartBand: return side(.stateHover, dark: true, increased: increased)
+      case .chartMissing: return side(.borderInput, dark: true, increased: increased)
+      case .chartGrid: return side(.borderDivider, dark: true, increased: increased)
+      case .chartBaseline: return side(.borderInput, dark: true, increased: increased)
+      case .chartAxis: return side(.textTertiary, dark: true, increased: increased)
+      case .chartLitTop: return chartLitTop?.dark ?? Colors.chartLitTop.dark
+      case .chartLitMid: return chartLitMid?.dark ?? Colors.chartLitMid.dark
+      case .chartLitBase: return chartLitBase?.dark ?? Colors.chartLitBase.dark
+      case .chartHeat1: return chartHeat1?.dark ?? Colors.chartHeat1.dark
+      case .chartHeat2: return chartHeat2?.dark ?? Colors.chartHeat2.dark
+      case .chartHeat3: return chartHeat3?.dark ?? Colors.chartHeat3.dark
+      case .chartHeat4: return chartHeat4?.dark ?? Colors.chartHeat4.dark
+      case .diagramEdgeMain: return side(.textPrimary, dark: true, increased: increased)
+      case .diagramEdge: return side(.textSecondary, dark: true, increased: increased)
+      case .diagramEdgeDim: return side(.borderInput, dark: true, increased: increased)
+      case .diagramStructure: return side(.borderInput, dark: true, increased: increased)
+      case .diagramFocal: return side(.actionPrimary, dark: true, increased: increased)
+      case .diagramFocalInk: return side(.actionPrimaryText, dark: true, increased: increased)
+      case .diagramFocalRule: return Colors.diagramFocalRule.dark
+      case .diagramFocalRuleContrast: return Colors.diagramFocalRuleContrast.dark
+      case .diagramHit: return side(.textSecondary, dark: true, increased: increased)
+      case .diagramFocalHit: return side(.actionPrimaryHover, dark: true, increased: increased)
+      case .artField: return surface0?.dark ?? Colors.artField.dark
+      case .artTone1: return artTone1?.dark ?? Colors.artTone1.dark
+      case .artTone2: return artTone2?.dark ?? Colors.artTone2.dark
+      case .artTone3: return artTone3?.dark ?? Colors.artTone3.dark
+      case .artTone4: return artTone4?.dark ?? Colors.artTone4.dark
+      case .artMark: return side(.textPrimary, dark: true, increased: increased)
+      case .artQuietLimit: return side(.artTone2, dark: true, increased: increased)
+      case .lineContrast: return Colors.lineContrast.dark
+      case .inkContrast: return side(.textSecondary, dark: true, increased: increased)
+      case .fieldContrast: return side(.textSecondary, dark: true, increased: increased)
+      case .scrim: return Colors.scrim.dark
+      }
+    }
   }
 
   /// Basalt ships no palette: `basalt` is Basalt's own look (every hook unset). An app defines its own (`paletteSwift` writes one from a definition
@@ -779,6 +1167,8 @@ extension Basalt {
     public static let switchThumb: Double = 14
     /// Keyboard-key height, everywhere a Kbd appears.
     public static let kbd: Double = 20
+    /// An image tile in the composer's tray: 64 square, border-box (the chat round's decision, 2.7).
+    public static let thumb: Double = 64
     /// Badge height.
     public static let badge: Double = 22
     /// Default table row height; compact and touch densities override it.

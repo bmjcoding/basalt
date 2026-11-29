@@ -183,7 +183,8 @@ describe("Composer", () => {
     const page = await open(COMPOSER());
     const got = await page.evaluate(() => {
       const ta = document.querySelector("#c textarea");
-      const buttons = [...document.querySelectorAll("#c .basalt-composer-actions button")].map((b) => b.textContent);
+      // Send is an icon button (Build C): the buttons are read by their names.
+      const buttons = [...document.querySelectorAll("#c .basalt-composer-actions button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
       const send = document.querySelector("#c .basalt-composer-send");
       return { name: ta.getAttribute("aria-label"), labels: ta.labels?.length ?? 0, label: document.querySelector("#c label"), buttons, variant: send.dataset.variant, keys: send.getAttribute("aria-keyshortcuts"), hint: ta.enterKeyHint, live: document.querySelector("#c .basalt-composer-status").getAttribute("aria-live") };
     });
@@ -250,9 +251,10 @@ describe("Composer", () => {
     assert.deepEqual(await page.evaluate(() => window.sends), [], "the other modifier does not send");
     await page.keyboard.press(apple ? "Meta+Enter" : "Control+Enter");
     assert.deepEqual(await page.evaluate(() => window.sends), ["Rerun the arm64 job"]);
-    const got = await page.evaluate(() => ({ keys: document.querySelector("#c .basalt-composer-send").getAttribute("aria-keyshortcuts"), chips: document.querySelector("#c .basalt-action-shortcut [data-kbd-hint]")?.textContent, hint: document.querySelector("#c textarea").enterKeyHint }));
+    const got = await page.evaluate(() => ({ keys: document.querySelector("#c .basalt-composer-send").getAttribute("aria-keyshortcuts"), chips: document.querySelectorAll("#c .basalt-kbd").length, hint: document.querySelector("#c textarea").enterKeyHint }));
     assert.equal(got.keys, apple ? "Meta+Enter" : "Control+Enter");
-    assert.ok(got.chips, "the shortcut's chips are drawn beside Send");
+    // Build C: the key is in Send's tooltip, never chips beside it (was "the shortcut's chips are drawn beside Send").
+    assert.equal(got.chips, 0, "no chip in the composer");
     assert.equal(got.hint, "", "Enter is a new line, so the soft keyboard's key says so");
     await page.close();
   });
