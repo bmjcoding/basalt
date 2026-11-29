@@ -99,6 +99,9 @@ const sx = SEARCH.c + SEARCH.r * Math.SQRT1_2; // where the handle meets the len
  * s: the closed drawing (selected). seam: [slot, "start" | "end", where] for the one opening at rest.
  * sel: slot -> stroke that differs in the selected drawing only (unfolds); rest: slot -> stroke at rest only.
  * group/rotate: same drawing, different angle (spins). of: the group's drawing.
+ * mark: a rich glyph that is a mark beside text, not tall (DECISIONS 468, R3). Tall is the rich family, a mark the line family, with one exception named
+ * here: pause, drawn rich only so its bars can fill, is a mark, as its pair play is. generate.mjs writes `tall` into each tall glyph's module, and a tall
+ * glyph beside one line of text is lifted by size-icon-lift (docs/foundations.md, Icons, Beside a line of text).
  */
 export const GLYPHS = {
   // ------------------------------------------------------------------------------- actions: three straight lines
@@ -126,7 +129,7 @@ export const GLYPHS = {
   // rest each loop folds to the one line drawn before: slots 1 and 3 (5 and 7) grow from the bar's ends, slot 2 (and 6)
   // from its middle, so the bar thickens evenly about its centreline.
   pause: {
-    family: "rich", label: "Pause", ph: "Pause", where: "none: two bars have no joint",
+    family: "rich", mark: true, label: "Pause", ph: "Pause", where: "none: two bars have no joint",
     s: [L(7.75, 5, 7.75, 19), L(7.75, 19, 9.25, 19), L(9.25, 19, 9.25, 5), L(9.25, 5, 7.75, 5),
         L(14.75, 5, 14.75, 19), L(14.75, 19, 16.25, 19), L(16.25, 19, 16.25, 5), L(16.25, 5, 14.75, 5)],
     rest: { 0: L(8.5, 5, 8.5, 19), 1: O(8.5, 19), 2: O(8.5, 12), 3: O(8.5, 5),

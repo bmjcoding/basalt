@@ -40,21 +40,34 @@ export interface IconProps {
 const isCore = (icon: IconComponent) => (icon as { glyph?: unknown }).glyph !== undefined;
 
 /**
+ * Whether a glyph is tall (DECISIONS 468, R3), from the glyph a part was given, before the icon set's lookup, so a replaced glyph keeps the flag of the one
+ * it replaces: a core glyph says so in its drawing (the rich family, except pause); a long-tail glyph (Phosphor Bold) is tall, except the select and sort
+ * carets Basalt draws itself. Beside one line of text the stylesheet lifts a tall glyph by `size-icon-lift`; a mark stays centred.
+ */
+export function tallOf(icon: IconComponent, slot?: SystemIconSlot): boolean {
+  const data = (icon as { glyph?: { tall?: boolean } }).glyph;
+  return data ? Boolean(data.tall) : slot !== "select-caret" && slot !== "sort-caret";
+}
+
+/**
  * An icon at Basalt's weight. The core glyphs are 2.25 on the 24 grid at every size, and the long tail is Phosphor Bold at
  * 16, 20 and 24, which draws the same stroke (24 of 256). Fill only where the council allowed it. Colour comes from the
  * text colour.
  */
 export function Icon({ icon, slot, ...props }: IconProps) {
-  return drawIcon(useIcon(icon, slot), props);
+  return drawIcon(useIcon(icon, slot), props, tallOf(icon, slot));
 }
 
-/** `Icon` without the icon set's lookup: the icon as given (a control that has already looked it up). */
-export function IconDrawing({ icon, ...props }: Omit<IconProps, "slot">) {
-  return drawIcon(icon, props);
+/**
+ * `Icon` without the icon set's lookup: the icon as given (a control that has already looked it up). `tall` is the given glyph's, worked out before the
+ * lookup (`tallOf`); without it, the icon's own.
+ */
+export function IconDrawing({ icon, tall, ...props }: Omit<IconProps, "slot"> & { tall?: boolean }) {
+  return drawIcon(icon, props, tall ?? tallOf(icon));
 }
 
 /** The drawing itself: one element, no wrapper component. */
-function drawIcon(Glyph: IconComponent, { size = 16, selected = false, fillSafe = false, label, className }: Omit<IconProps, "slot" | "icon">) {
+function drawIcon(Glyph: IconComponent, { size = 16, selected = false, fillSafe = false, label, className }: Omit<IconProps, "slot" | "icon">, tall: boolean) {
   const weight: NonNullable<IconGlyphProps["weight"]> = selected && (fillSafe || isCore(Glyph)) ? "fill" : "bold";
   return (
     <Glyph
@@ -65,6 +78,7 @@ function drawIcon(Glyph: IconComponent, { size = 16, selected = false, fillSafe 
       aria-label={label}
       role={label ? "img" : undefined}
       focusable="false"
+      data-tall={tall ? "" : undefined}
     />
   );
 }

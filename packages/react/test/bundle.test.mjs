@@ -681,7 +681,9 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
   // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
   // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
   // Terminal 50,042 on main, 50,172 with E6 (+130), so 50,053 to 50,183.
-  assert.ok(bytes < 50_355, `Terminal bundle is ${bytes} bytes`);
+  // The icon lift (DECISIONS 468, PR 3): data-tall from the glyph as given, and the lift's rules; this file's graph() on origin/claude/icon-morphs dd54d5a8
+  // (55,262, already over: tests are paused, DECISIONS 359, so that overrun is not this branch's) and on the lift head (55,488, +226): 50,355 to 50,581.
+  assert.ok(bytes < 50_581, `Terminal bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|tooltip)\//.test(f)));
 });
@@ -689,7 +691,9 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
 // The glyph engine (src/glyph-flight.tsx) is the one lazy module a control loads: its own file, which carries its own copy of the glyph drawing and the
 // engine, so that no other module is re-split for it. What an app fetches for it, once, after its first paint: measured 7,568 bytes minified (3.4 KB gzipped); DECISIONS 221
 // alone; the limit is that rounded up to the next 50. An app that also uses MorphIcon fetches the same file (the overlap is lazy bytes, never up front).
-const ENGINE_LIMIT = 7_600;
+// The icon lift (DECISIONS 468, PR 3): a frame in flight keeps the seat's data-tall. lazyGraph() on origin/claude/icon-morphs dd54d5a8 measures 8,907 (already
+// over: tests are paused, DECISIONS 359, so that overrun is not this branch's) and on the lift head 9,117 (+210): the limit rises by that alone, 7,600 to 7,810.
+const ENGINE_LIMIT = 7_810;
 for (const [label, names] of [["a toggle", "Button"], ["a done seat", "IconButton"], ["navigation", "NavItem, TabBarItem"], ["the copy buttons", "CodeBlock, Terminal"], ["an app that already uses MorphIcon", "Button, IconButton, CopyGlyph, CheckGlyph, MorphIcon"]]) {
   test(`the glyph engine is one lazy file of at most ${ENGINE_LIMIT} bytes that an eager control fetches: ${label}`, async () => {
     const { bytes, files } = await lazyGraph(names);
@@ -1072,8 +1076,9 @@ test("Stat and StageRail load the anchored popover only on demand", async () => 
 
 // cimip-gaps-3 T9 (DECISIONS 403, test 10): an icon set's cost, measured with bundle() on the T9 head (the default Button is in the Button limit above, with its
 // +427 for the lookup): IconProvider alone 259 bytes, defineGlyph with the renderer 2,794, one glyph (CloseGlyph) 2,836, Icon 745 (384 on main); each limit
-// the measure rounded up to the next 50.
-for (const [name, limit] of [["IconProvider", 300], ["defineGlyph", 2_850], ["Icon", 800]]) {
+// the measure rounded up to the next 50. The icon lift (DECISIONS 468, PR 3): Icon works out tallness from the glyph as given and draws data-tall, 745 to 863
+// bytes with bundle() on origin/claude/icon-morphs dd54d5a8 and the lift head, so 800 to 900.
+for (const [name, limit] of [["IconProvider", 300], ["defineGlyph", 2_850], ["Icon", 900]]) {
   test(`${name} alone, for an icon set, is small and loads no Base UI, Phosphor or engine`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);

@@ -475,8 +475,9 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   page or a work area, never inside a card or a panel, where it would leave the box empty.
 - **An optical correction belongs to one lockup** (micro-details m1, T4). It lives in that component's CSS as a token or a value derived
   from the lockup's own sizes, carries a comment saying what it corrects, and is looked at enlarged in both themes; a glyph's correction is
-  drawn in the glyph (`glyphs/source.mjs`), never faked with a margin. There is no ±1px utility, class, prop or token, and an app never
-  writes a raw nudge against a Basalt part. The Callout's icon sits `(text-sm line − icon-sm) / 2` below its title's line top.
+  drawn in the glyph (`glyphs/source.mjs`), never faked with a margin. There is no ±1px utility, class or prop, and one named exception with a
+  token: the icon lift ([Icons](#icons), Beside a line of text). An app never writes a raw nudge against a Basalt part. The Callout's icon sits on
+  its title's first line, lifted by `size-icon-lift`.
 - **A wrapped choice's mark sits on its first line.** A choice label is one grid row of mark and words, centred in any spare height,
   with the mark at the row's top and a margin that makes its box one line tall (`(1lh − the mark's size) / 2`, the mark taking the
   label's font), so a one-line choice is where it was and a wrapped one keeps its mark beside its first line, at raised line spacing
@@ -3514,6 +3515,37 @@ never change; the key glyphs and service marks are never replaced. A diagram's s
   Danger is the XCircle, everywhere. **Retry is `ArrowClockwise`, everywhere** (the owner's pick, 29 Nov): Basalt's `HistoryGlyph` is the counter-clockwise
   clock, so that direction already means history.
 
+- **Beside a line of text** (DECISIONS 468, the council; the owner's value, and his answer on controls, DECISIONS 470). A tall glyph beside one
+  line of text sits with its bottom on the baseline: `size-icon-lift`, 1.5px, above the capitals' centre. 1.5px is the owner's chosen value
+  ("bottom on the baseline" is his name for it), not a measurement of the font: the lifted ink ends about 0.76px above the baseline at 16px and
+  about on it at 14px, and no one corrects it from the metrics. It is applied whole or not at all, by `translate`, so no layout, line height or
+  neighbour moves, and it moves a glyph **with its own box, never inside one**.
+  - *When:* the glyph is at least as large as the text (16 beside 12 to 16px, 20 beside up to 20, 24 beside up to 24). Beside larger text the
+    capitals are as tall as the glyph and nothing dips: no lift. The stylesheet's expression is a step, never a ramp: no part of the lift is ever drawn.
+  - *Which glyphs:* tall ones. A core glyph is tall when `source.mjs` draws it in the `rich` family, and a mark when it is in the `line` family
+    (menu, plus, close, minus, check, more, play, external, the four arrows and the four chevrons); `pause` is drawn rich only so its bars can fill,
+    and is a mark, as its pair `play` is (`mark: true` in `source.mjs`). There is no numeric cutoff. The generator writes `tall` into each tall
+    glyph's module. Phosphor Bold glyphs are tall, except the select and sort carets Basalt draws itself. Tallness is worked out from the glyph a
+    part was given, before the icon set's lookup, and drawn as `data-tall` on the SVG, so a Phosphor glyph and a replaced glyph keep it; an icon
+    set's own component that drops the attribute stays centred.
+  - *Three cases, and nowhere else.* **A head's icon-only action group** beside a one-line title moves as one, glyph, plate, ring and hit area
+    (`CardHeader`'s action, `AppSectionHead` and a sub-section's head while the actions are beside the title, the drawer's head, `Stat`'s hint);
+    every icon-only group lifts, whatever it holds, a lone close or More included, so the actions of two heads side by side stay level, and a
+    group that holds a text button stays. `AppPageHead` and the sheet heads are 18px and up: no lift. **A tall glyph on a line of a text block**
+    moves alone: the status mark of `Callout`, `Toast` and a notification, `FileRows`' Sent and Not sent marks, the terminal head's state (a code
+    caption's) and the terminal's tall gutter marks, `DisclosureRow`'s lead mark and `PanelRow`'s glyph lead; `StageMark` in `StageList`,
+    `RunTimeline` and the rail's list form lifts as a seat, its ring with it, so a stage never hops between states, and each connector takes the
+    same `translate`, so the gaps stay `space-1`. **A link's logo or leading glyph** moves alone: `SocialLinks`, `ProfileLinks`, a tall glyph in a
+    `Link` or a `TextButton`. The HTML skill draws the same where it has the part (`.panel-head` and `.section-head`, `.callout`, the terminal,
+    `.run-stages`, `.run-steps` and a rail's rows, `.links`, `.profile-links`).
+  - *Never:* a glyph centred in a control never moves (the owner: "centered.", DECISIONS 470): `Button`, `ToolbarButton`, a chip, a segment, a
+    tab, `NavItem`, a popup row, a trigger, a field's adornment, `SwitchRow`, an accordion trigger, a one-line band, `Badge`. Nor does a mark
+    (except inside a head's group, which moves as one), an icon alone, an icon above its label (`TabBar`, the horizontal `StageRail`), an icon
+    centred on a block of several lines, a drawn form control, a dot, braille, `Kbd`, a swatch, an avatar, an app's own node in an `IconButton`,
+    or `Toast`'s close.
+  - *The new-tab arrow* is a mark, so it centres on the capitals at every text size, as it does in a `Button` and a `LinkCard`: its box's centre
+    half the cap height (`font-cap-height`, 0.71, Geist's own, sans and mono) above the baseline. The move grows with the text: about 3px at
+    14px, 4px at 16, 6px at 24 and 30px at 72, where the arrow's centre used to sit under the baseline.
 - **Site icons** (council, DECISIONS 106 and 107). The set for a site's links is Phosphor Bold's own logos, at 16, 20 and 24:
   GithubLogo, XLogo, LinkedinLogo, InstagramLogo, YoutubeLogo, and EnvelopeSimple for email, with TerminalWindow for a palette
   or panel glyph (not a social link). Substack, Bluesky, Threads, TikTok, Medium and RSS have no mark here: a service

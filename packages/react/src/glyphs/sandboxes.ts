@@ -8,4 +8,5 @@ export const SandboxesGlyph = /* @__PURE__ */ glyph({
   rest: { 7: [20, 12.25, 20, 16] },
   loops: [[0,1,7,6,5,4],[0,1,2,3]],
   evenodd: true,
+  tall: true,
 });

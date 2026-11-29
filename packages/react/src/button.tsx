@@ -7,7 +7,7 @@ import { useIcon } from "./icon-set";
 import type { SystemIconSlot } from "./icon-set";
 import { changes, glyphOf } from "./control-seat";
 import { isConfirmCheck, useConfirmPhase } from "./confirm-ink";
-import { Icon, IconDrawing } from "./icon";
+import { Icon, IconDrawing, tallOf } from "./icon";
 import { NewTabGlyph, NewTabWords, newTabRender, newTabWords } from "./new-tab";
 import { Reserve } from "./reserve";
 import { Spinner } from "./spinner";
@@ -274,8 +274,8 @@ function DoneSeat({ icon: given, doneIcon: givenDone, done, size, selected, fill
   const morph = willMorph({ icon, selected }, { icon: doneIcon, selected: false });
   return (
     <span className="basalt-button-swap" aria-hidden="true" data-morph={morph ? "" : undefined}>
-      <IconDrawing icon={icon} size={size} selected={selected} fillSafe={fillSafe} />
-      <IconDrawing icon={doneIcon} size={size} />
+      <IconDrawing icon={icon} size={size} selected={selected} fillSafe={fillSafe} tall={tallOf(given, slot)} />
+      <IconDrawing icon={doneIcon} size={size} tall={tallOf(givenDone)} />
       {Morph ? <Morph overlay icon={done ? doneIcon : icon} selected={done ? false : selected} size={size} from={from} /> : null}
     </span>
   );
