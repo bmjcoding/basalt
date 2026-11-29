@@ -4,7 +4,6 @@
   "modules/braille.js": { "count": 1, "data": false, "takes": "the braille spinner's drawing", "safe": "a constant drawing; nothing from the page" },
   "modules/chart.js": { "count": 3, "data": true, "takes": "a chart's figure, its plot and its table, from the page's chart JSON", "safe": "every word and number goes through esc; ids are the module's own" },
   "modules/combobox.js": { "count": 2, "data": true, "takes": "an option's row and its check glyph", "safe": "labels and descriptions are set as textContent; the row markup and the glyph are constants" },
-  "modules/command-list.js": { "count": 2, "data": true, "takes": "the list's frame from its data-label, data-noun and data-placeholder, and a detail pane's string from the author's own detail function", "safe": "the attributes go through esc; a detail string is the author's code, not data" },
   "modules/forms.js": { "count": 2, "data": false, "takes": "the file field's face (the paperclip and its empty word spans) and Clear's close glyph", "safe": "constant drawings; the page's words and the file's name and size are set as textContent and aria-label" },
   "modules/copy.js": { "count": 3, "data": false, "takes": "the button's own markup, and the copied or failed state's glyph and words", "safe": "markup the button already held, and constants" },
   "modules/diagram-motion.js": { "count": 1, "data": false, "takes": "the pause button's seat with the pause glyph's two forms", "safe": "constant markup and a drawing from the glyph set" },
@@ -18,8 +17,6 @@
   "modules/links.js": { "count": 2, "data": false, "takes": "the visually hidden words that say a link opens a new tab or is external", "safe": "the words are the module's own, through esc" },
   "modules/loops.js": { "count": 1, "data": false, "takes": "the icon toggle's pause glyph, both forms in one box", "safe": "a drawing from the glyph set" },
   "modules/menu.js": { "count": 1, "data": false, "takes": "a checkable row's check or radio mark", "safe": "constant markup" },
-  "modules/notifications.js": { "count": 3, "data": true, "takes": "the centre's frame, its foot and its entries, from the options a page passes", "safe": "words go through esc; links pass safeHref; side and align are picked from the popover's values" },
-  "modules/number.js": { "count": 2, "data": false, "takes": "a number field's two stepper buttons", "safe": "constant markup and glyphs; the labels are the module's own" },
   "modules/palette.js": { "count": 3, "data": true, "takes": "the palette's frame, its rows and its spoken words, from the page's groups and items", "safe": "words go through esc; a link passes safeHref before it is followed" },
   "modules/runs.js": { "count": 1, "data": false, "takes": "a stage mark's icon", "safe": "an icon looked up from the stage's known state; an unknown state draws nothing" },
   "modules/sparkline.js": { "count": 2, "data": true, "takes": "a sparkline's drawing and its label, times and marks' labels, from the page's JSON; then the plot's line and marks at its measured width", "safe": "the label, the empty text, the written times and the marks' labels go through esc (the image's name too); the line and the marks are numbers the script computed" },
@@ -27,7 +24,6 @@
   "modules/still-table.js": { "count": 1, "data": false, "takes": "a sortable header's caret glyphs", "safe": "drawings from the icon and glyph sets" },
   "modules/terminal.js": { "count": 3, "data": true, "takes": "a terminal's lines and its stage lines, its title and its copy buttons (drawn once with their three glyphs)", "safe": "each line, stage word and the title go through esc; a stage's mark comes from its known state; the button is constant" },
   "modules/theme.js": { "count": 2, "data": false, "takes": "the theme toggle's sun or moon icon", "safe": "icons from the icon set" },
-  "modules/toast.js": { "count": 4, "data": true, "takes": "a toast's parts, made once (its text block and Dismiss), its seat's mark, its title from Basalt.toast's options, and its drain bar (micro-details m5: fill writes into parts made once, so focus survives an update; 2 to 4)", "safe": "the parts' ids are the module's own counter and Dismiss's glyph is a build-time constant; the seat is a known icon or the braille tag, chosen by a known status; the title's words go through esc and its count is a number; the drain's duration is a number" },
   "modules/tooltip.js": { "count": 1, "data": true, "takes": "a tooltip's words from data-tooltip, and its key chips", "safe": "the words and keys go through esc" },
   "modules/topbar.js": { "count": 1, "data": false, "takes": "the footer label's toggle button", "safe": "constant markup with the module's own id" }
 }

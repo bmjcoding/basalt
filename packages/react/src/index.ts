@@ -136,6 +136,8 @@ export { GanttDiagram } from "./gantt-diagram";
 export type { GanttDiagramProps, GanttLabels, GanttPhase, GanttTask, GanttUnit } from "./gantt-diagram";
 export { KanbanDiagram } from "./kanban-diagram";
 export type { KanbanCard, KanbanColumn, KanbanDiagramProps, KanbanLabels } from "./kanban-diagram";
+export { ImageViewer, preloadImageViewer } from "./image-viewer";
+export type { ImageViewerImage, ImageViewerProps } from "./image-viewer";
 export { JourneyDiagram } from "./journey-diagram";
 export type { JourneyDiagramProps, JourneyLabels, JourneyLevel, JourneyStage } from "./journey-diagram";
 export { ServiceBlueprintDiagram } from "./service-blueprint-diagram";

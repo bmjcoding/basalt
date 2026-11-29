@@ -48,7 +48,6 @@ for (const scheme of THEMES) {
 
 const FILLS = `<div class="panel panel-pad" id="panel" style="width: 420px">
   <div class="segment" role="group" aria-label="Range"><button aria-pressed="true">Day</button><button aria-pressed="false">Week</button></div>
-  <div class="choice-card-group" role="radiogroup" aria-label="Plan"><label class="panel choice-card"><input class="choice-card-input" type="radio" name="plan" value="pro" checked aria-labelledby="pro-t"><span class="choice-card-head"><span class="choice-card-title" id="pro-t">Pro</span><span class="choice-card-box" aria-hidden="true"></span></span></label></div>
   <button class="btn" id="toggle" aria-pressed="true"><span class="btn-check" aria-hidden="true"></span>Pause animations</button>
   <div class="field"><label for="region">Region</label><span class="select"><select class="input" id="region"><option value="eu">Frankfurt</option></select></span></div>
 </div>`;
@@ -61,7 +60,6 @@ const fills = (page) => page.evaluate(() => {
   return {
     "lit row plate (--panel-plate)": rgba(read(panel, "--panel-plate")),
     "segment pill (--pill-fill)": rgba(read(document.querySelector(".segment"), "--pill-fill")),
-    "selected choice card": rgba(getComputedStyle(document.querySelector(".choice-card")).backgroundColor),
     "pressed toggle": rgba(getComputedStyle(document.getElementById("toggle")).backgroundColor),
     "select's lit option plate": rgba(read(document.getElementById("region"), "--_pop-plate")),
   };

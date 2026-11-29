@@ -86,7 +86,7 @@
       _.scrollStop(body, title);
       return;
     }
-    if (d.matches('.search, .palette') || d.hasAttribute('data-form') || d.querySelector(':scope > .sheet-head, :scope > .sheet-foot')) return;
+    if (d.matches('.palette') || d.hasAttribute('data-form') || d.querySelector(':scope > .sheet-head, :scope > .sheet-foot')) return;
     var sheet = d.matches('.sheet');
     var held = function (box) {
       var actions = box.querySelector(':scope > .dialog-actions');

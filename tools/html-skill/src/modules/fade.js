@@ -1,5 +1,5 @@
 /* Basalt HTML script, fade module: cut content fades (cimip-gaps-3 t7, DECISIONS 395 to 399), for the modules that scroll (tabs, segment, code, terminal,
-   palette, command list, filter, notifications, search, menu, combobox, dialog, popover, sheet, pane). Not a page API. React's own scroll-fade.ts is bundled
+   palette, filter, menu, combobox, dialog, popover, sheet, pane). Not a page API. React's own scroll-fade.ts is bundled
    in by the build, so the two cannot drift: _.scrollFade(port, opts) fades a scrollport at each edge that hides more (opts: axis, content, insets, pinned,
    skip, ring; it returns refresh, keep and stop) and _.revealIn(port, item, edges) brings an item clear of the fade on both axes. _.port(host, cls, opts)
    moves a popup's or a panel's content into its port, and _.scrollStop(box, name) makes a port that overflows with nothing focusable a keyboard stop.

@@ -51,7 +51,7 @@ const APP = `<div class="app-shell" data-tabbar>
   </aside>
   <div class="app-column">
     <header class="app-header"><div class="app-bar"><h1 class="app-title">Overview</h1><span class="spacer"></span><div class="app-actions"><button class="btn" data-variant="ghost" data-icon-only data-theme-toggle></button><button class="btn" data-variant="primary">New entry</button></div></div></header>
-    <main class="app-main" id="main"><div style="height: 1600px"><button class="btn" id="toast-btn">Toast</button></div></main>
+    <main class="app-main" id="main"><div style="height: 1600px"></div></main>
   </div>
   <nav class="tab-bar" aria-label="Primary"><ul class="tab-bar-list">
     <li><a class="tab-bar-item" href="#home" aria-current="page"><span class="tab-bar-glyph"><span data-glyph="home" data-size="24"></span></span><span class="tab-bar-label">Home</span></a></li>
@@ -62,7 +62,7 @@ const APP = `<div class="app-shell" data-tabbar>
 </div>
 <dialog class="panel float modal sheet" id="more" data-side="bottom"><div class="tab-bar-sheet-head"><h2 class="dialog-title">More</h2><button class="btn" data-variant="ghost" data-icon-only data-edge="end" aria-label="Close more" data-dialog-close><span data-glyph="close"></span></button></div>
   <nav class="nav" aria-label="More"><ul class="nav-list"><li><a class="nav-item" href="#settings" id="more-settings"><span class="nav-pill"><span data-glyph="settings" data-size="24"></span><span class="nav-label">Settings</span></span></a></li></ul></nav></dialog>
-<script>document.getElementById('toast-btn').addEventListener('click', function () { Basalt.toast({ title: 'Saved', status: 'success' }); });</script>`;
+`;
 
 const page = (body, options) => compose(`<title>t</title>${body}`, { fonts: false, ...options }).html;
 const open = (body, options = {}) => openHtml(browser, page(body, options.compose), options);
@@ -574,15 +574,9 @@ for (const scheme of THEMES) {
       await context.close();
     });
 
-    test("toasts hang from the app header, clear of the bar; a press shows a cell's circle and the first key hides it, the ring being the control ring inset on the whole cell; forced colours draw Canvas, LinkText and a CanvasText dot", async () => {
+    test("a press shows a cell's circle and the first key hides it, the ring being the control ring inset on the whole cell; forced colours draw Canvas, LinkText and a CanvasText dot", async () => {
       const { page: p, context } = await phone();
       await p.addStyleTag({ content: ":root { --bh-inset-bottom-sim: 34px; }" });
-      await p.click("#toast-btn");
-      await p.waitForSelector(".toast");
-      // DECISIONS 274: under 720 the stack hangs from the bar at the top, space-2 under its line, so it never covers the tab bar at the foot.
-      const header = await box(p, ".app-header");
-      assert.equal(await css(p, ".toast-viewport", "top"), `${header.bottom + 8}px`, "space-2 under the app header");
-      assert.ok((await box(p, ".toast")).bottom < (await box(p, ".tab-bar")).y, "the toast is clear of the tab bar");
       await p.locator(".tab-bar-item:not([aria-current])").first().hover();
       await p.mouse.down();
       assert.notEqual(await css(p, ".tab-bar-item:not([aria-current]) .tab-bar-glyph", "backgroundColor"), "rgba(0, 0, 0, 0)", "a press shows the circle");

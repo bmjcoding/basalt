@@ -38,7 +38,6 @@ describe("what a body gets", () => {
     assert.deepEqual(used('<span class="x"><braille-spinner></braille-spinner></span>'), ["braille"]);
     assert.deepEqual(used('<div role="tablist"></div>'), ["tabs"]);
     assert.deepEqual(used("<input>"), ["forms"]);
-    assert.deepEqual(used('<span class="number-field"><input class="input" type="number"></span>'), ["forms", "number"], "the number field brings the forms it sits on");
     assert.deepEqual(used('<input type="range">'), ["forms", "range"]);
     assert.deepEqual(used("<input type='range'>"), ["forms", "range"]);
     assert.deepEqual(used('<input type="text">'), ["forms"], "a text input has no range");
@@ -58,8 +57,6 @@ describe("what a body gets", () => {
     assert.deepEqual(used('<script>Basalt.openDialog("#d"); Basalt.init();</script>'), ["dialog"]);
     assert.deepEqual(used('<button data-tooltip="Save">x</button>'), ["popover", "tooltip"]);
     assert.deepEqual(used('<button data-tooltip="Save" data-tooltip-keys="⌘ S">x</button>'), ["kbd", "popover", "tooltip"], "a tooltip's shortcut brings the chips");
-    assert.deepEqual(used('<script>Basalt.toast({ title: "Saved" }); Basalt.init();</script>'), ["braille", "toast"], "a toast brings the braille it shows while work runs");
-    assert.deepEqual(used('<script>Basalt.notifications("#bell", { entries: [] }); Basalt.init();</script>'), ["glide", "popover", "notifications"]);
     assert.deepEqual(used('<span class="plate"></span>'), ["glide"]);
     assert.deepEqual(used("<p>A popover, a menu, a dialog and a toast are words here.</p>"), []);
   });
@@ -70,14 +67,11 @@ describe("what a body gets", () => {
     assert.deepEqual(used("<input type='radio' name='a'>"), ["forms", "choice"]);
     assert.deepEqual(used('<input type="checkbox" role="switch" aria-label="x">'), ["forms", "choice"]);
     assert.deepEqual(used('<label class="choice">x</label>'), ["choice"]);
-    assert.deepEqual(used('<label class="panel choice-card"><input class="choice-card-input" type="radio" name="a"></label>'), ["forms", "choice-card"], "a choice card's own input does not bring the bare choice rules");
     assert.deepEqual(used('<input type="text" class="input">'), ["forms"]);
     assert.deepEqual(used('<button class="btn" aria-pressed="false">x</button>'), ["toggle"]);
     assert.deepEqual(used('<button aria-pressed="true" class="btn" data-variant="ghost">x</button>'), ["toggle"], "the attribute may come first");
     assert.deepEqual(used('<div class="segment"><button aria-pressed="true">x</button></div>'), ["segment"], "a segment's buttons are not toggles");
     assert.deepEqual(used('<span class="btn-check"></span>'), ["toggle"]);
-    assert.deepEqual(used('<th class="select-col">x</th>'), ["choice", "table", "selection"], "a checkbox column brings the table and the boxes");
-    assert.deepEqual(used('<input type="checkbox" data-select-all aria-label="x"><table></table>'), ["forms", "choice", "table", "selection"]);
     assert.deepEqual(used('<button class="btn" data-loops-toggle aria-pressed="false">x</button>'), ["toggle", "loops"]);
     assert.deepEqual(used("<script>Basalt.loops.set(true); Basalt.init();</script>"), ["loops"]);
     assert.deepEqual(used("<p>A checkbox, a switch, a select, a toggle and a loop are words here.</p>"), []);
@@ -117,12 +111,6 @@ describe("what a body gets", () => {
       assert.match(html.split("</head>")[0], /localStorage\.getItem\("basalt-loops"\)/, body);
       assert.match(html, rule, body);
     }
-    // micro-m5 fix 1 (item 6): a page whose only loop is Basalt.wait's ring (no loops, spinner or braille module) keeps a stored hold, and the held
-    // ring's rule is in the core it always carries.
-    const waiting = compose("<button class=\"btn\" id=\"b\"><span>Save</span></button><script>Basalt.wait(document.getElementById('b'), new Promise(function () {}));</script>", { fonts: false });
-    assert.ok(waiting.modules.includes("wait") && !waiting.modules.some((n) => ["loops", "spinner", "braille"].includes(n)), waiting.modules.join(", "));
-    assert.match(waiting.html.split("</head>")[0], /localStorage\.getItem\("basalt-loops"\)/, "the stored hold, before first paint");
-    assert.match(part("core", "css"), /:root\[data-loops="?held"?\] \.btn:is\(\[data-loading\],\s*\[aria-busy="?true"?\]:not\(\[data-busy\]\)\):after\{animation:none/, "the held ring is in the core");
   });
 
   test("the art tokens come only to a page that names one: art, aspect, stage headroom and chart tokens bring the art module, and a page that names none gets none", () => {
@@ -185,7 +173,7 @@ describe("what a body gets", () => {
 
   test("the example bodies get the modules their markup needs", () => {
     assert.deepEqual(used(EXAMPLES.static), ["glyph", "topbar", "kbd", "disclosure", "table", "code", "status", "stats", "progress", "copy", "theme"]);
-    assert.deepEqual(used(EXAMPLES.interactive), ["glyph", "topbar", "kbd", "forms", "number", "select", "rows", "glide", "tabs", "disclosure", "table", "code", "stats", "palette", "copy", "theme"]);
+    assert.deepEqual(used(EXAMPLES.interactive), ["glyph", "topbar", "kbd", "forms", "select", "rows", "glide", "tabs", "disclosure", "table", "code", "stats", "palette", "copy", "theme"]);
   });
 });
 
@@ -220,15 +208,38 @@ describe("the body's own parts", () => {
     assert.throws(() => compose("<!-- basalt:use nonsense -->", { fonts: false }), /"nonsense", which is not a module \(modules: glyph, topbar, /);
   });
 
+  test("a module taken out of the skill (the HTML skill audit) is refused by name in basalt:use and --usage, and a body that still uses one is warned, by name, with what to write instead", () => {
+    const removed = manifest.removed;
+    assert.deepEqual(Object.keys(removed), ["notifications", "toast", "wait", "command-list", "search", "selection", "option-chips", "choice-card", "number", "app-tile", "captioned"]);
+    for (const [name, entry] of Object.entries(removed)) {
+      assert.ok(!(name in manifest.modules), `${name} is no module`);
+      assert.ok(!fs.existsSync(path.join(skillDir, "parts", "usage", `${name}.md`)), `${name} has no usage`);
+      assert.ok(entry.instead && entry.instead.length > 5, `${name} says what to write instead`);
+      assert.throws(() => compose(`<!-- basalt:use ${name} -->`, { fonts: false }), new RegExp(`"${name}", which was taken out of the skill`));
+      assert.throws(() => usageText([name]), new RegExp(`"${name}" was taken out of the skill`));
+      assert.ok(!indexLines(skill).some((l) => l.name === name), `${name} has no index line`);
+    }
+    const page = compose('<span class="number-field"><input class="input" type="number"></span><div class="toast">x</div><script>Basalt.toast({ title: "Saved" });</script><p>A toast is a word here.</p>', { fonts: false });
+    assert.deepEqual(page.removed.map((r) => r.name), ["toast", "number"], "each once, in the manifest's order");
+    assert.deepEqual(page.modules, ["forms"], "nothing is added for them");
+    assert.deepEqual(compose("<p>A toast, a search and a number are words here.</p>", { fonts: false }).removed, [], "prose that names one is no use");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "basalt-removed-"));
+    fs.writeFileSync(path.join(dir, "page.body.html"), '<h1>x</h1><dl class="captioned"><div><dt>a</dt><dd>b</dd></div></dl>');
+    const r = spawnSync(process.execPath, [path.join(skillDir, "compose.mjs"), "page.body.html", "--no-fonts"], { cwd: dir, encoding: "utf8" });
+    fs.rmSync(dir, { recursive: true, force: true });
+    assert.equal(r.status, 0, "the page is still written");
+    assert.match(r.stdout, /Warning: the body uses captioned, which was taken out of the skill \(live-app parts are React's alone\), so it is not styled or run; use /);
+  });
+
   test("detection reads markup and code, never comments: a word in an HTML, script or style comment brings nothing in, and basalt:use still does", () => {
-    // A comment that names a module's own attribute, class or call (a data-glyph, a .toast, Basalt.toast) is not use of it.
+    // A comment that names a module's own attribute, class or call (a data-glyph, a .sheet, Basalt.sparkline) is not use of it.
     assert.deepEqual(used('<!-- <span data-glyph="home"></span> <dialog class="sheet"></dialog> -->\n<p>x</p>'), []);
-    assert.deepEqual(used('<p>x</p>\n<script>\n// Basalt.toast("x"); a data-glyph="close" on a .sheet\n/* <span data-dialog-open="#d"></span> */\nvar a = 1;\n</script>'), []);
+    assert.deepEqual(used('<p>x</p>\n<script>\n// Basalt.sparkline("x"); a data-glyph="close" on a .sheet\n/* <span data-dialog-open="#d"></span> */\nvar a = 1;\n</script>'), []);
     assert.deepEqual(used('<style>/* .sheet { } [data-glyph] */ .x { color: red }</style><p>x</p>'), []);
     assert.deepEqual(used('<p>x</p><script>var url = "http://a.test/data-glyph"; var re = /\\/\\/ data-dialog-open/;</script>'), ["glyph", "dialog"], "a // inside a string or a regular expression is not a comment");
     assert.deepEqual(used("<!-- basalt:use glyph -->\n<!-- data-glyph in prose -->"), ["glyph"]);
     // A real use beside a comment still counts, in markup and in code; the init call is not made for one written in a comment.
-    assert.deepEqual(used('<!-- one -->\n<span data-glyph="home"></span>\n<script>// Basalt.toast\nBasalt.toast("x");</script>'), ["glyph", "braille", "toast"]);
+    assert.deepEqual(used('<!-- one -->\n<span data-glyph="home"></span>\n<script>// Basalt.sparkline\nBasalt.sparkline("x");</script>'), ["glyph", "sparkline"]);
     const commented = compose("<p>x</p><script>// Basalt.init();\n</script>", { fonts: false }).html;
     assert.ok(commented.includes("<script>Basalt.init();</script>"), "a call written in a comment is not a call");
   });
@@ -356,11 +367,11 @@ describe("the command line", () => {
       assert.match(r.stdout, /the body has a call to Basalt\.openPalette or Basalt\.closePalette; or palette: inside a Basalt\.init call/);
       for (const cls of manifest.modules.palette.classes) assert.ok(r.stdout.includes(`.${cls}`), `.${cls} is listed`);
       for (const attr of manifest.modules.palette.attrs) assert.ok(r.stdout.includes(attr), `${attr} is listed`);
-      // a module that needs another whose markup the agent writes (number sits on forms) prints it whole
-      const number = run(["--usage", "number"], dir);
-      assert.deepEqual([...number.stdout.matchAll(/^# (\w+)/gm)].map((m) => m[1]), ["number", "forms"]);
-      assert.match(number.stdout, /^Required by number\. Brought in by: classes \.field /m);
-      assert.ok(number.stdout.includes(usageOf("forms").trim()));
+      // a module that needs another whose markup the agent writes (range sits on forms) prints it whole
+      const range = run(["--usage", "range"], dir);
+      assert.deepEqual([...range.stdout.matchAll(/^# (\w+)/gm)].map((m) => m[1]), ["range", "forms"]);
+      assert.match(range.stdout, /^Required by range\. Brought in by: classes \.field /m);
+      assert.ok(range.stdout.includes(usageOf("forms").trim()));
       // named, the built modules print too, each with what brings it in
       const named = run(["--usage", "palette", "kbd", "rows"], dir);
       assert.deepEqual([...named.stdout.matchAll(/^# (\w+)/gm)].map((m) => m[1]), ["palette", "kbd", "rows"]);

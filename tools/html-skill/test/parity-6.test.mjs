@@ -1,7 +1,7 @@
 // The sixth parity PR (forms and selection of batch 7, DECISIONS 108), in a browser: the checkbox, radio and switch as styled native inputs (labels, names, the
-// keys, the form's value, the mixed state), the select (typeahead, two-line rows, the closed trigger's label, the keys, touch), the choice card, the pressed toggle,
-// a table's checkbox column (select-all and its mixed state, the count, the columns unmoved through selection) and the loops hold (every loop stopped, remembered,
-// carried across tabs, released to the shared clock), held to what React gives them. parity.test.mjs compares each part's computed styles with React's; this file
+// keys, the form's value, the mixed state), the select (typeahead, two-line rows, the closed trigger's label, the keys, touch), the pressed toggle and the loops
+// hold (every loop stopped, remembered, carried across tabs, released to the shared clock), held to what React gives them. The choice card and the table's
+// checkbox column left with their modules (the HTML skill audit, 29 Nov 2026). parity.test.mjs compares each part's computed styles with React's; this file
 // pins behaviour. Both themes, 390 wide, touch, reduced motion, forced colours, axe. Anything timed runs on the shared animation clock. The data is synthetic.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -47,22 +47,16 @@ const PAGE = `<main class="page stack">
     <label class="choice"><input type="checkbox" role="switch" name="auto" value="on"> Auto-deploy</label>
     <label class="choice"><input type="checkbox" role="switch" name="live" value="on" checked> Live updates</label>
   </form>
-  <div class="choice-card-group" role="radiogroup" aria-label="Billing">
-    <label class="panel choice-card"><input class="choice-card-input" type="radio" name="bill" value="month" checked aria-labelledby="c1t" aria-describedby="c1d"><span class="choice-card-head"><span class="choice-card-title" id="c1t">Monthly</span><span class="choice-card-box" aria-hidden="true"></span></span><span class="choice-card-description" id="c1d">Pay as you go.</span></label>
-    <label class="panel choice-card"><input class="choice-card-input" type="radio" name="bill" value="year" aria-labelledby="c2t" aria-describedby="c2d"><span class="choice-card-head"><span class="choice-card-title" id="c2t">Yearly</span><span class="choice-card-box" aria-hidden="true"></span></span><span class="choice-card-description" id="c2d">Two months free.</span></label>
-    <label class="panel choice-card"><input class="choice-card-input" type="radio" name="bill" value="team" disabled aria-labelledby="c3t" aria-describedby="c3d"><span class="choice-card-head"><span class="choice-card-title" id="c3t">Team</span><span class="choice-card-box" aria-hidden="true"></span></span><span class="choice-card-description" id="c3d">Not available.</span></label>
-  </div>
   <div class="cluster">
     <button class="btn" id="tog" aria-pressed="false"><span class="btn-check" aria-hidden="true"></span>Watch</button>
     <button class="btn" id="tog2" data-variant="ghost" aria-pressed="true"><span class="btn-check" aria-hidden="true"></span>Follow</button>
   </div>
-  <p role="status" data-select-count id="count"></p>
   <div class="panel table-wrap" role="region" aria-label="Runs table" tabindex="0"><table id="runs">
-    <thead><tr><th class="select-col"><input type="checkbox" id="all" data-select-all aria-label="Select all runs"></th><th>Run</th><th>Status</th><th data-numeric>Time</th></tr></thead>
+    <thead><tr><th>Run</th><th>Status</th><th data-numeric>Time</th></tr></thead>
     <tbody>
-      <tr><td class="select-col"><input type="checkbox" aria-label="Select run-0141" checked></td><td data-mono>run-0141</td><td><span class="status" data-status="success">Passed</span></td><td data-numeric>4.2 s</td></tr>
-      <tr><td class="select-col"><input type="checkbox" aria-label="Select run-0140"></td><td data-mono>run-0140</td><td><span class="status" data-status="danger">Failed</span></td><td data-numeric>11.8 s</td></tr>
-      <tr><td class="select-col"><input type="checkbox" aria-label="Select run-0139"></td><td data-mono>run-0139</td><td><span class="status"><braille-spinner></braille-spinner>Running</span></td><td data-numeric>1.1 s</td></tr>
+      <tr><td data-mono>run-0141</td><td><span class="status" data-status="success">Passed</span></td><td data-numeric>4.2 s</td></tr>
+      <tr><td data-mono>run-0140</td><td><span class="status" data-status="danger">Failed</span></td><td data-numeric>11.8 s</td></tr>
+      <tr><td data-mono>run-0139</td><td><span class="status"><braille-spinner></braille-spinner>Running</span></td><td data-numeric>1.1 s</td></tr>
     </tbody></table></div>
   <div class="cluster">
     <span class="spinner" role="status" aria-label="Loading"></span>
@@ -315,35 +309,8 @@ describe("the select", () => {
   });
 });
 
-describe("the choice card and the pressed toggle", () => {
+describe("the pressed toggle", () => {
   for (const theme of THEMES) {
-    test(`choosing a card fills it with the selected wash and moves nothing; the arrows move between cards; the ring shows on the keyboard only (${theme})`, async () => {
-      const { page, context } = await open({ scheme: theme });
-      const cards = page.locator(".choice-card");
-      const before = [await box(cards.nth(0)), await box(cards.nth(1)), await box(page.locator(".choice-card-title").nth(0)), await box(page.locator(".choice-card-box").nth(1))];
-      const fill = (n) => css(cards.nth(n), "backgroundColor").then((s) => s.backgroundColor);
-      for (const n of [0, 1, 2]) assert.equal((await css(cards.nth(n).locator("input"), "opacity")).opacity, "0", "the hidden input is never drawn, checked or not");
-      const selected = await fill(0);
-      const rest = await fill(1);
-      assert.notEqual(selected, rest);
-      await cards.nth(1).click();
-      await page.mouse.move(0, 0);
-      await settled(page);
-      assert.equal(await page.getByRole("radio", { name: "Yearly" }).isChecked(), true);
-      assert.equal(await fill(1), selected, "one solid fill, the same at every card");
-      assert.equal(await fill(0), rest);
-      assert.equal((await css(cards.nth(1), "outlineStyle")).outlineStyle, "none", "a pointer press shows no ring");
-      assert.deepEqual([await box(cards.nth(0)), await box(cards.nth(1)), await box(page.locator(".choice-card-title").nth(0)), await box(page.locator(".choice-card-box").nth(1))], before, "0px");
-      await page.keyboard.press("ArrowUp");
-      await settled(page);
-      assert.equal(await page.getByRole("radio", { name: "Monthly" }).isChecked(), true);
-      const ring = await css(cards.nth(0), "outlineStyle", "outlineWidth", "outlineOffset");
-      assert.deepEqual(ring, { outlineStyle: "solid", outlineWidth: "2px", outlineOffset: "2px" });
-      // Named by its title and described by its words.
-      assert.equal(await page.getByRole("radio", { name: "Monthly", description: "Pay as you go." }).count(), 1);
-      await context.close();
-    });
-
     test(`a pressed toggle is a plate, a check and primary ink; the button is the same width either way (${theme})`, async () => {
       const { page, context } = await open({ scheme: theme });
       const tog = page.locator("#tog");
@@ -363,81 +330,11 @@ describe("the choice card and the pressed toggle", () => {
     });
   }
 
-  test("forced colours: a pressed toggle is Highlight with HighlightText, and a chosen card's box is Highlight", async () => {
+  test("forced colours: a pressed toggle is Highlight with HighlightText", async () => {
     const { page, context } = await open({ forced: true });
     const sys = await page.evaluate(() => { const p = document.createElement("div"); document.body.append(p); const r = (v) => { p.style.color = v; return getComputedStyle(p).color; }; const o = { Highlight: r("Highlight"), HighlightText: r("HighlightText"), Canvas: r("Canvas") }; p.remove(); return o; });
     const pressed = await css(page.locator("#tog2"), "backgroundColor", "color");
     assert.deepEqual([pressed.backgroundColor, pressed.color], [sys.Highlight, sys.HighlightText]);
-    assert.equal((await css(page.locator(".choice-card-box").first(), "backgroundColor")).backgroundColor, sys.Highlight);
-    assert.equal((await css(page.locator(".choice-card").first(), "backgroundColor")).backgroundColor, sys.Canvas, "the wash drops");
-    await context.close();
-  });
-});
-
-describe("table selection", () => {
-  for (const theme of THEMES) {
-    test(`select-all, the mixed header box, the count in words, and the columns unmoved through every state (${theme})`, async () => {
-      const { page, context, errors } = await open({ scheme: theme });
-      const heads = () => page.locator("#runs th").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.width]; }));
-      const cells = () => page.locator("#runs tbody tr:first-child td").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.width, getComputedStyle(el).textAlign]; }));
-      const rest = [await heads(), await cells()];
-      const all = page.getByRole("checkbox", { name: "Select all runs" });
-      const count = page.locator("#count");
-      assert.equal(await count.innerText(), "1 of 3 selected");
-      assert.deepEqual(await all.evaluate((el) => [el.checked, el.indeterminate]), [false, true], "one of three is mixed");
-      assert.deepEqual(await page.locator("#runs tbody tr").evaluateAll((rows) => rows.map((r) => r.getAttribute("aria-selected"))), ["true", "false", "false"]);
-      await all.click();
-      assert.deepEqual(await all.evaluate((el) => [el.checked, el.indeterminate]), [true, false]);
-      assert.equal(await count.innerText(), "3 of 3 selected");
-      assert.deepEqual(await page.locator("#runs tbody tr").evaluateAll((rows) => rows.map((r) => r.getAttribute("aria-selected"))), ["true", "true", "true"]);
-      assert.deepEqual([await heads(), await cells()], rest, "selecting all moves no header or column: 0px");
-      await page.getByRole("checkbox", { name: "Select run-0140" }).click();
-      assert.deepEqual(await all.evaluate((el) => [el.checked, el.indeterminate]), [false, true]);
-      assert.equal(await count.innerText(), "2 of 3 selected");
-      await all.click();
-      assert.deepEqual(await all.evaluate((el) => [el.checked, el.indeterminate]), [true, false], "a mixed box chooses all");
-      await all.click();
-      assert.equal(await count.innerText(), "None selected");
-      assert.deepEqual(await page.locator("#runs tbody tr").evaluateAll((rows) => rows.map((r) => r.getAttribute("aria-selected"))), ["false", "false", "false"]);
-      assert.deepEqual([await heads(), await cells()], rest, "and none moves nothing either");
-      // The wash band: a selected row's fill is the selected wash, an unselected row's is none; the box is the state (a checked box).
-      await page.getByRole("checkbox", { name: "Select run-0139" }).click();
-      const bands = await page.locator("#runs tbody tr").evaluateAll((rows) => rows.map((r) => getComputedStyle(r).backgroundColor));
-      assert.equal(bands[0], "rgba(0, 0, 0, 0)");
-      assert.notEqual(bands[2], "rgba(0, 0, 0, 0)");
-      assert.deepEqual(errors, []);
-      await context.close();
-    });
-  }
-
-  test("Space on the header box and on a row box does it from the keyboard; the boxes are named by their row", async () => {
-    const { page, context } = await open();
-    await page.getByRole("checkbox", { name: "Select all runs" }).focus();
-    await page.keyboard.press("Space");
-    assert.equal(await page.locator("#count").innerText(), "3 of 3 selected");
-    await page.getByRole("checkbox", { name: "Select run-0141" }).focus();
-    await page.keyboard.press("Space");
-    assert.equal(await page.locator("#count").innerText(), "2 of 3 selected");
-    await context.close();
-  });
-
-  test("the column is 32px wide with the 16px box centred, on touch the row is 44, and at 390 the columns still do not move", async () => {
-    const { page, context } = await open();
-    assert.deepEqual(await page.locator("#runs th.select-col").evaluate((el) => [el.getBoundingClientRect().width, el.querySelector("input").getBoundingClientRect().x - el.getBoundingClientRect().x]), [32, 8]);
-    await context.close();
-    const narrow = await open({ width: 390, touch: true });
-    const widths = () => narrow.page.locator("#runs th").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
-    const before = await widths();
-    await narrow.page.getByRole("checkbox", { name: "Select all runs" }).click();
-    assert.deepEqual(await widths(), before, "0px");
-    assert.equal((await box(narrow.page.locator("#runs tbody tr").first())).height, 44);
-    await narrow.context.close();
-  });
-
-  test("forced colours: the wash drops and the checked box is the state", async () => {
-    const { page, context } = await open({ forced: true });
-    const sys = await page.evaluate(() => { const p = document.createElement("div"); document.body.append(p); const r = (v) => { p.style.color = v; return getComputedStyle(p).color; }; const o = { Highlight: r("Highlight") }; p.remove(); return o; });
-    assert.equal((await css(page.locator("#runs tbody tr").first().locator("input"), "backgroundColor")).backgroundColor, sys.Highlight);
     await context.close();
   });
 });
@@ -452,7 +349,7 @@ describe("nothing fades in on load", () => {
     // Count the transitions the page starts in its first frames, on the controls these modules draw.
     await page.addInitScript(() => {
       window.__started = [];
-      const poll = () => { for (const a of document.getAnimations()) if (a instanceof CSSTransition) { const t = a.effect?.target; const tag = t?.matches?.("input, .btn, .btn-check, tr, .choice-card") ? (t.id || t.getAttribute("aria-label") || t.className || t.tagName) : null; if (tag && !window.__started.includes(tag)) window.__started.push(tag + ":" + a.transitionProperty); } requestAnimationFrame(poll); };
+      const poll = () => { for (const a of document.getAnimations()) if (a instanceof CSSTransition) { const t = a.effect?.target; const tag = t?.matches?.("input, .btn, .btn-check, tr") ? (t.id || t.getAttribute("aria-label") || t.className || t.tagName) : null; if (tag && !window.__started.includes(tag)) window.__started.push(tag + ":" + a.transitionProperty); } requestAnimationFrame(poll); };
       requestAnimationFrame(poll);
     });
     await page.goto("https://basalt.test/");
@@ -460,13 +357,11 @@ describe("nothing fades in on load", () => {
     return { page, context };
   }
   for (const theme of THEMES) {
-    test(`a stored hold, a mixed header box and the count paint at once, with no transition (${theme})`, async () => {
+    test(`a stored hold paints at once, with no transition (${theme})`, async () => {
       const { page, context } = await openStill(theme);
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-loops")), "held");
       assert.equal(await page.locator("#hold").getAttribute("aria-pressed"), "true");
       assert.equal(await page.locator("#holdsw").isChecked(), true);
-      assert.deepEqual(await page.locator("#all").evaluate((el) => [el.checked, el.indeterminate]), [false, true]);
-      assert.equal(await page.locator("#count").innerText(), "1 of 3 selected");
       assert.deepEqual(await page.evaluate(() => window.__started), [], "no control crossfaded into its state");
       // The rule is only for the first frame: a press afterwards still eases.
       assert.equal(await page.evaluate(() => document.documentElement.hasAttribute("data-still")), false);
