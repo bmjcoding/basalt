@@ -4561,11 +4561,9 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   the text (an app's attachments) sits in the same frame, never in a second box. It says its own room (`--basalt-edge-room`, its `space-3`), so its first ghost
   action hangs into it. Growth, sending, mentions, the status and the action sizes are as below, in a card's form too (it resets the card form).
 - **The composer** (`Composer`). The field is Basalt's `Textarea` with an accessible name (`label`) and no visible label; the placeholder says where the message goes too. Under it a row:
-  the app's own actions at its start (ghost buttons: attach, a format toggle) and Send, always the row's last, at its end. **Send is a square primary `IconButton`**
-  with the core arrow up at 16, named by `sendLabel` ("Send"; the owner's pick, 29 Nov, Build C; up never mirrors). **The row is drawn "with the touch style" at
-  every pointer:** every button in it, Send and the app's actions, is at least 44 by 44 with radius 8, the touch block's own rules (so the first ghost action hangs
-  as it does on touch), and nothing in the row changes size between a mouse and a finger or at 720; other controls an app puts in the row keep their size. An empty
-  composer is 118 tall on a pointer (106 before). The other reading of his words, Send at md (32, radius 6) on a pointer, is one CSS block. The status is in that row, after the app's actions: `text-xs` in tertiary ink, one line, cut with an ellipsis (the live region holds
+  the app's own actions at its start (ghost `sm` buttons: attach, a format toggle) and Send, always the row's last, at its end. **Send is a square primary `IconButton`**
+  with the core arrow up at 16, named by `sendLabel` ("Send"; the owner's pick, 29 Nov, Build C; up never mirrors). **The row keeps its sizes:** Send at md (32,
+  radius 6) on a pointer and 44 with radius 8 on touch, the app's actions as written (the owner chose md over the row at 44 on every pointer, DECISIONS 465). The status is in that row, after the app's actions: `text-xs` in tertiary ink, one line, cut with an ellipsis (the live region holds
   the whole text), a live region that is always mounted and polite while the field has focus (`statusLive`: `"focus"` by default, `"always"` or `"off"`), so "is typing" reaches the
   person writing and not one reading round it: who is typing (`typingStatus`: "Ana is typing", "Ana and Ben are typing", "Ana, Ben, and Cy are typing", "4 people
   are typing") or anything the app says there. When its words do not fit beside the actions it takes a row of its own under them, and Send stays on the first row. With no status no line

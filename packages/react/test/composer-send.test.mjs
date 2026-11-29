@@ -1,6 +1,6 @@
 // The owner's picks, 29 Nov, Build C (Fable's decision, section 3): the composer's Send is a primary IconButton with the core arrow up, named by `sendLabel`;
-// every button in the composer's row is at least 44 by 44 with radius 8 at every pointer ("with the touch style"); the key is in Send's tooltip in both key
-// modes, never chips beside it; and Tooltip keeps a trigger's own aria-keyshortcuts. Written by the builder; not run under the pause (DECISIONS 359).
+// the row keeps its shipped sizes (the owner chose md, DECISIONS 465: 32 with radius 6 on a pointer, 44 with radius 8 on touch); the key is in Send's tooltip
+// in both key modes, never chips beside it; and Tooltip keeps a trigger's own aria-keyshortcuts. Written by the builder; not run under the pause (DECISIONS 359).
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
@@ -48,14 +48,14 @@ describe("Build C: the composer's Send", () => {
     });
   }
 
-  for (const [where, options] of [["1440 with a fine pointer", DESKTOP], ["390 on touch", PHONE]]) {
-    test(`${where}: every button in the row is at least 44 by 44 with radius 8`, async () => {
+  for (const [where, options, size, corner] of [["1440 with a fine pointer", DESKTOP, 32, "6px"], ["390 on touch", PHONE, 44, "8px"]]) {
+    test(`${where}: every button in the row is ${size} by ${size} with radius ${corner} (DECISIONS 465: md on a pointer, the touch size on touch)`, async () => {
       const { page } = await open(COMPOSER(), options);
       const buttons = await page.locator("#c .basalt-composer-actions .basalt-button").evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return { id: b.id || b.getAttribute("aria-label"), w: r.width, h: r.height, radius: getComputedStyle(b).borderTopLeftRadius }; }));
       assert.equal(buttons.length, 3);
       for (const b of buttons) {
-        assert.ok(b.w >= 44 - 0.5 && b.h >= 44 - 0.5, `${b.id} is ${b.w} by ${b.h}`);
-        assert.equal(b.radius, "8px", `${b.id}'s radius`);
+        assert.deepEqual([Math.round(b.w), Math.round(b.h)], [size, size], `${b.id} is ${b.w} by ${b.h}`);
+        assert.equal(b.radius, corner, `${b.id}'s radius`);
       }
     });
   }

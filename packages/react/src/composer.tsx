@@ -322,7 +322,7 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
     />
   );
   const button = Tip ? <Tip content={sendLabel} shortcut={sendKey}>{sendButton}</Tip> : sendButton;
-  // A composer resets the card's form (take A′, item 2): what it holds takes the size it takes outside a card (the row's buttons at 44, Send among them).
+  // A composer resets the card's form (take A′, item 2): what it holds takes the size it takes outside a card (Send and the app's actions at their own sizes: md on a pointer, 44 on touch).
   return outOfCardForm(
     <div
       {...props}

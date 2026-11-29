@@ -237,7 +237,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   the 44px as hit area inside the toast's padding. A still table's selection column is 44 wide. Text entry is 16px on touch. A one-line notification entry is at least 44 tall on
   touch, and a `Link` on a line of its own has a 44px hit box with no change to layout, its words raised over a stacked neighbour's box; a link in a sentence keeps its line. In the composer's tray a tile's
   Remove keeps its 20px disc where it is and lays its 44px box along the row (24 past the tile's end edge, 20 inside; 6 above, 38 below), with a 24px
-  column gap at touch size. Every button in the composer's row is 44 by 44 with radius 8 at every pointer ("with the touch style", Build C).
+  column gap at touch size.
 - **The phone and what is pinned:** while an on-screen keyboard is up (`data-screen-keyboard`) the tab bar and the phone's status bar are covered, and the
   foot, sheets, dialogs, the command menu and the toasts are laid out on what is seen. A page that pins more than the bar opts into measured sizes
   (`usePinnedEdges`, `data-pinned-edge`). `AppShell`'s `foot` holds still; a `Tray` docks the rows that wait on the reader (a sheet under 720). A toast whose

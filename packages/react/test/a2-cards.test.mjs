@@ -246,10 +246,10 @@ describe("A′ PR 2: a form in a card is one step up", () => {
     assert.equal(await page.locator("#tag").evaluate((n) => n.hasAttribute("data-card-form")), false);
   });
 
-  test("a Composer in a card form keeps its row's size: Send and an unsized action at 44 (Build C; was md, 32)", async () => {
+  test("a Composer in a card form keeps Send at md and an unsized action at its ordinary size", async () => {
     const { page } = await open(`<B.Card><B.CardContent><B.Form><B.Composer label="Message" actions={<B.IconButton id="attach" icon={B.PlusGlyph} label="Attach" />} onSend={() => {}} /></B.Form></B.CardContent></B.Card>`);
-    assert.equal((await box(page, ".basalt-composer-send")).height, 44, "Send at the row's 44");
-    assert.equal((await box(page, "#attach")).height, 44, "the app's unsized action at the row's 44");
+    assert.equal((await box(page, ".basalt-composer-send")).height, 32, "Send at md");
+    assert.equal((await box(page, "#attach")).height, 32, "the app's unsized action at md");
     assert.notEqual((await box(page, ".basalt-composer-field")).radius, "8px", "the composer's field takes no card-form corner");
   });
 

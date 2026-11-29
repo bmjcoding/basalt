@@ -4739,16 +4739,6 @@
   .basalt-composer-extra { display: flex; align-items: center; gap: var(--basalt-space-1); flex-wrap: wrap; min-width: 0; }
   /* Send is the row's last, at its end, whether or not the app gave other actions. */
   .basalt-composer-actions > .basalt-composer-send { flex: none; margin-inline-start: auto; }
-  /* "With the touch style" (the owner's pick, 29 Nov: Build C): every button in the composer's row, Send and the app's actions, is at least 44 by 44 with
-     radius 8 at every pointer, the touch block's own three rules (the floor, the corner, the drawn size a hung action reads), so the row is one size on
-     every device and its first ghost action hangs as it does on touch. Other controls an app puts in the row keep their size. The other reading of his
-     words, Send at md (32, radius 6) on a pointer, is this one block removed. */
-  .basalt-composer-actions .basalt-button {
-    --_radius: var(--_corner-lg);
-    --_drawn: max(var(--_h), var(--basalt-size-tap-min));
-    min-height: var(--basalt-size-tap-min);
-    min-width: var(--basalt-size-tap-min);
-  }
   /* One line: a long list of names is cut with an ellipsis rather than wrapped. The cut is a look only: the live region holds the whole text, and that
      is what is read. */
   .basalt-composer-status {
