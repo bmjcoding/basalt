@@ -637,7 +637,9 @@ test("Meter carries Base UI's Meter and no other part, no Phosphor and no Shiki"
 // next 50, raised only by the increase): ShareBar 1,411 on main, 8,197 on the head (1,500 to 8,250: tones, the floors and the one-line fit measured before paint, the legend, parts
 // that are links or buttons through safeHref, and the core new-tab arrow); CoverageStrip 1,570, 2,297 (2,000 to 2,300: the events' lane and sentence). Neither loads Base UI or Phosphor.
 // T2 fix pass 1 (Astra): ShareBar keeps the caller's ref (useMergedRef): 8,197 to 8,458 measured, so 8,250 to 8,500.
-for (const [name, limit] of [["trailingMean", 800], ["ShareBar", 8_874], ["CoverageStrip", 2_300], ["MarksRow", 1_200]]) {
+// The icon lift (DECISIONS 468, PR 3; Astra's red team of #204): ShareBar carries Icon's data-tall and the new-tab cue's Link, 8,832 with bundle() on origin/main
+// 8aa3476e and 8,980 on the lift head merged with it (+148); main was under, so the limit is the head's figure plus one, 8,874 to 8,981.
+for (const [name, limit] of [["trailingMean", 800], ["ShareBar", 8_981], ["CoverageStrip", 2_300], ["MarksRow", 1_200]]) {
   test(`${name} alone is small and loads no Base UI, no Phosphor and no Shiki (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -687,7 +689,9 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
   // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
   // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
   // Terminal 50,042 on main, 50,172 with E6 (+130), so 50,053 to 50,183.
-  assert.ok(bytes < 50_355, `Terminal bundle is ${bytes} bytes`);
+  // The icon lift (DECISIONS 468, PR 3): data-tall from the glyph as given, and the lift's rules; this file's graph() on origin/claude/icon-morphs ff7d8b2c
+  // (55,594, already over: tests are paused, DECISIONS 359, so that overrun is not this branch's) and on the lift head merged with it (55,820, +226): 50,355 to 50,581.
+  assert.ok(bytes < 50_581, `Terminal bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|tooltip)\//.test(f)));
 });
@@ -698,7 +702,9 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
 // Icon details PR 2 (DECISIONS 468): the two drawn pairs and the forced reversal (glyph-motion.ts, which the engine's file carries). Measured with this file's
 // lazyGraph() on origin/main c939fdc7 and on the PR 2 head merged with it, the same for every row below: 8,779 to 8,907 (+128), so the limit rises by that
 // alone, 7,600 to 7,728. Main was already over its limit, by 1,179 (main's own overrun, recorded here and not absorbed).
-const ENGINE_LIMIT = 7_728;
+// The icon lift (DECISIONS 468, PR 3): a frame in flight keeps the seat's data-tall. lazyGraph() on origin/claude/icon-morphs ff7d8b2c, 8,907, and on the lift head
+// merged with it, 9,117 (+210): the limit rises by that alone, 7,728 to 7,938.
+const ENGINE_LIMIT = 7_938;
 for (const [label, names] of [["a toggle", "Button"], ["a done seat", "IconButton"], ["navigation", "NavItem, TabBarItem"], ["the copy buttons", "CodeBlock, Terminal"], ["an app that already uses MorphIcon", "Button, IconButton, CopyGlyph, CheckGlyph, MorphIcon"]]) {
   test(`the glyph engine is one lazy file of at most ${ENGINE_LIMIT} bytes that an eager control fetches: ${label}`, async () => {
     const { bytes, files } = await lazyGraph(names);
@@ -745,7 +751,10 @@ test("LoopsToggleIcon alone loads the icon button and the hold, and not Switch",
 // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // DirectoryList 21,053 on main, 21,078 with E6 (+25), so 21,078 to 21,103; CopyButton 19,613 to 19,638 (+25), so 19,628 to 19,653. Reveal 20,649 to 20,674 stays under 20,678.
-for (const [name, limit, base] of [["LinkCard", 6_500, false], ["LinkTile", 6_000, false], ["BackLink", 5_500, false], ["BigLinkList", 1_000, false], ["BigLinkRow", 6_000, false], ["DirectoryRow", 6_500, false], ["DirectoryList", 21_875, true], ["Reveal", 21_450, true], ["CopyButton", 20_428, true]]) {
+// The icon lift (DECISIONS 468, PR 3; Astra's red team of #204): Icon's data-tall (worked out from the glyph as given) and Link's glyph-only mark, measured with
+// graph() on origin/main 8aa3476e and on the lift head merged with it. Main was under each of these, so each limit is the head's figure plus one: LinkCard
+// 6,418 to 6,566 (+148; 6,500 to 6,567), BigLinkRow 5,989 to 6,137 (+148; 6,000 to 6,138), DirectoryRow 6,371 to 6,519 (+148; 6,500 to 6,520).
+for (const [name, limit, base] of [["LinkCard", 6_567, false], ["LinkTile", 6_000, false], ["BackLink", 5_500, false], ["BigLinkList", 1_000, false], ["BigLinkRow", 6_138, false], ["DirectoryRow", 6_520, false], ["DirectoryList", 21_875, true], ["Reveal", 21_450, true], ["CopyButton", 20_428, true]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -1029,10 +1038,11 @@ test("Message loads no tooltip and no popover up front: no Base UI popup, no pos
 // the popover marks a key's open and close. RunStage 40,130 to 40,759 (+629; 40,149 to 40,760), StageList, RunStage 41,385 to 42,014 (+629; 41,387 to 42,015),
 // StageRail, RunStage 41,730 to 42,359 (+629; 41,780 to 42,360).
 // The agent trace, PR 1 (agent-trace decision.md): StageMark's faces move into stage-faces.tsx so a trace's seat can pass to its kind glyph, and formatRunTime
-// takes the rail's whole-second form. Measured with this file's graph() on origin/main 31ec1bf7 and on the PR 1 head; each limit rises by the increase alone:
-// StageMark 24,111 to 24,335 (+224; 23,372 to 23,596), formatRunTime 1,643 to 1,682 (+39; 919 to 958), RunStage 42,459 to 42,682 (+223; 41,672 to 41,895),
-// StageList, RunStage 43,714 to 43,937 (+223; 42,927 to 43,150), StageRail, RunStage 44,059 to 44,282 (+223; 43,272 to 43,495); RunTimer 8,074 to 8,073.
-// Main already measures over these limits (StageMark 24,111 against 23,372; tests paused since 24 Nov, DECISIONS 359): this PR does not settle that drift.
+// takes the rail's whole-second form. Measured with this file's graph() on origin/main 3a307999 and on the PR 1 head merged with it; each limit rises by the
+// increase alone: StageMark 24,231 to 24,455 (+224; 23,372 to 23,596), formatRunTime 1,643 to 1,682 (+39; 919 to 958), RunStage 42,717 to 42,940 (+223;
+// 41,672 to 41,895), StageList, RunStage 43,969 to 44,192 (+223; 42,927 to 43,150), StageRail, RunStage 44,314 to 44,535 (+221; 43,272 to 43,495, one
+// measure earlier); RunTimer 8,134 to 8,133. Main already measures over these limits (StageMark 24,231 against 23,372; tests paused since 24 Nov, DECISIONS
+// 359): this PR does not settle that drift.
 for (const [name, limit, phosphor] of [["StageMark", 23_596, true], ["StageBadge", 5_877, false], ["RunTimer", 7_295, false], ["RunAnnouncer", 600, false], ["formatRunTime", 958, false], ["RunStage", 41_895, true], ["StageList, RunStage", 43_150, true], ["StageRail, RunStage", 43_495, true]]) {
   test(`${name} alone loads no Base UI${phosphor ? "" : " and no Phosphor"} (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
@@ -1053,7 +1063,7 @@ for (const [name, limit, phosphor] of [["StageMark", 23_596, true], ["StageBadge
 // cimip-gaps-3 T1: the idle mark (CircleDashed) and RunTimer's minute grain: 42,930 on main, 48,818 here (+5,888), so the limit is 42,950 to 48,838.
 // The stream's merge (T1's idle and minute grain, T2's warning and its toggle count, T4's Reserve): 42,930 on origin/main 6a78d57c, 52,504 on the combined head (+9,574), so
 // main's 42,950 to 52,524.
-// The agent trace, PR 1: StageMark's shared faces, 56,753 on origin/main 31ec1bf7 to 56,977 (+224), so 52,524 to 52,748 (main is already over it).
+// The agent trace, PR 1: StageMark's shared faces, 57,002 on origin/main 3a307999 to 57,226 (+224), so 52,524 to 52,748 (main is already over it).
 test("RunTimeline with RunStep loads Base UI's button and nothing else of Base UI (52,748 bytes at most)", async () => {
   const { bytes, inputs } = await graph("RunTimeline, RunStep");
   assert.ok(bytes < 52_748, `RunTimeline bundle is ${bytes} bytes (limit 52,748)`);
@@ -1061,11 +1071,11 @@ test("RunTimeline with RunStep loads Base UI's button and nothing else of Base U
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|progress|meter|tooltip)\//.test(f)), "an unrelated Base UI part");
 });
 
-// The agent trace, PR 1 (agent-trace decision.md, sections 6 and 13): each part's limit is its graph() on the PR 1 head rounded up to the next 50. TraceStep carries
+// The agent trace, PR 1 (agent-trace decision.md, sections 6 and 13): each part's limit is its graph() on the PR 1 head (merged with origin/main 3a307999) rounded up to the next 50. TraceStep carries
 // DisclosureRow (Base UI's collapsible), the shared faces, RunTimer and the overlay's ArrowsOutSimple, and no kind glyph; each kind is its own module and loads
 // one Phosphor glyph and no Base UI; TraceList, TraceThought and TraceDiff load neither.
 for (const [name, limit, marks] of [
-  ["TraceStep", 64_400, null], ["TraceList", 2_000, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
+  ["TraceStep", 64_650, null], ["TraceList", 2_000, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
   ["TraceKindCommand", 4_000, ["TerminalWindow"]], ["TraceKindRead", 3_800, ["File"]], ["TraceKindWeb", 6_650, ["Globe"]],
   ["TraceKindThought", 6_950, ["Brain"]], ["TraceKindSubtask", 5_300, ["TreeStructure"]], ["TraceKindTool", 5_250, ["Wrench"]],
 ]) {
@@ -1110,8 +1120,9 @@ test("Stat and StageRail load the anchored popover only on demand", async () => 
 
 // cimip-gaps-3 T9 (DECISIONS 403, test 10): an icon set's cost, measured with bundle() on the T9 head (the default Button is in the Button limit above, with its
 // +427 for the lookup): IconProvider alone 259 bytes, defineGlyph with the renderer 2,794, one glyph (CloseGlyph) 2,836, Icon 745 (384 on main); each limit
-// the measure rounded up to the next 50.
-for (const [name, limit] of [["IconProvider", 300], ["defineGlyph", 2_850], ["Icon", 800]]) {
+// the measure rounded up to the next 50. The icon lift (DECISIONS 468, PR 3): Icon works out tallness from the glyph as given and draws data-tall, 745 to 863
+// bytes with bundle() on origin/claude/icon-morphs ff7d8b2c and the lift head merged with it, so 800 to 900.
+for (const [name, limit] of [["IconProvider", 300], ["defineGlyph", 2_850], ["Icon", 900]]) {
   test(`${name} alone, for an icon set, is small and loads no Base UI, Phosphor or engine`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);

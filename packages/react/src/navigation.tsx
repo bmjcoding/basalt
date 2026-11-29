@@ -34,10 +34,12 @@ export function Link({ className, target, rel, children, newTabLabel, arrow, ...
   const newTab = opensNewTab(target);
   // The words, as a label of their own in every form of the link (see below).
   const words = <span className="basalt-link-label">{children}</span>;
+  // A link that holds only a glyph or a logo is an icon alone: the stylesheet does not lift its glyph (the icon lift, DECISIONS 468), whose ring would stay.
+  const glyphOnly = hasVisibleText(children) ? undefined : "";
   const relationship = newTab ? [...new Set([...(rel?.split(/\s+/).filter(Boolean) ?? []), "noopener", "noreferrer"])].join(" ") : rel;
   if (!newTab && arrow) {
     return (
-      <a {...props} target={target} rel={relationship} data-arrow={arrow} className={join("basalt-link", "basalt-link-go", className)}>
+      <a {...props} target={target} rel={relationship} data-arrow={arrow} data-icon-only={glyphOnly} className={join("basalt-link", "basalt-link-go", className)}>
         {arrow === "start" ? <GoArrow side="start" /> : null}
         {words}
         {arrow === "end" ? <GoArrow /> : null}
@@ -46,13 +48,13 @@ export function Link({ className, target, rel, children, newTabLabel, arrow, ...
   }
   // The words are a label of their own, so that on touch the link's own line is painted over a neighbouring link's 44px box: two links
   // stacked one per line never take each other's taps.
-  if (!newTab) return <a {...props} target={target} rel={relationship} className={join("basalt-link", className)}>{words}</a>;
+  if (!newTab) return <a {...props} target={target} rel={relationship} data-icon-only={glyphOnly} className={join("basalt-link", className)}>{words}</a>;
   // An aria-label replaces the content, so the words join the label itself. A link that holds only a logo keeps the words and skips the arrow.
   const label = props["aria-label"];
   return (
-    <a {...props} target={target} rel={relationship} aria-label={label ? `${label}${newTabWords(newTabLabel)}` : undefined} data-new-tab="" data-arrow={arrow} className={join("basalt-link", arrow && "basalt-link-go", className)}>
+    <a {...props} target={target} rel={relationship} aria-label={label ? `${label}${newTabWords(newTabLabel)}` : undefined} data-new-tab="" data-arrow={arrow} data-icon-only={glyphOnly} className={join("basalt-link", arrow && "basalt-link-go", className)}>
       {words}
-      {hasVisibleText(children) ? <NewTabGlyph /> : null}
+      {glyphOnly === undefined ? <NewTabGlyph /> : null}
       {label ? null : <NewTabWords label={newTabLabel} />}
     </a>
   );
@@ -147,13 +149,21 @@ export function Pagination({ id, page, pageCount, onPageChange, hrefForPage, onN
   const reach = Math.max(count, Math.floor(maxPages || 0), 1);
   const widest = eights(reach);
   const root = React.useRef<HTMLElement>(null);
-  const pressed = React.useRef(false);
+  // The page a number press asked for, until the page changes.
+  const pressed = React.useRef<number | null>(null);
   // A press on a number moves focus to the button that now holds the current page (the numbers slide along, so the one that was pressed may be another page now). It waits for the page to change,
-  // however long the app takes (a page set after an await works); an arrow press clears it, so a press the app refused leaves nothing for a later arrow.
+  // however long the app takes (a page set after an await works); an arrow press clears it, so a press the app refused leaves nothing for a later arrow. Focus moves only when the page that
+  // arrives is the one asked for (a refused press, then a page change for another reason, a filter or the router, moves nothing) and the reader is still here: focus in the pagination, or
+  // nowhere (on the body, when the pressed number has gone), never taken back from a control the reader has tabbed to since.
   React.useLayoutEffect(() => {
-    if (!pressed.current) return;
-    pressed.current = false;
-    root.current?.querySelector<HTMLElement>('.basalt-pagination-pages [aria-current="page"]')?.focus({ preventScroll: true });
+    const asked = pressed.current;
+    if (asked === null) return;
+    pressed.current = null;
+    const nav = root.current;
+    if (!nav || asked !== current) return;
+    const active = (nav.getRootNode() as Document | ShadowRoot).activeElement ?? nav.ownerDocument.activeElement;
+    if (active && active !== nav.ownerDocument.body && !nav.contains(active)) return;
+    nav.querySelector<HTMLElement>('.basalt-pagination-pages [aria-current="page"]')?.focus({ preventScroll: true });
   }, [current]);
   // An app's router takes a plain press of a page link; a modified press, a middle click and the link's menu stay the browser's.
   const follow = (value: number, name: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -165,7 +175,7 @@ export function Pagination({ id, page, pageCount, onPageChange, hrefForPage, onN
       console.error("Basalt: Pagination will not navigate to a link that is not relative, http, https, mailto or tel");
       return;
     }
-    pressed.current = name.startsWith("Page ");
+    pressed.current = name.startsWith("Page ") ? value : null;
     onNavigate(href, value);
   };
   const control = (value: number, name: string, content: React.ReactNode, ended = false, arrowId?: string) => {
@@ -189,7 +199,7 @@ export function Pagination({ id, page, pageCount, onPageChange, hrefForPage, onN
         onClick={() => {
           if (ended) return;
           // A number press waits for the page to change, and an arrow press is its own: one nobody answered must not take its focus.
-          pressed.current = typeof value === "number" && name.startsWith("Page ");
+          pressed.current = name.startsWith("Page ") ? value : null;
           onPageChange?.(value);
         }}
       >

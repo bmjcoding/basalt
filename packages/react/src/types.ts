@@ -88,6 +88,12 @@ export interface IconGlyphProps {
   role?: React.AriaRole;
   "aria-hidden"?: boolean | "true" | "false";
   "aria-label"?: string;
+  /**
+   * Present on a tall glyph (a core glyph of the rich family, or a long-tail one), worked out by Basalt from the glyph a part was given, before the icon
+   * set's lookup. Spread it onto the `<svg>`: beside one line of text the stylesheet lifts a tall glyph by `size-icon-lift` (DECISIONS 468). A component
+   * that drops it stays centred.
+   */
+  "data-tall"?: "";
 }
 
 // ---- Placement: what a popup's positioner takes beyond `side` and `align` ----

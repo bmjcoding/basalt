@@ -294,10 +294,26 @@ export const ROUND_107: Round = {
       intro: "The meta takes at most half the row; a result longer than that wraps inside the row and never leaves the card.",
       decisions: [DECIDED, NOT_REVIEWED],
       tryIt: ["Narrow the window: the result wraps, the time stays at the row's end."],
+      states: ["forced-colours"],
       widths: [1440, 390],
       touch: true,
       pages: true,
       demo: () => <LongResult />,
+    },
+    {
+      id: "rtl",
+      name: "Right to left, and the end seat's cues",
+      intro: "Only a fold's chevron mirrors: the same-tab arrow points to the start, the new-tab and overlay arrows never mirror. Every cue sits centred in its seat and takes the row's ink (Neon's review of #210).",
+      decisions: [DECIDED, NOT_REVIEWED],
+      tryIt: ["Hover the link rows: the arrow lifts with the sentence."],
+      widths: [1440],
+      pages: true,
+      demo: () => (
+        <div style={grid}>
+          <Cell title="Left to right"><Forms openAll={false} /></Cell>
+          <div dir="rtl"><Cell title="Right to left"><Forms openAll={false} /></Cell></div>
+        </div>
+      ),
     },
     {
       id: "changes",

@@ -7,8 +7,9 @@ import { IconButton } from "./button";
 import type { ControlSize } from "./button";
 import { useInRequiredField } from "./field-group";
 import { DropRing } from "./drop-ring";
-import { carriesFiles, useInputOff } from "./file-field";
+import { FileFormValue, carriesFiles, useInputOff } from "./file-field";
 import { formatFileSize } from "./file-size";
+import { useFormReset } from "./field";
 import { CloseGlyph } from "./glyphs/close";
 import { Icon } from "./icon";
 import type { PartProps } from "./types";
@@ -70,29 +71,20 @@ export function FileInput({
   filesHeld.current = files.length;
   const read = React.useCallback((tell: boolean) => {
     const now = input.current?.files ? Array.from(input.current.files) : [];
+    // Known at once, not at the next render: a second reset in the same task finds nothing left to clear and tells the app nothing.
+    filesHeld.current = now.length;
     setFiles(now);
     if (tell) report.current?.(now);
   }, []);
   React.useLayoutEffect(() => {
-    const element = input.current;
-    if (!element) return undefined;
     // A pick before hydration, or a page the browser restored with its files: what the input holds is what is shown, and said.
-    if (element.files?.length) read(true);
-    const form = element.form;
-    // A reset event comes before the reset: the input is read once the browser has emptied it.
-    let timer = 0;
-    const onReset = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (input.current?.files?.length === 0) read(filesHeld.current > 0);
-      });
-    };
-    form?.addEventListener("reset", onReset);
-    return () => {
-      window.clearTimeout(timer);
-      form?.removeEventListener("reset", onReset);
-    };
+    if (input.current?.files?.length) read(true);
   }, [read]);
+  // A reset event comes before the reset: the input is read once the browser has emptied it, for the form the input belongs to when the reset fires
+  // (a `form` prop changed after mount is followed), and not for a reset the page canceled.
+  useFormReset(input, () => {
+    if (input.current?.files?.length === 0) read(filesHeld.current > 0);
+  });
   // Whether the input is disabled now, whatever made it so (this prop, a disabled Field or Fieldset, a native fieldset): Clear and the look follow the input.
   const inputDisabled = useInputOff(input);
   const off = Boolean(disabled) || inputDisabled;
@@ -113,6 +105,7 @@ export function FileInput({
       data-drag={drag && !off ? "" : undefined}
       data-disabled={off ? "" : undefined}
     >
+      <FileFormValue input={input}>
       <BaseInput
         {...props}
         ref={useJoinedRef(ref, input)}
@@ -134,6 +127,7 @@ export function FileInput({
         // the drop is the browser's own (it sets input.files and fires `change`, which `read` follows); no file is read here and nothing is prevented.
         onDrop={(event: React.DragEvent<HTMLInputElement>) => { props.onDrop?.(event); setDrag(false); }}
       />
+      </FileFormValue>
       <span className="basalt-file-input-face" aria-hidden="true">
         <Icon icon={PaperclipIcon} slot="attachment" size={16} />
         <span className="basalt-file-input-line" data-empty={files.length ? undefined : ""}>

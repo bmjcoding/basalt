@@ -167,6 +167,16 @@ export function Terminal({ title, lines, prompt = "$", copyable = true, status, 
     const el = pre.current;
     if (live && el && atEnd.current) el.scrollTop = el.scrollHeight;
   }, [live, visible.length]);
+  // Text streamed into the last line (a line that grows and wraps) adds no line: the transcript's own height is watched, so the end is followed while the
+  // reader is at it (shadcn logic audit, item 15).
+  React.useEffect(() => {
+    const el = pre.current;
+    const content = el?.firstElementChild;
+    if (!live || !el || !content || typeof ResizeObserver === "undefined") return undefined;
+    const grows = new ResizeObserver(() => { if (atEnd.current && el.scrollHeight - el.scrollTop - el.clientHeight >= 2) el.scrollTop = el.scrollHeight; });
+    grows.observe(content);
+    return () => grows.disconnect();
+  }, [live]);
   // Each side that hides lines fades (cimip-gaps-3 t7: inline on a static transcript, both axes on a live one, whose window scrolls). Following the end, the
   // bottom band is 0: a line arriving is never faded before the follow reaches it. The ring is the figure's.
   const following = React.useRef(false);

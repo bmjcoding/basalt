@@ -3,7 +3,7 @@ import * as React from "react";
 
 import { SearchGlyph } from "./glyphs/search";
 import { Button } from "./button";
-import { CommandHints, CommandRowContent, commandRowShape, commandValue } from "./command-row";
+import { CommandHints, CommandRowContent, commandKey, commandRowShape } from "./command-row";
 import { Icon } from "./icon";
 import { BAND_LEVEL, inLevel, inPopupLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer, usePanelLevel } from "./layers";
 import { useModalOutside } from "./modal-outside";
@@ -445,7 +445,7 @@ export function CommandList({ groups, label, placeholder = "Search commands", no
                   <div key={group.label} className="basalt-command-group" role="group" aria-label={group.label}>
                     <div cmdk-group-heading="" aria-hidden="true">{group.label}</div>
                     {group.commands.map((command) => (
-                      <div key={command.id} role="option" aria-selected="false" className="basalt-menu-item" {...commandRowShape(command)} data-value={commandValue(command)}>
+                      <div key={command.id} role="option" aria-selected="false" className="basalt-menu-item" {...commandRowShape(command)} data-value={commandKey(command)}>
                         <CommandRowContent command={command} spokenId={`${loadingId}-${command.id}`} chevron={Boolean(detail)} />
                       </div>
                     ))}

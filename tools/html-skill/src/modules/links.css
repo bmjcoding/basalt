@@ -6,11 +6,12 @@
 
   /* The new-tab cue: the core `external` glyph after the name, never underlined (an inline-block is not decorated). It adds no space of its
      own: the glyph's side bearing is the gap, a word joiner in front and nowrap keep it with the last word. Secondary at rest, lifting to
-     the link's own ink with the underline; a button keeps its own ink; through currentColor it is LinkText in forced colours. The drop sits
-     the arrow's ink on the capitals; the negative margin keeps it from growing the line. */
+     the link's own ink with the underline; a button keeps its own ink; through currentColor it is LinkText in forced colours. The arrow is a
+     mark, so it centres on the capitals at every text size (DECISIONS 468): its box's centre half the cap height above the baseline. The negative
+     block margin keeps the line from growing and the vertical-align adds it back. */
   .ext { white-space: nowrap; color: var(--basalt-text-secondary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
-  /* stylelint-disable-next-line unit-disallowed-list -- an optical alignment of the new-tab arrow with the text beside it, in that text's own em */
-  .ext > svg { display: inline-block; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); vertical-align: -0.15em; margin-block: calc(-1 * var(--basalt-space-1)); }
+  /* stylelint-disable-next-line unit-disallowed-list -- 1em: the arrow's own text size, which the capitals it centres on are a share of (font-cap-height) */
+  .ext > svg { display: inline-block; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); vertical-align: calc(1em * var(--basalt-font-cap-height) / 2 + var(--basalt-space-1) - var(--basalt-size-icon-sm) / 2); margin-block: calc(-1 * var(--basalt-space-1)); }
   a:focus-visible .ext { color: inherit; }
   @media (hover: hover) {
     a:hover .ext { color: inherit; }
@@ -38,6 +39,13 @@
   /* A press is the hover step (m1, P8): this part has no :active rule of its own. */
   .links > li > a:not(.btn):active { color: var(--basalt-text-primary); }
   .links[data-size="20"] > li > a > svg:not(.ext > svg) { width: var(--basalt-size-icon-md); height: var(--basalt-size-icon-md); }
+  /* The icon lift (DECISIONS 468): a logo sits size-icon-lift up beside its name when it is at least as large as the text (a step: see React's
+     components.css), and not beside larger text. */
+  .links > li > a:not(.btn) > svg {
+    /* stylelint-disable-next-line unit-disallowed-list -- 1em: the link's own text size, which the logo is weighed against */
+    translate: 0 calc(-1 * clamp(var(--basalt-space-0), calc((var(--_glyph, var(--basalt-size-icon-sm)) - 1em) * 999 + var(--basalt-size-icon-lift)), var(--basalt-size-icon-lift)));
+  }
+  .links[data-size="20"] > li > a:not(.btn) > svg { --_glyph: var(--basalt-size-icon-md); }
   /* An icon-only row's first link is hung at the start (data-edge="start"; the script adds it), its glyph on the line, only where the box round
      the row declares room: a card's space-4 (DECISIONS 336, S9). The glyph it hangs by is the one drawn. A row that ends a card hangs its spare
      half into the card's padding, so the glyph's foot is the card's line. */

@@ -170,6 +170,11 @@
   /* A head's last ghost .btn is hung at its end by itself (DECISIONS 336, Q10): a .panel-head into its own space-5, a page's own section head into the
      gutter. A section head in a column, a grid or a card declares no room, and its button stays on the line with its edge. */
   .page > .section > .section-head { --basalt-edge-room: var(--basalt-gutter); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; }
+  /* The icon lift (DECISIONS 468), as React's: a head's icon-only buttons beside a one-line title move up size-icon-lift together (glyph, plate, ring and
+     hit area), when the head holds no text button and its title is no larger than the glyph. An h1, h2 or h3 title is larger: nothing moves. Only a head
+     that lays its title and buttons side by side: a .panel-head (a flex row), or a .section-head that is also a .cluster. A plain .section-head is a block,
+     its button on a line of its own under the title, and it stays. */
+  :is(.panel-head, .section-head.cluster):not(:has(> .btn:not([data-icon-only]), > :is(h1, h2, h3))) > .btn[data-icon-only] { translate: 0 calc(-1 * var(--basalt-size-icon-lift)); }
 
   .footer { margin-top: var(--basalt-space-16); padding-top: var(--basalt-space-4); border-top: var(--basalt-size-hairline) solid var(--basalt-border-divider); color: var(--basalt-text-secondary); font-size: var(--basalt-text-sm-size); }
   /* Outside .page the footer sits on the page's column by itself: the .page above already ends in its own bottom padding, so no top margin doubles it. */

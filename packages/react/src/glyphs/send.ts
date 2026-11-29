@@ -5,4 +5,5 @@ import { glyph } from "../glyph";
 export const SendGlyph = /* @__PURE__ */ glyph({
   name: "send",
   selected: [[4, 4.5, 20.5, 12], [20.5, 12, 4, 19.5], [4, 19.5, 7.5, 12], [7.5, 12, 4, 4.5], [7.5, 12, 13.5, 12]],
+  tall: true,
 });

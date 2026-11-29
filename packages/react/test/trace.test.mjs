@@ -127,7 +127,7 @@ function App() {
     <B.TraceStep title="Same tab" href="#a" />
     <B.TraceStep title="New tab" href="https://example.com/" target="_blank" rel="external" />
     <B.TraceStep title="Refused" href="javascript:alert(1)" />
-    <B.TraceStep title="Overlay" onPress={(el) => { window.opener = el.className; }} />
+    <B.TraceStep title="Overlay" onPress={(el) => { window.__opener = el.className; }} />
     <B.TraceStep title="Plain" />
   </B.TraceList></div>;
 }
@@ -151,7 +151,7 @@ createRoot(document.getElementById("root")).render(<App />);`;
     assert.ok(!r[3].arrow && !r[3].tabbable, "no arrow, no tab stop");
     assert.equal(r[4].popup, "dialog");
     await page.locator(".basalt-trace-step[data-form=overlay] .basalt-disclosure-row").click();
-    assert.equal(await page.evaluate(() => window.opener), "basalt-disclosure-row", "onPress is handed the row");
+    assert.equal(await page.evaluate(() => window.__opener), "basalt-disclosure-row", "onPress is handed the row");
     assert.equal(r[5].tag, "DIV");
     await page.locator(".basalt-trace-step[data-form=fold] .basalt-disclosure-row").click();
     await settle(page);
@@ -172,8 +172,84 @@ createRoot(document.getElementById("root")).render(<App />);`;
   });
 });
 
+describe("the end seat", () => {
+  const ENDS = (dir) => `
+function App() {
+  return <div dir="${dir}" style={{ padding: 24, width: 600 }}><B.TraceList label="Ends">
+    <B.TraceStep title="Fold" start={0} end={1000}><p>x</p></B.TraceStep>
+    <B.TraceStep title="Same tab" href="#a" />
+    <B.TraceStep title="New tab" href="https://example.com/" target="_blank" />
+    <B.TraceStep title="Overlay" onPress={() => {}} />
+    <B.TraceStep state="running" title="Running link" href="#b" start={Date.now()} />
+  </B.TraceList></div>;
+}
+createRoot(document.getElementById("root")).render(<App />);`;
+
+  test("right to left: only a fold's chevron mirrors; the same-tab arrow turns once, the new-tab and overlay arrows never", async () => {
+    const page = await open(ENDS("rtl"));
+    const r = await page.evaluate(() => [...document.querySelectorAll(".basalt-trace-step")].map((li) => {
+      const end = li.querySelector(":scope > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-chevron");
+      const icon = end.querySelector(".basalt-icon");
+      // The drawn glyph's horizontal sense: the product of every transform from the seat down to the svg.
+      let sx = 1;
+      for (let el = icon; el && el !== end.parentElement; el = el.parentElement) {
+        const m = new DOMMatrix(getComputedStyle(el).transform === "none" ? undefined : getComputedStyle(el).transform);
+        sx *= Math.sign(m.a) || 1;
+      }
+      return { form: li.dataset.form, title: li.textContent, sx };
+    }));
+    const by = (t) => r.find((x) => x.title.includes(t));
+    assert.equal(by("Fold").sx, -1, "a closed fold's chevron points to the start (left) right to left");
+    assert.equal(by("Same tab").sx, -1, "the same-tab arrow is turned once, pointing left");
+    assert.equal(by("New tab").sx, 1, "the new-tab arrow never mirrors");
+    assert.equal(by("Overlay").sx, 1, "the overlay's arrows never mirror");
+  });
+
+  test("the end cue is centred in its seat and takes the row's ink, lifting with it on hover; LinkText in forced colours", async () => {
+    const page = await open(ENDS("ltr"));
+    const centres = await page.evaluate(() => [...document.querySelectorAll(".basalt-trace-step")].map((li) => {
+      const end = li.querySelector(":scope > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-chevron");
+      const icon = end.querySelector(".basalt-icon");
+      if (!icon) return null;
+      const a = end.getBoundingClientRect();
+      const b = icon.getBoundingClientRect();
+      return { form: li.dataset.form, dy: (b.top + b.bottom) / 2 - (a.top + a.bottom) / 2, seat: getComputedStyle(li.querySelector(".basalt-disclosure-row")).color, cue: getComputedStyle(icon).color };
+    }).filter(Boolean));
+    for (const c of centres) {
+      assert.ok(Math.abs(c.dy) < 0.5, `${c.form}: the cue is ${c.dy}px off the seat's centre`);
+      assert.equal(c.cue, c.seat, `${c.form}: the cue takes the row's ink`);
+    }
+    const link = ".basalt-trace-step[data-form=link]:nth-child(2) > .basalt-disclosure > .basalt-disclosure-row";
+    await page.hover(link);
+    await tick(page, 200);
+    const lifted = await page.evaluate((sel) => { const row = document.querySelector(sel); return [getComputedStyle(row).color, getComputedStyle(row.querySelector(".basalt-disclosure-chevron .basalt-icon")).color]; }, link);
+    assert.equal(lifted[1], lifted[0], "the arrow lifts with the row");
+    const forced = await open(ENDS("ltr"), { forcedColors: "active" });
+    const linkText = await forced.evaluate(() => { const p = document.createElement("span"); p.style.color = "LinkText"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+    const arrows = await forced.evaluate(() => [...document.querySelectorAll(".basalt-trace-step[data-form=link] .basalt-disclosure-chevron .basalt-icon")].map((i) => getComputedStyle(i).color));
+    for (const c of arrows) assert.equal(c, linkText);
+  });
+
+  test("forced colours: a failed link row's drawn word is LinkText with the rest of the link; a plain row's meta is CanvasText, hovered too", async () => {
+    const page = await open(`
+function App() {
+  return <B.TraceList label="Forced">
+    <B.TraceStep state="failed" title="Fetched the status page" href="https://status.example.com" result="ECONNRESET" />
+    <B.TraceStep title="Plain" result="96 words" />
+  </B.TraceList>;
+}
+createRoot(document.getElementById("root")).render(<App />);`, { forcedColors: "active" });
+    const sys = (c) => page.evaluate((v) => { const p = document.createElement("span"); p.style.color = v; document.body.append(p); const out = getComputedStyle(p).color; p.remove(); return out; }, c);
+    const word = await page.evaluate(() => getComputedStyle(document.querySelector(".basalt-trace-step[data-form=link] .basalt-trace-word")).color);
+    assert.equal(word, await sys("LinkText"));
+    const plainMeta = ".basalt-trace-step[data-form=plain] > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-meta";
+    await page.hover(".basalt-trace-step[data-form=plain] .basalt-disclosure-row");
+    assert.equal(await page.evaluate((sel) => getComputedStyle(document.querySelector(sel)).color, plainMeta), await sys("CanvasText"));
+  });
+});
+
 /** A turn's worth of rows, nested once, at a given width. */
-const SPECIMEN = (width, wrapper = false) => `
+const SPECIMEN = (width, wrapper = false, clip = false) => `
 const T0 = ${T0};
 const Wrap = ({ children }) => <div className="app-wrap">{children}</div>;
 function App() {
@@ -182,7 +258,7 @@ function App() {
     <B.TraceStep title="Fetched the limits" href="https://example.com/" target="_blank" start={T0} end={T0 + 2500} />
     <B.TraceStep title="Edited pool.yaml" icon={B.EditGlyph} result={<B.TraceDiff added={18} removed={4} />} start={T0} end={T0 + 1700} onPress={() => {}} />
   </B.TraceList>;
-  return <div id="surface" style={{ width: ${width}, padding: 0, overflow: "visible" }}><B.TraceList label="Agent's steps">
+  return <div id="surface" style={{ width: ${width}, ${clip ? 'padding: "var(--basalt-space-1-5)", overflow: "hidden", boxSizing: "border-box"' : 'padding: 0, overflow: "visible"'} }}><B.TraceList label="Agent's steps">
     <B.TraceStep title="Thought" icon={B.TraceKindThought} start={T0} end={T0 + 4200} defaultOpen><B.TraceThought><p>Two deploys landed.</p></B.TraceThought></B.TraceStep>
     <B.TraceStep title="Searched deploys for checkout-api" icon={B.SearchGlyph} result="3 deploys" start={T0} end={T0 + 1300}><p>out</p></B.TraceStep>
     <B.TraceStep title="Checked orders-db" icon={B.TraceKindSubtask} result="3 steps" start={T0} end={T0 + 9100} defaultOpen>${wrapper ? "<Wrap>{list}</Wrap>" : "{list}"}</B.TraceStep>
@@ -215,33 +291,52 @@ describe("layout", () => {
     }
   });
 
-  test("at 390 on touch the first and last row's focus ring is whole, and nothing overflows the surface at 290 and 320", async () => {
+  test("at 390 on touch the focus ring of the first and last focusable row is whole, in a clipping surface and in a nested list's clipping panel, and nothing overflows the surface at 290 and 320", async () => {
     for (const width of [290, 320]) {
-      const page = await open(SPECIMEN(width), { viewport: { width: 390, height: 1200 }, hasTouch: true, isMobile: true });
+      // The surface clips, as a card does, with space-1-5 of padding: the list's promised room from a clipping edge.
+      const page = await open(SPECIMEN(width, false, true), { viewport: { width: 390, height: 1200 }, hasTouch: true, isMobile: true });
       const r = await page.evaluate(() => {
         const surface = document.getElementById("surface");
         return { sw: surface.scrollWidth, cw: surface.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth };
       });
       assert.ok(r.sw <= r.cw, `the surface scrolls sideways at ${width}: ${r.sw} > ${r.cw}`);
       assert.equal(r.page, 0);
-      for (const which of ["first", "last"]) {
-        const row = page.locator(`.basalt-trace-list[data-root] > .basalt-trace-step:${which}-child > .basalt-disclosure > .basalt-disclosure-row`);
-        await row.focus();
+      // The first and last focusable rows of the root list and of the open sub-task's list (inside its panel, which clips with overflow: hidden).
+      const ids = await page.evaluate(() => {
+        const focusable = ":scope > .basalt-trace-step:is([data-form=fold], [data-form=link], [data-form=overlay]) > .basalt-disclosure > .basalt-disclosure-row";
+        const root = document.querySelector(".basalt-trace-list[data-root]");
+        const nested = root.querySelector(".basalt-trace-list");
+        const out = [];
+        for (const [name, list] of [["root", root], ["nested", nested]]) {
+          const rows = [...list.querySelectorAll(focusable)];
+          rows[0].id = `${name}-first`;
+          rows.at(-1).id = `${name}-last`;
+          out.push(`${name}-first`, `${name}-last`);
+        }
+        return out;
+      });
+      assert.equal(ids.length, 4);
+      for (const id of ids) {
+        const row = page.locator(`#${id}`);
         await page.keyboard.press("Shift");
+        await row.focus();
         const ring = await row.evaluate((el) => {
+          if (document.activeElement !== el) return "not focused";
+          if (!el.matches(":focus-visible")) return "no visible focus";
           const s = getComputedStyle(el);
           const r = el.getBoundingClientRect();
           const reach = Number.parseFloat(s.outlineWidth) + Number.parseFloat(s.outlineOffset);
+          if (!(reach > 0)) return `no ring (reach ${reach})`;
           // Every ancestor that clips must leave the ring's reach whole.
           for (let p = el.parentElement; p; p = p.parentElement) {
             const ps = getComputedStyle(p);
             if (ps.overflow === "visible" && ps.overflowX === "visible" && ps.overflowY === "visible") continue;
             const b = p.getBoundingClientRect();
-            if (r.top - reach < b.top - 0.5 || r.bottom + reach > b.bottom + 0.5 || r.left - reach < b.left - 0.5 || r.right + reach > b.right + 0.5) return `cut by ${p.className}`;
+            if (r.top - reach < b.top - 0.5 || r.bottom + reach > b.bottom + 0.5 || r.left - reach < b.left - 0.5 || r.right + reach > b.right + 0.5) return `cut by ${p.className || p.id}`;
           }
           return "whole";
         });
-        assert.equal(ring, "whole", `${which} row at ${width}`);
+        assert.equal(ring, "whole", `${id} at ${width}`);
       }
     }
   });

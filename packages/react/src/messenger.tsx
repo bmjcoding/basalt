@@ -441,7 +441,11 @@ export function useFollowEnd(port?: React.RefObject<HTMLElement | null>): Follow
       const fresh = all.slice(at + 1);
       for (const node of all) known.add(node);
       if (!fresh.length) return;
-      if (s.atEnd) { end(); return; }
+      // A reader who scrolled back in the frame before this append has not been read yet: the port has moved from where it was, so it is read first and
+      // the append is counted against where they are (shadcn logic audit, P3).
+      if (s.atEnd && box.scrollTop >= s.top - NEAR) { end(); return; }
+      if (s.atEnd) read();
+      if (s.atEnd) return;
       s.first ??= fresh[0] ?? null;
       s.count += fresh.length;
       setUnread(s.count);

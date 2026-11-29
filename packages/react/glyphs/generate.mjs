@@ -64,6 +64,8 @@ for (const name of names) {
   if (base.evenodd) lines.push("  evenodd: true,");
   if (g.group) lines.push(`  group: ${JSON.stringify(g.group)},`);
   if (g.rotate) lines.push(`  rotate: ${g.rotate},`);
+  // Tall (DECISIONS 468, R3): the rich family, except a rich glyph named a mark (pause). A mark is the line family. A tall glyph beside a line of text lifts.
+  if (base.family === "rich" && !g.mark) lines.push("  tall: true,");
   const what = [g.label + (g.nav ? " (navigation)" : " (action)"), g.product ? `${g.product}` : null, g.where && g.seam ? `opens at ${g.where}` : null].filter(Boolean).join("; ");
   files.set(
     path.join(src, "glyphs", `${name}.ts`),
