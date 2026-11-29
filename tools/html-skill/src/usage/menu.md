@@ -1,9 +1,9 @@
 # menu
 
-A popup of actions: the opener is a `popovertarget` button, the menu comes right after it. Needs the popover rules too (`--usage popover`). The opener takes no press step; write `aria-haspopup="menu"` on it when the menu is not the next element.
+A popup of actions: the opener is a `popovertarget` button, the menu comes right after it. Needs the popover rules too (`--usage popover`). The opener takes no press step: the script knows it by its target, and `aria-haspopup="menu"` on it (as below) says so before the script runs.
 
 ```html
-<button class="btn" popovertarget="m">Options</button>
+<button class="btn" popovertarget="m" aria-haspopup="menu">Options</button>
 <div class="panel float menu" popover id="m">
   <button class="menu-item" role="menuitem"><span data-glyph="copy"></span><span class="menu-item-label">Duplicate</span><span data-kbd="⌘ D"></span></button>
   <div class="menu-separator" role="separator"></div>

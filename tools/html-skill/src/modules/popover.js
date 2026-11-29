@@ -104,7 +104,8 @@
     }
     if (anchor) {
       anchor.setAttribute('aria-expanded', 'true');
-      if (!anchor.hasAttribute('aria-haspopup')) anchor.setAttribute('aria-haspopup', pop.getAttribute('role') === 'menu' ? 'menu' : 'dialog');
+      if (pop.matches('.menu')) markMenuOpener(anchor);
+      else if (!anchor.hasAttribute('aria-haspopup')) anchor.setAttribute('aria-haspopup', pop.getAttribute('role') === 'menu' ? 'menu' : 'dialog');
       // Start and end are the opener's own: in a right-to-left page "end" is the left edge.
       var rtl = getComputedStyle(anchor).direction === 'rtl';
       var align = rtl && pop.dataset.align === 'end' ? 'start' : rtl && (!pop.dataset.align || pop.dataset.align === 'start') ? 'end' : pop.dataset.align;
@@ -173,14 +174,23 @@
     pop.__had = false;
   }
 
-  // A dropdown's opener takes no press (DECISIONS 476), and the CSS knows a menu's opener by aria-haspopup="menu". opened() writes it only when the menu
-  // opens, after the first press, so every invoker of a menu is marked here, before any press can happen. An author's own value is kept.
+  // A dropdown's opener takes no press (DECISIONS 476). The CSS knows a menu's opener by data-menu-opener, or by an aria-haspopup of menu or true. Each
+  // opener is found by what it targets, never by where it sits: every button whose popovertarget (not a hide) or commandfor (toggle-popover or
+  // show-popover) names a .menu's id is marked at init, before any press can happen, and opened() marks one added later. aria-haspopup="menu" is
+  // written only where the author wrote none; an author's own value is kept.
+  function markMenuOpener(el) {
+    el.setAttribute('data-menu-opener', '');
+    if (!el.hasAttribute('aria-haspopup')) el.setAttribute('aria-haspopup', 'menu');
+  }
   function markMenuOpeners() {
     document.querySelectorAll('.menu[popover][id]').forEach(function (menu) {
+      if (!menu.id) return;
       var id = CSS.escape(menu.id);
-      document.querySelectorAll('[popovertarget="' + id + '"], [commandfor="' + id + '"]').forEach(function (el) {
-        if (el.hasAttribute('popovertarget') ? el.getAttribute('popovertargetaction') === 'hide' : !/^(toggle|show)-popover$/.test(el.getAttribute('command') || '')) return;
-        if (!el.hasAttribute('aria-haspopup')) el.setAttribute('aria-haspopup', 'menu');
+      document.querySelectorAll('[popovertarget="' + id + '"]').forEach(function (el) {
+        if ((el.getAttribute('popovertargetaction') || '').toLowerCase() !== 'hide') markMenuOpener(el);
+      });
+      document.querySelectorAll('[commandfor="' + id + '"]').forEach(function (el) {
+        if (/^(toggle|show)-popover$/i.test(el.getAttribute('command') || '')) markMenuOpener(el);
       });
     });
   }
