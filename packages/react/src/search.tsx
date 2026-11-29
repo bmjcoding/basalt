@@ -109,6 +109,20 @@ export function SearchDialog({ open, onOpenChange, title, label, placeholder, qu
   // The query fades at each side that hides more while the field is not focused, and is plain while it is (cimip-gaps-3 t8).
   const [field, setField] = React.useState<HTMLInputElement | null>(null);
   useWordsFade(open ? field : null, query);
+  // The app's own ref on the field (`inputProps.ref`) is joined to the part's, not replaced by it: set on attach, and its callback's cleanup (React 19) kept.
+  const appRef = inputProps?.ref;
+  const fieldRef = React.useCallback((node: HTMLInputElement | null) => {
+    setField(node);
+    if (!node) return undefined;
+    const cleanup = typeof appRef === "function" ? appRef(node) : undefined;
+    if (appRef && typeof appRef !== "function") (appRef as React.RefObject<HTMLInputElement | null>).current = node;
+    return () => {
+      setField(null);
+      if (typeof cleanup === "function") cleanup();
+      else if (typeof appRef === "function") appRef(null);
+      else if (appRef) (appRef as React.RefObject<HTMLInputElement | null>).current = null;
+    };
+  }, [appRef]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Its top is held where the full box has it and the box ends under what it shows (DECISIONS 336, Q3). */}
@@ -131,7 +145,7 @@ export function SearchDialog({ open, onOpenChange, title, label, placeholder, qu
               autoComplete="off"
               enterKeyHint="search"
               {...inputProps}
-              ref={setField}
+              ref={fieldRef}
               type="search"
               className={join("basalt-search-input", inputProps?.className)}
               value={query}

@@ -91,6 +91,9 @@ export function Reflow({ order, as: Tag = "div", layout = "grid", fallbackFocus,
   const committed = React.useRef<readonly string[]>(order);
   const plan = React.useRef<Plan | null>(null);
   const [, redraw] = React.useState(0);
+  // The animations this Reflow made (the moves, fades and the box's glide) and has not yet cancelled. Only these are stopped by the next change, and only these keep `data-flowing`:
+  // an app's own transition or animation on an item or the box is never cancelled, on an item that moves or one that stays.
+  const mine = React.useRef(new Set<Animation>());
   const latest = React.useRef({ fallbackFocus, onReflow });
   latest.current = { fallbackFocus, onReflow };
 
@@ -164,9 +167,9 @@ export function Reflow({ order, as: Tag = "div", layout = "grid", fallbackFocus,
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const nextSet = new Set(next);
 
-    // Stop every move in flight: each item starts again from `first`, which includes its transform and its opacity.
-    for (const element of elements.current.values()) for (const animation of element.getAnimations()) animation.cancel();
-    for (const animation of container.getAnimations()) animation.cancel();
+    // Stop every move of ours in flight: each item starts again from `first`, which includes its transform and its opacity.
+    for (const animation of mine.current) animation.cancel();
+    mine.current.clear();
     container.removeAttribute("data-moving");
 
     // Leavers: out of the flow where they stood, inert, under the movers (the stylesheet does the painting). The border is read once, before the first is written: a read between
@@ -293,10 +296,12 @@ export function Reflow({ order, as: Tag = "div", layout = "grid", fallbackFocus,
       animations.push(glide);
       glide.finished.then(() => container.removeAttribute("data-moving"), () => { /* a newer change took over */ });
     }
+    for (const animation of animations) mine.current.add(animation);
     if (animations.length) {
       container.setAttribute("data-flowing", "");
       Promise.allSettled(animations.map((a) => a.finished)).then(() => {
-        if (!container.getAnimations({ subtree: true }).some((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity)) container.removeAttribute("data-flowing");
+        // A newer change's moves keep it; an app's own animation in the list does not.
+        if (![...mine.current].some((a) => a.playState === "running")) container.removeAttribute("data-flowing");
       });
     }
     latest.current.onReflow?.({ order: next, moved, faded, onScreen, atOnce, focusMovedTo });

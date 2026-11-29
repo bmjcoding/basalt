@@ -56,7 +56,18 @@ export function useReveal({ open: controlled, defaultOpen = false, onOpenChange,
   React.useEffect(() => {
     if (!settled || !focusOnSettle.current) return;
     focusOnSettle.current = false;
-    root.current?.querySelector<HTMLElement>("[data-reveal-clip] :is(a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1']))")?.focus();
+    const el = root.current;
+    if (!el) return;
+    // Only while the reader is still on the button that opened it: one who has moved on (a tab, a press elsewhere) keeps where they went.
+    const active = el.ownerDocument.activeElement;
+    const opener = button.current;
+    if (opener ? active !== opener : active && active !== el.ownerDocument.body && (!el.contains(active) || active.closest("[data-reveal-clip]"))) return;
+    // The first new row that takes focus: a disabled control, a hidden one (no boxes) or one under `inert` is passed over, and so is any whose `focus()` did not land.
+    for (const row of el.querySelectorAll<HTMLElement>("[data-reveal-clip] :is(a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1']))")) {
+      if (row.matches(":disabled") || row.closest("[inert]") || row.getClientRects().length === 0) continue;
+      row.focus();
+      if (el.ownerDocument.activeElement === row) return;
+    }
   }, [settled]);
 
   const toggle = (event: React.MouseEvent) => {
