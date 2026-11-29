@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { changes, glyphOf } from "./control-seat";
+import { glyphStill } from "./glyph-still";
 import type { ControlIconProps, Shown } from "./control-seat";
 import { CrossfadeSvg, DrawingSvg, settle } from "./glyph";
 import type { Drawing } from "./glyph";
@@ -79,6 +80,8 @@ export function Morphing({ icon, selected = false, size, fillSafe, from, overlay
   const [fade, setFade] = React.useState<Fade | null>(null);
   const live = React.useRef<Live | null>(null);
   live.current ??= { was: from ?? now, ctl: null, alive: true, frame: null, fading: null };
+  // A seat that must land at once (GlyphStill) swaps: its change is the run's own, under the hold.
+  const still = React.useContext(glyphStill());
 
   React.useLayoutEffect(() => {
     const L = live.current as Live;
@@ -93,6 +96,7 @@ export function Morphing({ icon, selected = false, size, fillSafe, from, overlay
       setFrame(null);
       setFade(null);
     };
+    if (still) return drop();
     const a = glyphOf(was.icon);
     // a long-tail icon, an action glyph selected, or a change the engine does not know: it is a swap
     if (!a || !data || (a.name === data.name && !changes(data))) return drop();
@@ -137,7 +141,7 @@ export function Morphing({ icon, selected = false, size, fillSafe, from, overlay
       setFrame((f) => f ?? shown);
     } else if (fades) fadeTo();
     else setFade(null);
-  }, [icon, selected]);
+  }, [icon, selected, still]);
 
   React.useEffect(() => {
     const L = live.current as Live;

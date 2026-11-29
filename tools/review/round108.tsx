@@ -252,7 +252,7 @@ function Turn({ clock, onOpenPlan }: { clock: Clock; onOpenPlan: (opener: HTMLEl
         <TraceStep title={<>{sub.state === "running" ? "Checking" : "Checked"} <code>orders-db</code></>} state={sub.state} icon={TraceKindSubtask} result={sub.state === "success" ? "4 steps" : undefined} start={sub.start} end={sub.end}>
           <TraceList label="Steps checking orders-db">
             {psql.show ? (
-              <TraceStep title={<>Ran <code>psql</code> on <code>orders-db</code></>} state={psql.state} icon={TraceKindCommand} result={psql.state === "success" ? "10 of 10 in use" : undefined} start={psql.start} end={psql.end}>
+              <TraceStep title={<>{psql.state === "running" ? "Running" : "Ran"} <code>psql</code> on <code>orders-db</code></>} state={psql.state} icon={TraceKindCommand} result={psql.state === "success" ? "10 of 10 in use" : undefined} start={psql.start} end={psql.end}>
                 <Terminal title="psql" lines={commandLines(["$ psql orders-db -c \"select count(*) from pg_stat_activity where datname = 'orders'\"", ...(psql.state === "success" ? [" count", "-------", "    10", "(1 row)"] : [])])} />
               </TraceStep>
             ) : null}

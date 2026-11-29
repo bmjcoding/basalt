@@ -4999,9 +4999,10 @@ are; nothing migrates.
   tenths under a second ("0.4 s"), whole seconds cut to a minute (its whole form, which the rail draws), then "12 min 34 s", in a `time` with the ISO
   duration, `carried` added first. A queued, running or retrying head's time is `RunTimer` in the row's end, and a running one reads "Started 2:41 PM" under
   the hold, in a seat that holds that form from the first frame. With the app's `word` the head is the word alone, in its state's ink and weight, then the
-  result, then the time in the timer's seat (ticking while unfinished, frozen once ended), said once; with the app's `head`, Basalt says
-  `word ?? STAGE_WORDS[state]` before it, hidden. The turn is its own inline-size container, so the head takes the narrow form under 340 too. A head's count
-  is the turn's direct rows (every kind; a step retried is one step), and the announcer's end event uses the same number.
+  result, then the time in the timer's seat (ticking while unfinished, frozen once ended, and with no `end` an ended turn shows none), said once; with
+  the app's `head`, Basalt says the state's word before it, hidden: `word`, else "Done" for a turn that passed (the trace's own word, DECISIONS 494 and
+  503), else `STAGE_WORDS[state]`. The turn is its own inline-size container, so the head takes the narrow form under 340 too. A head's count is the
+  turn's direct rows (every kind; a step retried is one step), and the announcer's end event uses the same number.
 - **Running, with no shimmer.** The ring, the sentence in primary and a ticking `RunTimer`, nothing else: a sweep across words is not a loop the motion
   rules list, cannot promise 4.5:1 on every frame, and would be a second running signal. Text that streams grows at its end with no caret. A row that
   arrives after its list's first frame fades in over `duration-base` on `ease-out`, opacity only, as a `RunTimeline` step does (100ms under reduced
@@ -5013,14 +5014,18 @@ are; nothing migrates.
   wins: a part opens or closes by itself only while untouched. A press on its own row, or on any row inside it (a fold, a link, an overlay opener), makes it
   and every part that holds it the reader's for good, and find-in-page opening it counts as a press. When a close would land while focus is inside the
   detail, or any selected range touches the detail (it starts in it, ends in it or runs across it, dragged either way), the part stays open and becomes the
-  reader's. While the reader is not at the end of what scrolls the trace (its nearest scrolling ancestor, or the window, read at that moment; only the
-  reader leaves the end, by scrolling back) a close waits; so does an opening, unless the part's row is wholly below what the port shows. Both land when
-  they return to the end, and the state and the reader's choice are read again then: a failure whose retry has since passed does not open. The mark, the
+  reader's. While the reader is not at the end of what scrolls the trace (the nearest ancestor that scrolls and has a scroll range, else the window, its
+  geometry read at that moment) a close waits; so does an opening, unless the part's row is wholly below what the port shows, and so does a row that
+  arrives wanting to be open (a running thought, a failure) above the reader: its row and mark arrive at once, its detail on their return. Both land when
+  they return to the end (by a scroll, a jump, or a change of size that ends the range), and the state and the reader's choice are read again then: a
+  failure whose retry has since passed does not open. The mark, the
   drawn word, the result and the announcer never wait. Controlled (`open`), Basalt never moves a part and still calls `onOpenChange(next, "run")` when the
-  run would, under the same rules; `defaultOpen` is the app's starting choice, and the run never moves it. A panel holding a `TraceList` (the turn's, a
+  run would, under the same rules (a controlled row that arrives wanting to be open hears it too); `defaultOpen` is the app's starting choice, and the run
+  never moves it. A panel holding a `TraceList` (the turn's, a
   sub-task's) stays mounted while closed (`hidden="until-found"`, from the first time a list in it mounts, through the app's own wrapper too), so every
   nested row keeps the reader's choice through a parent's fold and find-in-page reaches a folded turn; one holding output or a thought is unmounted, so a
-  closed `CodeBlock` never loads a grammar. Under the hold a part the run moves lands at once. The trace has no scroller of its own; the thread's port
+  closed `CodeBlock` never loads a grammar. Under the hold a part the run moves lands at once, its panel and its chevron (no morph), whether Basalt or a
+  controlling app applies it. The trace has no scroller of its own; the thread's port
   follows the end while the reader is there and shows `JumpToLatest` when they leave. Steps are appended at the end; the mark, end and timer seats are
   there from a row's first frame.
 - **Focus.** Tab moves row to row; Enter and Space fold; a plain row is not a tab stop; no roving arrows. Focus moves only when a part goes from open to

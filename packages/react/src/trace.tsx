@@ -5,6 +5,7 @@ import { DisclosureRow, DisclosureShell } from "./disclosure-row";
 import { DotSep } from "./dot-sep";
 import { GoArrow } from "./go-arrow";
 import { Icon } from "./icon";
+import { glyphStill } from "./glyph-still";
 import { useLoops } from "./loops";
 import { NewTabGlyph, NewTabWords, opensNewTab } from "./new-tab";
 import { STAGE_WORDS, formatRunTime } from "./run-format";
@@ -52,7 +53,8 @@ declare const process: { env: { NODE_ENV?: string } };
 
 /**
  * The word said, visually hidden, before a passed step's sentence: "Done" (the owner, DECISIONS 494, from the words review), since "Passed: Thought about…"
- * reads oddly for a thought or a read. One constant, no prop; an app's `word` still replaces it. The rest of the run family keeps `STAGE_WORDS.success`.
+ * reads oddly for a thought or a read; and before an app's own `head` on a turn that passed (the owner, DECISIONS 503). One constant, no prop; an app's
+ * `word` still replaces it. The rest of the run family keeps `STAGE_WORDS.success`.
  */
 const PASSED_WORD = "Done";
 
@@ -129,10 +131,14 @@ function usePart({ rule, state, arrival, open: controlled, defaultOpen, onOpenCh
   const parentTouch = React.useContext(PartTouch);
   const host = React.useRef<HTMLElement | null>(null);
   const [initial] = React.useState(() => (rule === "failure" && !arrival ? false : wantFor(rule, state, false)));
-  const [auto, setAuto] = React.useState(initial);
+  // A part that wants to be open when it first draws opens with no motion only where nothing moves: present when its list first drew, or arriving while
+  // the reader is at the end. An arrival above a reader scrolled back starts closed and asks the reader's rules on its first frame (rule 4), as does a
+  // controlled part (the app hears `onOpenChange(true, "run")`).
+  const [auto, setAuto] = React.useState(() => initial && controlled === undefined && (!arrival || !port || port.atEnd()));
   // The reader's choice (and an app's `defaultOpen`): once there is one, nothing opens or closes the part by itself again.
   const [choice, setChoice] = React.useState<boolean | null>(defaultOpen ?? null);
   const [by, setBy] = React.useState<TraceOpenBy | undefined>(undefined);
+  const { held } = useLoops();
   const open = controlled ?? choice ?? auto;
   const live = React.useRef({ want: initial, open, touched: defaultOpen !== undefined, controlled, onOpenChange, parentTouch, stop: null as (() => void) | null });
   live.current.open = open;
@@ -165,7 +171,9 @@ function usePart({ rule, state, arrival, open: controlled, defaultOpen, onOpenCh
     // Rule 2: focus or a selection inside the detail gives the close up, and the part becomes the reader's.
     const panel = panelOf(el);
     if (!next && panel && (holdsFocus(panel) || holdsSelection(panel))) { claim(); return; }
-    if (l.controlled === undefined) { setAuto(next); setBy("run"); }
+    // The run's own move, controlled or not: under the hold it lands at once whoever applies it.
+    setBy("run");
+    if (l.controlled === undefined) setAuto(next);
     l.onOpenChange?.(next, "run");
   };
 
@@ -180,6 +188,11 @@ function usePart({ rule, state, arrival, open: controlled, defaultOpen, onOpenCh
     attempt();
   });
   React.useEffect(() => () => stopWaiting(), []);
+  // A part whose first frame is not what the run wants (an arrival above the reader, or a controlled part) asks the reader's rules once it is in the page.
+  React.useLayoutEffect(() => {
+    if (live.current.want !== live.current.open) attempt();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Focus moves only when the effective state goes from open to closed with focus inside the detail, and then to the part's own row.
   const was = React.useRef(open);
@@ -203,7 +216,8 @@ function usePart({ rule, state, arrival, open: controlled, defaultOpen, onOpenCh
   };
   /** A press on any row inside: this part and every part that holds it are the reader's. */
   const touch = React.useCallback(() => { claim(); live.current.parentTouch?.(); }, []);
-  return { host, open, by, press, touch };
+  // Under the hold the run's own fold lands at once: the panel (the stylesheet, by `data-by`) and the row's chevron (no morph).
+  return { host, open, by, still: held && by === "run", press, touch };
 }
 
 /** A duration token in milliseconds, read off the element (the script never writes its own number). */
@@ -284,6 +298,8 @@ export interface TraceStepProps {
   newTabLabel?: string;
   /** An overlay row: a button with `aria-haspopup="dialog"`. The app opens its `Sheet` or `Dialog`; `opener` is the row, for the overlay's `finalFocus`. */
   onPress?: (opener: HTMLElement) => void;
+  /** The row's `id`, on its `li` (a link to one step). */
+  id?: string;
   className?: string;
 }
 
@@ -295,7 +311,7 @@ function Seat({ state, icon }: { state: StageState; icon?: IconComponent }) {
 /** One row of a trace. See the module note. */
 export function TraceStep({
   title, state = "success", icon, word, result, start, end, carried, since, format, spoken, children, autoOpen, open, defaultOpen, onOpenChange, wrap = false,
-  hiddenUntilFound, href, target, rel, newTabLabel, onPress, className,
+  hiddenUntilFound, href, target, rel, newTabLabel, onPress, id, className,
 }: TraceStepProps) {
   const safe = href === undefined ? null : safeHref(href);
   const hasDetail = rendered(children);
@@ -315,6 +331,7 @@ export function TraceStep({
   // Only a fold opens: a link, an overlay opener and a plain row have no detail, so the run never proposes one (and never calls `onOpenChange` for one).
   const rule: Rule = form !== "fold" ? "never" : autoOpen ?? (directList || React.Children.toArray(children).some((child) => React.isValidElement(child) && child.type === TraceThought) ? "running" : "failure");
   const part = usePart({ rule, state, arrival, open, defaultOpen, onOpenChange });
+  const Still = glyphStill();
   const host = part.host;
   const setHost = React.useCallback((el: HTMLLIElement | null) => { item.current = el; host.current = el; }, [host]);
   // A panel that holds a list stays mounted while closed, from the first time a list in it mounts (through the app's own wrapper too) or from the first frame for a direct list.
@@ -335,27 +352,31 @@ export function TraceStep({
   const meta = facts(result, timed ? <RunTimer start={start} end={end} carried={carried} since={since} format={format} spoken={spoken} whenHeld="hidden" /> : null);
 
   const li = (row: React.ReactNode) => (
-    <li ref={setHost} className={join("basalt-trace-step", className)} data-state={state} data-form={form} data-facts={meta ? "" : undefined} data-word={drawn ? "" : undefined}>
+    <li ref={setHost} id={id} className={join("basalt-trace-step", className)} data-state={state} data-form={form} data-facts={meta ? "" : undefined} data-word={drawn ? "" : undefined}>
       {row}
     </li>
   );
 
   if (form === "fold") {
     return li(
+      <Still.Provider value={part.still}>
       <DisclosureRow
         title={sentence}
         mark={<Seat state={state} icon={icon} />}
         meta={meta}
         wrap={wrap}
         open={part.open}
-        hiddenUntilFound={hiddenUntilFound || holdsList}
+        hiddenUntilFound={hiddenUntilFound || holdsList || directList}
         onOpenChange={part.press}
         data-by={part.by}
       >
         <PartTouch.Provider value={part.touch}>
-          <ListHost.Provider value={hostList}>{children}</ListHost.Provider>
+          <ListHost.Provider value={hostList}>
+            <Still.Provider value={false}>{children}</Still.Provider>
+          </ListHost.Provider>
         </PartTouch.Provider>
-      </DisclosureRow>,
+      </DisclosureRow>
+      </Still.Provider>,
     );
   }
 
@@ -499,7 +520,10 @@ export interface TraceProps extends Omit<React.ComponentProps<"div">, "children"
   since?: Moment;
   /** The app's word for the turn's state ("Waiting for approval", "Retrying, 2 of 3", "Timed out"): drawn alone as the line, in its state's ink, the time after it. */
   word?: string;
-  /** The head's whole line, replacing the default for its state; Basalt says `word ?? STAGE_WORDS[state]` before it, hidden, so the line does not repeat it. `time` is an ended turn's. */
+  /**
+   * The head's whole line, replacing the default for its state; Basalt says the state's word before it, hidden (`word`, else "Done" for a turn that passed,
+   * the trace's own word, DECISIONS 494 and 503, else `STAGE_WORDS[state]`), so the line does not repeat it. `time` is an ended turn's.
+   */
   head?: (state: StageState, time: string | undefined) => React.ReactNode;
   /** A short fact after the head's words ("6 steps, 1 retried"): the turn's direct rows, a step retried counted once. */
   result?: React.ReactNode;
@@ -545,6 +569,7 @@ export function Trace({
   React.useEffect(() => port.start(), [port]);
   const { provide } = useRunTimeScale(timeScale);
   const part = usePart({ rule: "turn", state, arrival: false, open, defaultOpen, onOpenChange, port });
+  const Still = glyphStill();
   const host = part.host;
   const setHost = React.useCallback((el: HTMLDivElement | null) => { host.current = el; }, [host]);
 
@@ -558,13 +583,14 @@ export function Trace({
 
   // The line: the app's `head` (the state's word said before it), the app's `word` alone, or the state's default line.
   const line = head ? (
-    <><span className="basalt-visually-hidden">{word ?? STAGE_WORDS[state]}: </span>{head(state, written?.text)}</>
+    <><span className="basalt-visually-hidden">{word ?? (state === "success" ? PASSED_WORD : STAGE_WORDS[state])}: </span>{head(state, written?.text)}</>
   ) : word !== undefined ? (
     <span className="basalt-trace-word" data-state={state}>{word}</span>
   ) : defaultLine(state, time);
   // The time's seat: a running head's (ticking; "Started 2:41 PM" under the hold, in a seat that holds that form from the first frame), and with the app's
-  // `word`, the time ticking while unfinished and frozen once ended. An ended default or `head` line carries its time in its words.
-  const seat = start !== undefined && (unfinished(state) || (word !== undefined && head === undefined));
+  // `word`, the time ticking while unfinished and frozen once ended (given its `end`). An ended default or `head` line carries its time in its words.
+  // An ended turn's word with no `end` has no time to show: it is not drawn rather than counted on.
+  const seat = start !== undefined && (unfinished(state) || (word !== undefined && head === undefined && end !== undefined));
   const meta = facts(result, seat ? <RunTimer start={start} end={end} carried={carried} since={since} whenHeld="started" /> : null);
 
   return (
@@ -573,13 +599,17 @@ export function Trace({
         <InTrace.Provider value={true}>
           {provide(
             <div ref={setHost} className="basalt-trace-step basalt-trace-head" data-state={state} data-form="fold" data-facts={meta ? "" : undefined}>
-              <DisclosureRow title={line} mark={<StageFaces state={state} />} meta={meta} open={part.open} hiddenUntilFound onOpenChange={part.press} data-by={part.by}>
-                <PartTouch.Provider value={part.touch}>
-                  <ListHost.Provider value={null}>
-                    <TraceList label={label} timeScale={timeScale}>{children}</TraceList>
-                  </ListHost.Provider>
-                </PartTouch.Provider>
-              </DisclosureRow>
+              <Still.Provider value={part.still}>
+                <DisclosureRow title={line} mark={<StageFaces state={state} />} meta={meta} open={part.open} hiddenUntilFound onOpenChange={part.press} data-by={part.by}>
+                  <PartTouch.Provider value={part.touch}>
+                    <ListHost.Provider value={null}>
+                      <Still.Provider value={false}>
+                        <TraceList label={label} timeScale={timeScale}>{children}</TraceList>
+                      </Still.Provider>
+                    </ListHost.Provider>
+                  </PartTouch.Provider>
+                </DisclosureRow>
+              </Still.Provider>
             </div>,
           )}
         </InTrace.Provider>

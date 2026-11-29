@@ -393,7 +393,7 @@
   "TabsList": 46694,
   "TabsPanel": 36621,
   "TabsPanels": 331,
-  "Terminal": 52894,
+  "Terminal": 52974,
   "Text": 2439,
   "TextButton": 11998,
   "TextMorph": 4681,
@@ -413,6 +413,7 @@
   "ToolbarSeparator": 21471,
   "Tooltip": 110586,
   "TooltipProvider": 97764,
+  "Trace": 62927,
   "TraceDiff": 482,
   "TraceKindCommand": 3038,
   "TraceKindRead": 2874,
@@ -420,8 +421,8 @@
   "TraceKindThought": 6007,
   "TraceKindTool": 4307,
   "TraceKindWeb": 5715,
-  "TraceList": 886,
-  "TraceStep": 60901,
+  "TraceList": 2801,
+  "TraceStep": 67305,
   "TraceThought": 248,
   "TrashGlyph": 2942,
   "TravelSpinner": 2100,
@@ -506,7 +507,7 @@
   "useCopyResult": 3560,
   "useFileQueue": 8499,
   "useFocusNet": 1549,
-  "useFollowEnd": 9026,
+  "useFollowEnd": 9027,
   "useGlide": 1355,
   "useIconSet": 212,
   "useInShape": 189,
@@ -543,11 +544,11 @@
   }
  },
  "package": {
-  "bytes": 1320951,
-  "gzip": 443472
+  "bytes": 1328911,
+  "gzip": 445995
  },
  "styles": {
-  "bytes": 789827,
-  "gzip": 99268
+  "bytes": 790117,
+  "gzip": 99316
  }
 }

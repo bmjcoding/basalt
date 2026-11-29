@@ -28,12 +28,18 @@ const land = async (page) => { await page.evaluate(() => new Promise((resolve) =
 
 const T0 = Date.UTC(2026, 10, 29, 19, 41, 0);
 const HEAD = ".basalt-trace-head > .basalt-disclosure > .basalt-disclosure-row";
-/** Whether the part whose row matches `selector` is open. */
-const isOpen = (page, selector) => page.evaluate((sel) => document.querySelector(sel)?.getAttribute("aria-expanded") === "true", selector);
+/** Whether the part whose row matches `selector` is open. The row must exist: a missing row is an error, never "closed". */
+const isOpen = async (page, selector) => {
+  const state = await page.evaluate((sel) => document.querySelector(sel)?.getAttribute("aria-expanded") ?? null, selector);
+  assert.notEqual(state, null, `no row matches ${selector}`);
+  return state === "true";
+};
 const stepRow = (id) => `#${id} > .basalt-disclosure > .basalt-disclosure-row`;
 
 // ---- a turn the test drives: window.set({ ... }) moves any part's state; the port scrolls the trace ----
-const TURN = (portHeight = 2000) => `
+// `wrap` puts the trace in a content-sized wrapper with `overflow: auto` inside the port (no scroll range of its own). `late` and `lateKind` append a step
+// to the sub-task after mount: a thought (it opens while it runs) or output (it opens on failure).
+const TURN = (portHeight = 2000, wrap = false) => `
 const T0 = ${T0};
 function App() {
   const [s, set] = React.useState({ turn: "running", think: "running", query: "running", sub: "running", inner: "running", tail: 0, extra: 0, end: undefined });
@@ -42,6 +48,7 @@ function App() {
   React.useEffect(() => { window.set = (patch) => set((p) => ({ ...p, ...patch })); window.opened = []; }, []);
   const said = (name) => (open, by) => window.opened.push([name, open, by]);
   return <div id="port" style={{ height: ${portHeight}, overflowY: "auto", width: 640, padding: 24 }}>
+    <div id="wrapper" style={${wrap} ? { overflow: "auto" } : undefined}>
     <B.Trace label="Agent's steps" state={s.turn} start={T0} end={s.end} result={s.turn === "success" ? "5 steps" : undefined} onOpenChange={said("turn")}>
       <B.TraceStep id="think" title={s.think === "running" ? "Thinking" : "Thought"} state={s.think} icon={B.TraceKindThought} start={T0} end={s.think === "running" ? undefined : T0 + 4000} onOpenChange={said("think")}>
         <B.TraceThought><p id="thought">The pool is capped at ten and every connection is in use. <a id="thought-link" href="#x">pool.yaml</a> says so.</p></B.TraceThought>
@@ -51,6 +58,7 @@ function App() {
       </B.TraceStep>
       <B.TraceStep id="sub" title="Checking orders-db" state={s.sub} icon={B.TraceKindSubtask} start={T0} end={s.sub === "running" ? undefined : T0 + 9000}>
         <B.TraceList label="Steps checking orders-db">
+          {s.late ? <B.TraceStep id="late" title="Arrived late" state={s.late} start={T0} result={s.late === "failed" ? "HTTP 503" : undefined}>{s.lateKind === "thought" ? <B.TraceThought><p id="late-detail">A thought that arrived late.</p></B.TraceThought> : <p id="late-detail">Output that arrived late.</p>}</B.TraceStep> : null}
           <B.TraceStep id="inner" title="Ran psql" state={s.inner} icon={B.TraceKindCommand} start={T0} end={s.inner === "running" ? undefined : T0 + 1200}>
             <p id="inner-out">10 of 10 in use</p>
           </B.TraceStep>
@@ -60,6 +68,7 @@ function App() {
       <B.TraceStep id="plan" title="Wrote the plan" icon={B.EditGlyph} start={T0} end={T0 + 1500} onPress={(row) => { opener.current = row; setSheet(true); }} />
       {Array.from({ length: s.extra }, (_, i) => <B.TraceStep key={i} id={"extra-" + i} title={"Arrived " + i} start={T0} end={T0 + 100 * (i + 1)} result={i % 2 ? "a fact" : undefined} />)}
     </B.Trace>
+    </div>
     <div id="tail" style={{ height: s.tail }} />
     <B.Sheet open={sheet} onOpenChange={setSheet}>
       <B.SheetContent side="right" finalFocus={opener}>
@@ -91,6 +100,7 @@ function App() {
     {["success", "warning", "failed", "canceled"].map((state) => one("bare-" + state, { state }))}
     {one("word", { state: "queued", word: "Waiting for approval", start: Date.now() })}
     {one("word-ended", { state: "warning", word: "Timed out", start: T0, end: T0 + 30_000 })}
+    {one("word-no-end", { state: "failed", word: "Timed out", start: T0 })}
     {one("app-head", { state: "success", start: T0, end: T0 + 19_000, head: (state, time) => "Checked the deploy in " + time })}
     {one("app-head-word", { state: "queued", word: "Waiting for approval", head: () => "Approve the rollback" })}
   </div>;
@@ -139,7 +149,7 @@ createRoot(document.getElementById("root")).render(<App />);`;
     for (const [id, x] of Object.entries(h)) assert.ok(x.mark, `${id}: the head's seat is StageMark's`);
   });
 
-  test("the app's word is the whole line, drawn and said once, its time in the timer's seat; the app's head has the hidden word ?? STAGE_WORDS[state] before it", async () => {
+  test("the app's word is the whole line, drawn and said once, its time in the timer's seat; the app's head has the state's hidden word before it (word, else Done for a passed turn, else STAGE_WORDS)", async () => {
     const page = await open(HEADS);
     const h = await read(page);
     assert.equal(h.word.line, "Waiting for approval");
@@ -147,8 +157,9 @@ createRoot(document.getElementById("root")).render(<App />);`;
     assert.ok(h.word.timer, "the time ticks in the timer's seat while unfinished");
     assert.equal(h["word-ended"].line, "Timed out");
     assert.ok(h["word-ended"].timer, "and is frozen there once ended");
+    assert.ok(!h["word-no-end"].timer, "an ended turn's word with no end shows no time: it never counts on");
     assert.equal(h["app-head"].line, "Checked the deploy in 19 s");
-    assert.ok(h["app-head"].name.startsWith("Passed: Checked the deploy in 19 s"), h["app-head"].name);
+    assert.ok(h["app-head"].name.startsWith("Done: Checked the deploy in 19 s"), `a passed turn's hidden word before the app's head is "Done" (DECISIONS 503): ${h["app-head"].name}`);
     assert.ok(h["app-head-word"].name.startsWith("Waiting for approval: Approve the rollback"), h["app-head-word"].name);
     assert.equal(h["app-head-word"].name.match(/Waiting for approval/g).length, 1);
   });
@@ -158,7 +169,8 @@ createRoot(document.getElementById("root")).render(<App />);`;
     const before = await page.evaluate(() => document.querySelector("#running .basalt-run-timer").getBoundingClientRect().width);
     await page.evaluate(() => document.documentElement.setAttribute("data-loops", "held"));
     await land(page);
-    const after = await page.evaluate(() => ({ text: document.querySelector("#running .basalt-run-timer").textContent, width: document.querySelector("#running .basalt-run-timer").getBoundingClientRect().width }));
+    // The timer's seat holds every form it can show; the one shown is the `[data-on]` alternative.
+    const after = await page.evaluate(() => ({ text: document.querySelector("#running .basalt-run-timer [data-on]").textContent, width: document.querySelector("#running .basalt-run-timer").getBoundingClientRect().width }));
     assert.match(after.text, /^Started \d{1,2}:\d{2}\s?(AM|PM)/);
     assert.ok(Math.abs(after.width - before) < 0.5, `the seat moved ${after.width - before}px`);
   });
@@ -308,8 +320,6 @@ describe("the reader wins", () => {
     const page = await open(TURN(300));
     await page.evaluate(() => window.set({ tail: 1200 }));
     await land(page);
-    await page.evaluate(() => { const port = document.querySelector("#port"); port.scrollTop = port.scrollHeight; });
-    await land(page);
     await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
     await land(page);
     await page.evaluate(() => window.set({ turn: "success", end: Date.now() }));
@@ -325,8 +335,6 @@ describe("the reader wins", () => {
     for (const retried of [false, true]) {
       const page = await open(TURN(260));
       await page.evaluate(() => window.set({ tail: 1200, think: "success" }));
-      await land(page);
-      await page.evaluate(() => { const port = document.querySelector("#port"); port.scrollTop = port.scrollHeight; });
       await land(page);
       // The reader scrolls back so the runbook row (after the query) is at the port's top, the query just above it, out of view.
       await page.evaluate(() => { const port = document.querySelector("#port"); const row = document.querySelector("#runbook"); port.scrollTop += row.getBoundingClientRect().top - port.getBoundingClientRect().top; });
@@ -354,8 +362,6 @@ describe("the reader wins", () => {
   test("a step wholly below what the port shows opens at once, the reader above the end", async () => {
     const page = await open(TURN(120));
     await page.evaluate(() => window.set({ tail: 1200 }));
-    await land(page);
-    await page.evaluate(() => { const port = document.querySelector("#port"); port.scrollTop = port.scrollHeight; });
     await land(page);
     await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
     await land(page);
@@ -492,7 +498,7 @@ createRoot(document.getElementById("root")).render(<App />);`);
       if (heldRun) assert.deepEqual(fades, [], "the hold lands it at once");
       else {
         assert.equal(fades.length, 1);
-        assert.equal(fades[0].duration, 200, "duration-base");
+        assert.equal(fades[0].duration, 150, "duration-base (150ms)");
         assert.deepEqual(fades[0].keys, [["opacity"], ["opacity"]], "opacity only: it never grows in by height");
       }
       const present = await page.evaluate(() => document.querySelector("#think").getAnimations().length);
@@ -520,10 +526,16 @@ describe("modes", () => {
     const page = await open(TURN(), { reducedMotion: "reduce" });
     await page.evaluate(() => window.set({ extra: 1 }));
     const fade = await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(document.querySelector("#extra-0").getAnimations()[0]?.effect.getTiming().duration))));
-    assert.equal(fade, 100);
+    assert.equal(fade, 100, "duration-fast (100ms)");
+    // A real fold under reduced motion: the thought closes by itself with no height transition.
+    await page.evaluate(() => window.set({ think: "success" }));
+    const folding = await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => { const panel = document.querySelector("#think > .basalt-disclosure > .basalt-disclosure-panel"); resolve(panel ? panel.getAnimations().length : "no panel"); })));
+    assert.ok(folding === 0 || folding === "no panel", `the fold lands at once: ${folding}`);
+    assert.ok(!(await isOpen(page, stepRow("think"))));
     await page.close();
     const held = await open(TURN());
     await held.evaluate(() => document.documentElement.setAttribute("data-loops", "held"));
+    assert.ok(await held.evaluate(() => !!document.querySelector("#think > .basalt-disclosure > .basalt-disclosure-panel")), "the thought's panel is there before the fold");
     await held.evaluate(() => window.set({ think: "success" }));
     const moving = await held.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(document.querySelector("#think > .basalt-disclosure > .basalt-disclosure-panel")?.getAnimations().length ?? 0))));
     assert.equal(moving, 0, "no height transition under the hold");
@@ -536,5 +548,178 @@ createRoot(document.getElementById("root")).render(<App />);`);
     const box = await page.evaluate((sel) => { const row = document.querySelector(sel); const r = (el) => el.getBoundingClientRect(); return { title: r(row.querySelector(".basalt-disclosure-title")), meta: r(row.querySelector(".basalt-disclosure-meta")) }; }, HEAD);
     assert.ok(box.meta.top >= box.title.bottom - 0.5, "the result is under the line");
     assert.ok(Math.abs(box.meta.left - box.title.left) < 0.5, "start-aligned on the line's edge");
+  });
+});
+
+// ---- The fixes after Neon's and Astra's reviews of #220 ----
+describe("the reviews of #220", () => {
+  /** Scroll the port so the row `id` sits at its top: everything before it is above what the reader sees. */
+  const readAt = (page, id) => page.evaluate((sel) => { const port = document.querySelector("#port"); const row = document.querySelector(sel); port.scrollTop += row.getBoundingClientRect().top - port.getBoundingClientRect().top; }, `#${id}`);
+  const toEnd = (page) => page.evaluate(() => { const port = document.querySelector("#port"); port.scrollTop = port.scrollHeight; });
+
+  test("TraceStep puts its id on its li", async () => {
+    const page = await open(TURN());
+    assert.equal(await page.evaluate(() => document.querySelector("#think")?.tagName), "LI");
+  });
+
+  for (const [what, patch] of [["a running thought", { late: "running", lateKind: "thought" }], ["output that arrives failed", { late: "failed", lateKind: "output" }]]) {
+    test(`${what} arriving above a reader scrolled back: its row and mark at once, its detail shut, their line moves only by the row; it opens on their return`, async () => {
+      const page = await open(TURN(260));
+      await page.evaluate(() => window.set({ tail: 1200 }));
+      await land(page);
+      await readAt(page, "runbook");
+      await land(page);
+      const before = await page.evaluate(() => document.querySelector("#runbook").getBoundingClientRect().top);
+      await page.evaluate((p) => window.set(p), patch);
+      await land(page);
+      const now = await page.evaluate(() => ({ top: document.querySelector("#runbook").getBoundingClientRect().top, row: document.querySelector("#late > .basalt-disclosure > .basalt-disclosure-row").getBoundingClientRect().height, mark: !!document.querySelector("#late .basalt-run-mark-face:not([data-leaving])") }));
+      assert.ok(now.mark, "the mark arrives with the row");
+      assert.ok(!(await isOpen(page, stepRow("late"))), "the detail stays shut above the reader");
+      assert.ok(Math.abs(now.top - before - now.row) < 0.5, `the line moved by the row alone (${now.top - before} for a ${now.row} row)`);
+      await toEnd(page);
+      await land(page);
+      assert.ok(await isOpen(page, stepRow("late")), "it opens on their return");
+    });
+  }
+
+  test("an arrival wholly below what the port shows opens at once", async () => {
+    const page = await open(TURN(120));
+    await page.evaluate(() => window.set({ tail: 1200 }));
+    await land(page);
+    await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
+    await land(page);
+    await page.evaluate(() => window.set({ late: "running", lateKind: "thought" }));
+    await land(page);
+    const below = await page.evaluate(() => document.querySelector("#late").getBoundingClientRect().top >= document.querySelector("#port").getBoundingClientRect().bottom);
+    assert.ok(below, "the fixture puts the arrival below the port's view");
+    assert.ok(await isOpen(page, stepRow("late")));
+  });
+
+  test("a failure that arrives above the reader and passes before they return never opens", async () => {
+    const page = await open(TURN(260));
+    await page.evaluate(() => window.set({ tail: 1200 }));
+    await land(page);
+    await readAt(page, "runbook");
+    await land(page);
+    await page.evaluate(() => window.set({ late: "failed", lateKind: "output" }));
+    await land(page);
+    assert.ok(!(await isOpen(page, stepRow("late"))));
+    await page.evaluate(() => window.set({ late: "success" }));
+    await toEnd(page);
+    await land(page);
+    assert.ok(!(await isOpen(page, stepRow("late"))), "read again on return: its retry passed");
+  });
+
+  test("a controlled arrival hears onOpenChange(true, \"run\")", async () => {
+    const page = await open(`
+function App() {
+  const [shown, show] = React.useState(false);
+  React.useEffect(() => { window.show = show; window.calls = []; }, []);
+  return <B.TraceList label="One"><B.TraceStep id="a" title="First" />{shown ? <B.TraceStep id="c" title="Query" state="failed" open={false} onOpenChange={(o, by) => window.calls.push([o, by])}><p>503</p></B.TraceStep> : null}</B.TraceList>;
+}
+createRoot(document.getElementById("root")).render(<App />);`);
+    await page.evaluate(() => window.show(true));
+    await land(page);
+    assert.deepEqual(await page.evaluate(() => window.calls), [[true, "run"]]);
+    assert.ok(!(await isOpen(page, stepRow("c"))), "Basalt does not open it");
+  });
+
+  test("a slow scroll back (1px a frame) leaves the end: the fold waits", async () => {
+    const page = await open(TURN(300));
+    await page.evaluate(() => window.set({ tail: 1200 }));
+    await land(page);
+    await toEnd(page);
+    await land(page);
+    await page.evaluate(() => new Promise((resolve) => { let n = 0; const step = () => { document.querySelector("#port").scrollTop -= 1; n += 1; if (n < 200) requestAnimationFrame(step); else resolve(); }; requestAnimationFrame(step); }));
+    await land(page);
+    await page.evaluate(() => window.set({ turn: "success", end: Date.now() }));
+    await land(page);
+    assert.ok(await isOpen(page, HEAD), "200px above the end is above the end");
+  });
+
+  test("a content-sized wrapper with overflow: auto is not what scrolls the trace: the scrolled-back outer pane holds the fold", async () => {
+    const page = await open(TURN(300, true));
+    await page.evaluate(() => window.set({ tail: 1200 }));
+    await land(page);
+    assert.ok(await page.evaluate(() => { const w = document.querySelector("#wrapper"); return getComputedStyle(w).overflowY === "auto" && w.scrollHeight <= w.clientHeight; }), "the wrapper has no scroll range");
+    await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
+    await land(page);
+    await page.evaluate(() => window.set({ turn: "success", end: Date.now() }));
+    await land(page);
+    assert.ok(await isOpen(page, HEAD));
+    await toEnd(page);
+    await land(page);
+    assert.ok(!(await isOpen(page, HEAD)), "and lands when the outer pane is back at its end");
+  });
+
+  test("a waiting close lands when the pane grows until its content fits, with no scroll", async () => {
+    const page = await open(TURN(300));
+    await page.evaluate(() => window.set({ tail: 400 }));
+    await land(page);
+    await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
+    await land(page);
+    await page.evaluate(() => window.set({ turn: "success", end: Date.now() }));
+    await land(page);
+    assert.ok(await isOpen(page, HEAD), "the reader is above the end: it waits");
+    await page.evaluate(() => { document.querySelector("#port").style.height = "4000px"; });
+    await land(page);
+    assert.equal(await page.evaluate(() => document.querySelector("#port").scrollTop), 0, "the offset never changed");
+    assert.ok(!(await isOpen(page, HEAD)), "the resize woke the waiting close");
+  });
+
+  test("under the hold an app-controlled fold the run asked for lands at once, and an automatic fold's chevron does not morph", async () => {
+    const page = await open(`
+function App() {
+  const [state, set] = React.useState("running");
+  const [open, setOpen] = React.useState(true);
+  React.useEffect(() => { window.set = set; }, []);
+  return <div style={{ width: 600 }}><B.TraceList label="One">
+    <B.TraceStep id="ctl" title="Thinking" state={state} open={open} onOpenChange={(o) => setOpen(o)}><B.TraceThought><p>A thought.</p></B.TraceThought></B.TraceStep>
+    <B.TraceStep id="auto" title="Thinking" state={state}><B.TraceThought><p>Another.</p></B.TraceThought></B.TraceStep>
+  </B.TraceList></div>;
+}
+createRoot(document.getElementById("root")).render(<App />);`);
+    // Load the glyph engine (a pointer reaching a row loads it), then hold.
+    await page.hover(stepRow("auto"));
+    await page.mouse.move(800, 800);
+    await page.waitForFunction(() => !!document.querySelector("#auto .basalt-disclosure-chevron svg"));
+    await page.evaluate(() => document.documentElement.setAttribute("data-loops", "held"));
+    for (const id of ["ctl", "auto"]) assert.ok(await page.evaluate((i) => !!document.querySelector(`#${i} > .basalt-disclosure > .basalt-disclosure-panel`), id), `${id}: the panel is there before the fold`);
+    // Sample the chevrons every frame for 300ms from the change: under the hold each shows only its two settled drawings, never a frame between.
+    const seen = await page.evaluate(() => new Promise((resolve) => {
+      const paths = { ctl: new Set(), auto: new Set() };
+      const panels = { ctl: 0, auto: 0 };
+      const start = performance.now();
+      window.set("success");
+      const step = () => {
+        for (const id of ["ctl", "auto"]) {
+          const svg = document.querySelector(`#${id} .basalt-disclosure-chevron svg`);
+          paths[id].add([...(svg?.querySelectorAll("path") ?? [])].map((p) => p.getAttribute("d")).join("|"));
+          const panel = document.querySelector(`#${id} > .basalt-disclosure > .basalt-disclosure-panel`);
+          panels[id] = Math.max(panels[id], panel?.getAnimations().length ?? 0);
+        }
+        if (performance.now() - start < 300) requestAnimationFrame(step); else resolve({ ctl: paths.ctl.size, auto: paths.auto.size, panels, by: document.querySelector("#ctl > .basalt-disclosure").dataset.by });
+      };
+      requestAnimationFrame(step);
+    }));
+    assert.equal(seen.by, "run", "the controlled fold the run asked for is the run's");
+    assert.deepEqual(seen.panels, { ctl: 0, auto: 0 }, "no height transition on either");
+    assert.equal(seen.auto, 1, "the automatic fold's chevron swaps at once (one drawing seen after the change)");
+    assert.ok(!(await isOpen(page, stepRow("ctl"))) && !(await isOpen(page, stepRow("auto"))));
+  });
+
+  test("a direct TraceList given after mount is in the document while its closed step has never been opened (find-in-page reaches it)", async () => {
+    const page = await open(`
+function App() {
+  const [list, setList] = React.useState(false);
+  React.useEffect(() => { window.setList = setList; }, []);
+  return <B.TraceList label="One"><B.TraceStep id="sub" title="Checked orders-db" state="success">{list ? <B.TraceList label="Steps checking orders-db"><B.TraceStep id="deep" title="A sentence to find" /></B.TraceList> : null}</B.TraceStep></B.TraceList>;
+}
+createRoot(document.getElementById("root")).render(<App />);`);
+    await page.evaluate(() => window.setList(true));
+    await land(page);
+    assert.ok(!(await isOpen(page, stepRow("sub"))), "still closed: nobody opened it");
+    assert.ok(await page.evaluate(() => !!document.querySelector("#deep")), "the list is in the document");
+    assert.equal(await page.evaluate(() => document.querySelector("#sub > .basalt-disclosure > .basalt-disclosure-panel").getAttribute("hidden")), "until-found");
   });
 });
