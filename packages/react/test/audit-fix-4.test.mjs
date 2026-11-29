@@ -203,6 +203,52 @@ ${render("<App />")}`;
   }
 });
 
+describe("item 16: a timed Sparkline's plot, time lane and key agree through a change of length (Astra's red team of #209)", () => {
+  const T = (h) => Date.UTC(2026, 10, 25, h);
+  const LINE = `function App() {
+  const [series, setSeries] = React.useState({ data: [3, 9, 4], times: [${T(6)}, ${T(7)}, ${T(10)}], marks: [{ time: ${T(7)}, label: "Oven on" }] });
+  const [paused, setPaused] = React.useState(true);
+  window.set = (next) => { flushSync(() => setSeries(next)); return window.read(); };
+  window.resume = () => flushSync(() => setPaused(false));
+  window.read = () => {
+    const svg = document.querySelector(".basalt-sparkline-plot svg");
+    const marks = [...svg.querySelectorAll(".basalt-sparkline-mark")].map((el) => el.tagName === "rect" ? Number(el.getAttribute("x")) + Number(el.getAttribute("width")) / 2 : Number(el.getAttribute("points").split(" ")[0].split(",")[0]));
+    const lane = [...document.querySelectorAll(".basalt-sparkline-times > span")].map((el) => el.textContent);
+    return { points: document.querySelector(".basalt-sparkline-line").getAttribute("points").split(" ").length, marks, keys: document.querySelectorAll(".basalt-sparkline-key-item").length, lane, width: svg.viewBox.baseVal.width };
+  };
+  return <div style={{ width: 400 }}><B.Sparkline label="Loaves" paused={paused} data={series.data} times={series.times} marks={series.marks} timeZone="UTC" /></div>;
+}
+${render("<App />")}`;
+  // A mark's x on the plot, from the series it belongs to: its moment's share of the span.
+  const xAt = (t, times, width) => ((t - times[0]) / (times.at(-1) - times[0])) * width;
+
+  test("paused, a grow that drops the mark draws none, a grow that adds one draws it where its key and lane say, and resuming keeps them together", async () => {
+    const page = await open(LINE);
+    const start = await page.evaluate(() => window.read());
+    assert.deepEqual({ marks: start.marks.length, keys: start.keys }, { marks: 1, keys: 1 });
+
+    const dropped = await page.evaluate((next) => window.set(next), { data: [3, 9, 4, 6], times: [T(11), T(12), T(13), T(14)], marks: [] });
+    assert.deepEqual({ points: dropped.points, marks: dropped.marks.length, keys: dropped.keys }, { points: 4, marks: 0, keys: 0 }, "a removed mark is gone from the plot and the key, on the commit");
+    await frames(page);
+    assert.deepEqual(await page.evaluate(() => { const r = window.read(); return { points: r.points, marks: r.marks.length, keys: r.keys }; }), { points: 4, marks: 0, keys: 0 }, "and while the pause lasts");
+
+    const times = [T(11), T(12), T(13), T(14), T(15)];
+    const added = await page.evaluate((next) => window.set(next), { data: [3, 9, 4, 6, 2], times, marks: [{ time: T(12), label: "Oven on" }] });
+    assert.deepEqual({ points: added.points, marks: added.marks.length, keys: added.keys }, { points: 5, marks: 1, keys: 1 }, "a new mark is drawn with its key");
+    assert.ok(Math.abs(added.marks[0] - xAt(T(12), times, added.width)) < 0.5, `the mark sits at its own moment on the lane's times: ${added.marks[0]}`);
+    assert.equal(added.lane[0].replace(/\s/g, " "), "11:00 AM", "the lane is the series the mark is drawn on");
+
+    await page.evaluate(() => window.resume());
+    await settle(page);
+    await frames(page);
+    const resumed = await page.evaluate(() => window.read());
+    assert.deepEqual({ points: resumed.points, marks: resumed.marks.length, keys: resumed.keys }, { points: 5, marks: 1, keys: 1 });
+    assert.ok(Math.abs(resumed.marks[0] - xAt(T(12), times, resumed.width)) < 0.5);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+});
+
 describe("item 14: a Heatmap pick is held by its date", () => {
   const MAP = `function App() {
   const [from, setFrom] = React.useState(0);
@@ -244,11 +290,78 @@ ${render("<App />")}`;
   });
 });
 
+describe("item 14 after Astra's red team of #209: focus and a dismissed hold", () => {
+  const MAP = `function App() {
+  const [from, setFrom] = React.useState(0);
+  const [width, setWidth] = React.useState(360);
+  window.shift = (n) => setFrom(n);
+  window.narrow = (w) => setWidth(w);
+  const days = Array.from({ length: 84 }, (_, i) => { const ms = Date.UTC(2025, 10, 27) + (i + from) * 86400000; return { date: new Date(ms).toISOString().slice(0, 10), value: new Date(ms).getUTCDate() }; });
+  return <div><div style={{ width }}><B.Heatmap title="Batches a day" summary="Batches baked each day." format={(v) => v + " batches"} days={days} /></div><p id="outside" style={{ height: 120 }}>Elsewhere</p></div>;
+}
+${render("<App />")}`;
+  const line = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const dateOf = (index, from) => new Date(Date.UTC(2025, 10, 27) + (index + from) * 86400000);
+  const readout = (page) => page.$eval(".basalt-heatmap-readout", (el) => [...el.querySelectorAll(".basalt-reserve > [data-on]")].map((s) => s.textContent).join(" | "));
+  const touch = async (page, selector) => {
+    const at = await page.$eval(selector, (c) => { const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  const state = (page) => page.evaluate(() => ({
+    active: Number(document.activeElement?.dataset.i),
+    stop: Number(document.querySelector(".basalt-heatmap-cell[tabindex='0']")?.dataset.i),
+    picked: [...document.querySelectorAll(".basalt-heatmap-cell[data-picked]")].map((el) => Number(el.dataset.i)),
+  }));
+
+  test("focus, the tab stop, the readout and the next arrow keep one day when the period moves", async () => {
+    const page = await open(MAP);
+    await page.focus(".basalt-heatmap-cell[data-i='10']");
+    await settle(page);
+    await page.evaluate(() => window.shift(7));
+    await settle(page);
+    const after = await state(page);
+    assert.equal(after.active, after.stop, "focus is on the tab stop");
+    assert.deepEqual(after.picked, [after.active], "and on the day the grid marks");
+    const day = dateOf(after.active, 7);
+    assert.equal(await readout(page), `${line.format(day)} | ${day.getUTCDate()} batches`, "the readout names the focused day");
+    await page.keyboard.press("ArrowDown");
+    const next = await state(page);
+    assert.equal(next.active, after.active + 1, "the arrow moves from the focused day");
+    assert.equal(next.stop, next.active);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  test("a tap outside lets go of a hold whose week a narrower fit hides, so widening again does not bring it back", async () => {
+    const page = await open(MAP, PHONE);
+    await touch(page, ".basalt-heatmap-cell[data-i='10']");
+    await settle(page);
+    assert.deepEqual((await state(page)).picked, [10]);
+    await page.evaluate(() => window.narrow(120));
+    await settle(page);
+    await frames(page);
+    assert.equal(await page.$(".basalt-heatmap-cell[data-i='10']"), null, "its week is not drawn");
+    await touch(page, "#outside");
+    await settle(page);
+    await page.evaluate(() => window.narrow(360));
+    await settle(page);
+    await frames(page);
+    assert.deepEqual((await state(page)).picked, [83], "the latest day, not the dismissed one");
+    const last = dateOf(83, 0);
+    assert.equal(await readout(page), `${line.format(last)} | ${last.getUTCDate()} batches`);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+});
+
 describe("item 9: a day rule waiting alone", () => {
   const FEED = `function App() {
   const [lines, setLines] = React.useState([{ k: "e3", n: 3 }, { k: "e2", n: 2 }, { k: "e1", n: 1 }]);
   window.rule = () => setLines((was) => [{ k: "r" + was.length, rule: true }, ...was]);
   window.add = () => setLines((was) => [{ k: "e" + (was.length + 10), n: was.length + 10 }, ...was]);
+  window.withdraw = () => setLines((was) => was.filter((line, i) => i !== 0 || line.rule));
   return <div style={{ height: 1400 }}><B.EventLog order="newest" label="Loaves">{lines.map((line) => line.rule ? <B.EventLogRule key={line.k}>Today</B.EventLogRule> : <B.EventLine key={line.k} verb="Baked" object={"Batch " + line.n} time="06:00" href={"#" + line.k} />)}</B.EventLog><button id="after">After</button></div>;
 }
 ${render("<App />")}`;
@@ -281,6 +394,25 @@ ${render("<App />")}`;
     await settle(page);
     assert.match(await page.evaluate(() => document.activeElement?.textContent ?? ""), /Batch 14/, "the released event line, never the control that went");
     await page.close();
+  });
+  test("the last waiting event withdrawn while a rule still waits: a focused control hands focus to a line, and a reader elsewhere is not moved (Astra's red team of #209)", async () => {
+    for (const focusControl of [true, false]) {
+      const page = await open(FEED);
+      await page.focus(".basalt-event-line");
+      await page.evaluate(() => window.rule());
+      await page.evaluate(() => window.add());
+      await settle(page);
+      assert.equal((await control(page)).shown, true);
+      if (focusControl) await page.focus(".basalt-event-feed-dock .basalt-back-to-top");
+      // The pending event goes by a children update, with no press: the rule is left waiting.
+      await page.evaluate(() => window.withdraw());
+      await settle(page);
+      assert.deepEqual(await control(page), { shown: false, hidden: "true", tab: -1 });
+      const active = await page.evaluate(() => ({ line: Boolean(document.activeElement?.closest(".basalt-event-log")) && document.activeElement?.classList.contains("basalt-event-line"), text: document.activeElement?.textContent ?? "" }));
+      assert.equal(active.line, true, focusControl ? "focus is on a line of the log, never the hidden control" : "focus stayed on the line the reader was on");
+      if (!focusControl) assert.match(active.text, /Batch 3/, "a reader elsewhere is not moved");
+      await page.close();
+    }
   });
 });
 

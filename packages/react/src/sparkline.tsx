@@ -89,15 +89,19 @@ export function Sparkline({ data, loading = false, paused = false, label, empty 
   const floorEased = -useEased(-extent.low, { growth: "snap", paused });
   const progress = useEased(loading ? 0 : 1, { paused });
   const latest = data.at(-1) ?? 0;
+  const reduced = useReducedMotion();
+  const quiet = !loading && data.length === 0;
+  const timed = times !== undefined && times.length === data.length && data.length > 0;
+  // A timed series that changes length lands at once, paused or not: its eased snapshot would keep the old length for a commit (and while paused, until
+  // it resumed) against the new times, the time lane and the key, so a point would have no moment (NaN) and a mark no line (shadcn logic audit, item 16).
+  const eased = useEasedSamples(data.length ? data : [0, 0], { paused, snap: loading || progress < 1, reshape: timed });
+  const reshaped = timed && eased.length !== data.length;
+  const samples = reshaped ? data : eased;
   // The headline is part of the morph: while paused it keeps the value it had, so it never says a number the held line does not reach.
   const held = React.useRef(latest);
-  const reduced = useReducedMotion();
-  if (!paused || reduced) held.current = latest;
-  const quiet = !loading && data.length === 0;
-  const samples = useEasedSamples(data.length ? data : [0, 0], { paused, snap: loading || progress < 1 });
+  if (!paused || reduced || reshaped) held.current = latest;
 
   // ---- times and marks
-  const timed = times !== undefined && times.length === data.length && data.length > 0;
   if (process.env.NODE_ENV !== "production" && times !== undefined && times.length !== data.length) console.warn(`Basalt Sparkline: \`times\` has ${times.length} moments for ${data.length} samples; no time axis is drawn.`);
   const moments = timed ? times.map((t) => new Date(t).getTime()) : null;
   const first = moments?.[0] ?? 0;
@@ -117,17 +121,6 @@ export function Sparkline({ data, loading = false, paused = false, label, empty 
       });
     }
   }
-  // The moments the drawn samples were taken at. The eased snapshot keeps its old length for a commit after the samples change length (and while paused, until
-  // it resumes), so it is drawn at the times that came with it, never at an index the new times do not have (NaN; shadcn logic audit, item 16).
-  // The marks are held with them: a mark is placed on the times it was kept against, so it never lands outside the plot (Neon's review of #209).
-  const paired = React.useRef<{ times: number[]; marks: { time: number; label: string }[] } | null>(null);
-  const matched = moments !== null && samples.length === moments.length;
-  if (matched) paired.current = { times: moments, marks: kept };
-  const heldPair = !moments || matched ? null : paired.current?.times.length === samples.length ? paired.current : null;
-  const drawnTimes = !moments ? null : matched ? moments : heldPair?.times ?? null;
-  const drawnMarks = !moments ? [] : matched ? kept : heldPair?.marks ?? [];
-  const drawnFirst = drawnTimes?.[0] ?? 0;
-  const drawnSpan = (drawnTimes?.at(-1) ?? 0) - drawnFirst;
   const writeTime = (t: number) => (span < 48 * 3_600_000 ? formatClock(t, { timeZone, locale }) : formatDay(t, { now: last, timeZone, locale })).text;
 
   // ---- the plot in real CSS pixels at its measured width (the server keeps the old drawing box)
@@ -152,19 +145,18 @@ export function Sparkline({ data, loading = false, paused = false, label, empty 
   const range = Math.max(ceiling - floorEased, Number.EPSILON);
   const yOf = (value: number) => H - PAD - ((value - floorEased) / range) * (H - PAD * 2);
   const xOf = (index: number) => {
-    if (drawnTimes && drawnSpan > 0) return ((drawnTimes[index]! - drawnFirst) / drawnSpan) * W;
+    if (moments && span > 0) return ((moments[index]! - first) / span) * W;
     return samples.length === 1 ? W / 2 : (index / (samples.length - 1)) * W;
   };
   const ys = samples.map((value) => yOf(floorEased) * (1 - progress) + yOf(value) * progress);
   const points = samples.map((_, index) => `${xOf(index).toFixed(2)},${ys[index]!.toFixed(2)}`).join(" ");
   /** A moment's point on the line: its x by elapsed time, its y read off the line between the samples either side. */
   const pointAt = (t: number) => {
-    const x = drawnSpan > 0 ? ((t - drawnFirst) / drawnSpan) * W : W / 2;
+    const x = span > 0 ? ((t - first) / span) * W : W / 2;
     let y = ys[0] ?? H / 2;
-    const at = drawnTimes;
-    if (at) for (let i = 0; i < at.length - 1; i += 1) {
-      if (t >= at[i]! && t <= at[i + 1]!) { const f = at[i + 1]! === at[i]! ? 0 : (t - at[i]!) / (at[i + 1]! - at[i]!); y = ys[i]! + (ys[i + 1]! - ys[i]!) * f; break; }
-      if (i === at.length - 2) y = ys.at(-1)!;
+    if (moments) for (let i = 0; i < moments.length - 1; i += 1) {
+      if (t >= moments[i]! && t <= moments[i + 1]!) { const f = moments[i + 1]! === moments[i]! ? 0 : (t - moments[i]!) / (moments[i + 1]! - moments[i]!); y = ys[i]! + (ys[i + 1]! - ys[i]!) * f; break; }
+      if (i === moments.length - 2) y = ys.at(-1)!;
     }
     return { x, y };
   };
@@ -214,7 +206,7 @@ export function Sparkline({ data, loading = false, paused = false, label, empty 
           <div className="basalt-sparkline-plot" ref={plotRef}>
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={box ? "none" : undefined} role="img" aria-label={said}>
               <polyline className="basalt-sparkline-line" points={points} />
-              {box ? drawnMarks.map((m, i) => { const p = pointAt(m.time); return markShape(i, p.x, p.y, box.mark, box.cut); }) : null}
+              {box ? kept.map((m, i) => { const p = pointAt(m.time); return markShape(i, p.x, p.y, box.mark, box.cut); }) : null}
             </svg>
           </div>
           {timed ? (

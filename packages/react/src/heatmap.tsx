@@ -187,8 +187,8 @@ export function Heatmap({ title, heading = 3, source, days, summary, format, for
 
   // ---- picking: hover, a tap that holds, a drag that scrubs, and the keys
   const latestObserved = (() => { for (let i = lastIndex; i >= 0; i -= 1) if (days[i]!.value !== null) return i; return lastIndex; })();
-  // Every pick is held by its date and found again each render, so a change of period or of fit never hands it another day, one past the end, or a column
-  // no longer drawn: a date that is gone, or not drawn, is no pick (shadcn logic audit, item 14).
+  // Hover and a held tap or drag are held by their date and found again each render, so a change of period or of fit never hands them another day, one
+  // past the end, or a column no longer drawn: a date that is gone, or not drawn, is no pick (shadcn logic audit, item 14).
   const dayOf = (index: number | null) => (index === null ? null : stamps[index] ?? null);
   const indexOf = (ms: number | null | undefined) => { if (ms === null || ms === undefined) return null; const i = stamps.indexOf(ms); return i >= drawnFrom ? i : null; };
   const [hoverAt, setHoverAt] = React.useState<number | null>(null);
@@ -199,9 +199,11 @@ export function Heatmap({ title, heading = 3, source, days, summary, format, for
   const [held, setHeld] = React.useState<{ at: number; n: number } | null>(null);
   const setPinned = (day: number | null) => { const at = dayOf(day); setHeld(at === null ? null : { at, n: (order.current += 1) }); };
   const pinned = indexOf(held?.at);
-  const [focusPick, setFocusPick] = React.useState<{ at: number; n: number } | null>(null);
-  const setFocusDay = (day: number) => { const at = dayOf(day); if (at !== null) setFocusPick({ at, n: (order.current += 1) }); };
-  const focusDay = indexOf(focusPick?.at);
+  // The focused day stays an index, as the cell that holds focus is (its key is its place in the grid): focus, the tab stop, the arrows and the readout
+  // keep one day between them when the period moves (Astra's red team of #209).
+  const [focusPick, setFocusPick] = React.useState<{ day: number; n: number } | null>(null);
+  const setFocusDay = (day: number) => setFocusPick({ day, n: (order.current += 1) });
+  const focusDay = focusPick?.day ?? null;
   const [focusWithin, setFocusWithin] = React.useState(false);
   const stop = Math.max(drawnFrom, Math.min(lastIndex, focusDay ?? latestObserved));
   // Hover picks; else the newer of a held tap or drag and the focused day (while focus is in the grid); else the latest observed day.
@@ -233,13 +235,15 @@ export function Heatmap({ title, heading = 3, source, days, summary, format, for
   };
   const dragging = React.useRef<{ x: number; y: number; scrub: boolean } | null>(null);
 
-  // A tap outside lets a held day go.
+  // A tap outside lets a held day go, while it is held at all: a hold whose day is not drawn just now (a narrower fit) is still let go, so it never comes
+  // back when the day is drawn again (Astra's red team of #209).
+  const holding = held !== null;
   React.useEffect(() => {
-    if (pinned === null) return;
+    if (!holding) return;
     const away = (event: PointerEvent) => { if (!gridRef.current?.contains(event.target as Node)) setPinned(null); };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
-  }, [pinned]);
+  }, [holding]);
 
   const move = (to: number) => {
     const next = Math.max(drawnFrom, Math.min(lastIndex, to));

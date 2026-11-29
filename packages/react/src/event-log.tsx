@@ -122,6 +122,18 @@ export function EventLog({ label, locale = "en-US", widest = widestDayStamp(loca
         {feed ? feed.lines : children}
       </ul>
   );
+  // The release control hides when nothing it would release is an event (the last waiting event withdrawn, a day rule left): if it held focus, the log's
+  // first line takes it, so focus never stays on a control that is gone; a reader elsewhere is not moved (Astra's red team of #209).
+  const dock = React.useRef<HTMLButtonElement>(null);
+  const hidden = feed !== null && feed.waiting === 0;
+  React.useLayoutEffect(() => {
+    const control = dock.current;
+    if (!hidden || !control || control.ownerDocument.activeElement !== control) return;
+    const line = root.current?.querySelector<HTMLElement>(LINES) ?? root.current?.querySelector<HTMLElement>(".basalt-event-line");
+    if (!line) return;
+    if (!line.hasAttribute("data-event-line")) line.tabIndex = -1;
+    line.focus();
+  }, [hidden]);
   if (!feed) return <WidestContext.Provider value={widest}>{list}</WidestContext.Provider>;
   // The feed's root holds the release dock, the head's sentinel, the list and the one polite line: engagement is read on it, so moving from a line onto the
   // control is still in the log, and the wait does not end under a press.
@@ -131,6 +143,7 @@ export function EventLog({ label, locale = "en-US", widest = widestDayStamp(loca
         <div className="basalt-back-to-top-dock basalt-event-feed-dock">
           {/* Button's own markup (a secondary sm with the core arrow-up), written here so a log that never waits does not load Button. */}
           <button
+            ref={dock}
             type="button"
             data-variant="secondary"
             data-size="sm"

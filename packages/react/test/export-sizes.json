@@ -112,7 +112,7 @@
   "Elapsed": 2619,
   "EmptyState": 1354,
   "EventLine": 2091,
-  "EventLog": 11305,
+  "EventLog": 11599,
   "EventLogRule": 460,
   "EventText": 385,
   "EventTime": 830,
@@ -133,7 +133,7 @@
   "GanttDiagram": 133278,
   "GlidePlate": 5375,
   "Heading": 799,
-  "Heatmap": 24059,
+  "Heatmap": 24047,
   "HistoryGlyph": 3004,
   "HomeGlyph": 2945,
   "Icon": 745,
@@ -331,7 +331,7 @@
   "SourceStamp": 4181,
   "SourceStateWords": 14296,
   "SourcesGlyph": 2938,
-  "Sparkline": 9819,
+  "Sparkline": 9696,
   "Spinner": 1509,
   "Stage": 1219,
   "StageBadge": 5603,
@@ -518,8 +518,8 @@
   }
  },
  "package": {
-  "bytes": 1276671,
-  "gzip": 428388
+  "bytes": 1276908,
+  "gzip": 428433
  },
  "styles": {
   "bytes": 748967,
