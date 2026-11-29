@@ -151,7 +151,9 @@
         "file-field-line",
         "file-field-choose",
         "file-field-size",
-        "file-field-clear"
+        "file-field-clear",
+        "file-field-ring",
+        "file-field-ring-edge"
       ],
       "icons": [
         "Paperclip"

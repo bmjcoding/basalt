@@ -883,6 +883,10 @@ extension Basalt {
     public static let chartDash: Double = 6
     /// The gap in a chart's dashed second series.
     public static let chartDashGap: Double = 4
+    /// The dash of a file target's edge under a drag that carries files (4 on, size-drop-dash-gap off, 1px, in the resting edge's ink): one of the two named uses of a dashed field boundary (the owner's pick, 29 Nov).
+    public static let dropDash: Double = 4
+    /// The gap in a file target's dashed edge under a drag.
+    public static let dropDashGap: Double = 3
     /// A chart plot's height at every width.
     public static let chartPlot: Double = 240
     /// The second, shorter plot height: the phase chart's trend. A plot is 240px, or this (DECISIONS 153, vote 11 and consent row 5).

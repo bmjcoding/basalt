@@ -908,7 +908,12 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   flash), and an empty value while writing keeps the text shown until the next text arrives, so the field is never blanked between drafts;
   it never remounts. Under reduced motion and the hold the fill stands still at `surface-placeholder`, as a skeleton does; in forced colours
   its boundary is dashed in `ButtonText`, never `GrayText`. The state belongs to the control and not to `Field`, which also holds controls
-  nothing writes into (a segmented control, a select). The HTML skill's `.btn` has `aria-busy` (the mark at once, as `loading` draws it), and its
+  nothing writes into (a segmented control, a select). **A dashed field boundary has two named uses, and no component has both** (the owner's pick, 29 Nov).
+  A field being written into (`writing` on `Input`, `Textarea` and the search box): the boundary dashed in its own ink for as long as the writing lasts, with
+  dimmed words and the skeleton's fill; the shape of a wait. A file target under a drag that carries files (`FileDrop`, `FileInput`, the skill's file field):
+  1px, 4 on 3 off (`size-drop-dash`, `-gap`), in the resting edge's ink, on the drag wash, only while the drag is over the box; the shape of "drop here". The
+  two never meet on one control (a file field has no `writing`, and a text field takes no file drag), and they differ in all but the dash: one lasts for a
+  write and holds a pulsing fill and dimmed words, the other lasts for a pointer gesture and holds the wash. A third use is a design decision. The HTML skill's `.btn` has `aria-busy` (the mark at once, as `loading` draws it), and its
   `wait` module gives it the wait for a promise on the same two timings (`Basalt.wait`), which the toast's action and `toast.promise` use;
   TextButton's mark and the written field are React's alone, because the skill has no text button and no written field. Status: decided by Opus
   under the no-council path (DECISIONS 226, 260), with the owner's direction (DECISIONS 255); the implementation is reviewed by Astra.
@@ -3377,7 +3382,8 @@ never change; the key glyphs and service marks are never replaced. A diagram's s
   there means on.
 - **The long tail** is Phosphor Bold at 20 and up, as at 16, so its line is the core's. Fill only
   for selected navigation and object identities whose drawing keeps its silhouette (`fillSafe`).
-  Danger is the XCircle, everywhere.
+  Danger is the XCircle, everywhere. **Retry is `ArrowClockwise`, everywhere** (the owner's pick, 29 Nov): Basalt's `HistoryGlyph` is the counter-clockwise
+  clock, so that direction already means history.
 
 - **Site icons** (council, DECISIONS 106 and 107). The set for a site's links is Phosphor Bold's own logos, at 16, 20 and 24:
   GithubLogo, XLogo, LinkedinLogo, InstagramLogo, YoutubeLogo, and EnvelopeSimple for email, with TerminalWindow for a palette
@@ -3703,11 +3709,14 @@ app's forms, toolbars and filters. No new tokens.
   `IconButton`, the core close, a 44 target on touch that does not grow the box). The box's height never changes. **The native input is the control:** it covers the box (all but
   Clear) unseen, so it is the one tab stop, the label's target, the form's value and the drop target, and its focus is the ring at +2 round the box. **What is drawn is only ever a
   reading of `input.files`**, on `change`, on mount and after the form's reset: `FileInput` never writes `input.files` and handles no drop (`FileDrop` is the one part that
-  does); Clear empties the input, sends one bubbling `change` and focuses it, so `onValueChange([])` is called once. A drag that carries files takes the hover wash and its
-  boundary at 2px in primary ink, tertiary ink stepping to secondary (blocks H3: the hairline's hover step it had was fainter than the resting edge); in forced colours the drag is a
-  real 2px `ButtonText` border, the inline padding a hairline less, so nothing moves. Nothing dashed (dashed is a field being written into). Invalid is `Input`'s danger hairline, and a drag draws its edge over it;
+  does); Clear empties the input, sends one bubbling `change` and focuses it, so `onValueChange([])` is called once. A drag that carries files takes the hover wash and, in
+  place of the hairline, the quiet dash (one of the two named uses of a dashed field boundary, with the written field above), tertiary ink stepping to secondary; it is drawn by
+  an SVG ring at the box's own radius, in over `duration-base` on `ease-out` and out at 0.75 of it on `ease-in`, at once under reduced motion, and primary under more contrast. In
+  forced colours the drag is the real `ButtonText` border dashed and 2px, the inline padding a hairline less, so nothing moves. Invalid is `Input`'s danger hairline, and a drag
+  draws the dash over it, the hairline fading out;
   disabled is `Input`'s look and refuses a press and a drop. No list, upload or preview of its own: `FileDrop` draws it tall as a drop surface and `FileRows` lists what it
-  holds. A wrong type or size is the app's check and the field's error. The HTML skill: `<span class="file-field"><input type="file"></span>` (`forms`), with the same drag edge.
+  holds. A wrong type or size is the app's check and the field's error. The HTML skill: `<span class="file-field"><input type="file"></span>` (`forms`), with the same drag edge
+  (its script adds the ring).
 - **The file drop** (`FileDrop`, with `useFileQueue`; blocks H3, Fable's decision; the implementation hasn't been reviewed). **One queue owns the set:** `useFileQueue` holds
   the files, `FileDrop` is the only part that writes them into its input (`new DataTransfer()`, then read back), and `FileRows` draws them, so the rows a reader sees and the
   files a form submits are one set through every pick, drop, refusal, remove and reset. A pick or a drop is the browser's own: it puts its batch in the input and fires `input`,
@@ -3723,17 +3732,19 @@ app's forms, toolbars and filters. No new tokens.
   JPEG or PNG; borage-label-scan.jpg is over 10 MB"; up to three names a clause, the limit counted), every name isolated (U+2068, U+2069). It clears on the next pick or drop,
   a reset, `clear()` and the form's submit, and **a Remove does not clear it**, on purpose: clearing would move every row up under a pointer pressing Remove down the list.
   So the field can stay invalid, and its input `aria-invalid`, while every file it holds is fine; the sentence is about the files refused, and it blocks no submit. **The
-  look:** `FileInput`'s box drawn tall, start-aligned: `space-4` of padding, radius 8, its height by its content (66 with today's line heights: 16, 18, 16, 16), Paperclip at 20 in secondary ink `space-3` before two
-  lines, "Choose photos" (`text-sm`, 500, primary) over "or drop them here" (`text-xs`, 400, secondary). Each line is one cell holding its rest, release and full words, so the
-  box is one height in every state. The edge ladder: the field's hairline at rest; on hover secondary ink at 1px and the glyph primary (drawn with no palette, the one
-  field-drawn box that lifts, as `SwitchRow` and `OptionChip` do); under a drag that carries files 2px (`size-indicator`) of primary ink inside, the drag wash, the glyph
-  primary, "Drop to add them" over "They join the list below". **The 2px edge is the box's own boundary, not an outline:** it is drawn inside, replaces the hairline, moves
-  nothing, and is never the focus ring's width; focus stays the ring outside at +2, and both can show at once. Nothing dashed. Refused is `Input`'s danger hairline, and a new
-  drag draws the drag edge over it. **Full** (`maxFiles` reached): the input stays enabled and in the tab order with `aria-disabled="true"`; a press, Enter, Space and the label
-  open no chooser (the click is canceled), a drag gets no drop effect, the words read "12 photos added" over "Remove one to add another", and the same words describe the
-  input ahead of its hint or error; no hover step, no press, the `not-allowed` cursor, its ink live. Disabled is `Input`'s look, takes no files, and its rows' actions are
-  off. Edge and fill change over `duration-fast` (`ease-out`), at once under reduced motion; the words swap at once. More contrast: hover and press edges at primary ink.
-  Forced colours: a drag is a 2px `ButtonText` border with the padding a hairline less; never `Highlight`. **The page guard** (`guardPage`, default true): while a surface is
+  look** (the owner's pick, 29 Nov, take B): `FileInput`'s box drawn tall, `space-5` block and `space-4` inline of padding, radius 8, around one centred cell holding three
+  things, one shown: the core plus at 24 at rest (secondary ink, primary on hover, disabled ink when disabled); under a drag two centred lines, "Drop to add them" (`text-sm`, 500,
+  primary) over "They join the list below" (`text-xs`, 400, secondary); when full, "12 files added" over "Remove one to add another". The cell is as tall as its tallest content,
+  so the box is one height in every state (74 with today's line heights: 20, the cell's 34, 20), a wrapped translation growing every state alike. **No words at rest, so the
+  field's hint carries the instruction:** "Choose or drop files. Up to 10 MB each." (development warns once when the input has no description). The default noun is files;
+  an app names its own (`noun`). The edge ladder: the field's hairline at rest; on hover secondary ink at 1px and the plus primary (drawn with no palette, the one field-drawn
+  box that lifts, as `SwitchRow` and `OptionChip` do); under a drag that carries files the quiet dash on the drag wash, as the file field above. The face crossfades by opacity
+  alone, in over `duration-base` on `ease-out`, out at 0.75 of it on `ease-in`; the box's fill and hairline take the same timings, for its hover and press too; nothing
+  moves under reduced motion. Focus stays the ring outside at +2, and the ring and the dash can show at once. Refused is `Input`'s danger hairline, and a new drag draws the
+  dash over it. **Full** (`maxFiles` reached): the input stays enabled and in the tab order with `aria-disabled="true"`; a press, Enter, Space and the label open no chooser
+  (the click is canceled), a drag gets no drop effect, the full words show in place of the plus, and the same words describe the input ahead of its hint or error; no hover
+  step, no press, the `not-allowed` cursor, its ink live. Disabled is `Input`'s look, takes no files, and its rows' actions are off. More contrast: hover and press edges and
+  the dash at primary ink. Forced colours: a drag is the real `ButtonText` border dashed and 2px, the padding a hairline less; never `Highlight`. **The page guard** (`guardPage`, default true): while a surface is
   mounted a file dropped elsewhere on the page is refused (`dragover` sets `dropEffect` to `"none"`, `drop` is canceled), only for a drag that carries files, that nobody
   has handled, and that is not over an enabled file input. **Always `multiple`:** a one-file field is `maxFiles: 1`. **What is spoken:** one polite status line a surface,
   the 400ms hold, and every event kept in the line until the region has shown a line that covers it (failures first, so no hold or clock drops one): "Added 3 photos.", "The limit of 12 is reached.", the refusal, "Removed
@@ -3747,9 +3758,11 @@ app's forms, toolbars and filters. No new tokens.
   first (tertiary, tabular, in a `<bdi>`); then "Waiting"; or "Sending" and the shipped `Progress` laid on the line (the track at least `space-16` and at most
   `size-slider-length`, the value in its reserved width; where the track cannot keep `space-16` beside the word, the track and the value drop together to
   a second line; the bar's name, "Sending" and the file, is its own label, read and not drawn); or the outline `CheckCircle` and "Sent" in secondary
-  (no success colour); or `XCircle` and "Not sent" at 500 in `status-danger`, then ": " and the reason in secondary, wrapping under "Not sent", never cut (the size gives up its
-  place). Remove is a ghost `IconButton` `sm` with the core close, hung at the end into the row's own padding (`edge="end"`), so its glyph is `space-4` from the row's end at 28
-  and at 44; Retry is a secondary `Button` `sm` `space-1-5` before it, only on a failed row with `onRetry`, its name beginning with its word. **A failed send stays failed**
+  (no success colour); or `XCircle` and "Not sent:" as one phrase at 500 in `status-danger`, its colon inside (with no reason there is no colon), then the reason in secondary,
+  wrapping under "Not sent:", never cut (the size gives up its place). Remove is a ghost `IconButton` `sm` with the core close and a "Remove" tooltip, hung at the end into the
+  row's own padding (`edge="end"`), so its glyph is `space-4` from the row's end at 28 and at 44; Retry is a ghost `IconButton` `sm` with Phosphor Bold `ArrowClockwise` at 16
+  and a "Retry" tooltip, `space-1-5` before it, only on a failed row with `onRetry`, its name the word and the file ("Retry scarlet-runner-bean.jpg"); both are 44 on touch and
+  under 720. **A failed send stays failed**
   until `update`, Retry or Remove ends it; nothing times it out, and "Sent" never fades. Remove focuses the Remove of the row that takes its place, else the previous row's,
   else the input; Retry focuses its row's Remove, then the entry waits again (so a second press cannot send twice); nothing else moves focus. **One column:** a row is read as
   a line, so the field and its rows sit in one column, a sibling `FormGridItem` under the field in a `FormGrid`, never across a card.

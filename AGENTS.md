@@ -123,10 +123,11 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   at `text-xs`, hidden from assistive technology; "Optional" only where an author marks it; never an asterisk.
 - **A `NumberTicker`** draws its digits and never selects them; the number is in the sentence's flow under them, transparent, and is
   what a selection paints and copies, once, on the sentence's line. Under reduced motion and in forced colours the digits do not roll: the number is plain text.
-- **The file drop** (`FileDrop`, blocks H3): its edge is the field's hairline at rest, secondary ink at 1px on hover, and 2px of primary ink inside
-  under a drag that carries files (the box's own boundary, never an outline; `FileInput` and the skill's file field take the same drag edge, a 2px
-  `ButtonText` border in forced colours). Nothing dashed. A refused file never joins the set: it is named in the field's error seat, never drawn as a
-  row, so the rows are exactly what the form submits.
+- **The file drop** (`FileDrop`, blocks H3; the owner's picks, 29 Nov): a plus at rest and no words, the field's hint carrying the instruction; its edge
+  is the field's hairline at rest and secondary ink at 1px on hover. **A dashed field boundary has two named uses, and no component has both:** a field
+  being written into (`writing`), and a file target under a drag that carries files (`FileDrop`, `FileInput`, the skill's file field: 1px, 4 on 3 off,
+  `size-drop-dash` and `-gap`, in the resting edge's ink on the drag wash; a 2px dashed `ButtonText` border in forced colours). A third use is a design
+  decision. A refused file never joins the set: it is named in the field's error seat, never drawn as a row, so the rows are exactly what the form submits.
 - **Danger is text plus a hairline in the danger colour,** never a red fill.
 - **The button ladder:** primary, secondary, outline, ghost. Secondary is its level's plate with no edge, its hover and press the plate under the two washes
   as one colour; a latched toggle (secondary or ghost) is the press fill, one rung up; outline is transparent with the hairline inside its box (decorative).

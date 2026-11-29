@@ -1181,6 +1181,22 @@
       },
       "$description": "The gap in a chart's dashed second series."
     },
+    "drop-dash": {
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$description": "The dash of a file target's edge under a drag that carries files (4 on, size-drop-dash-gap off, 1px, in the resting edge's ink): one of the two named uses of a dashed field boundary (the owner's pick, 29 Nov)."
+    },
+    "drop-dash-gap": {
+      "$type": "dimension",
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      },
+      "$description": "The gap in a file target's dashed edge under a drag."
+    },
     "chart-plot": {
       "$type": "dimension",
       "$value": {

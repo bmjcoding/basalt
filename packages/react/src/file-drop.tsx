@@ -1,13 +1,14 @@
 import { Input as BaseInput } from "@base-ui/react/input";
-import { PaperclipIcon } from "@phosphor-icons/react/dist/csr/Paperclip";
 import * as React from "react";
 
 import { useInRequiredField } from "./field-group";
+import { DropRing } from "./drop-ring";
 import { carriesFiles, useInputOff } from "./file-field";
 import type { FileInputProps } from "./file-input";
 import { fullWords, viewOf } from "./file-queue";
 import type { FileQueue } from "./file-queue";
 import { StatusLine } from "./filter-result";
+import { PlusGlyph } from "./glyphs/plus";
 import { Icon } from "./icon";
 import { join } from "./utils";
 import { useJoinedRef } from "./wait";
@@ -15,15 +16,11 @@ import { useJoinedRef } from "./wait";
 export interface FileDropProps extends Omit<FileInputProps, "multiple" | "controlSize" | "onValueChange" | "chooseLabel" | "emptyLabel" | "clearLabel" | "filesLabel" | "formatSize"> {
   /** The set this surface writes into its input: `useFileQueue`'s. One surface a queue; a second is ignored (development warns). */
   queue: FileQueue;
-  /** The first line at rest. Default "Choose photos", from the queue's noun ("Choose photo" with `maxFiles: 1`). */
-  chooseLabel?: string;
-  /** The second line at rest. Default "or drop them here". */
-  dropLabel?: string;
   /** The first line while a drag that carries files is over the surface. Default "Drop to add them". */
   releaseLabel?: string;
   /** The second line under a drag. Default "They join the list below". */
   releaseHint?: string;
-  /** The first line while the set is full. Default (n) => "12 photos added". */
+  /** The first line while the set is full. Default (n) => "12 files added", from the queue's noun. */
   fullLabel?: (count: number) => string;
   /** The second line while full. Default "Remove one to add another". */
   fullHint?: string;
@@ -32,6 +29,8 @@ export interface FileDropProps extends Omit<FileInputProps, "multiple" | "contro
 }
 
 declare const process: { env: { NODE_ENV?: string } };
+
+let warnedNoHint = false;
 
 // The page guard, counted across surfaces: added with the first guarded surface and removed with the last. Declared here, run only from an effect.
 let guards = 0;
@@ -68,7 +67,9 @@ function useGuard(on: boolean) {
 }
 
 /**
- * A drop surface (blocks H3): `FileInput`'s box drawn tall, start-aligned, a paperclip and two lines of words. Its native input covers the surface unseen and
+ * A drop surface (blocks H3; the owner's picks, 29 Nov): `FileInput`'s box drawn tall around one centred plus, with no words at rest, so the field's hint says
+ * what it takes ("Choose or drop files. Up to 10 MB each."); under a drag the plus gives way to two lines and the edge turns to the quiet dash; full, to
+ * the full words. Its native input covers the surface unseen and
  * stays the control: the one tab stop, the label's target, the keyboard path (Enter or Space opens the chooser) and the drop target, always `multiple`. It
  * is the one part that writes `input.files`: a pick or a drop is read as an addition at the input's own `input` event (in the capture phase, on this root),
  * checked, and the whole set written back before any bubbling listener for `input` or `change` runs, so every handler and the form see the set and never a
@@ -77,8 +78,6 @@ function useGuard(on: boolean) {
  */
 export function FileDrop({
   queue,
-  chooseLabel,
-  dropLabel,
   releaseLabel,
   releaseHint,
   fullLabel,
@@ -161,6 +160,19 @@ export function FileDrop({
     return () => watch.disconnect();
   }, [binding, ignored]);
 
+  // A plus alone tells a sighted reader too little: the field's hint says what the surface takes. Development warns once when the input has no description.
+  React.useEffect(() => {
+    if (process.env.NODE_ENV === "production" || warnedNoHint || ignored) return;
+    const element = input.current;
+    if (!element) return;
+    const ids = (element.getAttribute("aria-describedby") ?? "").split(/\s+/).filter((id) => id && id !== fullId);
+    const said = ids.some((id) => (element.ownerDocument.getElementById(id)?.textContent ?? "").trim());
+    if (!said) {
+      warnedNoHint = true;
+      console.warn("Basalt FileDrop: the surface draws a plus and no words at rest, so give its Field a description that says what it takes (\"Choose or drop files. Up to 10 MB each.\")");
+    }
+  }, [fullId, ignored]);
+
   if (!view) {
     if (process.env.NODE_ENV !== "production") console.warn("Basalt FileDrop: `queue` is not a queue from useFileQueue");
     return null;
@@ -168,9 +180,6 @@ export function FileDrop({
   if (ignored) return null;
 
   const one = view.maxFiles === 1;
-  const [singular, plural] = view.noun;
-  const noun = one ? singular : plural;
-  const rest = [chooseLabel ?? `Choose ${noun}`, dropLabel ?? (one ? "or drop it here" : "or drop them here")];
   const release = [releaseLabel ?? (one ? "Drop to add it" : "Drop to add them"), releaseHint ?? (one ? "It joins the list below" : "They join the list below")];
   const fullWordsNow = [fullLabel ? fullLabel(queue.entries.length) : fullWords(queue.entries.length, view.noun), fullHint];
   // A surface that is off or full answers a drag with no drop effect and takes no drop.
@@ -185,11 +194,10 @@ export function FileDrop({
     setDrag(true);
   };
   const describedBy = join(props["aria-describedby"], full ? fullId : undefined) || undefined;
-  const wordsLine = (n: 0 | 1) => (
-    <span className="basalt-file-drop-line" data-line={n + 1}>
-      <span data-for="rest">{rest[n]}</span>
-      <span data-for="release">{release[n]}</span>
-      <span data-for="full">{fullWordsNow[n]}</span>
+  const words = (lines: readonly string[], state: "release" | "full") => (
+    <span className="basalt-file-drop-words" data-for={state}>
+      <span className="basalt-file-drop-line" data-line="1">{lines[0]}</span>
+      <span className="basalt-file-drop-line" data-line="2">{lines[1]}</span>
     </span>
   );
   return (
@@ -235,13 +243,14 @@ export function FileDrop({
           setDrag(false);
         }}
       />
+      {/* One centred cell holding three things, one shown: the plus at rest, the release words under a drag, the full words when full. The field's hint
+          says what the surface takes. */}
       <span className="basalt-file-drop-face" aria-hidden="true">
-        <Icon icon={PaperclipIcon} slot="attachment" size={20} />
-        <span className="basalt-file-drop-words">
-          {wordsLine(0)}
-          {wordsLine(1)}
-        </span>
+        <span className="basalt-file-drop-plus" data-for="rest"><Icon icon={PlusGlyph} size={24} /></span>
+        {words(release, "release")}
+        {words(fullWordsNow, "full")}
       </span>
+      <DropRing />
       {/* The face is hidden from assistive technology, so the full words describe the input, ahead of the field's hint or error. */}
       <span id={fullId} hidden>{`${fullWordsNow[0]}. ${fullWordsNow[1]}.`}</span>
       <StatusLine ref={line} sendId={view.said.id}>{view.said.text}</StatusLine>
