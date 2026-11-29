@@ -49,7 +49,9 @@ const aliases: Record<string, string> = {
   py: "python", yml: "yaml",
 };
 
-const MAX_LENGTH = 100_000;
+/** Code longer than this (UTF-16 code units) is never coloured. */
+export const MAX_CODE_LENGTH = 100_000;
+const MAX_LENGTH = MAX_CODE_LENGTH;
 
 /** The grammar a language name or alias resolves to, or undefined when none is bundled. */
 function resolve(language?: string): string | undefined {

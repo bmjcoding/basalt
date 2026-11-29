@@ -691,7 +691,10 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
   // Terminal 50,042 on main, 50,172 with E6 (+130), so 50,053 to 50,183.
   // The icon lift (DECISIONS 468, PR 3): data-tall from the glyph as given, and the lift's rules; this file's graph() on origin/claude/icon-morphs ff7d8b2c
   // (55,594, already over: tests are paused, DECISIONS 359, so that overrun is not this branch's) and on the lift head merged with it (55,820, +226): 50,355 to 50,581.
-  assert.ok(bytes < 50_581, `Terminal bundle is ${bytes} bytes`);
+  // CodeBlock lines (DECISIONS 488, PR 1, #212): CodeLine's `mark` (its `data-line` attribute), which Terminal shares; the new code-lines helpers are
+  // tree-shaken out of Terminal. +21 by the size table on the head merged with origin/main c2ae722e (52,873 to 52,894; this file's graph() measures
+  // 56,246 on that head, main's overrun, not this branch's, tests being paused under DECISIONS 359), so the limit rises by the increase alone: 50,581 to 50,602.
+  assert.ok(bytes < 50_602, `Terminal bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|tooltip)\//.test(f)));
 });

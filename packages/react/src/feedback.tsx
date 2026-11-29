@@ -10,13 +10,17 @@ import { XCircleIcon } from "@phosphor-icons/react/dist/csr/XCircle";
 import * as React from "react";
 
 import { ChevronDownGlyph } from "./glyphs/chevron-down";
+import { ChevronRightGlyph } from "./glyphs/chevron-right";
+import { MinusGlyph } from "./glyphs/minus";
+import { PlusGlyph } from "./glyphs/plus";
 import { CopyGlyph } from "./glyphs/copy";
 import { useCopyResult } from "./copy-result";
 import { IconButton } from "./button";
-import { CodeLine, CodePrompt, codeLines, codeWords, continues } from "./code-lines";
+import { CodeLine, CodePrompt, codeLines, codeWords, continues, diffRuns, diffSentence, highlightedLines, highlightSentence, looksLikeDiffHeader, parseDiff } from "./code-lines";
+import type { CodeHighlight, CodeLineMark } from "./code-lines";
 import { loadFlight } from "./control-icon";
 import { Icon } from "./icon";
-import { codeLanguageStatus, highlightCode, loadCodeLanguage } from "./syntax";
+import { codeLanguageStatus, highlightCode, loadCodeLanguage, MAX_CODE_LENGTH } from "./syntax";
 import type { CodeToken } from "./syntax";
 import { inLevel, inPopupLevel, useControlSize, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
 import { EDGE_PADDING, KEEP_AXIS, PopupInputContext, usePopupInput } from "./popup-input";
@@ -29,6 +33,9 @@ import { submitOnModEnter } from "./mod-enter";
 import { useJoinedRef, useWriting } from "./wait";
 import type { WritingEmpty } from "./wait";
 import { usePortalScope } from "./palette-scope";
+import { warnRun } from "./run-warn";
+
+declare const process: { env: { NODE_ENV?: string } };
 
 // ---- Textarea ----
 
@@ -456,8 +463,24 @@ export interface CodeBlockProps {
    * numbers are never copied or read. With `wrap`, a number sits on its line's first row. Off by default.
    */
   lineNumbers?: boolean;
-  /** The first line's number, an integer, read only with `lineNumbers`. 1 by default. */
+  /** The first line's number, an integer, read by `lineNumbers`, `highlight` and `diff` (a diff counts its new side from it). 1 by default. */
   startLine?: number;
+  /**
+   * Lines to point to, by the numbers a reader sees (counted from `startLine`, with or without `lineNumbers`): `121`, or `[121, [125, 127]]` for a line
+   * and an inclusive range. A highlighted line is a neutral band with the core chevron-right in its gutter (named "Highlighted"), and with numbers on its
+   * number lifts to primary ink; every line keeps one 16px seat, so marking a line moves no text. A number outside the block is ignored and a range is
+   * clipped to it. The block is described by one hidden sentence ("Lines 121 and 125 to 127 are highlighted."). Ignored with `diff` or `prompt`.
+   */
+  highlight?: CodeHighlight;
+  /**
+   * `code` is a diff body: each line's first character is its marker, `+` added, `-` removed, a space unchanged (a line that starts with anything else,
+   * or is empty, is unchanged and keeps every character). Headers (`--- a/x`, `+++ b/x`, `@@`) are not parsed: pass the hunk's body. An added line is a
+   * band with the core plus in the gutter in the success colour, a removed line a band with the core minus in the danger colour, named "Added" and
+   * "Removed"; the marker itself is never drawn, selected or copied. The two sides are coloured apart. With `lineNumbers` the numbers are the new side's,
+   * from `startLine`, and a removed line has none. Copy is "Copy updated code" and takes the new side with each line's own ending; a diff with no new side
+   * has no Copy button. Ignored with `prompt`.
+   */
+  diff?: boolean;
   /** Whether a page translator may translate the code: `"no"` by default (code is left as written, m2 I3); `"yes"` to let it. */
   translate?: "yes" | "no";
   className?: string;
@@ -469,13 +492,31 @@ const SCROLL_HINT = "Scroll sideways to see the long lines";
 /** Code longer than this (UTF-16 code units) is, in a browser, coloured once its plain text has painted; shorter code is coloured in the render. */
 const COLOUR_LATER_FROM = 10_000;
 
+/** What a block's colour is: the code's tokens, or a diff's new side (`main`) and old side (`old`), tokenised apart. */
+type Painted = { main: CodeToken[] | null; old: CodeToken[] | null };
+
+/** A marked line's sign: the core plus, minus and chevron-right at 16 in the gutter seat, named for assistive technology; no word is drawn beside it. */
+const SIGNS = {
+  added: { icon: PlusGlyph, name: "Added" },
+  removed: { icon: MinusGlyph, name: "Removed" },
+  highlighted: { icon: ChevronRightGlyph, name: "Highlighted" },
+} as const;
+
 /** `useSyncExternalStore` with nothing to subscribe to: false in the browser, true on the server and in the hydrating render. */
 const noSubscription = () => () => {};
 
 /** Code, commands or logs, in mono on a sunken surface, scrolling sideways rather than wrapping (`wrap` breaks long lines at spaces instead). */
-export function CodeBlock({ code, language, title, copyable = true, prompt, wrap = false, lineNumbers = false, startLine = 1, translate = "no", className }: CodeBlockProps) {
+export function CodeBlock({ code, language, title, copyable = true, prompt, wrap = false, lineNumbers = false, startLine = 1, highlight, diff = false, translate = "no", className }: CodeBlockProps) {
   // A well: level 1 on the page, one deeper inside a card, and so on up to 3.
   const level = usePanelLevel();
+  // One seat and one band a row (DECISIONS 488): a prompt has the seat, so it draws neither of the others; a diff ignores highlight.
+  const marking = prompt !== undefined ? null : diff ? "diff" : highlight !== undefined ? "highlight" : null;
+  if (process.env.NODE_ENV !== "production") {
+    if (prompt !== undefined && (diff || highlight !== undefined)) warnRun("CodeBlock", "a prompt is drawn, and `diff` and `highlight` are ignored beside it.");
+    else if (diff && highlight !== undefined) warnRun("CodeBlock", "a diff is drawn, and `highlight` is ignored beside it.");
+    if (marking === "diff" && looksLikeDiffHeader(code)) warnRun("CodeBlock", "`diff` reads a hunk's body, not its headers: `---`, `+++` and `@@` lines draw as removed, added and unchanged lines.");
+  }
+  const parsed = React.useMemo(() => (marking === "diff" ? parseDiff(code) : null), [marking, code]);
   // The code renders as plain text at once; colour follows when its grammar has loaded, with
   // no change in layout. Languages loaded earlier (or preloaded for SSR) colour immediately.
   const [loaded, setLoaded] = React.useState(0);
@@ -493,23 +534,37 @@ export function CodeBlock({ code, language, title, copyable = true, prompt, wrap
   // the same spans), and the page keeps those colours: nothing turns plain after hydration.
   const late = code.length > COLOUR_LATER_FROM;
   const serverRender = React.useSyncExternalStore(noSubscription, () => false, () => true);
-  const [coloured, setColoured] = React.useState<{ code: string; language: string | undefined; tokens: CodeToken[] | null } | null>(null);
-  const kept = React.useRef<{ code: string; language: string | undefined; tokens: CodeToken[] } | null>(null);
-  const now = React.useMemo(() => (status === "ready" && (!late || serverRender) ? highlightCode(code, language) : null), [code, language, status, loaded, late, serverRender]);
-  if (now) kept.current = { code, language, tokens: now };
-  const held = kept.current && kept.current.code === code && kept.current.language === language ? kept.current.tokens : null;
+  // What is coloured: the code, or a diff's two sides apart (each without its markers), so a removed comment opener never colours the lines that stay.
+  // Over the cap a diff is still cut and marked; only the colour is skipped.
+  const paint = React.useCallback((): Painted | null => {
+    if (!parsed) {
+      const one = highlightCode(code, language);
+      return one ? { main: one, old: null } : null;
+    }
+    if (code.length > MAX_CODE_LENGTH) return null;
+    const main = highlightCode(parsed.newSide, language);
+    const old = highlightCode(parsed.oldSide, language);
+    return main || old ? { main, old } : null;
+  }, [parsed, code, language]);
+  const [coloured, setColoured] = React.useState<{ code: string; diff: boolean; language: string | undefined; tokens: Painted | null } | null>(null);
+  const kept = React.useRef<{ code: string; diff: boolean; language: string | undefined; tokens: Painted } | null>(null);
+  const now = React.useMemo(() => (status === "ready" && (!late || serverRender) ? paint() : null), [paint, status, loaded, late, serverRender]);
+  if (now) kept.current = { code, diff: Boolean(parsed), language, tokens: now };
+  const same = (entry: { code: string; diff: boolean; language: string | undefined } | null) => Boolean(entry && entry.code === code && entry.diff === Boolean(parsed) && entry.language === language);
+  const held = same(kept.current) ? kept.current!.tokens : null;
   React.useEffect(() => {
     if (!late || serverRender || held || status !== "ready") return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => setColoured({ code, language, tokens: highlightCode(code, language) }), 0);
+      timer = setTimeout(() => setColoured({ code, diff: Boolean(parsed), language, tokens: paint() }), 0);
     });
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [late, serverRender, held, code, language, status, loaded]);
-  const tokens = now ?? held ?? (late && coloured && coloured.code === code && coloured.language === language ? coloured.tokens : null);
+  }, [late, serverRender, held, code, parsed, language, status, loaded, paint]);
+  const painted = now ?? held ?? (late && coloured && same(coloured) ? coloured.tokens : null);
+  const tokens = parsed ? null : painted?.main ?? null;
   // Preserve the original whitespace, including CRLF and trailing newlines. Token offsets
   // locate spans in the source; source text is rendered by React, never injected as HTML.
   const content = React.useMemo(() => {
@@ -523,8 +578,24 @@ export function CodeBlock({ code, language, title, copyable = true, prompt, wrap
   }, [tokens, code]);
   // With a prompt, every line has a gutter, so the text is cut into lines; without one the block is a single run of text.
   // A block that wraps is cut into lines too, each a row of words that break only at a space.
-  const lines = React.useMemo(() => (prompt === undefined && !wrap && !lineNumbers ? null : codeLines(code, tokens)), [prompt, wrap, lineNumbers, code, tokens]);
+  // A marked block is cut into lines too: every line has the one seat, and a diff's lines are its rows without their markers.
+  const lines = React.useMemo(
+    () => (parsed ? diffRuns(parsed, painted?.old ?? null, painted?.main ?? null) : prompt === undefined && !wrap && !lineNumbers && !marking ? null : codeLines(code, tokens)),
+    [parsed, painted, prompt, wrap, lineNumbers, marking, code, tokens],
+  );
   const first = Number.isInteger(startLine) ? startLine : 1;
+  // Each line's mark and number: a diff numbers its new side and leaves a removed line's seat empty; a highlight points by the numbers a reader sees.
+  const marks = React.useMemo((): { mark?: CodeLineMark; number: number | null }[] | null => {
+    if (!lines || !marking) return null;
+    if (parsed) {
+      let n = first;
+      return parsed.lines.map((line) => (line.state === "removed" ? { mark: "removed", number: null } : { mark: line.state, number: n++ }));
+    }
+    const lit = highlightedLines(highlight, first, lines.length);
+    return lines.map((_, i) => ({ mark: lit.has(i) ? "highlighted" : undefined, number: first + i }));
+  }, [lines, marking, parsed, highlight, first]);
+  const described = parsed ? diffSentence(parsed.added, parsed.removed) : marks ? highlightSentence(highlightedLines(highlight, first, marks.length), first) : "";
+  const describedId = React.useId();
   // The sideways cue: a line of words under the code while the pre is wider than its box, measured before the first paint in the browser (on a
   // server-drawn page it arrives at hydration) and never changed while it scrolls.
   const pre = React.useRef<HTMLPreElement>(null);
@@ -539,12 +610,15 @@ export function CodeBlock({ code, language, title, copyable = true, prompt, wrap
     if (box.firstElementChild) observer.observe(box.firstElementChild);
     return () => observer.disconnect();
     // The code changing changes what overflows without resizing the pre.
-  }, [code, Boolean(lines), wrap, lineNumbers]);
+  }, [code, Boolean(lines), wrap, lineNumbers, marking]);
   // Each side that hides code fades (cimip-gaps-3 t7); the line of words stays. The ring is the figure's (the pre is masked, and a mask erases its own outline).
   // An untitled block's Copy button hangs over the code's corner: on the whole rows its box touches, the end band ends at the button's start edge (alpha 0
   // under the button, then the ramp inward over what is hidden at the end), mirrored from the button's real rect in right to left. The button has no backing.
   const figure = React.useRef<HTMLElement>(null);
-  const untitledCopy = copyable && !title;
+  // A diff copies its new side; one with no new side (a deletion only) has no button, since a button that copies nothing and says it copied is false.
+  const copyText = parsed ? parsed.copy : code;
+  const hasCopy = copyable && !(parsed && parsed.copy === "");
+  const untitledCopy = hasCopy && !title;
   React.useLayoutEffect(() => {
     const box = pre.current;
     if (!box) return undefined;
@@ -580,17 +654,17 @@ export function CodeBlock({ code, language, title, copyable = true, prompt, wrap
   const copyResult = useCopyResult();
   // The copy glyph is one that changes (Copy, then Check): the morph's engine is on its way before the first click.
   React.useEffect(() => {
-    if (copyable) loadFlight();
-  }, [copyable]);
-  const copy = () => copyResult.copy(code);
-  const copyButton = copyable ? (
+    if (hasCopy) loadFlight();
+  }, [hasCopy]);
+  const copy = () => copyResult.copy(copyText);
+  const copyButton = hasCopy ? (
     <span className="basalt-code-copy">
-      <IconButton size="sm" edge={title ? "end" : undefined} icon={CopyGlyph} done={copyResult.done} doneIcon={copyResult.doneIcon} label="Copy code" onClick={copy} />
+      <IconButton size="sm" edge={title ? "end" : undefined} icon={CopyGlyph} done={copyResult.done} doneIcon={copyResult.doneIcon} label={parsed ? "Copy updated code" : "Copy code"} onClick={copy} />
       <span className="basalt-visually-hidden" role="status">{copyResult.status}</span>
     </span>
   ) : null;
   return (
-    <figure ref={figure} className={join("basalt-code", className)} data-titled={title ? "" : undefined} data-wrap={wrap ? "" : undefined} data-level={level}>
+    <figure ref={figure} className={join("basalt-code", className)} data-titled={title ? "" : undefined} data-wrap={wrap ? "" : undefined} data-marked={marking ? "" : undefined} data-level={level}>
       {title ? (
         <figcaption className="basalt-code-title">
           <span>{title}</span>
@@ -599,8 +673,20 @@ export function CodeBlock({ code, language, title, copyable = true, prompt, wrap
       ) : null}
       {/* a scrollable region must be reachable by keyboard */}
       {/* The code is left as written by a page translator (m2 I3); the caption, the buttons and the state words still translate. */}
-      <pre ref={pre} className="basalt-code-pre" translate={translate} tabIndex={0} role="region" aria-label={title ? `${title} code` : "Code"}>
-        {lines && (prompt !== undefined || lineNumbers) ? (
+      <pre ref={pre} className="basalt-code-pre" translate={translate} tabIndex={0} role="region" aria-label={title ? `${title} code` : "Code"} aria-describedby={described ? describedId : undefined}>
+        {lines && marks ? (
+          // A marked block (diff or highlight): one seat on every line, after the numbers' column, holding the line's sign or nothing.
+          <code data-language={language} className="basalt-code-lines" data-numbered={lineNumbers ? "" : undefined} data-marked="">
+            {lines.map((line, i) => {
+              const { mark, number } = marks[i] ?? { number: null };
+              return (
+                <CodeLine key={i} mark={mark} number={lineNumbers ? number : undefined} gutter={mark ? <Icon icon={SIGNS[mark].icon} size={16} label={SIGNS[mark].name} className="basalt-code-sign" /> : null}>
+                  {wrap ? codeWords(line) : line.length === 1 && line[0] && !line[0].color ? line[0].text : line.map((run, j) => (run.color ? <span key={j} style={{ color: run.color }}>{run.text}</span> : <React.Fragment key={j}>{run.text}</React.Fragment>))}
+                </CodeLine>
+              );
+            })}
+          </code>
+        ) : lines && (prompt !== undefined || lineNumbers) ? (
           <code data-language={language} className="basalt-code-lines" data-numbered={lineNumbers ? "" : undefined} data-prompted={prompt !== undefined ? "" : undefined}>
             {lines.map((line, i) => (
               // A line after a trailing backslash keeps its number; only its prompt's seat is empty.
@@ -622,6 +708,8 @@ export function CodeBlock({ code, language, title, copyable = true, prompt, wrap
       </pre>
       {/* Hidden from assistive technology: the pre is already a named, focusable region. */}
       <p className="basalt-code-hint" aria-hidden="true" hidden={!overflows}>{SCROLL_HINT}</p>
+      {/* The marked block's one sentence, read as the region's description. */}
+      {described ? <span id={describedId} hidden>{described}</span> : null}
       {title ? null : copyButton}
     </figure>
   );
