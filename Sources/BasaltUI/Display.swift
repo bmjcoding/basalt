@@ -30,6 +30,8 @@ public struct BasaltCard<Content: View>: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Basalt.Space.s4) { content }
+      // What it holds sits on level 1 (its fill is surface-raised), so a Secondary Button in it takes plate-1.
+      .environment(\.basaltLevel, 1)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(Basalt.Space.s4)
       .background(Basalt.Colors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: Basalt.Radius.lg))

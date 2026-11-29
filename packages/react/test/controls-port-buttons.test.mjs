@@ -74,22 +74,26 @@ describe("D11a: control sizes 44, 48, 52 and 56", () => {
 
 describe("D11b: the outline variant (A7)", () => {
   for (const theme of THEMES) {
-    test(`outline is transparent on the input boundary, hover takes the edge to primary ink, a press is the selected wash (${theme})`, async () => {
+    // Take A′, PR 1: the quieter Outline. The hairline (decorative) inside the box at rest; hover is the hover wash with the edge at border-hover; a press is the
+    // selected wash with the same edge. Written, not run (DECISIONS 359).
+    test(`outline is transparent on the hairline, hover is the hover wash with a border-hover edge, a press is the selected wash with the same edge (${theme})`, async () => {
       const { page } = await open(`<div style={{ padding: 20 }}><B.Button variant="outline" size="3xl" data-testid="o">Back to cart</B.Button></div>`, { theme });
       const o = page.getByTestId("o");
-      const read = () => o.evaluate((el) => { const s = getComputedStyle(el); const probe = document.createElement("i"); document.body.append(probe); const out = {}; for (const [k, v] of [["input", "var(--basalt-border-input)"], ["primary", "var(--basalt-text-primary)"], ["selected", "var(--basalt-state-selected)"]]) { probe.style.color = v; out[k] = getComputedStyle(probe).color; } probe.remove(); return { bg: s.backgroundColor, shadow: s.boxShadow, color: s.color, ...out }; });
+      const read = () => o.evaluate((el) => { const s = getComputedStyle(el); const probe = document.createElement("i"); document.body.append(probe); const out = {}; for (const [k, v] of [["hairline", "var(--basalt-border-hairline)"], ["hover", "var(--basalt-border-hover)"], ["primary", "var(--basalt-text-primary)"], ["washHover", "var(--basalt-state-hover)"], ["selected", "var(--basalt-state-selected)"]]) { probe.style.color = v; out[k] = getComputedStyle(probe).color; } probe.remove(); return { bg: s.backgroundColor, shadow: s.boxShadow, color: s.color, ...out }; });
       let s = await read();
       assert.equal(s.bg, "rgba(0, 0, 0, 0)");
-      assert.ok(s.shadow.startsWith(s.input) || s.shadow.includes(s.input), `rest edge is border-input: ${s.shadow}`);
+      assert.ok(s.shadow.includes(s.hairline) && s.shadow.includes("inset"), `rest edge is the hairline, inside the box: ${s.shadow}`);
       assert.equal(s.color, s.primary);
       await o.hover();
-      await page.waitForFunction(() => { const el = document.querySelector("[data-variant=outline]"); return getComputedStyle(el).boxShadow.includes(getComputedStyle(el).color); });
+      await page.waitForFunction(() => { const el = document.querySelector("[data-variant=outline]"); return getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)"; });
       s = await read();
-      assert.ok(s.shadow.includes(s.primary), `hover edge is primary ink: ${s.shadow}`);
+      assert.equal(s.bg, s.washHover, "hover is the hover wash");
+      assert.ok(s.shadow.includes(s.hover), `hover edge is border-hover: ${s.shadow}`);
       await page.mouse.down();
       await settle(page);
       s = await read();
       assert.equal(s.bg, s.selected);
+      assert.ok(s.shadow.includes(s.hover), `press edge is border-hover: ${s.shadow}`);
       await page.mouse.up();
       assert.deepEqual(await axe(page), []);
     });

@@ -1,16 +1,15 @@
 @layer basalt {
 
   /* ---- A pressed toggle: .btn with aria-pressed (React's Button and IconButton, secondary and ghost only) ----
-     Pressed is the selected plate as ONE solid fill per level (the next level plus the wash in dark, the wash over the level in light; the
-     page has its own: the wash over surface-page in light), never a layered wash, so forced colours can replace it. The label steps to
-     primary, with no weight change. A secondary's hairline steps to border-hover; a ghost gains its rectangle; the radius is the button's
-     own. A text toggle carries its glyph in a 16px seat before the label (.btn-check with data-glyph, DECISIONS 326). Pressed, the seat shows the
+     Pressed is the press fill as ONE solid fill per level (the plate under the selected wash: one rung above a resting .btn, take A′ PR 1), never a
+     layered wash, so forced colours can replace it. The label steps to primary, with no weight change, and no edge appears; a ghost gains its
+     rectangle; the radius is the button's own. A text toggle carries its glyph in a 16px seat before the label (.btn-check with data-glyph, DECISIONS 326). Pressed, the seat shows the
      glyph's selected form, or the core check where it has none (React's rule): a glyph with a selected form (pause, whose bars fill, DECISIONS 361)
      is drawn as both forms in one box ([data-pair], glyph.js), and any other shares the seat with the check; the two crossfade over duration-fast. The seat is never empty, and both states
      are one width. An empty .btn-check, on a page written before, draws as it did: the check while pressed and nothing while not. An
      icon-only toggle has no seat: the plate, the ink step and, where its glyph has one, the selected form say it (the hold's pause draws both
      forms in one box, loops.js, and crossfades between them).
-     The doubled class lifts these over hover and the momentary press, which keep their own steps on an unpressed button; the .98 scale
+     The tripled class lifts these over hover and the momentary press, which keep their own steps on an unpressed button; the .98 scale
      stays the button's. A primary or danger button never toggles. */
 
   .btn-check { position: relative; flex: none; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); }
@@ -24,21 +23,25 @@
   :is(.btn-check, .btn[data-icon-only]) > [data-pair] > svg { grid-area: 1 / 1; transition: opacity var(--basalt-duration-fast) var(--basalt-ease-out); }
   :is(.btn-check, .btn[data-icon-only]) > [data-pair] > :last-child, .btn[aria-pressed="true"] [data-pair] > :first-child { opacity: 0; }
   .btn[aria-pressed="true"] [data-pair] > :last-child { opacity: 1; }
-  .btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"], [data-variant="ghost"]) {
-    background: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--panel-bg, var(--basalt-surface-page))), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--panel-next, var(--basalt-surface-1))));
-  }
+  /* Latched is one rung up (take A′, PR 1): the press fill (core.css's --_btn-press; a ghost's is the plate under the selected wash), with no edge, so a latched
+     toggle never reads as a resting .btn. Under more contrast a latched default keeps the variant's edge at border-hover; a latched ghost gains none. */
+  .btn.btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"]) { background: var(--_btn-press); }
+  .btn.btn.btn[aria-pressed="true"][data-variant="ghost"] { background: var(--_plate-press); }
   .btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"], [data-variant="ghost"]):not([disabled], [aria-disabled="true"], [aria-busy="true"]) {
     color: var(--basalt-text-primary);
   }
-  .btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"]) { box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
+  .btn.btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"]) { box-shadow: 0 0 0 var(--basalt-size-hairline) transparent; }
   .btn.btn[aria-pressed="true"][data-variant="ghost"] { box-shadow: none; }
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    .btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"]):not([disabled], [aria-disabled="true"]:not(:where([aria-busy="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
+  }
 
   /* The first frame: a toggle a script presses on load (the hold's stored state) paints at once (see choice.css). */
   :root[data-still] .btn, :root[data-still] .btn-check::before, :root[data-still] .btn-check > svg, :root[data-still] .btn [data-pair] > svg { transition: none; }
 
   @media (forced-colors: active) {
     /* A pressed toggle is Highlight with HighlightText for the fill, the label and the check, at rest, hovered, pressed and focused. */
-    .btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"], [data-variant="ghost"]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; box-shadow: none; color: HighlightText; }
+    .btn.btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"], [data-variant="ghost"]) { forced-color-adjust: none; background: Highlight; border-color: Highlight; box-shadow: none; color: HighlightText; }
     .btn.btn[aria-pressed="true"]:is(:not([data-variant]), [data-variant="secondary"], [data-variant="ghost"]):not([disabled], [aria-disabled="true"], [aria-busy="true"]) { background: Highlight; color: HighlightText; }
   }
 }

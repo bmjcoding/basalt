@@ -18,7 +18,7 @@ export interface PaletteDefinition {
   mark?: Pair;
   button?: {
     primary?: { fill?: Pair; fillHover?: Pair; fillPress?: Pair; ink?: Pair; edge?: Pair; fillDisabled?: Pair; inkDisabled?: Pair };
-    secondary?: { fill?: Pair; fillPress?: Pair; ink?: Pair; edge?: Pair; edgeHover?: Pair };
+    secondary?: { fill?: Pair; fillHover?: Pair; fillPress?: Pair; ink?: Pair; edge?: Pair; edgeHover?: Pair };
     outline?: { ink?: Pair; edge?: Pair; edgeHover?: Pair };
     ghost?: { ink?: Pair; inkHover?: Pair };
     /** The two corner steps (where Basalt draws 6, then 8), the first not above the second, or `full` for a capsule. */

@@ -111,7 +111,7 @@ levels changed no pixel.
 | Level | Dark | Light | Roles that use it |
 |---|---|---|---|
 | `surface-0` | `#000` | `#fafafa` | `surface-page`: the page, and app sidebars |
-| `surface-1` | `#0a0a0a` | `#fff` | `surface-raised`: a panel on the page (cards, tables, code blocks); inputs and secondary buttons; a menu, select or popover opened from the page or a sidebar; a dialog, sheet or command menu (a modal resets to level 1); and a toast (always level 1) |
+| `surface-1` | `#0a0a0a` | `#fff` | `surface-raised`: a panel on the page (cards, tables, code blocks); inputs; a menu, select or popover opened from the page or a sidebar; a dialog, sheet or command menu (a modal resets to level 1); and a toast (always level 1) |
 | `surface-2` | `#111111` | `#fff` | `surface-overlay`: a panel in a panel, a popup opened from a card or a modal (a menu from a table row, or from a dialog), the command menu's input band, a modal's inner panels |
 | `surface-3` | `#171717` | `#fff` | `surface-top`: the deepest panel, a popup opened from a level-2 panel (the cap), tooltips; under the selected pill in a segmented control and in vertical tabs (dark adds the selected wash) |
 
@@ -185,8 +185,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
 
 - **Hairline:** `0 0 0 1px` at 14.5% white (dark) or 8% black (light), with a second 1px
   ring in the page colour behind it, so the translucent line mixes against the same colour
-  on any background (Vercel's technique). Controls, badges and avatars keep it. Decorative; it
-  carries no required information.
+  on any background (Vercel's technique). Badges, avatars and Back to top keep it, and an outline Button's edge is the hairline drawn inside its box (a
+  secondary Button has no edge: it is its plate). Decorative; it carries no required information: a control's label or glyph names it.
 - **Rim:** a panel's edge, and the only edge a panel has. A real 1px `border` (so forced colours
   keep it), 6% white on the sides and bottom and 8% white on top in dark (`border-rim` and
   `border-rim-top`), and 8% black on every side in light, where a lit top on a white panel would
@@ -292,9 +292,18 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
 - **Primary action:** the inverse of the page (near-white on dark, near-black on light),
   brightening to pure white or black on hover, and stepping to `action-primary-press` (the
   action colour 85% toward the page: about `#bfbfbf` in dark, `#333333` in light) while pressed.
-  Its text is 11.4:1 or better on the pressed fill. Secondary, ghost and danger buttons press to
-  the selected wash. A press is a colour step, and Button and IconButton also scale to .98 (see
+  Its text is 11.4:1 or better on the pressed fill. A secondary Button presses to its plate under the selected wash, as one colour; ghost,
+  outline and danger buttons press to the selected wash. A press is a colour step, and Button and IconButton also scale to .98 (see
   [Motion](#motion)); a palette may turn the scale off, never below .98.
+- **The button ladder** (take A′, PR 1; the a2 council's decision): primary, secondary, outline, ghost, by how loud each is. **Secondary** (the default
+  Button) is its level's plate (`--basalt-plate`, `plate-0` to `plate-3`) with primary ink and no edge; hover is the plate under the hover wash and a
+  press the plate under the selected wash, each one colour (no new token: 4% and 7% black in light, 6% and 9% white in dark, the washes' own alphas); disabled is
+  the hover wash with disabled ink; loading keeps the resting fill and ink. Its label holds 9.56:1 or better on the press fill, a note or zero count 5.46:1 and
+  the amount 5.86:1 (dark; 12.61, 5.94 and 5.93 in light). **A secondary holds no tertiary ink**: tertiary falls under 4.5:1 on the hover and press fills.
+  **Outline** is transparent with primary ink and the hairline as its edge, inside the box, in both themes; hover is the hover wash with the edge at
+  `border-hover`, a press the selected wash with the same edge; it never latches. Its edge is decorative: the label or glyph names the button, as ghost has no
+  edge at all. **Ghost** is words or a glyph in secondary ink with no fill until hovered. **A limit:** in light the plate is within 1.07:1 of a sunken ground (a
+  well, a header band, a track), so a secondary there is told by its label alone; use outline there.
 - **Status:** danger, success and warning, each a dot beside a text label, never a coloured
   badge fill. Danger is also a text colour (4.77:1 or better, including on the hover and selected washes; light `#ba1d27`). There is no filled red button:
   a destructive action is red text on a red hairline, quieter than the primary action, with
@@ -501,10 +510,12 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   option goes under the group. (A link or button inside the label lights the card under it, makes near-misses choose, overlaps
   touch targets, and is invalid HTML.) `ChoiceCard` still accepts any children, and the rule is the app's; it warns at no time.
 - **The pressed toggle** (`pressed` on a secondary or ghost `Button`, and on `IconButton`; it writes `aria-pressed`). Never
-  primary (a latched primary reads as the action) and never danger (a latched red reads as an error). Pressed is the
-  selected plate as one solid fill per level (never a layered wash, so forced colours can replace it; on the page itself, with no level, it is the wash over `surface-page` in light, about `#e8e8e8`, and the next level plus the wash in dark), the label steps to
-  `text-primary` with no weight change, a secondary's hairline steps to `border-hover`, a ghost gains its rectangle, and the
-  radius does not change. A text toggle carries its glyph (`icon`) in a 16px seat before the label. Pressed, the seat shows the
+  primary (a latched primary reads as the action), never danger (a latched red reads as an error) and never outline. Pressed is one rung up
+  (take A′, PR 1): the press fill, the level's plate under the selected wash as one solid fill (never a layered wash, so forced colours can replace it), for
+  secondary and ghost alike, so a latched toggle is never a resting secondary. The label steps to `text-primary` with no weight change, no edge appears (an
+  edge that appears only when on would mark a state with an outline), a ghost gains its rectangle, and the radius does not change. Under more contrast the
+  edge belongs to the variant, never to the state: a latched secondary keeps the edge every secondary has in the mode, at `border-hover`; a latched ghost gains
+  none, and its fill, its primary ink and its glyph's selected form or check carry it. A text toggle carries its glyph (`icon`) in a 16px seat before the label. Pressed, the seat shows the
   glyph's selected form, or the core check where the glyph has none; the two crossfade over `duration-fast`. The seat is never
   empty, and both states are one width. An IconButton toggle carries no check: the plate, the ink step and the glyph's
   selected form (a core glyph closes and fills (pause fills its bars); a `fillSafe` Phosphor glyph fills) say it. The momentary .98 press stays
@@ -941,8 +952,8 @@ Decided by the council (micro-details m1, DECISIONS 405 and 409; Fable decided, 
 - **A press.** Every pressable and content link computes `-webkit-tap-highlight-color: transparent`, in both themes, never a themed
   tint, and the highlight is removed only where a press is visible. A press is the next rung on the control's own ladder: where hover is
   a wash, the selected wash; where the control is words only, its hover step (a tab, a segment, a link, TextButton, the disclosures),
-  so a finger sees what a pointer sees. A page link presses to primary on the selected wash. An unchecked choice box presses as a
-  secondary Button (the selected wash, its edge at secondary ink); a checked or mixed checkbox and a checked switch as a primary Button
+  so a finger sees what a pointer sees. A page link presses to primary on the selected wash. An unchecked choice box presses to the
+  selected wash, its edge at secondary ink; a checked or mixed checkbox and a checked switch as a primary Button
   (`action-primary-press`); a checked radio and a selected radio card change nothing. An unselected choice card's wash steps to the
   selected one; the select trigger and the file input (from its native input, never from Clear) press to the selected wash over their
   raised fill as one colour, the edge at secondary ink unless invalid. The accordion's caret and the skill's plain disclosure chevron
@@ -971,7 +982,10 @@ field's. **Lines** (the hairline, the divider, the rim and its top edge, and the
 so a field keeps the strongest line; it is a role token of its own so that `border-input` itself does not step, and the progress and
 slider tracks, a link's underline and a chart's baseline stay on it (stepping it would take a progress indicator against its track from
 5.3:1 to 2.2:1). **A hovered edge** (`border-hover`) is drawn as `text-secondary`, so a hovered edge is never fainter than the edge at
-rest (a secondary Button, a chip, a pressed toggle). Surfaces, primary and secondary ink, focus, actions, status, and the hover and
+rest (a chip, a pressed toggle). **A secondary Button** gains a 1px edge inside its box in every state, the variant's and never the state's: the hairline
+at rest and while loading, `border-hover` on hover, on a press and while latched, the hairline at 50% when disabled (the aliases draw these as `border-input`
+and `text-secondary`: 3.35:1 or better against its fill and 4.30:1 against the ground at rest in dark, 3.24 and 3.79 in light). A latched ghost gains no edge.
+**An outline Button's** two edge tokens step, and a palette's two outline edge hooks are reset in the mode, so its edge is Basalt's there. Surfaces, primary and secondary ink, focus, actions, status, and the hover and
 selected washes do not change: the washes stay at their values so danger text keeps 4.5:1 on them (doubling the
 selected wash put it at 3.5:1). The aliases are declared on every selector that sets a theme, after all of them, so the mode works
 in both themes and under a theme chosen with `data-theme`; each alias reads the theme of the element it is on. The contrast tests
@@ -1031,7 +1045,7 @@ exported.
 | Chosen | `chosen-line`, `-fill`, `-ink`, `-edge` | the horizontal tab's line, the pill, a chosen segment, vertical tab and current page | `text-primary`, the pill (`surface-raised` for the page), `text-primary`, the hairline |
 | Checked | `checked-fill`, `-ink`, `-edge` | Checkbox, Radio, Switch on, an option chip's seat, a choice card's box | `action-primary`, `action-primary-text`, none |
 | Mark | `brand-mark` | `BrandSvg tone="brand"`, `.basalt-brand-mark` (opt-in only) | the text colour |
-| Buttons | `button-primary-…` (fill and its hover and press, ink, edge, the disabled pair), `button-secondary-…` (fill, press, ink, edge, hover edge), `button-outline-…` (ink, edge, hover edge), `button-ghost-…` (ink, hover ink) | each variant's own paints | today's tokens; danger has no hook |
+| Buttons | `button-primary-…` (fill and its hover and press, ink, edge, the disabled pair), `button-secondary-…` (fill, hover fill, press, ink, edge, hover edge), `button-outline-…` (ink, edge, hover edge), `button-ghost-…` (ink, hover ink) | each variant's own paints | today's tokens; danger has no hook |
 | Fields | `field-edge`, `-edge-hover`, `-edge-active` | Input, Textarea, Select, Combobox, NumberField, FileInput, SearchTrigger, SearchField's host | `border-field`, then the resting edge |
 | Shape | `button-radius`, `-radius-lg`, `field-radius`, `-radius-lg`, `button-press-scale` | where Basalt draws `radius-sm` (the first step) and `radius-md` (the second); the press | Basalt's |
 
@@ -1047,10 +1061,17 @@ exported.
   selected checkbox choice card): its ink is proved on that fill only. With no palette, or one that sets none, the press is `action-primary-press`.
 - **Under a palette a primary Button's note and count are its ink**: a positive count's number and pill edge in the ink, the note and a zero count
   at `opacity-amount`.
+- **A secondary Button's fill** (take A′, PR 1): `button.secondary.fill` needs `button.secondary.ink`; `fillHover` and `fillPress` are each optional and
+  each needs `fill`. Unset, each is the resting fill (the palette's, or Basalt's plate) under the hover or the selected wash, as one colour, and the verifier
+  proves the inks on the derived colour. A palette that sets a fill is proved on its three fills: its ink, the ink at `opacity-amount`, `text-primary` and
+  `text-secondary` at 4.5:1 on all three, the input boundary (the count pill's edge) at 3:1 on rest and hover, and secondary ink (the pill's edge there) at
+  3:1 on the press fill. A palette that sets a Secondary ink and no fill is proved on `plate-0` to `plate-3` and their derived hover and press fills. **The
+  outline edges and the Secondary fill are decorative** in the matrix: their inks are proved, with no 3:1 floor, so a palette may set a quiet outline edge, and
+  it is reset under more contrast.
 - **What a palette may never change:** status colours and danger's form, the focus ring (style and colour), the 600 and the shape of every chosen
   item, no outline as a state, no vertical bar, the rim, the levels, the one smoked surface, type, spacing, density, control heights, the 44px
   targets, motion beyond the press on or off. More contrast and forced colours outrank it: under more contrast the chosen edge, the secondary
-  Button's edges and the field edges are Basalt's.
+  Button's edges, the outline Button's edges and the field edges are Basalt's.
 - **Proof:** `paletteCss` (`@srasyndicate/basalt-tokens/palettes`) is the only emitter and it verifies first: every pair of the decision's matrix,
   raw ratios, on every level and well, each under the hover and selected washes, and the plates (4.5:1 for an ink, 3:1 for a line, an edge or a
   fill that is the boundary), in both themes; the status distance (ΔEok from danger, warning and success against danger-to-warning) is a failure
@@ -3351,14 +3372,16 @@ broke a rule, and each change is named.
   drawn-box rule), 16px text. `Button`, `IconButton`, `Input`, `Select`, `Combobox`, `NumberField` and `MultiSelect` (`controlSize`) take them, and
   the prop sets the pixels. Button text is 600 at 44 and up and 500 at the shipped sizes (A6). The prototype's 15px text is 16 (`text-md`). Compact
   steps every rung down one, and a touch target stays 44.
-- **Outline (A7).** `Button` variant `outline`: transparent, a 1px `border-input` edge drawn inside the box, primary ink; hover takes the edge to
-  primary ink; a press is the selected wash. It never toggles.
+- **Outline (A7; quieter in take A′, PR 1).** `Button` variant `outline`: transparent, the hairline as a 1px edge drawn inside the box (about 1.20:1 in
+  light, decorative: the label names the button), primary ink; hover is the hover wash with the edge at `border-hover`; a press is the selected wash with the
+  same edge. Under more contrast the two tokens step (`border-input`, then `text-secondary`), and a palette's outline edges are reset there. It never toggles.
 - **The amount (D11b, A8).** `amount` after the label, in tabular figures, in a seat as wide as the widest amount named in `amountReserve`, so the
   label and the button never move. Its ink is the label's at `opacity-amount` (0.72) on primary, secondary and outline, where that holds 4.5:1 on every
   fill and surface (the contrast test proves it), and the label's full ink on ghost and danger, where it would not in light (the council's consent row 11,
   by the AA rule and not by vote; in dark the lifted secondary would hold, and the rule is kept, DECISIONS 166). Full ink in forced colours.
 - **The count pill (D11d, A11, A12).** `count` on a `Button`: an outlined pill 24 tall in `border-input`, the number 600, secondary at zero and
-  primary above, never a fill and never a colour. The pill hugs its figures, 24 at least. The button holds a seat for two tabular digits round it and the pill ends that seat (0 to 99
+  primary above, never a fill and never a colour. On the press fill (a pressed or latched secondary, a latched ghost) its edge is `text-secondary`, a zero
+  count's too (5.45:1 dark, 5.94:1 light): there the input boundary is 2.97:1 at dark levels 2 and 3 (take A′, PR 1). At rest and on hover it stays `border-input` (3.10:1 or better). The pill hugs its figures, 24 at least. The button holds a seat for two tabular digits round it and the pill ends that seat (0 to 99
   never moves the button; a third digit widens it). It is `aria-hidden`; the button's name carries the count. Under a palette a primary Button's
   count and note are its ink (the zero count and the note at `opacity-amount`); see [Palettes](#palettes).
 - **Two lines (D11b).** `note` on a `Button`: the label (14/20, a `<code>` in it is mono) over a note (13/18, secondary), start-aligned, at least 64
@@ -3493,7 +3516,7 @@ scrolling, and if someone physically scrolls up the scroll back up to top goes a
   leaves when they scroll up. The direction turns only after `space-2` (8px) of travel back from the furthest point reached, and the scroll position is held between the page's two ends, so an
   overscroll's bounce is never a turn. It never leaves while it holds focus (it goes when focus leaves), and it is not drawn while a modal is open. One passive scroll listener, once a frame:
   the header's phases are decided by position and never by direction, and this control is about direction, by the owner's design.
-- **Look.** A secondary `sm` Button with the core `arrow-up` and "Back to top", solid (the header is the one smoked surface), its own fill and hairline plus `shadow-overlay` because it floats,
+- **Look.** A secondary `sm` Button with the core `arrow-up` and "Back to top", solid (the header is the one smoked surface), its plate with the hairline plus `shadow-overlay` because it floats over any content (take A′, PR 1: it keeps both over the new plate fill),
   level 1 like a toast, at every width: 28 tall with radius 6 on a fine pointer, 44 with radius 8 on touch (radius by role); no full radius, which would be a new role for one control. It is not a
   second glass pill. In forced colours it is ButtonFace with a ButtonText border and no shadow.
 - **Motion.** It fades and never slides: opacity over `duration-fast` on `ease-out` in, 0.75 of that on `ease-in` out, visibility going at the end of the fade so a hidden button is never a focus stop.

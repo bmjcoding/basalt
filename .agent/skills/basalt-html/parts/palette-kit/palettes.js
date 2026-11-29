@@ -36,6 +36,7 @@ export const COLOR_HOOKS = [
   ["button.primary.fillDisabled", "--basalt-button-primary-fill-disabled"],
   ["button.primary.inkDisabled", "--basalt-button-primary-ink-disabled"],
   ["button.secondary.fill", "--basalt-button-secondary-fill"],
+  ["button.secondary.fillHover", "--basalt-button-secondary-fill-hover"],
   ["button.secondary.fillPress", "--basalt-button-secondary-fill-press"],
   ["button.secondary.ink", "--basalt-button-secondary-ink"],
   ["button.secondary.edge", "--basalt-button-secondary-edge"],
@@ -55,8 +56,9 @@ export const SHAPE_HOOKS = ["--basalt-button-radius", "--basalt-button-radius-lg
 export const EDGE_DURATION = "--_basalt-palette-edge-duration";
 /** Every hook a palette block declares (the private duration included). */
 export const HOOKS = [...COLOR_HOOKS.map(([, name]) => name), ...SHAPE_HOOKS, EDGE_DURATION];
-/** The hooks that stand in for a line that steps under more contrast: reset to Basalt's there. */
-export const MORE_CONTRAST_RESET = ["--basalt-chosen-edge", "--basalt-button-secondary-edge", "--basalt-button-secondary-edge-hover", "--basalt-field-edge", "--basalt-field-edge-hover", "--basalt-field-edge-active"];
+/** The hooks that stand in for a line that steps under more contrast: reset to Basalt's there. Outline's two edges are decorative (no 3:1 floor, take A′
+ * PR 1), so a palette may set a quiet one, and it must still step in the mode. */
+export const MORE_CONTRAST_RESET = ["--basalt-chosen-edge", "--basalt-button-secondary-edge", "--basalt-button-secondary-edge-hover", "--basalt-button-outline-edge", "--basalt-button-outline-edge-hover", "--basalt-field-edge", "--basalt-field-edge-hover", "--basalt-field-edge-active"];
 
 // The definition's shape: a key that is a pair, a nested group, or one of the two shape keys.
 const SHAPE = {
@@ -67,7 +69,7 @@ const SHAPE = {
   mark: "pair",
   button: {
     primary: { fill: "pair", fillHover: "pair", fillPress: "pair", ink: "pair", edge: "pair", fillDisabled: "pair", inkDisabled: "pair" },
-    secondary: { fill: "pair", fillPress: "pair", ink: "pair", edge: "pair", edgeHover: "pair" },
+    secondary: { fill: "pair", fillHover: "pair", fillPress: "pair", ink: "pair", edge: "pair", edgeHover: "pair" },
     outline: { ink: "pair", edge: "pair", edgeHover: "pair" },
     ghost: { ink: "pair", inkHover: "pair" },
     radius: "button-radius",
@@ -135,8 +137,9 @@ export function definePalette(def) {
   together(["button.primary.fillDisabled", "button.primary.inkDisabled"], "button.primary's fillDisabled and inkDisabled are a pair");
   together(["checked.fill", "checked.ink"], "checked.fill and checked.ink are both or neither");
   if (has(def, "checked.edge") && !has(def, "checked.fill")) fail(id, "checked.edge needs checked.fill and checked.ink");
-  if (has(def, "button.secondary.fill") && !(has(def, "button.secondary.ink") && has(def, "button.secondary.fillPress"))) fail(id, "button.secondary.fill needs button.secondary.ink and button.secondary.fillPress");
-  if (has(def, "button.secondary.fillPress") && !has(def, "button.secondary.fill")) fail(id, "button.secondary.fillPress needs button.secondary.fill");
+  // A Secondary fill needs its ink; its hover and press steps are each optional (unset, each is the fill under Basalt's wash) and each needs the fill.
+  if (has(def, "button.secondary.fill") && !has(def, "button.secondary.ink")) fail(id, "button.secondary.fill needs button.secondary.ink");
+  for (const key of ["fillHover", "fillPress"]) if (has(def, `button.secondary.${key}`) && !has(def, "button.secondary.fill")) fail(id, `button.secondary.${key} needs button.secondary.fill`);
   if (has(def, "chosen.fill") && !has(def, "chosen.ink")) fail(id, "chosen.fill needs chosen.ink");
   return deepFreeze(structuredClone(def));
 }
@@ -201,6 +204,8 @@ function surfacesOf(colors) {
     chrome: [["the chrome over white", over(pick("surface-chrome"), [1, 1, 1, 1])], ["the chrome over black", over(pick("surface-chrome"), [0, 0, 0, 1])]],
     selectedOverLevels: levels.map(([name, c]) => [`state-selected over ${name}`, over(pick("state-selected"), c)]),
     raised: [["surface-raised", pick("surface-raised")]],
+    // A Secondary's three fills with no palette fill (take A′, PR 1): each level's plate, and it under the hover and the selected wash as one colour.
+    secondaryPlates: PLATES.flatMap((name) => [[name, pick(name)], [`state-hover over ${name}`, over(pick("state-hover"), pick(name))], [`state-selected over ${name}`, over(pick("state-selected"), pick(name))]]),
     pick,
   };
 }
@@ -275,18 +280,25 @@ export function verifyPalette(def, options = {}) {
       failures.push({ kind: "identical", theme, subject: "button.primary.fillDisabled and inkDisabled", on: "the enabled fill and ink", ratio: 1, floor: Infinity });
     }
 
+    // Take A′, PR 1: a palette's Secondary fill is proved on its three fills, rest, hover and press, each the palette's or derived from Basalt's wash (the
+    // fill under state-hover or state-selected, as one colour, as the CSS mixes it): its ink and the ink at opacity-amount, primary and secondary text at
+    // 4.5:1 on all three; the count pill's edge, the input boundary at 3:1 on rest and hover and secondary ink at 3:1 on the press fill, where the pill's
+    // edge is secondary ink. The fill itself is decorative (the label names the button): no 3:1 floor. With no fill, its ink is proved on the plates and
+    // their derived hover and press fills.
     const secondaryFill = value("button.secondary.fill");
     if (secondaryFill) {
-      const fills = [["button.secondary.fill", secondaryFill], ["button.secondary.fillPress", value("button.secondary.fillPress")]];
+      const hover = value("button.secondary.fillHover") ?? over(S.pick("state-hover"), secondaryFill);
+      const press = value("button.secondary.fillPress") ?? over(S.pick("state-selected"), secondaryFill);
+      const fills = [["button.secondary.fill", secondaryFill], [value("button.secondary.fillHover") ? "button.secondary.fillHover" : "the fill under state-hover", hover], [value("button.secondary.fillPress") ? "button.secondary.fillPress" : "the fill under state-selected", press]];
       both("button.secondary.ink", "button.secondary.ink", fills, 4.5);
       for (const name of ["text-primary", "text-secondary"]) measure(name, S.pick(name), fills, 4.5);
-      measure("border-input", S.pick("border-input"), fills, 3);
+      measure("border-input", S.pick("border-input"), fills.slice(0, 2), 3);
+      measure("the count pill's edge on the press fill (text-secondary)", S.pick("text-secondary"), fills.slice(2), 3);
     } else {
-      both("button.secondary.ink", "button.secondary.ink", [...S.raised, ...S.selectedOverLevels], 4.5);
+      both("button.secondary.ink", "button.secondary.ink", S.secondaryPlates, 4.5);
     }
     both("button.outline.ink", "button.outline.ink", S.all, 4.5);
-    one("button.outline.edge", "button.outline.edge", S.all, 3);
-    one("button.outline.edgeHover", "button.outline.edgeHover", S.all, 3);
+    // Outline's two edges are decorative, as the hairline is (take A′, PR 1): no 3:1 floor. They step under more contrast (MORE_CONTRAST_RESET).
     one("button.ghost.ink", "button.ghost.ink", S.all, 4.5);
     one("button.ghost.inkHover", "button.ghost.inkHover", S.all, 4.5);
     for (const key of ["edge", "edgeHover", "edgeActive"]) one(`field.${key}`, `field.${key}`, S.all, 3);
