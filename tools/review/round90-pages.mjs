@@ -43,7 +43,7 @@ async function listPage({ id, noun, label, page, pages, act }) {
 }
 
 const filler = (word, n) => Array.from({ length: n }, (_, i) => `<p>${word} ${i + 1}: the reading held steady through the hour.</p>`).join("");
-const TABS = `<main class="page" style="padding-block: 16px">
+export const TABS = `<main class="page" style="padding-block: 16px">
   <div class="stack" style="--gap: var(--basalt-space-8)">
   <div class="stack">
   <h1>Harbour gauge</h1>
