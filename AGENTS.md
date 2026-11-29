@@ -191,7 +191,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   rest; a row too long for any plate is shown whole in place, and PageDown and PageUp page it. See foundations, "Popup rows".
 - **Keyboard keys are chips:** a fill with no border, 20px tall (`size-kbd`), one per key, 2px apart; ⌘ ⌥ ⌃ are
   Phosphor icons at 12 inside the chip. A bound shortcut names this machine's keys (Ctrl Alt Shift off Apple's systems) and a key in text is drawn as written (foundations, "Keyboard keys"). Only real shortcuts, one per row, never on the primary fill; the chip is
-  `aria-hidden` and the item carries `aria-keyshortcuts`. Shortcut chips (`data-shortcut`) and hint legends
+  `aria-hidden` and the item carries `aria-keyshortcuts`. An icon-only control's shortcut is in its tooltip (`Tooltip shortcut`), never chips beside it
+  (the composer's Send). Shortcut chips (`data-shortcut`) and hint legends
   (`data-kbd-hint`) hide on touch until a hardware key is pressed; a bare `Kbd` in text stays. **One modifier across platforms** (DECISIONS 244): write
   a shortcut with `Mod` ("Mod+Enter"), Command on Apple's systems (⌘, `Meta` in `aria-keyshortcuts`) and Control on Windows, Linux and ChromeOS ("Ctrl", `Control`); bind it with
   `pressedShortcut(event, shortcuts)` or `isModKey(event)`, from the same `isApplePlatform()`, so the hint and the binding agree. A client render is right on its first frame; a server-rendered page's `Mod` chips settle at hydration (the server's answer is Control).
@@ -246,7 +247,9 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   the 44px as hit area inside the toast's padding. A still table's selection column is 44 wide. Text entry is 16px on touch. A one-line notification entry is at least 44 tall on
   touch, and a `Link` on a line of its own has a 44px hit box with no change to layout, its words raised over a stacked neighbour's box; a link in a sentence keeps its line.
   A calendar's day is a 44 target on touch; with less room than seven targets the grid takes back its panel's inset, and under that it folds to a button
-  that opens the month; a sheet with less safe width than seven targets lists the month's days, one row each.
+  that opens the month; a sheet with less safe width than seven targets lists the month's days, one row each. In the composer's tray a tile's
+  Remove keeps its 20px disc where it is and lays its 44px box along the row (24 past the tile's end edge, 20 inside; 6 above, 38 below), with a 24px
+  column gap at touch size.
 - **The phone and what is pinned:** while an on-screen keyboard is up (`data-screen-keyboard`) the tab bar and the phone's status bar are covered, and the
   foot, sheets, dialogs, the command menu and the toasts are laid out on what is seen. A page that pins more than the bar opts into measured sizes
   (`usePinnedEdges`, `data-pinned-edge`). `AppShell`'s `foot` holds still; a `Tray` docks the rows that wait on the reader (a sheet under 720). A toast whose
