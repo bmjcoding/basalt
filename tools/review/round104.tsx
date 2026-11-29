@@ -11,6 +11,7 @@ import * as React from "react";
 import { Card, CardContent, CardHeader, CardTitle, Composer, ComposerContext, EditGlyph, IconButton, typingStatus, useFileQueue } from "../../packages/react/src/index";
 import type { FileEntry, FileState } from "../../packages/react/src/index";
 import { PICTURES } from "./assets/round-104/index";
+import { SEND_BEFORE } from "./assets/round-104-send/index";
 import type { Round } from "./rounds";
 
 const NOT_REVIEWED = "Decided by the council (chat round: Neon and Opus drafted, Astra checked, Fable decided, then revised after the final positions); the owner approved the prototype and its picks (DECISIONS 442, 443, 446, 451). The implementation has not been reviewed. The tests are written and not run (DECISIONS 359). What a screen reader says has not been checked by a person.";
@@ -94,17 +95,18 @@ function Before({ name, note }: { name: string; note?: string }) {
 const After = ({ children, note }: { children: React.ReactNode; note?: string }) => <div style={{ minWidth: 0 }}><p style={label}>After: this build{note ? `; ${note}` : ""}.</p>{children}</div>;
 
 /** After the page has drawn, put the harness's marks on what a state holds: a focus held by the inspector, a press. */
-function Marks({ force, press, children }: { force?: [string, string][]; press?: string; children: React.ReactNode }) {
+function Marks({ force, press, focus, children }: { force?: [string, string][]; press?: string; focus?: string; children: React.ReactNode }) {
   // The tray mounts once its chunk and the queue's files are in: the marks wait (up to 3s) until what they mark is on the page.
   React.useEffect(() => {
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
-      const ready = (force ?? []).every(([selector]) => document.querySelector(selector)) && (!press || document.querySelector(press));
+      const ready = (force ?? []).every(([selector]) => document.querySelector(selector)) && (!press || document.querySelector(press)) && (!focus || document.querySelector(focus));
       if (!ready && tries < 30) return;
       window.clearInterval(timer);
       for (const [selector, kind] of force ?? []) { const el = document.querySelector(selector); el?.setAttribute("data-wt-force", kind); }
       if (press) (document.querySelector(press) as HTMLElement | null)?.click();
+      if (focus) window.setTimeout(() => (document.querySelector(focus) as HTMLElement | null)?.focus(), 600);
     }, 100);
     return () => window.clearInterval(timer);
   }, []);
@@ -210,6 +212,50 @@ function ModesStep() {
   );
 }
 
+// ---- Build C: Send ----
+
+/** The other reading of "with the touch style": Send at md (32, radius 6) on a pointer, drawn by this page's own unlayered rule taking back the one block
+ * in components.css that sets the row at 44 (the block a "md" answer removes). On touch both readings are 44. */
+const MD_READING = `@media (pointer: fine) and (min-width: 720px) { .wt-send-md .basalt-composer-actions .basalt-button { --_radius: var(--_corner); --_drawn: var(--_h); min-height: 0; min-width: 0; } }`;
+
+function SendBefore() {
+  const theme = useTheme();
+  const width = window.innerWidth < 720 ? 390 : 1440;
+  const picture = SEND_BEFORE[`${width}-${theme}`];
+  return (
+    <figure style={{ margin: 0 }}>
+      <figcaption style={label}>Before: this PR at 88869230, Send as the word at md (32), its key as chips beside it under Mod+Enter.</figcaption>
+      {picture ? <img src={picture.src} alt="The composer before Send became an icon" style={{ display: "block", width: picture.width, maxWidth: "100%", height: "auto" }} /> : null}
+    </figure>
+  );
+}
+
+function SendSet({ mode, prefix }: { mode: "Enter" | "Mod+Enter"; prefix: string }) {
+  return (
+    <div style={grid}>
+      <div><p style={label}>Empty</p><Composer label="Message the dispatch desk" placeholder="Message the dispatch desk" sendKey={mode} actions={attach(noInput)} onSend={() => {}} /></div>
+      <div><p style={label}>Typed</p><Composer id={`${prefix}-typed`} label="Message the dispatch desk" defaultValue="Holding travel lift bay 2 for Kestrel until 09:15." sendKey={mode} actions={attach(noInput)} onSend={() => {}} /></div>
+      <div><p style={label}>Busy</p><Composer id={`${prefix}-busy`} label="Message the dispatch desk" defaultValue="Lines fast on B-14." sendKey={mode} actions={attach(noInput)} onSend={never} /></div>
+    </div>
+  );
+}
+
+function SendStep({ state }: { state: string }) {
+  if (state === "before") return <SendBefore />;
+  const mode = state === "mod" ? "Mod+Enter" : "Enter";
+  return (
+    <After note={`Send is a square primary icon button, the core arrow up, named "Send"; ${mode === "Enter" ? "Enter sends" : "Mod+Enter sends"}; its key in its tooltip (open on the typed one)`}>
+      <style>{MD_READING}</style>
+      <Marks press="#built-busy .basalt-composer-send" focus="#built-typed .basalt-composer-send">
+        <div style={{ display: "grid", gap: "var(--basalt-space-8)" }}>
+          <div><p style={{ ...label, color: "var(--basalt-text-primary)" }}>As built: the row at 44, radius 8, at every pointer (&ldquo;with the touch style&rdquo;)</p><SendSet mode={mode} prefix="built" /></div>
+          <div className="wt-send-md"><p style={{ ...label, color: "var(--basalt-text-primary)" }}>The other reading: Send and the app&apos;s actions at md (32, radius 6) on a pointer; one CSS block{window.innerWidth < 720 ? " (on touch both readings are 44)" : ""}</p><SendSet mode={mode} prefix="md" /></div>
+        </div>
+      </Marks>
+    </After>
+  );
+}
+
 function CardStep() {
   return (
     <After note="in a card: the composer resets the card form, so the tray and Send keep their sizes">
@@ -226,7 +272,7 @@ export const ROUND_104: Round = {
   title: "Chat, PR 2: the composer's tray",
   reviewed: false,
   summary:
-    "The second of four PRs bringing the approved messenger prototype (chat-a2) into Basalt. The composer now carries files: `queue` (a useFileQueue) draws a tray above the text inside the one frame. An image is a 64px tile with the rim; any other file a 32px chip with the hairline. They wrap on one floor, 12 apart both ways. A ready tile opens the app's viewer. A waiting or sending one is dimmed under a spinner. A failed tile is one Retry button with no red wash. Remove on a tile is a 20px disc whose 44px box, at touch size, lies along the row (a 24px column gap). The state words are the queue's. Send is enabled with text, or with a file that has not failed. A pasted image keeps its own size. `ComposerContext` is the edit band: one line across the frame's top with a divider under it and Cancel with its Esc chip. Every before is the prototype's own page.",
+    "The second of four PRs bringing the approved messenger prototype (chat-a2) into Basalt. The composer now carries files: `queue` (a useFileQueue) draws a tray above the text inside the one frame. An image is a 64px tile with the rim; any other file a 32px chip with the hairline. They wrap on one floor, 12 apart both ways. A ready tile opens the app's viewer. A waiting or sending one is dimmed under a spinner. A failed tile is one Retry button with no red wash. Remove on a tile is a 20px disc whose 44px box, at touch size, lies along the row (a 24px column gap). The state words are the queue's. Send is enabled with text, or with a file that has not failed. A pasted image keeps its own size. `ComposerContext` is the edit band: one line across the frame's top with a divider under it and Cancel with its Esc chip. Every before is the prototype's own page. Then Build C (the owner's pick, 29 Nov): Send is a square primary icon button with the arrow up, the row is 44 at every pointer, and the key is in Send's tooltip; its before is this PR's own earlier composer.",
   steps: [
     {
       id: "states",
@@ -322,6 +368,26 @@ export const ROUND_104: Round = {
       height: 640,
       pages: true,
       demo: () => <ModesStep />,
+    },
+    {
+      id: "send",
+      name: "Build C: Send as an icon, the row at 44, the key in the tooltip (before and after, 44 beside 32)",
+      intro: "The owner's pick (29 Nov): Send is a square primary IconButton with the core arrow up, named “Send”. The row is drawn “with the touch style” at every pointer. The key is in Send's tooltip in both modes, never chips beside it.",
+      decisions: [
+        "Section 3 of the picks decision (Fable): every button in the composer's row is at least 44 by 44 with radius 8 on a pointer too, the app's actions with Send; an empty composer is 118 tall on a pointer (106 before).",
+        "The other reading, Send and the actions at md (32, radius 6) on a pointer, is drawn beside it here by taking back that one CSS block; he can say which in a word.",
+        "The tooltip reads “Send” and the key (Enter, or ⌘↵ and Ctrl Enter under Mod+Enter); aria-keyshortcuts is on Send at all times. A tooltip no longer writes over a control's own aria-keyshortcuts.",
+        "Not seen by him: the app's actions at 44 on a pointer (not only Send); the key named in the tooltip in Enter mode too; the rule that an icon-only control's shortcut lives in its tooltip; the tray's Retry is the clockwise arrow with a Retry tooltip.",
+        NOT_REVIEWED,
+      ],
+      tryIt: ["Hover Send or Tab to it: the tooltip names it and its key.", "Press Enter in the typed one: one send."],
+      states: ["before", "mod"],
+      widths: [1440, 390],
+      height: 900,
+      pages: true,
+      touch: true,
+      fit: true,
+      demo: ({ state }) => <SendStep state={state} />,
     },
     {
       id: "card",

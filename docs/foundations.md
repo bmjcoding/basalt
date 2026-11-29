@@ -1103,7 +1103,9 @@ Mono.
 
 Show a chip only for a real shortcut the app binds, at most one shortcut per row, at the row's end
 in Menu and CommandMenu, in the CommandMenu footer and in tooltips; never on the primary fill (the
-chip is 2.23:1 there). The chip is `aria-hidden`. The item carries `aria-keyshortcuts` ("Meta+K")
+chip is 2.23:1 there). **An icon-only control's shortcut is in its tooltip** (`Tooltip shortcut`), never in chips beside it (the owner's pick for
+the composer's Send, 29 Nov, Build C): the tooltip shows the control's name and the key, and writes `aria-keyshortcuts` on the control beside any
+it already carries. `ActionShortcut`'s chips beside a control stay for a control with words (a form's "Save" with ⌘↵). The chip is `aria-hidden`. The item carries `aria-keyshortcuts` ("Meta+K")
 and an `aria-describedby` that says it in words ("Command K"), so the name stays "Copy" and not
 "Copy C".
 
@@ -4508,7 +4510,7 @@ implementation hasn't been reviewed by the panel). Candidates D14a, D14b, D15, X
   columns of at least 480px. The facts' column gap is 32 (the prototype's 4ch is about 34).
 - **Inline-label rows** (`InlineFields`, `InlineField`; V10, R12): V10 had no majority, so option (a) stands. A label in `size-field-label-inline` (80), then a bare field; each row's bottom line is
   `border-field` (equal to `border-input` outside more contrast, so a field's boundary steps with the others); on focus a real 2px outline at −2 inset round the row; at least 44 tall, a textarea grows its row; 16px on touch.
-- **The Send hint** (`ActionShortcut`; V11): Send stays primary with `aria-keyshortcuts="Meta+Enter"`; the two chips stand beside it as a hint, hidden on touch until a hardware key.
+- **The shortcut hint** (`ActionShortcut`; V11): a worded action (a form's "Save") stays primary with `aria-keyshortcuts="Meta+Enter"`; the two chips stand beside it as a hint, hidden on touch until a hardware key. An icon-only control carries its key in its tooltip instead (Keyboard keys); the composer's Send is one.
 - **Single-key shortcuts** (`useShortcuts`, `useSingleKeys`, `SingleKeysSwitch`, `ShortcutList`; V12): an app-level hook that ignores keys with a modifier, keys typed in a field, anything inside
   `[data-own-keys]` and a key pressed inside a dialog, sheet, popover, the command menu, a menu or a listbox (an app's own `role="dialog"` too; a toast is not one; back on the page the keys run), plus a "Single-key shortcuts" Switch in the help dialog (default on, stored lazily as `basalt-keys`; off takes every key, `?` included), or in a menu its row, `SingleKeysMenuItem` (a `MenuCheckboxItem`, "Single-key shortcuts", checked while on, one line, on the same store; never a `Switch` in a menu; cimip-gaps-3 t6). The help dialog also has a visible opener that is not a single key.
 - **Route focus** (`useRouteFocus`; X10, m7): the key is the page, not the address. A change of query on one page (a filter, a page number, a sort, a mirrored tab) and a
@@ -4559,15 +4561,20 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   the text (an app's attachments) sits in the same frame, never in a second box. It says its own room (`--basalt-edge-room`, its `space-3`), so its first ghost
   action hangs into it. Growth, sending, mentions, the status and the action sizes are as below, in a card's form too (it resets the card form).
 - **The composer** (`Composer`). The field is Basalt's `Textarea` with an accessible name (`label`) and no visible label; the placeholder says where the message goes too. Under it a row:
-  the app's own actions at its start (ghost `sm` buttons: attach, a format toggle) and Send, a primary Button, always the row's last, at its end. The status is in that row, after the app's actions: `text-xs` in tertiary ink, one line, cut with an ellipsis (the live region holds
+  the app's own actions at its start (ghost buttons: attach, a format toggle) and Send, always the row's last, at its end. **Send is a square primary `IconButton`**
+  with the core arrow up at 16, named by `sendLabel` ("Send"; the owner's pick, 29 Nov, Build C; up never mirrors). **The row is drawn "with the touch style" at
+  every pointer:** every button in it, Send and the app's actions, is at least 44 by 44 with radius 8, the touch block's own rules (so the first ghost action hangs
+  as it does on touch), and nothing in the row changes size between a mouse and a finger or at 720; other controls an app puts in the row keep their size. An empty
+  composer is 118 tall on a pointer (106 before). The other reading of his words, Send at md (32, radius 6) on a pointer, is one CSS block. The status is in that row, after the app's actions: `text-xs` in tertiary ink, one line, cut with an ellipsis (the live region holds
   the whole text), a live region that is always mounted and polite while the field has focus (`statusLive`: `"focus"` by default, `"always"` or `"off"`), so "is typing" reaches the
   person writing and not one reading round it: who is typing (`typingStatus`: "Ana is typing", "Ana and Ben are typing", "Ana, Ben, and Cy are typing", "4 people
   are typing") or anything the app says there. When its words do not fit beside the actions it takes a row of its own under them, and Send stays on the first row. With no status no line
   is held. The first of the app's actions, when ghost, takes `edge="start"`: its glyph is on the text's start line, hung into the frame's padding. The field starts at `rows` lines (default 2, the textarea's own least) and grows with its text a line at a time
   to `maxRows` (default 8), then scrolls; it has no resize handle, since its height is its text's. Where the browser cannot size a field to its content (`field-sizing`), it is measured, within
   the same bounds.
-- **Sending.** Enter sends and Shift+Enter is a new line (the soft keyboard's key says Send), or with `sendKey="Mod+Enter"` Enter is a new line and the platform's modifier with Enter sends,
-  shown as chips beside Send (`ActionShortcut`). A key never sends, and never picks a name, while an input method is composing (`isComposing`, or the key code 229 some engines send instead). The key presses Send, so a key and a press are one send and the button's own wait
+- **Sending.** Enter sends and Shift+Enter is a new line (the soft keyboard's key says Send), or with `sendKey="Mod+Enter"` Enter is a new line and the platform's modifier with Enter sends.
+  **The key is in Send's tooltip, in both modes** ("Send" with "Enter", or "Send ⌘↵" and "Send Ctrl Enter"), on hover and on keyboard focus, never chips beside Send; Send carries it as
+  `aria-keyshortcuts` at all times. The tooltip loads on demand once a composer has mounted (the rail's tooltip module), so the composer's own import does not carry it. A key never sends, and never picks a name, while an input method is composing (`isComposing`, or the key code 229 some engines send instead). The key presses Send, so a key and a press are one send and the button's own wait
   (`waitForAnswer`) guards both: a second Enter while a message is out sends nothing. On success the field is cleared, unless its text changed while the send was out; a refusal (a
   rejection, or `false`) keeps the words. A press on Send keeps focus, and a phone's keyboard, in the field; after a keyboard press on Send, focus goes back to the field.
 - **The tray** (`Composer`'s `queue`, a `useFileQueue`; the chat round's decision, 2.7, and B9 after the final positions): the files a message will carry, drawn
@@ -4578,7 +4585,7 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   at 16. **Failed, the whole tile is the Retry button**, named "Retry {name}: Not sent", the same dim with XCircle and "Retry" (text-xs, 500) on a
   `surface-top` chip, and the 45% danger hairline over the frame's fill: no red wash. **Any other file is a chip:** 32 tall, radius 6, the hairline (a chip
   is not a panel), the kind glyph at 16, the name at `text-xs` 500 cut with an ellipsis, its size and kind in secondary and the state's word, then a ghost
-  `xs` Retry when it failed and a ghost `xs` Remove; failed, the danger hairline and "Not sent" in `status-danger`. Where the facts do not fit beside the name (a narrow tray, a phone's 44px actions), they take a second line under it, so the name is never cut to a letter and the state's word is never cut. The state words are the queue's
+  `xs` Retry when it failed (the clockwise arrow, Basalt's one Retry glyph, with "Retry" in its tooltip) and a ghost `xs` Remove (with "Remove" in its tooltip); failed, the danger hairline and "Not sent" in `status-danger`. Where the facts do not fit beside the name (a narrow tray, a phone's 44px actions), they take a second line under it, so the name is never cut to a letter and the state's word is never cut. The state words are the queue's
   (`FileRows`': "Waiting", "Sending", "Sent", "Not sent"). **Remove on a tile** is a 20px disc (`size-icon-md`) at its top end corner, `space-1-5` outside
   it on both sides, `surface-top` with the hairline, the core close at 16; its ring is the disc's, and its hit box is 24 on a fine pointer. **At touch
   size** (a coarse pointer, or a window under 720) the disc is drawn where it is and its 44 by 44 box lies along the row: 24px past the tile's end edge and

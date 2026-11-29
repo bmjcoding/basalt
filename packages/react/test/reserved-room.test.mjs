@@ -709,7 +709,9 @@ describe("The composer's first ghost action hangs into the frame's own room", ()
         test(`the composer ${where}, ${width}, ${dir}: hung into the frame's 12, its ring drawn and whole`, async () => {
           const page = await open(fixture(`<B.Composer label="Message" onSend={() => {}} actions={<B.IconButton icon={B.PlusGlyph} label="Attach" edge="start" />} />`), options, "dark", dir);
           const m = await line(page, ".basalt-composer", null, ".basalt-composer-extra .basalt-button", "start");
-          const inset = width === "1440" ? 8 : 14;
+          // Build C (the owner's pick, 29 Nov): the composer's row is drawn at 44 at every pointer, so the inset is 14 at 1440 too (was 8 at 32).
+          const inset = 14;
+          void width;
           assert.ok(Math.abs(m.pad - 12) <= 0.5, `the frame's room is its 12 (${m.pad})`);
           assert.ok(Math.abs(m.hang - Math.min(inset, m.pad)) <= 0.5, `it hangs ${m.hang}`);
           assert.ok(Math.abs(m.shown - (m.pad + Math.max(0, inset - m.pad))) <= 0.5, `its glyph ${m.shown} from the frame's edge`);

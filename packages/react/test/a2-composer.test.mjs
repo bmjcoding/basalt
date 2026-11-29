@@ -153,7 +153,8 @@ describe("A′ PR 3: the composer in one frame", () => {
 
   test("in a card's form the composer keeps its sizes and draws one frame (no card-form corner on the text)", async () => {
     const { page } = await open(`<B.Card><B.CardContent><B.Form><B.Composer id="c" label="Message" onSend={() => {}} /></B.Form></B.CardContent></B.Card>`);
-    assert.equal(await page.locator("#c .basalt-composer-send").evaluate((el) => Math.round(el.getBoundingClientRect().height)), 32, "Send at md");
+    // Build C (the owner's pick, 29 Nov): the row's buttons are 44 at every pointer, in a card's form too (was "Send at md", 32).
+    assert.equal(await page.locator("#c .basalt-composer-send").evaluate((el) => Math.round(el.getBoundingClientRect().height)), 44, "Send at 44, the row's size");
     textIsBare((await read(page)).text, "in a card's form");
   });
 });

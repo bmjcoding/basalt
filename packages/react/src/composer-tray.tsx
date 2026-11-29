@@ -1,10 +1,11 @@
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { FileIcon } from "@phosphor-icons/react/dist/csr/File";
 import { ImageIcon } from "@phosphor-icons/react/dist/csr/Image";
 import { XCircleIcon } from "@phosphor-icons/react/dist/csr/XCircle";
 import * as React from "react";
 
 import { IconButton } from "./button";
+import { Tooltip } from "./display";
 import { DotSep } from "./dot-sep";
 import type { FileEntry, FileQueue, FileQueueView } from "./file-queue";
 import { CloseGlyph } from "./glyphs/close";
@@ -22,8 +23,10 @@ export interface ComposerTrayWords {
   preview?: (name: string) => string;
   /** Retry's name, which begins with its word (WCAG 2.5.3). Default (name) => `Retry ${name}`; a failed tile adds the failed state's word ("Retry plan.png: Not sent"). */
   retry?: (name: string) => string;
-  /** Retry's word on a failed tile. Default "Retry". */
+  /** Retry's word: on a failed tile's chip, and in a failed chip's Retry tooltip. Default "Retry". */
   retryText?: string;
+  /** Remove's word, in a chip's Remove tooltip. Default "Remove". */
+  removeText?: string;
   /** Remove's name. Default (name) => `Remove ${name}`. */
   remove?: (name: string) => string;
   /** The words for each state. Defaults: Waiting, Sending, Sent, Not sent (the queue's, as `FileRows` draws them). */
@@ -113,7 +116,7 @@ export function ComposerTray({ queue, view, label, words, onPreview, onRetry, fa
         const shared = { entry, states, off, retryName: retryName(name), removeName: removeName(name), onRemove: remove, onRetry: onRetry ? retry : undefined };
         return isImage(entry.file)
           ? <Tile key={entry.id} {...shared} retryText={words?.retryText ?? "Retry"} previewName={(words?.preview ?? ((n: string) => `Preview ${n}`))(name)} onPreview={onPreview} />
-          : <Chip key={entry.id} {...shared} size={view.formatSize(entry.file.size)} kind={kind(entry.file)} />;
+          : <Chip key={entry.id} {...shared} retryText={words?.retryText ?? "Retry"} removeText={words?.removeText ?? "Remove"} size={view.formatSize(entry.file.size)} kind={kind(entry.file)} />;
       })}
     </ul>
   );
@@ -207,7 +210,7 @@ function Tile({ entry, states, off, retryName, removeName, previewName, retryTex
  * the name at text-xs 500 cut with an ellipsis, then its size and kind in secondary and the state's word; a ghost xs Retry when it failed and a ghost xs
  * Remove. Failed: the danger hairline and "Not sent" in the danger colour.
  */
-function Chip({ entry, states, off, retryName, removeName, size, kind, onRemove, onRetry }: ItemProps & { size: string; kind: string }) {
+function Chip({ entry, states, off, retryName, removeName, retryText, removeText, size, kind, onRemove, onRetry }: ItemProps & { size: string; kind: string; retryText: string; removeText: string }) {
   const image = isImage(entry.file);
   const failed = entry.state === "failed";
   const busy = busyState(entry);
@@ -224,8 +227,10 @@ function Chip({ entry, states, off, retryName, removeName, size, kind, onRemove,
           {word ? <><DotSep spaced /><bdi className="basalt-composer-chip-state">{word}</bdi></> : null}
         </span>
       </span>
-      {failed && onRetry ? <IconButton size="xs" icon={ArrowCounterClockwiseIcon} label={retryName} disabled={off} onClick={() => onRetry(entry)} /> : null}
-      <IconButton className="basalt-composer-tray-remove" size="xs" icon={CloseGlyph} label={removeName} disabled={off} onClick={() => onRemove(entry)} />
+      {/* Retry is R1 (the owner's pick, 29 Nov): the clockwise arrow, Basalt's one Retry glyph (the counter-clockwise clock is history), with its word in a
+          tooltip; Remove answers a hover too, so the two read as one pair. */}
+      {failed && onRetry ? <Tooltip content={retryText}><IconButton size="xs" icon={ArrowClockwiseIcon} label={retryName} disabled={off} onClick={() => onRetry(entry)} /></Tooltip> : null}
+      <Tooltip content={removeText}><IconButton className="basalt-composer-tray-remove" size="xs" icon={CloseGlyph} label={removeName} disabled={off} onClick={() => onRemove(entry)} /></Tooltip>
     </li>
   );
 }

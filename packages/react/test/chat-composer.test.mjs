@@ -237,9 +237,16 @@ describe("chat PR 2: the composer's tray", () => {
     assert.equal(await page.locator('#c [data-file-id] .basalt-composer-tile-face').nth(2).evaluate((el) => el.tagName), "SPAN", "waiting again, the tile is no button");
   });
 
-  test("a failed chip's Retry is a ghost xs IconButton; Retry focuses the chip's Remove", async () => {
+  test("a failed chip's Retry is a ghost xs IconButton, the clockwise arrow (R1), its word in a tooltip, as Remove's is; Retry focuses the chip's Remove", async () => {
     const { page } = await withPlan(FULL);
     const chip = page.locator('#c .basalt-composer-chip[data-state="failed"]');
+    await page.keyboard.press("Shift");
+    for (const [name, word] of [["Retry checklist.pdf", "Retry"], ["Remove checklist.pdf", "Remove"]]) {
+      await chip.getByRole("button", { name }).focus();
+      await page.waitForSelector(".basalt-tooltip");
+      assert.equal(await page.locator(".basalt-tooltip").first().textContent(), word, `${name}'s tooltip`);
+      await page.keyboard.press("Escape");
+    }
     await chip.getByRole("button", { name: "Retry checklist.pdf" }).click();
     await settle(page);
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Remove checklist.pdf");

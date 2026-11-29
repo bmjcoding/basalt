@@ -1,21 +1,23 @@
 import * as React from "react";
 
-import { ActionShortcut } from "./action-shortcut";
-import { Button } from "./button";
+import { IconButton } from "./button";
 import { ComposerBandContext } from "./composer-context";
 import type { ComposerBand } from "./composer-context";
 import type { ComposerTrayImage, ComposerTrayWords } from "./composer-tray";
-import { Textarea, useFitToText } from "./feedback";
+import type { TooltipProps } from "./display";
 import { EARLY_ATTRIBUTE, readEarlyTextarea, restoreSelection } from "./early-text";
+import { Textarea, useFitToText } from "./feedback";
 import { FieldGroupContext } from "./field-group";
 import { carriesFiles, useInputOff } from "./file-field";
 import type { FileEntry, FileQueue } from "./file-queue";
 import { useQueueInput } from "./file-queue-input";
 import { useFieldsetDisabled } from "./fieldset-context";
 import { StatusLine } from "./filter-result";
-import { isComposingKey } from "./keyboard";
+import { ArrowUpGlyph } from "./glyphs/arrow-up";
+import { isComposingKey, useApplePlatform } from "./keyboard";
 import { outOfCardForm } from "./layers";
 import { isModKey } from "./platform";
+import { ariaShortcut, shortcutKeys } from "./shortcut";
 import { isThenable, useJoinedRef } from "./wait";
 import { join } from "./utils";
 
@@ -52,6 +54,41 @@ function useTray(wanted: boolean, count: number): TrayModule["ComposerTray"] | n
   return Tray;
 }
 
+// Send's tooltip, on demand: Base UI's tooltip and its positioning are most of a tooltip's cost, so the composer's own import stays as it was and the
+// tooltip arrives once a composer has mounted (the rail's tooltip module, which is Tooltip alone). Until it is there Send stands alone, its key already on
+// it as aria-keyshortcuts. Wrapping Send in the tooltip mounts a new button, so the swap waits while Send has focus or a send is out (a busy button
+// that remounted would forget its wait and could send twice). Nothing runs when the module loads.
+type TipComponent = React.ComponentType<TooltipProps>;
+let tipChunk: Promise<TipComponent> | undefined;
+function loadTip() {
+  tipChunk ??= import("./rail-tooltip").then((module) => module.RailTooltip as TipComponent, (error) => {
+    tipChunk = undefined;
+    throw error;
+  });
+  return tipChunk;
+}
+function useSendTip(send: React.RefObject<HTMLButtonElement | null>): TipComponent | null {
+  const [Tip, setTip] = React.useState<TipComponent | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    let timer = 0;
+    loadTip().then((loaded) => {
+      const swap = () => {
+        if (!live) return;
+        const button = send.current;
+        if (button && (button === document.activeElement || button.getAttribute("aria-busy") === "true")) {
+          timer = window.setTimeout(swap, 250);
+          return;
+        }
+        setTip(() => loaded);
+      };
+      swap();
+    }, () => {});
+    return () => { live = false; window.clearTimeout(timer); };
+  }, [send]);
+  return Tip;
+}
+
 export interface ComposerProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue" | "children"> {
   /** The field's accessible name ("Message the team", "Reply to Ana"). There is no visible label: say where the message goes in `placeholder` too. */
   label: string;
@@ -65,9 +102,9 @@ export interface ComposerProps extends Omit<React.ComponentProps<"div">, "onChan
    * files alone, with empty text); the queue is the app's, so the app clears it, or not, when its send is done.
    */
   onSend: (value: string, files: readonly FileEntry[]) => unknown;
-  /** Which key sends from the field. "Enter" (Shift+Enter is a new line), or "Mod+Enter" (⌘↵ on Apple's systems, Ctrl+Enter elsewhere), shown as chips beside Send. Default "Enter". */
+  /** Which key sends from the field. "Enter" (Shift+Enter is a new line), or "Mod+Enter" (⌘↵ on Apple's systems, Ctrl+Enter elsewhere). Either is named in Send's tooltip and its `aria-keyshortcuts`, never as chips beside it. Default "Enter". */
   sendKey?: "Enter" | "Mod+Enter";
-  /** Send's words. Default "Send". */
+  /** Send's name and its tooltip's words (Send is an icon button, the core arrow up). Default "Send". */
   sendLabel?: string;
   /** Wait for a promise `onSend` returns. Default true. */
   waitForAnswer?: boolean;
@@ -265,22 +302,27 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
     send.current?.click();
   };
 
-  const button = (
-    <Button
+  // Send is a square primary icon button, the core arrow up, named by `sendLabel` (the owner's pick, 29 Nov: Build C). Its key is in its tooltip in both
+  // modes ("Send ⌘↵", "Send Enter"), never chips beside it; the tooltip writes `aria-keyshortcuts` on it.
+  const apple = useApplePlatform();
+  const Tip = useSendTip(send);
+  const sendButton = (
+    <IconButton
       ref={send}
       variant="primary"
+      icon={ArrowUpGlyph}
+      label={sendLabel}
       disabled={off || empty}
       waitForAnswer={waitForAnswer}
       onClick={press}
       // A press keeps focus (and a phone's keyboard) in the field.
       onMouseDown={(event) => { if (document.activeElement === own.current) event.preventDefault(); }}
-      aria-keyshortcuts={sendKey === "Enter" ? "Enter" : undefined}
+      aria-keyshortcuts={ariaShortcut(shortcutKeys(sendKey, apple, true))}
       className="basalt-composer-send"
-    >
-      {sendLabel}
-    </Button>
+    />
   );
-  // A composer resets the card's form (take A′, item 2): what it holds takes the size it takes outside a card (Send at md, the app's actions as written).
+  const button = Tip ? <Tip content={sendLabel} shortcut={sendKey}>{sendButton}</Tip> : sendButton;
+  // A composer resets the card's form (take A′, item 2): what it holds takes the size it takes outside a card (the row's buttons at 44, Send among them).
   return outOfCardForm(
     <div
       {...props}
@@ -347,7 +389,7 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
           {actions ? <div className="basalt-composer-extra">{actions}</div> : null}
           <p className="basalt-composer-status" aria-live={live ? "polite" : "off"}>{status}</p>
         </div>
-        {sendKey === "Mod+Enter" ? <ActionShortcut shortcut="Mod+Enter" className="basalt-composer-send-group">{button}</ActionShortcut> : button}
+        {button}
       </div>
     </div>,
   );

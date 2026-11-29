@@ -4738,7 +4738,17 @@
   .basalt-composer-start { flex: 1 1 0; align-self: stretch; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-1) var(--basalt-space-3); }
   .basalt-composer-extra { display: flex; align-items: center; gap: var(--basalt-space-1); flex-wrap: wrap; min-width: 0; }
   /* Send is the row's last, at its end, whether or not the app gave other actions. */
-  .basalt-composer-actions > :is(.basalt-composer-send, .basalt-composer-send-group) { flex: none; margin-inline-start: auto; }
+  .basalt-composer-actions > .basalt-composer-send { flex: none; margin-inline-start: auto; }
+  /* "With the touch style" (the owner's pick, 29 Nov: Build C): every button in the composer's row, Send and the app's actions, is at least 44 by 44 with
+     radius 8 at every pointer, the touch block's own three rules (the floor, the corner, the drawn size a hung action reads), so the row is one size on
+     every device and its first ghost action hangs as it does on touch. Other controls an app puts in the row keep their size. The other reading of his
+     words, Send at md (32, radius 6) on a pointer, is this one block removed. */
+  .basalt-composer-actions .basalt-button {
+    --_radius: var(--_corner-lg);
+    --_drawn: max(var(--_h), var(--basalt-size-tap-min));
+    min-height: var(--basalt-size-tap-min);
+    min-width: var(--basalt-size-tap-min);
+  }
   /* One line: a long list of names is cut with an ellipsis rather than wrapped. The cut is a look only: the live region holds the whole text, and that
      is what is read. */
   .basalt-composer-status {
@@ -4923,6 +4933,8 @@
   }
   /* The facts wrap inside their own box too, so a long size, kind and state never run past it into Retry (Neon's review of #196). */
   .basalt-composer-chip-meta { flex: 0 1 auto; min-width: 0; white-space: normal; font-variant-numeric: tabular-nums; color: var(--basalt-text-secondary); }
+  /* Each fact stays whole: a line breaks between them, never inside "Not sent". */
+  .basalt-composer-chip-meta > bdi { white-space: nowrap; }
   .basalt-composer-chip[data-state="failed"] .basalt-composer-chip-state { font-weight: var(--basalt-font-weight-medium); color: var(--basalt-status-danger); }
   .basalt-composer-chip > .basalt-button { flex: none; }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */

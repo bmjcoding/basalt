@@ -666,8 +666,20 @@ export interface TooltipProps {
   side?: Side;
   /** Open on first render, e.g. in documentation. Normally tooltips open on hover and focus. */
   defaultOpen?: boolean;
-  /** A real shortcut for the control, shown as chips at the end of the tooltip, e.g. "⌘K". */
+  /**
+   * A real shortcut for the control, shown as chips at the end of the tooltip, e.g. "⌘K", and written on the control as `aria-keyshortcuts`, beside any it
+   * already carries. An icon-only control's shortcut lives here, never in chips beside it.
+   */
   shortcut?: string;
+  /** Passed through to the control, merged with its own and `shortcut`'s (an `ActionShortcut` round a tooltip hands its keys here). */
+  "aria-keyshortcuts"?: string;
+}
+
+/** Keyshortcut lists joined, space-separated, each once; undefined when there are none. */
+function mergeShortcuts(...lists: (string | undefined)[]): string | undefined {
+  const all: string[] = [];
+  for (const list of lists) for (const one of list?.split(/\s+/) ?? []) if (one && !all.includes(one)) all.push(one);
+  return all.length ? all.join(" ") : undefined;
 }
 
 export interface TooltipProviderProps {
@@ -684,18 +696,20 @@ export function TooltipProvider(props: TooltipProviderProps) {
   return <BaseTooltip.Provider {...props} />;
 }
 
-export function Tooltip({ content, children, side = "top", defaultOpen, shortcut }: TooltipProps) {
+export function Tooltip({ content, children, side = "top", defaultOpen, shortcut, "aria-keyshortcuts": given }: TooltipProps) {
   const portalScope = usePortalScope();
   const [open, setOpen] = React.useState(defaultOpen ?? false);
   const id = React.useId();
-  const trigger = children as React.ReactElement<{ "aria-describedby"?: string }>;
+  const trigger = children as React.ReactElement<{ "aria-describedby"?: string; "aria-keyshortcuts"?: string }>;
   // The pinned primitive supplies neither a tooltip role nor its trigger description.
   const description = [trigger.props["aria-describedby"], open ? id : undefined].filter(Boolean).join(" ") || undefined;
   const apple = useApplePlatform();
   const keys = shortcut ? shortcutKeys(shortcut, apple, true) : [];
   return (
     <BaseTooltip.Root open={open} onOpenChange={setOpen}>
-      <BaseTooltip.Trigger render={React.cloneElement(trigger, { "aria-describedby": description, "aria-keyshortcuts": keys.length ? ariaShortcut(keys) : undefined } as object)} />
+      {/* The trigger's own aria-keyshortcuts is kept: with no shortcut and none given, the prop is not passed at all (Neon's finding: it was written as
+          undefined over the child's). */}
+      <BaseTooltip.Trigger render={React.cloneElement(trigger, { "aria-describedby": description, ...(keys.length || given ? { "aria-keyshortcuts": mergeShortcuts(trigger.props["aria-keyshortcuts"], given, keys.length ? ariaShortcut(keys) : undefined) } : {}) } as object)} />
       <BaseTooltip.Portal {...portalScope}>
         {/* 8px from every edge of what is seen, and on its own axis: with no room above it goes below, never beside (micro-details m4, M3). */}
         <BaseTooltip.Positioner side={side} sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} className="basalt-positioner basalt-tooltip-positioner">
