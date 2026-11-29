@@ -3988,8 +3988,8 @@ arithmetic, zone helper or text parser is exported. Out of the first version: ra
   `DotLine`, wrapping, `aria-hidden` (the day's name says it). Its room is the tallest line among the 42 days in view and today, held by unseen copies,
   and it never sets a popover's width. **Recorded limit:** a month whose longest line wraps more than its neighbour's changes the foot's height at the
   month change, never inside a month.
-- **The Today key** is under the day line and always shown: today's bar (12 by 2, primary ink, in the last 2px of the word's line box) then the word as
-  a quiet `TextButton`. It shows today's month and moves focus to today; it chooses nothing; while it has focus or the pointer the day line reads today.
+- **The Today key** is under the day line and always shown: the word alone, a quiet `TextButton`, with no bar beside it (the owner, 29 Nov 2026;
+  today's own day keeps its bar under its numeral). It shows today's month and moves focus to today; it chooses nothing; while it has focus or the pointer the day line reads today.
   When today's month cannot be shown and today is not in view it is `aria-disabled` and focusable, its reason in its name ("Today, unavailable,
   Earliest day is Dec 1, 2026") and, on focus, the pointer or a press, in the day line.
 - **Today** is the app's `today`, else the device's date read after mount, so a server render draws no today mark.
@@ -4032,7 +4032,9 @@ its own width before its first paint and takes the first step that fits:
 3. **It folds:** the caption as text and one secondary `Button`, "Show the month" (named by the label, the caption and the words), which opens the whole
    calendar in the popup above, titled with `label`. The folded form holds no Today and no chevrons.
 
-**In the popup:** the fine popover is never given a width (252 of grid, `space-3` each side and the rim: 278); the coarse popover from 720 is
+**In the popup:** the fine popover is as wide as the field it opens from (the owner, 29 Nov 2026), its day columns stretching to match up to the 56 cap,
+the head and the grid taking its inner width: never narrower than a 252 grid (`space-3` each side and the rim: 278) and never wider than columns of 56
+allow (392 of grid: 418); the day line never widens it. The coarse popover from 720 is
 `size-popover-max` (320) across, the grid edge to edge inside the rim (45.4 a column). The sheet follows the calendar's own rule by the width it measures,
 never the window's: its calendar sits on the body's start edge, on the title's edge (never centred), columns stretching up to 56; with less than seven
 targets of body it takes back the body's inset inside the safe areas; with a safe width under 308 it lists the month's days. **The day list:** the head,

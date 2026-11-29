@@ -8303,8 +8303,7 @@
   .basalt-calendar-line > * { grid-area: 1 / 1; min-width: 0; min-height: var(--basalt-text-xs-line-height); }
   .basalt-calendar-line-copy { visibility: hidden; }
   .basalt-calendar-today { display: flex; align-items: center; font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); }
-  .basalt-calendar-today-key { display: inline-flex; align-items: flex-end; gap: var(--basalt-space-1-5); }
-  .basalt-calendar-today-bar { flex: none; width: var(--basalt-space-3); height: 0; border-top: var(--basalt-size-indicator) solid var(--basalt-text-primary); }
+  .basalt-calendar-today-key { display: inline-flex; }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
   @media (pointer: coarse), (width < 720px) {
     .basalt-calendar-today { min-height: var(--basalt-size-tap-min); }
@@ -8343,9 +8342,20 @@
   .basalt-calendar-row-words { grid-column: 1; color: var(--basalt-text-secondary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); overflow-wrap: break-word; }
   .basalt-calendar-row > .basalt-calendar-dot { grid-column: 2; grid-row: 1; align-self: center; }
 
-  /* The date popover: space-3 inside, published so the coarse popover's grid runs edge to edge inside the rim; it is never given a width on a fine pointer
-     (252 of grid, the padding and the rim: 278), and 320 across on a coarse one. */
-  .basalt-popover.basalt-calendar-popover { padding: var(--basalt-space-3); --_inset-back-start: var(--basalt-space-3); --_inset-back-end: var(--basalt-space-3); }
+  /* The date popover: space-3 inside, published so the coarse popover's grid runs edge to edge inside the rim. On a fine pointer it is as wide as the
+     field it opens from (the owner, 29 Nov: the anchor's width), its day columns stretching to match: never narrower than a 252 grid with its padding
+     and rim (278), never wider than columns of 56 allow (392 of grid: 418). On a coarse one it is 320 across. */
+  .basalt-popover.basalt-calendar-popover {
+    width: clamp(
+      calc(7 * var(--basalt-size-control-lg) + 2 * var(--basalt-space-3) + 2 * var(--basalt-size-hairline)),
+      var(--anchor-width, var(--basalt-space-0)),
+      calc(7 * var(--basalt-size-control-5xl) + 2 * var(--basalt-space-3) + 2 * var(--basalt-size-hairline))
+    );
+    max-width: var(--available-width);
+    padding: var(--basalt-space-3);
+    --_inset-back-start: var(--basalt-space-3);
+    --_inset-back-end: var(--basalt-space-3);
+  }
   @media (pointer: coarse) {
     .basalt-popover.basalt-calendar-popover { width: var(--basalt-size-popover-max); }
   }
@@ -8371,7 +8381,7 @@
     .basalt-calendar-day[data-chosen]::before,
     .basalt-calendar-row[data-chosen] { forced-color-adjust: none; background-color: Highlight; box-shadow: none; }
     :is(.basalt-calendar-day, .basalt-calendar-row)[data-chosen] { forced-color-adjust: none; color: HighlightText; }
-    :is(.basalt-calendar-bar-seat, .basalt-calendar-row-day)::after, .basalt-calendar-today-bar { border-top-color: CanvasText; }
+    :is(.basalt-calendar-bar-seat, .basalt-calendar-row-day)::after { border-top-color: CanvasText; }
     .basalt-calendar-dot[data-on] { border-color: CanvasText; }
     [data-chosen] :is(.basalt-calendar-bar-seat, .basalt-calendar-row-day)::after, [data-chosen] .basalt-calendar-dot[data-on] { border-color: HighlightText; }
     /* A chosen row's second line is the row's ink on Highlight. */

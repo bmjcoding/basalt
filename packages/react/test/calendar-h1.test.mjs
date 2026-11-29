@@ -483,21 +483,39 @@ describe("targets (2.5)", () => {
     });
   }
 
-  test("the fine popover is 278 across with a 252 grid, a long reason not widening it; the coarse popover is 320 across", async () => {
-    const field = `<B.Field label="Day"><B.DateField today={{ year: 2026, month: 12, day: 3 }} day={(d) => (d.day === 4 ? { unavailable: "Closed for the long winter survey of every berth on the north wall and the south quay" } : undefined)} /></B.Field>`;
-    let page = await open(field);
-    await page.locator(".basalt-date-field-open").click();
-    await page.locator(".basalt-calendar-popover").waitFor();
-    await settle(page);
-    assert.equal(await page.locator(".basalt-calendar-popover").evaluate((el) => el.getBoundingClientRect().width), 278);
-    assert.equal(await page.locator(".basalt-calendar-popover .basalt-calendar-grid").evaluate((el) => el.getBoundingClientRect().width), 252);
-    await page.close();
-    page = await open(field, { viewport: { width: 1024, height: 900 }, hasTouch: true });
+  test("the fine popover is as wide as its field (the owner, 29 Nov): at least 278 with a 252 grid, at most 418 with columns of 56; the head and the grid take its inner width; a long reason never widens it; the coarse popover is 320 across", async () => {
+    const field = (width) => `<div style={{ width: ${width} }}><B.Field label="Day"><B.DateField today={{ year: 2026, month: 12, day: 3 }} day={(d) => (d.day === 4 ? { unavailable: "Closed for the long winter survey of every berth on the north wall and the south quay" } : undefined)} /></B.Field></div>`;
+    for (const [width, popover, grid] of [[200, 278, 252], [320, 320, 294], [360, 360, 334], [600, 418, 392]]) {
+      const page = await open(field(width));
+      await page.locator(".basalt-date-field-open").click();
+      await page.locator(".basalt-calendar-popover").waitFor();
+      await settle(page);
+      const [pop, grd, head, box] = await page.evaluate(() => [".basalt-calendar-popover", ".basalt-calendar-popover .basalt-calendar-grid", ".basalt-calendar-popover .basalt-calendar-head", ".basalt-date-field"].map((s) => document.querySelector(s).getBoundingClientRect().width));
+      assert.equal(pop, popover, `a ${width} field: the popover`);
+      assert.equal(grd, grid, `a ${width} field: the grid`);
+      assert.equal(head, grid, `a ${width} field: the head takes the grid's width`);
+      if (width >= 278 && width <= 418) assert.equal(pop, box, "the popover matches the field");
+      // Seven columns, equal, never narrower than a fine target.
+      const columns = await page.locator(".basalt-calendar-popover .basalt-calendar-weekday").evaluateAll((heads) => heads.map((h) => h.getBoundingClientRect().width));
+      assert.ok(columns.every((c) => Math.abs(c - grid / 7) < 0.5 && c >= 36 && c <= 56), columns.join(", "));
+      await page.close();
+    }
+    const page = await open(field(320), { viewport: { width: 1024, height: 900 }, hasTouch: true });
     await page.locator(".basalt-date-field-open").click();
     await page.locator(".basalt-calendar-popover").waitFor();
     await settle(page);
     assert.equal(await page.locator(".basalt-calendar-popover").evaluate((el) => el.getBoundingClientRect().width), 320);
     assert.equal(await page.locator(".basalt-calendar-popover .basalt-calendar-grid").evaluate((el) => el.getBoundingClientRect().width), 318);
+    await page.close();
+  });
+
+  test("the Today key is the word alone (the owner, 29 Nov): no legend bar beside it; today's own day keeps its bar under its numeral", async () => {
+    const page = await open(cal());
+    assert.equal(await page.locator(".basalt-calendar-today .basalt-text-button").count(), 1);
+    assert.equal(await page.locator(".basalt-calendar-today").evaluate((el) => el.textContent.trim()), "Today");
+    assert.equal(await page.locator(".basalt-calendar-today > * > :not(.basalt-text-button)").count(), 0, "nothing but the word");
+    const bar = await page.locator('[data-date="2026-12-03"] .basalt-calendar-bar-seat').evaluate((el) => getComputedStyle(el, "::after").borderTopWidth);
+    assert.equal(bar, "2px");
     await page.close();
   });
 });

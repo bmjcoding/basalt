@@ -192,7 +192,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   `pressedShortcut(event, shortcuts)` or `isModKey(event)`, from the same `isApplePlatform()`, so the hint and the binding agree. A client render is right on its first frame; a server-rendered page's `Mod` chips settle at hydration (the server's answer is Control).
 - **Dates** (blocks H1): a date field submits exactly one `YYYY-MM-DD`, or `""` when empty, under its name, from one named ISO twin (the box a person
   types in is unnamed; outside a `Field` it draws its own field root). A month is always six weeks tall. Today is a 2px bar under its numeral and the
-  word "Today" beside the same bar under the grid. The field's calendar opens in a popover from 720 and a bottom sheet under it.
+  Today key, the word alone, under the grid. The field's calendar opens in a popover from 720, as wide as the field (columns up to 56), and a bottom
+  sheet under it.
 - **Radius by role,** by the size a box is drawn at (a 32px control drawn at 44 on touch is 8; a `NumberField` group drawn at
   40 is 8): 2 (a coverage strip's cells), 4 (badges, checkboxes), 6 (controls up to 32px), 8 (36px and up, code blocks and callouts), 12 (cards, menus,
   dialogs), 16 (bottom sheets), full (avatars, dots, the navigation hover pill, the switch, the radio, the slider's track and

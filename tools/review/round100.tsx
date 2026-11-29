@@ -2,7 +2,7 @@
 // final positions: Fable decided, two drafts, Astra checked). Built by Opus; the implementation has not been reviewed; the tests are written and not run
 // (DECISIONS 359). Every picture of the decision's section 7: the owner's (the three blocks at 1440, 390 and 320; the popover; the sheet; the folded
 // calendar; typed entry; the chosen look beside the inverse fill that was turned down) and the pixel review's (768 and 1023, a card about 600 wide, the
-// sheet at 600 and 700 and on a phone on its side, the day list at a 280 window, hover beside chosen, the Today key's bar, forced colours, more contrast,
+// sheet at 600 and 700 and on a phone on its side, the day list at a 280 window, hover beside chosen, the Today key, forced colours, more contrast,
 // right to left, a Monday start, WCAG 1.4.12 spacing and a coarse pointer at 1024). Synthetic data only.
 
 import * as React from "react";
@@ -264,8 +264,8 @@ export const ROUND_100: Round = {
     {
       id: "popover",
       name: "The date popover at 1440: open on a chosen day; a keyboard-focused unavailable day with its reason",
-      intro: "A popover from 720 on any pointer, anchored to the box, 6 below it, start edges together. The fine popover is never given a width: 252 of grid, space-3 each side and the rim.",
-      decisions: ["The day line never sets the popover's width: it takes the grid's.", DECIDER_ONLY, NOT_REVIEWED],
+      intro: "A popover from 720 on any pointer, anchored to the box, 6 below it, start edges together. The fine popover is as wide as the field, its day columns stretching to match (at least a 252 grid, at most columns of 56).",
+      decisions: ["The popover matches the field's width, and the Today key is the word alone (the owner, 29 Nov).", "The day line never sets the popover's width: it takes the grid's.", DECIDER_ONLY, NOT_REVIEWED],
       tryIt: ["Press the calendar button; move with the arrows; press Esc."],
       states: ["open", "unavailable"],
       widths: [1440],

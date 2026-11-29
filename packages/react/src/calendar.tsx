@@ -522,8 +522,8 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
           </div>
         ) : null}
         <div className="basalt-calendar-today" onClickCapture={() => { if (!todayCan) setTodayLit((was) => ({ ...was, pressed: true })); }}>
+          {/* The Today key is the word alone (the owner, 29 Nov): today's own day keeps its bar under its numeral. */}
           <span className="basalt-calendar-today-key">
-            <span className="basalt-calendar-today-bar" aria-hidden="true" />
             <TextButton
               quiet
               disabled={!today || !todayCan}
@@ -574,7 +574,7 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
             layer={layer}
             depth={depth}
             host={host}
-            view={{ label, value, onChoose: (date, event) => { onChoose(date, event); setCause(causeOf(event)); setOpen(false); }, month, onMonth, locale, weekStart, today, min, max, day, marks, fill: false, words }}
+            view={{ label, value, onChoose: (date, event) => { onChoose(date, event); setCause(causeOf(event)); setOpen(false); }, month, onMonth, locale, weekStart, today, min, max, day, marks, fill: true, words }}
           />
         </React.Suspense>
       ) : null}
