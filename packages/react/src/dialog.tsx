@@ -2,7 +2,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as React from "react";
 
 import { FadePort, Portless } from "./fade-port";
-import { inLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer } from "./layers";
+import { inPopupLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer } from "./layers";
 import { useModalOutside } from "./modal-outside";
 import type { FocusTarget, OpenChangeDetails, PartProps, PopupActions } from "./types";
 import { withClass, withStyle } from "./utils";
@@ -191,7 +191,7 @@ export function DialogContent({ className, style, children, ref, size = "default
     <ModalHost.Provider value={popup}>
     <BaseDialog.Portal {...portalScope}>
       <BaseDialog.Backdrop className="basalt-dialog-backdrop" style={{ zIndex: layer.backdrop }} />
-      <BaseDialog.Popup {...props} ref={popupRef} data-level={MODAL_LEVEL} data-size={size === "default" ? undefined : size} data-form={form ? "" : undefined} data-held={top === null ? undefined : ""} initialFocus={first} style={withStyle(top === null ? { zIndex: layer.popup } : { zIndex: layer.popup, "--_dialog-top": `${top}px` } as React.CSSProperties, style)} className={withClass("basalt-dialog", className)}>{form || portless ? inLevel(MODAL_LEVEL, children) : <FadePort className="basalt-dialog-scroll" labelledBy={titleOf}>{inLevel(MODAL_LEVEL, children)}</FadePort>}</BaseDialog.Popup>
+      <BaseDialog.Popup {...props} ref={popupRef} data-level={MODAL_LEVEL} data-size={size === "default" ? undefined : size} data-form={form ? "" : undefined} data-held={top === null ? undefined : ""} initialFocus={first} style={withStyle(top === null ? { zIndex: layer.popup } : { zIndex: layer.popup, "--_dialog-top": `${top}px` } as React.CSSProperties, style)} className={withClass("basalt-dialog", className)}>{form || portless ? inPopupLevel(MODAL_LEVEL, children) : <FadePort className="basalt-dialog-scroll" labelledBy={titleOf}>{inPopupLevel(MODAL_LEVEL, children)}</FadePort>}</BaseDialog.Popup>
     </BaseDialog.Portal>
     </ModalHost.Provider>
     </ModalDepth.Provider>

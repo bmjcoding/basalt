@@ -12,7 +12,7 @@
   .framed[data-aspect="screen"] { --_aspect: var(--basalt-aspect-screen); }
   .framed[data-aspect="wide"] { --_aspect: var(--basalt-aspect-wide); }
   /* A card pads 16, so a frame in it is 12 less 16: square. */
-  .card .framed { --_panel-pad: var(--basalt-space-4); }
+  .card .framed { --_panel-pad: var(--_panel-inset); }
   .framed-frame {
     position: relative;
     box-sizing: border-box;

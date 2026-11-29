@@ -6,7 +6,7 @@ import { DescriptionItem, DescriptionList } from "./description-list";
 import { Badge } from "./display";
 import { DotLine, DotSep } from "./dot-sep";
 import { Accordion, AccordionItem, Callout } from "./feedback";
-import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
+import { inPopupLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { Link } from "./navigation";
 import { formatReleaseDate } from "./release-date";
 import type { ReleaseEntryRecord, ReleaseEntryType, ReleaseRecord } from "./release-types";
@@ -300,7 +300,7 @@ function SourceLine({ entry, textId, shared }: { entry: ReleaseEntryRecord; text
       <CopyButton size="sm" text={() => `${shared.base()}#${entry.id}`} copiedLabel={words.copied} statusLabel={words.linkCopied}>{words.copyLinkToChange}</CopyButton>
     </>
   );
-  return <Popup open={open} onOpenChange={setOpen} trigger={trigger} level={level} layer={layer} panelRef={panel} title={words.sources}>{inLevel(level, rows)}</Popup>;
+  return <Popup open={open} onOpenChange={setOpen} trigger={trigger} level={level} layer={layer} panelRef={panel} title={words.sources}>{inPopupLevel(level, rows)}</Popup>;
 }
 
 function Entry({ entry, shared }: { entry: ReleaseEntryRecord; shared: Shared }) {

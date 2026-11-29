@@ -8,7 +8,7 @@ import { CheckGlyph } from "./glyphs/check";
 import { Icon } from "./icon";
 import { Kbd } from "./kbd";
 import { useCellPeek } from "./cell-peek";
-import { inLevel, useFloatingLayer, usePanelLevel } from "./layers";
+import { inCardLevel, inLevel, useCardFoot, useFloatingLayer, usePanelLevel } from "./layers";
 import { EDGE_PADDING, KEEP_AXIS } from "./popup-input";
 import { useApplePlatform } from "./keyboard";
 import { ariaShortcut, shortcutKeys, spokenShortcut } from "./shortcut";
@@ -99,18 +99,48 @@ export function BadgePair({ name, status, fact, className, ...props }: BadgePair
 
 // ---- Card ----
 
+/**
+ * A distinct object on its level, its header, content and footer each inset `space-5` (20). Inside it a form is one step up: a control in a `Field`
+ * or a `Form`, and a button in `CardFooter`, takes `lg` (36, radius 8) where the app names no size, and a field's label is 14/20 (take A′, item 2).
+ */
 export function Card({ className, children, ...props }: React.ComponentProps<"div">) {
   // A panel is one level above what it sits in (the page is 0), and 3 is the cap.
   const level = usePanelLevel();
-  return <div {...props} data-level={level} className={join("basalt-card", className)}>{inLevel(level, children)}</div>;
+  return <div {...props} data-level={level} className={join("basalt-card", className)}>{inCardLevel(level, children)}</div>;
 }
 
-export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div {...props} className={join("basalt-card-header", className)} />;
+export interface CardHeaderProps extends React.ComponentProps<"div"> {
+  /**
+   * A rule under the head, for a head that is a band of its own (a title over a conversation, a log): the words keep the card's `space-5` on every
+   * side, so a description has 20 under its last line before the rule.
+   */
+  divided?: boolean;
+  /**
+   * One control at the head's end, `space-3` from the words; the words wrap and the control never shrinks. An `IconButton` (ghost, its default) is the
+   * head's quiet action (the owner's change on PR 2): no border or fill at rest, its glyph in secondary ink, and ghost's own hover (the glyph lifts to primary over the hover wash), centred on the title's first line,
+   * and hung into the head's padding (`edge="end"`) so its glyph's end edge is the card's inset. An app's own variant or `edge` wins.
+   */
+  action?: React.ReactNode;
+}
+
+/** An IconButton-shaped element (an icon and a label) whose variant is ghost or unset and whose edge is unset: the head hangs it at its end. */
+function hungAction(action: React.ReactNode): React.ReactNode {
+  if (!React.isValidElement(action)) return action;
+  const props = action.props as { icon?: unknown; label?: unknown; variant?: string; edge?: unknown };
+  if (props.icon === undefined || props.label === undefined || props.edge !== undefined || (props.variant !== undefined && props.variant !== "ghost")) return action;
+  return React.cloneElement(action as React.ReactElement<{ edge?: "end" }>, { edge: "end" });
+}
+
+export function CardHeader({ divided = false, action, className, children, ...props }: CardHeaderProps) {
+  return (
+    <div {...props} data-divided={divided ? "" : undefined} data-action={action ? "" : undefined} className={join("basalt-card-header", className)}>
+      {action ? <><div className="basalt-card-header-words">{children}</div><div className="basalt-card-header-action">{hungAction(action)}</div></> : children}
+    </div>
+  );
 }
 
 export interface CardTitleProps extends React.ComponentProps<"h3"> {
-  /** The title's heading level in the page outline, 3 by default; its size stays the same at every level. */
+  /** The title's heading level in the page outline, 3 by default; its size stays the same at every level (16/24 at 500). */
   level?: 2 | 3 | 4 | 5 | 6;
 }
 
@@ -126,8 +156,18 @@ export function CardContent({ className, ...props }: React.ComponentProps<"div">
   return <div {...props} className={join("basalt-card-content", className)} />;
 }
 
-export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div {...props} className={join("basalt-card-footer", className)} />;
+export interface CardFooterProps extends React.ComponentProps<"div"> {
+  /**
+   * A rule above the foot, for a foot that is a section of its own (a note, a count), `space-3` above and below. Without it the foot is the card's
+   * actions row and draws no rule, as a dialog's actions row has none.
+   */
+  divided?: boolean;
+}
+
+/** The card's actions row, end-aligned. A button in it takes `lg` where the app names no size; any other control keeps its ordinary size. */
+export function CardFooter({ divided = false, className, children, ...props }: CardFooterProps) {
+  const foot = useCardFoot();
+  return <div {...props} data-divided={divided ? "" : undefined} className={join("basalt-card-footer", className)}>{foot(children)}</div>;
 }
 
 export interface ChoiceCardProps extends Omit<React.ComponentProps<"input">, "type" | "title" | "children" | "size" | "onChange"> {

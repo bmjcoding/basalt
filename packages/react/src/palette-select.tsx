@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Select } from "./choice";
-import { ModalDepth, inLevel } from "./layers";
+import { inPopupLevel, ModalDepth } from "./layers";
 import type { SurfaceLevel } from "./layers";
 import type { PaletteOption } from "./palette-bootstrap";
 
@@ -34,7 +34,7 @@ export default function PaletteSelect({ name, describedBy, palette, palettes, so
   const setPalette = (id: string) => { if (!disabled) save(id); };
   // A Select in a dialog sits above it (its depth) at its opener's level plus one, as the eager one does.
   return (
-    <ModalDepth.Provider value={depth}>{inLevel(level, (
+    <ModalDepth.Provider value={depth}>{inPopupLevel(level, (
     <Select
       aria-label={labelledBy ? undefined : name}
       aria-labelledby={labelledBy}

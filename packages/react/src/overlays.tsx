@@ -6,7 +6,7 @@ import { IconButton } from "./button";
 import { CloseGlyph } from "./glyphs/close";
 import { Dialog, DialogActions, DialogClose, DialogContent, DialogDescription, DialogModal, DialogTitle, DialogTrigger } from "./dialog";
 import type { DialogCloseProps, DialogContentProps, DialogProps, DialogTriggerProps } from "./dialog";
-import { inLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer } from "./layers";
+import { inPopupLevel, MODAL_LEVEL, ModalDepth, ModalHost, useModalLayer } from "./layers";
 import { useModalOutside } from "./modal-outside";
 import { FadePort, useScrollFade } from "./fade-port";
 import { useScrollStop } from "./scroll-stop";
@@ -51,7 +51,7 @@ export function AlertDialogContent({ className, initialFocus, ref, style, childr
     <ModalHost.Provider value={popup}>
     <BaseAlertDialog.Portal {...portalScope}>
       <BaseAlertDialog.Backdrop className="basalt-dialog-backdrop" style={{ zIndex: layer.backdrop }} />
-      <BaseAlertDialog.Popup {...props} data-level={MODAL_LEVEL} ref={mergedRef} style={withStyle({ zIndex: layer.popup }, style)} initialFocus={initialFocus ?? (() => popup.current?.querySelector<HTMLElement>("[data-basalt-cancel]") ?? true)} className={withClass("basalt-dialog", className)}><FadePort className="basalt-dialog-scroll" labelledBy={dialogTitle}>{inLevel(MODAL_LEVEL, children)}</FadePort></BaseAlertDialog.Popup>
+      <BaseAlertDialog.Popup {...props} data-level={MODAL_LEVEL} ref={mergedRef} style={withStyle({ zIndex: layer.popup }, style)} initialFocus={initialFocus ?? (() => popup.current?.querySelector<HTMLElement>("[data-basalt-cancel]") ?? true)} className={withClass("basalt-dialog", className)}><FadePort className="basalt-dialog-scroll" labelledBy={dialogTitle}>{inPopupLevel(MODAL_LEVEL, children)}</FadePort></BaseAlertDialog.Popup>
     </BaseAlertDialog.Portal>
     </ModalHost.Provider>
     </ModalDepth.Provider>
@@ -125,7 +125,7 @@ export function SheetContent({ side = "right", className, style, children, ref, 
     <ModalHost.Provider value={popup}>
     <BaseDialog.Portal {...portalScope}>
       <BaseDialog.Backdrop data-side={side} className="basalt-dialog-backdrop basalt-sheet-backdrop" style={{ zIndex: layer.backdrop }} />
-      <BaseDialog.Popup {...props} ref={popupRef} data-side={side} data-size={wide ? "wide" : undefined} initialFocus={initialFocus ?? (wide ? () => popup.current?.querySelector<HTMLElement>(".basalt-dialog-title") ?? true : undefined)} data-level={MODAL_LEVEL} style={withStyle({ zIndex: layer.popup }, style)} className={withClass("basalt-sheet", className)}><FadePort className="basalt-sheet-scroll" pinned={heldActions} labelledBy={dialogTitle}>{inLevel(MODAL_LEVEL, children)}</FadePort></BaseDialog.Popup>
+      <BaseDialog.Popup {...props} ref={popupRef} data-side={side} data-size={wide ? "wide" : undefined} initialFocus={initialFocus ?? (wide ? () => popup.current?.querySelector<HTMLElement>(".basalt-dialog-title") ?? true : undefined)} data-level={MODAL_LEVEL} style={withStyle({ zIndex: layer.popup }, style)} className={withClass("basalt-sheet", className)}><FadePort className="basalt-sheet-scroll" pinned={heldActions} labelledBy={dialogTitle}>{inPopupLevel(MODAL_LEVEL, children)}</FadePort></BaseDialog.Popup>
     </BaseDialog.Portal>
     </ModalHost.Provider>
     </ModalDepth.Provider>

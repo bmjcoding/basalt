@@ -11,7 +11,7 @@ import { CheckGlyph } from "./glyphs/check";
 import { PlusGlyph } from "./glyphs/plus";
 import { Icon } from "./icon";
 import { heldForComposition, isComposingKey } from "./keyboard";
-import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
+import { inPopupLevel, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
 import { GlidePlate } from "./plate";
 import { usePeekPlate } from "./use-peek";
 import { PeekRows } from "./use-peek-rows";
@@ -68,7 +68,8 @@ export interface MultiSelectProps {
  */
 
 // The checklist stays under its trigger (or above it), never beside it, 8px from every edge of what is seen: as PopoverContent does (KEEP_AXIS, EDGE_PADDING).
-export function MultiSelect({ label, options, value, defaultValue, onValueChange, toolbar = false, controlSize = "md", disabled = false, className }: MultiSelectProps) {
+export function MultiSelect({ label, options, value, defaultValue, onValueChange, toolbar = false, controlSize: ownSize, disabled = false, className }: MultiSelectProps) {
+  const controlSize = useControlSize(ownSize);
   const [inner, setInner] = React.useState<string[]>(defaultValue ?? []);
   const chosen = value ?? inner;
   // The order is the options', whatever order the values were chosen in.
@@ -121,7 +122,7 @@ export function MultiSelect({ label, options, value, defaultValue, onValueChange
       </div>
       <BaseCheckboxGroup value={ordered} onValueChange={set} disabled={disabled} aria-labelledby={ids.label} aria-describedby={ids.count} className="basalt-filter-chips">
         {options.map((o) => (
-          <BaseCheckbox.Root key={o.value} inputRef={markMirror} value={o.value} disabled={o.disabled} nativeButton render={<button type="button" />} data-size={controlSize === "md" ? undefined : controlSize} className="basalt-chip">
+          <BaseCheckbox.Root key={o.value} inputRef={markMirror} value={o.value} disabled={o.disabled} nativeButton render={<button type="button" />} data-size={controlSize === "md" ? undefined : controlSize} data-card-form={ownSize === undefined && controlSize === "lg" ? "" : undefined} className="basalt-chip">
             {/* One 16px seat on every chip, with both glyphs stacked in it: the plus and the check cross-fade, so turning a chip on moves nothing. */}
             <span className="basalt-chip-seat" aria-hidden="true">
               <Icon icon={PlusGlyph} className="basalt-chip-plus" />
@@ -295,7 +296,7 @@ function ChecklistFilter({ label, options, ordered, set, disabled, className, co
               <GlidePlate />
               <PeekRows rows={rows} />
               <span id={ids.label} className="basalt-visually-hidden">{label}</span>
-              {inLevel(
+              {inPopupLevel(
                 level,
                 <>
                   {searchable ? (

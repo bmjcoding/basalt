@@ -5,6 +5,7 @@ import * as React from "react";
 import type { ControlSize } from "./button";
 import { FieldGroupContext } from "./field-group";
 import { formGridPlacement } from "./form-grid";
+import { useCardForm, useControlSize } from "./layers";
 import { ReserveErrorsContext } from "./field-reserve";
 import type { FormGridPlacement } from "./form-grid";
 import type { ChangeDetails, PartProps, ValidateActions } from "./types";
@@ -48,8 +49,9 @@ export function useFieldDraft(): FieldDraft | null {
 }
 
 /** A text input. Inside a `Field` it takes the field's label, description and error, and, in a required field, `required`. */
-export function Input({ controlSize = "md", className, required, writing = false, writingEmpty, value, readOnly, ref, ...props }: InputProps) {
+export function Input({ controlSize: ownSize, className, required, writing = false, writingEmpty, value, readOnly, ref, ...props }: InputProps) {
   const inRequiredField = React.useContext(FieldRequiredContext);
+  const controlSize = useControlSize(ownSize);
   const own = React.useRef<HTMLInputElement | null>(null);
   const written = useWriting(writing, value, own, writingEmpty);
   return (
@@ -262,9 +264,12 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
     </BaseField.Label>
   );
   const place = formGridPlacement({ column, row, rows });
+  // In a card the field is one step up (take A′, item 2): its label 14/20 (the stylesheet, by data-card-form) and its control lg where none is named.
+  const cardForm = useCardForm();
   return (
     <FieldDraftContext.Provider value={drafts}>
-    <BaseField.Root {...props} ref={useJoinedRef(props.ref, root)} actionsRef={actions} {...place} style={typeof style === "function" ? (state) => ({ ...place.style, ...style(state) }) : { ...place.style, ...style }} className={withClass("basalt-field", className)}>
+    <BaseField.Root {...props} ref={useJoinedRef(props.ref, root)} actionsRef={actions} {...place} data-card-form={cardForm.inCard ? "" : undefined} style={typeof style === "function" ? (state) => ({ ...place.style, ...style(state) }) : { ...place.style, ...style }} className={withClass("basalt-field", className)}>
+      {cardForm.wrap(<>
       {labelAction ? <div className="basalt-field-label-row">{labelElement}{labelAction}</div> : labelElement}
       {reported ? <DraftRefusal words={reported.words} onRefused={setRefused} /> : null}
       {reserve !== false ? (
@@ -282,6 +287,7 @@ export function Field({ label, required, optional, requiredLabel = "Required", o
       {description ? <BaseField.Description id={group.descriptionId} className="basalt-field-description">{description}</BaseField.Description> : null}
       {error ? <BaseField.Error id={group.errorId} className="basalt-field-error" match={props.invalid || draft?.shown ? true : undefined}>{error}</BaseField.Error> : null}
       </>}
+      </>)}
     </BaseField.Root>
     </FieldDraftContext.Provider>
   );

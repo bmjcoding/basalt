@@ -57,11 +57,12 @@ const ringIsWhole = (m, want) => {
 
 const MARKS = `<ul class="links" data-icon-only data-size="20" aria-label="Elsewhere"><li><a class="btn" data-variant="ghost" data-icon-only href="#g" aria-label="GitHub"><i data-icon="GithubLogo"></i></a></li><li><a class="btn" data-variant="ghost" data-icon-only href="#x" aria-label="X"><i data-icon="XLogo"></i></a></li></ul>`;
 // [name, body, head, control, side, widths: { width: [shown, ring, hang] }]
+// Take A′ PR 2: a panel head's sides and a card's inset are 20 (the decider kept the head at 20, unscoped), so the line moves from 16 to 20.
 const SITES = [
-  ["the core's panel head", `<main class="page"><div class="panel"><div class="panel-head"><span>A panel head</span><span class="spacer"></span><button class="btn" data-variant="ghost" data-size="sm">Edit</button></div><div class="panel-pad">Body.</div></div></main>`, ".panel-head", ".btn", "end", { 1440: [16, 2, 10] }],
+  ["the core's panel head", `<main class="page"><div class="panel"><div class="panel-head"><span>A panel head</span><span class="spacer"></span><button class="btn" data-variant="ghost" data-size="sm">Edit</button></div><div class="panel-pad">Body.</div></div></main>`, ".panel-head", ".btn", "end", { 1440: [20, 2, 10] }],
   ["the code head's Copy", `<main class="page"><div class="code"><div class="code-head"><span>alerts.json</span><span class="spacer"></span><button class="btn" data-variant="ghost" data-size="sm" data-edge="end" data-copy="#c1"><span data-glyph="copy"></span><span>Copy</span></button></div><pre class="code-body" tabindex="0"><code id="c1">{ "alerts": 3 }</code></pre></div></main>`, ".code-head", ".btn", "end", { 1440: [16, 2, 10] }],
   ["the terminal's compact copy", `<main class="page"><figure class="code terminal"><figcaption>Deploy</figcaption><pre class="code-body" tabindex="0"><code><span data-kind="command">npm ci</span></code></pre></figure></main>`, ".terminal figcaption, .terminal .code-head", ".btn[data-icon-only]", "end", { 390: [16, -2, 14] }],
-  ["a card's row of 20px marks", `<main class="page"><div class="card" style="width: 280px"><p style="margin: 0 0 12px">Ada Byron</p>${MARKS}</div></main>`, ".card", ".links .btn", "start", { 1440: [16, 2, 6], 390: [16, 2, 12] }],
+  ["a card's row of 20px marks", `<main class="page"><div class="card" style="width: 280px"><p style="margin: 0 0 12px">Ada Byron</p>${MARKS}</div></main>`, ".card", ".links .btn", "start", { 1440: [20, 2, 6], 390: [20, 2, 12] }],
 ];
 
 describe("The heads the skill hangs by itself", () => {

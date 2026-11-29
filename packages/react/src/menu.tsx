@@ -11,7 +11,7 @@ import { useApplePlatform } from "./keyboard";
 import { ariaShortcut, shortcutKeys, spokenShortcut } from "./shortcut";
 import type { Align, ChangeDetails, ChoiceValue, FocusTarget, HighlightDetails, IconComponent, OpenChangeDetails, PartProps, PlacementOffset, PlacementProps, PopupActions, Side } from "./types";
 import { join, withClass } from "./utils";
-import { inLevel, useFloatingLayer, usePopupLevel } from "./layers";
+import { inPopupLevel, useFloatingLayer, usePopupLevel } from "./layers";
 import { WaitContext, isThenable, takeClick, waitFor } from "./wait";
 import { usePortalScope } from "./palette-scope";
 import { EDGE_PADDING, KEEP_AXIS, PopupInputContext, usePopupInput } from "./popup-input";
@@ -146,7 +146,7 @@ export function MenuContent({ side, align = "start", sideOffset = 6, anchor, ali
         <BaseMenu.Popup {...props} aria-describedby={join(describedBy, texts) || undefined} data-level={level} data-actions="" data-input={input} className={withClass("basalt-menu", className)}>
           <MenuPort>
             <GlidePlate />
-            <MenuTextHost.Provider value={register}>{inLevel(level, children)}</MenuTextHost.Provider>
+            <MenuTextHost.Provider value={register}>{inPopupLevel(level, children)}</MenuTextHost.Provider>
           </MenuPort>
         </BaseMenu.Popup>
       </BaseMenu.Positioner>
