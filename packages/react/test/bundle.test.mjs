@@ -446,7 +446,8 @@ test("no module in dist builds a registry or reads a primitive's part when it lo
     // The anchored popover (cimip-gaps-3 T2: Stat's hint and a rail stage's detail) is the third, the same way: Base UI's popover inlined, its tables
     // (ariaHiddenCounterMap, uncontrolledElementsSet) allocated only when a hint or a rail's node first opens one.
     // A stream message's More popover (cimip-gaps-3 T5) is the fourth, the same way: its tables load only when a reader on touch first presses More.
-    if (["release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js"].includes(path.basename(file))) continue;
+    // A failed message's corner tooltip and popover (chat round, PR 1) are the fifth: their tables load only when a failed message is drawn.
+    if (["release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js"].includes(path.basename(file))) continue;
     const source = fs.readFileSync(file, "utf8");
     // `var x = /* @__PURE__ */ new Set()` is still an allocation at load
     for (const match of source.matchAll(/^(?:var|let|const) \w+ = (?:\/\*.*?\*\/ )?(?:new (?:Map|Set|WeakMap|WeakSet|Intl\.\w+|RegExp)\(|Base\w+\.\w+;)/gm)) offenders.push(`${path.relative(dist, file)}: ${match[0]}`);
@@ -802,7 +803,7 @@ test("the whole package up front, tracked subpaths, and styles.css, minified and
 test("importing every file in dist allocates no registry or formatter, reads no browser global, and throws nothing", async () => {
   const { execFileSync } = await import("node:child_process");
   const dist = path.join(pkg, "dist");
-  const files = nodeFs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !["command-panel.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js"].includes(path.basename(f)) && !["head/theme.js", "head/loops.js"].includes(f.split(path.sep).join("/"))).sort((a, b) => Number(path.basename(b).startsWith("chunk-")) - Number(path.basename(a).startsWith("chunk-")) || a.localeCompare(b));
+  const files = nodeFs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !["command-panel.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js"].includes(path.basename(f)) && !["head/theme.js", "head/loops.js"].includes(f.split(path.sep).join("/"))).sort((a, b) => Number(path.basename(b).startsWith("chunk-")) - Number(path.basename(a).startsWith("chunk-")) || a.localeCompare(b));
   assert.ok(files.length > 200, `${files.length} files in dist`);
   const script = `
     import { pathToFileURL } from "node:url";
@@ -972,6 +973,17 @@ test("AppShell loads the rail's tooltip for the version on demand", async () => 
 test("StreamMessage loads no popup up front: no popover, no positioning, no Floating UI until More is pressed", async () => {
   const { inputs } = await graph("StreamMessage");
   assert.deepEqual(inputs.filter((input) => /@floating-ui\/(dom|core|react-dom)|floating-ui-react|@base-ui\/react\/popover|stream-more|useAnchorPositioning/.test(input)), []);
+});
+
+// The chat round, PR 1 (Astra's review of #193, item 4): a failed message's corner tooltip and popover load when a failed message mounts, from
+// message-failed.js, built on its own with Base UI's tooltip and popover inlined, so a plain Message carries neither. With them up front Message measured
+// 181,264 in the size table; on demand its static graph measures 34,595 (this file's graph() on the fix-pass head), so the limit is 34,650. Fix pass 2
+// (Astra's second review): a press made while the popups load is kept and replayed, and the app's recovery actions are handed in at the popover's level
+// (inPopupLevel): 34,595 to 34,782 (+187), so the limit rises by the increase, 34,650 to 34,850.
+test("Message loads no tooltip and no popover up front: no Base UI popup, no positioning, no Floating UI until a message fails", async () => {
+  const { inputs, bytes } = await graph("Message");
+  assert.deepEqual(inputs.filter((input) => /@floating-ui\/(dom|core|react-dom)|floating-ui-react|@base-ui\/react\/(popover|tooltip)|message-failed|stream-more|useAnchorPositioning/.test(input)), []);
+  assert.ok(bytes < 34_850, `Message: ${bytes} bytes (limit 34,850)`);
 });
 
 // DECISIONS 316, ruling 3: TextButton draws its end icon through ControlIcon, so a chevron that opens something in place morphs; measured 11,412 (10,600 to 11,450).

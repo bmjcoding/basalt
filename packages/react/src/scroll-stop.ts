@@ -11,7 +11,8 @@ function rendered(element: HTMLElement): boolean {
   return typeof element.checkVisibility === "function" ? element.checkVisibility({ visibilityProperty: true }) : element.getClientRects().length > 0;
 }
 
-function holdsFocusable(box: HTMLElement): boolean {
+/** Whether the box holds anything Tab reaches (not disabled, inert, negative, or undrawn). Shared with the messenger's port (useFollowEnd). */
+export function holdsFocusable(box: HTMLElement): boolean {
   for (const element of box.querySelectorAll<HTMLElement>(FOCUSABLE)) {
     if (element.matches(":disabled") || element.closest("[inert]") || element.tabIndex < 0 || !rendered(element)) continue;
     return true;

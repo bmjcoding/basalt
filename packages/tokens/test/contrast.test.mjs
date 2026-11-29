@@ -1620,3 +1620,91 @@ for (const theme of THEMES) {
     });
   }
 }
+
+// ---- The messenger (chat round, PR 1; the decision's 5.2, "Contrast tests (tokens)") ----
+//
+// Yours is the plate of the level the thread sits in (plate-0 on the page to plate-3), so: tertiary is drawn as secondary inside your bubble, and
+// secondary holds 4.5:1 on every plate, also under the selected wash (a message a link opened). The failed bubble's rim is status-danger at 45% mixed in
+// sRGB over the bubble's own fill: decorative (the glyph, "Not sent" and the shape carry the state), but under more contrast it is full danger, which
+// holds 3:1 on every plate (the fill) and against every level a bubble sits on (the ground); the glyph in danger holds 3:1 on the plate and under the wash.
+// Tests are paused (DECISIONS 359): written with the PR, not run.
+for (const theme of THEMES) {
+  const plates = [0, 1, 2, 3].map((level) => [`plate-${level}`, color(theme, `plate-${level}`)]);
+  /** The selected wash composited over a fill, as the bubble draws it under an arrival (one colour from color-mix). */
+  const washed = (fill) => over(color(theme, "state-selected"), fill);
+  test(`${theme}: inside your bubble tertiary is drawn as secondary, which holds 4.5:1 on plate-0 to plate-3, and under the selected wash`, () => {
+    for (const [name, fill] of plates) {
+      for (const text of ["text-primary", "text-secondary"]) {
+        assert.ok(ratio(color(theme, text), fill) >= 4.5, `${theme}: ${text} on ${name} is ${fmt(ratio(color(theme, text), fill))}:1`);
+        const under = washed(fill);
+        assert.ok(ratio(color(theme, text), under) >= 4.5, `${theme}: ${text} on ${name} under the selected wash is ${fmt(ratio(color(theme, text), under))}:1`);
+      }
+    }
+  });
+  test(`${theme}: theirs, on the level's surface (levels 1 to 3), holds primary and secondary at 4.5:1, also under the selected wash`, () => {
+    for (const level of [1, 2, 3]) {
+      const fill = color(theme, `surface-${level}`);
+      for (const text of ["text-primary", "text-secondary"]) {
+        assert.ok(ratio(color(theme, text), fill) >= 4.5, `${theme}: ${text} on surface-${level}`);
+        assert.ok(ratio(color(theme, text), washed(fill)) >= 4.5, `${theme}: ${text} on surface-${level} under the wash is ${fmt(ratio(color(theme, text), washed(fill)))}:1`);
+      }
+    }
+  });
+  test(`${theme}: the failed rim is danger at 45% over the bubble's fill; under more contrast full danger holds 3:1 on every plate and every ground; the glyph holds 3:1`, () => {
+    const danger = color(theme, "status-danger");
+    for (const [name, fill] of plates) {
+      const rim = over({ ...danger, alpha: 0.45 }, fill);
+      // Decorative, and drawn: a step from the fill it rims, never nothing.
+      assert.ok(ratio(rim, fill) > 1.5, `${theme}: the 45% rim on ${name} is ${fmt(ratio(rim, fill))}:1`);
+      assert.ok(ratio(danger, fill) >= 3, `${theme}: full danger (the rim under more contrast, and the glyph) on ${name} is ${fmt(ratio(danger, fill))}:1`);
+      assert.ok(ratio(danger, washed(fill)) >= 3, `${theme}: the glyph on ${name} under the selected wash is ${fmt(ratio(danger, washed(fill)))}:1`);
+    }
+    for (const level of LEVELS) assert.ok(ratio(danger, color(theme, level)) >= 3, `${theme}: full danger against the ground ${level}`);
+    // "Not sent" in the foot is danger text on the ground the thread sits on.
+    for (const level of LEVELS) assert.ok(ratio(danger, color(theme, level)) >= 4.5, `${theme}: "Not sent" on ${level}`);
+  });
+}
+
+// Astra's review of #193, item 2: the neutral pairs the PR 1 paint draws, on the fills they are drawn on, at rest and arrived (the selected wash over the
+// fill, as one colour). Yours is plate-0 to plate-3; theirs is surface-1 to surface-3. A link's underline is the input boundary at rest, and in yours it
+// steps to secondary on the wash (the input boundary there is 2.97:1 on dark's plate-2 and plate-3); a bare link's focus ring is border-focus; selected
+// text is primary on the selection band over the fill, the arrived fill and the bubble's well (surface-raised in light, the level above in dark). Tests
+// are paused (DECISIONS 359): written with the PR, not run.
+for (const theme of THEMES) {
+  const washed = (fill) => over(color(theme, "state-selected"), fill);
+  const line = (name, fill) => ratio(over(color(theme, name), fill), fill);
+  const wellOf = (level) => (theme === "light" ? color(theme, "surface-raised") : color(theme, `surface-${Math.min(3, level + 1)}`));
+  test(`${theme}: a link in your bubble: the underline holds 3:1 at rest (input boundary) and arrived (secondary), and the focus ring holds 3:1 on both`, () => {
+    for (const level of [0, 1, 2, 3]) {
+      const fill = color(theme, `plate-${level}`);
+      assert.ok(line("border-input", fill) >= 3, `${theme}: the underline on plate-${level} is ${fmt(line("border-input", fill))}:1`);
+      assert.ok(line("text-secondary", washed(fill)) >= 3, `${theme}: the arrived underline on plate-${level} is ${fmt(line("text-secondary", washed(fill)))}:1`);
+      for (const ground of [fill, washed(fill)]) assert.ok(line("border-focus", ground) >= 3, `${theme}: the focus ring on plate-${level}`);
+    }
+  });
+  test(`${theme}: a link in theirs: the underline (input boundary) and the focus ring hold 3:1 at rest and arrived`, () => {
+    for (const level of [1, 2, 3]) {
+      const fill = color(theme, `surface-${level}`);
+      for (const ground of [fill, washed(fill)]) {
+        assert.ok(line("border-input", ground) >= 3, `${theme}: the underline on surface-${level} is ${fmt(line("border-input", ground))}:1`);
+        assert.ok(line("border-focus", ground) >= 3, `${theme}: the focus ring on surface-${level}`);
+      }
+    }
+  });
+  test(`${theme}: selected text in a bubble is primary on the selection band over the fill, the arrived fill and the well, at 4.5:1`, () => {
+    for (const level of [0, 1, 2, 3]) {
+      const grounds = [[`plate-${level}`, color(theme, `plate-${level}`)], [`plate-${level} arrived`, washed(color(theme, `plate-${level}`))], [`the well over plate-${level}`, wellOf(level + 1)]];
+      if (level > 0) grounds.push([`surface-${level}`, color(theme, `surface-${level}`)], [`surface-${level} arrived`, washed(color(theme, `surface-${level}`))]);
+      for (const [name, ground] of grounds) {
+        const band = over(color(theme, "selection-fill"), ground);
+        assert.ok(ratio(color(theme, "text-primary"), band) >= 4.5, `${theme}: selected text on ${name} is ${fmt(ratio(color(theme, "text-primary"), band))}:1`);
+      }
+    }
+  });
+  test(`${theme}: the quote's words and cite (secondary) hold 4.5:1 on the bubble's well in yours and in theirs`, () => {
+    for (const level of [1, 2, 3]) {
+      const theirs = theme === "light" ? color(theme, "surface-sunken-strong") : color(theme, `surface-${Math.min(3, level + 1)}`);
+      for (const [name, ground] of [["your well", wellOf(level)], ["their well", theirs]]) assert.ok(ratio(color(theme, "text-secondary"), ground) >= 4.5, `${theme}: secondary on ${name} at level ${level}`);
+    }
+  });
+}
