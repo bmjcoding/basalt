@@ -1,7 +1,7 @@
 import { Input as BaseInput } from "@base-ui/react/input";
 import * as React from "react";
 
-import { useInRequiredField } from "./field-group";
+import { FieldGroupContext, useInRequiredField } from "./field-group";
 import { DropRing } from "./drop-ring";
 import { carriesFiles, useInputOff } from "./file-field";
 import type { FileInputProps } from "./file-input";
@@ -161,17 +161,23 @@ export function FileDrop({
   }, [binding, ignored]);
 
   // A plus alone tells a sighted reader too little: the field's hint says what the surface takes. Development warns once when the input has no description.
+  // On a first mount Base UI links the Field's description to the input only after this effect has run (the description registers its id in a layout
+  // effect whose update renders later), so the Field's own description id is read from Basalt's field context, beside any `aria-describedby` the input
+  // already carries (a caller's own). Ids are looked up in the input's root, so a drop inside a shadow root finds its hint.
+  const fieldDescription = React.useContext(FieldGroupContext)?.descriptionId;
   React.useEffect(() => {
     if (process.env.NODE_ENV === "production" || warnedNoHint || ignored) return;
     const element = input.current;
     if (!element) return;
+    const root = element.getRootNode() as Document | ShadowRoot;
     const ids = (element.getAttribute("aria-describedby") ?? "").split(/\s+/).filter((id) => id && id !== fullId);
-    const said = ids.some((id) => (element.ownerDocument.getElementById(id)?.textContent ?? "").trim());
+    if (fieldDescription) ids.push(fieldDescription);
+    const said = ids.some((id) => ((root.getElementById ? root.getElementById(id) : element.ownerDocument.getElementById(id))?.textContent ?? "").trim());
     if (!said) {
       warnedNoHint = true;
       console.warn("Basalt FileDrop: the surface draws a plus and no words at rest, so give its Field a description that says what it takes (\"Choose or drop files. Up to 10 MB each.\")");
     }
-  }, [fullId, ignored]);
+  }, [fullId, ignored, fieldDescription]);
 
   if (!view) {
     if (process.env.NODE_ENV !== "production") console.warn("Basalt FileDrop: `queue` is not a queue from useFileQueue");

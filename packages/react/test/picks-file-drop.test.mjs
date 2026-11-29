@@ -1,6 +1,6 @@
 // The owner's picks, 29 Nov, Build A (Fable's spec, picks-29nov/decision.md, sections 1 and 6): the file drop's plus (take B), the quiet dash (V1) on
 // FileDrop, FileInput and the skill's file field, "Not sent:" as one danger phrase, Retry as a ghost icon button with its tooltip (R1), the default noun
-// files, and the development warning for a surface with no hint. Driven in Chromium against the built package; the dash on the skill's file field is in
+// files, and the development warning for a surface with no hint (and that a described surface mounted first does not spend it). Driven in Chromium against the built package; the dash on the skill's file field is in
 // tools/html-skill/test/blocks-h3.test.mjs, the contrast pairs in packages/tokens/test/contrast.test.mjs. Synthetic data only. Written and not run: tests
 // are paused (DECISIONS 359).
 import assert from "node:assert/strict";
@@ -102,6 +102,38 @@ describe("the surface: the plus", () => {
       await page.addScriptTag({ content: built.outputFiles[0].text });
       await page.waitForTimeout(300);
       assert.equal(warnings.length, 1, "one warning for two surfaces with no hint");
+    } finally { await page.close(); }
+  });
+
+  // Astra's red team of #197: on a first mount Base UI links the Field's description to the input after FileDrop's effect has run, so a described surface
+  // mounted first must not spend the one warning; a surface described by its own aria-describedby must not either. Two undescribed surfaces mounted
+  // afterwards still warn, once in all.
+  test("a described FileDrop mounted first does not warn or spend the warning; two undescribed ones after it warn once", async () => {
+    const page = await browser.newPage();
+    try {
+      await page.setContent(`<div id="first"></div><div id="second"></div>`);
+      const warnings = [];
+      page.on("console", (m) => { if (m.type() === "warning" && /plus and no words/.test(m.text())) warnings.push(m.text()); });
+      const built = await esbuild.build({
+        stdin: { contents: `import * as React from 'react'; import {createRoot} from 'react-dom/client'; import * as B from './dist/index.js';
+function Described(){ const a = B.useFileQueue(); const b = B.useFileQueue(); return <main><B.Field label="Labels" description="Choose or drop label photos. Up to 10 MB each."><B.FileDrop queue={a} /></B.Field><p id="own-hint">Choose or drop receipts.</p><B.Field label="Receipts"><B.FileDrop queue={b} aria-describedby="own-hint" /></B.Field></main>; }
+function Bare(){ const a = B.useFileQueue(); const b = B.useFileQueue(); return <section><B.Field label="A"><B.FileDrop queue={a} /></B.Field><B.Field label="B"><B.FileDrop queue={b} /></B.Field></section>; }
+window.mountBare = () => createRoot(document.getElementById('second')).render(<Bare/>);
+createRoot(document.getElementById('first')).render(<Described/>);`, resolveDir: pkg, loader: "tsx" },
+        bundle: true, format: "iife", write: false, jsx: "automatic", platform: "browser", logLevel: "silent", define: { "process.env.NODE_ENV": '"development"' },
+      });
+      await page.addScriptTag({ content: built.outputFiles[0].text });
+      await page.waitForTimeout(300);
+      // The scenario is real: once registration has finished, the Field's description is linked to the first input.
+      const linked = await page.evaluate(() => {
+        const input = document.querySelector("#first input[type=file]");
+        return (input.getAttribute("aria-describedby") ?? "").split(/\s+/).some((id) => document.getElementById(id)?.textContent.includes("label photos"));
+      });
+      assert.ok(linked, "the Field's description describes the first input after registration");
+      assert.equal(warnings.length, 0, "a described surface, by its Field or by its own aria-describedby, does not warn");
+      await page.evaluate(() => window.mountBare());
+      await page.waitForTimeout(300);
+      assert.equal(warnings.length, 1, "the two undescribed surfaces mounted later warn, once in all");
     } finally { await page.close(); }
   });
 });
