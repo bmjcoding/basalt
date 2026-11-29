@@ -87,7 +87,8 @@ test("every palette block declares every hook, inside one @supports block, and r
   assert.equal(COLOR_HOOKS.length, 32, "take A′, PR 1, adds button-secondary-fill-hover; DECISIONS 468 adds confirm.mark");
   // T10 (DECISIONS 422): T9's 36, the 28 token hooks, the 5 derived properties (the plates and the chrome) and the 2 computed for the primary Button.
   // T10 build answer 4: the Secondary's hover pill edge, a 72nd. The press scale hook is gone (DECISIONS 456). DECISIONS 468: the confirmation mark, a 73rd.
-  assert.equal(HOOKS.length, 73, "32 colours, 4 corners, the private duration, 28 token hooks, 5 derived and 3 computed (the press scale hook is gone, DECISIONS 456; confirm.mark, DECISIONS 468)");
+  // DECISIONS 488: one line a language mark, ten more, so 83.
+  assert.equal(HOOKS.length, 83, "32 colours, 4 corners, the private duration, 28 token hooks, 5 derived, 3 computed and 10 language marks (the press scale hook is gone, DECISIONS 456; confirm.mark, DECISIONS 468; the language marks, DECISIONS 488)");
   assert.ok(!HOOKS.includes("--basalt-button-press-scale"), "no press hook");
   // Basalt's own block: every hook initial.
   const own = basaltPaletteCss();
