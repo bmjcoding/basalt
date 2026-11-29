@@ -32,7 +32,7 @@ describe("item 6: a command row is known by its id, not by its words", () => {
     const { page, errors } = await open(`${GROUPS} ${render(`<div style={{ padding: 24 }}><B.CommandList label="Places" groups={GROUPS} /></div>`)}`);
     await page.waitForSelector("[cmdk-item]");
     await settle(page);
-    assert.deepEqual(await page.locator("[cmdk-item]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-value"))), ["today", "project today"], "each row's value is its id");
+    assert.deepEqual(await page.locator("[cmdk-item]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-value"))), ['c:"today"', 'c:"project today"'], "each row's value is its encoded id");
     await page.focus(".basalt-command-input");
     const named = () => page.evaluate(() => {
       const input = document.querySelector(".basalt-command-input");
@@ -64,16 +64,63 @@ describe("item 6: a command row is known by its id, not by its words", () => {
   });
 });
 
+describe("item 6, again: ids that differ only by a space are two rows (Astra's red team)", () => {
+  // cmdk trims a row's value: a bare id would make "draft" and " draft" one row, one map entry and one count.
+  const GROUPS = `const GROUPS = [{ label: "Files", commands: [
+    { id: "draft", label: "Open draft", onSelect: () => { window.ran = "draft"; } },
+    { id: " draft", label: "Open imported draft", onSelect: () => { window.ran = " draft"; } },
+    { id: "draft ", label: "Open draft copy", onSelect: () => { window.ran = "draft "; } },
+  ] }];`;
+  const lit = (page) => page.evaluate(() => {
+    const input = document.querySelector(".basalt-command-input");
+    const row = document.querySelector("[cmdk-item][data-selected='true']");
+    return { label: row?.querySelector(".basalt-menu-item-label")?.textContent, named: input.getAttribute("aria-activedescendant") === row?.id, lits: document.querySelectorAll("[cmdk-item][data-selected='true']").length };
+  });
+
+  test("CommandList: three keys, each row lit alone and running itself, and a count of three", async () => {
+    const { page, errors } = await open(`${GROUPS} ${render(`<div style={{ padding: 24 }}><B.CommandList label="Files" groups={GROUPS} /></div>`)}`);
+    await page.waitForSelector("[cmdk-item]");
+    await settle(page);
+    const keys = await page.locator("[cmdk-item]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-value")));
+    assert.equal(new Set(keys).size, 3, `three distinct keys: ${keys.join(" | ")}`);
+    assert.ok(keys.every((key) => key === key.trim()), "no key starts or ends with a space, so cmdk's trim keeps it whole");
+    await page.focus(".basalt-command-input");
+    for (const [label, id] of [["Open draft", "draft"], ["Open imported draft", " draft"], ["Open draft copy", "draft "]]) {
+      assert.deepEqual(await lit(page), { label, named: true, lits: 1 });
+      await page.keyboard.press("Enter");
+      assert.equal(await page.evaluate(() => window.ran), id, `Enter on “${label}” runs its own command`);
+      await page.keyboard.press("ArrowDown");
+    }
+    assert.equal(await page.locator(".basalt-command-count").textContent(), "3 commands");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  test("CommandMenu: the second of the two runs itself", async () => {
+    const { page, errors } = await open(`${GROUPS} function App() { const [open, setOpen] = React.useState(true); return <B.CommandMenu open={open} onOpenChange={setOpen} groups={GROUPS} />; } ${render("<App />")}`);
+    await page.waitForSelector("[cmdk-item]");
+    await settle(page);
+    await page.keyboard.press("ArrowDown");
+    assert.equal((await lit(page)).label, "Open imported draft");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await page.evaluate(() => window.ran), " draft");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+});
+
 describe("items 7 and 13: TabBarMore", () => {
   const MARK = `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor"/></svg>`;
-  const shell = ({ current = "home", moreCurrent, dot } = {}) => {
-    const nav = (id, label) => `<B.NavItem href="#${id}" icon={B.HomeGlyph}${current === id ? " current" : ""}>${label}</B.NavItem>`;
+  // `route`: More's links are a same-document router's: a press is taken (preventDefault) and the router focuses the new page's heading a task later, while the sheet is leaving.
+  const shell = ({ current = "home", moreCurrent, dot, route = false } = {}) => {
+    const nav = (id, label, routed = false) => `<B.NavItem href="#${id}" icon={B.HomeGlyph}${current === id ? " current" : ""}${routed ? ` onClick={(e) => { e.preventDefault(); setTimeout(() => document.getElementById("dest").focus({ preventScroll: true }), 0); }}` : ""}>${label}</B.NavItem>`;
     const tab = (id, label) => `<B.TabBarItem href="#${id}" icon={B.HomeGlyph}${current === id ? " current" : ""}>${label}</B.TabBarItem>`;
     return render(`<B.AppShell brand={<>${MARK}<span>Bakery</span></>} brandMark={${MARK}} brandLabel="Bakery home"
       sidebar={<B.Nav aria-label="Primary">${nav("home", "Ovens")}${nav("loaves", "Loaves")}${nav("orders", "Orders")}${nav("flour", "Flour")}${nav("rota", "Rota")}${nav("recipes", "Recipes")}</B.Nav>}
       header={<B.AppHeader title="Ovens" />}
-      tabBar={<B.TabBar>${tab("home", "Ovens")}${tab("loaves", "Loaves")}${tab("orders", "Orders")}${tab("flour", "Flour")}<B.TabBarMore${moreCurrent ? ` current="${moreCurrent}"` : ""}${dot ? ` dot="${dot}"` : ""}>${nav("rota", "Rota")}${nav("recipes", "Recipes")}</B.TabBarMore></B.TabBar>}>
-      <p>Synthetic oven readings.</p></B.AppShell>`);
+      tabBar={<B.TabBar>${tab("home", "Ovens")}${tab("loaves", "Loaves")}${tab("orders", "Orders")}${tab("flour", "Flour")}<B.TabBarMore${moreCurrent ? ` current="${moreCurrent}"` : ""}${dot ? ` dot="${dot}"` : ""}>${nav("rota", "Rota", route)}${nav("recipes", "Recipes", route)}</B.TabBarMore></B.TabBar>}>
+      <h2 id="dest" tabIndex={-1}>Rota</h2><p>Synthetic oven readings.</p></B.AppShell>`);
   };
 
   test("widening past 720 with the sheet open closes it, and focus lands on the sidebar's current link, which is drawn", async () => {
@@ -101,6 +148,34 @@ describe("items 7 and 13: TabBarMore", () => {
     await page.keyboard.press("Escape");
     await settle(page);
     assert.ok(await page.evaluate(() => document.activeElement?.classList.contains("basalt-tabbar-more")));
+    await page.close();
+  });
+
+  test("narrow, a router that focuses the new page's heading as the sheet leaves keeps it there: More does not take focus back (Astra's red team)", async () => {
+    const { page, errors } = await open(shell({ route: true }), { ...PHONE, reducedMotion: "no-preference" });
+    await page.focus(".basalt-tabbar-more");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    await page.getByRole("dialog").getByRole("link", { name: "Rota" }).click();
+    await page.waitForFunction(() => document.activeElement?.id === "dest");
+    await page.waitForFunction(() => !document.querySelector(".basalt-tabbar-sheet"));
+    await settle(page);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "dest", "focus stays on the heading the router moved it to");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  test("wide, focus an app moved out of the sheet before it closed stays where the app put it", async () => {
+    const { page } = await open(shell(), PHONE);
+    await page.focus(".basalt-tabbar-more");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    await page.setViewportSize({ width: 1000, height: 800 });
+    // The sheet is closing; the app focuses its heading before the exit has finished.
+    await page.evaluate(() => document.getElementById("dest").focus({ preventScroll: true }));
+    await page.waitForFunction(() => !document.querySelector(".basalt-tabbar-sheet"));
+    await settle(page);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "dest");
     await page.close();
   });
 

@@ -6,7 +6,7 @@ import * as React from "react";
 import { SearchGlyph } from "./glyphs/search";
 import { Button } from "./button";
 import type { CommandEmpty, CommandFilter, CommandGroup, CommandItem } from "./command";
-import { CommandHints, CommandRowContent, commandKey, commandRowShape, commandValue } from "./command-row";
+import { CommandHints, CommandRowContent, commandIdOf, commandKey, commandRowShape, commandValue } from "./command-row";
 import { FilterResult, StatusLine } from "./filter-result";
 import { ChevronLeftGlyph } from "./glyphs/chevron-left";
 import { Icon } from "./icon";
@@ -66,7 +66,7 @@ function shownGroups(groups: CommandGroup[], search: string, filter: CommandFilt
 // Control and N or J down, P or K up (Emacs and Vim), on every machine: one table, so a match by character wins over one by position (m3 K5).
 const ROW_KEYS = ["Ctrl+N", "Ctrl+J", "Ctrl+P", "Ctrl+K"] as const;
 
-/** The value cmdk keeps for a row (its id, trimmed as cmdk trims it), and what the lit row is held as. */
+/** The value cmdk keeps for a row (its encoded id, which cmdk's trim leaves as it is), and what the lit row is held as. */
 const valueOf = commandKey;
 
 /** The rows drawn, in order: every row, available or not. The first is the one lit when the rows change. */
@@ -90,7 +90,7 @@ interface LitOptions {
   shown: CommandGroup[];
   search: string;
   list: React.RefObject<HTMLElement | null>;
-  /** Every command, by its key (its id). */
+  /** Every command, by its id (`commandOf` reads a row's key back to it). */
   commands: Map<string, CommandItem>;
   /** Whether the pointer lights a row (not beside a preview, where the plate marks what the pane shows). */
   pointer: boolean;
@@ -189,7 +189,7 @@ function useLitRow({ shown, search, list, commands, pointer, onEnter }: LitOptio
     onMouseDown: (event: React.MouseEvent) => { if (disabledRow(event.target)) event.preventDefault(); },
     onClick: (event: React.MouseEvent) => {
       const row = disabledRow(event.target);
-      const command = row ? commands.get(row.getAttribute("data-value") ?? "") : undefined;
+      const command = row ? commandOf(commands, row.getAttribute("data-value") ?? "") : undefined;
       if (command?.unavailable === undefined) return;
       // A press lights the row it was on (beside a preview too, where the pane then shows the reason).
       setLit(valueOf(command), { scrollTo: false });
@@ -233,7 +233,7 @@ function useLitRow({ shown, search, list, commands, pointer, onEnter }: LitOptio
       case "End": return go(rows[rows.length - 1]);
       case "Enter": {
         event.preventDefault();
-        const command = commands.get(litNow.current);
+        const command = commandOf(commands, litNow.current);
         if (!command) return undefined;
         // A row that cannot run: nothing runs, nothing closes, focus and the light stay, and the reason is said (again on every press).
         if (command.unavailable !== undefined) return say(command.unavailable);
@@ -251,12 +251,18 @@ function useLitRow({ shown, search, list, commands, pointer, onEnter }: LitOptio
 
 const rowOf = (host: HTMLElement | null, value: string) => (value ? [...(host?.querySelectorAll<HTMLElement>("[cmdk-item]") ?? [])].find((row) => row.getAttribute("data-value") === value) ?? null : null);
 
-/** Every command, by the value cmdk keeps for it: its id, so two rows whose words run together are still two rows. */
-function byValue(groups: CommandGroup[]) {
+/** Every command, by its id: two rows are two entries whatever their words, and whatever spaces an id begins or ends with. */
+function byId(groups: CommandGroup[]) {
   const out = new Map<string, CommandItem>();
-  for (const group of groups) for (const command of group.commands) out.set(valueOf(command), command);
+  for (const group of groups) for (const command of group.commands) out.set(command.id, command);
   return out;
 }
+
+/** The command a row's key (cmdk's value, `data-value`, the lit row) names: the key is decoded to its id, and the id looked up. */
+const commandOf = (commands: Map<string, CommandItem>, key: string) => {
+  const id = commandIdOf(key);
+  return id === undefined ? undefined : commands.get(id);
+};
 
 /** A cmdk row: a row that cannot run is cmdk's `disabled` (cmdk writes `aria-disabled` and never clicks it), and carries no key chip or shortcut. */
 function CommandRow({ command, spoken, apple, chevron, onSelect }: { command: CommandItem; spoken: string; apple: boolean; chevron?: boolean; onSelect: () => void }) {
@@ -351,7 +357,7 @@ export function CommandPanel({ groups, placeholder, label, listLabel, filter, hi
   // the legend is described to a screen reader only while it is drawn: hidden on a touch device with no keyboard
   const chipsShow = useShortcutsVisible();
   const ordered = shownGroups(groups, search, filter);
-  const commands = React.useMemo(() => byValue(groups), [groups]);
+  const commands = React.useMemo(() => byId(groups), [groups]);
   // An ordinary row closes the menu, then runs, as it always has; a row that keeps the menu open only runs.
   const choose = (command: CommandItem) => {
     if (command.unavailable !== undefined) return;
@@ -487,7 +493,7 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
     if (held.current) wrap.current?.style.setProperty("--_held-page", `${held.current.rest + Math.max(held.current.list, noneHeight.current)}px`);
   };
 
-  const commands = React.useMemo(() => byValue(groups), [groups]);
+  const commands = React.useMemo(() => byId(groups), [groups]);
   const total = commands.size;
   const split = Boolean(detail) && mode === "split";
   const ordered = orderGroups(groups, search);
@@ -641,7 +647,7 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
       else choose(command);
     },
   });
-  const current = detail ? commands.get(lit.lit) : undefined;
+  const current = detail ? commandOf(commands, lit.lit) : undefined;
   const idle = !split && !focused && !hovered;
 
   const keys = (event: React.KeyboardEvent<HTMLDivElement>) => {

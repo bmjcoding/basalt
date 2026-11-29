@@ -14,11 +14,23 @@ import { shortcutKeys, spokenShortcut } from "./shortcut";
 export const commandValue = (command: CommandItem) => `${command.label} ${command.id}`;
 
 /**
- * Who a row is: its id, which the app keeps unique, trimmed as cmdk trims a value. It is cmdk's `value` and `data-value`, and every map and DOM lookup
- * keys on it. The matched words (`commandValue`) are not an identity: `{ label: "Open project", id: "today" }` and `{ label: "Open", id: "project today" }`
- * run together into the same words, and Enter once ran the second while the first was lit.
+ * Who a row is: its id, which the app keeps unique, as cmdk's `value` and `data-value`; every map and DOM lookup keys on it. The matched words
+ * (`commandValue`) are not an identity: `{ label: "Open project", id: "today" }` and `{ label: "Open", id: "project today" }` run together into the same
+ * words, and Enter once ran the second while the first was lit. Nor is the bare id, which cmdk trims (`"draft"` and `" draft"` would be one row): the id
+ * goes in whole as a JSON string after a fixed prefix, so the key never starts or ends with a space and two ids give two keys. `commandIdOf` reads it back.
  */
-export const commandKey = (command: CommandItem) => command.id.trim();
+export const commandKey = (command: CommandItem) => `c:${JSON.stringify(command.id)}`;
+
+/** The id a `commandKey` holds, or `undefined` for a string that is not one. */
+export function commandIdOf(key: string): string | undefined {
+  if (!key.startsWith("c:")) return undefined;
+  try {
+    const id: unknown = JSON.parse(key.slice(2));
+    return typeof id === "string" ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** The attributes that shape a row (the stylesheet reads them), whatever element draws it. */
 export function commandRowShape(command: CommandItem) {

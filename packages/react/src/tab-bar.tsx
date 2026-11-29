@@ -127,6 +127,17 @@ function wideTarget(more: HTMLElement | null): HTMLElement | null {
 }
 
 /**
+ * Where focus goes when the sheet closes while the window is wide: the wide target, or Base UI's own return when there is none, but only while focus is
+ * still in the sheet or nowhere (the body), as Base UI's own check does. Focus the app has moved elsewhere stays there (`false`: no return).
+ */
+function wideReturn(more: HTMLElement | null): HTMLElement | boolean {
+  const doc = more?.ownerDocument ?? document;
+  const active = doc.activeElement;
+  if (active && active !== doc.body && !active.closest(".basalt-tabbar-sheet")) return false;
+  return wideTarget(more) ?? true;
+}
+
+/**
  * The last cell when there are more than five destinations: a button that opens the rest in a bottom `Sheet`. Inside `AppShell` with a `version`,
  * the sheet's last row is that version, under a divider (DECISIONS 320, 1.2).
  */
@@ -135,8 +146,6 @@ export function TabBarMore({ icon = MoreNavGlyph, label = "More", current, dot, 
   const version = React.useContext(VersionContext);
   const footnote = React.useContext(FootnoteContext);
   const wide = useMediaQuery(`(width >= ${breakpoint.md}px)`);
-  const wideNow = React.useRef(wide);
-  wideNow.current = wide;
   const trigger = React.useRef<HTMLButtonElement>(null);
   const closeOnLink = (event: React.MouseEvent) => { if ((event.target as Element).closest("a")) setOpen(false); };
   // The explicit name replaces the content's, so the dot's words are in it too (the hidden ", {dot}" under it was never read).
@@ -151,8 +160,12 @@ export function TabBarMore({ icon = MoreNavGlyph, label = "More", current, dot, 
         <SheetTrigger ref={trigger} aria-label={name} data-current={current ? "" : undefined} className="basalt-tabbar-item basalt-tabbar-more">
           <Cell icon={icon} label={label} current={Boolean(current)} dot={dot} dotKind={dotKind} />
         </SheetTrigger>
-        {/* Closed by widening (or by Esc once wide), focus cannot go back to More, which CSS has hidden: it goes to the shell's own copy of where the reader is. */}
-        <SheetContent side="bottom" className="basalt-tabbar-sheet" finalFocus={() => (wideNow.current || !shown(trigger.current) ? wideTarget(trigger.current) ?? true : trigger.current ?? true)}>
+        {/*
+          Closed by widening (or by Esc once wide), focus cannot go back to More, which CSS has hidden: it goes to the shell's own copy of where the reader
+          is. Only then: Base UI treats any `finalFocus` function as an explicit target and skips its own check that focus is still in the sheet, so under
+          720 the prop is left unset and a page heading a router focused after a link in the sheet keeps focus. The wide target makes the same check itself.
+        */}
+        <SheetContent side="bottom" className="basalt-tabbar-sheet" finalFocus={wide ? () => wideReturn(trigger.current) : undefined}>
           <div className="basalt-tabbar-sheet-head">
             <SheetTitle>{label}</SheetTitle>
             <SheetClose render={<IconButton icon={CloseGlyph} label={`Close ${label.toLowerCase()}`} edge="end" />} />
