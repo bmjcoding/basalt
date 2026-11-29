@@ -34,6 +34,12 @@ window.resolved = (value, wrap = {}) => {
   host.remove();
   return got;
 };
+// An IconButton with done under an icon set that replaces the check with its own drawing (marked data-replaced), mounted inside the fixture, where React,
+// flushSync and the root are in scope (a page.evaluate callback has none of them: Astra's review of #200).
+window.mountReplaced = () => flushSync(() => {
+  const Other = (props) => React.createElement("svg", { ...props, className: "basalt-icon", viewBox: "0 0 24 24", width: 16, height: 16, "data-replaced": "" });
+  root.render(React.createElement(B.IconProvider, { icons: { check: Other } }, React.createElement(B.IconButton, { icon: B.CopyGlyph, label: "Copy", done: true })));
+});
 // Every running colour transition jumped to its end, so a read is the colour it is going to.
 window.ended = () => { for (const a of document.getAnimations()) if (a.transitionProperty === "color") a.finish(); };
 `;
@@ -94,11 +100,54 @@ for (const theme of ["light", "dark"]) {
       await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true, doneIcon: "DownloadGlyph" });
       assert.equal(await confirmOf(page), null);
       // A set that replaces the check keeps the ink.
-      await page.evaluate(() => {
-        const Other = (props) => React.createElement("svg", { ...props, className: "basalt-icon", viewBox: "0 0 24 24", width: 16, height: 16 });
-        flushSync(() => root.render(React.createElement(B.IconProvider, { icons: { check: Other } }, React.createElement(B.IconButton, { icon: B.CopyGlyph, label: "Copy", done: true }))));
-      });
+      await page.evaluate(() => window.mountReplaced());
+      assert.equal(await page.locator(".basalt-button-swap > [data-replaced]").count(), 1, "the set's own check is drawn in the done slot");
       assert.equal(await confirmOf(page), "in");
+      assert.equal(await page.locator(".basalt-button-swap > [data-replaced]").evaluate((el) => { window.ended(); return getComputedStyle(el).color; }), await blue(page), "and it takes the confirmation ink");
+    });
+
+    test("a toggle keeps its own ink: a pressed IconButton with done (by pressed, or by aria-pressed) never takes the confirmation ink", async () => {
+      const { page } = await open("", { theme });
+      for (const toggle of [{ pressed: true }, { pressed: false }, { "aria-pressed": "true" }]) {
+        for (const variant of ["ghost", "secondary"]) {
+          await mount(page, "IconButton", { variant, icon: "CopyGlyph", label: "Copy", done: true, ...toggle });
+          assert.equal(await confirmOf(page), null, `${variant} ${JSON.stringify(toggle)}`);
+          assert.equal(await seatInk(page), await buttonInk(page), `${variant} ${JSON.stringify(toggle)} keeps its ink`);
+        }
+      }
+      // Still pressed: the toggle's semantics are untouched.
+      await mount(page, "IconButton", { variant: "ghost", icon: "CopyGlyph", label: "Copy", done: true, pressed: true });
+      assert.equal(await page.locator(".basalt-button").getAttribute("aria-pressed"), "true");
+    });
+
+    test("a refused copy retried within its window: the close and the check crossfade over 100ms, and the colour comes with them over 100ms", async () => {
+      const { page } = await open("", { theme });
+      const seat = () => page.locator(".basalt-button-swap").evaluate((el) => ({ morph: el.hasAttribute("data-morph"), duration: getComputedStyle(el).transitionDuration, confirm: el.parentElement.getAttribute("data-confirm") }));
+      const animations = () => page.locator(".basalt-button-swap").evaluate((el) => [...el.children].map((c) => ({ cls: c.getAttribute("class"), names: c.getAnimations().map((a) => a.animationName), duration: getComputedStyle(c).animationDuration })));
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: false, doneIcon: "CloseGlyph" });
+      await page.evaluate(async () => { await window.loadFlight(); await window.idle(); });
+      // The write is refused: the close shows, in the button's ink.
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true, doneIcon: "CloseGlyph" });
+      await page.clock.runFor(300);
+      assert.equal((await seat()).confirm, null);
+      // Retried and written before the close's time is up: done stays on, the done glyph changes from close to check.
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true, doneIcon: "CheckGlyph" });
+      assert.deepEqual(await seat(), { morph: false, duration: "0.1s", confirm: "in" }, "close to check is no drawn pair: the colour takes the crossfade's 100ms");
+      const fades = await animations();
+      const arriving = fades.find((c) => /basalt-button-swap-arriving/.test(c.cls));
+      const leaving = fades.find((c) => /basalt-button-swap-leaving/.test(c.cls));
+      assert.ok(arriving && arriving.names.includes("basalt-fade-in") && arriving.duration === "0.1s", JSON.stringify(fades));
+      assert.ok(leaving && leaving.names.includes("basalt-glyph-fade-out") && leaving.duration === "0.1s", JSON.stringify(fades));
+      assert.equal(await page.locator(".basalt-glyph-frame").count(), 0, "no morph frame");
+      // And the other way: a check that becomes a close unlights at once and the two crossfade.
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true, doneIcon: "CloseGlyph" });
+      assert.equal((await seat()).confirm, null);
+      assert.ok((await animations()).some((c) => /basalt-button-swap-leaving/.test(c.cls)));
+      // The ordinary landing still morphs at duration-slow.
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: false, doneIcon: "CheckGlyph" });
+      await page.clock.runFor(300);
+      await mount(page, "IconButton", { icon: "CopyGlyph", label: "Copy", done: true, doneIcon: "CheckGlyph" });
+      assert.deepEqual(await seat(), { morph: true, duration: "0.2s", confirm: "in" });
     });
 
     test("muted inside data-accent=\"cobalt\": the check keeps the button's ink; outside it, and inside data-accent=\"none\", the blue shows", async () => {

@@ -531,6 +531,11 @@
      so their crossfade is there for a pair the morphs do not allow. */
   .basalt-glyph-frame { display: block; grid-area: 1 / 1; }
   .basalt-button-swap:has(> .basalt-glyph-frame) > .basalt-icon { visibility: hidden; }
+  /* A done glyph that replaces another while done stays on (a refused copy, then a write that succeeds within its 1500ms): the two crossfade over
+     duration-fast, which stays under reduced motion, the old one leaving above the new one as it arrives (DECISIONS 468). The arriving fill is backwards
+     only, so the seat's own opacity rules hold once it has run. */
+  .basalt-button-swap > .basalt-button-swap-arriving { animation: basalt-fade-in var(--basalt-duration-fast) var(--basalt-ease-out) backwards; }
+  .basalt-button-swap > .basalt-button-swap-leaving { animation: basalt-glyph-fade-out var(--basalt-duration-fast) var(--basalt-ease-out) forwards; }
   /* The confirmation ink (DECISIONS 468): the core check a done seat shows on a secondary, outline or ghost button lands in deep cobalt and goes back to the
      button's ink as it leaves. Primary and danger keep their ink (it fails on an inverse fill, and danger stays danger), and so does any other done glyph: a
      refusal's close is never blue. The button carries data-confirm "in" while the check shows and "out" for duration-slow as it leaves (button.tsx), and only
