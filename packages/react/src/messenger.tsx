@@ -1,6 +1,7 @@
 import { ArrowsOutSimpleIcon } from "@phosphor-icons/react/dist/csr/ArrowsOutSimple";
 import { FileIcon } from "@phosphor-icons/react/dist/csr/File";
 import { XCircleIcon } from "@phosphor-icons/react/dist/csr/XCircle";
+import { messageTintStyle } from "@srasyndicate/basalt-tokens/message-tint-style";
 import * as React from "react";
 
 import { useArrival } from "./arrival";
@@ -12,11 +13,13 @@ import { ArrowDownGlyph } from "./glyphs/arrow-down";
 import { DownloadGlyph } from "./glyphs/download";
 import { Icon } from "./icon";
 import { inLevel, inPopupLevel, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
+import { useMergedRef } from "./merged-ref";
 import { safeHref } from "./safe-href";
 import { watchScrollFade } from "./scroll-fade";
 import { holdsFocusable } from "./scroll-stop";
 import { QuietMore } from "./stream";
 import type { IconComponent } from "./types";
+import type { MessageTint, MessageTintKind } from "./message-tint";
 import { join as classes } from "./utils";
 
 // ---- The messenger (chat round, PR 1; Fable's decision, final with its revisions after the final positions) ----
@@ -33,8 +36,12 @@ export type MessengerSize = "md" | "sm";
 
 interface MessengerContext {
   you: string;
+  /** The tint the thread paints (chat PR 4): a `MessageBlock` in your bubble on a filled tint is a neutral inset. */
+  tint: MessageTintKind;
 }
-const MessengerContext = /* @__PURE__ */ React.createContext<MessengerContext>({ you: "You" });
+const MessengerContext = /* @__PURE__ */ React.createContext<MessengerContext>({ you: "You", tint: "neutral" });
+/** Whose bubble a part is in, for a `MessageBlock`. */
+const OwnContext = /* @__PURE__ */ React.createContext(false);
 
 export interface MessengerProps extends Omit<React.ComponentProps<"ol">, "children"> {
   /** Names the thread ("Messages with Maren Solberg"), when no heading does. */
@@ -43,6 +50,12 @@ export interface MessengerProps extends Omit<React.ComponentProps<"ol">, "childr
   size?: MessengerSize;
   /** The word the hidden prefix says for the reader's own messages. Default "You". */
   youLabel?: string;
+  /**
+   * The bubble colors (chat PR 4): a result of `messageTint` (from `useMessageTint`, or `@srasyndicate/basalt-tokens/palettes`), proved in both themes before
+   * it paints. Its hooks are written on this list's root only; a result that is not `ok`, a neutral one, or one the engine did not make paints nothing, and
+   * the thread is neutral. A sender is always told by side and by name or "You", never by the tint.
+   */
+  tint?: MessageTint | null;
   /** `Message`s, `StreamNote`s (centred here) and `EventLogRule`s (a day), oldest first. */
   children: React.ReactNode;
 }
@@ -52,11 +65,27 @@ export interface MessengerProps extends Omit<React.ComponentProps<"ol">, "childr
  * port scrolls it, `useFollowEnd` follows its end while the reader is at it and counts what arrives below, and the app says a new message through its
  * `StatusLine`. A new sender's group starts `space-4` below the last entry; bubbles of one group stand `space-0-5` apart.
  */
-export function Messenger({ label, size = "md", youLabel = "You", className, children, ...props }: MessengerProps) {
-  const context = React.useMemo(() => ({ you: youLabel }), [youLabel]);
+export function Messenger({ label, size = "md", youLabel = "You", tint, className, style, ref, children, ...props }: MessengerProps) {
+  // The hooks, from the one emitter: empty for anything it does not write, so the kind below is "neutral" exactly when nothing is painted.
+  const hooks = React.useMemo(() => messageTintStyle(tint as Parameters<typeof messageTintStyle>[0]), [tint]);
+  const kind: MessageTintKind = Object.keys(hooks).length && tint ? tint.kind : "neutral";
+  const context = React.useMemo(() => ({ you: youLabel, tint: kind }), [youLabel, kind]);
+  // A change of tint is instant (Astra's red team of #206): the commit that writes the new hooks also writes `data-tint-switching`, which zeroes every
+  // transition in the thread, so a fill and its inks change together; the layout effect flushes style and the next commit takes the attribute off. The
+  // first render is not a change.
+  const key = JSON.stringify(hooks);
+  const [applied, setApplied] = React.useState(key);
+  const switching = key !== applied;
+  const list = React.useRef<HTMLOListElement>(null);
+  const listRef = useMergedRef(list, ref);
+  React.useLayoutEffect(() => {
+    if (!switching) return;
+    if (list.current) void getComputedStyle(list.current).backgroundColor;
+    setApplied(key);
+  }, [switching, key]);
   return (
     <MessengerContext.Provider value={context}>
-      <ol role="list" aria-label={label} {...props} data-size={size} className={classes("basalt-messenger", className)}>{children}</ol>
+      <ol role="list" aria-label={label} {...props} ref={listRef} data-size={size} data-tint={kind === "neutral" ? undefined : kind} data-tint-switching={switching ? "" : undefined} style={kind === "neutral" ? style : ({ ...hooks, ...style } as React.CSSProperties)} className={classes("basalt-messenger", className)}>{children}</ol>
     </MessengerContext.Provider>
   );
 }
@@ -147,7 +176,7 @@ export function Message({ own = false, author, avatar, time, dateTime, join, met
           <div {...arrival.attrs} data-level={level} className="basalt-message-bubble">
             <span className="basalt-visually-hidden"><bdi>{own ? you : author}</bdi>, <bdi>{timeEl}</bdi>{said ? <>, {said}</> : null}. </span>
             {/* The corner control's seat floats at the end of the words' first line, so it is the words' first child. */}
-            <div className="basalt-message-text">{inLevel(level, <>{failed ? <FailedCorner failure={failed} word={failedWord} /> : null}{children}</>)}</div>
+            <div className="basalt-message-text"><OwnContext.Provider value={own}>{inLevel(level, <>{failed ? <FailedCorner failure={failed} word={failedWord} /> : null}{children}</>)}</OwnContext.Provider></div>
           </div>
           {/* The open side: in the wide thread an earlier bubble's lane (its time and the actions), everywhere else the More seat beside every bubble. */}
           <div className="basalt-message-side">
@@ -230,11 +259,16 @@ export interface MessageBlockProps extends Omit<React.ComponentProps<"div">, "ch
 }
 
 /**
- * A part of a bubble that paints Basalt's own inks (a `DisclosureRow`, an `ActivityList`, a badge, the app's own). On the neutral fill it draws
- * nothing; what it holds reads Basalt's public inks and the standard selected-text pair, never the bubble's private ones.
+ * A part of a bubble that paints Basalt's own inks (a `DisclosureRow`, an `ActivityList`, a badge, the app's own). On the neutral fill and a quiet tint it
+ * draws nothing; in your bubble on a filled tint it is a neutral inset (the bubble's level plus one, radius 8, `space-2` by `space-3`, no rim), since those
+ * parts paint Basalt's inks. What it holds reads Basalt's public inks, never the bubble's private ones; an inset restates the standard selected-text pair.
  */
 export function MessageBlock({ panel = false, className, children, ...props }: MessageBlockProps) {
-  return <div {...props} data-panel={panel ? "" : undefined} className={classes("basalt-message-block", className)}>{children}</div>;
+  const { tint } = React.useContext(MessengerContext);
+  const own = React.useContext(OwnContext);
+  const level = usePanelLevel();
+  const inset = !panel && own && tint === "filled";
+  return <div {...props} data-panel={panel ? "" : undefined} data-inset={inset ? "" : undefined} data-level={inset ? level : undefined} className={classes("basalt-message-block", className)}>{inset ? inLevel(level, children) : children}</div>;
 }
 
 export interface MessageFileProps extends Omit<React.ComponentProps<"div">, "children"> {

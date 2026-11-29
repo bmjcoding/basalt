@@ -7,7 +7,8 @@ and change the reason here.
 Basalt is one system for every SRA Syndicate product: Blacksand, srasyndicate.io,
 baileymjones.com, N1 and what comes after. It's monochrome. A product adds colour through one
 of Basalt's accent classes, in its named roles, and nowhere else; under a palette (below), a product's own colours take the palette's
-named roles too. One colour of Basalt's own marks a finished action's check as it lands ([Confirmation](#confirmation)).
+named roles too, and in a messenger thread a reader's chosen tint paints the two bubble fills ([The message tint](#the-message-tint)). One colour of
+Basalt's own marks a finished action's check as it lands ([Confirmation](#confirmation)).
 
 ## Principles
 
@@ -100,7 +101,9 @@ core.)
 **Selected text** is a wash, `selection-fill` (black at 24% in light, white at 24% in dark), with its ink lifted to `selection-ink`
 (`text-primary`), on every surface. On an inverse fill (a primary button, a focal diagram card) the fill is `selection-fill-inverse` and the
 ink the surface's own. In forced colours it is the system's `Highlight` and `HighlightText`, and more contrast does not step it. The page
-base and the skill's core draw it. A component never repaints a page's selection. (DECISIONS 420: the ink holds 5.81:1 or better on the band
+base and the skill's core draw it. A component never repaints a page's selection, with one exception: a message bubble's bare words take the bubble's own
+band, the page's in light and white at 18% in dark, and a filled tint's black at 60% in both themes (chat PR 4, closing T10 build answer 7; see [The message
+tint](#the-message-tint)). (DECISIONS 420: the ink holds 5.81:1 or better on the band
 over every ground, and every band shows at least 1.7:1 against its ground.)
 
 ### Surfaces
@@ -1156,8 +1159,9 @@ blue, warm tint and haze with an accent) that are never exported.
   assertion runs in) on the palette's effective colours, then the palette's own hook rows, raw ratios, in both themes and under more contrast; the
   status distance (ΔEok from danger, warning and success against danger-to-warning) is a failure for a palette verified as Basalt's own
   (`{ own: true }`, as the examples are) and an advisory for an app's, and so is an accent class unless the product names the class it sets.
-  `basalt-palette <file.mjs>` and `compose.mjs --palettes` run the same proof. One pair is reported and not yet gated under a palette (T10 build
-  answer 7): selected text in your own arrived message bubble, 4.19:1 at worst on the swept grounds in dark; Basalt's own holds it, and chat PR 4 closes it.
+  `basalt-palette <file.mjs>` and `compose.mjs --palettes` run the same proof. Selected text in a message bubble is a gate under every palette
+  (chat PR 4 closed T10 build answer 7 in the bubble, not in primary ink): the bubble's band is white at 18% in dark, so primary ink holds 4.90:1 or
+  better on it over the arrived plate on every swept ground and the band stays 1.63:1 or more from its ground, with no ground refused and no move changed.
 - **Neutrals** (cimip-gaps-3 T10, DECISIONS 422; the owner: "Tint everything"). Each group is whole or absent, every value an opaque pair; the
   hook is `--basalt-palette-<token>`, and each token reads it with its own declaration as the fallback, so with no palette the token sheet is
   Basalt's, character for character once the wrappers are off:
@@ -1208,6 +1212,53 @@ blue, warm tint and haze with an accent) that are never exported.
   a `Select` from five palettes) and `PaletteMenuGroup`. A saved palette is `localStorage["basalt-palette"]`; a link's `?palette=` lasts the tab
   and is saved only by a choice. SwiftUI: `Basalt.Palette` (written by `paletteSwift` from a definition), `.basaltPalette(_:)` and
   `Basalt.Palettes.named(_:in:)` over an app's own list. The HTML skill: `compose.mjs --palettes basalt,./own.mjs`.
+
+### The message tint
+
+**Status.** Chat round, PR 4: decided by the council (Fable's decision, sections 2.9, 2.10 and 3 item 1, revised after the final positions); the owner
+asked for it ("a little settings icon for altering the message bubble colors for theirs:yours", "both"). Built by Opus; the implementation has not been
+reviewed and its tests are written, not run (DECISIONS 359). React's alone, with its engine in the tokens package.
+
+A reader may tint the bubbles of a messenger thread. **Neutral is the default**, and a product may set another (`useMessageTint`'s `defaultChoice`). The
+tint is a named colour role of its own: it paints only the two bubble fills (yours and theirs, theirs at a whisper of the hue), what Basalt draws bare on
+them (the inks, a link's underline and ring, the well, the failure glyph, the selected-text band), the setting's preview and the hue slider's scale. It is
+**not an accent class and not a palette**, and neither reads it; accent classes keep "never a fill". **A sender is always told by side and by name or
+"You"**, never by the tint.
+
+- **One function derives and proves it:** `messageTint({ preset } | { hue, strength })` (`@srasyndicate/basalt-tokens/palettes`, or `/message-tint` alone)
+  fits each colour into sRGB on T10's colour math, writes it as 8-bit hex, and proves the pair table on the hex that is painted, in both themes: your
+  inks on your fill, your well and your arrived fill (4.5); `text-primary` and `text-secondary` on theirs, their well and their arrived fill (4.5); the
+  ink on the selected-text band over each (4.5) and the band 1.5:1 from each of those grounds (a filled tint's band is black at 60% in both themes, on
+  the fill, the well and the arrived fill alike: 1.54:1 to 2.65:1 on every filled tint); the underline and the input boundary, the focus ring of a bare link (your ink on a filled tint), and the
+  success and danger dots, each also under the selected wash (3). A pair under its floor steps the fill's lightness away from the ink (hue held, chroma
+  refitted), aiming 0.1 over each floor, never under 0.24; a choice that cannot pass is `ok: false` and the thread stays neutral.
+- **Strength 0 is Neutral; 1 to 45 a quiet tint** on Basalt's own inks; **46 to 100 a filled one** with white ink, its muted ink, underline and well
+  derived from the fill. Presets are pinned and pass as pinned, with nothing corrected (a build test): Neutral, Cobalt, Slate, Stone (pinned in light at
+  `#f5e4d3`), Pine (165°) and Plum.
+- **One stated limit:** a tint is proved on Basalt's own inks. A quiet tint under a palette that sets `neutral.text` is not proved on the palette's inks
+  (`BACKLOG`: `messageTint` takes a `base`, as `verifyPalette` does).
+- **`messageTintStyle` is the only emitter**, and it writes only a result the engine proved in the page (`ok`, frozen, made by `messageTint`): the hooks
+  (`--basalt-message-own-fill`, `-own-ink`, `-own-ink-muted`, `-own-line`, `-own-well`, `-own-mark`, `-own-failed-rim`, `-own-selection`,
+  `--basalt-message-their-fill`, `-their-well`) as `light-dark()` pairs on a `Messenger` root (its `tint`) and the setting's preview, nowhere else. Each
+  reader's fallback is the neutral thread's paint.
+- **The status distance** (T9's policy: ΔEok from danger, warning and success against danger-to-warning in that theme) fails a preset at build and is an
+  advisory in words for a custom choice.
+- **Modes:** more contrast steps every bubble's rim by the alias; your failed bubble's rim is full danger where danger holds 3:1 on its fill, else the
+  mode's rim, and theirs is full danger (gated on their fill). The failure glyph reads its own side's fill the same way. Forced colours read no hook. Print
+  takes the light values.
+- **A change of tint is instant,** as a theme switch is: the thread's new fills and inks change in one frame, with no transition (`data-tint-switching`), so
+  no frame paints a new ink on an old fill.
+- **The setting** (`MessageTintPicker`): a ghost settings IconButton with a `Tooltip`, both "Bubble colors", placed by the app (a card head's action); a
+  `Popover` at its opener's level plus one, `size-message-tint-width` (360) wide, from 720, and a bottom `Sheet` under 720. Inside: the title and Reset
+  (mounted, `aria-disabled` on Neutral); the preview (a theirs and a yours `sm` bubble on the popup's ground, no box), "Theirs · Yours" and the choice's
+  name; the presets as one radio group (two columns, the hairline at rest and chosen, chosen the plate, 600 with its width reserved and the core check;
+  the swatch two 12px squares, theirs then yours); Custom, "Hue" (0 to 360, read "85°") with the engine's twelve-stop scale under it and "Strength" (0 to
+  100, "95%"; Hue moved from Neutral lands on 30); and a last seat, a warning `Callout` with the correction (only one that cleared a text pair: "Darkened so text stays readable (2.6:1 as chosen, 4.6:1
+  as shown).", the worst text pair across both themes; a lift for a 3:1 mark stays in `corrected` and is not said) or the advisory (one at a time,
+  danger first: "Close to the error color. A failed message keeps its icon and “Not sent”.", "Close to the warning color. Warnings keep their icon
+  and words.", "Close to the success color. A success mark keeps its word."), taking no room when there is
+  nothing to say, with one debounced polite line saying the same. `useMessageTint` keeps a validated choice in `localStorage` and loads the engine on
+  demand, so a neutral thread never loads it.
 
 ### Keyboard keys
 
@@ -4504,7 +4555,7 @@ at it, as a `Terminal` does, and says what must be heard through `StatusLine`. B
 **Status.** Chat round, PR 1: decided by the council (Neon and Opus drafted, Astra checked, Fable decided, then revised after the final positions;
 `.review/council/chat-2/council/decision.md`); the owner approved the prototype `chat-a2` and its picks (DECISIONS 442, 443, 446, 451). Built by Opus;
 the implementation has not been reviewed and its tests are written, not run (DECISIONS 359). React's alone: the HTML skill has no chat module and
-Swift ships no chat view. The image viewer, the composer's tray and the bubble colours are PRs 2 to 4; until PR 4 every thread is neutral.
+Swift ships no chat view. The image viewer, the composer's tray and the bubble colors are PRs 2 to 4; a thread is neutral unless an app passes a `tint` ([The message tint](#the-message-tint)).
 
 A `Messenger` is a two-sided thread beside the editorial `Stream`, which stays (an assistant's long answer is the `Stream`): an ordered list (`role="list"`,
 named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldest first. It is not a live region and draws no scroller. `size` is `"md"` or
@@ -4556,7 +4607,7 @@ named by `label`) of `Message` bubbles, `StreamNote`s and `EventLogRule`s, oldes
   thumbnail as the viewer's `opener`, and may call `preloadImageViewer` on its first hover, focus or touch). A file's `href` passes `safeHref`; an empty or unsafe one draws no
   link (the app's `onDownload` stands in). Anything else (a disclosure row, an activity list, a badge) goes in a
   `MessageBlock`, which draws nothing on the neutral fill. Basalt never re-declares a public token inside a bubble; what is drawn bare on yours has its own
-  selected-text rule, and every panel in a bubble restates the standard pair. A you-mention in yours sits on the bubble's well.
+  selected-text rule, and every panel in a bubble restates the standard pair. On a filled tint a `MessageBlock` in your bubble is a neutral inset (the bubble's level plus one, radius 8, `space-2` by `space-3`, no rim). A you-mention in yours sits on the bubble's well.
 - **A message that was not sent** (`failed`: the reason, the app's actions): its own fill, the rim in `status-danger` at 45% over that fill on every side
   (full danger under more contrast, 5.15:1 or better on the plate; `CanvasText` in forced colours), "Not sent" at 500 in `status-danger` in the foot, and
   a ghost `xs` IconButton with XCircle at 16 inside the top end corner, named "Not sent: {reason}". Its room is a seat: a float at the end of the first line,

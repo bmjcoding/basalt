@@ -178,11 +178,15 @@ export type { EventLineProps, EventLogProps, EventLogRuleProps, EventTextProps, 
 export { Stream, StreamArrivedWord, StreamBlock, StreamEntry, StreamMessage, StreamNote, StreamQuote } from "./stream";
 export type { ArrivalProps, StreamBlockProps, StreamEntryProps, StreamMessageProps, StreamNoteProps, StreamProps, StreamQuoteProps } from "./stream";
 export { JumpToLatest, Message, MessageBlock, MessageFile, MessageImage, Messenger, useFollowEnd } from "./messenger";
+export { isNeutralTint, loadMessageTint, NEUTRAL_TINT, readMessageTintChoice, useMessageTint } from "./message-tint";
+export { MessageTintPicker } from "./message-tint-picker";
 // A copy control's outcome (DECISIONS 152; CodeBlock's and Terminal's copies), public for the messenger's Copy action (chat round, PR 1): the check after a
 // write, the close after a refusal, and the one status line.
 export { useCopyResult } from "./copy-result";
 export type { CopyOutcome, CopyState } from "./copy-result";
 export type { FollowEnd, JumpToLatestProps, MessageBlockProps, MessageFailure, MessageFileProps, MessageImageProps, MessageJoin, MessageProps, MessengerProps, MessengerSize } from "./messenger";
+export type { MessageTint, MessageTintAdvisory, MessageTintChoice, MessageTintCorrection, MessageTintEngine, MessageTintKind, MessageTintPreset, MessageTintPresetId, MessageTintState, UseMessageTintOptions } from "./message-tint";
+export type { MessageTintPickerProps, MessageTintWords } from "./message-tint-picker";
 // Versions and release notes (DECISIONS 320): each its own module, so an app that shows only the foot's link loads only that.
 export { VersionLink } from "./version-link";
 export type { VersionLinkProps } from "./version-link";

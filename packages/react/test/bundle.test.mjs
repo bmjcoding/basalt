@@ -1071,11 +1071,11 @@ test("RunTimeline with RunStep loads Base UI's button and nothing else of Base U
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|progress|meter|tooltip)\//.test(f)), "an unrelated Base UI part");
 });
 
-// The agent trace, PR 1 (agent-trace decision.md, sections 6 and 13): each part's limit is its graph() on the PR 1 head (merged with origin/main 3a307999) rounded up to the next 50. TraceStep carries
+// The agent trace, PR 1 (agent-trace decision.md, sections 6 and 13): each part's limit is its graph() on the PR 1 head (merged with origin/main 666aebaa; TraceStep 64,786) rounded up to the next 50. TraceStep carries
 // DisclosureRow (Base UI's collapsible), the shared faces, RunTimer and the overlay's ArrowsOutSimple, and no kind glyph; each kind is its own module and loads
 // one Phosphor glyph and no Base UI; TraceList, TraceThought and TraceDiff load neither.
 for (const [name, limit, marks] of [
-  ["TraceStep", 64_650, null], ["TraceList", 2_000, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
+  ["TraceStep", 64_800, null], ["TraceList", 2_000, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
   ["TraceKindCommand", 4_000, ["TerminalWindow"]], ["TraceKindRead", 3_800, ["File"]], ["TraceKindWeb", 6_650, ["Globe"]],
   ["TraceKindThought", 6_950, ["Brain"]], ["TraceKindSubtask", 5_300, ["TreeStructure"]], ["TraceKindTool", 5_250, ["Wrench"]],
 ]) {
