@@ -103,7 +103,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   distinct object, at most one deeper inside any panel; bands (a table header) are not boxes. A message bubble in a card may hold one object (a file, an image, code, a quote's well): three surfaces, the cap, and nothing
   inside that object is a panel.
 - **The still table:** header positions, column widths and alignment never move (the owner's rule). Fixed layout from a
-  `colgroup`, one remainder column, a minimum width; every sortable header reserves the indicator's 16px seat after its label, in every column; a
+  `colgroup`, one remainder column, a minimum width; a column is hidden only by the reader's Columns choice, never by width, and its width goes to
+  the remainder column (the pinned name, the select column and the 56 action seat cannot be hidden; DECISIONS 498); every sortable header reserves the indicator's 16px seat after its label, in every column; a
   start-aligned label never moves, and a numeric one rests on the numbers' edge and moves aside by a transform while the indicator
   shows (`duration-base`, `ease-out`; still under reduced motion and on touch); the whole header cell is the sort button (−2 inset
   focus, hover lifts the label and shows the caret, no wash, no weight change); the first direction, the reverse, then the table's
@@ -170,7 +171,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   a sortable header cell (a header band that is itself a button), a phone tab bar cell, a ghost control hung at an edge with less than 4 of room left, a segment of a track while it scrolls (a track that fits keeps +2), a cut cell of a still table (a focus stop, which shows its own ring after Esc has closed its plate), a calendar's day (the cells abut: the ring is drawn round the day's plate, on the cell's edge), and a joined member. These structural
   vertical lines are allowed, each named and never a selection, sort, active or status mark: the 1px divider at a pinned table
   column's edge while the table is scrolled, the app sidebar's 1px edge, a meter's labelled target tick, a time scale's tick lines and its labelled today line, the vertical
-  `Separator` between groups of controls, the edges between a `NumberField`'s value and its steppers, the seam between joined members (1px `border-divider` or `action-primary-text`, or two outline edges overlapped by `size-hairline`), a diagram's connector, a sequence diagram's lifeline with its activation bar, a frame's sides, and a stage list's or run timeline's connector (1px between two marks, never
+  `Separator` between groups of controls, the edges between a `NumberField`'s value and its steppers, a resizable pane's handle (1px `border-divider`), the seam between joined members (1px `border-divider` or `action-primary-text`, or two outline edges overlapped by `size-hairline`), a diagram's connector, a sequence diagram's lifeline with its activation bar, a frame's sides, and a stage list's or run timeline's connector (1px between two marks, never
   filled and never a state). The active row in a menu, context menu, menubar menu, select, combobox or command menu or list is the one popup row
   (DECISIONS 497): a 32px plate (`size-menu-row`, 28 compact, 44 on touch), its text `space-2` in, a rounded plate
   (radius 8, one solid fill per level) plus a lift from secondary ink to primary, with no

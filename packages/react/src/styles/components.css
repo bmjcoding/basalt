@@ -10716,6 +10716,15 @@
     .basalt-list-band[data-stuck] { box-shadow: none; border-bottom-color: CanvasText; }
   }
   @media print { .basalt-list-band { position: static; } }
+  /* The selection bar (look port O4; DECISIONS 492, 497, 498, 500): it and the band's row are drawn in one cell, the one not shown unseen and inert, so the
+     cell is as tall as the taller and the table under the band never moves when a selection starts or ends. */
+  .basalt-list-band-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .basalt-list-band-part { grid-area: 1 / 1; min-width: 0; }
+  .basalt-list-band-part[data-off] { visibility: hidden; }
+  .basalt-list-band-selection { display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2); padding-block: var(--basalt-space-2); }
+  .basalt-list-band-selected { margin: 0; color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .basalt-list-band-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2); }
+  .basalt-list-band-selection > .basalt-separator[data-orientation="vertical"] { margin-inline: var(--basalt-space-1); }
 
   .basalt-separator { flex: none; border: 0; background: var(--basalt-border-divider); }
   .basalt-separator[data-orientation="horizontal"] { height: var(--basalt-size-hairline); width: 100%; margin-block: var(--basalt-space-4); }
@@ -14099,5 +14108,76 @@
     /* Its ring is a system colour too, as a latched toggle's is: forced-color-adjust: none would leave the author's grey. */
     .basalt-menubar .basalt-button.basalt-button[data-variant="ghost"][data-popup-open]:focus-visible { outline-color: Highlight; }
   }
+
+  /* Data Table, row actions (look port O4): the 56 seat (size-control-5xl) holds the ghost sm More button centred in it. */
+  .basalt-table :is(td, th):has(> .basalt-row-actions) { padding-inline: var(--basalt-space-0); text-align: center; }
+
+  /* Resizable (look port O4; DECISIONS 492, 497, 498, 500). Two panes and a handle: a 1px border-divider line (a named structural vertical line, rule 6) with a
+     grip on it, the level's plate with an inset border-input edge (3:1), radius full. The hit area is 24 wide on a fine pointer and 44 on touch; the line
+     brightens to border-hover under a hovering pointer and while dragged, and the grip keeps its border-input edge (already the brighter). Focus is the +2 ring
+     round the grip. Under 720 the panes stack, a divider between them, and there is no handle. The edges are real borders, so forced colours keep them. */
+  .basalt-resizable { position: relative; display: grid; grid-template-columns: var(--_size, 50%) var(--basalt-space-6) minmax(0, 1fr); min-width: 0; }
+  .basalt-resizable-pane { min-width: 0; }
+  .basalt-resizable-handle { position: relative; display: grid; place-items: center; cursor: col-resize; touch-action: none; outline: none; user-select: none; }
+  .basalt-resizable-handle::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 50%; border-inline-start: var(--basalt-size-hairline) solid var(--basalt-border-divider); transition: border-color var(--basalt-duration-fast) var(--basalt-ease-out); }
+  .basalt-resizable[data-dragging] > .basalt-resizable-handle::before { border-color: var(--basalt-border-hover); }
+  @media (hover: hover) { .basalt-resizable-handle:hover::before { border-color: var(--basalt-border-hover); } }
+  .basalt-resizable[data-dragging], .basalt-resizable[data-dragging] * { cursor: col-resize; user-select: none; }
+  .basalt-resizable-grip { position: relative; box-sizing: border-box; width: var(--basalt-space-2); height: var(--basalt-space-6); border: var(--basalt-size-hairline) solid var(--basalt-border-input); border-radius: var(--basalt-radius-full); background: var(--basalt-plate); }
+  .basalt-resizable-handle:focus-visible > .basalt-resizable-grip { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  @media (pointer: coarse) { .basalt-resizable { grid-template-columns: var(--_size, 50%) var(--basalt-size-tap-min) minmax(0, 1fr); } }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
+  @media (width < 720px) {
+    .basalt-resizable { grid-template-columns: minmax(0, 1fr); }
+    .basalt-resizable-handle { display: none; }
+    .basalt-resizable-handle + .basalt-resizable-pane { border-block-start: var(--basalt-size-hairline) solid var(--basalt-border-divider); }
+  }
+  @media (prefers-reduced-motion: reduce) { .basalt-resizable-handle::before { transition: none; } }
+  @media (forced-colors: active) {
+    .basalt-resizable-handle::before { border-color: CanvasText; }
+    .basalt-resizable-grip { background: ButtonFace; border-color: ButtonText; }
+  }
+
+  /* Carousel (look port O4; DECISIONS 492, 497, 498, 500). A native scroll-snap track with no scrollbar: size-carousel-peek of the track under 720, two across
+     from 720, three from 1024, space-4 apart. The head is the title, the count (text-sm, secondary, tabular, in a seat as wide as its widest form) and the
+     joined secondary sm pair. The track fades the edge that hides more. Its frame holds space-1 of room round the slides so a slide's +2 ring is not cut,
+     and draws the track's own ring while the track is a keyboard stop (the mask is on the track, never on a ring). */
+  .basalt-carousel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--basalt-space-3); min-width: 0; }
+  .basalt-carousel-head { display: flex; align-items: center; gap: var(--basalt-space-3); min-width: 0; }
+  .basalt-carousel-title { flex: 1 1 auto; min-width: 0; margin: 0; color: var(--basalt-text-primary); font: var(--basalt-font-weight-semibold) var(--basalt-text-md-size) / var(--basalt-text-md-line-height) var(--basalt-font-family-sans); }
+  .basalt-carousel-count { flex: none; color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .basalt-carousel-count > .basalt-reserve { justify-items: end; }
+  .basalt-carousel-arrows { flex: none; }
+  .basalt-carousel-frame { position: relative; min-width: 0; margin: calc(-1 * var(--basalt-space-1)); border-radius: var(--basalt-radius-lg); }
+  .basalt-carousel-frame:has(> .basalt-carousel-track:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: calc(var(--basalt-size-focus-offset) - var(--basalt-space-1)); }
+  .basalt-carousel-track {
+    --_gap: var(--basalt-space-4);
+    display: grid; grid-auto-flow: column; grid-auto-columns: var(--basalt-size-carousel-peek); gap: var(--_gap);
+    padding: var(--basalt-space-1); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; outline: none;
+    scroll-snap-type: x mandatory; scroll-padding-inline: var(--basalt-space-1); scrollbar-width: none;
+  }
+  .basalt-carousel-track::-webkit-scrollbar { display: none; }
+  .basalt-carousel-slide { display: grid; min-width: 0; scroll-snap-align: start; }
+  .basalt-carousel-slide > * { min-width: 0; }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token */
+  @media (width >= 720px) { .basalt-carousel-track { grid-auto-columns: calc((100% - var(--_gap)) / 2); } }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-lg (1024px): a media query cannot read a token */
+  @media (width >= 1024px) { .basalt-carousel-track { grid-auto-columns: calc((100% - 2 * var(--_gap)) / 3); } }
+
+  /* Scroll Area (look port O4; DECISIONS 492, 497, 498, 500): the fade port made public. The frame takes the app's height and draws the ring at +2 while the
+     port is a keyboard stop; the port fills it, scrolls and fades ("Cut content fades", as shipped). Where the system draws classic bars the port's is thin,
+     border-input on a clear track, solid. The page's own scrollbar is untouched. */
+  .basalt-scroll-area { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .basalt-scroll-area-port { flex: 1 1 auto; min-width: 0; min-height: 0; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: var(--basalt-border-input) transparent; }
+  .basalt-scroll-area[data-axis="block"] > .basalt-scroll-area-port { overflow: hidden auto; scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-1-5)); }
+  .basalt-scroll-area[data-axis="inline"] > .basalt-scroll-area-port { overflow: auto hidden; scroll-padding-inline: calc(var(--basalt-size-scroll-fade) + var(--basalt-space-1-5)); }
+  .basalt-scroll-area[data-axis="both"] > .basalt-scroll-area-port { overflow: auto; scroll-padding: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-1-5)) calc(var(--basalt-size-scroll-fade) + var(--basalt-space-1-5)); }
+  .basalt-scroll-area:has(> .basalt-scroll-area-port:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  /* Flush in a panel (a Card's own child: the panel's edge clips it and its rim is there): the ring is drawn inside at −2, as a flush band's is, and
+     follows the panel's corners where the frame meets them. The frame draws nothing else, so its corners change no pixel at rest. */
+  .basalt-card > .basalt-scroll-area:has(> .basalt-scroll-area-port:focus-visible) { outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
+  .basalt-card > .basalt-scroll-area:first-child { border-start-start-radius: var(--basalt-radius-lg); border-start-end-radius: var(--basalt-radius-lg); }
+  .basalt-card > .basalt-scroll-area:last-child { border-end-start-radius: var(--basalt-radius-lg); border-end-end-radius: var(--basalt-radius-lg); }
+  @media (forced-colors: active) { .basalt-scroll-area-port { scrollbar-color: auto; } }
 
 }
