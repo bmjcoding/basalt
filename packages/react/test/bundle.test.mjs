@@ -1040,7 +1040,13 @@ test("Message loads no tooltip and no popover up front: no Base UI popup, no pos
 // found these three unmeasured at the first merge): a stage's run button carries its press's cause to the lazy anchored popover (causeOf, popup-input.ts), and
 // the popover marks a key's open and close. RunStage 40,130 to 40,759 (+629; 40,149 to 40,760), StageList, RunStage 41,385 to 42,014 (+629; 41,387 to 42,015),
 // StageRail, RunStage 41,730 to 42,359 (+629; 41,780 to 42,360).
-for (const [name, limit, phosphor] of [["StageMark", 23_372, true], ["StageBadge", 5_877, false], ["RunTimer", 7_295, false], ["RunAnnouncer", 600, false], ["formatRunTime", 919, false], ["RunStage", 41_672, true], ["StageList, RunStage", 42_927, true], ["StageRail, RunStage", 43_272, true]]) {
+// The agent trace, PR 1 (agent-trace decision.md): StageMark's faces move into stage-faces.tsx so a trace's seat can pass to its kind glyph, and formatRunTime
+// takes the rail's whole-second form. Measured with this file's graph() on origin/main 3a307999 and on the PR 1 head merged with it; each limit rises by the
+// increase alone: StageMark 24,231 to 24,455 (+224; 23,372 to 23,596), formatRunTime 1,643 to 1,682 (+39; 919 to 958), RunStage 42,717 to 42,940 (+223;
+// 41,672 to 41,895), StageList, RunStage 43,969 to 44,192 (+223; 42,927 to 43,150), StageRail, RunStage 44,314 to 44,535 (+221; 43,272 to 43,495, one
+// measure earlier); RunTimer 8,134 to 8,133. Main already measures over these limits (StageMark 24,231 against 23,372; tests paused since 24 Nov, DECISIONS
+// 359): this PR does not settle that drift.
+for (const [name, limit, phosphor] of [["StageMark", 23_596, true], ["StageBadge", 5_877, false], ["RunTimer", 7_295, false], ["RunAnnouncer", 600, false], ["formatRunTime", 958, false], ["RunStage", 41_895, true], ["StageList, RunStage", 43_150, true], ["StageRail, RunStage", 43_495, true]]) {
   test(`${name} alone loads no Base UI${phosphor ? "" : " and no Phosphor"} (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -1060,12 +1066,36 @@ for (const [name, limit, phosphor] of [["StageMark", 23_372, true], ["StageBadge
 // cimip-gaps-3 T1: the idle mark (CircleDashed) and RunTimer's minute grain: 42,930 on main, 48,818 here (+5,888), so the limit is 42,950 to 48,838.
 // The stream's merge (T1's idle and minute grain, T2's warning and its toggle count, T4's Reserve): 42,930 on origin/main 6a78d57c, 52,504 on the combined head (+9,574), so
 // main's 42,950 to 52,524.
-test("RunTimeline with RunStep loads Base UI's button and nothing else of Base UI (52,524 bytes at most)", async () => {
+// The agent trace, PR 1: StageMark's shared faces, 57,002 on origin/main 3a307999 to 57,226 (+224), so 52,524 to 52,748 (main is already over it).
+test("RunTimeline with RunStep loads Base UI's button and nothing else of Base UI (52,748 bytes at most)", async () => {
   const { bytes, inputs } = await graph("RunTimeline, RunStep");
-  assert.ok(bytes < 52_524, `RunTimeline bundle is ${bytes} bytes (limit 52,524)`);
+  assert.ok(bytes < 52_748, `RunTimeline bundle is ${bytes} bytes (limit 52,748)`);
   assert.deepEqual(inputs.filter((f) => /cmdk|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|progress|meter|tooltip)\//.test(f)), "an unrelated Base UI part");
 });
+
+// The agent trace, PR 1 (agent-trace decision.md, sections 6 and 13): each part's limit is its graph() on the PR 1 head (merged with origin/main 666aebaa; TraceStep 64,786) rounded up to the next 50. TraceStep carries
+// DisclosureRow (Base UI's collapsible), the shared faces, RunTimer and the overlay's ArrowsOutSimple, and no kind glyph; each kind is its own module and loads
+// one Phosphor glyph and no Base UI; TraceList, TraceThought and TraceDiff load neither.
+for (const [name, limit, marks] of [
+  ["TraceStep", 64_800, null], ["TraceList", 2_000, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
+  ["TraceKindCommand", 4_000, ["TerminalWindow"]], ["TraceKindRead", 3_800, ["File"]], ["TraceKindWeb", 6_650, ["Globe"]],
+  ["TraceKindThought", 6_950, ["Brain"]], ["TraceKindSubtask", 5_300, ["TreeStructure"]], ["TraceKindTool", 5_250, ["Wrench"]],
+]) {
+  test(`${name} stays at ${limit} bytes${marks ? `, loads no Base UI and ${marks.length ? `only Phosphor's ${marks[0]}` : "no Phosphor"}` : " and no kind glyph"}`, async () => {
+    const { bytes, inputs } = await graph(name);
+    assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
+    assert.deepEqual(inputs.filter((f) => /cmdk|shiki|run-timeline/.test(f)), [], `${name} loads cmdk, Shiki or RunTimeline's counter`);
+    const glyphs = [...new Set(inputs.filter((f) => /@phosphor-icons/.test(f)).map((f) => path.basename(f).replace(/\.es\.js$|\.mjs$|\.js$/, "")))].filter((m) => !/^(IconBase|context|SSRBase)$/.test(m)).sort();
+    if (marks) {
+      assert.deepEqual(inputs.filter((f) => /@base-ui/.test(f)), [], `${name} loads Base UI`);
+      assert.deepEqual(glyphs, marks);
+    } else {
+      assert.ok(!glyphs.some((g) => /^(TerminalWindow|File|Globe|Brain|TreeStructure|Wrench)$/.test(g)), `TraceStep loads a kind glyph: ${glyphs.join(", ")}`);
+      assert.ok(!inputs.some((f) => /trace-kind-/.test(f)), "TraceStep imports a kind module");
+    }
+  });
+}
 
 // cimip-gaps-3 T2: Stat's hint and a rail stage's detail open the anchored popover, which is lazy (anchored-popover.js, built on its own with Base UI's
 // popover inlined): neither Stat nor StageRail has it in its static graph, and each reaches it only through a dynamic import.
