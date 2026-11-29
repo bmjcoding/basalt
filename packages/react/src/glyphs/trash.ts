@@ -5,4 +5,5 @@ import { glyph } from "../glyph";
 export const TrashGlyph = /* @__PURE__ */ glyph({
   name: "trash",
   selected: [[6, 7, 7, 20.5], [7, 20.5, 17, 20.5], [17, 20.5, 18, 7], [4, 7, 20, 7], [9.5, 3.5, 14.5, 3.5], [10.25, 11, 10.25, 16.5], [13.75, 11, 13.75, 16.5]],
+  tall: true,
 });

@@ -8,4 +8,5 @@ export const MoreNavGlyph = /* @__PURE__ */ glyph({
   rest: { 1: [20, 8.25, 20, 20] },
   loops: [[0,1,2,3]],
   knock: [4,5,6],
+  tall: true,
 });

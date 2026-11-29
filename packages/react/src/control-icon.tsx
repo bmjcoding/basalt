@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { changes, glyphOf } from "./control-seat";
 import type { ControlIconProps, Shown } from "./control-seat";
-import { IconDrawing } from "./icon";
+import { IconDrawing, tallOf } from "./icon";
 import { useIcon } from "./icon-set";
 
 // How a control draws its glyph when the glyph can change (engineering that restores DECISIONS 38 and 55: the core glyphs morph where the
@@ -76,9 +76,9 @@ export function ControlIcon({ slot, resolved, ...given }: ControlIconProps) {
   // One lookup per seat: a control that resolved the icon already passes it as drawn, and no second lookup is made.
   const looked = useIcon(resolved ? undefined : given.icon, slot);
   const icon = resolved || !looked ? given.icon : looked;
-  const props = { ...given, icon };
+  const props = { ...given, icon, tall: tallOf(given.icon, slot) };
   const { selected = false, eager } = props;
   const data = glyphOf(icon);
   const [Morph, from] = useGlyphSlot({ icon, selected }, Boolean(eager && data && changes(data)));
-  return Morph ? <Morph {...props} from={from} /> : <IconDrawing icon={icon} size={props.size} selected={selected} fillSafe={props.fillSafe} />;
+  return Morph ? <Morph {...props} from={from} /> : <IconDrawing icon={icon} size={props.size} selected={selected} fillSafe={props.fillSafe} tall={props.tall} />;
 }

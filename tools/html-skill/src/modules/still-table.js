@@ -186,6 +186,12 @@
         if (cut && !cell.hasAttribute('data-cut')) { cell.setAttribute('data-cut', ''); cell.setAttribute('tabindex', '0'); }
         else if (!cut && cell.hasAttribute('data-cut')) { cell.removeAttribute('data-cut'); cell.removeAttribute('tabindex'); plate.close(cell); }
       });
+      // The open plate follows its cell (React's cell-peek.ts): a cell the table no longer holds closes it, and one still cut whose text changed is read again.
+      // A hovered cell removed before its wait ran opens nothing.
+      var open = plate.current(), hovered = plate.hovered();
+      if (open && !table.contains(open)) plate.close();
+      else if (open && open.hasAttribute('data-cut')) plate.refresh();
+      else if (!open && hovered && !table.contains(hovered)) plate.close();
     }
     function schedule() { if (!frame) frame = requestAnimationFrame(mark); }
     // Which cells are cut changes with the table's box, its rows, its text and a user's own spacing (WCAG 1.4.12), which a style sets without touching the table's box.

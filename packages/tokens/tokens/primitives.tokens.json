@@ -677,6 +677,14 @@
         }
       }
     },
+    "icon-lift": {
+      "$description": "The icon lift (DECISIONS 468): a tall glyph beside one line of text sits this far above the capitals' centre. The owner's chosen value, applied whole or not at all, never a measurement of the font (docs/foundations.md, Icons, Beside a line of text).",
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      }
+    },
     "focus-width": {
       "$type": "dimension",
       "$value": {
@@ -1438,6 +1446,11 @@
         "$type": "fontWeight",
         "$value": 600
       }
+    },
+    "cap-height": {
+      "$description": "Geist's cap height as a share of the em (OS/2 sCapHeight 710 of 1000, sans and mono): a fact of the font, not a choice. The new-tab arrow centres on the capitals with it (DECISIONS 468). A test reads it from the shipped fonts.",
+      "$type": "number",
+      "$value": 0.71
     }
   },
   "text": {

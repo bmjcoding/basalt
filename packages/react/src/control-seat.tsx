@@ -22,6 +22,8 @@ export interface ControlIconProps {
   slot?: SystemIconSlot;
   /** The icon is already the icon set's entry (the control looked it up once): it is drawn as given. */
   resolved?: boolean;
+  /** The given glyph is tall (`tallOf`, before the icon set's lookup), so its drawing carries `data-tall` whatever the set replaced it with (DECISIONS 468). */
+  tall?: boolean;
   /** A pressed toggle's seat: a change that ends without a flight (reduced motion, a pair the engine refuses, an interruption) crossfades over `duration-fast` (DECISIONS 361). */
   crossfade?: boolean;
 }

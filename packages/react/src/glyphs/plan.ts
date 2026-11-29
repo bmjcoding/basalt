@@ -8,4 +8,5 @@ export const PlanGlyph = /* @__PURE__ */ glyph({
   rest: { 3: [19, 9.25, 19, 21] },
   loops: [[0,1,2,3,4,5]],
   knock: [6,7],
+  tall: true,
 });

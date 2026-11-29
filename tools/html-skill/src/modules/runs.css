@@ -68,6 +68,9 @@
     .run-stages .run-stage-meta { display: none; }
   }
   :is(.run-stages, .run-steps) > :is(.run-stage, .run-step):not(:last-child)::after { content: ""; position: absolute; inset-block: var(--_ct) var(--_cb); inset-inline-start: var(--_cx); border-inline-start: var(--basalt-size-hairline) solid var(--basalt-border-input); }
+  /* The icon lift (DECISIONS 468): a stage's mark lifts as a seat on its 13px line, its ring with it, and each connector takes the same translate, so the
+     gaps stay space-1. The horizontal rail's mark sits above its name and does not lift; its rows under 480 do (below). */
+  :is(.run-stages, .run-steps) > :is(.run-stage, .run-step) > .run-mark, :is(.run-stages, .run-steps) > :is(.run-stage, .run-step):not(:last-child)::after { translate: 0 calc(-1 * var(--basalt-size-icon-lift)); }
 
   /* A rail: the same li on one line, two to four stages at any width, five or six from 480px of its own width (under it, drawn as rows). A node is
      the mark, the name (centred) and one status seat: the time, centred, or the word when it failed (danger, 500), was skipped or canceled
@@ -97,6 +100,7 @@
     .run-rail:has(> .run-stage:nth-child(5)) :is(.run-stage-word, .run-stage-time) { grid-column: 3; text-align: end; }
     .run-rail:has(> .run-stage:nth-child(5)) > .run-stage:not(:last-child)::before { content: none; }
     .run-rail:has(> .run-stage:nth-child(5)) > .run-stage:not(:last-child)::after { inset-block: var(--_ct) var(--_cb); inset-inline-start: var(--_cx); inline-size: 0; border: 0; border-inline-start: var(--basalt-size-hairline) solid var(--basalt-border-input); transform: none; transition: none; }
+    .run-rail:has(> .run-stage:nth-child(5)) > .run-stage > .run-mark, .run-rail:has(> .run-stage:nth-child(5)) > .run-stage:not(:last-child)::after { translate: 0 calc(-1 * var(--basalt-size-icon-lift)); }
   }
 
   /* A timeline's full rows: the mark, space-3, the sentence and the meta (a result, a middle dot, .run-step-time), the meta on the row's end edge and
