@@ -117,5 +117,8 @@
     .file-field[data-ready]:has(> input[type="file"]:focus-visible) { outline-color: Highlight; }
     /* A drag is a real 2px ButtonText border; the inline padding gives up the hairline (the box is a fixed height with no block padding, so nothing moves). */
     .file-field[data-ready][data-drag] { border-width: var(--basalt-size-indicator); padding-inline: calc(var(--basalt-space-2-5) - var(--basalt-size-hairline)); }
+    /* The icon is an SVG with a colour of its own, which it would keep: it inherits the text's system colour beside it, and GrayText when disabled. */
+    .file-field-face > svg { color: inherit; }
+    .file-field[data-ready]:has(> input:disabled) .file-field-face > svg { color: GrayText; }
   }
 }
