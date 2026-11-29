@@ -4578,7 +4578,7 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   at 16. **Failed, the whole tile is the Retry button**, named "Retry {name}: Not sent", the same dim with XCircle and "Retry" (text-xs, 500) on a
   `surface-top` chip, and the 45% danger hairline over the frame's fill: no red wash. **Any other file is a chip:** 32 tall, radius 6, the hairline (a chip
   is not a panel), the kind glyph at 16, the name at `text-xs` 500 cut with an ellipsis, its size and kind in secondary and the state's word, then a ghost
-  `xs` Retry when it failed and a ghost `xs` Remove; failed, the danger hairline and "Not sent" in `status-danger`. The state words are the queue's
+  `xs` Retry when it failed and a ghost `xs` Remove; failed, the danger hairline and "Not sent" in `status-danger`. Where the facts do not fit beside the name (a narrow tray, a phone's 44px actions), they take a second line under it, so the name is never cut to a letter and the state's word is never cut. The state words are the queue's
   (`FileRows`': "Waiting", "Sending", "Sent", "Not sent"). **Remove on a tile** is a 20px disc (`size-icon-md`) at its top end corner, `space-1-5` outside
   it on both sides, `surface-top` with the hairline, the core close at 16; its ring is the disc's, and its hit box is 24 on a fine pointer. **At touch
   size** (a coarse pointer, or a window under 720) the disc is drawn where it is and its 44 by 44 box lies along the row: 24px past the tile's end edge and
