@@ -4730,9 +4730,10 @@
     }
     :where([data-palette]:not([data-palette="basalt"])) .basalt-composer:not([data-disabled]):has(> .basalt-composer-field:focus) { --_field-edge: var(--basalt-field-edge-active, var(--basalt-field-edge)); }
   }
-  /* Forced colours: the frame is a real ButtonText border (GrayText when disabled), its hairline taken from the padding so nothing moves; the text has none. */
+  /* Forced colours: the frame is a real ButtonText border (GrayText when disabled), its hairline taken from the padding (and from the room it lends a hung
+     action, so the action stops inside the border) so nothing moves; the text has none. */
   @media (forced-colors: active) {
-    .basalt-composer { border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; padding: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); }
+    .basalt-composer { --basalt-edge-room: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); border: var(--basalt-size-hairline) solid ButtonText; box-shadow: none; padding: calc(var(--basalt-space-3) - var(--basalt-size-hairline)); }
     .basalt-composer[data-disabled] { border-color: GrayText; }
     .basalt-input.basalt-textarea.basalt-composer-field { border: 0; }
   }
