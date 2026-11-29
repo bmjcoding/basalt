@@ -162,24 +162,40 @@ describe("item 16: a timed Sparkline that shrinks draws no NaN", () => {
   const [series, setSeries] = React.useState({ data: [3, 9, 4, 7, 5], times: [${T(6)}, ${T(7)}, ${T(8)}, ${T(9)}, ${T(10)}] });
   window.shrink = () => {
     flushSync(() => setSeries({ data: [2, 6, 1], times: [${T(11)}, ${T(12)}, ${T(14)}] }));
-    return document.querySelector(".basalt-sparkline-line").getAttribute("points");
+    const svg = document.querySelector(".basalt-sparkline-plot svg");
+    const xs = [...svg.querySelectorAll(".basalt-sparkline-mark")].map((el) => el.tagName === "rect" ? Number(el.getAttribute("x")) + Number(el.getAttribute("width")) / 2 : Number(el.getAttribute("points").split(" ")[0].split(",")[0]));
+    return { points: document.querySelector(".basalt-sparkline-line").getAttribute("points"), xs, width: svg.viewBox.baseVal.width };
   };
   return <div style={{ width: 400 }}><B.Sparkline label="Loaves" paused={${paused}} data={series.data} times={series.times} marks={[{ time: series.times[1], label: "Oven on" }]} timeZone="UTC" /></div>;
 }
 ${render("<App />")}`;
   const points = (page) => page.$eval(".basalt-sparkline-line", (el) => el.getAttribute("points"));
   const marks = (page) => page.$$eval(".basalt-sparkline-plot .basalt-sparkline-mark", (els) => els.map((el) => [...el.attributes].map((a) => a.value).join(" ")));
+  // Each drawn mark's centre on the plot's x axis, and the plot's width W (the viewBox): a mark is never outside [0, W] (Neon's review of #209).
+  const markXs = (page) => page.$eval(".basalt-sparkline-plot svg", (svg) => ({
+    width: svg.viewBox.baseVal.width,
+    xs: [...svg.querySelectorAll(".basalt-sparkline-mark")].map((el) => el.tagName === "rect" ? Number(el.getAttribute("x")) + Number(el.getAttribute("width")) / 2 : Number(el.getAttribute("points").split(" ")[0].split(",")[0])),
+  }));
+  const inside = async (page, when) => {
+    const { width, xs } = await markXs(page);
+    for (const x of xs) assert.ok(Number.isFinite(x) && x >= 0 && x <= width, `${when}: a mark at x = ${x} on a plot ${width} wide`);
+  };
 
   for (const paused of [false, true]) {
     test(`five timed samples become three${paused ? ", paused" : ""}: every point and mark is a number, on the commit and after`, async () => {
       const page = await open(LINE(paused));
+      await inside(page, "before");
+      // Read inside the commit that shrinks it, before any effect or frame.
       const first = await page.evaluate(() => window.shrink());
-      assert.doesNotMatch(first, /NaN/, `the commit that shrinks it: ${first}`);
+      assert.doesNotMatch(first.points, /NaN/, `the commit that shrinks it: ${first.points}`);
+      for (const x of first.xs) assert.ok(Number.isFinite(x) && x >= 0 && x <= first.width, `the commit that shrinks it: a mark at x = ${x} on a plot ${first.width} wide`);
       await settle(page);
       await frames(page);
       const later = await points(page);
       assert.doesNotMatch(later, /NaN/, `after: ${later}`);
       for (const mark of await marks(page)) assert.doesNotMatch(mark, /NaN/);
+      await inside(page, "after");
+      if (!paused) assert.equal((await markXs(page)).xs.length, 1, "the new series' mark is drawn");
       if (!paused) assert.equal(later.split(" ").length, 3, "it lands on the three new samples");
       assert.deepEqual(page.errors, []);
       await page.close();

@@ -119,9 +119,13 @@ export function Sparkline({ data, loading = false, paused = false, label, empty 
   }
   // The moments the drawn samples were taken at. The eased snapshot keeps its old length for a commit after the samples change length (and while paused, until
   // it resumes), so it is drawn at the times that came with it, never at an index the new times do not have (NaN; shadcn logic audit, item 16).
-  const paired = React.useRef<number[] | null>(null);
-  if (moments && samples.length === moments.length) paired.current = moments;
-  const drawnTimes = !moments ? null : samples.length === moments.length ? moments : paired.current?.length === samples.length ? paired.current : null;
+  // The marks are held with them: a mark is placed on the times it was kept against, so it never lands outside the plot (Neon's review of #209).
+  const paired = React.useRef<{ times: number[]; marks: { time: number; label: string }[] } | null>(null);
+  const matched = moments !== null && samples.length === moments.length;
+  if (matched) paired.current = { times: moments, marks: kept };
+  const heldPair = !moments || matched ? null : paired.current?.times.length === samples.length ? paired.current : null;
+  const drawnTimes = !moments ? null : matched ? moments : heldPair?.times ?? null;
+  const drawnMarks = !moments ? [] : matched ? kept : heldPair?.marks ?? [];
   const drawnFirst = drawnTimes?.[0] ?? 0;
   const drawnSpan = (drawnTimes?.at(-1) ?? 0) - drawnFirst;
   const writeTime = (t: number) => (span < 48 * 3_600_000 ? formatClock(t, { timeZone, locale }) : formatDay(t, { now: last, timeZone, locale })).text;
@@ -210,7 +214,7 @@ export function Sparkline({ data, loading = false, paused = false, label, empty 
           <div className="basalt-sparkline-plot" ref={plotRef}>
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={box ? "none" : undefined} role="img" aria-label={said}>
               <polyline className="basalt-sparkline-line" points={points} />
-              {box ? kept.map((m, i) => { const p = pointAt(m.time); return markShape(i, p.x, p.y, box.mark, box.cut); }) : null}
+              {box ? drawnMarks.map((m, i) => { const p = pointAt(m.time); return markShape(i, p.x, p.y, box.mark, box.cut); }) : null}
             </svg>
           </div>
           {timed ? (
