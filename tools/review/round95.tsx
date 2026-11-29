@@ -4,9 +4,9 @@
 // shown before (main, emulated below) and after, in two unlike domains (a photo library, a parcel desk), at levels 0 to 3, under more contrast and in forced
 // colours. Built by Opus; the implementation has not been reviewed; the tests are written and not run (DECISIONS 359). Synthetic data only.
 //
-// "Before" is main's button paint, written here once from origin/main d58634b3 (components.css), scoped to `[data-a2-before]` on the root and inside
-// `@layer basalt`, so it outranks this branch's rules by specificity and never by an unlayered rule. Forced colours are unchanged by the decision, so the
-// before block stays out of that mode. The HTML skill's step is after only.
+// "Before" is main's own stylesheet (the PR's base, af3ade02, built in a temporary worktree by round95-before.mjs) drawn in place of this build's for the
+// "before" states: the same fixture, the same framing and capture height, every mode (main's hover gate, more contrast, forced colours) as main draws it
+// (Astra's review: no hand emulation). The skill's "before" is the same body composed by the base's own skill.
 
 import * as React from "react";
 
@@ -31,39 +31,8 @@ import type { Round } from "./rounds";
 
 declare const __SKILL_PAGES__: Record<string, string>;
 
-const B = "[data-a2-before][data-a2-before]";
-/** main's (d58634b3) button paint, every rule this PR changes, each lifted by the doubled root attribute. */
-const BEFORE_CSS = `@layer basalt { @media (forced-colors: none) {
-${B} .basalt-button[data-variant="secondary"] { background: var(--basalt-button-secondary-fill, var(--basalt-surface-raised)); box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-button-secondary-edge, transparent), var(--basalt-shadow-hairline); }
-${B} .basalt-button[data-variant="secondary"]:hover:not([data-disabled]) { background: var(--basalt-button-secondary-fill, var(--basalt-surface-raised)); box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-button-secondary-edge-hover, transparent), 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover), 0 0 0 var(--basalt-size-hairline) var(--basalt-surface-page); }
-${B} .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) { background: var(--basalt-button-secondary-fill-press, var(--basalt-state-selected)); }
-${B} .basalt-button[data-variant="secondary"][data-disabled] { background: var(--basalt-button-secondary-fill, var(--basalt-surface-raised)); box-shadow: 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
-${B} .basalt-button[data-variant="secondary"][data-loading] { background: var(--basalt-button-secondary-fill, var(--basalt-surface-raised)); box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-button-secondary-edge, transparent), var(--basalt-shadow-hairline); }
-${B} .basalt-button.basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]) { background: var(--basalt-plate); }
-${B} .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"] { box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
-${B} .basalt-button.basalt-button[aria-pressed="true"][data-variant="ghost"] { box-shadow: none; }
-${B} .basalt-button[data-variant="outline"] { background: transparent; box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge, var(--basalt-border-input)); }
-${B} .basalt-button[data-variant="outline"]:hover:not([data-disabled]) { background: transparent; box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge-hover, var(--basalt-text-primary)); }
-${B} .basalt-button[data-variant="outline"]:active:not([data-disabled]):not([data-busy]) { background: var(--basalt-state-selected); }
-${B} .basalt-button[data-variant="outline"][data-loading] { background: transparent; box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge, var(--basalt-border-input)); }
-${B} .basalt-button[data-variant="outline"][data-disabled] { background: transparent; box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
-${B} .basalt-button:is([data-variant="secondary"], [data-variant="ghost"]) > .basalt-button-count > span { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-input); }
-${B} .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) > .basalt-button-count > span,
-${B} .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]) > .basalt-button-count > span { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-input); }
-${B} .basalt-back-to-top.basalt-back-to-top[data-variant="secondary"] { box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-button-secondary-edge, transparent), var(--basalt-shadow-hairline); }
-${B} .basalt-back-to-top.basalt-back-to-top[data-variant="secondary"]:hover:not([data-disabled]) { box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-button-secondary-edge-hover, transparent), 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover), 0 0 0 var(--basalt-size-hairline) var(--basalt-surface-page); }
-${B} .basalt-filter-trigger[data-active]:not(:active) { background: var(--basalt-state-selected); }
-} }`;
-
-/** Marks the root for main's paint while a "before" state is shown (toasts and other portals sit outside the demo), and writes the block once. */
-function useBefore(state: string) {
-  const before = state.startsWith("before");
-  React.useLayoutEffect(() => {
-    document.documentElement.toggleAttribute("data-a2-before", before);
-    return () => document.documentElement.removeAttribute("data-a2-before");
-  }, [before]);
-  return before;
-}
+/** A "before" state: the page draws with main's stylesheet (walkthrough.tsx swaps it in before anything renders). */
+const isBefore = (state: string) => state.startsWith("before");
 
 const label: React.CSSProperties = { margin: "0 0 var(--basalt-space-2)", fontSize: "var(--basalt-text-xs-size)", lineHeight: "var(--basalt-text-xs-line-height)", color: "var(--basalt-text-secondary)" };
 const row: React.CSSProperties = { display: "flex", flexWrap: "wrap", gap: "var(--basalt-space-3)", alignItems: "center" };
@@ -71,7 +40,7 @@ const stack: React.CSSProperties = { display: "grid", gap: "var(--basalt-space-6
 const NOT_REVIEWED = "Decided by the council (the a2 round: Neon drafted, Astra checked, Fable decided, then revised after both final positions); the implementation has not been reviewed. The tests are written and not run (DECISIONS 359).";
 
 function Banner({ before }: { before: boolean }) {
-  return <p style={{ ...label, fontWeight: 600, color: "var(--basalt-text-primary)" }}>{before ? "Before: main (d58634b3), its paint emulated on this build" : "After: this branch"}</p>;
+  return <p style={{ ...label, fontWeight: 600, color: "var(--basalt-text-primary)" }}>{before ? "Before: main (af3ade02), its own stylesheet" : "After: this branch"}</p>;
 }
 
 /** One row of Secondary states, each held by the shot's forced pseudo-classes. */
@@ -105,10 +74,9 @@ function Levels({ words, count }: { words: string; count?: boolean }) {
 }
 
 function Secondary({ state }: { state: string }) {
-  const before = useBefore(state);
+  const before = isBefore(state);
   return (
     <div style={stack}>
-      <style>{BEFORE_CSS}</style>
       <Banner before={before} />
       <div><p style={{ ...label, color: "var(--basalt-text-primary)" }}>A photo library</p><Levels words="Export album" count /></div>
       <div><p style={{ ...label, color: "var(--basalt-text-primary)" }}>A parcel desk</p><Levels words="Hold parcel" /></div>
@@ -117,7 +85,7 @@ function Secondary({ state }: { state: string }) {
 }
 
 function Latched({ state }: { state: string }) {
-  const before = useBefore(state);
+  const before = isBefore(state);
   const set = (
     <div style={row}>
       <Button pressed icon={PauseGlyph}>Pause slideshow</Button>
@@ -133,7 +101,6 @@ function Latched({ state }: { state: string }) {
   );
   return (
     <div style={stack}>
-      <style>{BEFORE_CSS}</style>
       <Banner before={before} />
       <div><p style={label}>The page: latched secondary, the same off, latched and hovered, latched ghost, ghost off, two icon toggles, a latched count and a latched ghost's zero count</p>{set}</div>
       <Card><CardContent><p style={label}>Level 1</p>{set}<div style={{ marginTop: "var(--basalt-space-4)" }}><Card><CardContent><p style={label}>Level 2</p>{set}</CardContent></Card></div></CardContent></Card>
@@ -142,7 +109,7 @@ function Latched({ state }: { state: string }) {
 }
 
 function Outline({ state }: { state: string }) {
-  const before = useBefore(state);
+  const before = isBefore(state);
   const set = (
     <div style={row}>
       <Button variant="primary">Check out</Button>
@@ -156,7 +123,6 @@ function Outline({ state }: { state: string }) {
   );
   return (
     <div style={stack}>
-      <style>{BEFORE_CSS}</style>
       <Banner before={before} />
       <div><p style={label}>A camera shop, on the page: primary, then outline at rest, hovered, pressed, disabled, loading, and large</p>{set}</div>
       <Card><CardContent><p style={label}>Level 1</p>{set}</CardContent></Card>
@@ -193,10 +159,9 @@ function Toasts() {
 }
 
 function Consumers({ state }: { state: string }) {
-  const before = useBefore(state);
+  const before = isBefore(state);
   return (
     <div style={stack}>
-      <style>{BEFORE_CSS}</style>
       <Banner before={before} />
       <div>
         <p style={label}>Back to top (its dock's markup, shown and resting, then hovered): it floats, so it keeps its hairline and shadow-overlay</p>
@@ -216,10 +181,47 @@ function Consumers({ state }: { state: string }) {
       <Card><CardHeader><CardTitle>A diagram's controls</CardTitle></CardHeader><CardContent>
         <FlowchartDiagram {...(FLOW as unknown as React.ComponentProps<typeof FlowchartDiagram>)} />
       </CardContent></Card>
-      <Card><CardContent>
-        <p style={label}>A filter trigger with values chosen (data-active: today the selected wash over the ground; see the PR's open question)</p>
-        <div style={row}><MultiSelect toolbar label="Carrier" options={[{ value: "a", label: "Courier" }, { value: "b", label: "Post" }, { value: "c", label: "Freight" }]} defaultValue={["a", "b"]} /><MultiSelect toolbar label="Region" options={[{ value: "n", label: "North" }, { value: "s", label: "South" }]} /></div>
-      </CardContent></Card>
+    </div>
+  );
+}
+
+const CARRIERS = [{ value: "a", label: "Courier" }, { value: "b", label: "Post" }, { value: "c", label: "Freight" }];
+const REGIONS = [{ value: "n", label: "North" }, { value: "s", label: "South" }];
+
+/** Marks the first filter trigger inside it hovered for the shot (MultiSelect takes no data attribute of its own). */
+function HoverFirstTrigger({ children }: { children: React.ReactNode }) {
+  const host = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => { host.current?.querySelector(".basalt-filter-trigger")?.setAttribute("data-wt-force", "hover"); }, []);
+  return <div ref={host} style={{ display: "contents" }}>{children}</div>;
+}
+
+function Filters({ state }: { state: string }) {
+  const before = isBefore(state);
+  const set = (
+    <div style={row}>
+      <MultiSelect toolbar label="Carrier" options={CARRIERS} defaultValue={["a", "b"]} />
+      <MultiSelect toolbar label="Region" options={REGIONS} />
+      <HoverFirstTrigger><MultiSelect toolbar label="Carrier" options={CARRIERS} defaultValue={["c"]} /></HoverFirstTrigger>
+      <MultiSelect toolbar disabled label="Carrier" options={CARRIERS} defaultValue={["a"]} />
+      <Button pressed icon={PauseGlyph}>Pause slideshow</Button>
+    </div>
+  );
+  return (
+    <div style={stack}>
+      <Banner before={before} />
+      <div><p style={label}>A parcel desk's toolbar, on the page: with values chosen, with none, with values and hovered, disabled with a value; a latched Secondary beside them for its fill</p>{set}</div>
+      <Card><CardContent><p style={label}>Level 1</p>{set}<div style={{ marginTop: "var(--basalt-space-4)" }}><Card><CardContent><p style={label}>Level 2</p>{set}</CardContent></Card></div></CardContent></Card>
+    </div>
+  );
+}
+
+function ToastsDemo({ state }: { state: string }) {
+  const before = isBefore(state);
+  // The toasts hang from the top under 720 and sit in the bottom corner from 720: the words sit in the middle, clear of both.
+  return (
+    <div style={{ minHeight: 560, display: "flex", alignItems: "center" }}>
+      <Banner before={before} />
+      <p style={{ ...label, marginLeft: "var(--basalt-space-3)" }}>Two toasts, each with a secondary action (xs) on the toast's plate (level 1)</p>
       <Toasts />
     </div>
   );
@@ -230,13 +232,14 @@ function useRootTheme() {
   return React.useSyncExternalStore((change) => { const watch = new MutationObserver(change); watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); return () => watch.disconnect(); }, read, () => "dark");
 }
 
-function Skill() {
+function Skill({ state }: { state: string }) {
   const theme = useRootTheme();
   const [height, setHeight] = React.useState(600);
-  const source = (__SKILL_PAGES__["95-skill"] ?? "").replace("__THEME__", theme);
+  const source = (__SKILL_PAGES__[isBefore(state) ? "95-skill-before" : "95-skill"] ?? "").replace("__THEME__", theme);
   return (
     <div>
-      <p style={label}>The HTML skill: the default .btn on its plate (page, panel, nested panel), hovered, pressed, disabled, busy; outline; latched default and ghost</p>
+      <Banner before={isBefore(state)} />
+      <p style={label}>The HTML skill: the default .btn on its plate (page, panel, nested panel), hovered, pressed, disabled, busy; outline at rest and hovered; latched default and ghost; a toolbar filter with values chosen and one without</p>
       {/* sink: a page compose.mjs built at review-build time from this round's synthetic body (round95-skill.mjs), with the shot's theme in its placeholder; the frame runs the page's own script */}
       {/* oxlint-disable-next-line react/iframe-missing-sandbox -- a page compose.mjs built at review-build time from a synthetic body; the frame runs the page's own script */}
       <iframe title="The HTML skill's buttons" srcDoc={source} onLoad={(event) => { const doc = event.currentTarget.contentDocument; if (doc) setHeight(doc.documentElement.scrollHeight); }} style={{ width: "100%", height, border: 0, display: "block" }} />
@@ -245,36 +248,35 @@ function Skill() {
 }
 
 const BEFORE_AFTER = ["before", "more-contrast", "before-more-contrast", "forced-colours"];
+const RULING = "The decider ruled alone, after the final positions: a trigger with values chosen is its Secondary one rung up, the press fill. Neither Astra nor Neon has reviewed the ruling.";
 
 export const ROUND_95: Round = {
   id: "95",
   title: "Take A′, PR 1: Secondary on the plate, a quieter Outline, latched toggles one rung up",
   reviewed: false,
   summary:
-    "The first of five PRs bringing take A′ into Basalt (the a2 council's decision, final with its revisions). Secondary is its level's plate with no edge; hover and press are the plate under the hover and selected washes as one colour; disabled is the hover wash. Outline's edge is the hairline. A latched toggle is the press fill, secondary and ghost alike, with no edge. Under more contrast a secondary has an edge in every state. The count pill's edge is secondary ink on the press fill. Back to top keeps its hairline and shadow over the plate. A palette gains button.secondary.fillHover; Outline's edges step under more contrast.",
+    "The first of five PRs bringing take A′ into Basalt (the a2 council's decision, final with its revisions). Secondary is its level's plate with no edge; hover and press are the plate under the hover and selected washes as one colour; disabled is the hover wash. Outline's edge is the hairline. A latched toggle is the press fill, secondary and ghost alike, with no edge. Under more contrast a secondary has an edge in every state. The count pill's edge is secondary ink on the press fill. Back to top keeps its hairline and shadow over the plate. A filter trigger with values chosen is the press fill (the decider's ruling, not reviewed). A palette gains button.secondary.fillHover; Outline's edges step under more contrast. Every before is main's own stylesheet.",
   steps: [
     {
       id: "secondary",
       name: "Before and after: Secondary at levels 0 to 3, in every state",
-      intro: "The default Button rests on its level's plate with primary ink and no edge. Hover and press are the plate under Basalt's hover and selected washes, as one colour. Disabled is the hover wash with disabled ink; loading keeps the resting fill.",
+      intro: "The default Button rests on its level's plate with primary ink and no edge. Hover and press are the plate under Basalt's hover and selected washes, as one colour. Disabled is the hover wash with disabled ink; loading keeps the resting fill, hovered or not.",
       decisions: ["No new token: the washes' own alphas (4% and 7% black in light, 6% and 9% white in dark).", "The count pill's edge is secondary ink on the press fill (2.97:1 for the input boundary there at dark levels 2 and 3).", "Under more contrast the edge is the variant's: the hairline at rest, border-hover on hover and press, the hairline at 50% when disabled.", NOT_REVIEWED],
       tryIt: ["Hover and press a secondary on each level: the fill steps, the label never moves."],
       states: BEFORE_AFTER,
       widths: [1440, 390],
-      height: 900,
-      heights: { "before@1440": 1460, "before-more-contrast@1440": 1460, "before@390": 2900, "before-more-contrast@390": 2900 },
+      pages: true,
       demo: ({ state }) => <Secondary state={state} />,
     },
     {
       id: "latched",
       name: "Before and after: latched toggles, one rung up",
       intro: "A latched toggle is the press fill, the level's plate under the selected wash, for secondary and ghost alike, with no edge: it is never a resting secondary. Its glyph's selected form or the check still says it.",
-      decisions: ["Today's border-hover edge on a latched secondary goes: an edge that appears only when on would mark a state with an outline.", "Under more contrast a latched secondary keeps the variant's edge at border-hover; a latched ghost gains none.", NOT_REVIEWED],
+      decisions: ["Today's border-hover edge on a latched secondary goes: an edge that appears only when on would mark a state with an outline.", "Under more contrast a latched secondary keeps the variant's edge at border-hover; a latched ghost gains none.", "In forced colours a latched toggle's count pill is HighlightText (found in review; the before shows main's ButtonText).", NOT_REVIEWED],
       tryIt: ["Compare a latched secondary with the same button off beside it."],
-      states: BEFORE_AFTER,
+      states: [...BEFORE_AFTER, "before-forced-colours"],
       widths: [1440, 390],
-      height: 600,
-      heights: { "before@1440": 560, "before-more-contrast@1440": 560, "before@390": 1500, "before-more-contrast@390": 1500 },
+      pages: true,
       demo: ({ state }) => <Latched state={state} />,
     },
     {
@@ -285,32 +287,53 @@ export const ROUND_95: Round = {
       tryIt: ["Hover an outline: the wash comes in and the edge steps."],
       states: BEFORE_AFTER,
       widths: [1440, 390],
-      height: 600,
-      heights: { "before@1440": 520, "before-more-contrast@1440": 520, "before@390": 1060, "before-more-contrast@390": 1060 },
+      pages: true,
       demo: ({ state }) => <Outline state={state} />,
     },
     {
       id: "consumers",
-      name: "Before and after: the Secondary consumers (Back to top, Reveal, CopyButton, a chart's and a diagram's controls, toast actions, the filter trigger)",
-      intro: "Every part that draws a secondary takes the plate: Back to top keeps its hairline and shadow-overlay because it floats over any content; toasts are level 1, so their actions sit on plate-1.",
-      decisions: ["Back to top drew no overlay shadow on main (the secondary rule outranked its own); it now keeps both, as foundations says.", "The filter trigger's chosen state is an open question for the owner (see the PR).", NOT_REVIEWED],
+      name: "Before and after: the Secondary consumers (Back to top, Reveal, CopyButton, a chart's and a diagram's controls)",
+      intro: "Every part that draws a secondary takes the plate. Back to top keeps its hairline and shadow-overlay because it floats over any content.",
+      decisions: ["Back to top drew no overlay shadow on main (the secondary rule outranked its own); it now keeps both, as foundations says.", NOT_REVIEWED],
       tryIt: ["Hover Back to top: the edge steps and the shadow stays."],
       states: ["before", "more-contrast", "forced-colours"],
       widths: [1440, 390],
-      height: 1500,
-      heights: { "before@1440": 1900, "before@390": 2700 },
+      pages: true,
       demo: ({ state }) => <Consumers state={state} />,
     },
     {
-      id: "skill",
-      name: "The HTML skill: the default .btn on the plate, outline, latched",
-      intro: "The skill's default .btn takes the panel's solid plate, with the same hover, press, disabled and more-contrast paint; data-variant=\"outline\" completes the ladder; a latched .btn moves up a rung and keeps its edge under more contrast.",
-      decisions: [NOT_REVIEWED],
-      tryIt: ["Hover a .btn in the frame."],
-      states: ["more-contrast", "forced-colours"],
+      id: "filter",
+      name: "Before and after: a filter trigger with values chosen is the press fill",
+      intro: "A trigger with values chosen is its Secondary one rung up: the press fill, no edge, at rest, hovered, pressed and while its checklist is open. Its value carries the state (\u201cAny\u201d becomes the first chosen name and \u201c+N\u201d, in primary ink). Disabled, it is a disabled Secondary, its value in disabled ink.",
+      decisions: ["Never aria-pressed and never Highlight: it opens a popup; the words carry the state in forced colours.", "Under more contrast it keeps the Secondary's edge at border-hover.", RULING, NOT_REVIEWED],
+      tryIt: ["Choose a carrier: the trigger steps up a rung; clear it and it rests."],
+      states: [...BEFORE_AFTER, "before-forced-colours"],
       widths: [1440, 390],
-      height: 700,
-      demo: () => <Skill />,
+      pages: true,
+      demo: ({ state }) => <Filters state={state} />,
+    },
+    {
+      id: "toasts",
+      name: "Before and after: toast actions",
+      intro: "A toast is level 1, so its secondary action sits on plate-1.",
+      decisions: [NOT_REVIEWED],
+      tryIt: ["Press Release."],
+      states: ["before", "more-contrast", "forced-colours"],
+      widths: [1440, 390],
+      pages: true,
+      height: 640,
+      demo: ({ state }) => <ToastsDemo state={state} />,
+    },
+    {
+      id: "skill",
+      name: "Before and after: the HTML skill: the default .btn on the plate, outline, latched, the filter trigger",
+      intro: "The skill's default .btn takes the panel's solid plate, with the same hover, press, disabled and more-contrast paint; data-variant=\"outline\" completes the ladder; a latched .btn moves up a rung and keeps its edge under more contrast; a toolbar filter with values chosen takes the press fill.",
+      decisions: ["Before is the same body composed by main's own skill (outline did not exist there: it draws as a default .btn).", NOT_REVIEWED],
+      tryIt: ["Hover a .btn in the frame."],
+      states: ["before", "more-contrast", "forced-colours"],
+      widths: [1440, 390],
+      pages: true,
+      demo: ({ state }) => <Skill state={state} />,
     },
   ],
 };

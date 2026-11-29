@@ -85,7 +85,8 @@ describe("D11b: the outline variant (A7)", () => {
       assert.ok(s.shadow.includes(s.hairline) && s.shadow.includes("inset"), `rest edge is the hairline, inside the box: ${s.shadow}`);
       assert.equal(s.color, s.primary);
       await o.hover();
-      await page.waitForFunction(() => { const el = document.querySelector("[data-variant=outline]"); return getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)"; });
+      // The hover's background and edge transition over duration-fast: read them once it has run out, not part-way.
+      await settle(page);
       s = await read();
       assert.equal(s.bg, s.washHover, "hover is the hover wash");
       assert.ok(s.shadow.includes(s.hover), `hover edge is border-hover: ${s.shadow}`);

@@ -116,7 +116,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   is sized for its longest form under WCAG 1.4.12 spacing, and so is a header's label for its column (a sortable header is its own
   button and opens no plate).
 - **The multi-select filter:** any-of-many is chips with no track (a check on, a plus off, a 100ms crossfade, kept under reduced motion), checkboxes
-  in a labelled group; seven or more values, or a toolbar, are a trigger and a checklist, by count and never viewport.
+  in a labelled group; seven or more values, or a toolbar, are a trigger and a checklist, by count and never viewport. A trigger with values chosen is its Secondary one rung up: the press fill, with no edge.
   Clear stays mounted and `aria-disabled` at zero, keeping focus. One debounced polite result line is what is spoken.
 - **The skip link and the required mark:** a focused skip link hangs under a sticky bar, `space-2` below its line, on the brand's start
   edge, floating (level 3, the rim, `shadow-overlay`, radius 8). A required field shows "Required" directly after its label in tertiary

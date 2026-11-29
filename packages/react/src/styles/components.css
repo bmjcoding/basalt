@@ -395,7 +395,8 @@
      Never a scale. Only on devices that really hover, so touch doesn't stick. */
   @media (hover: hover) {
     .basalt-button[data-variant="primary"]:hover:not([data-disabled]) { background: var(--basalt-button-primary-fill-hover, var(--basalt-action-primary-hover)); }
-    .basalt-button[data-variant="secondary"]:hover:not([data-disabled]) {
+    /* Never on a loading button (it keeps its resting fill) or a disabled one, a fieldset's included (:disabled with no data-disabled). */
+    .basalt-button[data-variant="secondary"]:hover:not([data-disabled], [data-loading], :disabled) {
       background: var(--_sec-hover);
       box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-button-secondary-edge-hover, transparent);
     }
@@ -475,7 +476,7 @@
   /* On the press fill (a pressed or latched secondary, a latched ghost) the pill's edge is secondary ink, a zero count's too: the input boundary is
      2.97:1 there at dark levels 2 and 3. At rest and on hover it stays the input boundary (3.10:1 or better). */
   .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) > .basalt-button-count > span,
-  .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]) > .basalt-button-count > span { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-secondary); }
+  .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):not([data-disabled], :disabled) > .basalt-button-count > span { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-secondary); }
 
   /* Two lines (DECISIONS 154, D11b): the label over a note, start-aligned, at least 64 tall; in a container 340 to 480 wide the two share one line,
      the label first and the note at the end, baseline-aligned and 12px apart, at 48. The label's own line is 14/20 (a <code> in it is mono). */
@@ -540,13 +541,14 @@
   .basalt-icon > [data-fade="in"] { animation: basalt-fade-in var(--basalt-duration-fast) var(--basalt-ease-out) both; }
   /* Latched is one rung up (take A′, PR 1): the press fill, for secondary and ghost alike (a secondary's own, a ghost's plate under the selected wash), with
      no edge, so a latched toggle never reads as a resting secondary and no edge appears only when it is on. */
-  .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"] { background: var(--_sec-press); }
-  .basalt-button.basalt-button[aria-pressed="true"][data-variant="ghost"] { background: var(--_plate-press); }
-  .basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled]):not([data-loading]) {
+  /* A disabled latched toggle (its own or a fieldset's) draws disabled: the state stays in its glyph's selected form or check, never the press fill. */
+  .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled], :disabled) { background: var(--_sec-press); }
+  .basalt-button.basalt-button[aria-pressed="true"][data-variant="ghost"]:not([data-disabled], :disabled) { background: var(--_plate-press); }
+  .basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled], :disabled):not([data-loading]) {
     background: var(--_sec-press);
     color: var(--basalt-text-primary);
   }
-  .basalt-button[aria-pressed="true"][data-variant="ghost"]:not([data-disabled]):not([data-loading]) {
+  .basalt-button[aria-pressed="true"][data-variant="ghost"]:not([data-disabled], :disabled):not([data-loading]) {
     background: var(--_plate-press);
     color: var(--basalt-text-primary);
   }
@@ -558,7 +560,7 @@
   /* Disabled takes the inverse fill away, so it gives the parent's selected-text pair back. */
   .basalt-button[data-variant="primary"][data-disabled] { background: var(--basalt-button-primary-fill-disabled, var(--basalt-state-selected)); --_ink-disabled: var(--basalt-button-primary-ink-disabled, var(--basalt-text-disabled)); --basalt-selection-fill: inherit; --basalt-selection-ink: inherit; }
   /* A disabled secondary is the hover wash with disabled ink and no edge: never the enabled plate. */
-  .basalt-button[data-variant="secondary"][data-disabled] { background: var(--basalt-state-hover); box-shadow: 0 0 0 var(--basalt-size-hairline) transparent; }
+  .basalt-button[data-variant="secondary"]:is([data-disabled], :disabled) { background: var(--basalt-state-hover); box-shadow: 0 0 0 var(--basalt-size-hairline) transparent; color: var(--basalt-text-disabled); cursor: not-allowed; }
   .basalt-button[data-variant="danger"][data-disabled],
   .basalt-button[data-variant="outline"][data-disabled] { box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
 
@@ -588,11 +590,11 @@
     .basalt-button[data-variant="secondary"],
     .basalt-button[data-variant="secondary"][data-loading] { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hairline); }
     @media (hover: hover) {
-      .basalt-button[data-variant="secondary"]:hover:not([data-disabled]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
+      .basalt-button[data-variant="secondary"]:hover:not([data-disabled], [data-loading], :disabled) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
     }
     .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]),
-    .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
-    .basalt-button.basalt-button[data-variant="secondary"][data-disabled] { box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
+    .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled], :disabled) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
+    .basalt-button.basalt-button[data-variant="secondary"]:is([data-disabled], :disabled) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
   }
 
   /* ---- TextButton (DECISIONS 154, D5d) ----
@@ -3716,7 +3718,14 @@
   .basalt-filter-trigger-value[data-seat] > * { grid-area: 1 / 1; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .basalt-filter-trigger-sizer { visibility: hidden; user-select: none; pointer-events: none; }
   .basalt-filter-trigger[data-active] .basalt-filter-trigger-value { color: var(--basalt-text-primary); }
-  .basalt-filter-trigger[data-active]:not(:active) { background: var(--basalt-state-selected); }
+  /* A trigger with values chosen is its Secondary one rung up (take A′ PR 1, the decider's ruling): the press fill, no edge, at rest, hovered, pressed and while
+     the checklist is open, as a latched toggle is; never aria-pressed and never Highlight. Its value carries the state. Under more contrast it keeps the
+     Secondary's edge at border-hover. Disabled, it is a disabled Secondary, its value in disabled ink. Later than the Secondary's hover at the same weight. */
+  .basalt-filter-trigger[data-active][data-variant="secondary"]:not([data-disabled], :disabled) { background: var(--_sec-press); box-shadow: 0 0 0 var(--basalt-size-hairline) transparent; }
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    .basalt-filter-trigger[data-active][data-variant="secondary"]:not([data-disabled], :disabled) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
+  }
+  .basalt-filter-trigger:is([data-disabled], :disabled) .basalt-filter-trigger-value { color: var(--basalt-text-disabled); }
   .basalt-filter-trigger:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-filter-popup { min-width: min(var(--basalt-size-select-min), var(--available-width, var(--basalt-size-select-min))); }
   .basalt-filter-row .basalt-menu-check { color: inherit; }
@@ -9386,7 +9395,7 @@
   /* It floats over any content, so over the secondary plate it keeps its hairline (which steps under more contrast) and shadow-overlay, at rest, pressed and
      hovered (take A′, PR 1). The doubled class outranks the secondary's own edges, which a floating control does not take. */
   .basalt-back-to-top.basalt-back-to-top[data-variant="secondary"],
-  .basalt-back-to-top.basalt-back-to-top[data-variant="secondary"]:active { box-shadow: var(--basalt-shadow-hairline), var(--basalt-shadow-overlay); }
+  .basalt-back-to-top.basalt-back-to-top[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) { box-shadow: var(--basalt-shadow-hairline), var(--basalt-shadow-overlay); }
   @media (hover: hover) {
     .basalt-back-to-top.basalt-back-to-top[data-variant="secondary"]:hover:not([data-disabled]) { box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover), 0 0 0 var(--basalt-size-hairline) var(--basalt-surface-page), var(--basalt-shadow-overlay); }
   }
@@ -9622,7 +9631,7 @@
       border: var(--basalt-size-hairline) solid ButtonText;
       box-shadow: none;
     }
-    .basalt-button[data-disabled], .basalt-input[data-disabled], .basalt-select-trigger[data-disabled] { border-color: GrayText; color: GrayText; }
+    .basalt-button[data-disabled], .basalt-button[data-variant="secondary"]:disabled, .basalt-input[data-disabled], .basalt-select-trigger[data-disabled] { border-color: GrayText; color: GrayText; }
     /* A field being written: its fill is dropped, so the boundary is dashed (a shape, as a skeleton's edge is its own) and stays ButtonText, never GrayText. */
     .basalt-input[data-writing] { border-style: dashed; animation: none; }
     .basalt-input[data-writing]:not(:focus-visible) { outline: none; }
@@ -10105,6 +10114,9 @@
     /* A latched toggle is Highlight, so its count is HighlightText, edge and number, as its label is (found in take A′ PR 1's review: ButtonText on Highlight was
        illegible, a zero count most). */
     .basalt-button[aria-pressed="true"] > .basalt-button-count > span { border-color: HighlightText; color: HighlightText; }
+    /* The press-fill pill edge is a box-shadow the latched parent's forced-color-adjust: none would let through beside the system border: cleared at the same weight. */
+    .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) > .basalt-button-count > span,
+    .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):not([data-disabled], :disabled) > .basalt-button-count > span { box-shadow: none; }
     .basalt-button:is([data-variant="primary"], [data-variant="secondary"], [data-variant="outline"]):not([data-disabled], [data-loading]) > .basalt-button-amount { opacity: 1; }
     .basalt-switch-row,
     .basalt-option-chip { border-color: ButtonText; color: ButtonText; }

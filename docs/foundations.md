@@ -515,7 +515,7 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   secondary and ghost alike, so a latched toggle is never a resting secondary. The label steps to `text-primary` with no weight change, no edge appears (an
   edge that appears only when on would mark a state with an outline), a ghost gains its rectangle, and the radius does not change. Under more contrast the
   edge belongs to the variant, never to the state: a latched secondary keeps the edge every secondary has in the mode, at `border-hover`; a latched ghost gains
-  none, and its fill, its primary ink and its glyph's selected form or check carry it. A text toggle carries its glyph (`icon`) in a 16px seat before the label. Pressed, the seat shows the
+  none, and its fill, its primary ink and its glyph's selected form or check carry it. A disabled latched toggle (its own or a fieldset's) draws disabled, never the press fill; its glyph's selected form or check keeps the state. A filter trigger with values chosen takes the same press fill without the toggle's semantics (see "The multi-select filter", below). A text toggle carries its glyph (`icon`) in a 16px seat before the label. Pressed, the seat shows the
   glyph's selected form, or the core check where the glyph has none; the two crossfade over `duration-fast`. The seat is never
   empty, and both states are one width. An IconButton toggle carries no check: the plate, the ink step and the glyph's
   selected form (a core glyph closes and fills (pause fills its bars); a `fillSafe` Phosphor glyph fills) say it. The momentary .98 press stays
@@ -565,7 +565,7 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   Tab reaches each chip and Space toggles it, and the visible "2 of 4" (or "Any") is the group's description, not live.
   **Seven or more values, or any use in a toolbar, are a trigger and a checklist**: a non-modal popup of popup rows, with
   the same checkbox group, a count and Clear in its footer. The switch depends on the count and the `toolbar` prop, never
-  the viewport. **Clear** is always mounted, in place, with the same label; at zero it is `aria-disabled`, not `disabled`
+  the viewport. A trigger with values chosen is its Secondary one rung up: the press fill, with no edge, at rest, hovered, pressed and while its checklist is open, as a latched toggle is. Under more contrast it keeps the Secondary's edge at `border-hover`. It is never `aria-pressed` and never `Highlight`. Its value carries the state ("Any" becomes the first chosen name and "+N", in primary ink), and the fill repeats it. Disabled, it is a disabled Secondary, its value in disabled ink. (Take A′ PR 1: ruled by the decider alone after the final positions; neither reviewer has seen it.) **Clear** is always mounted, in place, with the same label; at zero it is `aria-disabled`, not `disabled`
   (activation is suppressed and keyboard focus stays on it), and it never hides and never moves focus. In the chips' head Clear follows the label and the count follows Clear, `space-2` apart ("Status · Clear · 2 of 4"), so Clear never
   moves as the count changes and the count's spare room is the row's open end ("Any" and "N of N" share one grid cell, tabular
   figures). The checklist's footer is the count at its start and Clear at its end, both on the popup's line, `space-4` in, with Clear

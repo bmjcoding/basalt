@@ -190,6 +190,9 @@ test("A′ PR 1: Outline's edges are decorative (a 1.2:1 edge passes) and step u
   assert.match(css, /prefers-contrast: more\) \{ \[data-palette="quiet-outline"\] \{[^}]*--basalt-button-outline-edge: initial;[^}]*--basalt-button-outline-edge-hover: initial;/);
   // Swift: steppingLines (Basalt+SwiftUI.swift) names the two hooks, so `value(_:contrast: .increased)` is nil for them.
   const swift = readFileSync(new URL("../../../Sources/BasaltTokens/Basalt+SwiftUI.swift", import.meta.url), "utf8");
-  const lines = swift.slice(swift.indexOf("steppingLines"), swift.indexOf("]", swift.indexOf("steppingLines")));
+  // The initializer, not the type: `steppingLines: [KeyPath<…>] = [ … ]`, read from its "= [" to the bracket that closes it.
+  const open = swift.indexOf("= [", swift.indexOf("static let steppingLines"));
+  assert.ok(open > 0, "steppingLines has an initializer");
+  const lines = swift.slice(open, swift.indexOf("]", open + 3));
   for (const name of ["buttonOutlineEdge", "buttonOutlineEdgeHover"]) assert.match(lines, new RegExp(`\\\\\\.${name}\\b`));
 });

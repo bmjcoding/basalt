@@ -36,6 +36,12 @@ extension EnvironmentValues {
   }
 }
 
+extension View {
+  /// What a surface holds sits on that surface's level: a view that paints `surfaceRaised` (a card, a callout) passes level 1 to its content, so a
+  /// Secondary Button inside takes plate 1 wherever the surface sits, as the web's `data-level` gives `--basalt-plate`.
+  func basaltSurfaceLevel(_ level: Int) -> some View { environment(\.basaltLevel, min(max(level, 0), 3)) }
+}
+
 /// A colour a control draws: a themed colour at an opacity, or nothing (`clear`). What a control's paint function returns, so a test can ask it.
 struct BasaltPaint: Equatable {
   var color: Basalt.ThemedColor?

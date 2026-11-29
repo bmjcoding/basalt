@@ -251,10 +251,12 @@ describe("A′ PR 1: a palette's Secondary hooks", () => {
       const page = await paletted("slate", { theme });
       assert.equal(await page.locator("#s").evaluate((n) => getComputedStyle(n).backgroundColor), rgb(fill[theme]));
       await page.locator("#s").hover();
+      await settle(page); // the hover transition (duration-fast) runs out before the colour is read
       assert.equal(await page.locator("#s").evaluate((n) => getComputedStyle(n).backgroundColor), rgb(theme === "dark" ? "#333336" : "#dcdcd9"));
       await page.close();
       const derived = await paletted("rest", { theme });
       await derived.locator("#s").hover();
+      await settle(derived); // the hover transition (duration-fast) runs out before the colour is read
       const [got, want] = await derived.evaluate((t) => {
         const px = (v) => { const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d"); x.fillStyle = v; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].join(","); };
         const i = document.createElement("i"); i.style.backgroundColor = t === "dark" ? "color-mix(in srgb, var(--basalt-neutral-100) 6%, var(--basalt-button-secondary-fill))" : "color-mix(in srgb, var(--basalt-neutral-0) 4%, var(--basalt-button-secondary-fill))"; document.body.append(i);
@@ -284,6 +286,177 @@ describe("A′ PR 1, found in review: forced colours, a latched toggle's count",
       const s = await page.locator(`#${id} .basalt-button-count > span`).evaluate((n) => ({ border: getComputedStyle(n).borderTopColor, colour: getComputedStyle(n).color }));
       assert.deepEqual([s.border, s.colour], [ink, ink], id);
     }
+    await page.close();
+  });
+});
+
+// ---- Astra's review of 95dd7b9b: the combined states, the forced-colours pill, Back to top's press; and the decider's filter-trigger ruling ----
+
+/** `css` as painted where `#id` sits, through a probe under its parent (the level, the theme). */
+const paintOf = (page, id, css) => reads(page).probe(id, css);
+
+describe("A′ PR 1, combined states (Astra's review)", () => {
+  const JSX = `<B.Button id="busy" loading>Export</B.Button><B.Button id="rest">Export</B.Button><B.Button id="off-on" disabled pressed icon={B.PauseGlyph}>Pause</B.Button><B.Button id="ghost-off-on" variant="ghost" disabled pressed icon={B.PauseGlyph}>Pause</B.Button><fieldset disabled style={{ border: 0, padding: 0, margin: 0 }}><B.Button id="fs">Export</B.Button><B.Button id="fs-on" pressed icon={B.PauseGlyph}>Pause</B.Button></fieldset>`;
+  for (const theme of THEMES) {
+    test(`${theme}: hover never beats loading: a hovered loading Secondary keeps the resting fill, and under more contrast the resting edge`, async () => {
+      for (const contrast of ["no-preference", "more"]) {
+        const { page } = await open(JSX, { theme, contrast });
+        const r = reads(page);
+        await page.locator("#busy").hover();
+        await settle(page);
+        const busy = await r.paint("busy");
+        assert.equal(busy.bg, await paintOf(page, "busy", "var(--basalt-plate)"), `${contrast}: the resting fill`);
+        if (contrast === "more") {
+          assert.ok(busy.shadow.includes(await r.colour("var(--basalt-border-hairline)")), `more contrast: the resting edge (${busy.shadow})`);
+          assert.ok(!busy.shadow.includes(await r.colour("var(--basalt-border-hover)")), "never the hover edge");
+        }
+        await page.close();
+      }
+    });
+
+    test(`${theme}: a disabled latched Secondary (its own or a fieldset's) draws disabled, never the press fill; a disabled latched ghost has no fill`, async () => {
+      const { page } = await open(JSX, { theme });
+      const r = reads(page);
+      const wash = await paintOf(page, "rest", "var(--basalt-state-hover)");
+      const press = await paintOf(page, "rest", UNDER("press"));
+      for (const id of ["off-on", "fs-on"]) {
+        const p = await r.paint(id);
+        assert.equal(p.bg, wash, `${id}: the hover wash`);
+        assert.notEqual(p.bg, press, `${id}: never the press fill`);
+        assert.equal(p.colour, await r.colour("var(--basalt-text-disabled)"), `${id}: disabled ink`);
+      }
+      assert.equal((await r.paint("ghost-off-on")).raw, "rgba(0, 0, 0, 0)", "a disabled latched ghost: no fill");
+      await page.close();
+    });
+
+    test(`${theme}: a Secondary disabled by a native fieldset draws disabled: the hover wash, disabled ink, no edge, no hover; under more contrast the hairline at 50%`, async () => {
+      for (const contrast of ["no-preference", "more"]) {
+        const { page } = await open(JSX, { theme, contrast });
+        const r = reads(page);
+        assert.equal(await page.locator("#fs").evaluate((n) => n.hasAttribute("data-disabled")), false, "the fieldset disables it, not its own prop");
+        const fs = await r.paint("fs");
+        assert.equal(fs.bg, await paintOf(page, "fs", "var(--basalt-state-hover)"), `${contrast}: the hover wash`);
+        assert.equal(fs.colour, await r.colour("var(--basalt-text-disabled)"), `${contrast}: disabled ink`);
+        if (contrast === "more") {
+          const half = await page.evaluate(() => { const i = document.createElement("i"); i.style.color = "color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent)"; document.body.append(i); const v = getComputedStyle(i).color; i.remove(); return v; });
+          assert.ok(fs.shadow.includes(half), `more contrast: the hairline at 50% (${fs.shadow})`);
+        } else assert.ok(invisible(fs.shadow), `no edge (${fs.shadow})`);
+        await page.locator("#fs").hover({ force: true });
+        await settle(page);
+        assert.equal((await r.paint("fs")).bg, fs.bg, `${contrast}: no hover step`);
+        await page.close();
+      }
+    });
+  }
+
+  test("forced colours: a fieldset-disabled Secondary is GrayText", async () => {
+    const { page } = await open(JSX, { theme: "dark", forcedColors: "active" });
+    const gray = await reads(page).colour("GrayText");
+    assert.equal(await page.locator("#fs").evaluate((n) => getComputedStyle(n).color), gray);
+    await page.close();
+  });
+});
+
+describe("A′ PR 1, forced colours: the count pill draws no inset shadow beside its system border (Astra's review)", () => {
+  for (const theme of THEMES) {
+    test(`${theme}: on a latched toggle and on a pressed Secondary, for a zero and a positive count`, async () => {
+      const { page } = await open(`<B.Button id="l0" pressed icon={B.PauseGlyph} count={0}>Held</B.Button><B.Button id="l3" pressed icon={B.PauseGlyph} count={3}>Held</B.Button><B.Button id="g0" variant="ghost" pressed icon={B.PauseGlyph} count={0}>Held</B.Button><B.Button id="p0" count={0}>Replies</B.Button><B.Button id="p4" count={4}>Replies</B.Button>`, { theme, forcedColors: "active" });
+      const shadow = (id) => page.locator(`#${id} .basalt-button-count > span`).evaluate((n) => getComputedStyle(n).boxShadow);
+      for (const id of ["l0", "l3", "g0"]) assert.equal(await shadow(id), "none", id);
+      for (const id of ["p0", "p4"]) {
+        await page.locator(`#${id}`).hover();
+        await page.mouse.down();
+        assert.equal(await shadow(id), "none", `${id} pressed`);
+        await page.mouse.up();
+      }
+      await page.close();
+    });
+  }
+});
+
+describe("A′ PR 1, Back to top's press keeps its floating shadow (Astra's review)", () => {
+  test("under more contrast, a keyboard or touch press (:active without :hover) keeps the hairline and shadow-overlay", async () => {
+    const { page } = await open(`<div style={{ height: 2000 }}><button type="button" id="btt" className="basalt-button basalt-back-to-top" data-variant="secondary" data-size="sm" data-shown="">Back to top</button></div>`, { theme: "dark", contrast: "more" });
+    const overlay = await page.evaluate(() => { const i = document.createElement("i"); i.style.boxShadow = "var(--basalt-shadow-overlay)"; document.body.append(i); const v = getComputedStyle(i).boxShadow; i.remove(); return v; });
+    await page.locator("#btt").focus();
+    await page.keyboard.down("Space");
+    const pressed = await page.locator("#btt").evaluate((n) => ({ active: n.matches(":active"), hover: n.matches(":hover"), shadow: getComputedStyle(n).boxShadow }));
+    await page.keyboard.up("Space");
+    assert.equal(pressed.active, true);
+    assert.equal(pressed.hover, false);
+    assert.ok(pressed.shadow.includes(overlay.split(/,(?![^(]*\))/)[0]), `the overlay shadow while pressed: ${pressed.shadow}`);
+    assert.ok(!pressed.shadow.startsWith("inset"), `never the secondary's inset press edge: ${pressed.shadow}`);
+    await page.close();
+  });
+});
+
+describe("A′ PR 1, the filter trigger with values chosen (the decider's ruling)", () => {
+  const OPTIONS = `[{ value: "a", label: "Courier" }, { value: "b", label: "Post" }, { value: "c", label: "Freight" }]`;
+  const row = (level) => {
+    const inner = `<B.MultiSelect toolbar label="Carrier" options={${OPTIONS}} defaultValue={["a", "b"]} /><B.MultiSelect toolbar label="Region" options={${OPTIONS}} /><B.Button id="on-${level}" pressed icon={B.PauseGlyph}>Pause</B.Button><B.Button id="rest-${level}">Export</B.Button>`;
+    return level === 0 ? `<div id="l0">${inner}</div>` : `<div id="l${level}" data-level="${level}" style={{ padding: 12, background: "var(--_surface)" }}>${inner}</div>`;
+  };
+  const LEVEL_ROWS = [0, 1, 2, 3].map(row).join("");
+  const trigger = (page, level, nth) => page.locator(`#l${level} .basalt-filter-trigger`).nth(nth);
+  const fill = (locator) => locator.evaluate((n) => { const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d"); x.fillStyle = getComputedStyle(n).backgroundColor; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].join(","); });
+
+  for (const theme of THEMES) {
+    test(`${theme}: at levels 0 to 3 a trigger with values chosen is a latched Secondary's fill at rest, hovered and pressed, never a resting Secondary's; without values it is a resting Secondary`, async () => {
+      const { page } = await open(LEVEL_ROWS, { theme });
+      const r = reads(page);
+      for (const level of [0, 1, 2, 3]) {
+        const latched = (await r.paint(`on-${level}`)).bg;
+        const resting = (await r.paint(`rest-${level}`)).bg;
+        const on = trigger(page, level, 0);
+        assert.equal(await on.getAttribute("data-active"), "");
+        assert.equal(await on.getAttribute("aria-pressed"), null, "never aria-pressed");
+        assert.equal(await fill(on), latched, `level ${level}: rest`);
+        assert.notEqual(await fill(on), resting, `level ${level}: never a resting Secondary`);
+        assert.ok(invisible(await on.evaluate((n) => getComputedStyle(n).boxShadow)), `level ${level}: no edge`);
+        await on.hover();
+        await settle(page);
+        assert.equal(await fill(on), latched, `level ${level}: hovered, the same fill`);
+        await page.mouse.down();
+        await settle(page);
+        assert.equal(await fill(on), latched, `level ${level}: pressed, the same fill`);
+        await page.mouse.up();
+        await page.keyboard.press("Escape");
+        await page.mouse.move(0, 0);
+        assert.equal(await fill(trigger(page, level, 1)), resting, `level ${level}: with nothing chosen it is a resting Secondary`);
+      }
+      await page.close();
+    });
+
+    test(`${theme}: with its checklist open the trigger keeps the fill; under more contrast its edge is border-hover`, async () => {
+      const { page } = await open(row(1), { theme, contrast: "more" });
+      const on = trigger(page, 1, 0);
+      const before = await fill(on);
+      await on.click();
+      await settle(page);
+      assert.equal(await fill(on), before, "open: the same fill");
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.ok((await on.evaluate((n) => getComputedStyle(n).boxShadow)).includes(await reads(page).colour("var(--basalt-border-hover)")), "more contrast: border-hover");
+      await page.close();
+    });
+
+    test(`${theme}: disabled with values chosen it is a disabled Secondary, its value in disabled ink`, async () => {
+      const { page } = await open(`<div id="l9"><B.MultiSelect toolbar disabled label="Carrier" options={${OPTIONS}} defaultValue={["a"]} /><B.Button id="off" disabled>Export</B.Button></div>`, { theme });
+      const t = page.locator("#l9 .basalt-filter-trigger");
+      assert.equal(await fill(t), (await reads(page).paint("off")).bg, "the disabled Secondary's fill");
+      const disabled = await reads(page).colour("var(--basalt-text-disabled)");
+      assert.equal(await t.locator(".basalt-filter-trigger-value").first().evaluate((n) => getComputedStyle(n).color), disabled, "the value in disabled ink");
+      await page.close();
+    });
+  }
+
+  test("forced colours: no Highlight, a ButtonText border", async () => {
+    const { page } = await open(row(1), { theme: "dark", forcedColors: "active" });
+    const on = trigger(page, 1, 0);
+    const s = await on.evaluate((n) => ({ bg: getComputedStyle(n).backgroundColor, border: `${getComputedStyle(n).borderTopWidth} ${getComputedStyle(n).borderTopStyle} ${getComputedStyle(n).borderTopColor}`, fca: getComputedStyle(n).forcedColorAdjust }));
+    const sys = await page.evaluate(() => { const i = document.createElement("i"); i.style.cssText = "forced-color-adjust: none; background-color: Highlight; color: ButtonText"; document.body.append(i); const v = [getComputedStyle(i).backgroundColor, getComputedStyle(i).color]; i.remove(); return v; });
+    assert.notEqual(s.bg, sys[0], "never Highlight");
+    assert.equal(s.border, `1px solid ${sys[1]}`);
     await page.close();
   });
 });
