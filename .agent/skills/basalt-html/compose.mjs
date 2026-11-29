@@ -719,6 +719,43 @@ function drawsMono(held, styles, modules, manifest, { all, scriptsDrawMono }) {
  * off that one rule, never the static ones. For a build that knows its scripts, not for an agent writing a page).
  * Returns { html, modules, icons, glyphs, built, external, mono, bytes } (mono: whether the Geist Mono face is inlined) (external: what the body references that leaves the file; built: { module: the module whose script builds it } for a module the body never triggers). Throws an Error with a plain message for input it can't use.
  */
+/**
+ * Marks each palette scope with the nearest palette above it (cimip-gaps-3 T10, fix pass 4): `data-palette-under="basalt"` inside a basalt scope,
+ * `"tint"` inside a tinted one, `"root"` with none, the page's root palette then deciding (palette-rules.css reads :root, which a reader's choice can
+ * change). A scope is a <div> (compose refuses one on another element), so the nesting of divs in the markup is the nesting of scopes. Written into the
+ * markup only; a page with no scope is unchanged byte for byte.
+ */
+function markPaletteUnder(markup) {
+  if (!/class\s*=\s*["']?[^"'>]*palette-scope/.test(markup)) return markup;
+  const stack = [];
+  let out = "";
+  let at = 0;
+  let tagEnd = 0;
+  for (const m of markup.matchAll(/<(\/?)div(?=[\s/>])/gi)) {
+    if (m.index < tagEnd) continue;
+    if (m[1]) {
+      stack.pop();
+      tagEnd = m.index + m[0].length;
+      continue;
+    }
+    const tag = readTag(markup, m.index);
+    tagEnd = tag.end ?? m.index + m[0].length;
+    const palette = tag.attrs.find((a) => a[0] === "data-palette")?.[1];
+    const cls = String(tag.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/);
+    const scope = palette && String(palette).trim() && cls.includes("palette-scope") ? String(palette).trim() : null;
+    if (scope) {
+      const above = [...stack].reverse().find(Boolean);
+      const under = above === undefined ? "root" : above === "basalt" ? "basalt" : "tint";
+      const insert = m.index + m[0].length;
+      out += `${markup.slice(at, insert)} data-palette-under="${under}"`;
+      at = insert;
+    }
+    // A self-closed or void-looking div still opens an element in HTML, so it is pushed like any other.
+    stack.push(scope);
+  }
+  return out + markup.slice(at);
+}
+
 export function compose(body, { fonts = true, lang = "en", all = false, parts = path.join(here, "parts"), baseDir = process.cwd(), scriptsDrawMono = true, palettes = null } = {}) {
   if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang)) throw new Error(`"${lang}" is not a language code`);
   const manifest = JSON.parse(read(parts, "manifest.json"));
@@ -758,7 +795,10 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
     if (!named || !named[1] || !String(named[1]).trim()) continue;
     const cls = attrs.find((a) => a[0] === "class")?.[1] ?? "";
     if (!String(cls).split(/\s+/).includes("palette-scope")) throw new Error(`<${tag[1]} data-palette="${named[1]}"> names a palette without class="palette-scope": a scope is <div class="palette-scope" data-palette="${named[1]}">`);
+    if (tag[1].toLowerCase() !== "div") throw new Error(`<${tag[1]} class="palette-scope"> is a scope on a ${tag[1]}: a scope is a <div class="palette-scope" data-palette="${named[1]}"> (compose reads the nesting of divs to find the palette above it)`);
+    if (attrs.some((a) => a[0] === "data-palette-under")) throw new Error(`<div data-palette="${named[1]}"> carries data-palette-under, which compose writes`);
   }
+  markup = markPaletteUnder(markup);
   // A page composed with --palettes carries the palettes' runtime (another tab's choice, the link's palette cleared by a choice), with or without a chooser.
   if (palettes && "palettes" in manifest.modules) use.push("palettes");
 

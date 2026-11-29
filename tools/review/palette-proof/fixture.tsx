@@ -14,7 +14,7 @@ import {
   TableHeader, TableRow, TimeChart,
   Button, Checkbox, ChoiceCard, ChoiceCardGroup, Combobox, Field, FileInput, IconButton, Input, Link, LinkTab, LinkTabs, NumberField, OptionChips, Pagination,
   Radio, RadioGroup, RichText, SearchField, SearchTrigger, Segment, SegmentedControl, Select, Switch, Tab, Tabs, TabsList, TabsPanel, TextButton, Textarea,
-  ThemeChoiceControl, PlusGlyph, FileDrop, useFileQueue,
+  ThemeChoiceControl, PlusGlyph, FileDrop, useFileQueue, Popover, PopoverTrigger, PopoverContent, Tooltip,
 } from "@srasyndicate/basalt";
 
 const row: React.CSSProperties = { display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" };
@@ -204,14 +204,16 @@ function Files() {
  * divs paint. */
 function ScopeShapes() {
   const controls = <><Button variant="secondary">Save</Button><Button variant="ghost" pressed icon={PlusGlyph}>Held</Button><Input aria-label="Name" defaultValue="Rye" /></>;
-  const S = ({ theme, children }: { theme?: "light" | "dark"; children: React.ReactNode }) => <PaletteScope palette="basalt" theme={theme}><div style={row}>{children}</div></PaletteScope>;
+  // S adds no element of its own (fix pass 4, Astra's fourth review): S inside S is a scope directly inside a scope; the row div is the innermost child.
+  const S = ({ theme, children }: { theme?: "light" | "dark"; children: React.ReactNode }) => <PaletteScope palette="basalt" theme={theme}>{children}</PaletteScope>;
+  const R = <div style={row}>{controls}</div>;
   const shapes: React.ReactNode[] = [
-    <S><S>{controls}</S></S>,
-    <S theme="dark"><S>{controls}</S></S>,
-    <S><S theme="light">{controls}</S></S>,
-    <S><div><S>{controls}</S></div></S>,
-    <S><S><S>{controls}</S></S></S>,
-    <S><div style={{ background: "var(--basalt-surface-sunken)", padding: 12 }}>{controls}</div></S>,
+    <S><S>{R}</S></S>,
+    <S theme="dark"><S>{R}</S></S>,
+    <S><S theme="light">{R}</S></S>,
+    <S><div><S>{R}</S></div></S>,
+    <S><S><S>{R}</S></S></S>,
+    <S><div style={{ background: "var(--basalt-surface-sunken)", padding: 12 }}>{R}</div></S>,
   ];
   return (
     <div id="t10-scope-shapes" style={{ display: "grid", gap: 12 }}>
@@ -220,6 +222,36 @@ function ScopeShapes() {
         return <div key={`${level}-${i}`}>{wrapped}</div>;
       }))}
       <div style={{ background: "var(--basalt-surface-sunken)", padding: 12 }}>{shapes[0]}</div>
+    </div>
+  );
+}
+
+/** Fix pass 4 (Astra's fourth review): popups opened from inside a basalt scope (a menu, a select, a popover, a tooltip), a menu rendered through a basalt
+ * scope (`render`, which passes the popup's own level), its second row highlighted by the runner's pointer, and a section the page paints with its own
+ * `@layer reset` rule (run.mjs writes it), holding a plain div and basalt scopes. */
+function PopupsAndReset() {
+  const regions = [{ value: "n", label: "North" }, { value: "s", label: "South" }];
+  return (
+    <div id="t10-popups" style={{ display: "grid", gap: 16 }}>
+      <PaletteScope palette="basalt">
+        <div style={{ ...row, alignItems: "flex-start", minHeight: 240, columnGap: 140 }}>
+          <Menu defaultOpen modal={false}><MenuTrigger render={<Button variant="secondary">Scoped menu</Button>} /><MenuContent><MenuItem>Duplicate</MenuItem><MenuItem>Rename</MenuItem></MenuContent></Menu>
+          <div style={{ width: 200 }}><Select aria-label="Scoped region" open options={regions} defaultValue="n" /></div>
+          <Popover open><PopoverTrigger render={<Button variant="secondary">Scoped popover</Button>} /><PopoverContent><p style={{ margin: 0 }}>In a basalt scope.</p></PopoverContent></Popover>
+        </div>
+        <div style={{ ...row, paddingTop: 48 }}><Tooltip content="A scoped tooltip" defaultOpen><Button variant="secondary">Tip</Button></Tooltip></div>
+      </PaletteScope>
+      <div style={{ minHeight: 200 }}>
+        <Menu defaultOpen modal={false}>
+          <MenuTrigger render={<Button variant="secondary">Rendered through a scope</Button>} />
+          <MenuContent render={<PaletteScope palette="basalt" />}><MenuItem>Duplicate</MenuItem><MenuItem data-proof-highlight="">Rename</MenuItem></MenuContent>
+        </Menu>
+      </div>
+      <section id="t10-reset" style={{ display: "grid", gap: 8 }}>
+        <div><p style={{ margin: 0 }}>A plain div under the page's own @layer reset rule</p></div>
+        <PaletteScope palette="basalt"><p style={{ margin: 0 }}>A basalt scope under the same rule</p><Button variant="secondary">Save</Button></PaletteScope>
+        <PaletteScope palette="basalt" theme="dark"><p style={{ margin: 0 }}>A themed basalt scope under the same rule</p></PaletteScope>
+      </section>
     </div>
   );
 }
@@ -277,6 +309,7 @@ function T10Readers() {
           scope's data-theme reset its plate to plate-0; off a tint it still does, and it paints nothing of its own. */}
       <ThemedScopes />
       <ScopeShapes />
+      <PopupsAndReset />
       <div id="t10-table">
         <TableContainer label="Gauges">
           <Table columns={[{}, { width: 120 }, { width: 120 }, { width: 120 }, { width: 160 }]} minWidth={880} pinned={1}>

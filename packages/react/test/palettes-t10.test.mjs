@@ -289,6 +289,53 @@ describe("a basalt scope off a tint keeps main's paint, and the nearest palette 
   });
 });
 
+describe("the condition (fix pass 4): on a page with no tint anywhere no T10 scope rule matches", () => {
+  const MARKERS = ["palette-scope", "palette-under", "scope-level"];
+  const matching = (page) => page.evaluate((markers) => {
+    const found = [];
+    const walk = (rules) => {
+      for (const rule of rules) {
+        if (rule.cssRules && !(rule instanceof CSSStyleRule)) walk(rule.cssRules);
+        if (rule instanceof CSSStyleRule && markers.some((m) => rule.selectorText.includes(m))) found.push({ selector: rule.selectorText, count: document.querySelectorAll(rule.selectorText).length });
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+    return found;
+  }, MARKERS);
+  for (const root of [null, "basalt"]) {
+    test(`root ${root ?? "with no palette"}: basalt scopes of every shape, a menu rendered through one, and not one scope rule matches an element`, async () => {
+      const S = (inner, theme = "") => `<B.PaletteScope palette="basalt"${theme ? ` theme="${theme}"` : ""}>${inner}</B.PaletteScope>`;
+      const b = `<B.Button variant="secondary">Save</B.Button>`;
+      const shapes = [S(b), S(S(b)), S(S(b), "dark"), S(S(b, "light")), S(`<div>${S(b)}</div>`), S(S(S(b)))];
+      const jsx = shapes.map((x) => `<div>${x}</div><B.Card>${x}</B.Card><B.Card><B.Card>${x}</B.Card></B.Card>`).join("") + `<B.Menu defaultOpen modal={false}><B.MenuTrigger render={<B.Button>Open</B.Button>} /><B.MenuContent render={<B.PaletteScope palette="basalt" />}><B.MenuItem>One</B.MenuItem></B.MenuContent></B.Menu>`;
+      const { page } = await palettePage(jsx, { palette: root, theme: "dark" });
+      const rules = await matching(page);
+      assert.ok(rules.length > 5, `the stylesheet's scope rules were read (${rules.length})`);
+      assert.deepEqual(rules.filter((r) => r.count !== 0), [], "no scope rule matches on a page with no tint");
+      await page.close();
+    });
+  }
+  test("a menu rendered through a basalt scope keeps the popup's level and its lit row's plate, as main's bare div does", async () => {
+    const menu = (content) => `<B.Menu defaultOpen modal={false}><B.MenuTrigger render={<B.Button>Open</B.Button>} />${content}</B.Menu>`;
+    const { page } = await palettePage(menu(`<B.MenuContent render={<B.PaletteScope palette="basalt" />} id="m"><B.MenuItem>One</B.MenuItem><B.MenuItem id="two">Two</B.MenuItem></B.MenuContent>`), { theme: "dark" });
+    const { page: main } = await palettePage(menu(`<B.MenuContent render={<div data-palette="basalt" />} id="m"><B.MenuItem>One</B.MenuItem><B.MenuItem id="two">Two</B.MenuItem></B.MenuContent>`), { theme: "dark", bare: true });
+    for (const p of [page, main]) { await p.locator("#two").hover(); await settle(p); }
+    assert.equal(await page.getAttribute("#m", "data-level"), await main.getAttribute("#m", "data-level"), "the host's level is kept");
+    for (const prop of ["background-color", "color"]) assert.equal(await style(page, "#m", prop), await style(main, "#m", prop), `the popup's ${prop}`);
+    const plate = (p) => p.locator("#m").evaluate((n) => getComputedStyle(n).getPropertyValue("--_plate").trim());
+    assert.equal(await plate(page), await plate(main), "the lit row's plate");
+    assert.notEqual(await plate(page), "");
+    await page.close(); await main.close();
+  });
+  test("a basalt scope under the page's own @layer reset rule keeps that rule's paint, as a plain div does", async () => {
+    const head = "<style>@layer reset, basalt;</style>";
+    const rule = "<style>@layer reset { #r > div { background-color: rgb(1, 2, 3); color: rgb(4, 5, 6); } }</style>";
+    const { page } = await palettePage(`<section id="r"><div id="plain">A</div><B.PaletteScope palette="basalt" id="s">B</B.PaletteScope><B.PaletteScope palette="basalt" theme="dark" id="t">C</B.PaletteScope></section>`, { theme: "light", head: head + rule });
+    for (const id of ["#s", "#t"]) for (const prop of ["background-color", "color"]) assert.equal(await style(page, id, prop), await style(page, "#plain", prop), `${id} ${prop}`);
+    await page.close();
+  });
+});
+
 describe("a scope's paint is never drawn in forced colours (fix pass 2)", () => {
   test("a tinted scope and a basalt scope under a tint paint no fill of their own in forced colours, so a card's rim beside them is untouched", async () => {
     const jsx = `<B.Card><B.PaletteScope palette="basalt" theme="dark" id="b"><B.Button variant="secondary">Save</B.Button></B.PaletteScope></B.Card><B.PaletteScope palette="${haze.id}" id="h"><p>Words</p></B.PaletteScope>`;

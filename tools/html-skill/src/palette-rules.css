@@ -5,20 +5,13 @@
 @layer basalt {
   /* A palette scope (cimip-gaps-3 T10): <div class="palette-scope" data-palette="…">. A scope is a surface: it paints the fill of the level it sits in
      (--panel-bg, which the generated rules after this sheet restate on it in its own palette) and sets its palette's ink, as React's PaletteScope does. */
-  /* Only at a real palette boundary (fix pass 1 and 2): a tinted scope, or a basalt scope whose nearest palette is a tint; a basalt scope with no tint
-     above it paints nothing and keeps the aliases it inherits. --_basalt-tinted and --_basalt-untinted say whether the nearest palette is a tint: every
-     tint sets them and every basalt element sets them back for what it holds, so the nearest one decides at any depth (React's components.css, the same). */
-  :root { --_basalt-untinted: ; }
-  [data-palette]:not([data-palette="basalt"]) { --_basalt-tinted: ; --_basalt-untinted: initial; }
-  [data-palette="basalt"] > * { --_basalt-tinted: initial; --_basalt-untinted: ; }
-  /* A basalt scope's parent stashes its panel aliases, the off-tint branch of the scope's generated alias rules (a failed var() is invalid, not inherited).
-     Only a parent that is not itself a basalt element: a basalt scope directly in one takes no alias rule and inherits, so nothing both stashes and reads. */
-  :not([data-palette="basalt"]):has(> .palette-scope[data-palette="basalt"]) { --_panel-bg-up: var(--panel-bg); --_panel-next-up: var(--panel-next); --_panel-well-up: var(--panel-well); --_panel-plate-up: var(--panel-plate); }
-  /* Never in forced colours (fix pass 2): a paint Basalt does not draw today. At zero specificity (fix pass 3): a card, panel, well or field that is
-     also a scope keeps its own paint, which already reads the scope's palette. */
+  /* The condition (fix pass 4, Astra's fourth review; React's components.css states it in full): a scope rule applies only to a tinted scope or to a basalt
+     scope at a boundary, which compose marks with the nearest palette above it (data-palette-under: "tint", or "root" while :root's palette is a tint). On
+     a page with no tint anywhere neither holds, so no scope rule matches and a basalt scope is the div it was on main (a rule of the page's own, in
+     @layer reset or any other, keeps its paint); one whose nearest palette is basalt matches nothing under a tint either. Never in forced colours (a paint
+     Basalt does not draw today), at zero specificity (a card, panel, well or field that is also a scope keeps its own paint). */
   @media (forced-colors: none) {
-    :where(.palette-scope:not([data-palette="basalt"])) { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
-    :where(.palette-scope[data-palette="basalt"]) { background-color: var(--_basalt-tinted) var(--panel-bg, var(--basalt-surface-page)); color: var(--_basalt-tinted) var(--basalt-text-primary); accent-color: var(--_basalt-tinted) var(--basalt-action-primary); }
+    :where(.palette-scope:not([data-palette="basalt"]), .palette-scope[data-palette="basalt"][data-palette-under="tint"], :root[data-palette]:not([data-palette="basalt"]) .palette-scope[data-palette="basalt"][data-palette-under="root"]) { background-color: var(--panel-bg, var(--basalt-surface-page)); color: var(--basalt-text-primary); accent-color: var(--basalt-action-primary); }
   }
   /* From core.css. */
   /* A palette's primary edge (cimip-gaps-3 T9, rule 4): only under a palette, never in forced colours, only while the button is enabled; after the hover

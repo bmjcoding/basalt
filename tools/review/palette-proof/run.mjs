@@ -78,7 +78,7 @@ fs.writeFileSync(
   path.join(site, "index.html"),
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Palette proof</title>
 <script>(function(){var q=new URLSearchParams(location.search);var r=document.documentElement;r.setAttribute("data-theme",q.get("theme"));var p=q.get("palette");if(p==="basalt")r.setAttribute("data-palette","basalt");if(p==="nested"||p==="tint")r.setAttribute("data-palette",${JSON.stringify(tint)});r.setAttribute("data-loops","held");})();</script>
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="palettes.css"><style>body{margin:0;background:var(--basalt-surface-page);color:var(--basalt-text-primary);font-family:var(--basalt-font-family-sans)}#root{padding:24px}</style>
+<style>@layer reset, basalt;</style><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="palettes.css"><style>body{margin:0;background:var(--basalt-surface-page);color:var(--basalt-text-primary);font-family:var(--basalt-font-family-sans)}#root{padding:24px}@layer reset{#t10-reset>div{background-color:var(--basalt-surface-raised);color:var(--basalt-text-secondary);padding:12px}}</style>
 </head><body><div id="root"></div><script type="module" src="fixture.js"></script></body></html>`,
 );
 
@@ -125,6 +125,9 @@ for (const palette of ["none", "basalt", "nested", ...(tinted ? ["tint"] : [])])
         await page.locator(".basalt-search-box").waitFor();
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(400);
+        // A real pointer on a popup row the fixture marks (fix pass 4): the row the menu highlights, as a reader's pointer or arrow keys make it.
+        const lit = page.locator("[data-proof-highlight]");
+        if (await lit.count()) { await lit.first().hover(); await page.waitForTimeout(300); }
         // Every state in every mode: hover, press and focus under more contrast and in forced colours too.
         const states = Object.keys(STATES);
         const cdp = await context.newCDPSession(page);

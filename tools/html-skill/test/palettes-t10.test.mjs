@@ -55,10 +55,10 @@ test("compose refuses an element that names a palette without the scope class; a
 
 test("the scope alias rules are generated from every rule that sets a panel alias, inside the same at-rules", () => {
   const rules = scopeAliasRules(['@layer basalt { %panel% %panel% { --panel-bg: var(--basalt-surface-2); background: red; } .float.modal { --panel-well: var(--basalt-surface-sunken); } @supports not (color: light-dark(white, black)) { %panel% { --panel-plate: x; } } }']);
-  // A tinted scope takes the aliases as written; a basalt scope's twin takes its own where its nearest palette is a tint, else its parent's (fix pass 2).
-  assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope:not\(%panel%, \[data-palette="basalt"\]\) \{ --panel-bg: var\(--basalt-surface-2\); \} \}/);
-  assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope\[data-palette="basalt"\]:not\(%panel%, \[data-palette="basalt"\] > \*\) \{ --panel-bg: var\(--_basalt-untinted, var\(--basalt-surface-2\)\) var\(--_basalt-tinted, var\(--_panel-bg-up\)\); \} \}/);
+  // A tinted scope takes the aliases, and so does a basalt scope at a boundary (compose's data-palette-under); no other basalt scope takes any (fix pass 4).
+  assert.match(rules, /@layer basalt \{ %panel% %panel% \.palette-scope:not\(%panel%, \[data-palette="basalt"\]\), %panel% %panel% \.palette-scope\[data-palette="basalt"\]:is\(\[data-palette-under="tint"\], :root\[data-palette\]:not\(\[data-palette="basalt"\]\) \[data-palette-under="root"\]\):not\(%panel%\) \{ --panel-bg: var\(--basalt-surface-2\); \} \}/);
   assert.match(rules, /\.float\.modal \.palette-scope:not\(%panel%, \[data-palette="basalt"\]\)/);
+  assert.ok(!rules.includes("_basalt-tinted") && !rules.includes("-up)"), "no flag and no stash");
   assert.match(rules, /@supports not \(color: light-dark\(white, black\)\) \{ %panel% \.palette-scope/);
   assert.ok(!rules.includes("background: red"), "only the alias declarations");
 });
@@ -134,6 +134,30 @@ test("fix pass 3: a card that is itself a basalt scope keeps the card's paint; t
   assert.equal(await fill("bc"), basaltRaised, "the card-scope's fill is Basalt's level 1");
   assert.notEqual(await fill("bc"), await fill("tc"), "and not the tint's card");
   await tinted.close();
+});
+
+test("fix pass 4: compose marks each scope with the palette above it; with no tint on the page no scope rule matches; a page's own @layer reset rule keeps its paint", async () => {
+  const marked = compose('<div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="haze"><div><div class="palette-scope" data-palette="basalt">x</div></div></div><div class="palette-scope" data-palette="basalt">y</div></div>', { fonts: false }).html;
+  assert.deepEqual([...marked.matchAll(/data-palette-under="(\w+)"/g)].map((m) => m[1]), ["root", "basalt", "tint", "basalt"]);
+  assert.throws(() => compose('<section class="palette-scope" data-palette="basalt">x</section>', { fonts: false }), /a scope is a <div/);
+  assert.throws(() => compose('<div class="palette-scope" data-palette="basalt" data-palette-under="tint">x</div>', { fonts: false }), /compose writes/);
+  const both = await loadPalettes(["basalt"], { derive: ["id=haze,hue=245,strength=50"] });
+  const body = `<style>@layer reset { #r > div { background-color: rgb(1, 2, 3); color: rgb(4, 5, 6); } }</style>
+<section id="r"><div id="plain">A</div><div class="palette-scope" data-palette="basalt" id="s">B</div><div class="palette-scope" data-palette="basalt" data-theme="dark" id="t">C</div></section>
+<div class="card"><div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="basalt">D</div></div></div><div class="card palette-scope" data-palette="basalt">E</div>`;
+  const page = await (await browser.newContext({ colorScheme: "dark" })).newPage();
+  await page.setContent(compose(body, { fonts: false, palettes: both }).html);
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-palette")), "basalt");
+  const css = (id, prop) => page.evaluate(([i, p]) => getComputedStyle(document.getElementById(i))[p], [id, prop]);
+  for (const id of ["s", "t"]) for (const prop of ["backgroundColor", "color"]) assert.equal(await css(id, prop), await css("plain", prop), `${id} ${prop}`);
+  const hits = await page.evaluate(() => {
+    const found = [];
+    const walk = (rules) => { for (const rule of rules) { if (rule.cssRules && !(rule instanceof CSSStyleRule)) walk(rule.cssRules); if (rule instanceof CSSStyleRule && /palette-scope|palette-under/.test(rule.selectorText) && document.querySelectorAll(rule.selectorText).length) found.push(rule.selectorText); } };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+    return found;
+  });
+  assert.deepEqual(hits, [], "no scope rule matches with no tint on the page");
+  await page.close();
 });
 
 test("a groundless default palette named constructor (fix pass 2): no static theme-color pair is read from an inherited property", async () => {

@@ -1114,7 +1114,11 @@ blue, warm tint and haze with an accent) that are never exported.
 - **A scope stands on its own ground:** `PaletteScope` paints the fill of the level it sits in, with its palette's ink, and its inks are proved on
   its own surfaces only (in the HTML skill, `<div class="palette-scope" data-palette="…">`; compose refuses a named palette without the class). A
   `basalt` scope is a boundary only where the nearest palette above it is a tint, at any depth; elsewhere it paints nothing and keeps the level it
-  inherits (a themed one keeps its plate-0), as before. A raw `data-palette` on an app's own element is not a scope. A popup the skill's script builds (a tooltip, the diagram viewer) copies its opener's
+  inherits (a themed one keeps its plate-0), as before. The nearest palette is known where the scope is written: `PaletteScope` reads it from the
+  enclosing scope (context crosses portals) and compose from the nesting of divs (a skill scope is a `<div>`; compose refuses one on another element),
+  each writing `data-palette-under` (`basalt`, `tint`, or `root`, which the root's palette then decides). So on a page with no tint anywhere no scope rule
+  matches any element, and a `basalt` scope is the plain element it was: a host's `data-level` (a popup rendered through a scope) and a page's own rules
+  on the element keep their paint. A raw `data-palette` on an app's own element is not a scope. A popup the skill's script builds (a tooltip, the diagram viewer) copies its opener's
   palette only, as before. One stated limit, the fieldset's alone: a primary Button that a disabled fieldset turns off, in a tint inside a `basalt`
   scope inside a tint (three scopes deep), draws as Basalt's own, without the palette's disabled pair.
 - **Selected text on a palette's primary fills** takes whichever band holds there: the inverse band when it shows 1.5:1 from each fill and the

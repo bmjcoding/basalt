@@ -1,5 +1,5 @@
 // The palette proof's HTML skill case (T10 fix pass 1 and 2, Astra's findings 2): an existing caller's markup on a palette-enabled page, a basalt-only
-// `.palette-scope` inside a well painted surface-sunken in secondary ink and themed basalt scopes in cards (dark and light, at two levels), and (fix pass 3) cards, a panel and a well that are themselves basalt scopes and basalt scopes nested one to three deep in cards, composed by a checkout's own compose.mjs with `--palettes basalt,<Ochre>` and
+// `.palette-scope` inside a well painted surface-sunken in secondary ink and themed basalt scopes in cards (dark and light, at two levels), and (fix pass 3) cards, a panel and a well that are themselves basalt scopes basalt scopes nested one to three deep in cards, and (fix pass 4) a section the page paints with its own @layer reset rule holding basalt scopes, composed by a checkout's own compose.mjs with `--palettes basalt,<Ochre>` and
 // shot in both themes at 1440 and 390, at 2x, at rest and hovered. Compare two checkouts' shots with `pixel-proof.mjs compare`.
 //
 //   node tools/review/palette-proof/skill.mjs <repo> <outDir>
@@ -38,7 +38,9 @@ ${["dark", "light"].map((theme) => `<div class="card"><div class="palette-scope"
 <div class="code palette-scope" data-palette="basalt">a well that is a basalt scope</div>
 <div class="card"><div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="basalt"><button class="btn" data-variant="secondary">Nested</button> <input class="input" aria-label="Name" value="Rye"></div></div></div>
 <div class="card"><div class="palette-scope" data-palette="basalt"><div><div class="palette-scope" data-palette="basalt"><button class="btn" data-variant="secondary">Through a div</button></div></div></div></div>
-<div class="card"><div class="card"><div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="basalt"><button class="btn" data-variant="secondary">Three deep</button></div></div></div></div></div>`;
+<div class="card"><div class="card"><div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="basalt"><div class="palette-scope" data-palette="basalt"><button class="btn" data-variant="secondary">Three deep</button></div></div></div></div></div>
+<style>@layer reset { #r > div { background-color: var(--basalt-surface-raised); color: var(--basalt-text-secondary); padding: 12px; } }</style>
+<section id="r"><div>A plain div under the page's own @layer reset rule</div><div class="palette-scope" data-palette="basalt">A basalt scope under the same rule</div><div class="palette-scope" data-palette="basalt" data-theme="dark">A themed basalt scope under the same rule</div></section>`;
 const html = compose(body, { fonts: true, palettes }).html;
 const browser = await chromium.launch(launchOptions());
 let shots = 0;

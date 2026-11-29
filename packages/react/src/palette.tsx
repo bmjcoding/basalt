@@ -292,7 +292,8 @@ export interface PaletteScopeProps extends React.ComponentProps<"div"> {
  * A scope is a surface (cimip-gaps-3 T10): it stands on its own ground. It writes the level it sits in as `data-level` (the same level, not one more: a
  * scope is not a panel), so the level's aliases are recomputed in its own palette, and paints that level's fill with its palette's ink. A `basalt` scope
  * writes it as `data-scope-level` instead, which takes effect only where the nearest palette above is a tint: elsewhere it paints nothing and keeps the
- * level it inherits, as on main (fix pass 2). A raw
+ * level it inherits, as on main (fix pass 2). A `data-level` the host passes (a popup rendered through the scope) is kept, as on main (fix pass 4). It also
+ * writes `data-palette-under`, the nearest palette above it (`basalt`, `tint`, or `root`), so the stylesheet decides a boundary with plain selectors. A raw
  * `data-palette` on an app's own element is not a scope and is unsupported.
  */
 export function PaletteScope({ palette, theme, children, className, ...props }: PaletteScopeProps): React.JSX.Element {
@@ -304,8 +305,16 @@ export function PaletteScope({ palette, theme, children, className, ...props }: 
   const icons = context ? iconsOf(context.config, palette) : {};
   const Scope = paletteScopeContext();
   const level = React.useContext(SurfaceLevelContext);
+  // A host's own level wins (fix pass 4, Astra's fourth review): a popup rendered through the scope (`render={<PaletteScope …/>}`) passes the popup's
+  // data-level, which is kept as main kept it, and the scope then needs no level of its own. Otherwise a tinted scope writes the level it sits in, and a
+  // basalt scope writes it as data-scope-level, which only the rules under a tint read.
+  // The nearest palette above the scope (fix pass 4): the enclosing scope's, which context carries through portals, else the root's. A basalt scope is a
+  // boundary only under a tint, or under a root whose palette is a tint (a selector on :root decides that one, since the root's choice can change).
+  const under = outer ? (outer.palette === "basalt" ? "basalt" : "tint") : "root";
+  const own = (props as Record<string, unknown>)["data-level"];
+  const hosted = own !== undefined && own !== null;
   return (
-    <div {...props} className={className ? `basalt-palette-scope ${className}` : "basalt-palette-scope"} data-level={palette === "basalt" ? undefined : level} data-scope-level={palette === "basalt" ? level : undefined} data-palette={palette} data-theme={theme}>
+    <div {...props} className={className ? `basalt-palette-scope ${className}` : "basalt-palette-scope"} data-level={hosted ? (own as string | number) : palette === "basalt" ? undefined : level} data-scope-level={!hosted && palette === "basalt" ? level : undefined} data-palette-under={under} data-palette={palette} data-theme={theme}>
       <Scope.Provider value={scope}>
         <IconProvider icons={icons}>{children}</IconProvider>
       </Scope.Provider>
