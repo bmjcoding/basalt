@@ -8160,7 +8160,10 @@
   .basalt-file-drop:not([data-drag], [data-full]) .basalt-file-drop-line > [data-for="rest"],
   .basalt-file-drop[data-drag] .basalt-file-drop-line > [data-for="release"],
   .basalt-file-drop[data-full]:not([data-drag]) .basalt-file-drop-line > [data-for="full"] { visibility: visible; }
-  .basalt-file-drop[data-drag] .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+  /* The glyph's lift to primary ink (a drag, below a hover) is an author colour: never in forced colours, where it keeps the words' system colour. */
+  @media (forced-colors: none) {
+    .basalt-file-drop[data-drag] .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+  }
   /* A refused surface keeps Input's danger hairline; a new drag draws the drag edge over it (FileInput's own rule, above). */
   .basalt-file-drop[data-full] { cursor: not-allowed; }
   .basalt-file-drop[data-disabled] :is(.basalt-file-drop-line, .basalt-file-drop-face > .basalt-icon) { color: var(--basalt-text-disabled); }
@@ -8171,7 +8174,9 @@
     .basalt-file-input.basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:is([data-disabled], [data-invalid], :disabled, :active))) {
       box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-field-edge-hover, var(--_drop-hover));
     }
-    .basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:disabled)) .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+    @media (forced-colors: none) {
+      .basalt-file-drop:hover:not([data-full], [data-disabled], [data-drag]):not(:has(> .basalt-file-input-native:disabled)) .basalt-file-drop-face > .basalt-icon { color: var(--basalt-text-primary); }
+    }
   }
   /* More contrast: the resting edge is already secondary ink (the field alias), so hover steps to primary at 1px, and the press edge is primary too, so a
      press never steps back from the hover it follows. The drag stays 2px. */
