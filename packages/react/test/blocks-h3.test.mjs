@@ -1113,26 +1113,44 @@ createRoot(mount).render(<App />);`);
     await page.close();
   });
 
-  test("the first write fails closed when the input hands back other File objects (same name, size, type and time): no row, no onAdd", async () => {
+  test("the first write fails closed when the input takes a look-alike (the same name, size, type and time, other bytes): no row, no onAdd, nothing submitted", async () => {
     const { page } = await open(QUEUE());
-    await page.evaluate(() => {
+    const got = await page.evaluate(async () => {
       const input = document.querySelector("input[type=file]");
       const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "files");
-      // Every read hands back a fresh look-alike of what was last written: equal metadata, other bytes.
-      let last = null;
+      const original = window.mk("a.jpg");
+      // A look-alike: every field the metadata check would read is equal; the bytes differ.
+      const bytes = (await original.text()).replace(/#\d+/, (m) => m.replace(/\d/g, "9"));
+      const lookalike = new File([bytes], original.name, { type: original.type, lastModified: original.lastModified });
+      const before = { name: lookalike.name === original.name, size: lookalike.size === original.size, type: lookalike.type === original.type, time: lookalike.lastModified === original.lastModified, bytes: (await lookalike.text()) !== (await original.text()) };
+      // The setter installs the look-alike in place of any non-empty list it is given; the getter reads the native selection.
       Object.defineProperty(input, "files", {
         configurable: true,
-        get() { const list = proto.get.call(this); if (!last) return list; const t = new DataTransfer(); for (const f of last) t.items.add(new File(["other bytes"], f.name, { type: f.type, lastModified: f.lastModified })); return t.files; },
-        set(v) { last = [...v]; proto.set.call(this, v); },
+        get() { return proto.get.call(this); },
+        set(list) {
+          if (!list || !list.length) { proto.set.call(this, list); return; }
+          const t = new DataTransfer();
+          for (const f of list) t.items.add(f.name === original.name ? lookalike : f);
+          proto.set.call(this, t.files);
+        },
       });
-      const t = new DataTransfer();
-      t.items.add(window.mk("a.jpg"));
-      proto.set.call(input, t.files);
+      // The browser's pick puts the real file in the native selection, then fires input and change: the first write is Basalt's.
+      const pick = new DataTransfer();
+      pick.items.add(original);
+      proto.set.call(input, pick.files);
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
+      return before;
     });
+    assert.deepEqual(got, { name: true, size: true, type: true, time: true, bytes: true }, "the look-alike has equal metadata and other bytes");
     await settle(page);
-    assert.deepEqual(await page.evaluate(() => [window.queue.entries.length, window.calls.add.length]), [0, 0]);
+    const after = await page.evaluate(async () => ({
+      files: await window.payload(document.querySelector("input[type=file]").files),
+      data: await window.payload(new FormData(document.getElementById("f")).getAll("labels").filter((f) => f.name)),
+      entries: window.queue.entries.length,
+      adds: window.calls.add.length,
+    }));
+    assert.deepEqual(after, { files: [], data: [], entries: 0, adds: 0 }, "the write failed closed: nothing in the input, the form's data, the set or onAdd");
     await page.close();
   });
 
@@ -1192,6 +1210,39 @@ createRoot(mount).render(<App />);`);
     const line = await page.evaluate(() => document.querySelector(".basalt-file-drop [role=status]").textContent);
     assert.match(line, /a\.jpg/);
     assert.match(line, /b\.jpg/);
+    await page.close();
+  });
+
+  test("a real drop on a surface inside a shadow root joins and submits; a drop beside it is still refused", async () => {
+    const { page } = await open(`${MAKE}
+function App() {
+  const queue = B.useFileQueue();
+  window.queue = queue;
+  return <form id="f"><B.Field label="Photos"><B.FileDrop queue={queue} name="labels" /></B.Field><B.FileRows queue={queue} label="Photos" /></form>;
+}
+const host = document.getElementById("root");
+const miss = document.createElement("div");
+miss.id = "miss";
+miss.style.height = "120px";
+miss.textContent = "Beside the surface";
+document.body.append(miss);
+const shadow = host.attachShadow({ mode: "open" });
+const style = document.createElement("style");
+style.textContent = [...document.styleSheets].map((sheet) => [...sheet.cssRules].map((r) => r.cssText).join("\\n")).join("\\n");
+shadow.append(style);
+const mount = document.createElement("main");
+shadow.append(mount);
+window.shadow = shadow;
+createRoot(mount).render(<App />);
+window.addEventListener("dragover", (e) => { window.prevented = e.defaultPrevented; window.effect = e.dataTransfer.dropEffect; });`);
+    await settle(page);
+    // Playwright's locators reach into the open shadow root; the drag is a trusted one through Chromium's input domain, the guard left at its default.
+    assert.equal(await dropAt(page, ".basalt-file-drop", ["a.jpg"]), "", "the drag look while over the surface");
+    const got = await page.evaluate(() => ({ entries: window.queue.entries.map((e) => e.file.name), data: new FormData(window.shadow.getElementById("f")).getAll("labels").filter((f) => f.name).map((f) => f.name) }));
+    assert.deepEqual(got, { entries: ["a.jpg"], data: ["a.jpg"] }, "the dropped file joins and submits");
+    await page.evaluate(() => { window.prevented = undefined; window.effect = undefined; });
+    await dropAt(page, "#miss", ["b.jpg"], { hold: true });
+    assert.deepEqual(await page.evaluate(() => [window.prevented, window.effect]), [true, "none"], "a drop beside the surface is still refused");
     await page.close();
   });
 

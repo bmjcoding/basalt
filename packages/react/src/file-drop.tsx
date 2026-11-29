@@ -36,12 +36,14 @@ declare const process: { env: { NODE_ENV?: string } };
 // The page guard, counted across surfaces: added with the first guarded surface and removed with the last. Declared here, run only from an effect.
 let guards = 0;
 
-/** A file dropped beside every drop target: refused, so the page keeps the form. Only a drag that carries files, that nobody has handled, and that is not over an enabled file input (the browser's own drop target, ours or anyone's). */
+/** A file dropped beside every drop target: refused, so the page keeps the form. Only a drag that carries files, that nobody has handled, and that is not over an enabled file input (the browser's own drop target, ours or anyone's, in a shadow root or not). */
 function guardMiss(event: DragEvent) {
   if (event.defaultPrevented || !carriesFiles(event)) return;
-  const target = event.target;
-  // Effectively enabled: an input in a disabled fieldset is not `disabled` itself but matches :disabled.
-  if (target instanceof HTMLInputElement && target.type === "file" && !target.matches(":disabled")) return;
+  // The event's own path, not its target: at the document a drag inside a shadow root is retargeted to the host, so the input it is over is found on the
+  // path. Effectively enabled: an input in a disabled fieldset is not `disabled` itself but matches :disabled.
+  for (const node of event.composedPath()) {
+    if (node instanceof HTMLInputElement && node.type === "file" && !node.matches(":disabled")) return;
+  }
   event.preventDefault();
   // Canceling alone would make the whole page look like a target: the cursor says the page takes no drop.
   if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
