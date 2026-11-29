@@ -15,7 +15,7 @@ export const SKILL_BODY_97 = `<main style="padding: 16px; display: grid; gap: 16
     <div class="field"><span class="label">Loan</span><div class="segment" role="group" aria-label="Loan"><button type="button" aria-pressed="true">Week</button><button type="button" aria-pressed="false">Month</button></div></div>
     <div class="field"><label for="s-plan">Floor plan</label><span class="file-field"><input type="file" id="s-plan"></span></div>
     <div class="field"><label for="s-note">Note</label><textarea class="input" id="s-note" rows="2"></textarea></div>
-    <div class="field"><label for="s-big">A sized field (data-size="sm")</label><input class="input" id="s-big" data-size="sm" value="Kept at its own size"></div>
+    <div class="field"><label for="s-big">A sized select (data-size="sm")</label><select class="input" id="s-big" data-size="sm"><option>Kept at its own size</option></select></div>
     <div class="cluster" style="justify-content: flex-end"><button class="btn" type="button">Cancel</button><button class="btn" data-variant="primary">Hold the books</button></div>
   </form>
 </div>

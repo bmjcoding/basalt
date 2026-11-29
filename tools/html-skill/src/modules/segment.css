@@ -34,8 +34,7 @@
   .segment [aria-pressed="true"] [data-pair] > :first-child { opacity: 0; }
   .segment [aria-pressed="true"] [data-pair] > :last-child { opacity: 1; }
   /* In a .field or a form in a .card (take A′, item 2) the control is one step up: 32px segments in a 36px track. Touch keeps 44. */
-  .card :is(.field, form:not([role="search"])) .segment:not(:is(.float, [popover], dialog, form[role="search"]) *) button,
-  :is(.float, [popover], dialog, form[role="search"]) .card :is(.field, form:not([role="search"])) .segment:not(:is(.float, [popover], dialog, form[role="search"]) .card :is(.float, [popover], dialog, form[role="search"]) *) button { height: var(--basalt-size-control-md); }
+  .card :is(.field, form:not([role="search"])) .segment button { height: calc(var(--basalt-size-control-sm) + (var(--basalt-size-control-md) - var(--basalt-size-control-sm)) * var(--_cf, 0) * var(--_cff, 0)); }
   @media (pointer: coarse), (width < %bp-md%) { .segment button { min-height: var(--basalt-size-tap-min); min-width: var(--basalt-size-tap-min); } }
 
   /* A status dot (data-status on the button, as React's Segment status): Badge's 6px dot before the label, space-1-5 from it, aria-free (the label names the

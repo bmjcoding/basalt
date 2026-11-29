@@ -244,6 +244,12 @@
   /* A panel's inset is space-5 (20), as React's card (take A′, the a2 council's item 2), through one private property its readers follow (a panel head's
      inline padding, framed art's corner, an icon-only link row's edge room). */
   .panel-pad, .card { --_panel-inset: var(--basalt-space-5); padding: var(--_panel-inset); }
+  /* The card's form, by position as React's card context is (take A′, item 2; Astra's reviews): --_cf is 1 in a .card and 0 in what leaves the flow (a
+     .float, a native popover or dialog) and in a search form, so the nearest of them decides at any depth; --_cff is 1 in a .field or a form and 0 again at
+     each .card. A control the card form steps takes their product: 1 steps it, 0 leaves it as it is anywhere else. */
+  .card { --_cf: 1; --_cff: 0; }
+  :is(.float, [popover], dialog, form[role="search"]) { --_cf: 0; }
+  .card :is(.field, form) { --_cff: 1; }
   @media (width >= %bp-md%) { .panel-pad.lg, .card.lg { --_panel-inset: var(--basalt-space-6); } }
   /* A panel head keeps its band's space-3 above and below, and the panel's inset (space-5) at its sides, so its words stand on the body's line (take A′, item 2). */
   .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2); padding: var(--basalt-space-3) var(--basalt-space-5); --basalt-edge-room: var(--basalt-space-5); --basalt-edge-room-start: initial; --basalt-edge-room-end: initial; border-bottom: var(--basalt-size-hairline) solid var(--basalt-border-divider); font-weight: var(--basalt-font-weight-medium); }
@@ -305,9 +311,10 @@
   .btn[data-size="lg"] { --_h: var(--basalt-size-control-lg); --_px: var(--basalt-space-3-5); border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); }
   /* An icon-only .btn keeps its square: it never shrinks in a row whose words wrap (take A′, item 2). */
   .btn[data-icon-only] { flex: none; width: var(--_h); padding: 0; }
-  /* A form in a card is one step up (take A′, item 2): a .btn with no data-size in a .field or a form in a .card is the lg step (36, radius 8). Touch keeps 44. What leaves the flow (a .float, a native popover or dialog opened from the form) is not in the card. */
-  .card :is(.field, form:not([role="search"])) .btn:not([data-size]):not(:is(.float, [popover], dialog, form[role="search"]) *),
-  :is(.float, [popover], dialog, form[role="search"]) .card :is(.field, form:not([role="search"])) .btn:not([data-size]):not(:is(.float, [popover], dialog, form[role="search"]) .card :is(.float, [popover], dialog, form[role="search"]) *) { --_h: var(--basalt-size-control-lg); --_px: var(--basalt-space-3-5); border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); }
+  /* A form in a card is one step up (take A′, item 2): a .btn with no data-size in a .field or a form in a .card is the lg step (36, radius 8), by the
+     card form's step (--_cf times --_cff, below). Touch keeps 44 and radius 8. */
+  .card :is(.field, form:not([role="search"])) .btn:not([data-size]) { --_h: calc(var(--basalt-size-control-md) + (var(--basalt-size-control-lg) - var(--basalt-size-control-md)) * var(--_cf, 0) * var(--_cff, 0)); --_px: calc(var(--basalt-space-3) + (var(--basalt-space-3-5) - var(--basalt-space-3)) * var(--_cf, 0) * var(--_cff, 0)); border-radius: calc(var(--basalt-button-radius, var(--basalt-radius-sm)) + (var(--basalt-button-radius-lg, var(--basalt-radius-md)) - var(--basalt-button-radius, var(--basalt-radius-sm))) * var(--_cf, 0) * var(--_cff, 0)); }
+  @media (pointer: coarse), (width < %bp-md%) { .card :is(.field, form:not([role="search"])) .btn:not([data-size]) { border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); } }
   .btn[data-variant="primary"] { background: var(--basalt-button-primary-fill, var(--basalt-action-primary)); color: var(--basalt-button-primary-ink, var(--basalt-action-primary-text)); box-shadow: none; --basalt-selection-fill: var(--basalt-selection-fill-inverse); --basalt-selection-ink: var(--basalt-action-primary-text); }
   .btn[data-variant="ghost"] { background: transparent; color: var(--basalt-button-ghost-ink, var(--basalt-text-secondary)); box-shadow: none; }
   /* Danger is red text on a red hairline. No red fill: the destructive control stays quieter than the primary. */

@@ -122,7 +122,7 @@ export function MultiSelect({ label, options, value, defaultValue, onValueChange
       </div>
       <BaseCheckboxGroup value={ordered} onValueChange={set} disabled={disabled} aria-labelledby={ids.label} aria-describedby={ids.count} className="basalt-filter-chips">
         {options.map((o) => (
-          <BaseCheckbox.Root key={o.value} inputRef={markMirror} value={o.value} disabled={o.disabled} nativeButton render={<button type="button" />} data-size={controlSize === "md" ? undefined : controlSize} className="basalt-chip">
+          <BaseCheckbox.Root key={o.value} inputRef={markMirror} value={o.value} disabled={o.disabled} nativeButton render={<button type="button" />} data-size={controlSize === "md" ? undefined : controlSize} data-card-form={ownSize === undefined && controlSize === "lg" ? "" : undefined} className="basalt-chip">
             {/* One 16px seat on every chip, with both glyphs stacked in it: the plus and the check cross-fade, so turning a chip on moves nothing. */}
             <span className="basalt-chip-seat" aria-hidden="true">
               <Icon icon={PlusGlyph} className="basalt-chip-plus" />

@@ -461,7 +461,7 @@ export function SegmentedControl({ value, defaultValue, onValueChange, className
     <SegmentStop.Provider value={stop}>
     <SegmentRadio.Provider value={checked}>
     <ToggleGroup
-      data-size={large ? "lg" : undefined}
+      data-card-form={large ? "" : undefined}
       {...props}
       {...(radio ? { role: "radiogroup" } : {})}
       ref={groupRef}

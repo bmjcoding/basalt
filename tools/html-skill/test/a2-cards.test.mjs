@@ -14,7 +14,7 @@ after(async () => { await browser?.close(); });
 
 const BODY = `<main class="page stack">
   <div class="panel"><div class="panel-head" id="ph">Shelves</div><div class="panel-pad" id="pp"><p>Twelve shelves.</p></div></div>
-  <div class="card" id="card" style="width: 420px">
+  <div class="card" id="card" style="width: 420px; max-width: 100%">
     <form class="stack">
       <div class="field"><label for="name" id="label">Name</label><input class="input" id="name"></div>
       <div class="field"><label for="note">Note</label><textarea class="input" id="note"></textarea></div>
@@ -35,6 +35,9 @@ const BODY = `<main class="page stack">
   <div style="display: flex; width: 120px"><span>A long line of words that has to wrap</span><button class="btn" data-icon-only aria-label="Copy" id="icon"><i data-icon="Copy"></i></button></div>
   <dialog open id="dlg" style="position: static"><div class="card" id="card-in-dialog"><div class="field"><label for="in-dlg" id="in-dlg-label">In a card in a dialog</label><input class="input" id="in-dlg"></div></div></dialog>
   <div class="card"><div class="field"><label for="d-open">Opens a dialog</label><input class="input" id="d-open"><dialog open style="position: static"><div class="field"><label for="dlg-in-card" id="dlg-in-card-label">In a dialog in a card's field</label><input class="input" id="dlg-in-card"></div></dialog></div></div>
+  <dialog open id="dlg2" style="position: static"><div class="card"><div class="field"><label for="o2">Outer</label><input class="input" id="o2">
+    <div class="panel float popover" popover id="pop2"><div class="card"><div class="field"><label for="deep" id="deep-label">Deep</label><input class="input" id="deep"></div></div><div class="field"><label for="beside" id="beside-label">Beside</label><input class="input" id="beside"></div></div></div></div></dialog>
+  <div class="card"><div class="field"><label for="fin">On the input</label><span class="file-field" id="ff-in"><input type="file" id="fin" data-size="md"></span></div></div>
 </main>`;
 
 const page = async (extra = {}) => {
@@ -138,6 +141,27 @@ describe("A′ PR 2 in the skill: a form in a card", () => {
     assert.equal((await box(p, "#ff-md")).height, 32, "an explicit data-size on the wrapper wins");
     await p.locator("#ff").evaluate((el) => el.removeAttribute("data-ready"));
     assert.equal(await button("#plan"), 36, "before enhancement the visible control is the native button, one step up");
+    await context.close();
+  });
+
+  // Astra's third review of PR 2.
+  test("dialog > card > popover > card: the inner card's field is 36 with a 14/20 label; a plain field beside it in the popover is 32 and 13/18", async () => {
+    const { page: p, context } = await page();
+    await p.locator("#pop2").evaluate((el) => el.showPopover());
+    await p.waitForTimeout(300);
+    assert.equal((await box(p, "#o2")).height, 36, "the dialog's card's own field");
+    assert.equal((await box(p, "#deep")).height, 36);
+    assert.equal((await box(p, "#deep-label")).font, "14px");
+    assert.equal((await box(p, "#beside")).height, 32);
+    assert.equal((await box(p, "#beside-label")).font, "13px");
+    await context.close();
+  });
+
+  test("a data-size on a file field's input is kept before and after enhancement", async () => {
+    const { page: p, context } = await page();
+    assert.equal((await box(p, "#ff-in")).height, 32, "after: the enhanced box keeps 32");
+    await p.locator("#ff-in").evaluate((el) => el.removeAttribute("data-ready"));
+    assert.equal(await p.locator("#fin").evaluate((el) => parseFloat(getComputedStyle(el, "::file-selector-button").height)), 32, "before: the native button keeps 32");
     await context.close();
   });
 

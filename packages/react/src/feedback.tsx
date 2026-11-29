@@ -115,7 +115,7 @@ export function Textarea({ className, rows = 4, autosize = false, maxRows = 8, i
       required={required ?? (inRequiredField || undefined)}
       readOnly={written.busy || readOnly}
       className={join("basalt-input basalt-textarea", className)}
-      render={<textarea rows={rows} data-size={large ? "lg" : undefined} {...props} onKeyDown={modEnter ? (event) => { onKeyDown?.(event); submitOnModEnter(event, written.busy); } : onKeyDown} style={sized} ref={useJoinedRef(ref, own)} aria-busy={written.busy ? true : props["aria-busy"]} data-writing={written.shown ? "" : undefined} data-autosize={autosize ? "" : undefined} />}
+      render={<textarea rows={rows} data-card-form={large ? "" : undefined} {...props} onKeyDown={modEnter ? (event) => { onKeyDown?.(event); submitOnModEnter(event, written.busy); } : onKeyDown} style={sized} ref={useJoinedRef(ref, own)} aria-busy={written.busy ? true : props["aria-busy"]} data-writing={written.shown ? "" : undefined} data-autosize={autosize ? "" : undefined} />}
     />
   );
 }

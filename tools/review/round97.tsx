@@ -203,7 +203,7 @@ function Forms({ state }: { state: string }) {
     <Density state={state}>
       <div style={stack}>
         <Banner before={before} />
-        <p style={label}>{isCompact(state) ? "Compact density: the card's form steps down to 32 and radius 6." : "A field's label is 14/20 at 500; every control that names no size is lg (36, radius 8), the footer's buttons too."}</p>
+        <p style={label}>{before ? "Main: the same forms, every control at its ordinary size (32, radius 6; 28 compact; 44 on touch) and labels at 13/18." : isCompact(state) ? "Compact density: the card's form steps down to 32 and radius 6 (44 on touch)." : "A field's label is 14/20 at 500; every control that names no size is lg (36 and radius 8 on a desktop, 44 on touch), the footer's buttons too."}</p>
         <div style={grid}>
           <C before={before}>
             <CardHeader><CardTitle>Hold books</CardTitle><CardDescription>Keep up to three books at a branch for a week.</CardDescription></CardHeader>
@@ -343,7 +343,7 @@ function Skill({ state }: { state: string }) {
   return (
     <div>
       <Banner before={isBefore(state)} />
-      <p style={label}>The HTML skill: a .card and a .panel with its head over a .panel-pad (20); a form in a .card one step up (its label 14/20, its unsized controls 36); a field on the page and a .btn in a card outside a form keep theirs</p>
+      <p style={label}>The HTML skill: a .card and a .panel with its head over a .panel-pad; a form in a .card; a field on the page; a .btn and a search form in a card outside a form. After: the insets are 20, the card form's label 14/20 and its unsized controls one step up (36 on a desktop, 44 on touch).</p>
       {/* sink: a page compose.mjs built at review-build time from this round's synthetic body (round97-skill.mjs), with the shot's theme in its placeholder; the frame runs the page's own script */}
       {/* oxlint-disable-next-line react/iframe-missing-sandbox -- a page compose.mjs built at review-build time from a synthetic body; the frame runs the page's own script */}
       <iframe title="The HTML skill's cards" srcDoc={source} onLoad={(event) => { const doc = event.currentTarget.contentDocument; if (doc) setHeight(doc.documentElement.scrollHeight); }} style={{ width: "100%", height, border: 0, display: "block" }} />

@@ -208,7 +208,6 @@ describe("A′ PR 2: a form in a card is one step up", () => {
 
   test("a Form whose fields sit straight in it keeps its 16 between the fields and above the foot (Astra's review of PR 2)", async () => {
     const { page } = await open(`<B.Card style={{ width: 420, maxWidth: "100%" }}><B.Form id="form"><B.Field label="Name"><B.Input id="a" /></B.Field><B.Field label="Town"><B.Input id="b" /></B.Field><B.CardFooter id="f" divided><span>Saved a minute ago</span></B.CardFooter></B.Form></B.Card>`);
-    assert.equal(await page.locator("#form").evaluate((n) => getComputedStyle(n).rowGap), "16px", "the form's gap stands");
     const a = await page.locator("#a").evaluate((n) => n.closest(".basalt-field").getBoundingClientRect().bottom);
     const b = await page.locator("#b").evaluate((n) => n.closest(".basalt-field").getBoundingClientRect().top);
     assert.equal(Math.round(b - a), 16, "16 between the fields");
@@ -216,7 +215,7 @@ describe("A′ PR 2: a form in a card is one step up", () => {
     const last = await page.locator("#b").evaluate((n) => n.closest(".basalt-field").getBoundingClientRect().bottom);
     assert.equal(Math.round(f.top - last), 16, "16 above the foot");
     assert.equal(f.pt, "12px", "the divided foot keeps its own space-3");
-    assert.equal(f.marginTop, "0px");
+    // Geometry only, whichever CSS supplies the room (Astra's third review: the mechanism's own values had been asserted).
   });
 
   test("a CardFooter steps its buttons up and nothing else: a plain Input in a foot keeps 32", async () => {
@@ -330,5 +329,49 @@ describe("A′ PR 2, Astra's second review: a search form, a zero-gap form, and 
     const label = await box(page, "#tag .basalt-field-label");
     assert.deepEqual([label.font, label.line], ["13px", "18px"]);
     assert.equal((await box(page, "#tag-input")).height, 32);
+  });
+});
+
+// Astra's third review of PR 2.
+describe("A′ PR 2, Astra's third review: what draws nothing, an app's gap, a label action, an explicit chip size", () => {
+  const top = (page, sel) => page.locator(sel).evaluate((n) => n.getBoundingClientRect().top);
+  const bottom = (page, sel) => page.locator(sel).evaluate((n) => n.getBoundingClientRect().bottom);
+
+  test("a hidden input between the content and the foot changes nothing: the actions stay 20 under the content's last line", async () => {
+    const { page } = await open(`<B.Card><B.Form><B.CardContent><B.Field label="Name"><B.Input id="n" /></B.Field></B.CardContent><input type="hidden" name="record" /><B.CardFooter><B.Button id="save">Save</B.Button></B.CardFooter></B.Form></B.Card>`);
+    assert.equal(Math.round((await top(page, "#save")) - (await bottom(page, "#n"))), 20);
+  });
+
+  test("a leading hidden input adds nothing above the content: it starts at the card's rim", async () => {
+    const { page } = await open(`<B.Card id="card"><B.Form><input type="hidden" name="record" /><B.CardContent id="c"><p style={{ margin: 0 }}>Body</p></B.CardContent><B.CardFooter><B.Button>Save</B.Button></B.CardFooter></B.Form></B.Card>`);
+    assert.equal(Math.round((await top(page, "#c")) - (await top(page, "#card"))), 1, "the 1px rim and nothing more");
+  });
+
+  test("a trailing hidden input leaves a header that ends the card its 20", async () => {
+    const { page } = await open(`<B.Card><B.Form><B.CardHeader id="h"><B.CardTitle>Head</B.CardTitle></B.CardHeader><input type="hidden" name="record" /></B.Form></B.Card>`);
+    assert.equal((await box(page, "#h")).pb, "20px");
+  });
+
+  test("a mixed form keeps the app's own gap: 8 between two fields when the app says 8", async () => {
+    const { page } = await open(`<B.Card><B.Form style={{ gap: 8 }}><B.Field label="A" id="a"><B.Input /></B.Field><B.Field label="B" id="b"><B.Input /></B.Field><B.CardFooter><B.Button>Go</B.Button></B.CardFooter></B.Form></B.Card>`);
+    assert.equal(Math.round((await top(page, "#b")) - (await bottom(page, "#a"))), 8);
+  });
+
+  test("a card field's label is 14/20 with a labelAction and without; a Composer action's field keeps 13/18", async () => {
+    const { page } = await open(`<B.Card><B.CardContent><B.Field id="la" label="Name" labelAction={<B.TextButton>Suggest a name</B.TextButton>}><B.Input /></B.Field><B.Field id="bare" label="Town"><B.Input /></B.Field><B.Field label="Reply"><B.Composer label="Message" actions={<B.Field label="Tag" id="tag"><B.Input /></B.Field>} onSend={() => {}} /></B.Field></B.CardContent></B.Card>`);
+    for (const id of ["#la", "#bare"]) {
+      const l = await box(page, `${id} .basalt-field-label`);
+      assert.deepEqual([l.font, l.line], ["14px", "20px"], id);
+    }
+    const t = await box(page, "#tag .basalt-field-label");
+    assert.deepEqual([t.font, t.line], ["13px", "18px"]);
+  });
+
+  test("a MultiSelect with controlSize=\"lg\" on the page keeps its chips at 32 and radius 6; one that names no size in a card's form is 36 and 8", async () => {
+    const { page } = await open(`<div id="page"><B.MultiSelect label="On the page" controlSize="lg" options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} /></div><B.Card><B.CardContent><B.Form><div id="card"><B.MultiSelect label="In a card" options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} /></div></B.Form></B.CardContent></B.Card>`);
+    const pageChip = await box(page, "#page .basalt-chip");
+    assert.deepEqual([pageChip.height, pageChip.radius], [32, "6px"]);
+    const cardChip = await box(page, "#card .basalt-chip");
+    assert.deepEqual([cardChip.height, cardChip.radius], [36, "8px"]);
   });
 });

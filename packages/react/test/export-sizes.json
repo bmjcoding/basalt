@@ -73,7 +73,7 @@
   "CommandBlock": 5333,
   "CommandList": 39245,
   "CommandMenu": 90982,
-  "Composer": 57728,
+  "Composer": 57731,
   "ConnectionBar": 19494,
   "CopyButton": 20316,
   "CopyGlyph": 2884,
@@ -191,7 +191,7 @@
   "MoreGlyph": 2809,
   "MoreNavGlyph": 2918,
   "MorphIcon": 7294,
-  "MultiSelect": 163609,
+  "MultiSelect": 163657,
   "Nav": 5942,
   "NavGroup": 492,
   "NavItem": 112741,
@@ -276,7 +276,7 @@
   "SectionActions": 226,
   "SectionIntro": 224,
   "Segment": 16032,
-  "SegmentedControl": 28578,
+  "SegmentedControl": 28581,
   "Select": 152758,
   "SelectableItem": 26992,
   "SelectableList": 821,
@@ -375,7 +375,7 @@
   "Text": 2439,
   "TextButton": 11840,
   "TextMorph": 4681,
-  "Textarea": 29207,
+  "Textarea": 29210,
   "ThemeChoiceControl": 5926,
   "ThemeMenu": 220126,
   "TimeChart": 49829,
@@ -495,11 +495,11 @@
   }
  },
  "package": {
-  "bytes": 1191398,
-  "gzip": 396766
+  "bytes": 1191452,
+  "gzip": 396791
  },
  "styles": {
-  "bytes": 670564,
-  "gzip": 84083
+  "bytes": 670605,
+  "gzip": 84128
  }
 }
