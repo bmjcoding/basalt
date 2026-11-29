@@ -7,8 +7,8 @@
 
   .status { display: inline-flex; align-items: center; gap: var(--basalt-space-1-5); border-radius: var(--basalt-radius-xs); color: var(--basalt-text-secondary); white-space: nowrap; vertical-align: middle; font-variant-numeric: tabular-nums; }
   /* A badge labels one object's status or count, always with a word; never decoration. Its edge is a real 1px border, so forced colours keep it; it sits where an inset shadow
-     would, and the padding is reduced by the hairline, so the box is the size it was. */
-  .badge { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--basalt-space-1-5); height: var(--basalt-size-badge); padding: 0 calc(var(--basalt-space-2) - var(--basalt-size-hairline)); border: var(--basalt-size-hairline) solid var(--basalt-border-hairline); border-radius: var(--basalt-radius-xs); font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / 1 var(--basalt-font-family-sans); color: var(--basalt-text-secondary); white-space: nowrap; vertical-align: middle; font-variant-numeric: tabular-nums; }
+     would, and the padding is reduced by the hairline, so the outer inset to the dot or the word is space-2-5 (10) on each side (spacing round 1, O1). */
+  .badge { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--basalt-space-1-5); height: var(--basalt-size-badge); padding: 0 calc(var(--basalt-space-2-5) - var(--basalt-size-hairline)); border: var(--basalt-size-hairline) solid var(--basalt-border-hairline); border-radius: var(--basalt-radius-xs); font: var(--basalt-font-weight-medium) var(--basalt-text-xs-size) / 1 var(--basalt-font-family-sans); color: var(--basalt-text-secondary); white-space: nowrap; vertical-align: middle; font-variant-numeric: tabular-nums; }
   :is(.status, .badge)[data-status]::before { content: ""; width: var(--basalt-size-dot); height: var(--basalt-size-dot); border-radius: var(--basalt-radius-full); background: currentColor; flex: none; }
   :is(.status, .badge)[data-status="neutral"]::before { background: var(--basalt-text-tertiary); }
   :is(.status, .badge)[data-status="success"]::before { background: var(--basalt-status-success); }

@@ -470,13 +470,13 @@ function App() {
               <Tab value="runs">Runs</Tab>
               <Tab value="settings">Settings</Tab>
             </TabsList>
-            <TabsPanel value="overview" style={{ paddingTop: 12, color: "var(--basalt-text-secondary)", fontSize: 13 }}>
+            <TabsPanel value="overview" style={{ color: "var(--basalt-text-secondary)", fontSize: 13 }}>
               Three sandboxes on a single k3s node.
             </TabsPanel>
-            <TabsPanel value="runs" style={{ paddingTop: 12, color: "var(--basalt-text-secondary)", fontSize: 13 }}>
+            <TabsPanel value="runs" style={{ color: "var(--basalt-text-secondary)", fontSize: 13 }}>
               142 runs this week.
             </TabsPanel>
-            <TabsPanel value="settings" style={{ paddingTop: 12, color: "var(--basalt-text-secondary)", fontSize: 13 }}>
+            <TabsPanel value="settings" style={{ color: "var(--basalt-text-secondary)", fontSize: 13 }}>
               Routes, keys and limits.
             </TabsPanel>
           </Tabs>

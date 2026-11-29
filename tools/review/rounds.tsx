@@ -410,9 +410,9 @@ const ROUND_1: Round = {
             <Tab value="runs">Runs</Tab>
             <Tab value="settings">Settings</Tab>
           </TabsList>
-          <TabsPanel value="overview" style={{ ...muted, paddingTop: 12 }}>Three sandboxes on a single k3s node.</TabsPanel>
-          <TabsPanel value="runs" style={{ ...muted, paddingTop: 12 }}>142 runs this week.</TabsPanel>
-          <TabsPanel value="settings" style={{ ...muted, paddingTop: 12 }}>Routes, keys and limits.</TabsPanel>
+          <TabsPanel value="overview" style={muted}>Three sandboxes on a single k3s node.</TabsPanel>
+          <TabsPanel value="runs" style={muted}>142 runs this week.</TabsPanel>
+          <TabsPanel value="settings" style={muted}>Routes, keys and limits.</TabsPanel>
         </Tabs>
       ),
     },

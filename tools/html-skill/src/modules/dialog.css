@@ -49,6 +49,9 @@
   /* A title takes focus from script (a sheet's next step): nothing operates it, so it draws no ring. */
   .dialog-title:focus { outline: none; }
   .dialog-actions { display: flex; justify-content: flex-end; gap: var(--basalt-space-2); margin-top: var(--basalt-space-6); }
+  /* The ordinary dialog's first block sits space-4 under its title, or under its description, as React's (spacing round 1, S4); not a form dialog, an alert
+     dialog, the search dialog or a visually hidden title. */
+  :is(.dialog:not([data-form], [role="alertdialog"], .search), .dialog:not([data-form], [role="alertdialog"], .search) > .dialog-scroll) > :is(.dialog-title:not(.visually-hidden), .dialog-description) + :not(.dialog-description, .dialog-actions) { margin-top: var(--basalt-space-4); }
 
   @media (prefers-reduced-motion: reduce) {
     .dialog, .dialog[open] { transform: none; }
