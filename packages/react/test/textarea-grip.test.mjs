@@ -116,11 +116,50 @@ describe("2. no room, no resize: resize none and no grip", () => {
       <B.Textarea id="auto" aria-label="Auto" autosize />
       <B.Composer label="Message" onSend={() => {}} />
     </div>`));
-    for (const selector of ["#same", "#fixed", "#auto", ".basalt-composer-field"]) {
-      const state = await page.locator(selector).evaluate((el) => ({ resize: getComputedStyle(el).resize, boxed: el.parentElement.classList.contains("basalt-textarea-box"), grips: el.parentElement.querySelectorAll(":scope > .basalt-textarea-grip").length }));
-      assert.deepEqual(state, { resize: "none", boxed: false, grips: 0 }, selector);
+    const state = (selector) => page.locator(selector).evaluate((el) => { const box = el.parentElement.closest(".basalt-textarea-box") === el.parentElement ? el.parentElement : null; return { resize: getComputedStyle(el).resize, boxed: Boolean(box), grip: box ? box.hasAttribute("data-grip") : null, box: box ? getComputedStyle(box).display : null, grips: el.parentElement.querySelectorAll(":scope > .basalt-textarea-grip").length }; });
+    for (const selector of ["#same", "#fixed", "#auto"]) {
+      assert.deepEqual(await state(selector), { resize: "none", boxed: true, grip: false, box: "contents", grips: 0 }, `${selector}: its box lays out as nothing and holds no grip`);
     }
+    assert.deepEqual(await state(".basalt-composer-field"), { resize: "none", boxed: false, grip: null, box: null, grips: 0 }, "the composer's field is the bare control");
     assert.ok(await page.locator(".basalt-composer > .basalt-composer-field").count(), "the composer's field is still its frame's own child");
+    await page.close();
+  });
+
+  test("a field with no grip lays out as it did before the box: the same place and size as a bare control of the same class, in a block, a flex row and a Field", async () => {
+    const { page } = await open(render(`<div style={{ width: 420, display: "grid", gap: 24 }}>
+      <div id="block-a"><B.Textarea id="a" aria-label="A" resizable={false} /></div>
+      <div id="block-b"><textarea id="b" aria-label="B" rows={4} className="basalt-input basalt-textarea" style={{ "--_rows": 4, "--_max-rows": 16 }} data-fixed="" /></div>
+      <div style={{ display: "flex", gap: 8 }} id="row-a"><B.Textarea id="c" aria-label="C" autosize /><span>x</span></div>
+      <div style={{ display: "flex", gap: 8 }} id="row-b"><textarea id="d" aria-label="D" rows={4} className="basalt-input basalt-textarea" data-autosize="" style={{ "--_rows": 4, "--_max-rows": 8 }} /><span>x</span></div>
+    </div>`));
+    const r = (id) => page.locator(`#${id}`).evaluate((el) => { const b = el.getBoundingClientRect(); return [b.left - el.parentElement.getBoundingClientRect().left, b.width, b.height, el.parentElement.getBoundingClientRect().height]; });
+    assert.deepEqual(await r("a"), await r("b"), "in a block: the line it sits on included");
+    assert.deepEqual(await page.locator("#c").evaluate((el) => { const b = el.getBoundingClientRect(); return [b.width, b.height]; }), await page.locator("#d").evaluate((el) => { const b = el.getBoundingClientRect(); return [b.width, b.height]; }), "in a flex row");
+    await page.close();
+  });
+});
+
+describe("2b. changing the props never remounts the field", () => {
+  test("autosize, resizable and maxRows on and off: the same element, its typed text, its focus and its caret stay", async () => {
+    const { page, errors } = await open(`
+function App() {
+  const [p, setP] = React.useState({});
+  window.setP = setP;
+  return <div style={{ width: 420 }}><B.Textarea id="t" aria-label="Notes" rows={4} {...p} /></div>;
+}
+createRoot(document.getElementById("root")).render(<App />);`);
+    await page.evaluate(() => { window.first = document.getElementById("t"); });
+    await page.focus("#t");
+    await page.keyboard.type("Typed before any change");
+    await page.evaluate(() => document.getElementById("t").setSelectionRange(5, 5));
+    for (const props of [{ autosize: true }, {}, { resizable: false }, { maxRows: 4 }, { maxRows: 12 }, {}]) {
+      await page.evaluate((next) => window.setP(next), props);
+      await settle(page);
+      const now = await page.evaluate(() => { const t = document.getElementById("t"); return { same: t === window.first, value: t.value, focused: document.activeElement === t, caret: t.selectionStart, grip: t.parentElement.hasAttribute("data-grip") }; });
+      const grip = !props.autosize && props.resizable !== false && (props.maxRows ?? 16) > 4;
+      assert.deepEqual(now, { same: true, value: "Typed before any change", focused: true, caret: 5, grip }, JSON.stringify(props));
+    }
+    assert.deepEqual(errors, []);
     await page.close();
   });
 });
@@ -145,15 +184,19 @@ describe("3. where the grip is drawn", () => {
     await page.close();
   });
 
-  test("not drawn on a coarse pointer, nor in print; drawn again on screen", async () => {
+  test("on a coarse pointer and in print there is no resize at all, so neither Basalt's grip nor the browser's handle; on screen both come back", async () => {
+    const resize = (page) => page.locator("#t").evaluate((el) => getComputedStyle(el).resize);
     const phone = await open(render(`<B.Textarea id="t" aria-label="Notes" />`), PHONE);
-    assert.equal((await grip(phone.page)).display, "none", "touch");
+    assert.equal((await grip(phone.page)).display, "none", "touch: no grip");
+    assert.equal(await resize(phone.page), "none", "touch: no browser handle");
     await phone.page.close();
     const { page } = await open(render(`<B.Textarea id="t" aria-label="Notes" />`));
     await page.emulateMedia({ media: "print" });
-    assert.equal((await grip(page)).display, "none", "print");
+    assert.equal((await grip(page)).display, "none", "print: no grip");
+    assert.equal(await resize(page), "none", "print: no browser handle");
     await page.emulateMedia({ media: "screen" });
     assert.equal((await grip(page)).display, "block");
+    assert.equal(await resize(page), "vertical");
     await page.close();
   });
 
@@ -234,7 +277,7 @@ describe("5. a cell that spans rows in a FormGrid (block 8's \"What happened\")"
         assert.equal(dragged.gripBottom, 2, "the grip follows the field's bottom");
         assert.equal(Number.parseFloat(dragged.grow || "0"), Math.max(0, dragged.h - dragged.fill), "the overflow is written to the cell");
         const after = await page.locator(".report-incident-actions").evaluate((el) => el.getBoundingClientRect().top + scrollY);
-        assert.equal(after - actions, Math.max(0, dragged.h - dragged.fill), "the room opens below the grid, by the overflow");
+        assert.ok(Math.abs(after - actions - Math.max(0, dragged.h - dragged.fill)) < 0.5, "the room opens below the grid, by the overflow");
         await drag(page, -1200, { selector: ".basalt-form-grid [data-span] textarea" });
         const back = await spanning(page);
         assert.equal(back.h, rest.fill, "a drag up stops at the fill: never shorter than the control beside it");

@@ -3857,16 +3857,16 @@ form (`picks-29nov/decision.md`, section 2, DECISIONS 463), and none of it was p
   more of what is there. **The mark:** Phosphor Bold `Notches` at 16 (the system icon slot `resize`; the core set draws no grip), in `text-secondary`, as every icon at rest; it does
   not answer hover, the resize cursor does. Its box is `space-0-5` inside the bottom end corner and touches no hairline at radius 6 or 8. `text-disabled` when disabled; `ButtonText`,
   and `GrayText` disabled, in forced colours; unchanged under more contrast. It is paint only: `aria-hidden`, no pointer events, so a press on it reaches the handle under it. The
-  browser's own mark is cleared (`::-webkit-resizer`) and only there is Basalt's drawn: Firefox keeps its own handle, with the same bounds. **Not drawn** on touch (`pointer: coarse`:
-  phone browsers offer no resize, and the field is `rows` tall and scrolls), in print, or right to left, where the browser keeps its own handle at the bottom left: under Chromium's
+  browser's own mark is cleared (`::-webkit-resizer`) and only there is Basalt's drawn: Firefox keeps its own handle, with the same bounds. **No resize at all** on touch (`pointer: coarse`:
+  phone browsers offer none, so neither mark is drawn, and the field is `rows` tall and scrolls) or in print. **Not drawn** right to left, where the browser keeps its own handle at the bottom left: under Chromium's
   Aura overlay scrollbars (ChromeOS's) a styled handle on a borderless field cannot be dragged right to left, and CSS can tell neither the engine nor the scrollbar theme (measured 29 Nov
   2026; the Mac's overlay and classic scrollbars, and WebKit, drag it). Under those same scrollbars a styled handle left to right answers a press only within about 4px of the
   corner (14px elsewhere), under a 16px glyph; it is not fixed here. Text can pass under the glyph at the end of a full last line, as under any browser's handle: nothing is
   reserved, since an inset would change where every line wraps. **Keyboard and WCAG:** no key resizes the field and the grip is not a stop. Nothing is behind the drag: at any height
   every line can be read and written, since the field scrolls and keeps the caret in view (2.1.1); a field that should follow its text uses `autosize`. The resize is the user agent's,
-  and Basalt changes only its paint and its limits, so 2.5.7 asks for no other way. **Structure:** when it can resize, `Textarea` renders a box (`basalt-textarea-box`) holding the
-  field and the glyph; the box draws and clips nothing, and the field keeps its classes, `style`, edge and ring. Changing `autosize`, `resizable` or `maxRows` across that line
-  remounts the field. **In a `FormGrid`'s spanning cell** it fills until it is dragged, then only grows ([the form grid](#form-gaps-columns-a-choice-in-a-field-and-a-labels-action)):
+  and Basalt changes only its paint and its limits, so 2.5.7 asks for no other way. **Structure:** `Textarea` always renders a box (`basalt-textarea-box`) round the field, so changing
+  `autosize`, `resizable` or `maxRows` never remounts it (its text, focus and caret stay). When it can resize the box holds the glyph (`data-grip`) and draws and clips nothing,
+  and the field keeps its classes, `style`, edge and ring; when it cannot, the box is `display: contents` and the field lays out as the parent's own child. **In a `FormGrid`'s spanning cell** it fills until it is dragged, then only grows ([the form grid](#form-gaps-columns-a-choice-in-a-field-and-a-labels-action)):
   its box asks the tracks for its rows and no more (size containment), the field is at least the box, and the overflow is written to the cell and taken by its last hint track (measured
   0px for every neighbour's label, control and hint in block 8 at 1440 and 1024, dragged to the cap, with no photographs and with three). `InlineTextarea` keeps the browser's
   handle (it has no box to hold a mark). The HTML skill's `textarea.input` keeps the browser's handle and takes the bounds. Swift: none (`BasaltTextEditor` keeps its 100 minimum;

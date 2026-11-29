@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { ActionShortcut } from "./action-shortcut";
 import { Button } from "./button";
-import { Textarea, useFitToText } from "./feedback";
+import { TextareaControl, useFitToText } from "./feedback";
 import { EARLY_ATTRIBUTE, readEarlyTextarea, restoreSelection } from "./early-text";
 import { FieldGroupContext } from "./field-group";
 import { useFieldsetDisabled } from "./fieldset-context";
@@ -188,14 +188,14 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
         own.current.focus();
       }}
     >
-      <Textarea
+      <TextareaControl
         {...textareaProps}
         {...{ [EARLY_ATTRIBUTE]: earlyId }}
         ref={joined}
         value={text}
         rows={min}
         maxRows={max}
-        // Its height is its text's, and the frame's bottom end corner is Send's: no resize and no grip (DECISIONS 463).
+        // Its height is its text's, and the frame's bottom end corner is Send's: the bare field, its frame's own child, with no resize and no grip (DECISIONS 463).
         resizable={false}
         placeholder={placeholder}
         disabled={disabled}

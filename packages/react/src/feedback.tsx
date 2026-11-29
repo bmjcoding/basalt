@@ -104,21 +104,27 @@ export function useFitToText(field: React.RefObject<HTMLTextAreaElement | null>,
   }, [value]);
 }
 
-export function Textarea({ className, rows = 4, autosize = false, maxRows, resizable = true, id, name, value, defaultValue, disabled, autoFocus, required, readOnly, writing = false, writingEmpty, submitOnModEnter: modEnter = false, onKeyDown, ref, style, ...props }: TextareaProps) {
+/** The least and the most lines a field is drawn at, and whether the reader can drag between them (not autosize, not fixed, with room). */
+function textareaBounds(rows: number, maxRows: number | undefined, autosize: boolean, resizable: boolean) {
+  const most = Math.max(rows, maxRows ?? (autosize ? 8 : 16));
+  return { most, grip: !autosize && resizable && most > rows };
+}
+
+/**
+ * The field alone, with no box and no grip: `Textarea` draws it inside its box, and `Composer` draws it as its frame's own child, since its height is its
+ * text's and its bottom end corner is Send's.
+ * @internal
+ */
+export function TextareaControl({ className, rows = 4, autosize = false, maxRows, resizable = true, id, name, value, defaultValue, disabled, autoFocus, required, readOnly, writing = false, writingEmpty, submitOnModEnter: modEnter = false, onKeyDown, ref, style, ...props }: TextareaProps) {
   const own = React.useRef<HTMLTextAreaElement | null>(null);
-  const box = React.useRef<HTMLSpanElement | null>(null);
   const written = useWriting(writing, value, own, writingEmpty);
   const inRequiredField = useInRequiredField();
   // In a card's form its corner is a large field's (take A′, item 2): radius 8, 6 under compact. It names no size of its own.
   const large = useControlSize(undefined) === "lg";
   useFitToText(own, autosize, written.value);
   // The bounds are the stylesheet's, from the rows the component is given: the least it is drawn at and the cap of a drag (or of autosize's growth).
-  const most = Math.max(rows, maxRows ?? (autosize ? 8 : 16));
-  // A field the reader can drag taller: not autosize (its height is its text's), not fixed, and with room between its rows and its cap.
-  const grip = !autosize && resizable && most > rows;
-  useSpanRoom(box, own, grip);
-  const bounds = { "--_rows": rows, "--_max-rows": most } as React.CSSProperties;
-  const control = (
+  const { most, grip } = textareaBounds(rows, maxRows, autosize, resizable);
+  return (
     <BaseField.Control
       id={id}
       name={name}
@@ -129,16 +135,24 @@ export function Textarea({ className, rows = 4, autosize = false, maxRows, resiz
       required={required ?? (inRequiredField || undefined)}
       readOnly={written.busy || readOnly}
       className={join("basalt-input basalt-textarea", className)}
-      render={<textarea rows={rows} data-card-form={large ? "" : undefined} {...props} onKeyDown={modEnter ? (event) => { onKeyDown?.(event); submitOnModEnter(event, written.busy); } : onKeyDown} style={{ ...bounds, ...style }} ref={useJoinedRef(ref, own)} aria-busy={written.busy ? true : props["aria-busy"]} data-writing={written.shown ? "" : undefined} data-autosize={autosize ? "" : undefined} data-fixed={!autosize && !grip ? "" : undefined} />}
+      render={<textarea rows={rows} data-card-form={large ? "" : undefined} {...props} onKeyDown={modEnter ? (event) => { onKeyDown?.(event); submitOnModEnter(event, written.busy); } : onKeyDown} style={{ "--_rows": rows, "--_max-rows": most, ...style } as React.CSSProperties} ref={useJoinedRef(ref, own)} aria-busy={written.busy ? true : props["aria-busy"]} data-writing={written.shown ? "" : undefined} data-autosize={autosize ? "" : undefined} data-fixed={!autosize && !grip ? "" : undefined} />}
     />
   );
-  if (!grip) return control;
-  // The grip is paint over the browser's own handle: a box that draws and clips nothing holds the field and the glyph, which takes no pointer events, so a
-  // press on it reaches the handle under it. It is not drawn on touch, in print, or where the browser's own mark cannot be cleared (Firefox).
+}
+
+export function Textarea({ rows = 4, autosize = false, maxRows, resizable = true, ref, ...props }: TextareaProps) {
+  const own = React.useRef<HTMLTextAreaElement | null>(null);
+  const box = React.useRef<HTMLSpanElement | null>(null);
+  const { most, grip } = textareaBounds(rows, maxRows, autosize, resizable);
+  useSpanRoom(box, own, grip);
+  // The box is always there, so changing autosize, resizable or maxRows never remounts the field (its text, focus and selection stay). Without a grip it
+  // is `display: contents` and the field is laid out as if it were the parent's own child. With one it holds the field and the glyph and draws and clips
+  // nothing; the glyph takes no pointer events, so a press on it reaches the browser's handle under it. Not drawn on touch, in print, right to left, or
+  // where the browser's own mark cannot be cleared (Firefox).
   return (
-    <span ref={box} className="basalt-textarea-box" style={bounds}>
-      {control}
-      <Icon icon={NotchesIcon} slot="resize" size={16} className="basalt-textarea-grip" />
+    <span ref={box} className="basalt-textarea-box" data-grip={grip ? "" : undefined} style={grip ? ({ "--_rows": rows, "--_max-rows": most } as React.CSSProperties) : undefined}>
+      <TextareaControl {...props} rows={rows} autosize={autosize} maxRows={maxRows} resizable={resizable} ref={useJoinedRef(ref, own)} />
+      {grip ? <Icon icon={NotchesIcon} slot="resize" size={16} className="basalt-textarea-grip" /> : null}
     </span>
   );
 }
