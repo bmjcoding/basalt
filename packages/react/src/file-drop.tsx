@@ -3,7 +3,7 @@ import * as React from "react";
 
 import { FieldGroupContext, useInRequiredField } from "./field-group";
 import { DropRing } from "./drop-ring";
-import { carriesFiles, useInputOff } from "./file-field";
+import { FileFormValue, carriesFiles, useInputOff } from "./file-field";
 import type { FileInputProps } from "./file-input";
 import { fullWords } from "./file-queue";
 import { useQueueInput } from "./file-queue-input";
@@ -173,6 +173,7 @@ export function FileDrop({
         setDrag(false);
       }}
     >
+      <FileFormValue input={input}>
       <BaseInput
         {...props}
         ref={joinedRef}
@@ -195,6 +196,7 @@ export function FileDrop({
           setDrag(false);
         }}
       />
+      </FileFormValue>
       {/* One centred cell holding three things, one shown: the plus at rest, the release words under a drag, the full words when full. The field's hint
           says what the surface takes. */}
       <span className="basalt-file-drop-face" aria-hidden="true">
