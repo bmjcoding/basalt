@@ -4,7 +4,7 @@ import { changes, glyphOf } from "./control-seat";
 import type { ControlIconProps, Shown } from "./control-seat";
 import { CrossfadeSvg, DrawingSvg, settle } from "./glyph";
 import type { Drawing } from "./glyph";
-import { createMorph, endpointOf, keyOf } from "./glyph-motion";
+import { createMorph, endpointOf, keyOf, prepare } from "./glyph-motion";
 import type { MorphController } from "./glyph-motion";
 import { IconDrawing } from "./icon";
 import { glideTiming, bezier } from "./motion-timing";
@@ -21,6 +21,18 @@ import { glideTiming, bezier } from "./motion-timing";
 // the one arriving. The fade is opacity only, so it runs under reduced motion; when it ends the seat is `Icon` again.
 
 const reducedQuery = () => window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/**
+ * Whether a change between two settled glyphs runs as a morph under the allow-list (a drawn pair, a rotation group, or a glyph's own rest and selected
+ * forms where it has them). Pure, so a seat reads it while rendering and says so in the same commit as the change (the confirmation ink's timing, DECISIONS 468).
+ */
+export function morphs(a: Shown, b: Shown): boolean {
+  const x = glyphOf(a.icon);
+  const y = glyphOf(b.icon);
+  if (!x || !y || (x.name === y.name && !changes(y))) return false;
+  if (x.name === y.name && a.selected === b.selected) return false;
+  return prepare(endpointOf(x, a.selected), endpointOf(y, b.selected)).kind !== null;
+}
 
 const clock = { now: () => performance.now(), raf: (fn: (now: number) => void) => requestAnimationFrame(fn), caf: (id: number) => cancelAnimationFrame(id) };
 

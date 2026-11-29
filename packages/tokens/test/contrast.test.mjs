@@ -1744,3 +1744,47 @@ test("the pair table holds on Basalt's own base in both themes and under more co
   const { ok, failures } = verifyBasalt();
   assert.ok(ok, failures.map((f) => `${f.theme} ${f.mode} ${f.reader}: ${f.subject} on ${f.on} ${fmt(f.ratio)}`).join("\n"));
 });
+
+// ---- The confirmation ink (DECISIONS 468): deep cobalt, the check of a finished action as it lands ----
+// A glyph only, so its floor is 3:1 (1.4.11), raw, on every ground a reader can draw it on: every level and well, bare and under the hover and the selected
+// wash, and every Secondary plate (plate-0 to plate-3) at rest, hovered and pressed. Ghost and outline are transparent: their hover and press are the washes
+// over a level, already in the list. More contrast does not step it (no new alias), and the grounds it is drawn on do not change in the mode, so the one
+// proof covers it. The lowest grounds are pinned: a pressed Secondary at level 2 in dark, 3.32:1, and one at level 0 in light, 5.86:1, each within 0.01, on
+// the OKLCH values (the owner's pick, morph-color/owner-pick.md, measured 8-bit floored colours in the page: 3.31 and 5.82). Written, not run (DECISIONS 359).
+const CONFIRM_LOWEST = { dark: ["state-selected over plate-2", 3.32], light: ["state-selected over plate-0", 5.86] };
+const confirmGrounds = (theme) => {
+  const grounds = [];
+  for (const name of [...SURFACES, ...LEVELS, "plate-0", "plate-1", "plate-2", "plate-3"]) {
+    const base = color(theme, name);
+    grounds.push([name, base], ...["state-hover", "state-selected"].map((wash) => [`${wash} over ${name}`, over(color(theme, wash), base)]));
+  }
+  return grounds;
+};
+
+for (const theme of THEMES) {
+  test(`${theme}: the confirmation ink holds 3:1 as a glyph on every level and well, under each wash, and on every Secondary plate at rest, hovered and pressed`, () => {
+    const ink = color(theme, "confirm-glyph");
+    let lowest = [Infinity, ""];
+    for (const [name, ground] of confirmGrounds(theme)) {
+      const r = ratio(ink, ground);
+      assert.ok(r >= 3, `${theme}: confirm-glyph on ${name} is ${fmt(r)}:1, needs 3:1`);
+      if (r < lowest[0]) lowest = [r, name];
+    }
+    const [where, drawn] = CONFIRM_LOWEST[theme];
+    assert.equal(lowest[1], where, `${theme}: the lowest ground is ${lowest[1]}, not ${where}`);
+    assert.ok(Math.abs(lowest[0] - drawn) <= 0.01, `${theme}: the lowest is ${fmt(lowest[0])}:1, pinned at ${drawn}:1`);
+  });
+
+  test(`${theme}: the confirmation ink is inside sRGB, unclamped, and opaque`, () => {
+    const { r, g, b, alpha } = rgb(parse(tokens[theme]["confirm-glyph"].oklch));
+    for (const [channel, v] of Object.entries({ r, g, b })) assert.ok(v >= 0 && v <= 1, `${theme}: confirm-glyph ${channel} is ${v}, outside sRGB`);
+    assert.equal(alpha ?? 1, 1);
+  });
+
+}
+
+test("dark: the confirmation ink is under 4.5:1 on a ground it is drawn on, which is why it is a glyph only and never a word", () => {
+  // Pinned so a value that would pass as text everywhere is a decision, not a drift. The rule holds in light too, where it is over 4.5:1 everywhere.
+  const ink = color("dark", "confirm-glyph");
+  assert.ok(confirmGrounds("dark").some(([, ground]) => ratio(ink, ground) < 4.5), "dark: the confirmation ink is 4.5:1 everywhere; the glyph-only rule's reason has changed");
+});

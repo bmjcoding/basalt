@@ -83,8 +83,8 @@
     }
     var copyDisabled = commands ? '' : ' disabled';
     // The words hold and the glyph says what happened (DECISIONS 336, Q5): the check after a write, the close after a refused one.
-    actions += '<button type="button" class="btn terminal-copy" data-variant="ghost" data-size="sm" data-edge="end"' + copyDisabled + '>' + COPY + '%glyph-svg:check%%glyph-svg:close%<span>Copy commands</span></button>' +
-      '<button type="button" class="btn terminal-copy-compact" data-variant="ghost" data-size="sm" data-icon-only data-edge="end" aria-label="Copy commands"' + copyDisabled + '>' + COPY + '%glyph-svg:check%%glyph-svg:close%</button>' +
+    actions += '<button type="button" class="btn terminal-copy" data-variant="ghost" data-size="sm" data-edge="end"' + copyDisabled + '><span class="copy-seat" aria-hidden="true">' + COPY + '%glyph-svg:check%%glyph-svg:close%</span><span>Copy commands</span></button>' +
+      '<button type="button" class="btn terminal-copy-compact" data-variant="ghost" data-size="sm" data-icon-only data-edge="end" aria-label="Copy commands"' + copyDisabled + '><span class="copy-seat" aria-hidden="true">' + COPY + '%glyph-svg:check%%glyph-svg:close%</span></button>' +
       '<span class="visually-hidden" role="status"></span>';
     head.classList.add('code-head');
     head.innerHTML = '<span class="terminal-title">' + esc(title) + '</span><span class="terminal-actions">' + actions + '</span>';
@@ -107,8 +107,14 @@
     var stateEl = root.querySelector('.terminal-state .terminal-swap');
     var controlEl = root.querySelector('.terminal-control .terminal-swap');
     var copyEl = root.querySelector('.terminal-copy');
-    // Each copy button's three glyphs (copy, check, close) are drawn once; one shows at a time, so no markup is written after the head.
-    var glyphTo = function (at) { [copyEl, compact].forEach(function (b) { Array.prototype.forEach.call(b.querySelectorAll('svg'), function (g, i) { g.toggleAttribute('data-off', i !== at); }); }); };
+    // Each copy button's three glyphs (copy, check, close) are drawn once in one seat (the copy module's .copy-seat); one shows at a time and they crossfade
+    // over 100ms, so no markup is written after the head. The check takes the confirmation ink as it lands (DECISIONS 468, the copy module's confirmInk).
+    var glyphTo = function (at) {
+      [copyEl, compact].forEach(function (b) {
+        Array.prototype.forEach.call(b.querySelectorAll('.copy-seat > svg'), function (g, i) { g.toggleAttribute('data-off', i !== at); });
+        if (B._.confirmInk) B._.confirmInk(b, at === 1, at === 0);
+      });
+    };
     var live = root.querySelector('.terminal-actions [role="status"]');
     var compact = root.querySelector('.terminal-copy-compact');
     glyphTo(0);
@@ -151,7 +157,7 @@
       if (!commands || !B.copyText) return;
       B.copyText(commands).then(function (ok) {
         glyphTo(ok ? 1 : 2);
-        // The icon alone shows the same result: the check, or the close after a refused write (DECISIONS 336, the open items' ruling), swapped at once.
+        // The icon alone shows the same result: the check, or the close after a refused write (DECISIONS 336, the open items' ruling), crossfading.
         compact.setAttribute('aria-label', ok ? 'Copied' : 'Copy failed');
         live.textContent = ok ? 'Copied' : 'Copy failed';
         clearTimeout(reset);
