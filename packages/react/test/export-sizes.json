@@ -287,7 +287,7 @@
   "SectionActions": 226,
   "SectionIntro": 224,
   "Segment": 16032,
-  "SegmentedControl": 28581,
+  "SegmentedControl": 28700,
   "Select": 152758,
   "SelectableItem": 26992,
   "SelectableList": 821,
@@ -516,11 +516,11 @@
   }
  },
  "package": {
-  "bytes": 1254571,
-  "gzip": 419296
+  "bytes": 1254690,
+  "gzip": 419336
  },
  "styles": {
-  "bytes": 717492,
-  "gzip": 90010
+  "bytes": 717608,
+  "gzip": 90044
  }
 }

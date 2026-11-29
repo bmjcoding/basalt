@@ -11141,7 +11141,11 @@
      the last segment. fullWidth keeps its grid at 100%; the max-width above still holds a wider track to its column, where it scrolls in its port. */
   .basalt-segmented:not([data-full-width], [data-orientation="vertical"], .basalt-theme-choice .basalt-segmented, .basalt-palette-choice .basalt-segmented) { width: fit-content; }
   .basalt-segmented[data-overflow] { overflow: hidden; }
-  .basalt-segmented[data-overflow] > .basalt-segmented-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-behavior: auto; }
+  /* The port scrolls on the inline axis only. A label's unseen 600 copy hung a line below the label (the reserve above: 1lh tall, pulled back by -1lh), which
+     read as 8px of scrollable overflow under the track, so a wheel or trackpad could move the segments up out of it and a browser that draws a classic scrollbar
+     drew one at its end. In a segment the copy is 0 tall and clipped, as the HTML skill's is: it still sets the label's width, and nothing hangs below. */
+  .basalt-segmented .basalt-segment [data-label]::after { height: 0; margin-block-end: 0; overflow: hidden; }
+  .basalt-segmented[data-overflow] > .basalt-segmented-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-behavior: auto; }
   .basalt-segmented[data-overflow] > .basalt-segmented-scroll::-webkit-scrollbar { display: none; }
   .basalt-segmented[data-overflow] .basalt-segment { scroll-margin-inline: calc(var(--basalt-size-scroll-fade) + var(--basalt-space-1)); }
   .basalt-segmented[data-overflow] .basalt-segment:focus-visible { outline-offset: calc(-1 * var(--basalt-size-focus-width)); }

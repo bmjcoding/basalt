@@ -8,7 +8,7 @@ import { FieldGroupContext } from "./field-group";
 import { useControlSize } from "./layers";
 import { useMergedRef } from "./merged-ref";
 import { Pill } from "./pill";
-import { watchScrollFade } from "./scroll-fade";
+import { scaleOf, watchScrollFade } from "./scroll-fade";
 import { clipToColumn, revealIn } from "./scroll-reveal";
 import type { ChangeDetails, ChoiceValue, Orientation, PartProps } from "./types";
 import { join, withClass } from "./utils";
@@ -337,6 +337,14 @@ function watchOverflow(track: HTMLElement, port: HTMLElement): () => void {
     for (const el of watched) if (!segments.includes(el)) sizes.unobserve(el);
     for (const el of segments) if (!watched.includes(el)) sizes.observe(el);
     watched = segments;
+    const box = track.getBoundingClientRect();
+    // Not laid out (the control or an ancestor is display: none, or it is not in the document): there is nothing to measure, and every segment's rect is 0, so
+    // the port's padding alone would read as wider than the host. It is measured when it is laid out (the host's ResizeObserver).
+    if (!segments.length || !track.getClientRects().length || box.width <= 0) {
+      track.removeAttribute("data-overflow");
+      fade.refresh();
+      return;
+    }
     let lo = Infinity;
     let hi = -Infinity;
     for (const el of segments) {
@@ -344,9 +352,12 @@ function watchOverflow(track: HTMLElement, port: HTMLElement): () => void {
       lo = Math.min(lo, at.left);
       hi = Math.max(hi, at.right);
     }
+    // Rects are in the page's pixels and a computed padding in the control's own: under an ancestor's `zoom` or scale (a popup entering at .98) they differ, and a
+    // control that fits read as a few pixels too wide under a zoom below 1. Everything is brought to the control's pixels before it is compared.
+    const scale = scaleOf(track, box);
     const style = getComputedStyle(port);
-    const need = segments.length ? hi - lo + (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) : 0;
-    const over = need > track.getBoundingClientRect().width + 0.5;
+    const need = (hi - lo) / scale + (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    const over = need > box.width / scale + 0.5;
     if (over !== track.hasAttribute("data-overflow")) {
       if (over) track.setAttribute("data-overflow", "");
       else track.removeAttribute("data-overflow");
