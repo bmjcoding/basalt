@@ -149,13 +149,21 @@ export function Pagination({ id, page, pageCount, onPageChange, hrefForPage, onN
   const reach = Math.max(count, Math.floor(maxPages || 0), 1);
   const widest = eights(reach);
   const root = React.useRef<HTMLElement>(null);
-  const pressed = React.useRef(false);
+  // The page a number press asked for, until the page changes.
+  const pressed = React.useRef<number | null>(null);
   // A press on a number moves focus to the button that now holds the current page (the numbers slide along, so the one that was pressed may be another page now). It waits for the page to change,
-  // however long the app takes (a page set after an await works); an arrow press clears it, so a press the app refused leaves nothing for a later arrow.
+  // however long the app takes (a page set after an await works); an arrow press clears it, so a press the app refused leaves nothing for a later arrow. Focus moves only when the page that
+  // arrives is the one asked for (a refused press, then a page change for another reason, a filter or the router, moves nothing) and the reader is still here: focus in the pagination, or
+  // nowhere (on the body, when the pressed number has gone), never taken back from a control the reader has tabbed to since.
   React.useLayoutEffect(() => {
-    if (!pressed.current) return;
-    pressed.current = false;
-    root.current?.querySelector<HTMLElement>('.basalt-pagination-pages [aria-current="page"]')?.focus({ preventScroll: true });
+    const asked = pressed.current;
+    if (asked === null) return;
+    pressed.current = null;
+    const nav = root.current;
+    if (!nav || asked !== current) return;
+    const active = (nav.getRootNode() as Document | ShadowRoot).activeElement ?? nav.ownerDocument.activeElement;
+    if (active && active !== nav.ownerDocument.body && !nav.contains(active)) return;
+    nav.querySelector<HTMLElement>('.basalt-pagination-pages [aria-current="page"]')?.focus({ preventScroll: true });
   }, [current]);
   // An app's router takes a plain press of a page link; a modified press, a middle click and the link's menu stay the browser's.
   const follow = (value: number, name: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -167,7 +175,7 @@ export function Pagination({ id, page, pageCount, onPageChange, hrefForPage, onN
       console.error("Basalt: Pagination will not navigate to a link that is not relative, http, https, mailto or tel");
       return;
     }
-    pressed.current = name.startsWith("Page ");
+    pressed.current = name.startsWith("Page ") ? value : null;
     onNavigate(href, value);
   };
   const control = (value: number, name: string, content: React.ReactNode, ended = false, arrowId?: string) => {
@@ -191,7 +199,7 @@ export function Pagination({ id, page, pageCount, onPageChange, hrefForPage, onN
         onClick={() => {
           if (ended) return;
           // A number press waits for the page to change, and an arrow press is its own: one nobody answered must not take its focus.
-          pressed.current = typeof value === "number" && name.startsWith("Page ");
+          pressed.current = name.startsWith("Page ") ? value : null;
           onPageChange?.(value);
         }}
       >

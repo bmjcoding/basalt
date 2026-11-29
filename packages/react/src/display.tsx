@@ -1,3 +1,4 @@
+import { useFormContext } from "@base-ui/react/internals/form-context";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { CaretUpDownIcon } from "@phosphor-icons/react/dist/csr/CaretUpDown";
 import * as React from "react";
@@ -191,15 +192,18 @@ export interface ChoiceCardProps extends Omit<React.ComponentProps<"input">, "ty
  * choosing moves no title. Selected is the selected wash as one solid fill at the card's own level, with the rim and level
  * unchanged. Plain `Card` takes no selected prop. Put the cards of one choice in a `ChoiceCardGroup`.
  */
-export function ChoiceCard({ multiple = false, title, description, children, onCheckedChange, className, ...props }: ChoiceCardProps) {
+export function ChoiceCard({ multiple = false, title, description, children, onCheckedChange, className, ref, ...props }: ChoiceCardProps) {
   const level = usePanelLevel();
   const id = React.useId();
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
+  const input = React.useRef<HTMLInputElement | null>(null);
+  useChoiceRegistration(id, input);
   return (
     <label data-level={level} data-type={multiple ? "checkbox" : "radio"} className={join("basalt-card basalt-choice-card", className)}>
       <input
         {...props}
+        ref={useMergedRef(input, ref)}
         type={multiple ? "checkbox" : "radio"}
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
@@ -216,6 +220,103 @@ export function ChoiceCard({ multiple = false, title, description, children, onC
       {children ? <span className="basalt-choice-card-body">{inLevel(level, children)}</span> : null}
     </label>
   );
+}
+
+/** Marks a choice card's entry in a form's registry, so a card finds its siblings in a portal (outside the form element). */
+const CHOICE_ENTRY = "basaltChoiceCard";
+
+/**
+ * Whether `input` takes part in the Base UI form whose element is `formElement`, by Base UI's own rule (`isEligibleInput`): not disabled, and either
+ * owned by that form or, portaled out of it, owned by no form and naming none.
+ */
+function inForm(input: HTMLInputElement, formElement: HTMLFormElement): boolean {
+  if (input.matches(":disabled")) return false;
+  return input.form === formElement || (input.form === null && !input.hasAttribute("form"));
+}
+
+/** An `<input>`, from any realm (a portal into a same-origin frame makes its inputs there). */
+function isInput(element: unknown): element is HTMLInputElement {
+  return typeof element === "object" && element !== null && (element as Node).nodeType === 1 && (element as Element).localName === "input";
+}
+
+/**
+ * The controls of `input`'s kind that share its name in the form, in page order: the form's own elements, and the choice cards registered with it from a
+ * portal. Disabled ones are kept (a checkbox group's shape counts them); the caller reads only the enabled ones' values.
+ */
+function sameNamed(input: HTMLInputElement, formElement: HTMLFormElement, fields: Map<unknown, unknown>): HTMLInputElement[] {
+  const found = new Set<HTMLInputElement>();
+  const take = (element: unknown) => {
+    // By tag, not `instanceof`: a card in a portal into a same-origin frame is an input of the frame's realm.
+    if (!isInput(element) || element.type !== input.type || element.name !== input.name) return;
+    if (element.form === formElement || (element.form === null && !element.hasAttribute("form"))) found.add(element);
+  };
+  for (const element of Array.from(formElement.elements)) take(element);
+  for (const field of fields.values()) {
+    const entry = field as { [CHOICE_ENTRY]?: boolean; controlRef?: React.RefObject<HTMLInputElement | null> };
+    if (entry[CHOICE_ENTRY]) take(entry.controlRef?.current);
+  }
+  return [...found].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+}
+
+/**
+ * A choice card's value in a Basalt `Form` (DECISIONS 480, item 2). The card is a native input, which Base UI's form neither validates nor lists (it sets
+ * `noValidate` and reads only the controls registered with it), so the card registers itself with the form the way Base UI's controls do: a `required`
+ * card left unchecked refuses the submit and takes focus, and a named card's choice reaches `onFormSubmit`. A radio's group gives the chosen value or
+ * `null` (as Base UI's RadioGroup); checkboxes that share a name give the list of checked values, and a lone checkbox its value when checked (as native
+ * FormData). The card takes part by Base UI's own rule: a disabled card, or one whose `form` names another form, is left out, and a card in a portal
+ * inside the form finds its siblings through the form's registry. Outside a `Form` nothing is registered, and the card is the native input it always was.
+ * Registered after the commit, once the form's element is known (a form's ref is set after the layout effects of what it holds).
+ */
+function useChoiceRegistration(id: string, input: React.RefObject<HTMLInputElement | null>) {
+  const { formRef, elementRef } = useFormContext();
+  React.useEffect(() => {
+    // Outside a Basalt Form the context is Base UI's default one, with no form element: nothing is registered there.
+    if (!elementRef.current) return undefined;
+    const fields = formRef.current.fields as Map<unknown, unknown>;
+    const key = `${id}-choice`;
+    const unknown = { valid: null, valueMissing: false, customError: false };
+    const taking = () => {
+      const element = input.current;
+      const formElement = elementRef.current;
+      return element && formElement && inForm(element, formElement) ? { element, formElement } : null;
+    };
+    const entry = {
+      [CHOICE_ENTRY]: true,
+      controlRef: input,
+      get name() {
+        const now = taking();
+        return now && now.element.name ? now.element.name : undefined;
+      },
+      validityData: { state: unknown as Record<string, boolean | null>, errors: [] as string[], error: "", value: null as unknown, initialValue: null },
+      getValue(): unknown {
+        const now = taking();
+        if (!now) return undefined;
+        const { element, formElement } = now;
+        const named = element.name ? sameNamed(element, formElement, fields) : [element];
+        const enabled = named.filter((control) => !control.matches(":disabled"));
+        if (element.type === "radio") return enabled.find((radio) => radio.checked)?.value ?? null;
+        // A group's shape is its count, disabled cards included, so a group with one card left enabled still gives a list.
+        if (named.length > 1) return enabled.filter((box) => box.checked).map((box) => box.value);
+        return element.checked ? element.value : undefined;
+      },
+      validate() {
+        const now = taking();
+        // A card that takes no part (disabled, or another form's) is never invalid here; a barred control is not validated, as the browser bars it.
+        const element = now?.element;
+        let state = element && element.willValidate ? { valid: element.validity.valid, valueMissing: element.validity.valueMissing, customError: element.validity.customError } : unknown;
+        // The browser groups radios by form owner, so a group split between the form and a portal is two groups to it, and a required one stays
+        // missing while its portaled alternative is chosen. The form's group is the whole name: a chosen radio anywhere in it answers `required`.
+        if (element && now && element.type === "radio" && state.valid === false && element.validity.valueMissing && !element.validity.customError) {
+          const named = element.name ? sameNamed(element, now.formElement, fields) : [element];
+          if (named.some((radio) => radio.checked && !radio.matches(":disabled"))) state = { valid: true, valueMissing: false, customError: false };
+        }
+        const error = element && state.valid === false ? element.validationMessage : "";
+        entry.validityData = { state, errors: error ? [error] : [], error, value: entry.getValue(), initialValue: null };
+      },
+    };
+    fields.set(key, entry);
+    return () => { fields.delete(key); };
+  }, [formRef, elementRef, id, input]);
 }
 
 export interface ChoiceCardGroupProps extends React.ComponentProps<"div"> {
