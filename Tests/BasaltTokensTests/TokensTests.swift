@@ -67,6 +67,34 @@ final class TokensTests: XCTestCase {
     check(Basalt.Colors.syntaxComment, atLeast: 4.5, "syntax-comment")
   }
 
+  /// A code block's marked lines (DECISIONS 488): every text ink a marked row paints holds 4.5:1 on each of the three bands, and each band's sign 3:1,
+  /// in both themes, on the generated values (the bands are opaque, so no ground under them changes a ratio).
+  func testCodeLineBandsHoldTheirInks() {
+    let bands: [(String, Basalt.ThemedColor)] = [
+      ("code-line-added", Basalt.Colors.codeLineAdded), ("code-line-removed", Basalt.Colors.codeLineRemoved), ("code-line-highlight", Basalt.Colors.codeLineHighlight),
+    ]
+    let inks: [(String, Basalt.ThemedColor)] = [
+      ("text-primary", Basalt.Colors.textPrimary), ("text-secondary", Basalt.Colors.textSecondary), ("syntax-keyword", Basalt.Colors.syntaxKeyword),
+      ("syntax-string", Basalt.Colors.syntaxString), ("syntax-constant", Basalt.Colors.syntaxConstant), ("syntax-function", Basalt.Colors.syntaxFunction),
+    ]
+    let signs: [(String, Basalt.ThemedColor)] = [
+      ("status-success", Basalt.Colors.statusSuccess), ("status-danger", Basalt.Colors.statusDanger), ("text-secondary", Basalt.Colors.textSecondary),
+    ]
+    for theme in [\Basalt.ThemedColor.light, \Basalt.ThemedColor.dark] {
+      for (i, (bandName, band)) in bands.enumerated() {
+        let bg = band[keyPath: theme]
+        XCTAssertEqual(bg.alpha, 1, "\(bandName) is opaque")
+        for (inkName, ink) in inks {
+          let r = contrast(over(ink[keyPath: theme], bg), bg)
+          XCTAssertGreaterThanOrEqual(r, 4.5, "\(inkName) on \(bandName) is \(String(format: "%.2f", r)):1")
+        }
+        let (signName, sign) = signs[i]
+        let r = contrast(over(sign[keyPath: theme], bg), bg)
+        XCTAssertGreaterThanOrEqual(r, 3, "\(signName) on \(bandName) is \(String(format: "%.2f", r)):1")
+      }
+    }
+  }
+
   /// Every accent class is readable (4.5:1) on every surface in both themes, as the web tokens are.
   func testAccentClassesMeetAA() {
     XCTAssertEqual(Basalt.AccentClass.allCases.map(\.rawValue), ["cobalt"])

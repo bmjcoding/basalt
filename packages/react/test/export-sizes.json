@@ -2,7 +2,7 @@
  "exports": {
   "AMBIENT_MAX": 25,
   "Accordion": 25353,
-  "AccordionItem": 29514,
+  "AccordionItem": 29516,
   "ActionShortcut": 11681,
   "ActivityList": 261,
   "ActivityStep": 28290,
@@ -67,7 +67,7 @@
   "Clock": 2922,
   "CloseGlyph": 2864,
   "Cluster": 280,
-  "CodeBlock": 33276,
+  "CodeBlock": 36956,
   "Columns": 265,
   "ColumnsItem": 257,
   "Combobox": 177955,
@@ -261,7 +261,7 @@
   "Reflow": 6022,
   "ReflowItem": 470,
   "Refreshing": 1911,
-  "ReleaseIndex": 31537,
+  "ReleaseIndex": 31539,
   "ReleaseNotes": 70736,
   "Reserve": 556,
   "Reveal": 22697,
@@ -385,7 +385,7 @@
   "TabsList": 46694,
   "TabsPanel": 36621,
   "TabsPanels": 331,
-  "Terminal": 52873,
+  "Terminal": 52894,
   "Text": 2439,
   "TextButton": 11998,
   "TextMorph": 4681,
@@ -534,11 +534,11 @@
   }
  },
  "package": {
-  "bytes": 1308740,
-  "gzip": 439220
+  "bytes": 1312124,
+  "gzip": 440466
  },
  "styles": {
-  "bytes": 765890,
-  "gzip": 96049
+  "bytes": 768734,
+  "gzip": 96322
  }
 }
