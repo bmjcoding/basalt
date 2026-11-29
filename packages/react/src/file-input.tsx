@@ -71,6 +71,8 @@ export function FileInput({
   filesHeld.current = files.length;
   const read = React.useCallback((tell: boolean) => {
     const now = input.current?.files ? Array.from(input.current.files) : [];
+    // Known at once, not at the next render: a second reset in the same task finds nothing left to clear and tells the app nothing.
+    filesHeld.current = now.length;
     setFiles(now);
     if (tell) report.current?.(now);
   }, []);

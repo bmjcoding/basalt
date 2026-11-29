@@ -55,40 +55,55 @@ export function useFieldDraft(): FieldDraft | null {
 
 /**
  * Runs `then` once a reset of the form `input` belongs to has gone through, and never for one that was canceled (`preventDefault()` on the `reset`
- * event): the reset is heard in the capture phase on the input's tree and matched against the input's form when it fires (so a `form` attribute that
- * changed after mount is followed), and `then` waits until the event has finished dispatching, when it is known whether it was canceled and the browser
- * has put the form's controls back (FileQueue's settle).
+ * event). The reset is heard in the capture phase on the input's tree and matched against the input's form when it fires, so a `form` attribute that
+ * changed after mount is followed. `when` says how long `then` waits:
+ * - `"after"` (the default): until the event has finished dispatching and the browser has put the form's controls back (FileQueue's settle), for a
+ *   control that reads what the reset left (a file input's emptied list, a box's restored text).
+ * - `"decided"`: only until the cancel is known, at the end of the event's path (its bubble on the window), so `then` runs inside the reset itself, as
+ *   a listener on the form did, and a script's `form.reset(); form.requestSubmit()` meets the settled control. An event that never reaches the window
+ *   (stopped, or in a shadow root) settles as `"after"` does.
  */
-export function useFormReset(input: React.RefObject<HTMLInputElement | null>, then: () => void) {
+export function useFormReset(input: React.RefObject<HTMLInputElement | null>, then: () => void, when: "after" | "decided" = "after") {
   const latest = React.useRef(then);
   latest.current = then;
   React.useEffect(() => {
     const element = input.current;
     if (!element) return undefined;
     const tree = element.getRootNode() as Document | ShadowRoot;
+    const view = element.ownerDocument.defaultView;
     let live = true;
     const timers = new Set<number>();
+    // Each reset heard and not yet settled; a settled one is never settled twice.
+    const open = new Set<Event>();
+    const settle = (event: Event) => {
+      if (!live || !open.delete(event)) return;
+      if (!event.defaultPrevented) latest.current();
+    };
+    const afterDispatch = (event: Event) => {
+      if (!live || !open.has(event)) return;
+      // Still dispatching (a reset a person pressed): another listener may yet cancel it, and the browser resets after the dispatch.
+      if (event.eventPhase !== 0) {
+        const timer = window.setTimeout(() => { timers.delete(timer); afterDispatch(event); });
+        timers.add(timer);
+        return;
+      }
+      settle(event);
+    };
     const onReset = (event: Event) => {
       if (event.target !== element.form || event.target === null) return;
-      const settle = () => {
-        if (!live) return;
-        // Still dispatching (a reset a person pressed): another listener may yet cancel it, and the browser resets after the dispatch.
-        if (event.eventPhase !== 0) {
-          const timer = window.setTimeout(() => { timers.delete(timer); settle(); });
-          timers.add(timer);
-          return;
-        }
-        if (!event.defaultPrevented) latest.current();
-      };
-      queueMicrotask(settle);
+      open.add(event);
+      queueMicrotask(() => afterDispatch(event));
     };
+    const onDecided = (event: Event) => { if (open.has(event)) settle(event); };
     tree.addEventListener("reset", onReset, true);
+    if (when === "decided") view?.addEventListener("reset", onDecided);
     return () => {
       live = false;
       for (const timer of timers) window.clearTimeout(timer);
       tree.removeEventListener("reset", onReset, true);
+      view?.removeEventListener("reset", onDecided);
     };
-  }, [input]);
+  }, [input, when]);
 }
 
 /** A text input. Inside a `Field` it takes the field's label, description and error, and, in a required field, `required`. */
@@ -122,8 +137,10 @@ export interface FieldProps extends Omit<PartProps<"div">, "children">, FormGrid
   touched?: boolean;
   /**
    * Return a message (or messages) when the value is invalid. It may return a promise, but a pending promise does not hold a submit: Base UI validates
-   * without waiting, and a field whose answer is still pending counts as valid, so `onSubmit` and `onFormSubmit` can run before a promise that
-   * then returns an error. Its error shows when it arrives. Where an answer must gate the send, check again in the app's own `onFormSubmit`.
+   * without waiting, so while an answer is pending the field is not refused for it (a native failure, such as a missing required value, still refuses,
+   * and outside `validationMode` "onSubmit" a custom error the field already shows is kept until the answer comes). `onSubmit` and `onFormSubmit`
+   * can therefore run before a promise that then returns an error; its error shows when it arrives. Where an answer must gate the send, check again in
+   * the app's own `onFormSubmit`.
    */
   validate?: (value: unknown, formValues: Record<string, unknown>) => string | string[] | null | void | Promise<string | string[] | null | void>;
   validationMode?: "onSubmit" | "onBlur" | "onChange";

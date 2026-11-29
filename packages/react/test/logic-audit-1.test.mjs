@@ -1,6 +1,6 @@
-// The shadcn logic audit, fix PR 1: form data (DECISIONS 479, 480; `.review/council/shadcn-logic-audit/ranked.md`, items 2, 3, 4, 23 and P1 for DateField;
-// Neon's review of #207 is in `review-fix1-neon.md`). Item 5 (an async validator holding the submit) and NumberField's veto moved to the backlog after
-// that review, so their behaviour is main's and they have no test here. Each test fails on the code before the fix. Driven in Chromium against the built package. Written, not run (DECISIONS 359). Synthetic data only.
+// The shadcn logic audit, fix PR 1: form data (DECISIONS 479, 480; `.review/council/shadcn-logic-audit/ranked.md`, items 2, 3, 4 and 23; Neon's review
+// of #207 is in `review-fix1-neon.md`, Astra's red team in `redteam-fix1-astra.md`). Item 5 (an async validator holding the submit) and P1 (a vetoed
+// edit, NumberField and DateField) moved to the backlog after those reviews, so their behaviour is main's and they have no test here. Each test fails on the code before the fix. Driven in Chromium against the built package. Written, not run (DECISIONS 359). Synthetic data only.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
@@ -296,19 +296,102 @@ describe("item 23: FileInput follows a `form` prop changed after mount", () => {
   });
 });
 
-describe("P1: a vetoed edit (DateField)", () => {
-  test("DateField: a date the app vetoes is put back to the held date when the form submits", async () => {
+// Astra's red team of #207 (`redteam-fix1-astra.md`): the regressions it found, each fixed in the PR.
+describe("red team: nothing worse than main", () => {
+  const pick = (page, names) => page.locator("input[type=file]").setInputFiles(names.map((name) => ({ name, mimeType: "application/pdf", buffer: Buffer.from(`%PDF ${name}`) })));
+  const none = (page) => page.locator("input[type=file]").setInputFiles([]);
+
+  test("1: a debounced validation of a first pick is not canceled when the field rerenders (the file control stays registered)", async () => {
     const page = await open(render(`<B.Form onFormSubmit={window.take}>
-      <B.Field name="day" label="Day"><B.DateField today={{ year: 2026, month: 12, day: 3 }} defaultValue={{ year: 2026, month: 12, day: 10 }} onValueChange={(value, details) => { if (value && value.day > 15) details.cancel(); }} /></B.Field>
-      <button id="go">Send</button>
+      <B.Field name="proof" label="Proof" error="Too many files." validationMode="onChange" validationDebounceTime={100} validate={(value) => { (window.checked ??= []).push(value.length); return value.length > 1 ? "Too many files." : null; }}><B.FileInput multiple /></B.Field>
     </B.Form>`));
-    const input = page.locator("input.basalt-date-field-input");
-    await input.fill("12/20/2026");
-    assert.equal(await input.inputValue(), "12/20/2026");
-    await input.press("Enter");
+    await pick(page, ["lease.pdf", "bill.pdf"]);
+    await page.waitForTimeout(250);
+    assert.deepEqual(await page.evaluate(() => window.checked), [2], "the debounced check ran once, with the files");
+    assert.equal((await page.locator(".basalt-field-error").textContent()).trim(), "Too many files.");
+    await page.close();
+  });
+
+  test("1: an async validator's late error still shows after the field rerenders", async () => {
+    const page = await open(render(`<B.Form onFormSubmit={window.take}>
+      <B.Field name="proof" label="Proof" error="Scan failed." validationMode="onChange" validate={() => new Promise((resolve) => setTimeout(() => resolve("Scan failed."), 100))}><B.FileInput /></B.Field>
+    </B.Form>`));
+    await pick(page, ["lease.pdf"]);
+    await page.waitForTimeout(250);
+    assert.equal((await page.locator(".basalt-field-error").textContent()).trim(), "Scan failed.");
+    await page.close();
+  });
+
+  test("2: a pick then Clear leaves the field not dirty, as on main", async () => {
+    const page = await open(render(`<B.Form onFormSubmit={window.take}>
+      <B.Field name="proof" label="Proof" data-testid="field"><B.FileInput /></B.Field>
+    </B.Form>`));
+    await pick(page, ["lease.pdf"]);
     await frames(page);
-    assert.deepEqual(await sent(page), [{ day: "2026-12-10" }]);
-    assert.equal(await input.inputValue(), "12/10/2026");
+    assert.equal(await page.getByTestId("field").getAttribute("data-dirty"), "", "a pick is an edit");
+    await none(page);
+    await frames(page);
+    assert.equal(await page.getByTestId("field").getAttribute("data-dirty"), null, "back to empty is not");
+    await page.close();
+  });
+
+  test("4: a required radio group split between the form and a portal is answered by a choice on either side", async () => {
+    const page = await open(`import { createPortal } from "react-dom";
+      ${PRELUDE}
+      function App() {
+        return <B.Form onFormSubmit={window.take}>
+          <B.ChoiceCard name="plan" value="team" title="Team" required />
+          {createPortal(<B.ChoiceCard name="plan" value="scale" title="Scale" data-testid="scale" />, document.body)}
+          <button id="go">Send</button>
+        </B.Form>;
+      }
+      createRoot(document.getElementById("root")).render(<App />);`);
+    await page.getByTestId("scale").check({ force: true });
+    await page.locator("#go").click();
+    assert.deepEqual(await sent(page), [{ plan: "scale" }]);
+    await page.close();
+  });
+
+  test("4: a card portaled into a same-origin frame is read (no realm-bound instanceof)", async () => {
+    const page = await open(`import { createPortal } from "react-dom";
+      ${PRELUDE}
+      function App() {
+        const [body, setBody] = React.useState(null);
+        return <B.Form onFormSubmit={window.take}>
+          <iframe ref={(frame) => { if (frame && !body) setBody(frame.contentDocument.body); }} />
+          {body ? createPortal(<B.ChoiceCard name="plan" value="team" title="Team" defaultChecked />, body) : null}
+          <button id="go">Send</button>
+        </B.Form>;
+      }
+      createRoot(document.getElementById("root")).render(<App />);`);
+    await frames(page, 3);
+    await page.locator("#go").click();
+    assert.deepEqual(await sent(page), [{ plan: "team" }]);
+    await page.close();
+  });
+
+  test("6: NumberField in a native form: form.reset() then requestSubmit() in one task submits; a canceled reset still refuses", async () => {
+    const page = await open(render(`<form id="f" ref={(f) => { if (f && !f.dataset.heard) { f.dataset.heard = "1"; f.addEventListener("reset", (e) => { if (window.cancelReset) e.preventDefault(); }); } }} onSubmit={(e) => { e.preventDefault(); window.sent.push("submitted"); }}>
+      <B.NumberField name="psi" aria-label="Pressure" defaultValue={65} locale="en-US" />
+    </form>`));
+    const input = page.locator(".basalt-number-input");
+    await input.fill("85 PSI");
+    await input.blur();
+    await page.evaluate(() => { window.cancelReset = true; const f = document.getElementById("f"); f.reset(); f.requestSubmit(); });
+    assert.deepEqual(await sent(page), [], "the canceled reset keeps the draft, and the draft refuses the submit");
+    await page.evaluate(() => { window.cancelReset = false; const f = document.getElementById("f"); f.reset(); f.requestSubmit(); });
+    assert.deepEqual(await sent(page), ["submitted"], "the reset that went through ended the draft before the submit");
+    await page.close();
+  });
+
+  test("7: two resets in one task tell the app once", async () => {
+    const page = await open(`${PRELUDE}
+      createRoot(document.getElementById("root")).render(<form id="f"><B.FileInput name="proof" aria-label="Proof" onValueChange={(files) => { (window.told ??= []).push(files.length); }} /></form>);`);
+    await pick(page, ["lease.pdf"]);
+    await frames(page);
+    await page.evaluate(() => { const f = document.getElementById("f"); f.reset(); f.reset(); });
+    await page.waitForTimeout(50);
+    assert.deepEqual(await page.evaluate(() => window.told), [1, 0]);
     await page.close();
   });
 });

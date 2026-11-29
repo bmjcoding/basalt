@@ -234,6 +234,11 @@ function inForm(input: HTMLInputElement, formElement: HTMLFormElement): boolean 
   return input.form === formElement || (input.form === null && !input.hasAttribute("form"));
 }
 
+/** An `<input>`, from any realm (a portal into a same-origin frame makes its inputs there). */
+function isInput(element: unknown): element is HTMLInputElement {
+  return typeof element === "object" && element !== null && (element as Node).nodeType === 1 && (element as Element).localName === "input";
+}
+
 /**
  * The controls of `input`'s kind that share its name in the form, in page order: the form's own elements, and the choice cards registered with it from a
  * portal. Disabled ones are kept (a checkbox group's shape counts them); the caller reads only the enabled ones' values.
@@ -241,7 +246,8 @@ function inForm(input: HTMLInputElement, formElement: HTMLFormElement): boolean 
 function sameNamed(input: HTMLInputElement, formElement: HTMLFormElement, fields: Map<unknown, unknown>): HTMLInputElement[] {
   const found = new Set<HTMLInputElement>();
   const take = (element: unknown) => {
-    if (!(element instanceof HTMLInputElement) || element.type !== input.type || element.name !== input.name) return;
+    // By tag, not `instanceof`: a card in a portal into a same-origin frame is an input of the frame's realm.
+    if (!isInput(element) || element.type !== input.type || element.name !== input.name) return;
     if (element.form === formElement || (element.form === null && !element.hasAttribute("form"))) found.add(element);
   };
   for (const element of Array.from(formElement.elements)) take(element);
@@ -297,7 +303,13 @@ function useChoiceRegistration(id: string, input: React.RefObject<HTMLInputEleme
         const now = taking();
         // A card that takes no part (disabled, or another form's) is never invalid here; a barred control is not validated, as the browser bars it.
         const element = now?.element;
-        const state = element && element.willValidate ? { valid: element.validity.valid, valueMissing: element.validity.valueMissing, customError: element.validity.customError } : unknown;
+        let state = element && element.willValidate ? { valid: element.validity.valid, valueMissing: element.validity.valueMissing, customError: element.validity.customError } : unknown;
+        // The browser groups radios by form owner, so a group split between the form and a portal is two groups to it, and a required one stays
+        // missing while its portaled alternative is chosen. The form's group is the whole name: a chosen radio anywhere in it answers `required`.
+        if (element && now && element.type === "radio" && state.valid === false && element.validity.valueMissing && !element.validity.customError) {
+          const named = element.name ? sameNamed(element, now.formElement, fields) : [element];
+          if (named.some((radio) => radio.checked && !radio.matches(":disabled"))) state = { valid: true, valueMissing: false, customError: false };
+        }
         const error = element && state.valid === false ? element.validationMessage : "";
         entry.validityData = { state, errors: error ? [error] : [], error, value: entry.getValue(), initialValue: null };
       },

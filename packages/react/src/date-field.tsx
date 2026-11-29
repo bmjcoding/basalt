@@ -186,8 +186,6 @@ function DateFieldBody({
   const [draft, setDraft] = React.useState<{ words: string; said: boolean } | null>(null);
   const draftNow = React.useRef(false);
   draftNow.current = draft !== null;
-  // The app vetoed the date the box's text names (see the submit listener below).
-  const vetoed = React.useRef(false);
 
   const box = React.useRef<HTMLInputElement | null>(null);
   const twin = React.useRef<HTMLInputElement | null>(null);
@@ -320,13 +318,11 @@ function DateFieldBody({
     applyValidity(refusal);
   });
 
-  /** Offers the app a new date; false when it vetoed it (`details.cancel()`), so the date held stays. */
   const commit = (date: CivilDate | null, event: Event, reason: string) => {
-    if (sameDay(date, valueRef.current) || (date === null && valueRef.current === null)) return true;
+    if (sameDay(date, valueRef.current) || (date === null && valueRef.current === null)) return;
     const details = changeDetails(reason, event);
     onValueChange?.(date, details);
     if (!details.isCanceled && valueProp === undefined) setOwn(date);
-    return !details.isCanceled;
   };
   const toDraft = (message: string) => {
     draftNow.current = true;
@@ -339,20 +335,19 @@ function DateFieldBody({
   };
   const readText = (next: string, event: Event) => {
     appChanged.current = false;
-    vetoed.current = false;
     setText(next);
     const read = readDateText(next, locale);
     if (read.kind === "empty") {
       endDraft();
       setValidity("");
-      vetoed.current = !commit(null, event, "input-clear");
+      commit(null, event, "input-clear");
     } else if (read.kind === "date") {
       const refused = judge(read.date);
       if (refused) toDraft(refused);
       else {
         endDraft();
         setValidity("");
-        vetoed.current = !commit(read.date, event, "input-change");
+        commit(read.date, event, "input-change");
       }
     } else toDraft(wordsFor(read));
     if (root.shouldValidateOnChange()) validatePending.current = true;
@@ -362,12 +357,9 @@ function DateFieldBody({
   // The text a person sees is brought back to the accepted value: the box shows the value in the locale's form, and a draft ends.
   const reconcile = () => {
     appChanged.current = false;
-    vetoed.current = false;
     setText(valueRef.current ? formatNumeric(valueRef.current, locale) : "");
     endDraft();
   };
-  const reconcileNow = React.useRef(reconcile);
-  reconcileNow.current = reconcile;
   const appChanged = React.useRef(false);
   const firstIso = React.useRef(true);
   React.useEffect(() => {
@@ -404,7 +396,8 @@ function DateFieldBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the two flags are the only cause
   }, [off, readOnly]);
   // Reset (of the form the field belongs to when the reset fires): an uncontrolled field returns to its defaultValue; a controlled one keeps the app's value.
-  // A draft ends. A reset the page cancels (`preventDefault()`) changes nothing: it is settled once its event has finished dispatching.
+  // A draft ends. A reset the page cancels (`preventDefault()`) changes nothing: it is settled once its event has finished dispatching and the browser has
+  // put the form's controls back.
   const defaultRef = React.useRef(defaultValue);
   useFormReset(box, () => {
     const back = valueProp === undefined ? defaultRef.current : valueRef.current;
@@ -412,25 +405,8 @@ function DateFieldBody({
     const shownText = back ? formatNumeric(back, locale) : "";
     setText(shownText);
     if (box.current) box.current.value = shownText;
-    vetoed.current = false;
     endDraft();
   });
-  // A typed date the app vetoed in `onValueChange` (`details.cancel()`, `vetoed`): the field keeps the date it held, and the typed text stays while the
-  // person types (blur writes the held date back). A submit before then first writes the held date back, so what is seen is what is sent (calendar picks
-  // already do).
-  React.useEffect(() => {
-    const element = box.current;
-    if (!element) return undefined;
-    const tree = element.getRootNode() as Document | ShadowRoot;
-    const onSubmit = (event: Event) => {
-      const target = event.target;
-      if (!vetoed.current || target === null || (target !== element.form && target !== formContext.elementRef.current)) return;
-      vetoed.current = false;
-      reconcileNow.current();
-    };
-    tree.addEventListener("submit", onSubmit, true);
-    return () => tree.removeEventListener("submit", onSubmit, true);
-  }, [formContext.elementRef]);
   // A refused native submit fires `invalid` on the box: the words show.
   React.useEffect(() => {
     const inputs = [box.current, twin.current].filter((input): input is HTMLInputElement => input !== null);
@@ -549,11 +525,8 @@ function DateFieldBody({
               return;
             }
             if (draftNow.current) setDraft((was) => (was ? { ...was, said: true } : was));
-            // A date, or white space alone (which is empty), is written back in the locale's form: a vetoed date gives way to the date held.
-            else {
-              vetoed.current = false;
-              setText(valueRef.current ? formatNumeric(valueRef.current, locale) : "");
-            }
+            // A date, or white space alone (which is empty), is written back in the locale's form.
+            else setText(valueRef.current ? formatNumeric(valueRef.current, locale) : "");
             if (validating) validateNow();
           }}
         />
