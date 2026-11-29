@@ -396,18 +396,20 @@ describe("The open items' ruling (DECISIONS 336): parts with no padding of their
     assert.ok(decl(ruleFor(REACT, ".basalt-release-head > .basalt-release-copy")[0].body, "margin-block"), "the head's height stays");
     assert.equal(decl(ruleFor(SKILL_ALL, ".release-head > .release-copy")[0].body, "margin-inline-end"), null);
   });
-  test("the boxes say their room to their direct children only, and the composer says none", () => {
-    const shell = ruleFor(REACT, ".basalt-app-main > :is(.basalt-drawer, .basalt-release-notes, .basalt-pane-layout), .basalt-app-foot > .basalt-composer")[0];
+  // Take A′ PR 3 (the a2 council's item 5): the composer is a framed field with its own padding, so it says its own room (space-3); the app foot and a card's
+  // content no longer lend it theirs.
+  test("the boxes say their room to their direct children only, and the composer says its own", () => {
+    const shell = ruleFor(REACT, ".basalt-app-main > :is(.basalt-drawer, .basalt-release-notes, .basalt-pane-layout)")[0];
     assert.equal(decl(shell.body, "--basalt-edge-room-start"), "calc(var(--_pad-start) - var(--_inset-start))");
     assert.equal(decl(shell.body, "--basalt-edge-room-end"), "calc(var(--_pad-end) - var(--_inset-end))");
-    // Take A′ PR 2: a composer in a card's content hangs into the card's inset (--_card-inset, space-5).
-    assert.equal(decl(ruleFor(REACT, ".basalt-card-content > .basalt-composer")[0].body, "--basalt-edge-room"), "var(--_card-inset, var(--basalt-space-4))", "the card's inset, and space-4 for parts outside a Card");
+    assert.equal(ruleFor(REACT, ".basalt-card-content > .basalt-composer").length, 0, "a card's content lends the composer no room");
+    assert.ok(!rules(REACT).some((r) => /\.basalt-app-foot > \.basalt-composer/.test(r.selector)), "nor does the app's foot");
     assert.ok(ruleFor(REACT, ".basalt-card").some((r) => decl(r.body, "--_card-inset") === "var(--basalt-space-5)"), "the card's inset is space-5");
     assert.equal(decl(ruleFor(SKILL_ALL, ":is(.page, .page > .section) > .release-notes")[0].body, "--basalt-edge-room"), "var(--basalt-gutter)");
     // PaneLayout's page column passes the page's room on, and beside the pane says the gap to it at the end (the pixel review's finding 2).
     assert.ok(ruleFor(REACT, ".basalt-pane-page > :is(.basalt-release-notes, .basalt-drawer)").some((r) => decl(r.body, "--basalt-edge-room-end") === "var(--basalt-size-gutter)"));
     assert.ok(ruleFor(SKILL_ALL, ".page .pane-page > .release-notes").some((r) => decl(r.body, "--basalt-edge-room-end") === "var(--basalt-size-gutter)"));
-    assert.ok(!rules(REACT).some((r) => /^\.basalt-composer\b/.test(r.selector) && /--basalt-edge-room/.test(r.body)), "the composer says no room of its own");
+    assert.equal(decl(ruleFor(REACT, ".basalt-composer")[0].body, "--basalt-edge-room"), "var(--basalt-space-3)", "the composer says its padding");
     assert.match(read("packages/react/src/composer.tsx"), /takes `edge="start"`/, "actions' doc says the first ghost action is hung");
   });
   test("a refused copy shows the close and says Copy failed; as its time ends the close is still the done glyph; a copy that worked shows the check", () => {

@@ -4,6 +4,8 @@ import { ActionShortcut } from "./action-shortcut";
 import { Button } from "./button";
 import { Textarea, useFitToText } from "./feedback";
 import { EARLY_ATTRIBUTE, readEarlyTextarea, restoreSelection } from "./early-text";
+import { FieldGroupContext } from "./field-group";
+import { useFieldsetDisabled } from "./fieldset-context";
 import { isComposingKey } from "./keyboard";
 import { outOfCardForm } from "./layers";
 import { isModKey } from "./platform";
@@ -41,8 +43,8 @@ export interface ComposerProps extends Omit<React.ComponentProps<"div">, "onChan
   maxRows?: number;
   /**
    * The app's other actions, at the start of the row under the field: an attach button, a format toggle. Send is always the row's last. The first,
-   * when it is a ghost control, takes `edge="start"`: its glyph goes on the field's line, hung into the room the box holding the composer says it
-   * has (`AppShell`'s foot, a card's content); the composer itself says none (DECISIONS 336).
+   * when it is a ghost control, takes `edge="start"`: its glyph goes on the text's start line, hung into the frame's own padding, the room the composer
+   * says it has (take A′, item 5).
    */
   actions?: React.ReactNode;
   /**
@@ -69,7 +71,8 @@ export interface ComposerProps extends Omit<React.ComponentProps<"div">, "onChan
 }
 
 /**
- * A message field with its send action. The field has an accessible name and no visible label; it grows with its text up to `maxRows` and
+ * A message field with its send action, in one frame (take A′, item 5): the frame is the field (its edge, its fill, its ring while the text has focus),
+ * and the text, the actions and Send sit inside it with no second box. A press on the frame's own padding puts the caret in the text. The field has an accessible name and no visible label; it grows with its text up to `maxRows` and
  * then scrolls. The row under it holds the app's `actions`, the `status` (a polite live region while the field has focus) and Send (primary, the row's last). A key sends by pressing Send, so a send is guarded by the button's own wait. With `mentions`, the
  * trigger opens a picker of names while focus stays in the field.
  */
@@ -84,6 +87,13 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
   const own = React.useRef<HTMLTextAreaElement | null>(null);
   const joined = useJoinedRef(inputRef, own);
   const send = React.useRef<HTMLButtonElement | null>(null);
+  // The text's own state decides what the composer does, not only its own prop (Astra's second review of PR 3): a disabled Field, or Basalt's disabled
+  // Fieldset, disables the text, so Send is disabled with it. A native <fieldset disabled> is not in React's context; the text matches :disabled under
+  // it, read at the moment of a key or a press (its native Send button is disabled by the fieldset already).
+  const fieldDisabled = React.useContext(FieldGroupContext)?.disabled ?? false;
+  const fieldsetDisabled = useFieldsetDisabled();
+  const off = disabled || fieldDisabled || fieldsetDisabled;
+  const textOff = () => off || (own.current !== null && own.current.matches(":disabled, [data-disabled]"));
   const latest = React.useRef(text);
   latest.current = text;
   // Send is drawn as the server drew it until the hydrating commit is over (its own attributes must match), and from the text after.
@@ -106,7 +116,7 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
   const press = () => {
     const what = latest.current;
     const message = what.trim();
-    if (!message) return undefined;
+    if (!message || textOff()) return undefined;
     const result = onSend(message);
     const back = () => { if (document.activeElement === send.current) own.current?.focus(); };
     if (waitForAnswer && isThenable(result)) {
@@ -139,7 +149,7 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
     textareaProps?.onKeyDown?.(event);
     if (event.defaultPrevented || event.key !== "Enter" || isComposingKey(event.nativeEvent)) return;
     const sends = sendKey === "Enter" ? !event.shiftKey && !event.altKey : isModKey(event.nativeEvent) && !event.shiftKey && !event.altKey;
-    if (!sends) return;
+    if (!sends || textOff()) return;
     event.preventDefault();
     // The key presses Send, so the button's wait is the one guard for both.
     send.current?.click();
@@ -149,7 +159,7 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
     <Button
       ref={send}
       variant="primary"
-      disabled={disabled || empty}
+      disabled={off || empty}
       waitForAnswer={waitForAnswer}
       onClick={press}
       // A press keeps focus (and a phone's keyboard) in the field.
@@ -167,6 +177,16 @@ export function Composer({ label, value, defaultValue = "", onValueChange, onSen
       className={join("basalt-composer", className)}
       style={{ ...style, "--_rows": min, "--_max-rows": max } as React.CSSProperties}
       data-disabled={disabled ? "" : undefined}
+      // The frame is the field: a primary press on its own padding (not on the text or an action) puts the caret in the text, as a press on a field's
+      // edge does. A secondary, middle or modified press, one the app cancelled, and a text that is disabled (by the composer, a Field or a fieldset, native
+      // or Basalt's: its effective :disabled, never its own property alone) are left alone, the browser's default included (Astra's reviews of PR 3).
+      onMouseDown={(event) => {
+        props.onMouseDown?.(event);
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (event.target !== event.currentTarget || !own.current || textOff()) return;
+        event.preventDefault();
+        own.current.focus();
+      }}
     >
       <Textarea
         {...textareaProps}
