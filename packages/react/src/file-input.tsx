@@ -6,6 +6,7 @@ import { useControlSize } from "./layers";
 import { IconButton } from "./button";
 import type { ControlSize } from "./button";
 import { useInRequiredField } from "./field-group";
+import { DropRing } from "./drop-ring";
 import { carriesFiles, useInputOff } from "./file-field";
 import { formatFileSize } from "./file-size";
 import { CloseGlyph } from "./glyphs/close";
@@ -141,6 +142,7 @@ export function FileInput({
         {files.length === 0 ? <span className="basalt-file-input-choose">{chooseLabel}</span> : null}
         {one ? <span className="basalt-file-input-size">{formatSize(one.size)}</span> : null}
       </span>
+      <DropRing />
       {files.length ? <IconButton className="basalt-file-input-clear" size="xs" icon={CloseGlyph} label={clearLabel} disabled={off} onClick={clear} /> : null}
     </span>
   );

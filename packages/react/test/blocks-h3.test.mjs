@@ -793,7 +793,7 @@ const SURFACES = `function App() { const q = B.useFileQueue(); return <div><B.Fi
 const edgeOf = (page, locator) => locator.evaluate((el) => getComputedStyle(el).boxShadow);
 
 describe("the look", () => {
-  test("the surface is one height at rest, under a drag, refused, full and disabled: its padding and its two lines (66 with today's line heights)", async () => {
+  test("the surface is one height at rest, under a drag, refused, full and disabled: its padding and its centred cell (74 with today's line heights)", async () => {
     const { page } = await open(STATES);
     await page.evaluate(() => {
       const put = (cell, names) => { const input = document.querySelector(`#${cell} input`); const t = new DataTransfer(); for (const n of names) t.items.add(window.mk(n, n.endsWith(".jpg") ? "image/jpeg" : "text/plain")); input.files = t.files; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); };
@@ -804,8 +804,9 @@ describe("the look", () => {
     await settle(page);
     const heights = await page.evaluate(() => [...document.querySelectorAll(".basalt-file-drop")].map((el) => el.getBoundingClientRect().height));
     assert.ok(heights.every((h) => Math.abs(h - heights[0]) < 0.01), `one height: ${heights}`);
-    const byContent = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); const v = (n) => parseFloat(s.getPropertyValue(n)); return 2 * v("--basalt-space-4") + v("--basalt-text-sm-line-height") + v("--basalt-text-xs-line-height"); });
-    assert.equal(heights[0], byContent, "its height is its padding and its two lines");
+    const byContent = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); const v = (n) => parseFloat(s.getPropertyValue(n)); return 2 * v("--basalt-space-5") + v("--basalt-text-sm-line-height") + v("--basalt-text-xs-line-height"); });
+    // The owner's picks (29 Nov, take B): space-5 block padding round the centred cell, as tall as its two lines (74 with today's line heights).
+    assert.equal(heights[0], byContent, "its height is its padding and its centred cell");
     assert.equal(await page.locator("#c2 .basalt-file-drop").evaluate((el) => getComputedStyle(el).cursor), "not-allowed", "a full surface computes not-allowed");
     await page.close();
   });
@@ -855,27 +856,41 @@ describe("the look", () => {
     });
   }
 
-  test("the drag edge is 2px of primary ink, inset, on FileDrop and FileInput, invalid or not", async () => {
+  // The owner's picks (29 Nov, V1) replaced H3's 2px primary drag edge with the quiet dash: this test holds the new look (named in the PR).
+  test("under a drag the hairline is transparent, the wash is the fill and the dash ring shows (1px, size-drop-dash on size-drop-dash-gap, the resting edge's ink), on FileDrop and FileInput, invalid or not", async () => {
     const { page } = await open(SURFACES);
-    const primary = await computed(page, "var(--basalt-text-primary)");
+    const edgeInk = await computed(page, "var(--basalt-border-field)");
     const boxes = page.locator(".basalt-file-input");
     for (let i = 0; i < 3; i++) {
       await boxes.nth(i).evaluate((el) => el.setAttribute("data-drag", ""));
       await settle(page);
-      assert.equal(await edgeOf(page, boxes.nth(i)), `${primary} 0px 0px 0px 2px inset`, `box ${i}`);
+      const got = await boxes.nth(i).evaluate((el) => {
+        const ring = el.querySelector(":scope > .basalt-drop-ring");
+        const edge = ring?.querySelector("rect");
+        const cs = edge ? getComputedStyle(edge) : null;
+        return { shadow: getComputedStyle(el).boxShadow, ring: ring ? getComputedStyle(ring).opacity : null, stroke: cs?.stroke, width: cs?.strokeWidth, dash: cs?.strokeDasharray, fill: cs?.fill };
+      });
+      assert.match(got.shadow, /rgba\(0, 0, 0, 0\) 0px 0px 0px 1px inset/, `box ${i}: the hairline is transparent (${got.shadow})`);
+      assert.equal(got.ring, "1", `box ${i}: the ring shows`);
+      assert.equal(got.width, "1px");
+      assert.equal(got.dash, "4px, 3px");
+      assert.equal(got.fill, "none");
+      if (i < 2) assert.equal(got.stroke, edgeInk, `box ${i}: the dash is the resting edge's ink`);
     }
     await page.close();
   });
 
-  test("the drag edge is a 2px border with no shift in forced colours, on FileDrop and FileInput", async () => {
+  test("the drag edge is a 2px dashed border with no shift and no ring in forced colours, on FileDrop and FileInput", async () => {
     const { page } = await open(SURFACES, { ...DESKTOP, forcedColors: "active" });
     const boxes = page.locator(".basalt-file-input");
     for (let i = 0; i < 2; i++) {
-      const content = () => boxes.nth(i).locator(".basalt-icon").first().boundingBox();
+      const content = () => boxes.nth(i).locator(i === 0 ? ".basalt-file-drop-face" : ".basalt-icon").first().boundingBox();
       const before = await content();
       await boxes.nth(i).evaluate((el) => el.setAttribute("data-drag", ""));
       await settle(page);
       assert.equal(await boxes.nth(i).evaluate((el) => getComputedStyle(el).borderTopWidth), "2px");
+      assert.equal(await boxes.nth(i).evaluate((el) => getComputedStyle(el).borderTopStyle), "dashed");
+      assert.equal(await boxes.nth(i).evaluate((el) => getComputedStyle(el.querySelector(":scope > .basalt-drop-ring")).display), "none", "no ring");
       const after = await content();
       assert.ok(Math.abs(after.x - before.x) < 0.01 && Math.abs(after.y - before.y) < 0.01, `box ${i}: nothing moves`);
     }

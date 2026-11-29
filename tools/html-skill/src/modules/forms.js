@@ -39,6 +39,20 @@
     clear.setAttribute('aria-label', words.clear);
     clear.innerHTML = CLOSE;
     box.appendChild(face);
+    // The quiet dash under a drag (React's DropRing): one rect whose stroke, dash and corner are the stylesheet's; the attributes are a fallback.
+    var ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ring.setAttribute('class', 'file-field-ring');
+    ring.setAttribute('aria-hidden', 'true');
+    ring.setAttribute('focusable', 'false');
+    var edge = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    edge.setAttribute('class', 'file-field-ring-edge');
+    edge.setAttribute('x', '0.5');
+    edge.setAttribute('y', '0.5');
+    edge.setAttribute('rx', '5.5');
+    edge.setAttribute('ry', '5.5');
+    edge.setAttribute('stroke-dasharray', '4 3');
+    ring.appendChild(edge);
+    box.appendChild(ring);
     box.appendChild(clear);
     box.setAttribute('data-ready', '');
     function read() {
