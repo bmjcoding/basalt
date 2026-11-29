@@ -1,0 +1,90 @@
+// Take A′ PR 2 in the HTML skill (the a2 council's decision, item 2): .card and .panel-pad inset 20 (a .panel-head 20 at its sides, .lg 24 from 720), an
+// icon-only .btn that never shrinks, and a .field or a form in a .card one step up: its label 14/20 at 500, its controls without data-size 36 with radius 8
+// (a textarea's corner, a number field's group, 32px segments in a 36px track), an explicit data-size kept, and 44 on touch. Synthetic data. Written while
+// tests are paused (DECISIONS 330, 359): not run yet.
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+
+import { compose } from "../../../.agent/skills/basalt-html/compose.mjs";
+import { launch, openHtml } from "./support.mjs";
+
+let browser;
+before(async () => { browser = await launch(); });
+after(async () => { await browser?.close(); });
+
+const BODY = `<main class="page stack">
+  <div class="panel"><div class="panel-head" id="ph">Shelves</div><div class="panel-pad" id="pp"><p>Twelve shelves.</p></div></div>
+  <div class="card" id="card" style="width: 420px">
+    <form class="stack">
+      <div class="field"><label for="name" id="label">Name</label><input class="input" id="name"></div>
+      <div class="field"><label for="note">Note</label><textarea class="input" id="note"></textarea></div>
+      <div class="field"><label for="big">Big</label><input class="input" id="big" data-size="xl"></div>
+      <div class="field"><label for="n">Guests</label><span class="number-field" id="nf"><input class="input num" type="number" id="n" value="2"></span></div>
+      <div class="field"><span class="label">Length</span><div class="segment" role="group" aria-label="Length" id="seg"><button type="button" aria-pressed="true">Hour</button><button type="button" aria-pressed="false">Day</button></div></div>
+      <div class="cluster"><button class="btn" id="go">Book</button><button class="btn" id="sized" data-size="sm">Later</button></div>
+    </form>
+    <div class="cluster"><button class="btn" id="toolbar">Refresh</button></div>
+  </div>
+  <div class="field"><label for="out" id="out-label">Outside</label><input class="input" id="out"></div>
+  <div style="display: flex; width: 120px"><span>A long line of words that has to wrap</span><button class="btn" data-icon-only aria-label="Copy" id="icon"><i data-icon="Copy"></i></button></div>
+</main>`;
+
+const page = async (extra = {}) => {
+  const { html } = compose(`<title>A′ cards</title>${BODY}`, { fonts: false });
+  return openHtml(browser, html, extra);
+};
+const box = (p, sel) => p.locator(sel).first().evaluate((n) => {
+  const r = n.getBoundingClientRect();
+  const s = getComputedStyle(n);
+  return { width: r.width, height: r.height, padding: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft], radius: s.borderTopLeftRadius, font: s.fontSize, line: s.lineHeight, weight: s.fontWeight };
+});
+
+describe("A′ PR 2 in the skill: the inset", () => {
+  test(".card and .panel-pad are 20; a .panel-head is 20 at its sides", async () => {
+    const { page: p, context } = await page();
+    assert.deepEqual((await box(p, "#card")).padding, ["20px", "20px", "20px", "20px"]);
+    assert.deepEqual((await box(p, "#pp")).padding, ["20px", "20px", "20px", "20px"]);
+    const head = (await box(p, "#ph")).padding;
+    assert.deepEqual([head[1], head[3]], ["20px", "20px"]);
+    await context.close();
+  });
+
+  test("an icon-only .btn keeps its square in a row whose words wrap", async () => {
+    const { page: p, context } = await page();
+    const icon = await box(p, "#icon");
+    assert.deepEqual([icon.width, icon.height], [32, 32]);
+    await context.close();
+  });
+});
+
+describe("A′ PR 2 in the skill: a form in a card", () => {
+  test("its label is 14/20 at 500 and its unsized controls are 36 with radius 8; a sized control and a toolbar .btn keep theirs", async () => {
+    const { page: p, context, errors } = await page();
+    const label = await box(p, "#label");
+    assert.deepEqual([label.font, label.line, label.weight], ["14px", "20px", "500"]);
+    for (const id of ["#name", "#go"]) {
+      const b = await box(p, id);
+      assert.deepEqual([b.height, b.radius], [36, "8px"], id);
+    }
+    assert.equal((await box(p, "#note")).radius, "8px", "a textarea takes the corner");
+    assert.equal((await box(p, "#nf")).height, 36, "the number field's group is 36");
+    assert.equal((await box(p, "#nf")).radius, "8px");
+    assert.equal((await box(p, "#seg button")).height, 32, "32px segments");
+    assert.equal((await box(p, "#seg")).height, 36, "in a 36px track");
+    assert.equal((await box(p, "#big")).height, 40, "data-size xl keeps 40");
+    assert.equal((await box(p, "#sized")).height, 28, "data-size sm keeps 28");
+    assert.equal((await box(p, "#toolbar")).height, 32, "a .btn in the card outside a form keeps 32");
+    assert.equal((await box(p, "#out")).height, 32, "a field on the page keeps 32");
+    assert.equal((await box(p, "#out-label")).font, "13px", "and its label 13/18");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  test("on touch at 390 the card's form keeps 44", async () => {
+    const { page: p, context } = await page({ width: 390, touch: true });
+    assert.equal((await box(p, "#name")).height, 44);
+    assert.equal((await box(p, "#name")).font, "16px");
+    assert.ok((await box(p, "#go")).height >= 44);
+    await context.close();
+  });
+});

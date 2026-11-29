@@ -1,0 +1,210 @@
+// Take A′ into Basalt, PR 2 (the a2 council's decision, item 2, revised after final positions): the card's space-5 inset, the 16/24 title and 14/20
+// description, the divided head and its action, the undivided foot, a form in a card one step up (and what keeps its size: an explicit size, a toolbar,
+// a Composer, a dialog opened from a card), compact and touch. Driven in Chromium against the built package with the real stylesheet. Written by the
+// builder; not run under the pause (DECISIONS 359).
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+
+import { fixturePage, launch, settle } from "./support.mjs";
+
+let browser;
+before(async () => { browser = await launch(); });
+after(async () => { await browser?.close(); });
+
+const DESKTOP = { viewport: { width: 1280, height: 900 } };
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const render = (jsx) => `createRoot(document.getElementById("root")).render(<>${jsx}</>);`;
+const open = async (jsx, options = {}) => {
+  const { page, errors } = await fixturePage(browser, render(jsx), { ...DESKTOP, ...options });
+  await settle(page);
+  return { page, errors };
+};
+const box = (page, selector) => page.locator(selector).first().evaluate((node) => {
+  const r = node.getBoundingClientRect();
+  const s = getComputedStyle(node);
+  return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, pt: s.paddingTop, pr: s.paddingRight, pb: s.paddingBottom, pl: s.paddingLeft, radius: s.borderTopLeftRadius, font: s.fontSize, line: s.lineHeight, weight: s.fontWeight, tracking: s.letterSpacing, shadow: s.boxShadow, marginTop: s.marginTop };
+});
+/** A shadow that draws nothing. */
+const invisible = (shadow) => shadow === "none" || shadow.split(/,(?![^(]*\))/).every((layer) => /rgba\(0, 0, 0, 0\)/.test(layer));
+
+const CARD = `<B.Card id="card" style={{ width: 420 }}>
+  <B.CardHeader id="head"><B.CardTitle id="title">Reading room</B.CardTitle><B.CardDescription id="desc">Seats held for the afternoon.</B.CardDescription></B.CardHeader>
+  <B.CardContent id="content"><p style={{ margin: 0 }}>Twelve seats, four by the window.</p></B.CardContent>
+  <B.CardFooter id="foot"><B.Button id="foot-button">Release seats</B.Button></B.CardFooter>
+</B.Card>`;
+
+describe("A′ PR 2: the card's inset, title and description", () => {
+  for (const [name, wrap] of [["default", (x) => x], ["compact", (x) => `<div data-density="compact">${x}</div>`]]) {
+    test(`${name}: the header, content and footer are inset 20, the footer 0 above`, async () => {
+      const { page, errors } = await open(wrap(CARD));
+      const head = await box(page, "#head");
+      assert.deepEqual([head.pt, head.pr, head.pl], ["20px", "20px", "20px"]);
+      assert.equal(head.pb, "0px", "an ordinary head has no inset under it: the content's 20 is the gap");
+      const content = await box(page, "#content");
+      assert.deepEqual([content.pt, content.pr, content.pb, content.pl], ["20px", "20px", "20px", "20px"]);
+      const foot = await box(page, "#foot");
+      assert.deepEqual([foot.pt, foot.pr, foot.pb, foot.pl], ["0px", "20px", "20px", "20px"]);
+      assert.ok(invisible(foot.shadow), `the foot draws no rule (${foot.shadow})`);
+      assert.deepEqual(errors, []);
+    });
+  }
+
+  test("at 390 on touch the inset is still 20", async () => {
+    const { page } = await open(CARD, PHONE);
+    for (const id of ["#head", "#content"]) assert.equal((await box(page, id)).pl, "20px", id);
+    assert.equal((await box(page, "#foot")).pr, "20px");
+  });
+
+  test("the title is 16/24 at 500 with text-md's tracking; the description 14/20, space-1 under it", async () => {
+    const { page } = await open(CARD);
+    const title = await box(page, "#title");
+    assert.deepEqual([title.font, title.line, title.weight], ["16px", "24px", "500"]);
+    assert.equal(title.tracking, "-0.08px", "text-md-tracking, -0.005em of 16");
+    const desc = await box(page, "#desc");
+    assert.deepEqual([desc.font, desc.line, desc.marginTop], ["14px", "20px", "4px"]);
+  });
+
+  test("a header that sits on the footer keeps the card's 20 under it", async () => {
+    const { page } = await open(`<B.Card style={{ width: 420 }}><B.CardHeader id="head"><B.CardTitle>Seats</B.CardTitle></B.CardHeader><B.CardFooter><B.Button>Hold</B.Button></B.CardFooter></B.Card>`);
+    assert.equal((await box(page, "#head")).pb, "20px");
+  });
+
+  test("a divided foot draws its rule, space-3 above and below", async () => {
+    const { page } = await open(`<B.Card style={{ width: 420 }}><B.CardContent>Body</B.CardContent><B.CardFooter id="foot" divided><span>Updated 4 minutes ago</span></B.CardFooter></B.Card>`);
+    const foot = await box(page, "#foot");
+    assert.deepEqual([foot.pt, foot.pb], ["12px", "12px"]);
+    assert.ok(!invisible(foot.shadow), "the rule");
+  });
+});
+
+describe("A′ PR 2: the divided head and its action (the owner's fault in A′)", () => {
+  const HEAD = `<B.Card style={{ width: 300 }}>
+    <B.CardHeader id="head" divided action={<B.IconButton id="action" icon={B.CopyGlyph} label="Copy the log" variant="outline" />}>
+      <B.CardTitle id="title">The front desk's log, kept through the night shift</B.CardTitle>
+      <B.CardDescription id="desc">Ask about a parcel, a room key or the car park, and the desk answers here.</B.CardDescription>
+    </B.CardHeader>
+    <B.CardContent id="content">Body</B.CardContent>
+  </B.Card>`;
+
+  for (const [name, options] of [["1440", DESKTOP], ["390", PHONE]]) {
+    test(`${name}: a two-line description has 20 under its last line before the rule; the head is 20 on every side`, async () => {
+      const { page } = await open(HEAD, options);
+      const head = await box(page, "#head");
+      const desc = await box(page, "#desc");
+      assert.ok(desc.height >= 40, `the description wraps to two lines or more (${desc.height})`);
+      assert.deepEqual([head.pt, head.pr, head.pb, head.pl], ["20px", "20px", "20px", "20px"]);
+      assert.equal(Math.round(head.bottom - desc.bottom), 20, "20 from the description's last line to the rule");
+      assert.ok(!invisible(head.shadow), "the rule under the head");
+      assert.equal((await box(page, "#content")).pt, "20px", "and 20 under the rule");
+    });
+
+    test(`${name}: the action keeps its square, top-aligned, space-3 from the words, while the words wrap`, async () => {
+      const { page } = await open(HEAD, options);
+      const action = await box(page, "#action");
+      const title = await box(page, "#title");
+      assert.equal(action.width, action.height, `square (${action.width}×${action.height})`);
+      assert.ok(action.height >= (name === "390" ? 44 : 32), `its size (${action.height})`);
+      assert.ok(title.height > 24, "the title wraps");
+      assert.equal(Math.round(action.top), Math.round(title.top), "top-aligned with the title");
+      const words = await box(page, ".basalt-card-header-words");
+      assert.equal(Math.round(action.left - words.right), 12, "space-3 from the words");
+    });
+  }
+
+  test("an icon-only button never shrinks in a row whose words wrap", async () => {
+    const { page } = await open(`<div style={{ display: "flex", width: 120 }}><span>A long line of words that has to wrap</span><B.IconButton id="i" icon={B.CopyGlyph} label="Copy" /></div>`);
+    const i = await box(page, "#i");
+    assert.deepEqual([i.width, i.height], [32, 32]);
+  });
+});
+
+describe("A′ PR 2: a form in a card is one step up", () => {
+  const FORM = (extra = "") => `<B.Card style={{ width: 460 }}><B.CardContent>
+    <B.Field id="f-name" label="Name"><B.Input id="name" /></B.Field>
+    <B.Field label="Room"><B.Select id="room-select" aria-label="Room" options={[{ value: "a", label: "North" }, { value: "b", label: "South" }]} /></B.Field>
+    <B.Field label="Guests"><B.NumberField id="guests" aria-label="Guests" defaultValue={2} /></B.Field>
+    <B.Field label="Note"><B.Textarea id="note" /></B.Field>
+    <B.Field label="Length"><B.SegmentedControl id="seg" aria-label="Length" defaultValue="h"><B.Segment value="h">Hour</B.Segment><B.Segment value="d">Day</B.Segment></B.SegmentedControl></B.Field>
+    <B.Field label="Large"><B.Input id="xl" controlSize="xl" /></B.Field>
+    <B.Field label="Largest"><B.Input id="x5" controlSize="5xl" /></B.Field>
+    <div><B.Button id="toolbar">Refresh</B.Button></div>
+    ${extra}
+  </B.CardContent><B.CardFooter><B.Button id="cancel">Cancel</B.Button><B.Button id="save" variant="primary">Save</B.Button><B.Button id="explicit" size="xl">Explicit</B.Button></B.CardFooter></B.Card>`;
+
+  test("unsized controls in a Field and buttons in the footer are lg (36, radius 8); the label is 14/20 at 500", async () => {
+    const { page, errors } = await open(FORM());
+    for (const id of ["#name", "#room-select", "#cancel", "#save"]) {
+      const b = await box(page, id);
+      assert.equal(b.height, 36, `${id} is 36`);
+      assert.equal(b.radius, "8px", `${id} is radius 8`);
+    }
+    assert.equal((await box(page, "#guests")).height, 36, "the number field's value is 36");
+    assert.equal((await box(page, ".basalt-number-group")).radius, "8px");
+    assert.equal((await box(page, "#note")).radius, "8px", "a textarea takes the corner");
+    const label = await box(page, "#f-name .basalt-field-label");
+    assert.deepEqual([label.font, label.line, label.weight], ["14px", "20px", "500"]);
+    const seg = await box(page, "#seg");
+    const segment = await box(page, "#seg .basalt-segment");
+    assert.deepEqual([segment.height, seg.height], [32, 36], "32px segments in a 36px track");
+    assert.deepEqual(errors, []);
+  });
+
+  test("an explicit size wins: xl and 5xl draw as they do outside a card", async () => {
+    const { page } = await open(FORM());
+    assert.equal((await box(page, "#xl")).height, 40);
+    assert.equal((await box(page, "#x5")).height, 56);
+    assert.equal((await box(page, "#explicit")).height, 40);
+  });
+
+  test("a toolbar button in a card, in no Field or Form, keeps 32", async () => {
+    const { page } = await open(FORM());
+    assert.equal((await box(page, "#toolbar")).height, 32);
+  });
+
+  test("compact steps the card form to 32 and radius 6", async () => {
+    const { page } = await open(`<div data-density="compact">${FORM()}</div>`);
+    for (const id of ["#name", "#cancel"]) {
+      const b = await box(page, id);
+      assert.deepEqual([b.height, b.radius], [32, "6px"], id);
+    }
+  });
+
+  test("on touch the card form keeps 44 with 16px entry", async () => {
+    const { page } = await open(FORM(), PHONE);
+    const name = await box(page, "#name");
+    assert.equal(name.height, 44);
+    assert.equal(name.font, "16px");
+    assert.equal((await box(page, "#cancel")).height, 44);
+  });
+
+  test("a Form in a card steps its controls up; the same Form on the page does not", async () => {
+    const { page } = await open(`<B.Card><B.CardContent><B.Form><B.Button id="in" type="submit">Book</B.Button></B.Form></B.CardContent></B.Card><B.Form><B.Button id="out" type="submit">Book</B.Button></B.Form><B.Field label="Page"><B.Input id="page-input" /></B.Field>`);
+    assert.equal((await box(page, "#in")).height, 36);
+    assert.equal((await box(page, "#out")).height, 32);
+    assert.equal((await box(page, "#page-input")).height, 32);
+    const label = await box(page, ".basalt-field-label");
+    assert.equal(label.font, "13px", "a field's label on the page stays 13/18");
+  });
+
+  test("a Composer in a card form keeps Send at md and an unsized action at its ordinary size", async () => {
+    const { page } = await open(`<B.Card><B.CardContent><B.Form><B.Composer label="Message" actions={<B.IconButton id="attach" icon={B.PlusGlyph} label="Attach" />} onSend={() => {}} /></B.Form></B.CardContent></B.Card>`);
+    assert.equal((await box(page, ".basalt-composer-send")).height, 32, "Send at md");
+    assert.equal((await box(page, "#attach")).height, 32, "the app's unsized action at md");
+    assert.notEqual((await box(page, ".basalt-composer-field")).radius, "8px", "the composer's field takes no card-form corner");
+  });
+
+  test("a dialog opened from a card form holds no card form", async () => {
+    const { page } = await open(`<B.Card><B.CardContent><B.Field label="Outer"><B.Dialog defaultOpen><B.DialogTrigger render={<B.Button id="opener">Open</B.Button>} /><B.DialogContent><B.DialogTitle>Inner</B.DialogTitle><B.Field label="Inner field"><B.Input id="inner" /></B.Field><B.Button id="inner-button">Go</B.Button></B.DialogContent></B.Dialog></B.Field></B.CardContent></B.Card>`);
+    assert.equal((await box(page, "#opener")).height, 36, "the opener is in the card's form");
+    assert.equal((await box(page, "#inner")).height, 32, "the dialog's field is not");
+    assert.equal((await box(page, "#inner-button")).height, 32);
+    assert.equal(await page.locator("#inner").evaluate((n) => n.closest(".basalt-field").hasAttribute("data-card-form")), false);
+  });
+
+  test("a FormGrid in a card is 36 throughout: its switch row too", async () => {
+    const { page } = await open(`<B.Card style={{ width: 760 }}><B.CardContent><B.FormGrid id="grid"><B.Field label="Name"><B.Input id="g-name" /></B.Field><B.FormGridItem><B.Switch id="g-switch">Send a copy</B.Switch></B.FormGridItem></B.FormGrid></B.CardContent></B.Card>`);
+    assert.equal(await page.locator("#grid").evaluate((n) => n.hasAttribute("data-card-form")), true);
+    assert.equal((await box(page, "#g-name")).height, 36);
+    assert.ok((await box(page, ".basalt-form-grid .basalt-choice")).height >= 36, "the switch's row is 36");
+  });
+});
