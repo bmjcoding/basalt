@@ -4,7 +4,7 @@
   var _ = B._;
   var esc = _.esc;
   var icon = _.icon;
-  // The core `search` glyph, drawn once for the palette and the command list (which needs the palette).
+  // The core `search` glyph, drawn once for the palette.
   var SEARCH = _.searchSvg = '%glyph-svg:search%';
   var kbdGroup = _.kbd.kbdGroup;
   var keyshortcuts = _.kbd.keyshortcuts;
@@ -132,7 +132,7 @@
   function matches(item, query) { return tier(item, query) >= 0; }
 
   /**
-   * The result rows for a list of groups, shared with the in-page command list: { html, words, flat }. `words` is the hidden elements that say each
+   * The result rows for a list of groups: { html, words, flat }. `words` is the hidden elements that say each
    * shortcut aloud (the chip is aria-hidden), `flat` the items in row order; a row's index is its place in it. An item with a `description` is a two-line
    * row. `chevron` is the push's arrow, drawn only while a list with a preview is narrower than its split.
    */
@@ -233,13 +233,13 @@
     var label = o.label || 'Command palette';
     var opener = document.activeElement;
     // The noun and the count line come from the options, or from data-noun and data-count on the trigger or the palette's JSON; the empty block from
-    // a <template data-empty> outside any command list.
+    // a <template data-empty>.
     var trigger = opener && opener.closest ? opener.closest('[data-open-palette]') : null;
     var json = document.querySelector('script[type="application/json"][data-palette]');
     var attr = function (name) { return (trigger && trigger.getAttribute(name)) || (json && json.getAttribute(name)) || null; };
     var noun = o.noun || attr('data-noun') || 'command';
     var count = o.count != null ? o.count : attr('data-count');
-    var template = o.empty || [].filter.call(document.querySelectorAll('template[data-empty]'), function (t) { return !t.closest('.command-list'); })[0] || null;
+    var template = o.empty || document.querySelector('template[data-empty]');
     var total = 0;
     groups.forEach(function (g) { total += (g.items || []).length; });
 
@@ -353,7 +353,6 @@
       document.removeEventListener('keydown', onKey, true);
       if (hostObserver) hostObserver.disconnect();
       if (host) host.removeEventListener('beforetoggle', hostClosing);
-      if (_.toast) _.toast.release(scrim);
       if (scrim.matches(':popover-open')) scrim.hidePopover();
       scrim.remove();
       inerted.forEach(function (pair) { if (!pair[1]) pair[0].removeAttribute('inert'); });
@@ -370,7 +369,7 @@
     }
 
     function onKey(e) {
-      if (!scrim.isConnected || !dialog.contains(e.target) || e.target.closest('.toast-viewport')) return;
+      if (!scrim.isConnected || !dialog.contains(e.target)) return;
       syncHints();
       if (composing(e)) return; // finishing or cancelling a composition is not a command
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
@@ -417,7 +416,7 @@
     try {
       // Preserve the page's explicit inert state, but let native dialogs enter the modal stack above us.
       [].forEach.call((host || document.body).children, function (el) {
-        if (el.tagName === 'DIALOG' || el.tagName === 'SCRIPT' || el.id === 'basalt-live' || el.classList.contains('toast-viewport')) return;
+        if (el.tagName === 'DIALOG' || el.tagName === 'SCRIPT' || el.id === 'basalt-live') return;
         inerted.push([el, el.hasAttribute('inert')]);
         el.setAttribute('inert', '');
       });
@@ -490,7 +489,7 @@
     bindPaletteShortcut(options);
   }
 
-  // The in-page command list builds its rows, filters and runs items with these.
+  // The palette's matcher and rows, for the kbd module's chips and its tests (Basalt._.palette.match).
   _.palette = { rows: rowsOf, tier: tier, matches: matches, activate: activate, composing: composing, match: match, parse: parse, MOD_K: MOD_K, fillNone: fillNone, countLine: countLine, sayNow: sayNow };
   B.openPalette = openPalette;
   B.closePalette = closePalette;

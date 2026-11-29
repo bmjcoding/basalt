@@ -1,5 +1,5 @@
-/* Basalt HTML script, glide module: the shared plate of a popup's rows (React's GlidePlate), for the palette, the menu and the notification
-   centre. Not a page API: a module's script calls _.glide(host, plate, kind) with the list that holds the rows and the plate it put in it.
+/* Basalt HTML script, glide module: the shared plate of a popup's rows (React's GlidePlate), for the palette, the menu, the combobox and
+   the filter. Not a page API: a module's script calls _.glide(host, plate, kind) with the list that holds the rows and the plate it put in it.
    Source: tools/html-skill/src/modules/glide.js (do not edit the copy in the skill folder). */
 (function (B) {
   'use strict';
@@ -12,11 +12,11 @@
    * it appears in place; when the highlight clears it freezes and fades where it is, and a return during the fade travels from there.
    * Returns the cleanup. The list's rows may be rebuilt: the plate is put back by the caller.
    *   kind.active   the selector of the lit row inside host (the primitive is the authority on which row is lit)
-   *   kind.item     for a host with no highlight of its own (the notification centre, the navigation): the row under the pointer is marked data-hovered,
+   *   kind.item     for a host with no highlight of its own (the navigation): the row under the pointer is marked data-hovered,
    *                 and the first key hides the plate (the ring shows) until the pointer moves again
-   *   host[data-idle] counts as no lit row (the in-page command list, lit only while it is in use)
+   *   host[data-idle] counts as no lit row (a list lit only while it is in use)
    *   kind.shape    the box inside the row that the plate hugs (the navigation's pill), if not the row's own plate (its ::before)
-   *   kind.press    the rows a still finger marks data-pressing (m1, P8; a popup's rows and the notification centre, never the navigation): a still
+   *   kind.press    the rows a still finger marks data-pressing (m1, P8; a popup's rows, never the navigation): a still
    *                 finger sets no :active on a row, so from a touch pointerdown, at once, until pointerup, pointercancel, a scroll of the list or 8px
    *                 of travel, one row at a time, the row is marked and the stylesheet paints it as the lit row. It moves no highlight, calls no
    *                 preventDefault and leaves activation to the click; passive listeners, nothing for assistive technology, whatever the media state.
@@ -63,7 +63,7 @@
     var snapNext = false;
     var leaving;
 
-    // The lit row, or none while the host says it is idle (the in-page command list when it is not in use): the plate fades where it is, and comes back with use.
+    // The lit row, or none while the host says it is idle (a list not in use): the plate fades where it is, and comes back with use.
     function lit_() { return host.hasAttribute('data-idle') ? null : host.querySelector(ACTIVE); }
     function on() { return !OFF.matches && (kind.item ? modality === 'pointer' : modality !== 'touch'); }
     function lit() { return plate.dataset.state === 'on'; }

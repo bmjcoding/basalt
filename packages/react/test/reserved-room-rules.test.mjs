@@ -183,13 +183,10 @@ describe("The edge rule is one rule", () => {
     ],
     skill: [
       [".sheet-head", "--basalt-edge-room-end"],
-      [".search-form", "--basalt-edge-room"],
       [":is(.topbar, .app-header)", "--basalt-edge-room-end"],
       [".sheet-band", "--basalt-edge-room-end"],
       [".code-head", "--basalt-edge-room"],
       [".tab-bar-sheet-head", "--basalt-edge-room-end"],
-      [".notifications-head", "--basalt-edge-room"],
-      [".notifications-foot", "--basalt-edge-room"],
       [".filter-foot", "--basalt-edge-room"],
       [".panel-head", "--basalt-edge-room"],
       [".page > .section > .section-head", "--basalt-edge-room"],
@@ -309,9 +306,8 @@ describe("Markup", () => {
     assert.equal((fragment.match(/<li class="basalt-social-item">/g) ?? []).length, 2, "a fragment's links are items of the row");
     assert.ok(ruleFor(REACT, '.basalt-social-links[data-icon-only] > .basalt-social-item:not(:first-child)').some((r) => decl(r.body, "--basalt-edge-room-start") === "initial" && decl(r.body, "--basalt-edge-room") === "initial"), "only the first rendered item has the room");
   });
-  test("NotificationCenter's bell takes edge, and the skill's generated bell takes it from an option or its host", () => {
+  test("NotificationCenter's bell takes edge (the skill's bell left with its module, the HTML skill audit)", () => {
     assert.match(html(h(B.NotificationCenter, { entries: [], edge: "end" })), /data-edge="end"[^>]*class="basalt-button basalt-popover-trigger basalt-notifications-trigger"|class="basalt-button basalt-popover-trigger basalt-notifications-trigger"[^>]*data-edge="end"|data-edge="end"/);
-    assert.match(read(`${SKILL_DIR}/notifications.js`), /_\.pick\(o\.edge \|\| host\.getAttribute\('data-edge'\), \['start', 'end'\], ''\)/);
   });
   test("the popups that cannot render on a server hang their controls in source: the search's Close, the notification popup, the checklist foot, the More sheet", () => {
     const src = (file) => read(`packages/react/src/${file}`);

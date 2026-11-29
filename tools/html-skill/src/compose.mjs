@@ -92,8 +92,8 @@ const THEME_COLOR = [
 ];
 
 // A page with the loops module sets a stored hold before first paint (React's loopsBootstrap), beside the theme's line.
-// The modules that draw a loop (their own held rules travel with them), and the toggle's. `wait` draws the core's busy ring (its held rule is in the core).
-const LOOPING = new Set(["loops", "spinner", "braille", "sparkline", "ambient", "wait"]);
+// The modules that draw a loop (their own held rules travel with them), and the toggle's.
+const LOOPING = new Set(["loops", "spinner", "braille", "sparkline", "ambient"]);
 const LOOPS_INIT = `(function(){try{if(localStorage.getItem("basalt-loops")==="held")document.documentElement.setAttribute("data-loops","held")}catch(e){}})();`;
 
 const read = (dir, name) => fs.readFileSync(path.join(dir, name), "utf8");
@@ -706,8 +706,8 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
     return ws;
   });
   for (const name of use) {
-    if (name in (manifest.removed ?? {})) throw new Error(`basalt:use names "${name}", which was taken out of the skill (live-app parts are React's alone); use ${manifest.removed[name].instead}`);
-    if (!(name in manifest.modules)) throw new Error(`basalt:use names "${name}", which is not a module (modules: ${Object.keys(manifest.modules).join(", ")})`);
+    if (Object.hasOwn(manifest.removed ?? {}, name)) throw new Error(`basalt:use names "${name}", which was taken out of the skill (live-app parts are React's alone); use ${manifest.removed[name].instead}`);
+    if (!Object.hasOwn(manifest.modules, name)) throw new Error(`basalt:use names "${name}", which is not a module (modules: ${Object.keys(manifest.modules).join(", ")})`);
   }
   // A page composed with --palettes carries the palettes' runtime (another tab's choice, the link's palette cleared by a choice), with or without a chooser.
   if (palettes && "palettes" in manifest.modules) use.push("palettes");
@@ -1047,7 +1047,7 @@ export function usageText(names, { parts = path.join(here, "parts") } = {}) {
   const manifest = JSON.parse(read(parts, "manifest.json"));
   const known = ["core", ...Object.keys(manifest.modules)];
   for (const name of names) {
-    if (name in (manifest.removed ?? {})) throw Object.assign(new Error(`"${name}" was taken out of the skill (live-app parts are React's alone); use ${manifest.removed[name].instead}`), { unknownName: name });
+    if (Object.hasOwn(manifest.removed ?? {}, name)) throw Object.assign(new Error(`"${name}" was taken out of the skill (live-app parts are React's alone); use ${manifest.removed[name].instead}`), { unknownName: name });
     if (!known.includes(name)) throw Object.assign(new Error(`"${name}" is not a module (core or: ${known.slice(1).join(", ")})`), { unknownName: name });
   }
   const out = [];

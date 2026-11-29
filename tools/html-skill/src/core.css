@@ -88,7 +88,7 @@
 
   /* The row's inline padding: size-gutter, or size-gutter-narrow under the medium breakpoint (foundations, "Layout"). Apps and bars use this one. */
   :root { accent-color: var(--basalt-action-primary); --basalt-gutter: var(--basalt-size-gutter); }
-  /* The side safe areas by direction (DECISIONS 336): start and end are left and right, swapped right to left, so a bar, a sheet or a toast
+  /* The side safe areas by direction (DECISIONS 336): start and end are left and right, swapped right to left, so a bar or a sheet
      pads the side its inset is on. Read only through start and end. */
   :root { --bh-inset-left: env(safe-area-inset-left, var(--basalt-space-0)); --bh-inset-right: env(safe-area-inset-right, var(--basalt-space-0)); --bh-inset-start: var(--bh-inset-left); --bh-inset-end: var(--bh-inset-right); }
   :root:dir(rtl) { --bh-inset-start: var(--bh-inset-right); --bh-inset-end: var(--bh-inset-left); }
@@ -214,8 +214,8 @@
   }
   %panel% %panel% { --panel-bg: var(--basalt-surface-2); --panel-next: var(--basalt-surface-3); --panel-well: var(--basalt-surface-well-2); }
   %panel% %panel% %panel% { --panel-bg: var(--basalt-surface-3); --panel-next: var(--basalt-surface-3); --panel-well: var(--basalt-surface-well-3); }
-  /* A browser without light-dark() (Safari before 17.5, Chrome before 123, Firefox before 120) reads the lit row's plate, the segment pill, the selected
-     choice card, the pressed toggle and the select's lit option as an unknown function and paints nothing. There the same values are mixed instead of
+  /* A browser without light-dark() (Safari before 17.5, Chrome before 123, Firefox before 120) reads the lit row's plate, the segment pill,
+     the pressed toggle and the select's lit option as an unknown function and paints nothing. There the same values are mixed instead of
      picked, here, in one place: no module carries a copy. --_dkp is how much of the dark value a mix takes, 0% in a light theme and 100% in a dark one,
      set where the theme tokens set the theme (so a nested theme root and the OS preference resolve as they do for the tokens). A browser with
      light-dark() skips the block, so nothing it paints changes. */
@@ -313,8 +313,7 @@
   /* An icon-only .btn keeps its square: it never shrinks in a row whose words wrap (take A′, item 2). */
   .btn[data-icon-only] { flex: none; width: var(--_h); padding: 0; }
   /* A form in a card is one step up (take A′, item 2): a .btn with no data-size in a .field or a form in a .card is the lg step (36, radius 8), by the
-     card form's step (--_cf times --_cff, below). Touch keeps 44 and radius 8. A .btn in a group with its own data-size (a number field's
-     steppers) keeps the group's size (Astra's fifth review). */
+     card form's step (--_cf times --_cff, below). Touch keeps 44 and radius 8. */
   .card :is(.field, form:not([role="search"])) .btn:not([data-size], [data-size] > .btn) { --_h: calc(var(--basalt-size-control-md) + (var(--basalt-size-control-lg) - var(--basalt-size-control-md)) * var(--_cf, 0) * var(--_cff, 0)); --_px: calc(var(--basalt-space-3) + (var(--basalt-space-3-5) - var(--basalt-space-3)) * var(--_cf, 0) * var(--_cff, 0)); border-radius: calc(var(--basalt-button-radius, var(--basalt-radius-sm)) + (var(--basalt-button-radius-lg, var(--basalt-radius-md)) - var(--basalt-button-radius, var(--basalt-radius-sm))) * var(--_cf, 0) * var(--_cff, 0)); }
   @media (pointer: coarse), (width < %bp-md%) { .card :is(.field, form:not([role="search"])) .btn:not([data-size], [data-size] > .btn) { border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); } }
   .btn[data-variant="primary"] { background: var(--basalt-button-primary-fill, var(--basalt-action-primary)); color: var(--basalt-button-primary-ink, var(--basalt-action-primary-text)); box-shadow: none; --basalt-selection-fill: var(--basalt-selection-fill-inverse); --basalt-selection-ink: var(--basalt-action-primary-text); }
@@ -361,14 +360,14 @@
     .btn.btn:is(:not([data-variant]), [data-variant="secondary"]):is([disabled], :disabled, [aria-disabled="true"]:not(:where([aria-busy="true"]))) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
   }
   /* Busy keeps the width: the label (and any icon) is invisible and a ring is laid over the middle, as the React Button does. Keep a label in a <span>.
-     The ring follows the look: a static aria-busy shows it at once (React's `loading`); Basalt.wait marks its wait data-busy and shows the ring
-     (data-loading) only after 300ms, for at least 400ms. */
+     The ring follows the look: a static aria-busy shows it at once (React's `loading`). data-busy (busy, the ring not yet
+     shown) and data-loading (the ring alone) are the delayed ring's marks; the skill's wait module that set them left in the HTML skill audit. */
   .btn:is([aria-busy="true"], [data-loading]) { cursor: progress; }
   .btn:is([data-loading], [aria-busy="true"]:not([data-busy])) > * { opacity: 0; }
   /* stylelint-disable-next-line unit-disallowed-list -- the ring's 1.5px stroke; no token */
   .btn:is([data-loading], [aria-busy="true"]:not([data-busy]))::after { content: ""; position: absolute; inset: 0; margin: auto; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); border: 1.5px solid color-mix(in oklch, currentColor 25%, transparent); border-top-color: currentColor; border-radius: var(--basalt-radius-full); animation: bh-spin var(--basalt-duration-loop-ring) linear infinite; }
   /* The hold (data-loops="held", from the stored choice or the toggle) stands the ring still, beside its own animation, so every page that can draw it
-     carries it (a toast's action, Basalt.wait, a static aria-busy), with or without the loops module. Only the animation: the arc keeps its colour. */
+     carries it (a static aria-busy), with or without the loops module. Only the animation: the arc keeps its colour. */
   :root[data-loops="held"] .btn:is([data-loading], [aria-busy="true"]:not([data-busy]))::after { animation: none; }
   .btn svg { flex: none; }
   /* A ghost control at an edge (DECISIONS 336), React's `edge`: `data-edge="start"` or `"end"` puts its glyph or words on the head's line and
