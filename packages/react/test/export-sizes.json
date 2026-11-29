@@ -48,7 +48,7 @@
   "CSPProvider": 449,
   "Calendar": 41148,
   "CalendarGlyph": 3010,
-  "Callout": 12476,
+  "Callout": 12677,
   "CaptionedColumn": 350,
   "CaptionedColumns": 285,
   "Card": 558,
@@ -283,7 +283,7 @@
   "ReflowItem": 470,
   "Refreshing": 1911,
   "ReleaseIndex": 31574,
-  "ReleaseNotes": 70795,
+  "ReleaseNotes": 70993,
   "Reserve": 556,
   "Resizable": 2673,
   "ResizablePane": 300,
@@ -604,11 +604,11 @@
   }
  },
  "package": {
-  "bytes": 1365013,
-  "gzip": 457046
+  "bytes": 1365219,
+  "gzip": 457092
  },
  "styles": {
-  "bytes": 814176,
-  "gzip": 102549
+  "bytes": 814191,
+  "gzip": 102555
  }
 }

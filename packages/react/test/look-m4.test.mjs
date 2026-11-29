@@ -182,7 +182,7 @@ for (const theme of ["dark", "light"]) {
   });
 
   describe(`the look port, M4: HoverCard (${theme})`, () => {
-    const CARD = (wrap = (x) => x) => `<B.TooltipProvider>${wrap(`<B.HoverCard><B.HoverCardTrigger id="handle" href="#dbrooks">@dbrooks</B.HoverCardTrigger><B.HoverCardContent><B.PopoverTitle>Dana Brooks</B.PopoverTitle><B.PopoverDescription>Maintains release verification.</B.PopoverDescription></B.HoverCardContent></B.HoverCard>`)}</B.TooltipProvider>`;
+    const CARD = (wrap = (x) => x) => `<B.TooltipProvider>${wrap(`<B.HoverCard><B.HoverCardTrigger id="handle" href="#dbrooks">@dbrooks</B.HoverCardTrigger><B.HoverCardContent><B.Text weight="semibold">Dana Brooks</B.Text><B.Text tone="secondary">Maintains release verification.</B.Text></B.HoverCardContent></B.HoverCard>`)}</B.TooltipProvider>`;
 
     test("opens on hover; the popover's surface: opener plus one, the neutral rim, radius 12, shadow-overlay, space-4, at most size-popover-max", async () => {
       const { page } = await open(CARD(), { theme, ...DESKTOP });
@@ -292,12 +292,15 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
 
-    test("narrow: the actions wrap under the title, space-2 below it", async () => {
+    test("narrow: the actions wrap under the title, space-2 below it, on its edge; the icon stays on the title's line", async () => {
       const { page } = await open(`<div style={{ width: 300 }}><B.Callout status="warning" title="Two quotes are over the owner's limit" actions={<B.Button size="sm" variant="secondary">Review quotes</B.Button>} /></div>`, { theme, ...PHONE });
       await settle(page);
       const title = await box(page.locator(".basalt-callout-title"));
       const a = await box(page.locator(".basalt-callout-actions"));
       near(a.y - title.bottom, 8, "space-2 under the title");
+      near(a.x, title.x, "on the title's edge, not the icon's");
+      const icon = await box(page.locator(".basalt-callout-icon"));
+      assert.ok(icon.bottom <= title.y + 20, "the icon stays on the title's first line");
       await page.close();
     });
 

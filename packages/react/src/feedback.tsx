@@ -357,6 +357,13 @@ export interface CalloutProps extends Omit<React.ComponentProps<"div">, "title">
 export function Callout({ status = "info", title, heading, meta, children, actions, live, className, ...props }: CalloutProps) {
   const level = usePanelLevel();
   const Title = heading ? (`h${heading}` as const) : "div";
+  const icon = <Icon icon={CALLOUT_ICON[status]} slot={`status-${status}`} size={16} className="basalt-callout-icon" />;
+  const head = meta != null ? (
+    <div className="basalt-callout-head">
+      <Title className="basalt-callout-title">{title}</Title>
+      <div className="basalt-callout-meta">{meta}</div>
+    </div>
+  ) : <Title className="basalt-callout-title">{title}</Title>;
   return (
     <div
       {...props}
@@ -366,17 +373,22 @@ export function Callout({ status = "info", title, heading, meta, children, actio
       data-line={children ? undefined : ""}
       className={join("basalt-callout", className)}
     >
-      <Icon icon={CALLOUT_ICON[status]} slot={`status-${status}`} size={16} className="basalt-callout-icon" />
-      <div className="basalt-callout-body">
-        {meta != null ? (
-          <div className="basalt-callout-head">
-            <Title className="basalt-callout-title">{title}</Title>
-            <div className="basalt-callout-meta">{meta}</div>
+      {children ? (
+        <>
+          {icon}
+          <div className="basalt-callout-body">
+            {head}
+            <div className="basalt-callout-text">{inLevel(level, children)}</div>
+            {actions ? <div className="basalt-callout-actions">{inLevel(level, actions)}</div> : null}
           </div>
-        ) : <Title className="basalt-callout-title">{title}</Title>}
-        {children ? <div className="basalt-callout-text">{inLevel(level, children)}</div> : null}
-        {actions ? <div className="basalt-callout-actions">{inLevel(level, actions)}</div> : null}
-      </div>
+        </>
+      ) : (
+        // One line (the look port, M4): the icon and the title are one lead, so a wrapped line keeps the icon on the title's line.
+        <div className="basalt-callout-line">
+          <div className="basalt-callout-lead">{icon}{head}</div>
+          {actions ? <div className="basalt-callout-actions">{inLevel(level, actions)}</div> : null}
+        </div>
+      )}
     </div>
   );
 }
