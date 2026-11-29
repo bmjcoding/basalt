@@ -255,7 +255,9 @@ export function CalendarView({ label, value, onChoose, month, onMonth, locale, w
   const [todayLit, setTodayLit] = React.useState({ focus: false, pointer: false, pressed: false });
   const lit = todayLit.focus || todayLit.pointer ? today : focused ?? hovered ?? (todayLit.pressed ? today : null) ?? value ?? today;
   const showsLine = Boolean(day || min || max);
-  const lineOf = (state: DayState | null) => (state ? <DotLine><span>{formatWith(formats.short, state.date)}</span>{state.reason}{state.fact}</DotLine> : null);
+  // The app's words (a reason, a fact) are isolated (bdi), so a fact in one script reads in its own order in a line of another (an English fact in a Hebrew calendar).
+  const isolate = (text: string | undefined) => (text ? <bdi>{text}</bdi> : null);
+  const lineOf = (state: DayState | null) => (state ? <DotLine><span>{formatWith(formats.short, state.date)}</span>{isolate(state.reason)}{isolate(state.fact)}</DotLine> : null);
   const lineKey = (state: DayState) => `${formatWith(formats.short, state.date)}|${state.reason ?? ""}|${state.fact ?? ""}`;
 
   // A month turned by a head button is said once, after 400ms; a month turned from the grid is not (the day's name carries it).
@@ -415,7 +417,7 @@ export function CalendarView({ label, value, onChoose, month, onMonth, locale, w
                     <span className="basalt-calendar-row-date" aria-hidden="true">
                       {state.today ? <DotLine><span>{words.today}</span><RowDate date={state.date} format={formats.short} /></DotLine> : <RowDate date={state.date} format={formats.short} />}
                     </span>
-                    {state.reason || state.fact ? <span className="basalt-calendar-row-words" aria-hidden="true"><DotLine>{state.reason}{state.fact}</DotLine></span> : null}
+                    {state.reason || state.fact ? <span className="basalt-calendar-row-words" aria-hidden="true"><DotLine>{isolate(state.reason)}{isolate(state.fact)}</DotLine></span> : null}
                     {state.mark ? <span className="basalt-calendar-dot" data-on="" aria-hidden="true" /> : null}
                   </button>
                 </td>

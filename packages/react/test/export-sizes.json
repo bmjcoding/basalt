@@ -44,7 +44,7 @@
   "CONFIRM_MS": 31,
   "COPIED_MS": 35,
   "CSPProvider": 449,
-  "Calendar": 38018,
+  "Calendar": 38069,
   "CalendarGlyph": 2974,
   "Callout": 12332,
   "CaptionedColumn": 350,
@@ -503,8 +503,8 @@
   }
  },
  "package": {
-  "bytes": 1215622,
-  "gzip": 406646
+  "bytes": 1215675,
+  "gzip": 406666
  },
  "styles": {
   "bytes": 681572,
