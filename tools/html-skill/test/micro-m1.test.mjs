@@ -19,6 +19,17 @@ const style = (p, selector, props, pseudo = null) => p.evaluate(([s, k, ps]) => 
 const resolve = (p, css) => p.evaluate((c) => { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = "#000"; x.fillStyle = c; return x.fillStyle; }, css);
 const token = (p, name) => p.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
 const centre = (p, selector) => p.locator(selector).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+/** Forces :active on a closed element through CDP, reads, and clears it, so a picker that opens on pointer-down cannot race the read (DECISIONS 476). */
+async function forcedActive(p, selector, read) {
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("DOM.enable"); await cdp.send("CSS.enable");
+  const { root } = await cdp.send("DOM.getDocument");
+  const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+  await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["active"] });
+  await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+  try { return await read(); } finally { await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] }); await cdp.detach(); }
+}
 async function pressed(p, selector, read) {
   const { x, y } = await centre(p, selector);
   await p.mouse.move(x, y); await p.mouse.down();
@@ -106,9 +117,11 @@ for (const scheme of ["dark", "light"]) {
         assert.equal(await resolve(p, s.color), primary, sel);
         assert.equal(await resolve(p, s["background-color"]), await resolve(p, "transparent"), sel);
       }
-      const sel = await pressed(p, "select#pier", () => style(p, "select#pier", ["background-color", "color"]));
-      assert.match(sel["background-color"], /^rgb\(/, "one opaque colour");
-      assert.equal(await resolve(p, sel.color), await resolve(p, await token(p, "--basalt-text-secondary")), "the empty choice's words lift to secondary");
+      // The native select takes no press (DECISIONS 476): held, its fill, ink and edge equal it unheld, and the empty choice's words stay tertiary.
+      const selRest = await style(p, "select#pier", ["background-color", "color", "box-shadow"]);
+      const sel = await forcedActive(p, "select#pier", () => style(p, "select#pier", ["background-color", "color", "box-shadow"]));
+      assert.deepEqual(sel, selRest, "the select held equals it unheld");
+      assert.equal(await resolve(p, sel.color), await resolve(p, await token(p, "--basalt-text-tertiary")), "the empty choice's words stay tertiary");
       await context.close();
     });
 

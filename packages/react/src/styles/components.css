@@ -424,15 +424,17 @@
   }
 
   /* A press is a colour step and nothing moves. Primary steps to action-primary-press; secondary to its plate under the selected wash, as one
-     colour; the rest to the selected wash. Never on a disabled or busy button. */
-  .basalt-button[data-variant="primary"]:active:not([data-disabled]):not([data-busy]) { background: var(--basalt-button-primary-fill-press, var(--basalt-action-primary-press)); }
-  .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) { background: var(--_sec-press); }
-  .basalt-button[data-variant="ghost"]:active:not([data-disabled]):not([data-busy]),
-  .basalt-button[data-variant="danger"]:active:not([data-disabled]):not([data-busy]),
-  .basalt-button[data-variant="outline"]:active:not([data-disabled]):not([data-busy]) {
+     colour; the rest to the selected wash. Never on a disabled or busy button. A dropdown's opener (a Menu's trigger, the filter trigger, the
+     Combobox caret) takes no press step: it shows its hover or its rest while held, and the popup is the response (DECISIONS 476). The exclusion
+     sits inside :where(), so no button's press rule gets heavier. */
+  .basalt-button[data-variant="primary"]:active:not([data-disabled]):not([data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)) { background: var(--basalt-button-primary-fill-press, var(--basalt-action-primary-press)); }
+  .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)) { background: var(--_sec-press); }
+  .basalt-button[data-variant="ghost"]:active:not([data-disabled]):not([data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)),
+  .basalt-button[data-variant="danger"]:active:not([data-disabled]):not([data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)),
+  .basalt-button[data-variant="outline"]:active:not([data-disabled]):not([data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)) {
     background: var(--basalt-state-selected);
   }
-  .basalt-button[data-variant="outline"]:active:not([data-disabled]):not([data-busy]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge-hover, var(--basalt-border-hover)); }
+  .basalt-button[data-variant="outline"]:active:not([data-disabled]):not([data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-button-outline-edge-hover, var(--basalt-border-hover)); }
   /* An icon placed inside the label (a MorphIcon beside the words) sits on the same line, 6px away. */
   .basalt-button-label { display: inline-flex; align-items: center; gap: var(--basalt-space-1-5); }
   .basalt-button[data-loading] .basalt-button-label,
@@ -489,8 +491,9 @@
     }
   }
   /* On the press fill (a pressed or latched secondary, a latched ghost) the pill's edge is secondary ink, a zero count's too: the input boundary is
-     2.97:1 there at dark levels 2 and 3. At rest and on hover it stays the input boundary (3.10:1 or better). */
-  .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]) > .basalt-button-count > span,
+     2.97:1 there at dark levels 2 and 3. At rest and on hover it stays the input boundary (3.10:1 or better). A dropdown's opener takes no press
+     fill, so its pill keeps its rest or hover edge (DECISIONS 476). */
+  .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)) > .basalt-button-count > span,
   .basalt-button[aria-pressed="true"]:is([data-variant="secondary"], [data-variant="ghost"]):not([data-disabled], :disabled, [data-loading]) > .basalt-button-count > span { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-secondary); }
 
   /* Two lines (DECISIONS 154, D11b): the label over a note, start-aligned, at least 64 tall; in a container 340 to 480 wide the two share one line,
@@ -628,7 +631,7 @@
     @media (hover: hover) {
       .basalt-button[data-variant="secondary"]:hover:not([data-disabled], [data-loading], :disabled) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
     }
-    .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]),
+    .basalt-button[data-variant="secondary"]:active:not([data-disabled]):not([data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)),
     .basalt-button.basalt-button[aria-pressed="true"][data-variant="secondary"]:not([data-disabled], :disabled, [data-loading]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-border-hover); }
     .basalt-button.basalt-button[data-variant="secondary"]:is([data-disabled], :disabled) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) color-mix(in oklch, var(--basalt-border-hairline) 50%, transparent); }
   }
@@ -672,8 +675,8 @@
     .basalt-text-button[data-quiet]:hover:not([data-disabled], [data-loading]) { color: var(--basalt-text-primary); }
   }
   /* A press is the hover step (m1, P8): words only, so a finger sees what a pointer sees. In at once, out over the transition. Never busy. */
-  .basalt-text-button:active:not([data-disabled], [data-loading], [data-busy]) .basalt-text-button-label { text-decoration-color: currentColor; transition-duration: var(--basalt-duration-instant); }
-  .basalt-text-button[data-quiet]:active:not([data-disabled], [data-loading], [data-busy]) { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
+  .basalt-text-button:active:not([data-disabled], [data-loading], [data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)) .basalt-text-button-label { text-decoration-color: currentColor; transition-duration: var(--basalt-duration-instant); }
+  .basalt-text-button[data-quiet]:active:not([data-disabled], [data-loading], [data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)) { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
   .basalt-text-button:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   .basalt-text-button[data-disabled] { color: var(--basalt-text-disabled); cursor: not-allowed; }
   .basalt-text-button[data-disabled] > .basalt-icon { color: inherit; }
@@ -4113,15 +4116,7 @@
   .basalt-select-icon { display: flex; color: var(--basalt-text-secondary); }
   .basalt-select-trigger[data-disabled] { color: var(--basalt-text-disabled); background: var(--basalt-surface-sunken); cursor: not-allowed; }
   .basalt-select-trigger[data-invalid] { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-status-danger); }
-  /* A press (m1, P8): the selected wash over the raised fill as one colour (state-selected's own 7% and 9%, written as the file input's drag
-     state writes its hover wash), the edge to secondary ink, and the placeholder to secondary on it. An invalid trigger keeps its danger edge.
-     Where opening happens on pointer-down the trigger loses :active at once and the opening is the response. */
-  .basalt-select-trigger:active:not([data-disabled]) { background: light-dark(color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--basalt-surface-raised)), color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-raised))); transition-duration: var(--basalt-duration-instant); }
-  .basalt-select-trigger:active:not([data-disabled], [data-invalid]) { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-text-secondary); }
-  .basalt-select-trigger:active:not([data-disabled]) .basalt-select-value[data-placeholder] { color: var(--basalt-text-secondary); }
-  @supports not (color: light-dark(white, black)) {
-    .basalt-select-trigger:active:not([data-disabled]) { background: color-mix(in srgb, color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-raised)) var(--_dkp), color-mix(in srgb, var(--basalt-neutral-0) 7%, var(--basalt-surface-raised))); }
-  }
+  /* No press (DECISIONS 476): the trigger opens on pointer-down, and the list is the response. */
 
   /* A Select's and a Combobox's list (micro-details m4, X5): at least its field's width, and as wide as its content up to the wider of the field and
      size-popover-max, inside the room: a 200px field's list grows to 320, a 480px field's list matches it. */
@@ -6434,11 +6429,13 @@
       .basalt-run-steps > .basalt-run-step[data-depth="3"] > .basalt-run-step-line { opacity: var(--basalt-opacity-recede-3); }
       .basalt-run-steps > .basalt-run-step[data-depth="4"] > .basalt-run-step-line { opacity: var(--basalt-opacity-recede-4); }
       .basalt-run-steps > .basalt-run-step[data-depth="5"] > .basalt-run-step-line { opacity: var(--basalt-opacity-recede-5); }
-      /* Hover and focus lift every tail row to the first step, over duration-fast: a convenience; the toggle is the way back that counts. */
+      /* Hover and focus lift every tail row to the first step, over duration-fast: a convenience; the toggle is the way back that counts. So does a
+         reader who has scrolled away from the end (data-reading, written by the script while it does not follow): with no hover on a touch screen,
+         the rows scrolled back to were left at the deepest step (DECISIONS 479). */
       /* stylelint-disable-next-line basalt/hover-gate -- left for the run steps' own round (m1, P4): the lift shows which row is which, and a tap is the only way a finger can ask today */
-      .basalt-run-steps-window:is(:hover, :focus-within) .basalt-run-steps > .basalt-run-step[data-tail] > .basalt-run-step-line { opacity: 1; color: var(--basalt-text-tertiary); transition-duration: var(--basalt-duration-fast); }
+      .basalt-run-steps-window:is(:hover, :focus-within, [data-reading]) .basalt-run-steps > .basalt-run-step[data-tail] > .basalt-run-step-line { opacity: 1; color: var(--basalt-text-tertiary); transition-duration: var(--basalt-duration-fast); }
       /* stylelint-disable-next-line basalt/hover-gate -- left for the run steps' own round (m1, P4), as the rule above */
-      .basalt-run-steps-window:is(:hover, :focus-within) .basalt-run-steps > .basalt-run-step[data-tail][data-state="failed"] :is(.basalt-run-step-mark, .basalt-run-step-word) { color: color-mix(in srgb, var(--basalt-status-danger) calc(var(--basalt-opacity-recede-danger) * 100%), transparent); }
+      .basalt-run-steps-window:is(:hover, :focus-within, [data-reading]) .basalt-run-steps > .basalt-run-step[data-tail][data-state="failed"] :is(.basalt-run-step-mark, .basalt-run-step-word) { color: color-mix(in srgb, var(--basalt-status-danger) calc(var(--basalt-opacity-recede-danger) * 100%), transparent); }
       /* The top edge (DECISIONS 337): the window's top edge fades the one tail row it cuts, over the part that shows (--_cut, measured), from
          transparent at the edge to opaque at the row's bottom. The mask is in that row's own box, so it moves with the row and never reaches
          another row or the window's focus ring. The selector is the guard: only a finished tail row at depth 2 to 5, with the tail closed and
@@ -8431,8 +8428,8 @@
     font-family: var(--basalt-font-family-sans);
   }
   /* A pressed ghost Button in the header takes primary ink on its wash: secondary ink is 4.42:1 there on touch, where a
-     press is the only state. Header only; the wash stays (council, 3-1). */
-  .basalt-chrome .basalt-button[data-variant="ghost"]:active:not([data-disabled]):not([data-busy]) { color: var(--basalt-text-primary); }
+     press is the only state. Header only; the wash stays (council, 3-1). A dropdown's opener takes no wash, so it keeps its own ink (DECISIONS 476). */
+  .basalt-chrome .basalt-button[data-variant="ghost"]:active:not([data-disabled]):not([data-busy]):not(:where(.basalt-menu-trigger, .basalt-filter-trigger, .basalt-combobox-trigger)) { color: var(--basalt-text-primary); }
   .basalt-chrome .basalt-text[data-tone="tertiary"],
   .basalt-chrome .basalt-text-button[data-quiet][data-loading],
   .basalt-chrome .basalt-sparkline-axis,
@@ -9331,14 +9328,11 @@
   .basalt-search-trigger-word { display: none; }
   .basalt-search-trigger:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   @media (hover: hover) { .basalt-search-trigger:hover { background: var(--basalt-state-hover); } }
-  /* A press (m1, P8): under 720 the square button's next rung, the selected wash; from 720 the field-shaped button's ink lift, as its hover. */
-  .basalt-search-trigger:active { background: var(--basalt-state-selected); }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; from it the trigger is a field-shaped button with the word */
   @media (width >= 720px) {
     .basalt-search-trigger { width: var(--basalt-size-search-trigger); justify-content: flex-start; padding-inline: var(--basalt-space-3-5); border: var(--basalt-size-hairline) solid var(--_field-edge, var(--basalt-border-field)); color: var(--basalt-text-secondary); }
     .basalt-search-trigger-word { display: inline; }
     @media (hover: hover) { .basalt-search-trigger:hover { background: transparent; color: var(--basalt-text-primary); } }
-    .basalt-search-trigger:active { background: transparent; color: var(--basalt-text-primary); }
   }
 
   /* The search dialog (D13a, V3; DECISIONS 336, Q3): its top is held where the full box has it (DialogContent writes --_dialog-top), and its results area is
@@ -11835,7 +11829,7 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .basalt-stream-more:active, .basalt-stream-more[aria-expanded="true"] { color: var(--basalt-text-primary); }
+  .basalt-stream-more[aria-expanded="true"] { color: var(--basalt-text-primary); }
   .basalt-stream-more:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   /* The hit box: the line plus the room above it (space-3 in a head, space-1 in a seat), never below. */
   .basalt-stream-head > .basalt-stream-more ~ .basalt-stream-actions { margin-inline-start: calc((var(--basalt-size-tap-min) - var(--basalt-size-icon-sm)) / 2 - var(--basalt-space-2)); }
