@@ -89,14 +89,14 @@
   "Countdown": 5060,
   "CoverageStrip": 2297,
   "DataFlowDiagram": 118785,
-  "DataTableColumns": 216157,
+  "DataTableColumns": 216325,
   "DataTableRowActions": 210155,
   "DateAge": 7589,
   "DateField": 55369,
   "DatePicker": 40053,
   "DeploymentDiagram": 121963,
   "DescriptionColumns": 216,
-  "DescriptionItem": 650,
+  "DescriptionItem": 904,
   "DescriptionList": 326,
   "Dialog": 70997,
   "DialogActions": 208,
@@ -285,7 +285,7 @@
   "ReflowItem": 470,
   "Refreshing": 1911,
   "ReleaseIndex": 31574,
-  "ReleaseNotes": 71008,
+  "ReleaseNotes": 71274,
   "Reserve": 556,
   "Resizable": 2673,
   "ResizablePane": 300,
@@ -344,7 +344,7 @@
   "SiteFooter": 17890,
   "SiteHeader": 197213,
   "SiteLockupDefs": 694,
-  "SiteMenu": 189417,
+  "SiteMenu": 189409,
   "SiteNav": 6268,
   "SiteNavLink": 411,
   "SiteNavList": 6278,
@@ -395,12 +395,13 @@
   "TabBar": 3501,
   "TabBarItem": 2507,
   "TabBarMore": 107181,
-  "Table": 8948,
+  "Table": 10810,
   "TableBody": 143,
   "TableCall": 391,
   "TableCell": 410,
-  "TableContainer": 1429,
+  "TableContainer": 2942,
   "TableEmpty": 331,
+  "TableGroup": 2012,
   "TableHead": 7545,
   "TableHeadExplainer": 9084,
   "TableHeader": 143,
@@ -512,7 +513,7 @@
   "rowActionsColumn": 142,
   "safeHref": 188,
   "shareOf": 361,
-  "shownColumns": 248,
+  "shownColumns": 447,
   "shownHeading": 158,
   "sortRows": 459,
   "standIn": 431,
@@ -562,7 +563,7 @@
  "subpaths": {
   "ai-sdk": {
    "bytes": 134229,
-   "gzip": 44501
+   "gzip": 44384
   },
   "diagram-interop": {
    "bytes": 141767,
@@ -610,11 +611,11 @@
   }
  },
  "package": {
-  "bytes": 1406903,
-  "gzip": 471071
+  "bytes": 1411344,
+  "gzip": 472605
  },
  "styles": {
-  "bytes": 829412,
-  "gzip": 104267
+  "bytes": 832670,
+  "gzip": 104788
  }
 }

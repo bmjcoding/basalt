@@ -15,6 +15,8 @@ import { EDGE_PADDING, KEEP_AXIS } from "./popup-input";
 import { useApplePlatform } from "./keyboard";
 import { ariaShortcut, shortcutKeys, spokenShortcut } from "./shortcut";
 import { StatusSizeContext } from "./status-size";
+import { TableFrameCap, TableGroupApi, TableGroupShare, resolveColumns, sumWidths } from "./table-columns";
+import type { TableColumn } from "./table-columns";
 import type { StatusSize } from "./status-size";
 import type { Side } from "./types";
 import { join } from "./utils";
@@ -364,6 +366,22 @@ export interface TableContainerProps extends React.ComponentProps<"div"> {
  * (`data-scrolled`), which is what shows the divider beside a pinned column. While the table overflows, the frame is a
  * named keyboard stop (see `label`).
  */
+/**
+ * The cap of the frame's own `Table`, when it is a direct child (or in a fragment there) and its columns declare no text column. The child is known by its
+ * `columns` prop, not its type, so the frame does not carry the table's code.
+ */
+function childCap(children: React.ReactNode): string | undefined {
+  let cap: string | undefined;
+  const visit = (node: React.ReactNode) => React.Children.forEach(node, (child) => {
+    if (cap !== undefined || !React.isValidElement(child)) return;
+    const props = child.props as { children?: React.ReactNode; columns?: unknown };
+    if (child.type === React.Fragment) visit(props.children);
+    else if (Array.isArray(props.columns)) cap = resolveColumns(props.columns as TableColumn[]).cap;
+  });
+  visit(children);
+  return cap;
+}
+
 export function TableContainer({ density = "default", label, flat = false, className, children, ref, ...props }: TableContainerProps) {
   // Its own attribute: `data-density` would also reset the size of every control in the table.
   const level = usePanelLevel();
@@ -400,27 +418,39 @@ export function TableContainer({ density = "default", label, flat = false, class
     },
     [ref],
   );
+  // A table with no text column is capped (DECISIONS 513): the frame reads the cap from its own Table child's columns as it renders, so a server render
+  // is already capped; the table confirms it, or sends its group's one cap, from its effect.
+  const [sent, setCap] = React.useState<{ cap: string | undefined } | null>(null);
+  const cap = sent ? sent.cap : childCap(children);
+  const CapContext = TableFrameCap();
   const named = Boolean(label || props["aria-label"] || props["aria-labelledby"]);
   // The stop always has a role and a name: the app's own, else the table's caption, else a default (WCAG 4.1.2).
   const region = overflows ? { tabIndex: 0, role: "region", "aria-label": label || (named ? undefined : caption || "Scrollable table") } : {};
-  // The flat form is no box, so it is no level: what it holds keeps the card's, and the card's fill reaches the pinned cells.
+  // The flat form is no box, so it is no level and no cap: what it holds keeps the card's, the card's fill reaches the pinned cells, and its bands reach the card's rim.
   if (flat) return <div {...region} {...props} ref={setRef} data-row-density={density} data-flat="" className={join("basalt-table-container", className)}>{children}</div>;
-  return <div {...region} {...props} ref={setRef} data-row-density={density} data-level={level} className={join("basalt-table-container", className)}>{inLevel(level, children)}</div>;
+  const style = cap === undefined ? props.style : ({ ...props.style, "--_cap": cap } as React.CSSProperties);
+  return (
+    <div {...region} {...props} style={style} ref={setRef} data-row-density={density} data-level={level} data-capped={cap === undefined ? undefined : ""} className={join("basalt-table-container", className)}>
+      <CapContext.Provider value={setCap}>{inLevel(level, children)}</CapContext.Provider>
+    </div>
+  );
 }
 
-/** One column of a still table. A width is a number of pixels or a CSS length; the one column without a width takes the rest. */
-export interface TableColumn {
-  width?: number | string;
-}
+export type { TableColumn, TableColumnType } from "./table-columns";
 
 export interface TableProps extends React.ComponentProps<"table"> {
   /**
    * Makes the table still: `table-layout: fixed`, with a `colgroup` written from these columns. Every column has a width
    * except one, which takes the rest, so no sort, filter, page or load can move a column. Without it the table lays out
-   * from its content, as before.
+   * from its content, as before. Give each column a `type` (geometry and placement, DECISIONS 511 to 514): the type sets its
+   * default width, the remainder is the text column while it shows and else the name, and a table with no text column is capped
+   * at its fixed columns plus 320 for the name, on the start edge. A cell still says it is a number (`numeric`) or wraps (`wrap`).
    */
   columns?: TableColumn[];
-  /** The width below which the container scrolls sideways instead of squeezing the columns. Larger than the columns' widths together. */
+  /**
+   * The width below which the container scrolls sideways instead of squeezing the columns. Larger than the columns' widths together. A typed table that
+   * declares a text column defaults to its fixed columns plus `size-select-min` (160), the text column's floor; a capped table has no default.
+   */
   minWidth?: number | string;
   /**
    * How many leading columns stay put while the table scrolls sideways: 1 to 3. Needs `columns`, and those columns need
@@ -431,18 +461,55 @@ export interface TableProps extends React.ComponentProps<"table"> {
 
 const length = (value: number | string) => (typeof value === "number" ? `${value}px` : value);
 
+/** Development checks on a typed table's columns, each said once. */
+function checkColumns(columns: readonly TableColumn[], widths: readonly (string | undefined)[]) {
+  const shown = columns.filter((column) => !column.hidden);
+  if (widths.filter((width) => width === undefined).length !== 1) warnRun("Table", "a still table has exactly one visible column without a width: the text column while it shows, else the name.");
+  if (shown.filter((column) => column.type === "text").length > 1) warnRun("Table", "a table has one text column: two prose fields of one row are fact rows in it (foundations, Multi-line rows).");
+  if (columns.some((column) => column.type === "text" && column.width !== undefined)) warnRun("Table", "a text column is the remainder and never a fixed width: its width was left out.");
+  if (shown.some((column, i) => column.type === "action" && i !== shown.length - 1)) warnRun("Table", "the action column is the table's last.");
+}
+
 export function Table({ columns, minWidth, pinned, className, style, children, ref, ...props }: TableProps) {
   const fixed = columns !== undefined;
+  const resolved = fixed ? resolveColumns(columns) : undefined;
+  const group = React.useContext(TableGroupApi());
+  const share = React.useContext(TableGroupShare());
+  const setCap = React.useContext(TableFrameCap());
+  const id = React.useId();
+  // In a group, the widths are the group's (a shared slot takes the widest), and the cap is the group's one cap. Before the group has heard from it (the
+  // first render, a server render) a table keeps its own: tables of one schema at their defaults already share every width and the cap.
+  const grouped = Boolean(resolved && share?.widths.has(id));
+  const widths = (grouped ? share?.widths.get(id) : undefined) ?? resolved?.widths;
+  const cap = grouped ? share?.cap : resolved?.cap;
+  if (process.env.NODE_ENV !== "production" && resolved?.typed && columns) checkColumns(columns, resolved.widths);
+  if (process.env.NODE_ENV !== "production" && share?.misaligned.length) warnRun("TableGroup", `the slot "${share.misaligned[0]}" shares its width but not its edges: the columns after it differ between the tables, so name those too or match them.`);
+  // A typed table never squeezes the remainder under 160 (the declared fixed columns plus size-select-min, whatever the reader hid): it scrolls instead.
+  // In a group, a shared slot that grew a column grows the minimum with it.
+  const min = minWidth ?? (resolved?.min && grouped && widths ? `max(${resolved.min}, calc(${sumWidths(widths)} + var(--basalt-size-select-min)))` : resolved?.min);
+  const entryKey = resolved ? JSON.stringify([resolved.shown.map((column) => column.type ?? ""), resolved.shown.map((column) => column.slot ?? ""), resolved.widths, resolved.cap ?? ""]) : "";
+  React.useLayoutEffect(() => {
+    if (!group || !resolved) return undefined;
+    group.register(id, { types: resolved.shown.map((column) => column.type), slots: resolved.shown.map((column) => column.slot), widths: resolved.widths, cap: resolved.cap });
+    return () => group.unregister(id);
+    // The entry is what the key says; the group's own updates never re-register a table.
+  }, [group, id, entryKey]);
+  React.useLayoutEffect(() => {
+    // The frame drew this table's own cap from its columns, on the server too; a group's cap, or a table that is not the frame's direct child, arrives here.
+    if (!setCap || !resolved) return undefined;
+    setCap({ cap });
+    return () => setCap(null);
+  }, [setCap, cap, resolved === undefined]);
   const vars: Record<string, string> = {};
-  if (fixed && pinned) {
+  if (fixed && widths && pinned) {
     // Where each pinned column sticks, and how far the pinned columns reach: a focused cell scrolls clear of them. The
     // column without a width takes the rest, and a pinned table is only ever scrolled at its minimum width, so its width
     // there is the minimum less the others'.
-    const others = columns.flatMap((column) => (column.width === undefined ? [] : [length(column.width)]));
-    const rest = minWidth === undefined ? "0px" : `calc(${length(minWidth)} - (${others.join(" + ") || "0px"}))`;
-    const widths = columns.slice(0, pinned).map((column) => (column.width === undefined ? rest : length(column.width)));
+    const others = widths.filter((width): width is string => width !== undefined);
+    const rest = min === undefined ? "0px" : `calc(${length(min)} - (${others.join(" + ") || "0px"}))`;
+    const pins = widths.slice(0, pinned).map((width) => width ?? rest);
     for (let i = 1; i <= pinned; i += 1) {
-      const reach = widths.slice(0, i).join(" + ");
+      const reach = pins.slice(0, i).join(" + ");
       vars[i === pinned ? "--_pin-end" : `--_pin-${i}`] = `calc(${reach})`;
     }
   }
@@ -491,15 +558,23 @@ export function Table({ columns, minWidth, pinned, className, style, children, r
     },
     [ref],
   );
+  React.useEffect(() => {
+    // Development: a number column's cells say so (`numeric`), so they end on one edge in tabular figures. Read from the first body row.
+    if (process.env.NODE_ENV === "production" || !resolved?.typed) return;
+    const row = node.current?.querySelector(":scope > tbody > tr:not([data-empty])");
+    const cells = row ? [...row.children] : [];
+    if (cells.length !== resolved.shown.length) return;
+    if (resolved.shown.some((column, i) => column.type === "number" && !cells[i]?.hasAttribute("data-numeric"))) warnRun("Table", "a number column's cells are `numeric` (TableCell numeric, TableHead numeric).");
+  });
   // A cut cell is a stop and opens its whole value in place (see cell-peek.ts). Its plate floats above a modal the table sits in.
   useCellPeek(node, fixed, useFloatingLayer()?.zIndex);
-  const merged = { ...(minWidth === undefined ? null : { minWidth: length(minWidth) }), ...vars, ...style } as React.CSSProperties;
+  const merged = { ...(min === undefined ? null : { minWidth: length(min) }), ...vars, ...style } as React.CSSProperties;
   return (
-    <table {...props} ref={setRef} data-fixed={fixed ? "" : undefined} data-pinned={fixed ? pinned : undefined} style={merged} className={join("basalt-table", className)}>
-      {fixed ? (
+    <table {...props} ref={setRef} data-fixed={fixed ? "" : undefined} data-pinned={fixed ? pinned : undefined} data-action={resolved?.action} style={merged} className={join("basalt-table", className)}>
+      {resolved && widths ? (
         <colgroup>
-          {columns.map((column, i) => (
-            <col key={i} style={column.width === undefined ? undefined : { width: length(column.width) }} />
+          {resolved.shown.map((column, i) => (
+            <col key={i} data-type={column.type} style={widths[i] === undefined ? undefined : { width: widths[i] }} />
           ))}
         </colgroup>
       ) : null}
