@@ -2728,7 +2728,8 @@ cimip-gaps-2 batch B5); not yet reviewed. Found by CIMIP and CoachStakk.
   pointer:** while a mouse or a pen is over the tray (its panel, or the sheet's rows) no drawn row moves on screen and the row under the pointer is
   never replaced: a row that leaves keeps its seat (an empty box of its measured height, inert, its dividers kept) unless no live row remains; a row
   that arrives is drawn where it belongs if that moves no drawn row, else at whichever end moves none, else it waits; measured on every change, never
-  assumed from where the tray is docked. When the pointer leaves (or the window, or the page is hidden) seats close and every row takes its place,
+  assumed from where the tray is docked. A row the reader's own press inside the tray brought (Show opening a list, in the press's task or the next) is
+  drawn where it belongs at once: the reader asked for it. When the pointer leaves (or the window, or the page is hidden) seats close and every row takes its place,
   at once. Rows are never remounted; keyboard and touch hold nothing. `label` may be a function of what the tray holds (`{ waiting, reporting }`), and
   `sheetLabel` names the phone's sheet. Under 720 the rows that wait are one band, the panel's whole width: a
   button (`aria-haspopup="dialog"`) that says how many in the app's words at 500 and "Show" in secondary, with the hover wash and the flush −2 ring,
@@ -2984,6 +2985,8 @@ changes); the implementation hasn't been reviewed. The votes that had no majorit
   the line at their moment: the first a diamond, the second a square, 8px (`size-chart-mark`), `chart-observed`, ringed `size-cut` in the surface's colour, with a
   key under the lane ("2:14 PM Calibration", `text-xs` secondary, `space-3` apart). **A sparkline's mark draws no line through the plot.** The `svg` is one image
   named from the data ("Queue latency, 142 ms, 2:00 PM to 2:30 PM, peak 224 ms, Calibration at 2:14 PM"); the scale, the lane and the key are `aria-hidden`.
+  `timeZoneName`, as `SourceStamp`'s, writes the zone's name after each clock, joined by a no-break space, in the lane, the key and the image's name ("2:14 PM CST
+  Calibration"); a day is written without it, and left out no zone is written.
 - **`NumberTicker`'s digits are generated content** (cimip-gaps-3 T2, DECISIONS 385; the implementation hasn't been reviewed): each strip's ten digits and every character that is not a digit (`content: attr(data-ch)`,
   `white-space: pre`, so a space keeps its width) are drawn by the stylesheet with an empty alternative, so the ticker's text is the only text in the DOM:
   `textContent`, `innerText`, find-in-page, a copy and a snapshot hold the value once. No pixel changes.
@@ -4250,6 +4253,11 @@ the description (so the held head stays one line), and a held foot with Cancel, 
   out), the head under the top safe area and the foot over the bottom one, the foot's two actions equal 44px buttons, Cancel first. A centered box at 390 is a 358px box inside 16px of scrim on a
   screen that is already short, and a bottom sheet leaves a strip of page at the top that invites a stray tap and promises a drag. An alert dialog (a decision) stays centered at every width.
 - **Motion** is the dialog's own (a scale from .98 and a fade over `duration-slow`); under reduced motion it only fades.
+- **It is a real form** (CIMIP's re-vendor, item 7): the head, body and foot are drawn in a `<form>` (`noValidate`) with no box of its own (`display: contents`),
+  so a `type="submit"` action in the foot is the form's: Enter in a one-line field presses it ([Enter in a form](#text-entry), F1) and so does a text area's
+  `submitOnModEnter`. The browser's own submit is cancelled (the page never navigates); the app works in the action's press or in `onSubmit` on the content.
+  A form of the app's own inside it (a `Form` with its fields' validation, its action named by `form="…"`) is kept: found as the dialog opens, Basalt draws
+  none then, because a browser submits no form held inside another.
 - **Found by** the first app's tasks (a create form, a publish form and a people search) and its docked reading column; how that app applied the rule is in its own record
   (DECISIONS 222 and 224). A non-modal side panel is not proposed.
 
@@ -5605,7 +5613,9 @@ implementation hasn't been reviewed by the panel). Candidates D14a, D14b, D15, X
   the hook calls `pageChanged()` and sets `document.title` however the page was reached (`navigation`: `"push"`, the default, `"replace"` or `"pop"`; a replace with a new key is
   a new page, as a push is). A push or a replace scrolls to the element the address's fragment names when it is there (a malformed escape names none), else to the top, at once
   in every mode (never the page's `scroll-behavior: smooth`), unless `scroll={false}` (a stream that opens at its end). **A pop** (Back or Forward) never scrolls, whatever
-  `scroll` says, and takes focus only when nothing has it once any popup has gone: focus the app gave back (the row the reader came from) stays. Basalt never sets
+  `scroll` says, and takes focus only when nothing has it once any popup has gone: focus the app gave back (the row the reader came from) stays. Focus still on the page
+  that left counts as nothing: on its landing place (an `AppHeader` title outlives the page it named), or on an element no longer in the page's content (removed, hidden,
+  inert or `aria-hidden`); the pop lands on the new page's place. Basalt never sets
   `history.scrollRestoration`: the browser restores a document on Back, Forward and reload, and a router that takes that over owns all of it. No scroll after a page change is
   animated, in any mode. A push or a replace focuses the page's title with no ring (`AppHeader`'s `h1` takes `tabIndex={-1}` and `titleRef`); a change that came from a control's own value leaves focus on the control
   (WCAG 3.2.2). Route focus wins: a popup that is closing (the command menu a page was chosen in) is waited for, and the focus it hands back does not take the reader off the new page
@@ -5617,7 +5627,9 @@ implementation hasn't been reviewed by the panel). Candidates D14a, D14b, D15, X
   restores, at once, on the first commit where `ready` is true and the scroller is there; `null` or an empty ref is a scroller that is not there yet (a `PaneLayout` pane on
   its first commit, or under 920 where it follows the page), which the hook waits for and never swaps for the window. A restore still waiting ends when the entry changes
   again, on unmount, when `enabled` turns false, and at the reader's wheel, touch, press or key.
-  `useFocusNet` (opt-in, once in the shell) lands focus on the same place when the focused control is removed and focus falls to nothing with no dialog open. The announcement is `StatusLine`.
+  `useFocusNet` (opt-in, once in the shell) lands focus on the same place when the focused control is removed and focus falls to nothing with no dialog open. A control that
+  lets go of focus just before it goes is still removed: one removed in its blur's task or the next, and one in a dialog, sheet or menu that blurred it with no press of the
+  pointer as it began to close (WebKit's Escape in a dialog). The announcement is `StatusLine`.
 - **Time parts** (`formatStamp`, `formatClock`, `formatDay`, `formatCountdown`, `formatAge`, `Clock`, `Countdown`, `DateAge`; V13, V14; DECISIONS 207): a clock a person reads (`Clock`, `formatClock`, a `Stat`'s time, a day and a clock) follows the locale, so
   12-hour in `en-US` ("6:42 PM", "Nov 7, 8:02 AM"), with a numeric hour; a stamp to the second (`formatStamp`, the session log, `SourceStamp`, `CommandBlock`'s time) is a log's and stays 24-hour ("18:42:07"). Every
   formatter and part that writes a time takes `locale`, default `en-US`, so a server's render and the browser's agree on the hour; `dateTime` attributes stay ISO. A countdown is a length of time, not a clock. A relative age is written only beside its absolute date, never alone and never in a

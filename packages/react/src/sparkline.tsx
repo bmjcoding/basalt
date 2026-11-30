@@ -2,7 +2,8 @@ import * as React from "react";
 
 import { useEased, useEasedSamples, useReducedMotion } from "./motion";
 import { NumberTicker } from "./number-ticker";
-import { formatClock, formatDay } from "./time-format";
+import { formatClock, formatDay, zoneName } from "./time-format";
+import type { TimeZoneNameStyle } from "./time-format";
 import { join } from "./utils";
 
 declare const process: { env: { NODE_ENV?: string } };
@@ -39,6 +40,12 @@ export interface SparklineProps {
   locale?: string;
   /** The zone the times are written in: an IANA name. Defaults to the runtime's. */
   timeZone?: string;
+  /**
+   * Writes the zone's name after each clock, as `SourceStamp` does, joined by a no-break space: in the time lane, in a mark's key ("2:14 PM CST Calibration")
+   * and in the image's name. "short" ("CST" in `en-US`), "shortOffset" ("GMT-6") or another of `Intl.DateTimeFormat`'s styles. A day (a span past 48
+   * hours) is written without it. Left out, no zone is written.
+   */
+  timeZoneName?: TimeZoneNameStyle;
   /** Up to two named moments: a diamond, then a square, on the line, and a key under the time lane. They need `times`. */
   marks?: ReadonlyArray<SparklineMark>;
   className?: string;
@@ -82,7 +89,7 @@ export function sparklineExtent(data: readonly number[]) {
  * at its bottom), from the data's own range. The accessible value is the target, named from the data each render. No fill, gradient, glow, baseline, gridline or
  * line through the plot: this is not a charting component.
  */
-export function Sparkline({ data, loading = false, paused = false, label, empty = "No data yet", format, times, locale, timeZone, marks, className }: SparklineProps) {
+export function Sparkline({ data, loading = false, paused = false, label, empty = "No data yet", format, times, locale, timeZone, timeZoneName, marks, className }: SparklineProps) {
   const extent = sparklineExtent(data);
   const ceiling = useEased(extent.flat ? 1 : extent.high, { growth: "snap", paused });
   // The floor follows a new low at once too (a value under it is never clipped) and eases back.
@@ -121,7 +128,13 @@ export function Sparkline({ data, loading = false, paused = false, label, empty 
       });
     }
   }
-  const writeTime = (t: number) => (span < 48 * 3_600_000 ? formatClock(t, { timeZone, locale }) : formatDay(t, { now: last, timeZone, locale })).text;
+  const writeTime = (t: number) => {
+    if (span >= 48 * 3_600_000) return formatDay(t, { now: last, timeZone, locale }).text;
+    const clock = formatClock(t, { timeZone, locale }).text;
+    // Each moment's own zone name: a span across a change of offset names both ("1:30 AM CDT" to "1:30 AM CST").
+    const zone = timeZoneName ? zoneName(t, timeZoneName, { timeZone, locale }) : "";
+    return zone ? `${clock}\u00a0${zone}` : clock;
+  };
 
   // ---- the plot in real CSS pixels at its measured width (the server keeps the old drawing box)
   const plotRef = React.useRef<HTMLDivElement>(null);

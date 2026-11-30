@@ -1314,6 +1314,8 @@
      (DECISIONS 155): edge to edge, the head and foot held, the body scrolling. Its top is held where it opened (the script writes --_dialog-top), so what grows grows
      downward; the height is at most the window less space-4 above and below (the dialog's own max-height), and less its top once the top is held. */
   .basalt-dialog[data-form] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  /* Its real <form> draws no box: the head, body and foot stay the dialog's flex items. */
+  .basalt-dialog-form { display: contents; }
   /* A dialog with a port (cimip-gaps-3 t7): the dialog is the host (rim, radius, fill, shadow) and clips; the port holds the padding and the children,
      scrolls when the dialog is taller than the window and fades at each edge that hides more. While it is a keyboard stop of its own its ring is the
      host's, at -2 (the host's ::after, above the port). A form has its body for a port, and a composed dialog (search) its own. */

@@ -143,6 +143,12 @@ export interface DialogContentProps extends PartProps<"div"> {
    * Close, a body that scrolls and opens with the description, a held foot with Cancel, then the primary). It is at most the window less `space-4` above and below; its top is
    * held where it opened and it grows downward (it re-centres only when the window is resized); a press on the scrim closes it only while its fields hold what they held when it opened; focus
    * on opening goes to the first field, or to the title (no ring) when a touch opened it; and under 720 it is a full-screen modal, square, rising from the bottom.
+   *
+   * Its head, body and foot are drawn inside a real `<form>` (`noValidate`, with no box of its own), so a `type="submit"` action in the foot is the form's:
+   * Enter in a one-line field presses it, and a `Textarea`'s `submitOnModEnter` finds it. The browser's own submit is cancelled (the page never navigates):
+   * do the work in the action's press, or in `onSubmit` here, which the form's submit reaches. A form of the app's own inside it (a `Form` with its fields'
+   * validation, its action named by `form="…"`) is kept as it was: found as the dialog opens, Basalt then draws none, as a browser submits no form held
+   * inside another.
    */
   form?: boolean;
   /**
@@ -189,6 +195,13 @@ export function DialogContent({ className, style, children, ref, size = "default
   const portless = React.useContext(Portless);
   const top = useHeldTop(node, form, holds);
   const closable = closeButton && !form && !portless;
+  // A form of the app's own inside, found as the content first mounts: a browser submits no form nested in another, so Basalt's gives way to it (drawn
+  // again as a box-less div, once, before paint) and the app's form works as it always has.
+  const formBox = React.useRef<HTMLElement | null>(null);
+  const [ownForm, setOwnForm] = React.useState(false);
+  React.useLayoutEffect(() => {
+    if (form && !ownForm && formBox.current?.querySelector("form")) setOwnForm(true);
+  });
   // A form's state lives only while it is open: opened by whatever means, it starts with what its fields hold and no remembered input; when its box goes, both go (however it was closed).
   React.useLayoutEffect(() => {
     if (!form || !state || !node) return undefined;
@@ -212,7 +225,12 @@ export function DialogContent({ className, style, children, ref, size = "default
     <BaseDialog.Portal {...portalScope}>
       <BaseDialog.Backdrop className="basalt-dialog-backdrop" style={{ zIndex: layer.backdrop }} />
       <BaseDialog.Popup {...props} ref={popupRef} data-level={MODAL_LEVEL} data-size={size === "default" ? undefined : size} data-form={form ? "" : undefined} data-held={top === null ? undefined : ""} data-closable={closable ? "" : undefined} initialFocus={first} style={withStyle(top === null ? { zIndex: layer.popup } : { zIndex: layer.popup, "--_dialog-top": `${top}px` } as React.CSSProperties, style)} className={withClass("basalt-dialog", className)}>
-        {form || portless ? inPopupLevel(MODAL_LEVEL, children) : <FadePort className="basalt-dialog-scroll" labelledBy={titleOf}>{inPopupLevel(MODAL_LEVEL, children)}</FadePort>}
+        {form ? (
+          // A real form, drawn as no box (`display: contents`): the head, body and foot stay the dialog's own flex items.
+          ownForm
+            ? <div ref={formBox as React.RefObject<HTMLDivElement | null>} className="basalt-dialog-form">{inPopupLevel(MODAL_LEVEL, children)}</div>
+            : <form ref={formBox as React.RefObject<HTMLFormElement | null>} className="basalt-dialog-form" noValidate onSubmit={cancelSubmit}>{inPopupLevel(MODAL_LEVEL, children)}</form>
+        ) : portless ? inPopupLevel(MODAL_LEVEL, children) : <FadePort className="basalt-dialog-scroll" labelledBy={titleOf}>{inPopupLevel(MODAL_LEVEL, children)}</FadePort>}
         {/* After the content, so it is the last tab stop and first focus is what it was; drawn in the corner, over what scrolls. */}
         {/* Drawn as Button's ghost sm icon-only (as the toast's Dismiss is), without IconButton's machinery: it only closes. */}
         {closable ? (
@@ -226,6 +244,9 @@ export function DialogContent({ className, style, children, ref, size = "default
     </ModalDepth.Provider>
   );
 }
+
+/** A form dialog's submit never navigates the page: the app does its work in the action's press, or in `onSubmit` on the content, which still hears it. */
+const cancelSubmit = (event: React.FormEvent<HTMLFormElement>) => event.preventDefault();
 
 /** The name of a dialog's port while it is a keyboard stop of its own: the dialog's title. */
 const titleOf = (box: HTMLElement) => box.closest('[role="dialog"], [role="alertdialog"]')?.getAttribute("aria-labelledby") ?? undefined;

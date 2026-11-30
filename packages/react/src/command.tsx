@@ -197,6 +197,9 @@ export function CommandMenu(props: CommandMenuProps) {
   return <CommandMenuShell {...props} state={state} retry={retry} />;
 }
 
+/** The keys besides a letter that the opening's handoff keeps from the page: Backspace and Escape act on the menu, Enter and the arrows are dropped. */
+const heldKey = (key: string) => key === "Enter" || key === "Escape" || key === "Backspace" || key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight";
+
 /**
  * The dialog around the panel, drawn for a given load state. Not exported from the package: `CommandMenu` passes the real
  * state, and the review walkthrough passes a fixed one to show the loading and error looks.
@@ -225,13 +228,17 @@ export function CommandMenuShell({ open, onOpenChange, groups, placeholder = "Se
     heard.current?.("");
   };
   // Keys typed between the opening and focus reaching the menu (the app opened it from a key, and focus is still in the app's field while the dialog
-  // mounts and moves it) are the search's, not the app's: from the commit that opens the menu, a printable key is taken from the control that has focus and
-  // added to the search. It is one handoff an opening: the first time focus is inside the menu (its field, or the error's button) the capture is retired,
-  // and it is not armed again until the menu has closed and opens again, so a dialog opened from the menu, or anything after, types as it should.
+  // mounts and moves it) are the menu's, not the app's: from the commit that opens the menu, a printable key is taken from the control that has focus and
+  // added to the search, Backspace takes the last one back, Escape closes the menu, and Enter and the arrows are dropped (the rows they would act on are
+  // not drawn yet), so none of them reaches the page behind (a button pressed, a draft sent). It is one handoff an opening: the first time focus is inside
+  // the menu (its field, or the error's button) the capture is retired, and it is not armed again until the menu has closed and opens again, so a dialog
+  // opened from the menu, or anything after, types as it should.
   const typed = React.useRef(search);
   typed.current = search;
   const write = React.useRef(setSearch);
   write.current = setSearch;
+  const closer = React.useRef(onOpenChange);
+  closer.current = onOpenChange;
   React.useLayoutEffect(() => {
     if (!open) return undefined;
     const doc = popup.current?.ownerDocument ?? document;
@@ -248,11 +255,22 @@ export function CommandMenuShell({ open, onOpenChange, groups, placeholder = "Se
         retire();
         return;
       }
-      if (event.defaultPrevented || isComposingKey(event) || event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.defaultPrevented || isComposingKey(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+      const held = heldKey(event.key);
+      if (event.key.length !== 1 && !held) return;
       event.preventDefault();
       event.stopPropagation();
-      typed.current += event.key;
-      write.current(typed.current);
+      if (event.key === "Escape") {
+        retire();
+        closer.current(false);
+      } else if (event.key === "Backspace") {
+        if (typed.current === "") return;
+        typed.current = Array.from(typed.current).slice(0, -1).join("");
+        write.current(typed.current);
+      } else if (!held) {
+        typed.current += event.key;
+        write.current(typed.current);
+      }
     }
     if (inside(doc.activeElement)) return undefined;
     doc.addEventListener("keydown", take, true);

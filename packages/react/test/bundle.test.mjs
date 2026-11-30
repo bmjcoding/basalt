@@ -165,7 +165,8 @@ async function lazyGraph(names, extra = "") {
 // notification shape (#205) reads Base UI's form context, which a Button's chunk also reaches, so a Button-based graph carries one more shared chunk (+86).
 // Tests resume: Sparkline 9,831 (#209 +134, #222 +1; 9,736 to 9,850); Button 20,623 and Drawer 21,863 (#204 +216, #205's shared chunk +86; 20,286 to
 // 20,650 and 21,537 to 21,900).
-for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_850], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 20_650], ["Kbd", 11_052], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_830], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 21_900]]) {
+// CIMIP re-vendor gaps, item 5: Sparkline's `timeZoneName` (zoneName from time-format.ts) 9,831 to 10,110 (+279; 9,850 to 10,150).
+for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 10_150], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 20_650], ["Kbd", 11_052], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_830], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 21_900]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -215,7 +216,8 @@ test("the image viewer's dialog is its own lazy module: imported only by import(
 // takes inputProps (a search over code or ids turns the browser's correction off), 99,456 on main and 99,491 on the head (+35), so 99,467 to 99,492 (the head's figure
 // plus one byte, the test being strict).
 // Tests resume: SearchDialog 102,542 (#208 +231, #204 +226, #217 the look port's dialogs +458, #222 +9; 101,536 to 102,550).
-for (const [name, limit] of [["SheetHeader", 82_829], ["SearchDialog", 102_550]]) {
+// CIMIP re-vendor gaps, item 7: DialogContent's real form for `form` (and its way back for an app's own form) 102,542 to 102,839 (+297; 102,550 to 102,850).
+for (const [name, limit] of [["SheetHeader", 82_829], ["SearchDialog", 102_850]]) {
   test(`${name} alone, with splitting, loads Base UI's dialog and the close button and no command panel (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes (limit ${limit})`);
@@ -386,7 +388,8 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
 // Tests resume: Text 27,940 (#186 the file drop's cut name +184, #221 the look port's O3 +15; 27,742 to 27,950); Sparkline 9,697 (#209 +134, #222 +1; 9,586
 // to 9,700). Integrated (DECISIONS 517 to 525): Text 28,063, the +123 being two fixes in the plate's controller (peek-plate.ts) that restore documented
 // behaviour: a plate dismissed by Esc opens again once the pointer has left its row, and leaving a row that was shown whole ends its hover (m4); 27,950 to 28,100.
-for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 28_100], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_700]]) {
+// CIMIP re-vendor gaps, item 5: Sparkline's `timeZoneName` (zoneName from time-format.ts) 9,697 to 9,976 (+279; 9,700 to 10,000).
+for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 28_100], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 10_000]]) {
   test(`${name} alone is small and loads no Base UI`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);

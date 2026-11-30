@@ -37,7 +37,8 @@ export interface UseRouteFocusOptions {
   /**
    * How the page was reached. Default "push". "replace" with a new key is a new page too, and behaves as a push. "pop" is Back or Forward: the hook never
    * scrolls (the browser, or `useScrollRestore`, puts the reader back), and takes focus only when nothing has it once any popup has gone, never from an
-   * element that has it.
+   * element the app gave it. Focus still on the page that left counts as nothing: on that page's landing place (an `AppHeader` title outlives the page it
+   * named), or on an element no longer in the page's content (removed, hidden or inert).
    */
   navigation?: RouteNavigation;
   /**
@@ -78,6 +79,8 @@ export function useRouteFocus({ key, title, target, fromControl = false, navigat
   // The key the page was last settled on. Only a different key is a page change: a target ref that is a new object on every render is not.
   const seen = React.useRef(key);
   const aim = React.useRef(target);
+  // The page that leaves' target, kept until this render reads its landing place (below).
+  const before = aim.current;
   aim.current = target;
   const control = React.useRef(fromControl);
   control.current = fromControl;
@@ -92,7 +95,17 @@ export function useRouteFocus({ key, title, target, fromControl = false, navigat
   // A popup open in the document as the page changes, read in the render that brings the new key (before its commit can remove the popup): its return
   // focus may still come after this page lands.
   const popup = React.useRef(false);
-  if (!Object.is(seen.current, key) && typeof document !== "undefined") popup.current = isOverlayOpen(document);
+  // The landing place of the page that leaves, read in the same render (the old page is still drawn): focus left on it is not kept on a pop.
+  const left = React.useRef<HTMLElement | null>(null);
+  // Where this hook last put focus: the page that leaves' landing place too, when the target is found anew each page.
+  const landed = React.useRef<HTMLElement | null>(null);
+  // Read once a key, in its first render: a render repeated before the commit would read the new page's target as the old one's.
+  const read = React.useRef(key);
+  if (!Object.is(seen.current, key) && typeof document !== "undefined") {
+    popup.current = isOverlayOpen(document);
+    if (!Object.is(read.current, key)) left.current = resolve(before);
+    read.current = key;
+  }
   React.useEffect(() => {
     if (Object.is(seen.current, key)) return undefined;
     seen.current = key;
@@ -108,20 +121,26 @@ export function useRouteFocus({ key, title, target, fromControl = false, navigat
     }
     document.title = heading.current;
     if (control.current) return undefined;
-    return land(() => resolve(aim.current), () => { document.title = heading.current; }, popup.current || isOverlayOpen(document), pop);
+    const stale = pop ? [left.current, landed.current] : [];
+    return land(() => resolve(aim.current), () => { document.title = heading.current; }, popup.current || isOverlayOpen(document), pop, stale, (element) => { landed.current = element; });
   }, [key]);
   React.useEffect(() => {
     if (owns.current) document.title = title;
   }, [title]);
 }
 
+/** Whether an element is in the page's content: not inside a hidden, inert or `aria-hidden` part (a page kept as a picture while the next one draws). */
+function inContent(element: Element): boolean {
+  return element.closest('[hidden], [inert], [aria-hidden="true"]') === null;
+}
+
 /**
  * Lands focus on `find()`'s element once no popup is drawn and the element is there, watching the document for either to change. With `hold` (a popup was
  * open as the page changed), a focus handed back to the page in the two frames after landing is put back. With `fallback` (Back or Forward), an element
- * that has focus once no popup is drawn keeps it and nothing moves. Ends on landing (after the hold), on the reader's key or press, or on the returned
- * cancel; never by a deadline.
+ * that has focus once no popup is drawn keeps it and nothing moves, unless it is one of `stale` (the landing place of the page that left) or no longer in
+ * the page's content. Ends on landing (after the hold), on the reader's key or press, or on the returned cancel; never by a deadline.
  */
-function land(find: () => HTMLElement | null, named: () => void, hold: boolean, fallback = false): () => void {
+function land(find: () => HTMLElement | null, named: () => void, hold: boolean, fallback = false, stale: Array<HTMLElement | null> = [], onLand?: (element: HTMLElement) => void): () => void {
   const doc = document;
   let frame = 0;
   let done = false;
@@ -158,7 +177,7 @@ function land(find: () => HTMLElement | null, named: () => void, hold: boolean, 
     // Back or Forward: focus the app gave back (the row the reader came from) stays; only nothing focused is landed.
     if (fallback) {
       const active = doc.activeElement;
-      if (active && active.isConnected && active !== doc.body && active !== doc.documentElement) {
+      if (active && active.isConnected && active !== doc.body && active !== doc.documentElement && !stale.includes(active as HTMLElement) && inContent(active)) {
         stop();
         return;
       }
@@ -168,6 +187,7 @@ function land(find: () => HTMLElement | null, named: () => void, hold: boolean, 
     watch.disconnect();
     named();
     focusIt(element);
+    onLand?.(element);
     if (hold) keep(element, 2);
     else stop();
   }

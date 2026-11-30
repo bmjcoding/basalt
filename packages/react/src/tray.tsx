@@ -144,7 +144,7 @@ function useRowFocus(boxes: () => Array<HTMLElement | null>, keys: string, retur
  * `AppShell` `foot`), or at the head of a page. It names itself with `label`; it is not a live region: say a new row aloud through the app's
  * one `StatusLine`. With no rows it draws nothing.
  */
-export function Tray({ label: labelProp, sheetLabel, summary, showLabel = "Show", closeLabel = "Close", returnFocus, open: openProp, onOpenChange, className, onPointerEnter, onPointerLeave, children, ...props }: TrayProps) {
+export function Tray({ label: labelProp, sheetLabel, summary, showLabel = "Show", closeLabel = "Close", returnFocus, open: openProp, onOpenChange, className, onPointerEnter, onPointerLeave, onPointerDownCapture, onClickCapture, onKeyDownCapture, children, ...props }: TrayProps) {
   const level = usePanelLevel();
   const phone = useMediaQuery(`(width < ${breakpoint.md}px)`);
   // Reports stand above the rows that wait (11d); inside each kind the app's order holds. Basalt never sorts by time or name.
@@ -215,6 +215,10 @@ export function Tray({ label: labelProp, sheetLabel, summary, showLabel = "Show"
       className={join("basalt-tray", className)}
       onPointerEnter={(event) => { onPointerEnter?.(event); enter(event); }}
       onPointerLeave={(event) => { onPointerLeave?.(event); leave(event); }}
+      // A press inside the tray, the sheet's rows included (React's events pass through the portal): what arrives from it is the reader's own.
+      onPointerDownCapture={(event) => { hold.pressed(); onPointerDownCapture?.(event); }}
+      onClickCapture={(event) => { hold.pressed(); onClickCapture?.(event); }}
+      onKeyDownCapture={(event) => { hold.pressed(); onKeyDownCapture?.(event); }}
     >
       {/* The port (cimip-gaps-3 t7): docked in an app's foot at its cap, the rows scroll here and fade at each edge that hides more; the rim stays the tray's. */}
       <TrayPort labelledBy={sectionId}>
@@ -280,7 +284,10 @@ function rowHeight(boxes: Array<HTMLElement | null>, key: string): number | unde
   return undefined;
 }
 
-/** Where an arrival is tried, in order: where it belongs, the tray's end, its start; then it waits until the pointer leaves. */
+/**
+ * Where an arrival is tried, in order: where it belongs, the tray's end, its start; then it waits until the pointer leaves. An arrival the reader's own press
+ * inside the tray brought (Show opening a list of rows) is drawn where it belongs at once: the reader asked for it.
+ */
 type Step = "natural" | "end" | "start" | "wait";
 const STEPS: readonly Step[] = ["natural", "end", "start", "wait"];
 
@@ -303,6 +310,17 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
   let departing = "";
   const before = React.useRef<{ keys: string; tops: Map<string, number> } | null>(null);
   const waiting = React.useRef(new Set<string>());
+  // A press inside the tray opens a short window: its own task (a state set in its handler commits there) and the next (an update it scheduled, as
+  // React's scheduler or a transition does). What arrives in that window is the press's, and is not held.
+  const asking = React.useRef(false);
+  const askTimer = React.useRef(0);
+  const pressed = React.useCallback(() => {
+    asking.current = true;
+    window.clearTimeout(askTimer.current);
+    askTimer.current = window.setTimeout(() => { askTimer.current = window.setTimeout(() => { asking.current = false; }, 0); }, 0);
+  }, []);
+  React.useEffect(() => () => window.clearTimeout(askTimer.current), []);
+  const asked = asking.current;
   const natural: Place[] = rows.map((row) => ({ key: keyOf(row), stay: Boolean(row.props.stay) }));
   let items: Place[] = natural;
   let batch = "";
@@ -321,7 +339,7 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
     const drawnKeys = new Set(kept.filter((place) => place.seat === undefined).map((place) => place.key));
     const arrivals = natural.filter((place) => !drawnKeys.has(place.key) && !waiting.current.has(place.key));
     batch = arrivals.map((place) => place.key).join("\u0000");
-    const step = STEPS[trial?.keys === batch ? trial.step : 0]!;
+    const step = asked ? "natural" : STEPS[trial?.keys === batch ? trial.step : 0]!;
     // The tops before the first try, read in render while the DOM is still the last commit's: for an arrival, and for a departure alone.
     const change = batch || (departing ? `-${departing}` : "");
     if (change && before.current?.keys !== change && typeof document !== "undefined") before.current = { keys: change, tops: tops([panel.current, sheet.current]) };
@@ -353,7 +371,11 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
       if (trial) setTrial(null);
       return;
     }
-    if (batch && before.current?.keys === batch) {
+    if (batch && asked) {
+      // The reader's own press brought it: drawn where it belongs, whatever it moved.
+      before.current = null;
+      if (trial) setTrial(null);
+    } else if (batch && before.current?.keys === batch) {
       const step = trial?.keys === batch ? trial.step : 0;
       const now = tops([panel.current, sheet.current]);
       const moved = [...before.current.tops].some(([key, top]) => now.has(key) && Math.abs(now.get(key)! - top) > 0.5);
@@ -395,7 +417,7 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
     document.addEventListener("visibilitychange", hidden);
     return () => { window.removeEventListener("blur", release); document.removeEventListener("visibilitychange", hidden); };
   }, [held, setHeld]);
-  return { items, setHeld };
+  return { items, setHeld, pressed };
 }
 
 /**
