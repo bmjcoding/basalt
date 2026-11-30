@@ -4415,8 +4415,8 @@ end. A day is Basalt's own civil date, `CivilDate` (a year, a month and a day; n
 `civilDate`, `civilDateFromISO`, `civilDateToISO`, `compareCivilDates`, `formatCivilDate` (long "Thursday, December 3, 2026", medium "Thu, Dec 3,
 2026", short "Thu, Dec 3") and `datePattern` ("MM/DD/YYYY"). No `Date` and no third-party type is in a signature; month lengths and weekdays are integer
 arithmetic, and `Intl` is asked only for names and digits, at noon UTC with `calendar: "gregory"`. The app supplies its own civil `today`; no day
-arithmetic, zone helper or text parser is exported. Out of the first version: ranges, two months, times, a Clear button, typed month names, a controlled
-`open`.
+arithmetic, zone helper or text parser is exported. Out of the first version: two months, times, a Clear button, typed month names, a controlled
+`open`. Ranges, the month and year selects, presets and the button trigger came with the look port's M5 (below).
 
 ### What the form submits
 
@@ -4551,6 +4551,48 @@ characters), the full name the head's `abbr`. Digits are the locale's own in the
 - **More contrast:** no new colour; the day list's plate hairline and tertiary ink step with the aliases, and the inverse fill is unchanged. **Forced colours:** the chosen day is `Highlight` with
   `HighlightText`, 600 kept, no outline; every day that can be pressed is `CanvasText`, neighbours included; unavailable days are `GrayText` with the
   line kept, and an unavailable chosen day is `HighlightText` on `Highlight`; the bar and the dot are borders (`CanvasText`, `HighlightText` when chosen).
+
+### Ranges, selects, presets and the button trigger (the look port, M5)
+
+**Status:** decided by the look-port council (DECISIONS 492, 497; the owner's answers 498, his thumbs up 500); the behaviour is the note Astra checks with the build
+(`.review/council/shadcn-looks/m5-behaviour.md`). The implementation hasn't been reviewed. Tests are written, not run (DECISIONS 359).
+
+- **A range** (`Calendar mode="range"`, `DatePicker mode="range"`) is a `CivilDateRange`, `{ start, end }`, inclusive, `start` never after `end`. The first day
+  picked is the calendar's own until the last is picked: drawn and named as the start, never sent. A day on or after it ends the range (`onValueChange` is called
+  once, with the whole range); a day before it takes its place; picking it again is a one-day range; a press on a whole range starts again. Escape while a start
+  waits drops it (focus stays; in a popup that Escape is the calendar's and the next closes it); so do a new value from the app and a popup closing. The keys move
+  focus as in single mode, and the waiting start lives in the calendar, not the month, so Page Down carries it into the next month. An unavailable day picks
+  nothing; days between the ends may be unavailable. A waiting start that can no longer be chosen (the bounds or the day's rules changed) never completes:
+  the next pick starts a fresh range and nothing is sent.
+- **Its look:** the two ends are the chosen day's inverse fill at 600, their plate's inner corners square; the days between lie on a flush band of the level's
+  plate, the plate's height and the cell's whole width, so a week's band runs unbroken and an end's band meets its plate's inner edge. Neighbouring days in the
+  range are drawn in it, in secondary ink (tertiary on the plate is 4.37:1 at level 0 in light). In the day list a day between is a row on the plate with no
+  hairline. **Forced colours:** one `Highlight` band, the ends and the days
+  between in `HighlightText` (an unavailable day between too, its line kept), the ends at 600, the ring round a day between `CanvasText`. More contrast changes
+  nothing.
+- **Its words:** an end's name adds ", selected, start of range" or ", selected, end of range" (both on a one-day range); a day between ", in range";
+  `aria-selected` is on the two ends' cells only. The day line is always drawn in range mode, in the day list too (before its presets): the lit day's line (the
+  pointer's day while the pointer moved last, so hovering an end after a start previews the range; a key takes the line back), or while a start waits the range a lit day on or
+  after it would end ("Thu, Nov 12 – Wed, Nov 18 · 7 days"), or on an end of the range held the range; with nothing lit the waiting start ("Thu, Nov 12 · Choose
+  the last day"), else the range, else today. Ranges are written by the locale's `formatRange`.
+- **The month and year selects** (`monthSelect`, opt-in; the caption stays the default) sit in the caption's place on the start edge, `space-1-5` apart, with
+  previous and next at the end: real `select`s drawn as `NativeSelect` at `sm` (44 on touch), unnamed. The months are the locale's short names, so both selects
+  fit beside the arrows over seven targets (a month that cannot be shown is a disabled option); the years run from `min`'s (else 100 before the year shown) to
+  `max`'s (else 100 after). Each is as wide as its widest option, held by unseen copies, so a new month moves nothing. Choosing shows that month and changes nothing
+  else: focus stays, the roving day keeps its number, the value and a waiting start stay, nothing is announced. The grid is still named by the month, in an unseen
+  caption. The folded form holds no selects.
+- **Presets** (`presets`, `{ label, value }`: a day, or a range in range mode) are a wrapping row of ghost `xs` Buttons, `space-1` apart, under the day line, in a
+  group named "Presets", the first hung on the start edge. A press chooses at once (a waiting start dropped), shows the month and keeps focus; in a popup it
+  closes it, as a day does. A preset whose day, or either end, cannot be chosen is `aria-disabled` and focusable, its reason in its name. None shows as selected: a
+  preset is an action. `DateField` takes `presets` and `monthSelect` for its popup too.
+- **The button trigger** (`DatePicker`) is one button drawn as `Input` (its fill, `border-field` edge, height, radius, ring, invalid and disabled paints, 44 and
+  16px text on touch): the core calendar glyph at 16 in secondary ink, `space-2`, then the value in the medium form ("Thu, Dec 3, 2026"; a range "Nov 12 – 18,
+  2026"), or "Pick a date" / "Pick dates" in tertiary. Named by the Field's label and those words; `aria-haspopup="dialog"`. Press, Enter, Space or Alt+Down
+  opens the date popup (the popover from 720, as wide as the button; the sheet under 720) on the value's month, else today's, else `min`'s. A single pick, or a
+  range's last, closes it; focus returns to the button. A form receives one entry from a hidden twin, as `DateField`'s: `YYYY-MM-DD`, a range as the ISO interval
+  `YYYY-MM-DD/YYYY-MM-DD`, or `""`; `required` refuses `""`. It validates as `DateField` does (after a pick, on blur under `onBlur`, and a refused native submit
+  shows the Field's error); the button carries `aria-invalid` and says "Required" in its description. Disabled is read from the page as `DateField` reads it:
+  it closes an open popup and takes no day or preset after. No Clear: a calendar never unchooses.
 
 ### Names
 
