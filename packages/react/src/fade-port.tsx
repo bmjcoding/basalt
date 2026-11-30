@@ -42,6 +42,8 @@ export interface FadePortProps extends React.ComponentProps<"div"> {
   pinned?: (port: HTMLElement) => Sides;
   /** The id that names the port while it is a keyboard stop of its own (it overflows and holds nothing focusable), or a function of the port. */
   labelledBy?: string | ((box: HTMLElement) => string | undefined);
+  /** The axes the port scrolls and fades on. Default `block`. */
+  axis?: "block" | "inline" | "both";
 }
 
 /**
@@ -49,7 +51,7 @@ export interface FadePortProps extends React.ComponentProps<"div"> {
  * children, scrolls on the block axis and fades at each edge that hides more. While it overflows and holds nothing focusable it is a keyboard stop with a
  * role and a name (`useScrollStop`); its ring is the host's. A focused item inside it and its +2 ring are brought clear and never under a band.
  */
-export function FadePort({ pinned, labelledBy, className, ref, ...props }: FadePortProps) {
+export function FadePort({ pinned, labelledBy, axis = "block", className, ref, ...props }: FadePortProps) {
   const named = Boolean(props["aria-label"] || props["aria-labelledby"]);
   const box = React.useRef<HTMLDivElement | null>(null);
   const keep = React.useCallback((node: HTMLDivElement | null) => {
@@ -58,8 +60,36 @@ export function FadePort({ pinned, labelledBy, className, ref, ...props }: FadeP
     else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
   }, [ref]);
   const stop = useScrollStop<HTMLDivElement>({ named, labelledBy }, keep);
-  useScrollFade(box, { axis: "block", ring: 4, pinned: pinned ? () => (box.current ? pinned(box.current) : {}) : undefined });
+  useScrollFade(box, { axis, ring: 4, pinned: pinned ? () => (box.current ? pinned(box.current) : {}) : undefined });
   return <div {...stop.attributes} {...props} ref={stop.ref} className={className} />;
+}
+
+export interface ScrollAreaProps extends Omit<React.ComponentProps<"div">, "children"> {
+  /** The axes it scrolls on: `block` (down, the default), `inline` (sideways) or `both`. */
+  axis?: "block" | "inline" | "both";
+  /** The id of the heading or words that name it while it is a keyboard stop of its own. An `aria-label` works too. */
+  labelledBy?: string;
+  /** Classes for the port itself (the box that scrolls, holds the padding and fades), where the frame takes `className`. */
+  portClassName?: string;
+  children?: React.ReactNode;
+}
+
+/**
+ * A box of its own that scrolls (the look port, batch O4: the fade port made public; DECISIONS 492). Give it a height or a `max-height` (`style` or
+ * `className`, on the frame); the port inside fills it, scrolls and fades at each edge that hides more ("Cut content fades", as shipped: off under more
+ * contrast, forced colours, reduced transparency, in print and with `data-fades="off"`). While it overflows and holds nothing focusable the port is a
+ * keyboard stop with a role and a name (`aria-label` or `labelledBy`), and the frame draws its ring at +2, so the fade never masks the ring. Where the
+ * system draws classic scrollbars the port's is thin, `border-input` on a clear track, solid; the page's own scrollbar is untouched. It draws no rim, fill
+ * or padding of its own: put it in a panel, or give `portClassName` its padding.
+ */
+export function ScrollArea({ axis = "block", labelledBy, portClassName, className, children, ref, "aria-label": label, "aria-labelledby": labelledByProp, ...props }: ScrollAreaProps) {
+  return (
+    <div {...props} ref={ref} data-axis={axis} className={className ? `basalt-scroll-area ${className}` : "basalt-scroll-area"}>
+      <FadePort axis={axis} aria-label={label} aria-labelledby={labelledByProp} labelledBy={labelledBy} className={portClassName ? `basalt-scroll-area-port ${portClassName}` : "basalt-scroll-area-port"}>
+        {children}
+      </FadePort>
+    </div>
+  );
 }
 
 /**

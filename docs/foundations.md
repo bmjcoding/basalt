@@ -376,7 +376,10 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   (its accessible name already holds the whole label); a plain header keeps the plate (DECISIONS 142). The plate fades in over `duration-base` on `ease-out` and out at 0.75× on `ease-in`, and never scales, because a scale would
   move the text; under reduced motion it still only fades. In forced colours it is `Canvas` with a `CanvasText` border.
   **Status:** decided by the council (DECISIONS 138) and approved by the owner (DECISIONS 139); the implementation has not been
-  reviewed. **The sort control is the whole header cell** (decision 84): a
+  reviewed. **A column is hidden only by the reader's choice** (the Columns menu, `DataTableColumns`; the look port, batch O4, and the owner's answer to
+  question 2, DECISIONS 498), never by width: its width goes to the one remainder column, every other column keeps its width and alignment, the pinned
+  name, the select column and the action seat (`size-control-5xl`, 56) cannot be hidden, and sort, filter, paging and loading still move nothing. The
+  headers after a hidden column move, by the reader's own choice. **The sort control is the whole header cell** (decision 84): a
   press anywhere in it sorts, and the cell is the button, so it takes the flush-field −2 inset focus ring and has no wash.
   Every sortable header reserves a 16px seat for the indicator **after the label, in every column** (DECISIONS 261), so the
   indicator arriving moves no column. A start-aligned label never moves. In a numeric (end-aligned) column the label rests on the
@@ -2568,7 +2571,7 @@ Basalt allows a short list of vertical lines. Each is structure, and none is a s
 ruling against the vertical bar is about marks): the 1px divider at a pinned table column's edge while the table is scrolled,
 the app sidebar's 1px edge, a meter's labelled target tick, the vertical `Separator` between groups of controls (1px
 `border-divider`, as tall as the controls), the edges between a `NumberField`'s value and its steppers (part of the
-field's own boundary), the seam between joined members (1px `border-divider`, 1px `action-primary-text` between two primary members, or two
+field's own boundary), a resizable pane's handle (1px `border-divider`, with its grip; `Resizable`), the seam between joined members (1px `border-divider`, 1px `action-primary-text` between two primary members, or two
 outline edges overlapped by `size-hairline`; a `ButtonGroup`'s or `ToggleGroup`'s), a diagram's connector (a line that joins two nodes and ends in a head, with its stems, rails and buses), a
 sequence diagram's lifeline and the activation bar on it, a frame's sides, a time scale's tick lines and its labelled today line, and a stage list's or a run timeline's connector: a 1px line in `border-input` that joins one stage's
 mark to the next. It is drawn between every two consecutive marks, beside an open detail too, and it never fills, breaks, moves or
@@ -3445,6 +3448,24 @@ bar or smoke. A brand (`space-6` under it), the `h1` at 18/26, a description at 
   (the row is already 672 to 975 wide at 900, and past 1152 nothing has room to change at 1280). A site's art may answer its own measures as a
   container query on the art.
 
+### Panes, carousels and scroll areas
+
+The look port, batch O4 (DECISIONS 492, 497, 498, 500). Status: decided by the look-port council (Fable decided) with the owner's thumbs up on the port; the
+implementation hasn't been reviewed.
+
+- **Resizable** is two panes and a handle. The handle is a 1px `border-divider` line (a named vertical line) with a grip on it: `space-2` by `space-6`,
+  `radius-full`, the level's plate with an inset `border-input` edge (3:1). Its hit area is `space-6` (24) wide on a fine pointer and `size-tap-min` (44) on
+  touch. A hovering pointer and a drag brighten the line to `border-hover`; the grip keeps its `border-input` edge. Focus is the +2 ring round the grip. It is
+  a `separator` with a value in percent: the arrows move 2 (Shift 10), Home and End go to the limits, and a press with no drag steps to the default, the
+  maximum and the minimum in turn and says the value (WCAG 2.5.7). Under 720 the panes stack with a divider between them and there is no handle. Forced
+  colours: the line `CanvasText`, the grip `ButtonFace` with a `ButtonText` edge.
+- **Carousel** is a native scroll-snap track with no scrollbar: three slides across from 1024, two from 720, `size-carousel-peek` (84%) of the track under
+  it, `space-4` apart. Its head is the title (`text-md` 600), the count ("1–3 of 6", `text-sm`, secondary, tabular, in a seat as wide as its widest form,
+  said politely) and the joined secondary `sm` pair; an arrow is off at its end and keeps focus, and scrolls by one slide (at once under reduced motion). The
+  track fades the edge that hides more. No autoplay, no dots.
+- **Scroll Area** is the fade port as a component: the content fades at each edge that hides more (Cut content fades), the frame draws the +2 ring while
+  the port is a keyboard stop, and where the system draws classic bars the port's is thin, `border-input` on a clear track. The page's scrollbar is untouched.
+
 ## Art
 
 Full-bleed art at the top of a page, and pictures in the flow (decision 104; the council voted 8.5, 8.5 and 8, a three-member round, DECISIONS
@@ -3940,6 +3961,10 @@ under the list moves whenever the list's height does, drops rows away from the p
 - **The count** is "1–25 of 214", `text-sm`, secondary, tabular, in a seat as wide as its widest form for the unfiltered total ("888–888 of 888"), so a shorter count moves nothing.
   A list read from a server gives the widest count it will show (`seatTotal`) so the seat is drawn before the first answer. A list whose `FilterResult` already says the total
   drops it from the count (`rangeTotal={false}`: "1–25", in the band and the foot). It is blank for no matches. The band keeps its rows then: it is the list's fixed head, and nothing above the rows moves.
+- **A selection** (the look port, batch O4; DECISIONS 498) takes the band's row in place: while rows are selected (`selected` above 0) the band's row is
+  unseen and inert and the selection bar is drawn in the same cell: "2 selected" (`text-sm`, secondary, tabular), the app's actions as Secondary buttons, a
+  vertical `Separator` and a ghost Clear. The cell is as tall as the taller of the two, so the table never moves. The count is said politely; Clear takes
+  focus to the table's select-all box. A row's actions are a ghost `sm` IconButton with `MoreGlyph`, centred in a 56 seat (`size-control-5xl`) at the row's end, opening a Menu.
 - **The page size** is a `Select` of the app's sizes (10, 25, 50 and 100 unless it gives others) followed by the words "per page", named by the app's noun and those words ("Orders
   per page"): the visible words are inside the name (WCAG 2.5.3), the noun is the app's. The size a list starts at is the app's too (the examples start at 25; it is not a default),
   and so is whether it remembers the reader's choice. A new size keeps the reader's first row in view (page 3 at 25 per page is page 6 at 10).

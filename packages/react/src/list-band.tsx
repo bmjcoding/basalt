@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { BackToTop } from "./back-to-top";
 import { Select } from "./choice";
+import { DataTableSelectionBar } from "./data-table-selection";
 import { StatusLine } from "./filter-result";
 import { Pagination } from "./navigation";
 import { Reserve } from "./reserve";
@@ -127,7 +128,22 @@ export interface ListBandProps extends Omit<React.ComponentProps<"div">, "childr
    * the total can change by itself.
    */
   filterKey?: string | number;
+  /**
+   * How many rows are selected (a data table's select column; `useRowSelection`'s `count`). Given, the band holds a selection bar: while this is above 0
+   * the bar takes the band's row in place ("3 selected", `selectionActions`, a vertical Separator and a ghost Clear) and the count, the pager and the page
+   * size are unseen and inert. Both are drawn in one cell, as tall as the taller, so the table under the band never moves. The count is said politely.
+   */
+  selected?: number;
+  /** The app's actions on the selected rows, drawn after the count: Secondary `Button`s. */
+  selectionActions?: React.ReactNode;
+  /** Clears the selection (`useRowSelection`'s `clear`). Focus goes to the table's select-all box (`allProps`), else to the band's row. */
+  onClearSelection?: () => void;
+  /** The selection's count in words, seen and said. Default "3 selected", and "No rows selected" at 0 (said only). */
+  selectedLabel?: (count: number) => string;
 }
+
+const SELECTED = (count: number) => (count ? `${count} selected` : "No rows selected");
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 declare const process: { env: { NODE_ENV?: string } };
 let warnedSeat = false;
@@ -161,7 +177,7 @@ function returnToRest(sentinel: HTMLElement, owner: HTMLElement | null) {
  * `keepFootRoom`, or while `total` is `null`, the pager keeps its seat there unseen, so the band is already the height it has with more pages. Back to top sits in a dock of zero height after the band.
  * The scroller is the window unless `scroller` names a pane.
  */
-export function ListBand({ total, maxTotal, seatTotal, rangeTotal = true, keepFootRoom = false, onePage = "band", page, pageSize, pageSizes = DEFAULT_SIZES, onPageChange, onPageSizeChange, hrefForPage, onNavigate, noun, sizeLabel = "per page", pagerLabel, delay, heading, backToTop = true, footLabel = "Pagination, end of list", filterKey, scroller, id, children, className, ...props }: ListBandProps) {
+export function ListBand({ total, maxTotal, seatTotal, rangeTotal = true, keepFootRoom = false, onePage = "band", page, pageSize, pageSizes = DEFAULT_SIZES, onPageChange, onPageSizeChange, hrefForPage, onNavigate, noun, sizeLabel = "per page", pagerLabel, delay, heading, backToTop = true, footLabel = "Pagination, end of list", filterKey, scroller, selected, selectionActions, onClearSelection, selectedLabel = SELECTED, id, children, className, ...props }: ListBandProps) {
   const count = Math.max(0, Math.floor(total ?? 0) || 0);
   // The narrow band holds its pager's seat at one page or none (G144): while the total is not known, and always with `keepFootRoom`.
   const hold = keepFootRoom || total === null;
@@ -251,6 +267,39 @@ export function ListBand({ total, maxTotal, seatTotal, rangeTotal = true, keepFo
     }
   }, [count, current, own, size, pages, noun, from, to, stuck, filterKey, owner]);
 
+  // The selection bar (look port O4): it and the band's row share one cell; the one not shown is unseen and inert. Focus in the part that goes inert moves to
+  // the part that shows: to the table's select-all box when Clear ends the selection, else to the first control there.
+  const selecting = selected !== undefined && selected > 0;
+  const rowPart = React.useRef<HTMLDivElement>(null);
+  const barPart = React.useRef<HTMLDivElement>(null);
+  const wasSelecting = React.useRef(selecting);
+  // Which part last held focus: the browser may already have dropped focus from a part made inert by the time the effect reads it.
+  const focusIn = React.useRef<"row" | "bar" | null>(null);
+  const [selectionSaid, setSelectionSaid] = React.useState("");
+  React.useLayoutEffect(() => {
+    const was = wasSelecting.current;
+    wasSelecting.current = selecting;
+    if (was === selecting) return;
+    const left = was ? barPart.current : rowPart.current;
+    if (!left) return;
+    const active = left.ownerDocument.activeElement;
+    const lost = !active || active === left.ownerDocument.body;
+    if (!(active && left.contains(active)) && !(lost && focusIn.current === (was ? "bar" : "row"))) return;
+    const wrap = left.closest(".basalt-list-band-wrap");
+    const target = (!selecting ? wrap?.querySelector<HTMLElement>("[data-select-all]") : null) ?? (selecting ? barPart.current : rowPart.current)?.querySelector<HTMLElement>(FOCUSABLE);
+    target?.focus({ preventScroll: true });
+  }, [selecting]);
+  const track = (part: "row" | "bar") => ({
+    onFocus: () => { focusIn.current = part; },
+    onBlur: (event: React.FocusEvent<HTMLDivElement>) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) focusIn.current = null; },
+  });
+  const lastSelected = React.useRef(selected);
+  React.useEffect(() => {
+    if (lastSelected.current === selected) return;
+    lastSelected.current = selected;
+    if (selected !== undefined) setSelectionSaid(selectedLabel(selected));
+  }, [selected, selectedLabel]);
+
   const widest = eights(reach);
   const range = (
     <Reserve
@@ -260,10 +309,7 @@ export function ListBand({ total, maxTotal, seatTotal, rangeTotal = true, keepFo
     />
   );
   const maxPages = Math.ceil(reach / smallest);
-  return (
-    <div className="basalt-list-band-wrap" data-scroller={scroller ? "" : undefined}>
-      <div ref={sentinel} className="basalt-list-band-sentinel" aria-hidden="true" />
-      <div {...props} id={id} ref={band} data-stuck={stuck ? "" : undefined} data-whole={pages <= 1 ? "" : undefined} data-hold={hold ? "" : undefined} data-one-page={onePage === "size" ? "size" : undefined} data-pinned-edge="top" className={join("basalt-list-band", className)}>
+  const bandRow = () => (
         <div className="basalt-list-band-row">
           <p className="basalt-list-band-range">{range}</p>
           <Pagination
@@ -302,7 +348,21 @@ export function ListBand({ total, maxTotal, seatTotal, rangeTotal = true, keepFo
             <label className="basalt-list-band-size-label" htmlFor={selectId}>{sizeLabel}</label>
           </div>
         </div>
+  );
+  return (
+    <div className="basalt-list-band-wrap" data-scroller={scroller ? "" : undefined}>
+      <div ref={sentinel} className="basalt-list-band-sentinel" aria-hidden="true" />
+      <div {...props} id={id} ref={band} data-stuck={stuck ? "" : undefined} data-whole={pages <= 1 ? "" : undefined} data-hold={hold ? "" : undefined} data-one-page={onePage === "size" ? "size" : undefined} data-pinned-edge="top" className={join("basalt-list-band", className)}>
+        {selected !== undefined ? (
+          <div className="basalt-list-band-stack">
+            <div ref={rowPart} {...track("row")} className="basalt-list-band-part" data-off={selecting ? "" : undefined} inert={selecting ? true : undefined}>{bandRow()}</div>
+            <div ref={barPart} {...track("bar")} className="basalt-list-band-part basalt-list-band-selection" data-off={selecting ? undefined : ""} inert={selecting ? undefined : true}>
+              <DataTableSelectionBar words={selectedLabel(Math.max(1, selected))} actions={selectionActions} onClear={() => onClearSelection?.()} />
+            </div>
+          </div>
+        ) : bandRow()}
         <StatusLine delay={delay} sendId={said.id}>{said.text}</StatusLine>
+        {selected !== undefined ? <StatusLine delay={delay}>{selectionSaid}</StatusLine> : null}
       </div>
       {backToTop ? <BackToTop list={sentinel} band={band} heading={heading} scroller={scroller} /> : null}
       {children}
