@@ -71,10 +71,11 @@ describe("the flat table (D18b)", () => {
       assert.equal(await page.locator("[data-testid=card]").getAttribute("data-level"), "1");
       const card = await style(page.locator("[data-testid=card]"), "borderTopWidth", "borderTopLeftRadius");
       assert.deepEqual([card.borderTopWidth, card.borderTopLeftRadius], ["1px", "12px"], "the card keeps its one rim and radius");
-      // The frame sits inside the card's own padding (space-5 since take A′ PR 2), flush with it.
+      // The frame bleeds to the card's rim (DECISIONS 511, 514): its bands run rim to rim, and its first words stand on the card's 20, under the title.
       const c = await box(page.locator("[data-testid=card]"));
       const f = await box(page.locator("[data-testid=frame]"));
-      assert.equal(f.x - c.x, 21, "20px padding and the card's 1px rim");
+      assert.equal(f.x - c.x, 1, "the frame starts inside the card's 1px rim");
+      assert.equal(c.x + c.width - (f.x + f.width), 1, "and ends inside it");
       await page.close();
     });
 
@@ -89,8 +90,11 @@ describe("the flat table (D18b)", () => {
     test(`the header band keeps its fill; the cells are padded space-2 above and below (${theme})`, async () => {
       const { page } = await fixturePage(browser, render(QUEUE()), { theme });
       assert.equal((await style(page.locator("th").first(), "backgroundColor")).backgroundColor, await token(page, "surface-sunken-strong"));
+      // The first and last cells take the card's inset (20) on their outer side; the inner sides keep 16.
       const cell = await style(page.locator("tbody td").first(), "paddingTop", "paddingBottom", "paddingLeft", "paddingRight");
-      assert.deepEqual([cell.paddingTop, cell.paddingBottom, cell.paddingLeft, cell.paddingRight], ["8px", "8px", "16px", "16px"]);
+      assert.deepEqual([cell.paddingTop, cell.paddingBottom, cell.paddingLeft, cell.paddingRight], ["8px", "8px", "20px", "16px"]);
+      const end = await style(page.locator("tbody td").last(), "paddingLeft", "paddingRight");
+      assert.deepEqual([end.paddingLeft, end.paddingRight], ["16px", "20px"]);
       await page.close();
     });
 

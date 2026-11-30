@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import type { BadgeStatus } from "./display";
 import { join } from "./utils";
 
 /**
@@ -61,15 +62,31 @@ export interface DescriptionItemProps extends Omit<React.ComponentProps<"div">, 
   missing?: boolean;
   /** A third column, in a list whose `form` is `three`: what the thing is. It starts after the value and takes the rest of the row. */
   detail?: React.ReactNode;
+  /**
+   * The label is a status (a status board: "Next", "After 1"): the term is drawn as a plain `Badge` with this status, its mark the shipped status mark on
+   * the label's first line and its words wrapping inside the 160 column, so the values keep the list's one edge (geometry and placement, DECISIONS 511).
+   * A status before a value is never a run of words joined by a space.
+   */
+  status?: BadgeStatus;
+}
+
+/** A plain `Badge`'s markup (its dot and its words), written here so a list does not load the display module for one span. */
+function StatusTerm({ status, children }: { status: BadgeStatus; children: React.ReactNode }) {
+  return (
+    <span data-status={status} data-variant="plain" data-size={16} className="basalt-badge">
+      <span className="basalt-badge-dot" aria-hidden="true" />
+      {children}
+    </span>
+  );
 }
 
 /** One row: a `div` holding one `dt` and one or more `dd`. */
-export function DescriptionItem({ term, children, values, mono, missing, detail, className, translate, ...props }: DescriptionItemProps) {
+export function DescriptionItem({ term, children, values, mono, missing, detail, status, className, translate, ...props }: DescriptionItemProps) {
   // Missing or not, the caller's own words win; "Not observed" is only what a missing row says when it is given none (no children, and no or empty `values`).
   const details = missing ? (values?.length ? values : [children ?? NOT_OBSERVED]) : values ?? [children];
   return (
     <div {...props} translate={translate} className={join("basalt-description-item", className)}>
-      <dt className="basalt-description-term">{term}</dt>
+      <dt className="basalt-description-term">{status === undefined ? term : <StatusTerm status={status}>{term}</StatusTerm>}</dt>
       {details.map((value, i) => (
         <dd key={i} className="basalt-description-details" translate={translate ?? (mono && !missing ? "no" : undefined)} data-mono={mono && !missing ? "" : undefined} data-missing={missing ? "" : undefined}>{value}</dd>
       ))}

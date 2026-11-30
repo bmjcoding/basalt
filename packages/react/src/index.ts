@@ -100,8 +100,10 @@ export {
   Tooltip,
   TooltipProvider,
 } from "./display";
-export type { BadgePairProps, BadgeProps, BadgeStatus, CardFooterProps, CardHeaderProps, CardTitleProps, ChoiceCardGroupProps, ChoiceCardProps, SortDirection, TableCallProps, TableCellProps, TableColumn, TableDensity, TableEmptyProps, TableHeadProps, TableProps, TableRowHeadProps, TableRowProps, TableScrollHintProps, TooltipProps, TooltipProviderProps } from "./display";
+export type { BadgePairProps, BadgeProps, BadgeStatus, CardFooterProps, CardHeaderProps, CardTitleProps, ChoiceCardGroupProps, ChoiceCardProps, SortDirection, TableCallProps, TableCellProps, TableColumn, TableColumnType, TableDensity, TableEmptyProps, TableHeadProps, TableProps, TableRowHeadProps, TableRowProps, TableScrollHintProps, TooltipProps, TooltipProviderProps } from "./display";
 export { TableHeadExplainer } from "./table-explainer";
+export { TableGroup } from "./table-group";
+export type { TableGroupProps } from "./table-group";
 export type { TableHeadExplainerProps } from "./table-explainer";
 export { sortRows } from "./table-sort";
 export type { SortValue } from "./table-sort";

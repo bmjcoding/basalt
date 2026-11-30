@@ -3175,7 +3175,7 @@
      (flow-root, or the flex it already is), so what it holds keeps its own margins inside it. A Card is block flow for this: an app that makes a Card a
      flex or grid container takes the margins as written, side by side. The foot is the card's actions row and draws no rule, as a dialog's actions row has
      none; a divided foot is a section of its own (a note, a count), its rule space-3 above and below it, and the rim the inset under its text. */
-  .basalt-card { --_card-inset: var(--basalt-space-5); }
+  .basalt-card { --_card-inset: var(--basalt-space-5); --basalt-content-inset: var(--_card-inset); }
   .basalt-card :is(.basalt-card-header, .basalt-card-content, .basalt-card-footer) { margin-block: var(--_card-inset); padding: 0 var(--_card-inset); }
   .basalt-card :is(.basalt-card-header:not([data-action]), .basalt-card-content) { display: flow-root; }
   .basalt-card .basalt-card-footer:not([data-divided]) { box-shadow: none; }
@@ -3329,6 +3329,9 @@
   /* Headers start at the start edge: the right, in a right-to-left page. */
   .basalt-table th:dir(rtl) { text-align: right; }
 
+  /* A cell's height is its row's floor with its padding inside it (border-box): a padded cell (a wrap cell, a TableCall, a flat table's) is the documented
+     40, 54 or 58, not its padding more, in a page with a doctype as in one without. */
+  .basalt-table :is(td, th) { box-sizing: border-box; }
   .basalt-table td {
     height: var(--basalt-size-table-row);
     padding: 0 var(--basalt-space-4);
@@ -3457,6 +3460,58 @@
   .basalt-table-container .basalt-table :is(td, th)[data-wrap] > a { white-space: normal; overflow: visible; text-overflow: clip; }
   .basalt-table-container .basalt-table :is(td, th)[data-wrap] > a[data-new-tab] { display: inline; }
   .basalt-table-container .basalt-table :is(td, th)[data-wrap] > a[data-new-tab] > .basalt-link-label { white-space: normal; overflow: visible; text-overflow: clip; }
+
+  /* A wrap table (geometry and placement, DECISIONS 511 and 514): a table with a wrap column. Every body cell, a TableCall cell and a flat table's cells
+     included, has the wrap cell's padding, (row - 18) / 2 (11 at 40, 7 compact, 13 comfortable and on touch), and aligns to the top, so every cell's first
+     line is centred on the row's floor (20 from the top at 40) and a grown row keeps its short cells on its first line. A box taller or shorter than the
+     line (a button, an outlined badge, a checkbox) is centred on that line by a margin of half the difference, so its margin box is one line: it overhangs
+     the line and never grows a one-line row; at 44 a 44px control fills the floor. A one-line row is where it was. */
+  .basalt-table-container .basalt-table:has(> tbody > tr > :is(td, th)[data-wrap]) > tbody > tr:not([data-empty]) > :is(td, th[scope="row"]) {
+    padding-block: calc((var(--_row-h) - var(--basalt-text-sm-line-height)) / 2);
+    vertical-align: top;
+  }
+  .basalt-table:has(> tbody > tr > :is(td, th)[data-wrap]) > tbody > tr > :is(td, th) > .basalt-button,
+  .basalt-table:has(> tbody > tr > :is(td, th)[data-wrap]) > tbody > tr > :is(td, th) > .basalt-cluster > .basalt-button { vertical-align: top; margin-block: calc((var(--basalt-text-sm-line-height) - var(--_drawn)) / 2); }
+  .basalt-table:has(> tbody > tr > :is(td, th)[data-wrap]) > tbody > tr > :is(td, th) > .basalt-badge:not([data-variant="plain"]) { vertical-align: top; margin-block: calc((var(--basalt-text-sm-line-height) - var(--basalt-size-badge)) / 2); }
+  .basalt-table:has(> tbody > tr > :is(td, th)[data-wrap]) > tbody > tr > :is(td, th) > .basalt-checkbox { margin-block: calc((var(--basalt-text-sm-line-height) - var(--basalt-size-choice)) / 2); }
+
+  /* The action column (DECISIONS 511): one icon button is the 56 seat, no inline inset, its button centred (as a cell holding the row actions is); a text
+     button or several controls are their width plus both insets, end-aligned. Table marks which from the last column's type. */
+  .basalt-table[data-action="seat"] > :is(thead, tbody) > tr:not([data-empty]) > :last-child { padding-inline: var(--basalt-space-0); text-align: center; }
+  .basalt-table[data-action="end"] > :is(thead, tbody) > tr:not([data-empty]) > :last-child { text-align: end; }
+
+  /* The content edge (DECISIONS 511): each container publishes its inset, rim to content, for what it holds to read. A flat table is no box and publishes
+     none, so it reads the card's. */
+  .basalt-table-container:not([data-flat]), .basalt-panel-list, .basalt-callout, .basalt-code { --basalt-content-inset: var(--basalt-space-4); }
+
+  /* A flat table in a card (DECISIONS 511, 514): its bands, dividers and washes run to the card's rim, and its first and last cells are padded by the card's
+     inset, so its first words stand under the card's title. A sortable header pads its button instead of its cell. The select seat stands on the rim as
+     it does in a framed table, and the 56 icon-action seat keeps no inset, its button centred. */
+  .basalt-card .basalt-card-content .basalt-table-container[data-flat] { margin-inline: calc(-1 * var(--basalt-content-inset)); }
+  .basalt-card .basalt-table-container[data-flat] > .basalt-table > :is(thead, tbody, tfoot) > tr > :first-child:not([data-sortable], :has(> .basalt-checkbox)) { padding-inline-start: var(--basalt-content-inset); }
+  .basalt-card .basalt-table-container[data-flat] > .basalt-table > thead > tr > th[data-sortable]:first-child > .basalt-sort { padding-inline-start: var(--basalt-content-inset); }
+  .basalt-card .basalt-table-container[data-flat] > .basalt-table:not([data-action="seat"]) > :is(thead, tbody, tfoot) > tr > :last-child:not([data-sortable], :has(> .basalt-row-actions)) { padding-inline-end: var(--basalt-content-inset); }
+  .basalt-card .basalt-table-container[data-flat] > .basalt-table:not([data-action="seat"]) > thead > tr > th[data-sortable]:last-child > .basalt-sort { padding-inline-end: var(--basalt-content-inset); }
+
+  /* A table with no text column is capped (DECISIONS 513, the owner's answer 1(a)): the frame is at most its fixed columns plus size-list-width (320) for
+     the name and its two hairlines, on the start edge, so the numbers sit next to their names. Table writes the length; nothing else moves. */
+  .basalt-table-container[data-capped] { max-width: min(100%, var(--_cap)); }
+
+  /* A table group: one width under one cap, the widest table's. Its children are its tables, each with what heads it, space-4 apart; from 1024, capped
+     tables sit side by side, the gutter apart, while two fit the row, and wrap to stack when they do not. A group whose tables take the row stacks. */
+  .basalt-table-group { display: flex; flex-direction: column; gap: var(--basalt-space-4); min-width: 0; }
+  .basalt-table-group > * { min-width: 0; }
+  .basalt-table-group[data-capped] .basalt-table-container { width: min(100%, var(--_group-cap)); }
+  /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-lg (1024px): a media query cannot read a token */
+  @media (width >= 1024px) {
+    .basalt-table-group[data-capped] { flex-flow: row wrap; align-items: flex-start; column-gap: var(--basalt-gutter); }
+    .basalt-table-group[data-capped] > * { flex: 0 0 var(--_group-cap); max-width: 100%; }
+  }
+
+  /* A status as a description list's label (DECISIONS 511): the plain badge's mark is the shipped status mark, kept on the label's first line, and its words
+     wrap inside the 160 column. The row's baseline is the words'. */
+  .basalt-description-term > .basalt-badge[data-variant="plain"] { display: flex; align-items: baseline; white-space: normal; vertical-align: baseline; }
+  .basalt-description-term > .basalt-badge[data-variant="plain"] > .basalt-badge-dot { align-self: flex-start; margin-block-start: calc((1lh - var(--basalt-size-dot)) / 2); }
 
   /* A row that opens what it names (`TableRow linked`, cimip-gaps-3 T3, 5). The row stays a tr; its link stays the one control and keeps its own ring. Its cells
      take the pointer cursor (a cut cell, which reads, and a control keep their own); while the row is hovered the opener's underline lifts to its ink; a press on

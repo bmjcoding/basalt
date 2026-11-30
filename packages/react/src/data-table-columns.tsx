@@ -20,17 +20,21 @@ export interface DataTableColumn extends TableColumn {
   /** The column's name in the Columns menu. */
   label?: string;
   /**
-   * The reader may hide it from the Columns menu. Only a column with a width: the remainder column (the one without) takes a hidden column's width, so it
-   * is never hidden. Never set it on the pinned name, the select column or the action seat.
+   * The reader may hide it from the Columns menu. A column with a width, or the text column: the remainder takes a hidden column's width, and a hidden
+   * text column gives the rest to the name and takes it back when restored. An untyped remainder (no width) is never hidden. Never set it on the pinned
+   * name, the select column or the action seat.
    */
   hideable?: boolean;
 }
 
-/** Whether a column can be hidden: it says so, has a width (it is not the remainder) and a name for the menu. */
-const canHide = (column: DataTableColumn) => Boolean(column.hideable && column.width !== undefined && column.label);
+/** Whether a column can be hidden: it says so, has a width or is the text column (whose rest goes to the name), and has a name for the menu. */
+const canHide = (column: DataTableColumn) => Boolean(column.hideable && (column.width !== undefined || column.type === "text") && column.label);
 
 export interface ShownColumns<T extends DataTableColumn> {
-  /** The columns to draw, in order: give them to `Table`'s `columns`. */
+  /**
+   * The columns to draw, in order: give them to `Table`'s `columns`. A hidden text column stays in the list marked `hidden` (it draws no `col`), so the
+   * table still knows it declares one and keeps its full row; draw headers and cells by `shows`.
+   */
   columns: T[];
   /** Whether the column with this id is drawn: draw its header and cells only then. */
   shows: (id: string) => boolean;
@@ -42,13 +46,13 @@ export interface ShownColumns<T extends DataTableColumn> {
  * is: the remainder column takes the room.
  */
 export function shownColumns<T extends DataTableColumn>(columns: readonly T[], hidden: readonly string[]): ShownColumns<T> {
-  if (process.env.NODE_ENV !== "production" && !warnedRemainder && columns.some((column) => column.hideable && column.width === undefined)) {
+  if (process.env.NODE_ENV !== "production" && !warnedRemainder && columns.some((column) => column.hideable && column.width === undefined && column.type !== "text")) {
     warnedRemainder = true;
     console.warn("Basalt shownColumns: the remainder column (the one without a width) takes a hidden column's width, so it cannot be hidden itself");
   }
   const gone = new Set(hidden);
-  const kept = columns.filter((column) => !(canHide(column) && gone.has(column.id)));
-  const ids = new Set(kept.map((column) => column.id));
+  const kept = columns.flatMap((column) => (canHide(column) && gone.has(column.id) ? (column.type === "text" ? [{ ...column, hidden: true }] : []) : [column]));
+  const ids = new Set(kept.filter((column) => !column.hidden).map((column) => column.id));
   return { columns: kept, shows: (id) => ids.has(id) };
 }
 

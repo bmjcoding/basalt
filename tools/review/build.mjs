@@ -125,6 +125,7 @@ const base97 = !wanted.length || wanted.includes("97") ? await (await import("./
 if (base97) Object.assign(skillPages, base97.skillPages);
 const base99 = !wanted.length || wanted.includes("99") ? await (await import("./round99-before.mjs")).baseBuild99(repo) : null;
 const base101 = !wanted.length || wanted.includes("101") ? await (await import("./round101-before.mjs")).baseBuild101(repo) : null;
+const base121 = !wanted.length || wanted.includes("121") ? await (await import("./round121-before.mjs")).baseBuild121(repo) : null;
 
 const bundle = await esbuild.build({
   entryPoints: [path.join(here, "walkthrough.tsx")],
@@ -182,7 +183,7 @@ const css = sheet({
   paletteBase: fs.readFileSync(path.join(repo, "packages/tokens/dist/css/palette-base.css"), "utf8"),
   blocks: fs.existsSync(path.join(repo, "blocks")) ? fs.readdirSync(path.join(repo, "blocks"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => path.join(repo, "blocks", entry.name, `${entry.name}.css`)).filter((file) => fs.existsSync(file)).map((file) => fs.readFileSync(file, "utf8")).join("\n") : "",
 });
-const baseCss = { ...(base95 ? { 95: sheet(base95) } : {}), ...(base97 ? { 97: sheet(base97) } : {}), ...(base99 ? { 99: sheet(base99) } : {}), ...(base101 ? { 101: sheet(base101) } : {}) };
+const baseCss = { ...(base95 ? { 95: sheet(base95) } : {}), ...(base97 ? { 97: sheet(base97) } : {}), ...(base99 ? { 99: sheet(base99) } : {}), ...(base101 ? { 101: sheet(base101) } : {}), ...(base121 ? { 121: sheet(base121) } : {}) };
 
 const pages = {};
 for (const id of rounds) {

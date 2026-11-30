@@ -75,9 +75,9 @@ describe("TableCell wrap (T3, 1)", () => {
       const lines = await page.evaluate(() => { const cell = document.querySelector('#rules tr[data-id="r2"] td[data-wrap]'); const range = document.createRange(); range.selectNodeContents(cell); return range.getClientRects().length; });
       if (lines === 2) assert.equal(await height("r2"), two);
       else assert.equal(await height("r2"), one + 18 * (lines - 1), "each more line adds 18");
-      // Short cells are centred in a grown row.
-      const centred = await page.evaluate(() => { const row = document.querySelector('#rules tr[data-id="r3"]'); const badge = row.querySelector(".basalt-badge").getBoundingClientRect(); const r = row.getBoundingClientRect(); return Math.abs(badge.top + badge.height / 2 - (r.top + r.height / 2)); });
-      assert.ok(centred <= 0.5, `the badge sits on the grown row's middle (${centred})`);
+      // A wrap table puts its short cells on the grown row's first line (DECISIONS 511, 514): the badge is centred on the floor's middle, half a row from the top.
+      const first = await page.evaluate((floor) => { const row = document.querySelector('#rules tr[data-id="r3"]'); const badge = row.querySelector(".basalt-badge").getBoundingClientRect(); const r = row.getBoundingClientRect(); return Math.abs(badge.top + badge.height / 2 - (r.top + floor / 2)); }, one);
+      assert.ok(first <= 0.5, `the badge sits on the grown row's first line (${first})`);
       await page.close();
     });
   }
