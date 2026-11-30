@@ -222,9 +222,9 @@ export default async function Page() {
 }
 `);
   run("env", ["NEXT_TELEMETRY_DISABLED=1", path.join(root, "node_modules", ".bin", "next"), "build"], rsc);
-  // React writes a comment between two adjacent text nodes; the words are what is compared.
+  // React writes a comment between two adjacent text nodes; the words are what is compared. `formatAge` glues a value to its unit with a no-break space (m2).
   const html = fs.readFileSync(path.join(rsc, ".next", "server", "app", "index.html"), "utf8").replaceAll("<!-- -->", "");
-  for (const expected of ["Held for 1.5 seconds, copied for 1.5, status for 5", "48 24 100 Pause animations", "1970-01-01T00:00:00 1970-01-01T00:00 1970-01-01 1970-01-01T00:00 00:01:00 60 minutes ago", "50+50 ,,2,3 20 300 1.09 marked", "Deploy"]) assert.ok(html.includes(expected), `a Server Component's page lacks "${expected}"`);
+  for (const expected of ["Held for 1.5 seconds, copied for 1.5, status for 5", "48 24 100 Pause animations", "1970-01-01T00:00:00 1970-01-01T00:00 1970-01-01 1970-01-01T00:00 00:01:00 60\u00a0minutes ago", "50+50 ,,2,3 20 300 1.09 marked", "Deploy"]) assert.ok(html.includes(expected), `a Server Component's page lacks "${expected}"`);
   assert.doesNotMatch(html, /NaN|from the server but/, "a Server Component read a client reference as a value");
   assert.ok(html.includes("basalt-loops") && html.includes("basalt-theme"), "the head scripts did not reach the document's head");
   console.log(`Installable archives: ${out}`);
