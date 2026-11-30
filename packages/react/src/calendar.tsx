@@ -354,7 +354,11 @@ export function CalendarView({ label, value, onChoose, range, presets, monthSele
   const [focused, setFocused] = React.useState<CivilDate | null>(null);
   const [hovered, setHovered] = React.useState<CivilDate | null>(null);
   const [todayLit, setTodayLit] = React.useState({ focus: false, pointer: false, pressed: false });
-  const pointed = todayLit.focus || todayLit.pointer ? today : focused ?? hovered ?? (todayLit.pressed ? today : null);
+  // Which input lit a day last (M5): in range mode the pointer's day reads the line while it moved last, so hovering an end after picking a start previews
+  // the range; a key, or focus the pointer did not bring, takes the line back. Single mode keeps the shipped order (focus first).
+  const [litBy, setLitBy] = React.useState<"key" | "pointer">("key");
+  const litDay = ranged && litBy === "pointer" ? hovered ?? focused : focused ?? hovered;
+  const pointed = todayLit.focus || todayLit.pointer ? today : litDay ?? (todayLit.pressed ? today : null);
   const lit = pointed ?? value ?? today;
   // A range always draws the line: it says the range in words (M5).
   const showsLine = Boolean(day || min || max || ranged);
@@ -456,6 +460,7 @@ export function CalendarView({ label, value, onChoose, range, presets, monthSele
   };
   const keyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (isComposingKey(event.nativeEvent)) return;
+    if (litBy !== "key") setLitBy("key");
     const button = (event.target as HTMLElement).closest<HTMLElement>("[data-date]");
     if (!button) return;
     const [y, m, d] = button.dataset.date!.split("-").map(Number) as [number, number, number];
@@ -497,7 +502,8 @@ export function CalendarView({ label, value, onChoose, range, presets, monthSele
       return;
     }
     // A range: the first day picked waits (a day before it takes its place); a day on or after it ends the range, which is sent whole.
-    if (!pending || compareCivilDates(state.date, pending) < 0) {
+    // A waiting first day that can no longer be chosen (the bounds or the day's rules changed) never completes: this pick starts a fresh range.
+    if (!pending || reasonOf(pending) || compareCivilDates(state.date, pending) < 0) {
       setPending(state.date);
       return;
     }
@@ -508,6 +514,8 @@ export function CalendarView({ label, value, onChoose, range, presets, monthSele
   const escape = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Escape" || !pending || isComposingKey(event.nativeEvent)) return;
     event.preventDefault();
+    // The native event too: Base UI's dismiss listens on the document, past React's own propagation.
+    event.nativeEvent.stopPropagation();
     event.stopPropagation();
     setPending(null);
   };
@@ -515,9 +523,9 @@ export function CalendarView({ label, value, onChoose, range, presets, monthSele
     "data-date": state.iso,
     tabIndex: sameDay(state.date, roving) ? 0 : -1,
     onClick: (event: React.MouseEvent<HTMLButtonElement>) => press(state, event),
-    onFocus: () => { setFocused(state.date); setActive(state.date); setTodayLit((was) => (was.pressed ? { ...was, pressed: false } : was)); },
+    onFocus: () => { setFocused(state.date); setActive(state.date); if (!sameDay(hovered, state.date)) setLitBy("key"); setTodayLit((was) => (was.pressed ? { ...was, pressed: false } : was)); },
     onBlur: () => setFocused((was) => (sameDay(was, state.date) ? null : was)),
-    onPointerEnter: (event: React.PointerEvent) => { if (event.pointerType !== "touch") { setHovered(state.date); setTodayLit((was) => (was.pressed ? { ...was, pressed: false } : was)); } },
+    onPointerEnter: (event: React.PointerEvent) => { if (event.pointerType !== "touch") { setHovered(state.date); setLitBy("pointer"); setTodayLit((was) => (was.pressed ? { ...was, pressed: false } : was)); } },
     onPointerLeave: () => setHovered((was) => (sameDay(was, state.date) ? null : was)),
   });
   const nameOf = (state: DayState) => [
@@ -606,6 +614,28 @@ export function CalendarView({ label, value, onChoose, range, presets, monthSele
     </div>
   );
 
+  // The day line (the grid's foot; in range mode the day list's too, before its presets, so a narrow sheet still says the range in words).
+  const lineBlock = () => {
+    if (!showsLine) return null;
+    const shownLine = ranged ? rangeLineOf(pointed) : lit ? dayLine(stateOf(lit)) : null;
+    const copies = new Map<string, Line>();
+    // Every line the foot can show: the 42 days in view, today, and the chosen day (which the line reads when nothing is lit, though its month may be away);
+    // in range mode what each of those reads (a range it would end, the range on an end), the pending day's and the range's own.
+    const add = (line: Line | null) => { if (line) copies.set(lineKey(line), line); };
+    const seen = [...days.map((state) => state?.date ?? null), today, ranged ? null : value];
+    for (const date of seen) if (date) add(ranged ? rangeLineOf(date) : dayLine(stateOf(date)));
+    if (ranged) {
+      add(rangeLineOf(null));
+      if (held) add(spanLine(held));
+    }
+    return (
+      <div className="basalt-calendar-line" aria-hidden="true">
+        <span className="basalt-calendar-line-shown">{drawLine(shownLine)}</span>
+        {[...copies.values()].map((line) => <span key={lineKey(line)} className="basalt-calendar-line-copy">{drawLine(line)}</span>)}
+      </div>
+    );
+  };
+
   let body: React.ReactNode;
   if (form === "fold") {
     body = (
@@ -666,24 +696,12 @@ export function CalendarView({ label, value, onChoose, range, presets, monthSele
             ))}
           </tbody>
         </table>
+        {ranged ? lineBlock() : null}
         {presetRow}
       </>
     );
   } else {
     const names = weekdayNames(locale, weekStart);
-    const shownLine = ranged ? rangeLineOf(pointed) : lit ? dayLine(stateOf(lit)) : null;
-    const copies = new Map<string, Line>();
-    // Every line the foot can show: the 42 days in view, today, and the chosen day (which the line reads when nothing is lit, though its month may be away);
-    // in range mode what each of those reads (a range it would end, the range on an end), the pending day's and the range's own.
-    if (showsLine) {
-      const add = (line: Line | null) => { if (line) copies.set(lineKey(line), line); };
-      const seen = [...days.map((state) => state?.date ?? null), today, ranged ? null : value];
-      for (const date of seen) if (date) add(ranged ? rangeLineOf(date) : dayLine(stateOf(date)));
-      if (ranged) {
-        add(rangeLineOf(null));
-        if (held) add(spanLine(held));
-      }
-    }
     body = (
       <>
         {head}
@@ -739,12 +757,7 @@ export function CalendarView({ label, value, onChoose, range, presets, monthSele
             ))}
           </tbody>
         </table>
-        {showsLine ? (
-          <div className="basalt-calendar-line" aria-hidden="true">
-            <span className="basalt-calendar-line-shown">{drawLine(shownLine)}</span>
-            {[...copies.values()].map((line) => <span key={lineKey(line)} className="basalt-calendar-line-copy">{drawLine(line)}</span>)}
-          </div>
-        ) : null}
+        {lineBlock()}
         {presetRow}
         <div className="basalt-calendar-today" onClickCapture={() => { if (!todayCan) setTodayLit((was) => ({ ...was, pressed: true })); }}>
           {/* The Today key is the word alone (the owner, 29 Nov): today's own day keeps its bar under its numeral. */}

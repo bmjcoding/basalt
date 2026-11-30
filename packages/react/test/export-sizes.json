@@ -46,7 +46,7 @@
   "CONFIRM_MS": 35,
   "COPIED_MS": 39,
   "CSPProvider": 449,
-  "Calendar": 41148,
+  "Calendar": 46212,
   "CalendarGlyph": 3010,
   "Callout": 12677,
   "CaptionedColumn": 350,
@@ -92,7 +92,8 @@
   "DataTableColumns": 216157,
   "DataTableRowActions": 210155,
   "DateAge": 7589,
-  "DateField": 55040,
+  "DateField": 55369,
+  "DatePicker": 40053,
   "DeploymentDiagram": 121963,
   "DescriptionColumns": 216,
   "DescriptionItem": 650,
@@ -609,11 +610,11 @@
   }
  },
  "package": {
-  "bytes": 1388917,
-  "gzip": 465007
+  "bytes": 1398416,
+  "gzip": 467918
  },
  "styles": {
-  "bytes": 823206,
-  "gzip": 103541
+  "bytes": 826221,
+  "gzip": 103913
  }
 }

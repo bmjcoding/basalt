@@ -4562,14 +4562,17 @@ characters), the full name the head's `abbr`. Digits are the locale's own in the
   once, with the whole range); a day before it takes its place; picking it again is a one-day range; a press on a whole range starts again. Escape while a start
   waits drops it (focus stays; in a popup that Escape is the calendar's and the next closes it); so do a new value from the app and a popup closing. The keys move
   focus as in single mode, and the waiting start lives in the calendar, not the month, so Page Down carries it into the next month. An unavailable day picks
-  nothing; days between the ends may be unavailable.
+  nothing; days between the ends may be unavailable. A waiting start that can no longer be chosen (the bounds or the day's rules changed) never completes:
+  the next pick starts a fresh range and nothing is sent.
 - **Its look:** the two ends are the chosen day's inverse fill at 600, their plate's inner corners square; the days between lie on a flush band of the level's
   plate, the plate's height and the cell's whole width, so a week's band runs unbroken and an end's band meets its plate's inner edge. Neighbouring days in the
-  range are drawn in it. In the day list a day between is a row on the plate with no hairline. **Forced colours:** one `Highlight` band, the ends and the days
+  range are drawn in it, in secondary ink (tertiary on the plate is 4.37:1 at level 0 in light). In the day list a day between is a row on the plate with no
+  hairline. **Forced colours:** one `Highlight` band, the ends and the days
   between in `HighlightText` (an unavailable day between too, its line kept), the ends at 600, the ring round a day between `CanvasText`. More contrast changes
   nothing.
 - **Its words:** an end's name adds ", selected, start of range" or ", selected, end of range" (both on a one-day range); a day between ", in range";
-  `aria-selected` is on the two ends' cells only. The day line is always drawn in range mode: the lit day's line, or while a start waits the range a lit day on or
+  `aria-selected` is on the two ends' cells only. The day line is always drawn in range mode, in the day list too (before its presets): the lit day's line (the
+  pointer's day while the pointer moved last, so hovering an end after a start previews the range; a key takes the line back), or while a start waits the range a lit day on or
   after it would end ("Thu, Nov 12 – Wed, Nov 18 · 7 days"), or on an end of the range held the range; with nothing lit the waiting start ("Thu, Nov 12 · Choose
   the last day"), else the range, else today. Ranges are written by the locale's `formatRange`.
 - **The month and year selects** (`monthSelect`, opt-in; the caption stays the default) sit in the caption's place on the start edge, `space-1-5` apart, with
@@ -4587,7 +4590,9 @@ characters), the full name the head's `abbr`. Digits are the locale's own in the
   2026"), or "Pick a date" / "Pick dates" in tertiary. Named by the Field's label and those words; `aria-haspopup="dialog"`. Press, Enter, Space or Alt+Down
   opens the date popup (the popover from 720, as wide as the button; the sheet under 720) on the value's month, else today's, else `min`'s. A single pick, or a
   range's last, closes it; focus returns to the button. A form receives one entry from a hidden twin, as `DateField`'s: `YYYY-MM-DD`, a range as the ISO interval
-  `YYYY-MM-DD/YYYY-MM-DD`, or `""`; `required` refuses `""`. No Clear: a calendar never unchooses.
+  `YYYY-MM-DD/YYYY-MM-DD`, or `""`; `required` refuses `""`. It validates as `DateField` does (after a pick, on blur under `onBlur`, and a refused native submit
+  shows the Field's error); the button carries `aria-invalid` and says "Required" in its description. Disabled is read from the page as `DateField` reads it:
+  it closes an open popup and takes no day or preset after. No Clear: a calendar never unchooses.
 
 ### Names
 

@@ -166,6 +166,72 @@ describe("the look port, M5: a range", () => {
     await page.close();
   });
 
+  test("a neighbouring month's day on the band is secondary ink (tertiary is 4.37:1 on plate-0 in light), every level and theme", async () => {
+    for (const theme of ["dark", "light"]) {
+      for (const level of [0, 1, 2, 3]) {
+        const page = await open(`<div data-level="${level}">${RANGE(`defaultValue={{ start: { year: 2026, month: 11, day: 29 }, end: { year: 2026, month: 12, day: 4 } }}`)}</div>`, { theme });
+        const outside = day(page, "2026-12-01");
+        assert.equal(await outside.getAttribute("data-outside"), "");
+        assert.equal(await outside.getAttribute("data-range"), "between");
+        const ink = (await style(outside, "color")).color;
+        assert.equal(ink, await resolve(page, "text-secondary"), `level ${level}`);
+        const plate = (await style(outside.locator(".basalt-calendar-band"), "backgroundColor")).backgroundColor;
+        const ratio = await page.evaluate(([a, b]) => {
+          const lum = (c) => { const [r, g, bl] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+          const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+          return (hi + 0.05) / (lo + 0.05);
+        }, [ink, plate]);
+        assert.ok(ratio >= 4.5, `${theme} level ${level}: ${ratio.toFixed(2)}:1`);
+        await page.close();
+      }
+    }
+  });
+
+  test("forced colours: a hovered neighbouring day on the band keeps HighlightText", async () => {
+    const page = await open(RANGE(`defaultValue={{ start: { year: 2026, month: 11, day: 29 }, end: { year: 2026, month: 12, day: 4 } }}`));
+    await page.emulateMedia({ forcedColors: "active" });
+    await settle(page);
+    const text = await page.evaluate(() => { const i = document.createElement("i"); i.style.color = "HighlightText"; document.body.append(i); const v = getComputedStyle(i).color; i.remove(); return v; });
+    await day(page, "2026-12-01").hover();
+    assert.equal((await style(day(page, "2026-12-01"), "color")).color, text);
+    await page.close();
+  });
+
+  test("a key takes the line back from the pointer", async () => {
+    const page = await open(RANGE());
+    await day(page, "2026-11-20").click();
+    await day(page, "2026-11-24").hover();
+    assert.match(await line(page), /^Fri, Nov 20\s–\sTue, Nov 24, 5 days$/, "the pointer's end previews the range");
+    await page.keyboard.press("ArrowRight");
+    assert.match(await line(page), /^Fri, Nov 20\s–\sSat, Nov 21, 2 days$/, "the key's day reads the line again");
+    await page.close();
+  });
+
+  test("a waiting start that can no longer be chosen never completes: the next pick starts afresh, with no callback", async () => {
+    const page = await open(`(() => { function App() { const [min, setMin] = React.useState(undefined); return <><button id="bound" onClick={() => setMin({ year: 2026, month: 11, day: 15 })}>Bound</button>${RANGE("min={min}")}</>; } return <App />; })()`);
+    await day(page, "2026-11-12").click();
+    await page.locator("#bound").click();
+    await day(page, "2026-11-18").click();
+    assert.deepEqual(await sent(page), [], "Nov 12 – 18 is never sent");
+    assert.equal(await day(page, "2026-11-18").getAttribute("data-chosen"), "", "Nov 18 is the new waiting start");
+    assert.match(await nameOf(page, "2026-11-18"), /, selected, start of range$/);
+    await day(page, "2026-11-20").click();
+    assert.deepEqual(await sent(page), [["2026-11-18/2026-11-20", "day-press"]]);
+    await page.close();
+  });
+
+  test("the narrow sheet's day list says the range in words, before its presets", async () => {
+    const page = await open(`<B.DatePicker aria-label="Stay" mode="range" ${T} presets={[{ label: "This weekend", value: { start: { year: 2026, month: 11, day: 28 }, end: { year: 2026, month: 11, day: 29 } } }]} />`, { viewport: { width: 300, height: 700 }, hasTouch: true, isMobile: true, viewportMeta: true });
+    await page.locator(".basalt-date-picker-button").click();
+    await page.locator(".basalt-calendar-list").waitFor();
+    await settle(page);
+    await page.locator('.basalt-calendar-row[data-date="2026-11-12"]').click();
+    assert.equal(await line(page), "Thu, Nov 12, Choose the last day");
+    const order = await page.evaluate(() => { const line = document.querySelector(".basalt-calendar-line"); const presets = document.querySelector(".basalt-calendar-presets"); return Boolean(line.compareDocumentPosition(presets) & Node.DOCUMENT_POSITION_FOLLOWING); });
+    assert.ok(order, "the line comes before the presets");
+    await page.close();
+  });
+
   test("a range in a popup: the first pick keeps it open, its own Escape keeps it open, the next Escape closes it and focus returns to the button", async () => {
     const page = await open(`<B.DatePicker aria-label="Stay" mode="range" ${T} />`);
     const button = page.locator(".basalt-date-picker-button");
@@ -216,15 +282,21 @@ describe("the look port, M5: the month and year selects", () => {
       const month = page.getByRole("combobox", { name: "Month" });
       const widths = async () => Promise.all([box(month), box(page.getByRole("combobox", { name: "Year" })), box(page.getByRole("button", { name: "Previous month" }))]);
       const was = await widths();
+      // selectOption sets the value without focusing: each select is focused first, and focus must still be on it after the change.
       for (const value of ["5", "9", "12"]) {
+        await month.focus();
         await month.selectOption(value);
         assert.deepEqual(await widths(), was, `month ${value}: the selects and arrows hold still`);
+        assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Month", `month ${value}: focus stays on Month`);
       }
       assert.equal(await page.locator(".basalt-calendar-head .basalt-visually-hidden").first().textContent(), "December 2026");
-      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Month");
       assert.equal(await day(page, "2026-11-14").count(), 0, "November is no longer shown");
-      await page.getByRole("combobox", { name: "Year" }).selectOption("2027");
-      assert.equal(await page.locator('[data-date="2027-12-14"]').count(), 1, "the roving day kept its number");
+      assert.equal(await day(page, "2026-12-14").getAttribute("tabindex"), "0", "the roving day kept its number (the 14th)");
+      const year = page.getByRole("combobox", { name: "Year" });
+      await year.focus();
+      await year.selectOption("2027");
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Year", "focus stays on Year");
+      assert.equal(await page.locator('[data-date="2027-12-14"]').getAttribute("tabindex"), "0", "the roving day kept its number in the new year");
       await page.close();
     }
   });
@@ -250,6 +322,14 @@ describe("the look port, M5: presets", () => {
     assert.equal(await late.getAttribute("aria-disabled"), "true");
     await late.click({ force: true });
     assert.equal((await sent(page)).length, 1, "an unavailable preset chooses nothing");
+    await page.close();
+  });
+
+  test("the first preset hangs on the start edge in a panel: its words start where the day line does", async () => {
+    const page = await open(`<B.Card style={{ width: "fit-content" }}><B.CardContent><B.Calendar label="Delivery" ${T} min={{ year: 2026, month: 11, day: 1 }} presets={[{ label: "Tomorrow", value: { year: 2026, month: 11, day: 30 } }]} /></B.CardContent></B.Card>`);
+    const words = await page.locator(".basalt-calendar-presets .basalt-button").first().evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); const rects = [...range.getClientRects()].filter((r) => r.width > 0); return Math.min(...rects.map((r) => r.left)); });
+    const lineStart = (await box(page.locator(".basalt-calendar-line"))).x;
+    near(words, lineStart, "the first preset's words sit on the calendar's start edge", 1);
     await page.close();
   });
 
@@ -287,6 +367,51 @@ describe("the look port, M5: the button trigger (DatePicker)", () => {
     assert.equal(await page.evaluate(() => window.values), undefined);
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-date-picker-button")), true);
     await page.close();
+  });
+
+  test("a refused submit shows the Field's error; a pick clears it; the trigger carries aria-invalid and says Required", async () => {
+    const page = await open(FORM(`<B.Field label="Stay" name="stay" required error="Choose your stay."><B.DatePicker ${T} /></B.Field>`));
+    const button = page.locator(".basalt-date-picker-button");
+    const description = () => button.evaluate((el) => (el.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean).map((id) => document.getElementById(id)?.textContent).join(" | "));
+    assert.match(await description(), /Required/, "Required is in the description before any submit");
+    await page.locator("#go").click();
+    assert.equal(await button.getAttribute("aria-invalid"), "true");
+    assert.equal(await button.getAttribute("data-invalid"), "");
+    assert.ok((await description()).split(" | ").length >= 2, `the error joins the description: ${await description()}`);
+    await button.click();
+    await page.locator(".basalt-calendar-popover").waitFor();
+    await settle(page);
+    await day(page, "2026-12-03").click();
+    await settle(page);
+    assert.equal(await button.getAttribute("aria-invalid"), null, "the pick revalidates");
+    assert.equal(await button.getAttribute("data-invalid"), null);
+    await page.close();
+  });
+
+  test("a refused native submit shows the Field's error", async () => {
+    const page = await open(`<form id="n" onSubmit={(event) => event.preventDefault()}><B.Field label="Stay" name="stay" required error="Choose your stay."><B.DatePicker ${T} /></B.Field><button id="go">Send</button></form>`);
+    await page.locator("#go").click();
+    assert.equal(await page.locator(".basalt-date-picker-button").getAttribute("data-invalid"), "");
+    assert.equal(await page.locator(".basalt-field-error").textContent(), "Choose your stay.", "the Field's error shows");
+    await page.close();
+  });
+
+  test("disabled while open: the popup closes and nothing is committed; a disabled fieldset drops it from FormData and onFormSubmit alike", async () => {
+    const page = await open(`(() => { function App() { const [off, setOff] = React.useState(false); return <><button id="off" onClick={() => setOff(true)}>Off</button><B.DatePicker aria-label="Stay" disabled={off} ${T} onValueChange={() => { window.sent = [...(window.sent ?? []), "picked"]; }} /></>; } return <App />; })()`);
+    await page.locator(".basalt-date-picker-button").click();
+    await page.locator(".basalt-calendar-popover").waitFor();
+    await settle(page);
+    await page.evaluate(() => document.getElementById("off").click());
+    await settle(page);
+    assert.equal(await page.locator(".basalt-calendar-popover").count(), 0, "the popup closed");
+    assert.deepEqual(await sent(page), []);
+    await page.close();
+    const form = await open(`<B.Form id="f" onSubmit={(event) => { window.data = [...(window.data ?? []), new FormData(event.currentTarget).getAll("stay")]; event.preventDefault(); }} onFormSubmit={(values) => { window.values = [...(window.values ?? []), "stay" in values]; }}><fieldset disabled><B.Field label="Stay" name="stay"><B.DatePicker ${T} defaultValue={{ year: 2026, month: 12, day: 3 }} /></B.Field></fieldset><button id="go">Send</button></B.Form>`);
+    assert.equal(await form.locator(".basalt-date-picker-button").getAttribute("data-disabled"), "");
+    await form.evaluate(() => document.getElementById("f").requestSubmit());
+    assert.deepEqual(await form.evaluate(() => window.data), [[]], "FormData drops it");
+    assert.deepEqual(await form.evaluate(() => window.values), [false], "onFormSubmit drops it too");
+    await form.close();
   });
 
   test("drawn as Input, named by its label and the words it shows; tertiary while empty", async () => {
