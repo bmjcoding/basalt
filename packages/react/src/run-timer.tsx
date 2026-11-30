@@ -224,6 +224,7 @@ export function RunTimer({ start, end, carried = 0, since, scale: own = "seconds
       className={join("basalt-run-timer", className)}
       dateTime={heldForm ? heldForm.dateTime : from === undefined ? undefined : length.dateTime}
       data-held={hidden ? "" : undefined}
+      data-running={running ? "" : undefined}
       suppressHydrationWarning
     >
       <Reserve live show={heldForm ? heldForm.show : "time"} alternatives={alternatives} aria-hidden={said === undefined ? undefined : true} />

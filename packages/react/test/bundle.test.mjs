@@ -1106,8 +1106,12 @@ test("RunTimeline with RunStep loads Base UI's button and nothing else of Base U
 // watch while a part waits, the held seat's swap): TraceStep 64,782 to 71,180 (+6,398), so 64,800 to 71,198; TraceList 1,808 to 3,723 (+1,915), so 2,000
 // to 3,915; TraceThought and TraceDiff unchanged. Trace is new: 66,845 (with "Done" before an app's head, DECISIONS 503), rounded up to the next 50. Trace carries DisclosureRow (Base
 // UI's collapsible), StageMark's faces and RunTimer, and neither a kind glyph nor the overlay's ArrowsOutSimple (TraceStep's alone).
+// The event stream (event-trace decision, DECISIONS 508; Neon's size ruling on #229): the clock (time-format.ts, Reserve) and the day rule are eager; the
+// newest-first feed (the gate, the release dock, the core arrow-up and its glyph engine) is trace-feed.js, loaded on demand and built on its own, so no
+// trace part reaches newest-first.tsx. This file's graph() on the fix-pass head, merged with origin/main 65d04530: Trace 72,270, TraceStep 77,916, TraceList
+// 11,021, each rounded up to the next 50 (the size table: Trace 62,960 to 68,372, TraceStep 67,305 to 74,027, TraceList 2,803 to 10,090).
 for (const [name, limit, marks] of [
-  ["Trace", 66_900, null], ["TraceStep", 71_198, null], ["TraceList", 3_915, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
+  ["Trace", 72_300, null], ["TraceStep", 77_950, null], ["TraceList", 11_050, []], ["TraceThought", 1_400, []], ["TraceDiff", 1_600, []],
   ["TraceKindCommand", 4_000, ["TerminalWindow"]], ["TraceKindRead", 3_800, ["File"]], ["TraceKindWeb", 6_650, ["Globe"]],
   ["TraceKindThought", 6_950, ["Brain"]], ["TraceKindSubtask", 5_300, ["TreeStructure"]], ["TraceKindTool", 5_250, ["Wrench"]],
 ]) {
@@ -1115,6 +1119,7 @@ for (const [name, limit, marks] of [
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
     assert.deepEqual(inputs.filter((f) => /cmdk|shiki|run-timeline/.test(f)), [], `${name} loads cmdk, Shiki or RunTimeline's counter`);
+    assert.ok(!inputs.some((f) => /\bfunction planRows\b/.test(nodeFs.readFileSync(path.resolve(pkg, f), "utf8"))), `${name} loads the newest-first feed up front`);
     const glyphs = [...new Set(inputs.filter((f) => /@phosphor-icons/.test(f)).map((f) => path.basename(f).replace(/\.es\.js$|\.mjs$|\.js$/, "")))].filter((m) => !/^(IconBase|context|SSRBase)$/.test(m)).sort();
     if (marks) {
       assert.deepEqual(inputs.filter((f) => /@base-ui/.test(f)), [], `${name} loads Base UI`);

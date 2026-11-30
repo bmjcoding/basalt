@@ -121,8 +121,8 @@
   "Elapsed": 2619,
   "EmptyState": 1543,
   "EventLine": 2091,
-  "EventLog": 11747,
-  "EventLogRule": 460,
+  "EventLog": 14282,
+  "EventLogRule": 510,
   "EventText": 385,
   "EventTime": 830,
   "ExternalGlyph": 2858,
@@ -293,17 +293,17 @@
   "RichText": 196,
   "RoutesGlyph": 3045,
   "RunAnnouncer": 448,
-  "RunStage": 42056,
-  "RunStep": 32468,
+  "RunStage": 42083,
+  "RunStep": 32495,
   "RunTimeline": 23530,
-  "RunTimer": 7211,
+  "RunTimer": 7238,
   "RunsGlyph": 3164,
   "STAGE_WORDS": 186,
   "STATUS_MESSAGE_MS": 26,
   "SandboxesGlyph": 2999,
   "ScheduleDiagram": 127455,
   "SchemaDiagram": 118754,
-  "ScrollArea": 8447,
+  "ScrollArea": 8446,
   "SearchDialog": 102052,
   "SearchField": 27414,
   "SearchGlyph": 3217,
@@ -363,10 +363,10 @@
   "Spinner": 1509,
   "Stage": 1219,
   "StageBadge": 5603,
-  "StageList": 43301,
+  "StageList": 43328,
   "StageMark": 23533,
   "StagePlace": 1297,
-  "StageRail": 43644,
+  "StageRail": 43671,
   "StaleNote": 2906,
   "Stat": 12355,
   "StateDiagram": 125794,
@@ -411,7 +411,7 @@
   "TabsList": 46759,
   "TabsPanel": 36621,
   "TabsPanels": 331,
-  "Terminal": 52974,
+  "Terminal": 53001,
   "Text": 2454,
   "TextButton": 11998,
   "TextMorph": 4681,
@@ -431,7 +431,7 @@
   "ToolbarSeparator": 21471,
   "Tooltip": 110632,
   "TooltipProvider": 97772,
-  "Trace": 62960,
+  "Trace": 68372,
   "TraceDiff": 482,
   "TraceKindCommand": 3038,
   "TraceKindRead": 2874,
@@ -439,8 +439,8 @@
   "TraceKindThought": 6007,
   "TraceKindTool": 4307,
   "TraceKindWeb": 5715,
-  "TraceList": 2803,
-  "TraceStep": 67305,
+  "TraceList": 10090,
+  "TraceStep": 74027,
   "TraceThought": 248,
   "TrashGlyph": 2942,
   "TravelSpinner": 2100,
@@ -528,7 +528,7 @@
   "useCopyResult": 3558,
   "useFileQueue": 8499,
   "useFocusNet": 1549,
-  "useFollowEnd": 9027,
+  "useFollowEnd": 9026,
   "useGlide": 1355,
   "useIconSet": 212,
   "useInShape": 189,
@@ -561,8 +561,8 @@
  },
  "subpaths": {
   "ai-sdk": {
-   "bytes": 127514,
-   "gzip": 41839
+   "bytes": 134229,
+   "gzip": 44501
   },
   "diagram-interop": {
    "bytes": 141767,
@@ -610,11 +610,11 @@
   }
  },
  "package": {
-  "bytes": 1398416,
-  "gzip": 467918
+  "bytes": 1406903,
+  "gzip": 471071
  },
  "styles": {
-  "bytes": 826545,
-  "gzip": 103957
+  "bytes": 829343,
+  "gzip": 104244
  }
 }

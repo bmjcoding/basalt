@@ -28,7 +28,7 @@ const range = (el: HTMLElement | null) => (el ? el.scrollHeight - el.clientHeigh
  * scrolls but the window, a port that can scroll and is not full yet (an ancestor whose block overflow is `auto` or `scroll` and whose inline overflow is not
  * hidden: a computed `auto` beside `overflow-x: hidden` is a wrapper, not a port) is the owner, with nothing to scroll: the reader is at its end.
  */
-function ownerOf(node: HTMLElement | null): HTMLElement | null {
+export function ownerOf(node: HTMLElement | null): HTMLElement | null {
   let idle: HTMLElement | null = null;
   for (let el = node?.parentElement ?? null; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
     if (!scrolls(el)) continue;

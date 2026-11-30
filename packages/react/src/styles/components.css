@@ -6219,7 +6219,8 @@
   .basalt-run-mark-face { display: grid; grid-area: 1 / 1; place-items: center; }
   .basalt-run-mark-face > * { display: grid; place-items: center; }
   .basalt-run-mark-face .basalt-spinner { color: inherit; }
-  .basalt-run-mark-face[data-state="queued"], .basalt-run-mark-face[data-state="success"] { color: var(--basalt-text-secondary); }
+  /* A stream's fact (state="none", the event-trace decision) is its kind glyph in secondary, as a passed step's; here, so forced colours' inherit wins after it. */
+  .basalt-run-mark-face[data-state="queued"], .basalt-run-mark-face[data-state="success"], .basalt-run-mark-face[data-state="none"] { color: var(--basalt-text-secondary); }
   .basalt-run-mark-face:is([data-state="running"], [data-state="retrying"]) { color: var(--basalt-text-primary); }
   .basalt-run-mark-face[data-state="failed"] { color: var(--basalt-status-danger); }
   /* Idle (not started) is CircleDashed in tertiary, as skipped and canceled; it has no breath and never animates, in any mode. */
@@ -6251,8 +6252,8 @@
 
   /* RunTimer: Geist Mono at text-xs, tertiary, tabular, in one Reserve cell as wide as its scale's widest form, end-aligned. A stage's own running
      time hides under the hold with its box kept, and is written again on release. */
-  .basalt-run-timer { display: inline-grid; font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-mono); font-variant-ligatures: none; font-variant-numeric: tabular-nums; color: var(--basalt-text-tertiary); white-space: nowrap; }
-  .basalt-run-timer > .basalt-reserve { justify-items: end; }
+  .basalt-run-timer, .basalt-trace-clock { display: inline-grid; font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-mono); font-variant-ligatures: none; font-variant-numeric: tabular-nums; color: var(--basalt-text-tertiary); white-space: nowrap; }
+  .basalt-run-timer > .basalt-reserve, .basalt-trace-clock > .basalt-reserve { justify-items: end; }
   .basalt-run-timer[data-held] { visibility: hidden; }
 
   /* StageBadge: one seat as wide as the widest face (the words in a hidden cell beside the dot's seat, which is braille's width), every face
@@ -13348,10 +13349,12 @@
      that wraps inside it, so nothing leaves the row's surface. The time follows the meta's ink, so a hover lifts it with the result. */
   .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-meta { display: flex; flex: 0 1 auto; align-items: baseline; justify-content: flex-end; min-width: 0; max-inline-size: 50%; font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-sm-line-height); white-space: normal; }
   .basalt-trace-result { min-width: 0; overflow-wrap: anywhere; text-align: end; }
-  .basalt-trace-step .basalt-disclosure-meta .basalt-run-timer { flex: none; color: inherit; line-height: inherit; }
+  .basalt-trace-step .basalt-disclosure-meta :is(.basalt-run-timer, .basalt-trace-clock) { flex: none; color: inherit; line-height: inherit; }
   .basalt-trace-diff { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  /* Under the hold a step's running time hides with its seat kept, and the dot before it goes with it. */
-  .basalt-disclosure-meta:has(> .basalt-run-timer[data-held]) > .basalt-trace-dot { visibility: hidden; }
+  /* Under the hold a step's running time hides with its seat kept, and the dot before it goes with it (in a stream, the clock's dot stays). */
+  .basalt-disclosure-meta:has(> .basalt-run-timer[data-held]) > .basalt-trace-dot:not([data-before="clock"]) { visibility: hidden; }
+  /* With no result, the clock's dot stands only before the length: under the hold it goes with it, so no dot trails the clock. */
+  .basalt-disclosure-meta:not(:has(> .basalt-trace-result)):has(> .basalt-run-timer[data-held]) > .basalt-trace-dot[data-before="clock"] { visibility: hidden; }
   /* A detail that holds a list keeps space-1-5 above and below it, so the first and last row's ring is never clipped (the panel already reaches space-1-5
      past it at the sides). It is read from the rendered list, at any depth of the app's own wrappers: any trace list inside a step's detail is that step's
      own list or lies inside it. */
@@ -13383,6 +13386,53 @@
     .basalt-trace-step .basalt-disclosure-meta .basalt-run-timer > .basalt-reserve { justify-items: start; }
     /* On touch a stacked row is space-1 above and below: one sentence line and one facts line make exactly 44 (4 + 18 + 18 + 4), not DisclosureRow's 62.
        With a fine pointer it keeps DisclosureRow's padding (46). Both are minimums: more lines grow the row. */
+    /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
+    @media (pointer: coarse), (width < 720px) {
+      .basalt-trace-step[data-facts] > .basalt-disclosure > .basalt-disclosure-row { padding-block: var(--basalt-space-1); }
+    }
+  }
+  /* ---- A stream of events (the event-trace decision, .review/council/event-trace/decision.md; DECISIONS 507 and 508) ----
+     A root TraceList with time="clock" or "stamp". A fact (state="none") is its kind glyph in secondary, as a passed step's is, and its sentence in the
+     row's secondary. The clock is drawn as the timer's seat is (the same font, size and ink), end-aligned in its Reserve seat. Days are EventLogRules on the
+     list's own line, as in a Stream. A plain row that a press or a load focuses (tabindex -1) draws no ring. The stream is its own container, whose
+     narrow form is under 480 (size-breakpoint-container), not 340: three facts do not fit under it. */
+  .basalt-trace-list[data-root] > .basalt-event-rule { padding-inline: 0; }
+  .basalt-trace-step[data-form="plain"] > .basalt-disclosure > .basalt-disclosure-row:focus { outline: none; }
+  .basalt-trace-list[data-root][data-time] { container: basalt-trace-stream / inline-size; }
+  /* From 480 a row is one line: the result, the length's seat space-3 after it and the clock's seat space-3 after that, no dot drawn (the comma is said). */
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container (480px); a container query cannot read a custom property */
+  @container basalt-trace-stream (width >= 480px) {
+    .basalt-trace-dot[data-spaced]::before { content: none; }
+    .basalt-trace-dot + :is(.basalt-run-timer, .basalt-trace-clock) { margin-inline-start: var(--basalt-space-3); }
+    /* A row that carries a length beside its clock holds one more seat than a trace's: the meta's cap grows by space-12, so a short result stays on one line. */
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-meta:has(> .basalt-run-timer) { max-inline-size: calc(50% + var(--basalt-space-12)); }
+  }
+  /* Under 480 the facts go under the sentence, start-aligned on its edge, in the order clock, result, length (grid order; the DOM and what is said keep
+     sentence, result, length, clock), a middle dot between each two that are drawn. The clock's seat is fixed, so the clocks and the dot after them hold one
+     x down the list, and the length's seat trails unseen: a ticking length grows into free room. The end seat stays on the first line. On touch a row is
+     space-1 above and below, so one sentence line and one facts line are exactly 44; with a fine pointer 46. */
+  /* stylelint-disable-next-line basalt/container-length -- size-breakpoint-container (480px); a container query cannot read a custom property */
+  @container basalt-trace-stream (width < 480px) {
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row { display: grid; grid-template-columns: var(--basalt-size-icon-sm) minmax(0, 1fr) var(--basalt-size-icon-sm); column-gap: var(--basalt-space-2); row-gap: 0; }
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-mark { grid-area: 1 / 1; }
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-title { grid-area: 1 / 2; }
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-chevron { grid-area: 1 / 3; }
+    /* One facts line that never wraps between facts (a dot would lead or trail a line): a result too long for its room wraps inside itself, as in the trace. */
+    /* The facts line spans the end seat's column too (the end seat is on the first line only). */
+    .basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row > .basalt-disclosure-meta { display: flex; flex-wrap: nowrap; justify-content: flex-start; grid-column: 2 / -1; grid-row: 2; justify-self: start; max-inline-size: 100%; text-align: start; }
+    /* A clock does not tick, and a finished length no longer changes: under 480 each takes its own width, not its seat's, so no reserved room shows before a
+       dot or inside the line. A running length keeps its seat, so a tick moves nothing. */
+    .basalt-trace-step .basalt-disclosure-meta > :is(.basalt-trace-clock, .basalt-run-timer:not([data-running])) > .basalt-reserve > :not([data-on]) { display: none; }
+    .basalt-trace-step .basalt-disclosure-meta > :is(.basalt-trace-dot, .basalt-trace-clock, .basalt-run-timer) { flex: none; }
+    .basalt-trace-step .basalt-disclosure-meta > .basalt-said { order: -1; }
+    .basalt-trace-step .basalt-disclosure-meta > .basalt-trace-clock { order: 0; }
+    .basalt-trace-step .basalt-disclosure-meta > .basalt-trace-dot[data-before="clock"] { order: 1; }
+    .basalt-trace-step .basalt-disclosure-meta > .basalt-trace-result { order: 2; text-align: start; }
+    .basalt-trace-step .basalt-disclosure-meta > .basalt-trace-dot[data-before="length"] { order: 3; }
+    .basalt-trace-step .basalt-disclosure-meta > .basalt-run-timer { order: 4; }
+    /* Each fact is a flex item, so the dot's own spaces are kept (an item's line would trim them). */
+    .basalt-trace-step .basalt-disclosure-meta > .basalt-trace-dot[data-spaced]::before { white-space: pre; }
+    .basalt-trace-step .basalt-disclosure-meta > :is(.basalt-run-timer, .basalt-trace-clock) > .basalt-reserve { justify-items: start; }
     /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-md (720px): a media query cannot read a token; under it the touch sizes apply whatever the pointer */
     @media (pointer: coarse), (width < 720px) {
       .basalt-trace-step[data-facts] > .basalt-disclosure > .basalt-disclosure-row { padding-block: var(--basalt-space-1); }
