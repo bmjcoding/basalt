@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { inOverlay, isOverlayOpen } from "./overlay-open";
+import { inOpenOverlay, isOverlayOpen } from "./overlay-open";
 import type { FocusPlace } from "./route-focus";
 
 export interface UseFocusNetOptions {
@@ -14,8 +14,9 @@ export interface UseFocusNetOptions {
  * on the page's landing place: usually its title (`AppHeader`'s `titleRef`), the same place `useRouteFocus` lands on. A reader who clicks the
  * page's background, or a focus the app moves itself, is left alone: only a focus lost with its control, while the control held it, is caught (a control
  * left on purpose and removed later is not). A control that lets go of focus just before it goes still counts as removed: one removed in the same task
- * as its blur or the next, and one inside a dialog, sheet or menu that blurred it with no press of the pointer, as WebKit does on Escape in a dialog (the
- * blur, then the removal once the closing has run). Use it once, in the shell.
+ * as its blur or the next, and one inside a popup over the page (a dialog, sheet or menu that `isOverlayOpen` counts, never an in-flow listbox or menu)
+ * that blurred it with no press of the pointer, as WebKit does on Escape in a dialog (the blur, then the removal once the closing has run); a press on the
+ * page after that blur forgets it. Use it once, in the shell.
  */
 export function useFocusNet(target: FocusPlace, { enabled = true }: UseFocusNetOptions = {}): void {
   const aim = React.useRef(target);
@@ -31,11 +32,17 @@ export function useFocusNet(target: FocusPlace, { enabled = true }: UseFocusNetO
       const id = window.setTimeout(() => { timers.delete(id); run(); }, 0);
       timers.add(id);
     };
-    // A pointer press in this task: a blur it causes is the reader's.
+    // A pointer press in this task: a blur it causes is the reader's. A press that finds focus already gone from the last control (a popup's control kept
+    // after its blur) is the reader choosing somewhere else: that control is forgotten.
     let pressing = false;
+    let pressTimer = 0;
     const press = () => {
       pressing = true;
-      later(() => { pressing = false; });
+      if (last !== null && doc.activeElement !== last) last = null;
+      window.clearTimeout(pressTimer);
+      timers.delete(pressTimer);
+      pressTimer = window.setTimeout(() => { timers.delete(pressTimer); pressing = false; }, 0);
+      timers.add(pressTimer);
     };
     const track = (event: FocusEvent) => {
       if (event.target instanceof Element) last = event.target;
@@ -47,7 +54,7 @@ export function useFocusNet(target: FocusPlace, { enabled = true }: UseFocusNetO
     const left = (event: FocusEvent) => {
       const control = last;
       if (event.relatedTarget !== null || control === null || event.target !== control) return;
-      if (!pressing && inOverlay(control)) return;
+      if (!pressing && inOpenOverlay(control)) return;
       later(() => later(() => {
         if (last === control && control.isConnected && doc.activeElement !== control) last = null;
       }));

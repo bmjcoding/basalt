@@ -37,8 +37,9 @@ export interface UseRouteFocusOptions {
   /**
    * How the page was reached. Default "push". "replace" with a new key is a new page too, and behaves as a push. "pop" is Back or Forward: the hook never
    * scrolls (the browser, or `useScrollRestore`, puts the reader back), and takes focus only when nothing has it once any popup has gone, never from an
-   * element the app gave it. Focus still on the page that left counts as nothing: on that page's landing place (an `AppHeader` title outlives the page it
-   * named), or on an element no longer in the page's content (removed, hidden or inert).
+   * element the app gave it. Focus still on the page that left counts as nothing: left on that page's landing place (an `AppHeader` title outlives the
+   * page it named), or on an element no longer in the page's content (removed, hidden, inert or `aria-hidden`). Focus the app moves during the change is
+   * kept, even onto that title.
    */
   navigation?: RouteNavigation;
   /**
@@ -97,13 +98,19 @@ export function useRouteFocus({ key, title, target, fromControl = false, navigat
   const popup = React.useRef(false);
   // The landing place of the page that leaves, read in the same render (the old page is still drawn): focus left on it is not kept on a pop.
   const left = React.useRef<HTMLElement | null>(null);
-  // Where this hook last put focus: the page that leaves' landing place too, when the target is found anew each page.
+  // Where this hook put focus for the page that leaves (only that page: cleared at every change of key), its landing place too when the target is found
+  // anew each page.
   const landed = React.useRef<HTMLElement | null>(null);
+  // What had focus as the page changed: on a pop, focus still there stayed behind; focus anywhere else was given back by the app during the change.
+  const stayed = React.useRef<Element | null>(null);
   // Read once a key, in its first render: a render repeated before the commit would read the new page's target as the old one's.
   const read = React.useRef(key);
   if (!Object.is(seen.current, key) && typeof document !== "undefined") {
     popup.current = isOverlayOpen(document);
-    if (!Object.is(read.current, key)) left.current = resolve(before);
+    if (!Object.is(read.current, key)) {
+      left.current = resolve(before);
+      stayed.current = document.activeElement;
+    }
     read.current = key;
   }
   React.useEffect(() => {
@@ -120,8 +127,12 @@ export function useRouteFocus({ key, title, target, fromControl = false, navigat
       else window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
     document.title = heading.current;
+    // The page that left's landing place, taken now and cleared, so it never outlives the change after this one.
+    const wasLanded = landed.current;
+    landed.current = null;
     if (control.current) return undefined;
-    const stale = pop ? [left.current, landed.current] : [];
+    // On a pop, focus that stayed behind on the page that left's landing place is not kept; focus the app moved during the change always is.
+    const stale = pop ? [left.current, wasLanded].filter((element): element is HTMLElement => element !== null && element === stayed.current) : [];
     return land(() => resolve(aim.current), () => { document.title = heading.current; }, popup.current || isOverlayOpen(document), pop, stale, (element) => { landed.current = element; });
   }, [key]);
   React.useEffect(() => {
@@ -194,7 +205,7 @@ function land(find: () => HTMLElement | null, named: () => void, hold: boolean, 
   doc.addEventListener("keydown", reader, true);
   doc.addEventListener("pointerdown", reader, true);
   // A popup leaving (removed, hidden, its closing ended) and a landing place arriving are both changes to the document.
-  watch.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "inert", "data-closed", "data-ending-style", "style", "class"] });
+  watch.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "inert", "aria-hidden", "data-closed", "data-ending-style", "style", "class"] });
   attempt();
   return stop;
 }

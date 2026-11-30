@@ -1314,8 +1314,6 @@
      (DECISIONS 155): edge to edge, the head and foot held, the body scrolling. Its top is held where it opened (the script writes --_dialog-top), so what grows grows
      downward; the height is at most the window less space-4 above and below (the dialog's own max-height), and less its top once the top is held. */
   .basalt-dialog[data-form] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-  /* Its real <form> draws no box: the head, body and foot stay the dialog's flex items. */
-  .basalt-dialog-form { display: contents; }
   /* A dialog with a port (cimip-gaps-3 t7): the dialog is the host (rim, radius, fill, shadow) and clips; the port holds the padding and the children,
      scrolls when the dialog is taller than the window and fades at each edge that hides more. While it is a keyboard stop of its own its ring is the
      host's, at -2 (the host's ::after, above the port). A form has its body for a port, and a composed dialog (search) its own. */
@@ -5680,8 +5678,10 @@
   /* A mark: a chart marker on the line (the first a diamond, the second a square), 8px, chart-observed, ringed size-cut in the surface's colour. */
   .basalt-sparkline-mark { --_cut: var(--_surface, var(--basalt-surface-page)); fill: var(--basalt-chart-observed); stroke: var(--_cut); paint-order: stroke; }
   .basalt-sparkline-key .basalt-sparkline-mark { stroke: none; }
-  .basalt-sparkline-times { position: relative; display: flex; justify-content: space-between; grid-column: 2; block-size: var(--basalt-space-4); margin-block-start: var(--basalt-space-1); color: var(--basalt-chart-axis); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-space-4); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .basalt-sparkline-times-middle { position: absolute; inset-inline-start: 50%; transform: translateX(-50%); }
+  /* The lane is one 16px line while its ends fit; ends that do not (a long zone name, as `SourceStamp`'s does) wrap inside their halves, never past the plot. */
+  .basalt-sparkline-times { position: relative; display: flex; justify-content: space-between; gap: var(--basalt-space-2); grid-column: 2; min-block-size: var(--basalt-space-4); margin-block-start: var(--basalt-space-1); color: var(--basalt-chart-axis); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-space-4); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+  .basalt-sparkline-times > :last-child { text-align: end; }
+  .basalt-sparkline-times-middle { position: absolute; inset-inline-start: 50%; transform: translateX(-50%); white-space: nowrap; }
   .basalt-sparkline-times-middle:dir(rtl) { transform: translateX(50%); }
   .basalt-sparkline-times[data-crowded] > .basalt-sparkline-times-middle { visibility: hidden; }
   .basalt-sparkline-key { display: flex; flex-wrap: wrap; column-gap: var(--basalt-space-3); grid-column: 2; margin-block-start: var(--basalt-space-1); color: var(--basalt-text-secondary); font-size: var(--basalt-text-xs-size); line-height: var(--basalt-text-xs-line-height); font-variant-numeric: tabular-nums; }
@@ -13076,7 +13076,7 @@
   .basalt-release-head > .basalt-release-copy { grid-column: 2; grid-row: 2; align-self: center; margin-block: calc(-1 * var(--basalt-size-tap-min)); }
   .basalt-release-heading { margin: 0; font: var(--basalt-font-weight-semibold) var(--basalt-text-2xl-size) / var(--basalt-text-2xl-line-height) var(--basalt-font-family-sans); letter-spacing: var(--basalt-text-2xl-tracking); text-wrap: balance; overflow-wrap: break-word; }
   /* The number standing alone is mono; in a line with its date (a headline's meta line) it is Geist, as at the foot. */
-  .basalt-release-version { font-family: var(--basalt-font-family-mono); font-variant-ligatures: none; letter-spacing: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .basalt-release-version { font-family: var(--basalt-font-family-mono); font-variant-ligatures: none; letter-spacing: 0; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
   .basalt-release-version[data-words] { font-family: var(--basalt-font-family-sans); letter-spacing: var(--basalt-text-2xl-tracking); }
   .basalt-release-meta { margin: 0; color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); letter-spacing: var(--basalt-text-sm-tracking); font-variant-numeric: tabular-nums; }
   .basalt-release-badges { display: inline-flex; gap: var(--basalt-space-2); margin-inline-start: var(--basalt-space-2); vertical-align: middle; }

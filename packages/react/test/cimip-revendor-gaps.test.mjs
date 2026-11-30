@@ -3,7 +3,7 @@
 // `useFocusNet` catches a control that blurred just before it was removed, in WebKit too; (3) `useRouteFocus` on a pop lets go of the page that left's
 // title; (4) a stage's clock writes the instant in `datetime`; (5) `Sparkline` takes `timeZoneName`; (6) `CommandMenu` keeps Enter, the arrows, Escape
 // and Backspace typed before its field has focus from the page; (7) `DialogContent form` draws a real form, so `submitOnModEnter` finds its action.
-// Driven in Chromium (and item 2 in WebKit) against the built package and its stylesheet. Synthetic data in two unlike domains (a bakery and a tide gauge).
+// The review pass (Neon's and Astra's blocking items) is at the end, in Chromium and WebKit. Driven in Chromium (and item 2 in WebKit) against the built package and its stylesheet. Synthetic data in two unlike domains (a bakery and a tide gauge).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -326,7 +326,7 @@ ${render("<App />")}`;
     const { page } = await open(FORM);
     try {
       const href = await page.evaluate(() => location.href);
-      assert.equal(await page.evaluate(() => document.querySelector("#update").form === document.querySelector("#dialog form") && document.querySelector("#publish").form === document.querySelector("#dialog form")), true, "one form owns the field and the action");
+      assert.equal(await page.evaluate(() => { const own = document.querySelector("#dialog form.basalt-dialog-form"); return document.querySelector("#update").form === own && document.querySelector("#publish").form === own && document.querySelector("#headline").form === own; }), true, "one form owns the fields and the action");
       await page.focus("#update");
       await page.keyboard.type("Gauge back online");
       await page.keyboard.press("ControlOrMeta+Enter");
@@ -338,23 +338,17 @@ ${render("<App />")}`;
       assert.equal(await page.evaluate(() => window.submits), 2, "the content's onSubmit hears each submit");
       await page.waitForTimeout(100);
       assert.equal(await page.evaluate(() => location.href), href, "the browser's submit was cancelled");
-      // No box: the head, body and foot are still the dialog's own flex items, edge to edge, the foot at its bottom.
-      const geometry = await page.evaluate(() => {
+      // The form is a hidden sibling after the parts, never around them: the head, body and foot are the dialog's own children, as before.
+      const shape = await page.evaluate(() => {
         const dialog = document.querySelector("#dialog");
-        const form = dialog.querySelector("form");
-        const d = dialog.getBoundingClientRect();
-        const head = dialog.querySelector(".basalt-sheet-head").getBoundingClientRect();
-        const foot = dialog.querySelector(".basalt-sheet-foot").getBoundingClientRect();
-        const rim = (d.width - dialog.clientWidth) / 2;
-        return { display: getComputedStyle(form).display, boxes: form.getClientRects().length, top: head.top - d.top - rim, bottom: d.bottom - foot.bottom - rim, width: foot.width - dialog.clientWidth };
+        const form = dialog.querySelector("form.basalt-dialog-form");
+        return { parent: form.parentElement === dialog, empty: form.children.length, boxes: form.getClientRects().length, parts: [...dialog.children].map((el) => el.className.split(" ")[0]) };
       });
-      assert.equal(geometry.display, "contents");
-      assert.equal(geometry.boxes, 0);
-      for (const side of ["top", "bottom", "width"]) assert.ok(Math.abs(geometry[side]) <= 0.5, `${side}: ${geometry[side]}`);
+      assert.deepEqual(shape, { parent: true, empty: 0, boxes: 0, parts: ["basalt-sheet-head", "basalt-sheet-body-host", "basalt-sheet-foot", "basalt-dialog-form"] });
     } finally { await page.close(); }
   });
 
-  test("a form of the app's own inside it is kept: Basalt draws none, and the app's action submits the app's form", async () => {
+  test("a form of the app's own inside it is kept: nothing nests, and the app's action submits the app's form", async () => {
     const { page } = await open(`
 window.got = 0;
 function App() {
@@ -367,8 +361,8 @@ function App() {
 ${render("<App />")}`);
     try {
       const href = await page.evaluate(() => location.href);
-      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#dialog form")].map((f) => f.id)), ["own"], "one form, the app's");
-      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#dialog .basalt-dialog-form")).display), "contents");
+      assert.equal(await page.evaluate(() => document.querySelectorAll("form form").length), 0, "no form inside another");
+      assert.deepEqual(await page.evaluate(() => [document.querySelector("#where").form?.id, document.querySelector("#declare").form?.id, document.querySelector("#where").hasAttribute("form")]), ["own", "own", false], "the app's form keeps its own");
       await page.click("#declare");
       await page.focus("#where");
       await page.keyboard.press("Enter");
@@ -376,4 +370,282 @@ ${render("<App />")}`);
       assert.equal(await page.evaluate(() => location.href), href);
     } finally { await page.close(); }
   });
+});
+
+// ---- The review pass (Neon's review and Astra's red team of #237), each in Chromium and WebKit, on a development build so React's own errors are seen.
+const ENGINES = ["chromium", "webkit"];
+let webkitBrowser;
+after(async () => { await webkitBrowser?.close(); });
+/** The fixture as an app's development build bundles it, on a page of `engine`'s with the real stylesheet; the console's errors are collected. */
+async function devPage(engine, body, { viewport = { width: 1000, height: 800 }, padding = 0 } = {}) {
+  const { build } = await import("esbuild");
+  const host = engine === "webkit" ? (webkitBrowser ??= await webkit.launch()) : browser;
+  const page = await host.newPage({ viewport });
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", (error) => errors.push(error.message));
+  const css = fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8");
+  await page.setContent(`<!doctype html><html data-theme="dark" lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><style>body { margin: 0; padding: ${padding}px; background: var(--basalt-surface-page); color: var(--basalt-text-primary); }</style></head><body><div id="root"></div></body></html>`);
+  const script = (await build({
+    stdin: { contents: `import * as React from "react"; import { createRoot } from "react-dom/client"; import { flushSync } from "react-dom"; import * as B from "./dist/index.js"; ${body}`, resolveDir: pkg, loader: "tsx" },
+    bundle: true, format: "iife", write: false, jsx: "automatic", platform: "browser", logLevel: "silent", define: { "process.env.NODE_ENV": '"development"' },
+  })).outputFiles[0].text;
+  await page.addScriptTag({ content: script });
+  return { page, errors };
+}
+
+describe("review 1: DialogContent form never nests a form and never draws its parts again", () => {
+  const STEPS = `
+window.log = { mounts: 0, submits: 0, own: 0, late: 0, pressed: 0 };
+function Counter() { React.useEffect(() => { window.log.mounts += 1; }, []); return null; }
+function Late() {
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setReady(true), 150); return () => clearTimeout(t); }, []);
+  return ready ? <form id="late" onSubmit={(e) => { e.preventDefault(); window.log.late += 1; }}><B.Field label="Gauge"><B.Input id="late-input" /></B.Field></form> : <p id="loading">Loading gauges</p>;
+}
+function App() {
+  const [step, setStep] = React.useState("own");
+  window.step = setStep;
+  return <B.Dialog defaultOpen><B.DialogContent form id="dialog" onSubmit={() => { window.log.submits += 1; }}>
+    <B.SheetHeader closeLabel="Close"><B.DialogTitle>Declare a flood watch</B.DialogTitle></B.SheetHeader>
+    <B.SheetBody><Counter /><B.Field label="Draft"><B.Input id="draft" /></B.Field>
+      {step === "own" ? <B.Form id="own" onSubmit={(e) => { e.preventDefault(); window.log.own += 1; }}><B.Field label="Where"><B.Input id="where" /></B.Field></B.Form> : null}
+      {step === "plain" ? <B.Field label="Note"><B.Textarea id="note" submitOnModEnter /></B.Field> : null}
+      {step === "late" ? <Late /> : null}
+    </B.SheetBody>
+    <B.SheetFooter><B.DialogActions><B.Button type="submit" id="publish" onClick={() => { window.log.pressed += 1; }}>Publish</B.Button></B.DialogActions></B.SheetFooter>
+  </B.DialogContent></B.Dialog>;
+}
+createRoot(document.getElementById("root")).render(<App />);`;
+  const owner = (page, selector) => page.evaluate((s) => { const f = document.querySelector(s)?.form; return f ? (f.id === "own" || f.id === "late" ? f.id : f.classList.contains("basalt-dialog-form") ? "dialog" : f.id) : null; }, selector);
+
+  for (const engine of ENGINES) {
+    test(`${engine}: an app's form at opening, plain fields after it, and a form that arrives later: each control's owner is right, its keys work, nothing mounts twice, no React error`, async () => {
+      const { page, errors } = await devPage(engine, STEPS);
+      try {
+        await page.waitForSelector("#where");
+        const href = await page.evaluate(() => location.href);
+        assert.equal(await page.evaluate(() => document.querySelectorAll("form form").length), 0, "no form inside another");
+        assert.equal(await owner(page, "#where"), "own");
+        assert.equal(await owner(page, "#draft"), "dialog", "a field outside the app's form is the dialog's");
+        await page.focus("#where");
+        await page.keyboard.press("Enter");
+        assert.equal(await page.evaluate(() => window.log.own), 1, "Enter in the app's form submits the app's form");
+        await page.fill("#draft", "High water at 14:10");
+        // Step two: no form of the app's; the text area and the action are the dialog's form's.
+        await page.evaluate(() => window.step("plain"));
+        await page.waitForSelector("#note");
+        await page.waitForFunction(() => document.querySelector("#note")?.form !== null);
+        assert.equal(await owner(page, "#note"), "dialog");
+        await page.focus("#note");
+        await page.keyboard.type("Rising");
+        await page.keyboard.press("ControlOrMeta+Enter");
+        assert.equal(await page.evaluate(() => window.log.pressed), 1, "Mod+Enter pressed Publish");
+        // Step three: a child draws its own form after a moment.
+        await page.evaluate(() => window.step("late"));
+        await page.waitForSelector("#late-input");
+        assert.equal(await page.evaluate(() => document.querySelectorAll("form form").length), 0);
+        await page.waitForFunction(() => document.querySelector("#late-input")?.form?.id === "late");
+        await page.focus("#late-input");
+        await page.keyboard.press("Enter");
+        assert.equal(await page.evaluate(() => window.log.late), 1, "Enter in the late form submits it");
+        await page.waitForTimeout(100);
+        assert.equal(await page.evaluate(() => location.href), href, "nothing navigated");
+        assert.equal(await page.inputValue("#draft"), "High water at 14:10", "the draft is kept");
+        assert.equal(await page.evaluate(() => window.log.mounts), 1, "the content mounted once");
+        assert.deepEqual(errors, []);
+      } finally { await page.close(); }
+    });
+  }
+});
+
+describe("review 2: the tray's seats and a requested list that arrives later", () => {
+  const TRAY = `
+function App() {
+  const [rows, setRows] = React.useState(["a", "b", "c"]); window.set = setRows;
+  const [shown, setShown] = React.useState(false);
+  const all = rows.flatMap((k) => (k === "b" && shown ? ["p1", "p2", "p3", "b"] : [k]));
+  const toggle = () => { const go = () => setShown((s) => !s); if (window.delay) setTimeout(go, window.delay); else go(); };
+  return <div style={{ padding: 24 }}><B.Tray label="Waiting on you" summary={(n) => n + " waiting"}>
+    {all.map((k) => <B.TrayRow key={k} actions={k === "b" ? <B.Button size="sm" id="show" onClick={toggle}>{shown ? "Hide" : "Show"}</B.Button> : <B.Button size="sm">Approve</B.Button>}>Order {k} needs a second proof</B.TrayRow>)}
+  </B.Tray></div>;
+}
+createRoot(document.getElementById("root")).render(<App />);`;
+  const state = (page) => page.evaluate(() => ({
+    rows: [...document.querySelectorAll(".basalt-tray-row[data-tray-key]")].map((r) => r.getAttribute("data-tray-key")),
+    seats: [...document.querySelectorAll("[data-tray-seat]")].map((r) => r.getAttribute("data-tray-seat")),
+    show: Math.round(document.querySelector("#show").getBoundingClientRect().top),
+  }));
+
+  for (const engine of ENGINES) {
+    test(`${engine}: Show, Hide, Show, Hide under the pointer: one place a key, no empty seat left behind, Show where it was each time`, async () => {
+      const { page, errors } = await devPage(engine, TRAY, { viewport: { width: 1440, height: 900 } });
+      try {
+        await page.waitForSelector("#show");
+        const box = await page.locator("#show").boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.focus("#show");
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(50);
+        const first = await state(page);
+        assert.deepEqual(first.rows, ["a", "p1", "p2", "p3", "b", "c"]);
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(50);
+        assert.deepEqual((await state(page)).seats, ["p1", "p2", "p3"], "Hide under the pointer keeps the seats");
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(50);
+        const again = await state(page);
+        assert.deepEqual(again.rows, ["a", "p1", "p2", "p3", "b", "c"]);
+        assert.deepEqual(again.seats, [], "the rows took their seats back");
+        assert.equal(again.show, first.show, "Show is where it was the first time");
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(50);
+        assert.deepEqual((await state(page)).seats, ["p1", "p2", "p3"], "one seat a key");
+        assert.deepEqual(errors, [], "no duplicate key");
+      } finally { await page.close(); }
+    });
+
+    test(`${engine}: Show's list arriving 100ms after the press sits beside Show; an arrival nobody asked for in that wait is still held`, async () => {
+      const { page, errors } = await devPage(engine, TRAY, { viewport: { width: 1440, height: 900 } });
+      try {
+        await page.waitForSelector("#show");
+        await page.evaluate(() => { window.delay = 100; });
+        const box = await page.locator("#show").boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.waitForTimeout(30);
+        const before = await state(page);
+        await page.evaluate(() => window.set(["z", "a", "b", "c"]));
+        await page.waitForTimeout(20);
+        const held = await state(page);
+        assert.equal(held.show, before.show, "the unasked arrival moved nothing under the pointer");
+        await page.waitForFunction(() => document.querySelector('[data-tray-key="p1"]'));
+        const rows = (await state(page)).rows;
+        assert.deepEqual(rows.slice(rows.indexOf("p1"), rows.indexOf("p1") + 4), ["p1", "p2", "p3", "b"], `the list sits right before Show's row: ${rows}`);
+        assert.deepEqual(errors, []);
+      } finally { await page.close(); }
+    });
+  }
+});
+
+describe("review 3: useFocusNet keeps only a popup's blurred control", () => {
+  const NET2 = `
+function App() {
+  const title = React.useRef(null);
+  const [shown, setShown] = React.useState(true);
+  const [open, setOpen] = React.useState(false);
+  window.drop = () => flushSync(() => setShown(false));
+  window.openIt = () => setOpen(true);
+  window.closeIt = () => setOpen(false);
+  B.useFocusNet(title);
+  return <><h1 tabIndex={-1} ref={title} id="title">Harbour gauge</h1><p id="blank" style={{ height: 200 }}>Background</p>
+    {shown ? <div role="listbox" aria-label="Gauges"><div role="option" aria-selected="false" tabIndex={-1} id="opt">North pier</div></div> : null}
+    {shown ? <div role="dialog" aria-label="Note"><button id="inline">Inline</button></div> : null}
+    <B.Dialog open={open} onOpenChange={setOpen}><B.DialogContent><B.DialogTitle>Gauge</B.DialogTitle><button id="inside">Got it</button></B.DialogContent></B.Dialog></>;
+}
+createRoot(document.getElementById("root")).render(<App />);`;
+
+  for (const engine of ENGINES) {
+    test(`${engine}: a blurred option of an in-flow listbox, or a button of an inline role=dialog, removed later, pulls nothing; a popup's control blurred, then a press on the page, pulls nothing`, async () => {
+      const { page } = await devPage(engine, NET2);
+      try {
+        await page.waitForSelector("#opt");
+        for (const id of ["opt", "inline"]) {
+          await page.focus(`#${id}`);
+          await page.evaluate(() => document.activeElement.blur());
+          await page.waitForTimeout(100);
+        }
+        await page.evaluate(() => window.drop());
+        await page.waitForTimeout(150);
+        assert.equal(await page.evaluate(() => document.activeElement === document.body), true, `focus moved to ${await focused(page)}`);
+        // A popup's control blurred with no press is kept for its removal, until the reader presses the page.
+        await page.evaluate(() => window.openIt());
+        await page.waitForFunction(() => document.activeElement?.id === "inside");
+        await page.evaluate(() => document.activeElement.blur());
+        await page.evaluate(() => document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+        await page.evaluate(() => window.closeIt());
+        await page.waitForSelector("#inside", { state: "detached" });
+        await page.waitForTimeout(150);
+        assert.equal(await page.evaluate(() => document.activeElement === document.body), true, `focus moved to ${await focused(page)}`);
+      } finally { await page.close(); }
+    });
+  }
+});
+
+describe("review 4: useRouteFocus forgets a landing two changes old, and keeps what the app gives back", () => {
+  const ROUTES2 = `
+function App() {
+  const title = React.useRef(null);
+  const [at, setAt] = React.useState({ key: "start", how: "push", control: false, give: null });
+  window.go = (key, how, more = {}) => setAt({ key, how, control: false, give: null, ...more });
+  const targets = { start: title, a: () => document.getElementById("shell-btn"), b: title, c: title, row: title, field: () => document.getElementById("field") };
+  B.useRouteFocus({ key: at.key, title: at.key, target: targets[at.key], navigation: at.how, fromControl: at.control });
+  React.useLayoutEffect(() => { if (at.give) document.getElementById(at.give)?.focus(); }, [at]);
+  return <><h1 tabIndex={-1} ref={title} id="title">{at.key}</h1><button id="shell-btn">Shell</button>
+    {at.key === "row" ? <a href="#r" id="row">INC-0066</a> : null}{at.key === "field" ? <textarea id="field" aria-label="Message" /> : null}</>;
+}
+createRoot(document.getElementById("root")).render(<App />);`;
+
+  for (const engine of ENGINES) {
+    test(`${engine}: push A (lands a shell button), B by a control, pop C that gives the button back: kept; push, pop restoring a row, pop restoring the shared title: kept`, async () => {
+      const { page } = await devPage(engine, ROUTES2);
+      try {
+        await page.waitForSelector("#title");
+        await page.evaluate(() => window.go("a", "push"));
+        await page.waitForFunction(() => document.activeElement?.id === "shell-btn");
+        await page.evaluate(() => window.go("b", "push", { control: true }));
+        await page.waitForTimeout(50);
+        await page.evaluate(() => window.go("c", "pop", { give: "shell-btn" }));
+        await page.waitForTimeout(100);
+        assert.equal(await focused(page), "shell-btn", "Neon: focus the app gave back on a later pop is kept");
+        // Astra: a push to the shared title, a pop that restores a row, then a pop that restores the shared title on a page whose own place is a field.
+        await page.evaluate(() => window.go("b", "push"));
+        await page.waitForFunction(() => document.activeElement?.id === "title");
+        await page.evaluate(() => window.go("row", "pop", { give: "row" }));
+        await page.waitForTimeout(100);
+        assert.equal(await focused(page), "row");
+        await page.evaluate(() => window.go("field", "pop", { give: "title" }));
+        await page.waitForTimeout(100);
+        assert.equal(await focused(page), "title", "the title the app gave back is kept");
+        // And the fault the item fixed still holds: the title left behind by a push is not kept on Back.
+        await page.evaluate(() => window.go("b", "push"));
+        await page.waitForFunction(() => document.activeElement?.id === "title");
+        await page.evaluate(() => window.go("field", "pop"));
+        await page.waitForFunction(() => document.activeElement?.id === "field", null, { timeout: 2000 }).catch(async () => assert.fail(`focus stayed on ${await focused(page)}`));
+      } finally { await page.close(); }
+    });
+  }
+});
+
+describe("review 5: a long zone name never widens a phone", () => {
+  const T0 = Date.UTC(2026, 10, 30, 14, 0);
+  const LINE = `createRoot(document.getElementById("root")).render(<B.Sparkline label="Tide, m" data={[1.2, 1.4, 1.1, 1.6]} times={[${T0}, ${T0 + 1_200_000}, ${T0 + 2_400_000}, ${T0 + 3_600_000}]} timeZone="Australia/Sydney" timeZoneName="long" marks={[{ time: ${T0 + 1_200_000}, label: "Calibration" }]} />);`;
+  for (const engine of ENGINES) {
+    test(`${engine}: at 390 with 16px of page padding, Australia/Sydney in long form: no sideways scroll, both ends whole inside the plot's width, the image's name complete`, async () => {
+      const { page } = await devPage(engine, LINE, { viewport: { width: 390, height: 844 }, padding: 16 });
+      try {
+        await page.waitForSelector(".basalt-sparkline-times");
+        await page.waitForTimeout(100);
+        const out = await page.evaluate(() => {
+          const lane = document.querySelector(".basalt-sparkline-times");
+          const ends = [lane.firstElementChild, lane.lastElementChild];
+          const box = lane.getBoundingClientRect();
+          return {
+            scroll: document.documentElement.scrollWidth,
+            inside: ends.every((el) => { const r = el.getBoundingClientRect(); return r.left >= box.left - 0.5 && r.right <= box.right + 0.5; }),
+            words: ends.map((el) => el.textContent),
+            said: document.querySelector(".basalt-sparkline svg[role='img']").getAttribute("aria-label"),
+            key: document.querySelector(".basalt-sparkline-key").getBoundingClientRect().right <= document.documentElement.clientWidth,
+          };
+        });
+        assert.ok(out.scroll <= 390, `the page is ${out.scroll} wide`);
+        assert.ok(out.inside, "both ends inside the lane");
+        assert.ok(out.key, "the key inside the page");
+        for (const word of out.words) assert.match(word, /Australian Eastern Daylight Time$/, "each end whole, its zone not shortened");
+        assert.match(out.said, /Australian Eastern Daylight Time to .*Australian Eastern Daylight Time/);
+      } finally { await page.close(); }
+    });
+  }
 });

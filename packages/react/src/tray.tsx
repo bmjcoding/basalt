@@ -216,9 +216,9 @@ export function Tray({ label: labelProp, sheetLabel, summary, showLabel = "Show"
       onPointerEnter={(event) => { onPointerEnter?.(event); enter(event); }}
       onPointerLeave={(event) => { onPointerLeave?.(event); leave(event); }}
       // A press inside the tray, the sheet's rows included (React's events pass through the portal): what arrives from it is the reader's own.
-      onPointerDownCapture={(event) => { hold.pressed(); onPointerDownCapture?.(event); }}
-      onClickCapture={(event) => { hold.pressed(); onClickCapture?.(event); }}
-      onKeyDownCapture={(event) => { hold.pressed(); onKeyDownCapture?.(event); }}
+      onPointerDownCapture={(event) => { hold.pressed(event.target); onPointerDownCapture?.(event); }}
+      onClickCapture={(event) => { hold.pressed(event.target); onClickCapture?.(event); }}
+      onKeyDownCapture={(event) => { hold.pressed(event.target); onKeyDownCapture?.(event); }}
     >
       {/* The port (cimip-gaps-3 t7): docked in an app's foot at its cap, the rows scroll here and fade at each edge that hides more; the rim stays the tray's. */}
       <TrayPort labelledBy={sectionId}>
@@ -291,6 +291,30 @@ function rowHeight(boxes: Array<HTMLElement | null>, key: string): number | unde
 type Step = "natural" | "end" | "start" | "wait";
 const STEPS: readonly Step[] = ["natural", "end", "start", "wait"];
 
+/** Where an arrival belongs: after the nearest row before it in the app's order that is drawn, else before the first drawn row (the start). */
+function placeNatural(kept: Place[], arrivals: Place[], natural: Place[]): Place[] {
+  const items = [...kept];
+  for (const arrival of arrivals) {
+    const at = natural.findIndex((place) => place.key === arrival.key);
+    const prior = natural.slice(0, at).reverse().find((place) => items.some((item) => item.key === place.key && item.seat === undefined));
+    const index = prior ? items.findIndex((item) => item.key === prior.key && item.seat === undefined) + 1 : 0;
+    items.splice(index, 0, arrival);
+  }
+  return items;
+}
+
+/** The arrivals right beside the pressed row in the app's order (an unbroken run before it and one after it): what the press asked for. */
+function besidePressed(natural: Place[], incoming: Place[], pressedKey: string | null): Place[] {
+  if (pressedKey === null || incoming.length === 0) return [];
+  const at = natural.findIndex((place) => place.key === pressedKey);
+  if (at < 0) return [];
+  const coming = new Set(incoming.map((place) => place.key));
+  const run: Place[] = [];
+  for (let i = at - 1; i >= 0 && coming.has(natural[i]!.key); i -= 1) run.unshift(natural[i]!);
+  for (let i = at + 1; i < natural.length && coming.has(natural[i]!.key); i += 1) run.push(natural[i]!);
+  return run;
+}
+
 /**
  * The hold (11a): what the tray draws, in order, while a pointer is over it, and the rows in their own order when none is. Departures keep their seat,
  * arrivals are placed by measuring, and nothing is ever remounted: every live row keeps its key.
@@ -311,11 +335,15 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
   const before = React.useRef<{ keys: string; tops: Map<string, number> } | null>(null);
   const waiting = React.useRef(new Set<string>());
   // A press inside the tray opens a short window: its own task (a state set in its handler commits there) and the next (an update it scheduled, as
-  // React's scheduler or a transition does). What arrives in that window is the press's, and is not held.
+  // React's scheduler or a transition does). What arrives in that window is the press's, and is not held. The row pressed is kept too, while the pointer
+  // holds the tray: rows that arrive later right beside it, in the app's order (Show's list, once its data has come), are the press's as well.
   const asking = React.useRef(false);
   const askTimer = React.useRef(0);
-  const pressed = React.useCallback(() => {
+  const askedRow = React.useRef<string | null>(null);
+  const pressed = React.useCallback((target: EventTarget | null) => {
     asking.current = true;
+    const row = target instanceof Element ? target.closest(`[${ROW_KEY}]`) : null;
+    askedRow.current = row?.getAttribute(ROW_KEY) ?? null;
     window.clearTimeout(askTimer.current);
     askTimer.current = window.setTimeout(() => { askTimer.current = window.setTimeout(() => { asking.current = false; }, 0); }, 0);
   }, []);
@@ -324,38 +352,54 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
   const natural: Place[] = rows.map((row) => ({ key: keyOf(row), stay: Boolean(row.props.stay) }));
   let items: Place[] = natural;
   let batch = "";
+  // Arrivals the reader's press asked for, drawn where they belong at once; and the others of that change, which wait for the pointer to leave.
+  let granted = false;
+  let deferred: string[] = [];
   if (held && live.size > 0) {
     const kept: Place[] = [];
+    const seated = new Set<string>();
+    // A row that left keeps its seat; a row that comes back finds it (one place a key, never a row beside its own empty seat).
+    const returning = new Set<string>();
     for (const place of committed.current) {
-      if (place.seat !== undefined) kept.push(place);
-      else if (live.has(place.key)) kept.push({ key: place.key, stay: Boolean(live.get(place.key)!.props.stay) });
+      if (place.seat !== undefined) {
+        if (seated.has(place.key)) continue;
+        seated.add(place.key);
+        if (live.has(place.key) && !waiting.current.has(place.key)) returning.add(place.key);
+        kept.push(place);
+      } else if (live.has(place.key)) kept.push({ key: place.key, stay: Boolean(live.get(place.key)!.props.stay) });
       else {
         // The row that leaves is measured now, in render, while the DOM is still the one it is drawn in (it may have wrapped or grown since the
         // last commit); the height from the last commit is only the fallback.
+        if (seated.has(place.key)) continue;
+        seated.add(place.key);
         kept.push({ key: place.key, stay: place.stay, seat: rowHeight([panel.current, sheet.current], place.key) ?? heights.current.get(place.key) ?? 0 });
         departing += `${place.key}\u0000`;
       }
     }
     const drawnKeys = new Set(kept.filter((place) => place.seat === undefined).map((place) => place.key));
-    const arrivals = natural.filter((place) => !drawnKeys.has(place.key) && !waiting.current.has(place.key));
-    batch = arrivals.map((place) => place.key).join("\u0000");
-    const step = asked ? "natural" : STEPS[trial?.keys === batch ? trial.step : 0]!;
-    // The tops before the first try, read in render while the DOM is still the last commit's: for an arrival, and for a departure alone.
-    const change = batch || (departing ? `-${departing}` : "");
-    if (change && before.current?.keys !== change && typeof document !== "undefined") before.current = { keys: change, tops: tops([panel.current, sheet.current]) };
-    items = kept;
-    if (arrivals.length > 0 && step !== "wait") {
-      if (step === "end") items = [...kept, ...arrivals];
-      else if (step === "start") items = [...arrivals, ...kept];
-      else {
-        // Where it belongs: after the nearest row before it in the app's order that is drawn, else before the first drawn row after it.
-        items = [...kept];
-        for (const arrival of arrivals) {
-          const at = natural.findIndex((place) => place.key === arrival.key);
-          const prior = natural.slice(0, at).reverse().find((place) => items.some((item) => item.key === place.key && item.seat === undefined));
-          const index = prior ? items.findIndex((item) => item.key === prior.key && item.seat === undefined) + 1 : 0;
-          items.splice(index, 0, arrival);
-        }
+    const incoming = natural.filter((place) => !drawnKeys.has(place.key) && !waiting.current.has(place.key));
+    const requested = asked ? incoming : besidePressed(natural, incoming, askedRow.current);
+    // A returning row the press did not ask for takes its own seat back, where it was.
+    const back = (place: Place) => (place.seat !== undefined && returning.has(place.key) && !requested.some((r) => r.key === place.key) ? { key: place.key, stay: Boolean(live.get(place.key)!.props.stay) } : place);
+    if (requested.length > 0) {
+      granted = true;
+      const asks = new Set(requested.map((place) => place.key));
+      // The reader asked for these: where they belong, whatever that moves (their old seats close). The rest of this change waits.
+      items = placeNatural(kept.filter((place) => !(place.seat !== undefined && asks.has(place.key))).map(back), requested, natural);
+      deferred = incoming.filter((place) => !asks.has(place.key) && !returning.has(place.key)).map((place) => place.key);
+    } else {
+      const seatedBack = kept.map(back);
+      const arrivals = incoming.filter((place) => !returning.has(place.key));
+      batch = arrivals.map((place) => place.key).join("\u0000");
+      const step = STEPS[trial?.keys === batch ? trial.step : 0]!;
+      // The tops before the first try, read in render while the DOM is still the last commit's: for an arrival, and for a departure alone.
+      const change = batch || (departing ? `-${departing}` : "");
+      if (change && before.current?.keys !== change && typeof document !== "undefined") before.current = { keys: change, tops: tops([panel.current, sheet.current]) };
+      items = seatedBack;
+      if (arrivals.length > 0 && step !== "wait") {
+        if (step === "end") items = [...seatedBack, ...arrivals];
+        else if (step === "start") items = [...arrivals, ...seatedBack];
+        else items = placeNatural(seatedBack, arrivals, natural);
       }
     }
   }
@@ -367,12 +411,14 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
     if (!held) {
       committed.current = items;
       waiting.current.clear();
+      askedRow.current = null;
       before.current = null;
       if (trial) setTrial(null);
       return;
     }
-    if (batch && asked) {
-      // The reader's own press brought it: drawn where it belongs, whatever it moved.
+    if (granted) {
+      // The reader's own press brought it: drawn where it belongs, whatever it moved; what came with it unasked waits for the pointer to leave.
+      for (const key of deferred) waiting.current.add(key);
       before.current = null;
       if (trial) setTrial(null);
     } else if (batch && before.current?.keys === batch) {

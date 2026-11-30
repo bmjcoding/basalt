@@ -34,6 +34,16 @@ export function isOverlayOpen(doc: Document | undefined = typeof document === "u
 }
 
 /**
+ * Whether `node` is inside a popup that `isOverlayOpen` counts (a dialog, an alert dialog, a sheet or a menu over the page, drawn, its closing included):
+ * never an in-flow listbox, menu or `role="dialog"` on the page, and never a toast.
+ */
+export function inOpenOverlay(node: EventTarget | null): boolean {
+  if (!(node instanceof Element)) return false;
+  for (let at: Element | null = node.closest(`${POPUP}, ${ALWAYS}`); at; at = at.parentElement?.closest(`${POPUP}, ${ALWAYS}`) ?? null) if (counts(at)) return true;
+  return false;
+}
+
+/**
  * Whether `node` is inside something that owns its keys: a dialog or alert dialog (an app's own non-modal `role="dialog"` too, in a portal or not), a menu,
  * a listbox or a native `<dialog>`. A toast is a group, so a key pressed on one is not inside.
  */

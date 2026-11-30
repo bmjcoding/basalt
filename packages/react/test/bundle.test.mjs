@@ -216,8 +216,9 @@ test("the image viewer's dialog is its own lazy module: imported only by import(
 // takes inputProps (a search over code or ids turns the browser's correction off), 99,456 on main and 99,491 on the head (+35), so 99,467 to 99,492 (the head's figure
 // plus one byte, the test being strict).
 // Tests resume: SearchDialog 102,542 (#208 +231, #204 +226, #217 the look port's dialogs +458, #222 +9; 101,536 to 102,550).
-// CIMIP re-vendor gaps, item 7: DialogContent's real form for `form` (and its way back for an app's own form) 102,542 to 102,839 (+297; 102,550 to 102,850).
-for (const [name, limit] of [["SheetHeader", 82_829], ["SearchDialog", 102_850]]) {
+// CIMIP re-vendor gaps, item 7: DialogContent's real form for `form`, a hidden sibling whose owner is given by the `form` attribute (no form ever nested,
+// nothing drawn twice: the review pass of #237), 102,542 to 103,402 (+860; 102,550 to 103,450).
+for (const [name, limit] of [["SheetHeader", 82_829], ["SearchDialog", 103_450]]) {
   test(`${name} alone, with splitting, loads Base UI's dialog and the close button and no command panel (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes (limit ${limit})`);
