@@ -1,10 +1,10 @@
 import * as React from "react";
 
 import { Button, IconButton } from "./button";
-import { CALENDAR_WORDS, canShowMonth, changeDetails, holdMonth, settingOf, useToday } from "./calendar-parts";
-import type { CalendarDay, CalendarWords } from "./calendar-parts";
+import { CALENDAR_WORDS, canShowMonth, changeDetails, formatRangeWith, holdMonth, noonOf, orderedRange, rangeFormat, rangeLength, settingOf, useToday } from "./calendar-parts";
+import type { CalendarDay, CalendarPreset, CalendarWords, CivilDateRange } from "./calendar-parts";
 
-export type { CalendarDay, CalendarWords } from "./calendar-parts";
+export type { CalendarDay, CalendarPreset, CalendarWords, CivilDateRange } from "./calendar-parts";
 import {
   addDays,
   addMonths,
@@ -14,11 +14,13 @@ import {
   dayNumber,
   daysInMonth,
   deviceToday,
+  FIRST_YEAR,
   formatBound,
   formatMonth,
   formatWith,
   fromDayNumber,
   isCivil,
+  LAST_YEAR,
   localeDigits,
   localeNumber,
   monthOf,
@@ -31,8 +33,10 @@ import {
 import type { CivilDate, CivilMonth, Weekday } from "./civil-date";
 import { DotLine } from "./dot-sep";
 import { StatusLine } from "./filter-result";
+import { ChevronDownGlyph } from "./glyphs/chevron-down";
 import { ChevronLeftGlyph } from "./glyphs/chevron-left";
 import { ChevronRightGlyph } from "./glyphs/chevron-right";
+import { Icon } from "./icon";
 import { ModalDepth, ModalHost, useFloatingLayer, usePopupLevel } from "./layers";
 import { lazyDatePopup } from "./lazy-date-popup";
 import { isComposingKey } from "./platform";
@@ -45,15 +49,12 @@ import { join } from "./utils";
 // The calendar (blocks H1, decided by the council; the implementation hasn't been reviewed). A month always six weeks tall, one tab stop with a roving
 // day, the chosen day on the inverse fill at 600 (the look port, M4), today a 2px bar under its numeral and the Today key, the word alone, in the
 // foot. With less room than seven targets it first takes back its panel's inset, then folds to a button that opens the month; in a sheet with less safe
-// width than seven targets it lists the month's days, one 44px row each. Nothing runs when the module loads.
+// width than seven targets it lists the month's days, one 44px row each. The look port's M5 adds a range (`mode="range"`), the month and year selects
+// (`monthSelect`) and presets. Nothing runs when the module loads.
 
-export interface CalendarProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange" | "children"> {
+interface CalendarBaseProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange" | "children"> {
   /** The calendar's name, and its sheet's title when it folds. */
   label: string;
-  value?: CivilDate | null;
-  defaultValue?: CivilDate | null;
-  /** Called with the day chosen. A calendar never unchooses: pressing the chosen day keeps it. */
-  onValueChange?: (date: CivilDate, details: ChangeDetails) => void;
   /** The month shown. Uncontrolled: `defaultMonth`, else the value's, else today's, held to the months that can be shown. */
   month?: CivilMonth;
   defaultMonth?: CivilMonth;
@@ -74,8 +75,37 @@ export interface CalendarProps extends Omit<React.ComponentProps<"div">, "defaul
   marks?: boolean;
   /** Columns stretch with the container, up to 56 each. */
   fill?: boolean;
+  /** The caption is a month select and a year select at the start edge (the look port, M5); previous and next stay at the end. */
+  monthSelect?: boolean;
   words?: Partial<CalendarWords>;
 }
+
+/** A calendar that chooses one day (the default). */
+export interface CalendarSingleProps extends CalendarBaseProps {
+  mode?: "single";
+  value?: CivilDate | null;
+  defaultValue?: CivilDate | null;
+  /** Called with the day chosen. A calendar never unchooses: pressing the chosen day keeps it. */
+  onValueChange?: (date: CivilDate, details: ChangeDetails) => void;
+  /** Days a press chooses at once ("Today", "In a week"), in a row under the day line. */
+  presets?: readonly CalendarPreset<CivilDate>[];
+}
+
+/**
+ * A calendar that chooses a range (the look port, M5): the first day picked is the calendar's own until the last is picked; only a whole range is sent.
+ * A day before the first picked becomes the first; Escape drops the first picked.
+ */
+export interface CalendarRangeProps extends CalendarBaseProps {
+  mode: "range";
+  value?: CivilDateRange | null;
+  defaultValue?: CivilDateRange | null;
+  /** Called with the whole range, once its last day is picked (or a preset is pressed). */
+  onValueChange?: (range: CivilDateRange, details: ChangeDetails) => void;
+  /** Ranges a press chooses at once ("Next 7 days"), in a row under the day line. */
+  presets?: readonly CalendarPreset<CivilDateRange>[];
+}
+
+export type CalendarProps = CalendarSingleProps | CalendarRangeProps;
 
 /** What a cell of the six weeks holds: a civil date, or nothing (before January 1, 1000 or after December 31, 9999). */
 interface Cell {
@@ -99,7 +129,14 @@ interface DayState {
   date: CivilDate;
   iso: string;
   outside: boolean;
+  /** The chosen day, or an end of the range (the pending first day included): the inverse fill at 600. */
   chosen: boolean;
+  /** The range's first and last days, and the days between (the band). */
+  rangeStart: boolean;
+  rangeEnd: boolean;
+  between: boolean;
+  /** Where the band runs in this cell: from its centre to its end edge, its start edge to its centre, or across. */
+  band: "start" | "end" | "between" | undefined;
   today: boolean;
   mark: boolean;
   fact: string | undefined;
@@ -175,7 +212,12 @@ function roomOf(element: HTMLElement, probe: HTMLElement | null, box: DOMRect): 
 export interface CalendarViewProps {
   label: string;
   value: CivilDate | null;
-  onChoose: (date: CivilDate, event: Event) => void;
+  /** A day chosen (by a press, or a preset's: `reason` is "day-press" or "preset-press"). */
+  onChoose: (date: CivilDate, event: Event, reason: string) => void;
+  /** Range mode: the whole range held, and its choosing. With it, `value` and `onChoose` are not used. */
+  range?: { value: CivilDateRange | null; onChoose: (range: CivilDateRange, event: Event, reason: string) => void };
+  presets?: readonly CalendarPreset<CivilDate | CivilDateRange>[];
+  monthSelect?: boolean;
   month: CivilMonth;
   onMonth: (month: CivilMonth) => void;
   locale: string | string[] | undefined;
@@ -192,16 +234,16 @@ export interface CalendarViewProps {
 }
 
 /** The calendar itself: its head, its six weeks (or its day list, or its folded form) and its foot. */
-export function CalendarView({ label, value, onChoose, month: given, onMonth, locale, weekStart, today, min, max, day, marks, fill, words, place, root: rootProps }: CalendarViewProps) {
+export function CalendarView({ label, value, onChoose, range, presets, monthSelect = false, month: given, onMonth, locale, weekStart, today, min, max, day, marks, fill, words, place, root: rootProps }: CalendarViewProps) {
   const root = React.useRef<HTMLDivElement | null>(null);
   const probe = React.useRef<HTMLSpanElement | null>(null);
   const { form, room, had } = useForm(root, probe, place);
   // The month is held to the months that can be shown whenever the bounds or the app's month change (an app that moves min past the month shown).
   const month = holdMonth(given, min, max);
-  const held = month.year !== given.year || month.month !== given.month;
+  const corrected = month.year !== given.year || month.month !== given.month;
   // The correction is asked for once per month asked and month shown: an uncontrolled calendar keeps it, and a controlled one is told once, not on every render.
   const told = React.useRef("");
-  const correction = held ? `${given.year}-${given.month}>${month.year}-${month.month}` : "";
+  const correction = corrected ? `${given.year}-${given.month}>${month.year}-${month.month}` : "";
   React.useEffect(() => {
     // A month in bounds ends the correction: the same one, asked again later (a bound applied, relaxed and applied again), is a new correction and is told.
     if (!correction) {
@@ -220,7 +262,7 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   const numeral = (n: number) => localeNumber(n, digits);
   const formats = React.useMemo(() => ({
     long: dateFormat(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" }),
-    short: dateFormat(locale, { weekday: "short", month: "short", day: "numeric" }),
+    short: rangeFormat(locale, "short"),
   }), [locale]);
   const caption = formatMonth(month, locale);
   const cells = React.useMemo(() => sixWeeks(month, weekStart), [month, weekStart]);
@@ -230,17 +272,52 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   };
   const showable = (m: CivilMonth) => canShowMonth(m, min, max);
 
+  // Range mode (M5): the first day picked is the calendar's own (`pending`) until the last is picked; the range drawn is the pending day alone, else the
+  // range held. A new range from the app drops a pending day.
+  const ranged = range !== undefined;
+  const held = range?.value ?? null;
+  const [pending, setPending] = React.useState<CivilDate | null>(null);
+  const heldKey = held ? `${civilDateToISO(held.start)}/${civilDateToISO(held.end)}` : "";
+  const [heldWas, setHeldWas] = React.useState(heldKey);
+  if (heldWas !== heldKey) {
+    setHeldWas(heldKey);
+    setPending(null);
+  }
+  // Why a day cannot be chosen: the range's reason first, then its own (read from `own`, else asked of `day`).
+  const reasonOf = (date: CivilDate, own: CalendarDay | undefined = day?.(date)): string | undefined => {
+    if (min && compareCivilDates(date, min) < 0) return words.earliest(formatBound(min, locale));
+    if (max && compareCivilDates(date, max) > 0) return words.latest(formatBound(max, locale));
+    return own?.unavailable;
+  };
+
   // What a day is, with the range's reason first.
   const stateOf = (date: CivilDate): DayState => {
     const own = day?.(date);
-    const before = min && compareCivilDates(date, min) < 0;
-    const after = max && compareCivilDates(date, max) > 0;
-    const reason = before ? words.earliest(formatBound(min!, locale)) : after ? words.latest(formatBound(max!, locale)) : own?.unavailable;
+    const reason = reasonOf(date, own);
+    let chosen = false;
+    let rangeStart = false;
+    let rangeEnd = false;
+    let between = false;
+    if (!ranged) chosen = sameDay(date, value);
+    else if (pending) rangeStart = chosen = sameDay(date, pending);
+    else if (held) {
+      const from = compareCivilDates(date, held.start);
+      const to = compareCivilDates(date, held.end);
+      rangeStart = from === 0;
+      rangeEnd = to === 0;
+      chosen = rangeStart || rangeEnd;
+      between = from > 0 && to < 0;
+    }
+    const band = between ? "between" : held && !pending && !sameDay(held.start, held.end) ? (rangeStart ? "start" : rangeEnd ? "end" : undefined) : undefined;
     return {
       date,
       iso: civilDateToISO(date),
       outside: date.month !== month.month || date.year !== month.year,
-      chosen: sameDay(date, value),
+      chosen,
+      rangeStart,
+      rangeEnd,
+      between,
+      band,
       today: sameDay(date, today),
       mark: Boolean(own?.mark),
       fact: own?.fact,
@@ -254,7 +331,7 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   const inMonth = (date: CivilDate | null | undefined): date is CivilDate => Boolean(date && date.month === month.month && date.year === month.year);
   const listed = form === "list";
   const roving: CivilDate = (active && (listed ? inMonth(active) : inView(active)) ? active : null)
-    ?? (inMonth(value) ? value : null)
+    ?? (ranged ? (inMonth(pending) ? pending : inMonth(held?.start) ? held!.start : inMonth(held?.end) ? held!.end : null) : inMonth(value) ? value : null)
     ?? (inMonth(today) ? today : null)
     ?? days.find((state) => state && !state.outside && !state.reason)?.date
     ?? { ...month, day: 1 };
@@ -277,12 +354,37 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   const [focused, setFocused] = React.useState<CivilDate | null>(null);
   const [hovered, setHovered] = React.useState<CivilDate | null>(null);
   const [todayLit, setTodayLit] = React.useState({ focus: false, pointer: false, pressed: false });
-  const lit = todayLit.focus || todayLit.pointer ? today : focused ?? hovered ?? (todayLit.pressed ? today : null) ?? value ?? today;
-  const showsLine = Boolean(day || min || max);
+  // Which input lit a day last (M5): in range mode the pointer's day reads the line while it moved last, so hovering an end after picking a start previews
+  // the range; a key, or focus the pointer did not bring, takes the line back. Single mode keeps the shipped order (focus first).
+  const [litBy, setLitBy] = React.useState<"key" | "pointer">("key");
+  const litDay = ranged && litBy === "pointer" ? hovered ?? focused : focused ?? hovered;
+  const pointed = todayLit.focus || todayLit.pointer ? today : litDay ?? (todayLit.pressed ? today : null);
+  const lit = pointed ?? value ?? today;
+  // A range always draws the line: it says the range in words (M5).
+  const showsLine = Boolean(day || min || max || ranged);
   // The app's words (a reason, a fact) are isolated (bdi), so a fact in one script reads in its own order in a line of another (an English fact in a Hebrew calendar).
   const isolate = (text: string | undefined) => (text ? <bdi>{text}</bdi> : null);
-  const lineOf = (state: DayState | null) => (state ? <DotLine><span>{formatWith(formats.short, state.date)}</span>{isolate(state.reason)}{isolate(state.fact)}</DotLine> : null);
-  const lineKey = (state: DayState) => `${formatWith(formats.short, state.date)}|${state.reason ?? ""}|${state.fact ?? ""}`;
+  // A line: its first words (a day, or a range), Basalt's own words after them (a count, "Choose the last day"), then the app's (a reason, a fact).
+  interface Line { head: string; ours?: string; reason?: string; fact?: string }
+  const dayLine = (state: DayState): Line => ({ head: formatWith(formats.short, state.date), reason: state.reason, fact: state.fact });
+  const spanLine = (span: CivilDateRange, state?: DayState): Line => ({ head: formatRangeWith(formats.short, span), ours: words.dayCount(rangeLength(span)), reason: state?.reason, fact: state?.fact });
+  const pendingLine = (first: CivilDate): Line => ({ head: formatWith(formats.short, first), ours: words.chooseEnd });
+  const drawLine = (line: Line | null) => (line ? <DotLine><span>{line.head}</span>{line.ours ? <span>{line.ours}</span> : null}{isolate(line.reason)}{isolate(line.fact)}</DotLine> : null);
+  const lineKey = (line: Line) => `${line.head}|${line.ours ?? ""}|${line.reason ?? ""}|${line.fact ?? ""}`;
+  // What the line reads in range mode: the day the keys or the pointer are on (the range it would end, while a first day is pending; the range, on one of its
+  // ends); with nothing lit, the pending day, else the range, else today.
+  const rangeLineOf = (on: CivilDate | null): Line | null => {
+    if (on) {
+      const state = stateOf(on);
+      if (pending && sameDay(on, pending)) return pendingLine(pending);
+      if (pending && !state.reason && compareCivilDates(on, pending) > 0) return spanLine({ start: pending, end: on });
+      if (!pending && held && (state.rangeStart || state.rangeEnd)) return spanLine(held, state);
+      return dayLine(state);
+    }
+    if (pending) return pendingLine(pending);
+    if (held) return spanLine(held);
+    return today ? dayLine(stateOf(today)) : null;
+  };
 
   // A month turned by a head button is said once, after 400ms; a month turned from the grid is not (the day's name carries it).
   const [said, setSaid] = React.useState({ text: "", id: 0 });
@@ -295,6 +397,55 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
     setSaid((was) => ({ text: formatMonth(next, locale), id: was.id + 1 }));
     if (listed) scrollTop.current = true;
   };
+
+  // The month and year selects (M5) show the month chosen and change nothing else: focus stays on the select, the roving day keeps its number (held to the
+  // month's length), the value and a pending day stay, nothing is said (the select speaks its own value).
+  const show = (next: CivilMonth) => {
+    const target = holdMonth(next, min, max);
+    if (sameMonth(target, month)) return;
+    setActive({ ...target, day: Math.min(roving.day, daysInMonth(target.year, target.month)) });
+    onMonth(target);
+    if (listed) scrollTop.current = true;
+  };
+
+  // Presets (M5): a press chooses the preset's day or range at once (a pending day dropped), shows its month and puts the roving day on it. A preset whose
+  // day, or either end, cannot be chosen is aria-disabled and focusable, its reason in its name.
+  const presetOf = (value: CivilDate | CivilDateRange): CivilDateRange => ("start" in value ? orderedRange(value.start, value.end) : { start: value, end: value });
+  const presetReason = (value: CivilDate | CivilDateRange) => {
+    const span = presetOf(value);
+    return reasonOf(span.start) ?? reasonOf(span.end);
+  };
+  const choosePreset = (value: CivilDate | CivilDateRange, event: React.MouseEvent<HTMLButtonElement>) => {
+    if (presetReason(value)) return;
+    const span = presetOf(value);
+    setPending(null);
+    const m = monthOf(span.start);
+    if (!sameMonth(m, month) && showable(m)) onMonth(m);
+    setActive(span.start);
+    if (range) range.onChoose(span, event.nativeEvent, "preset-press");
+    else onChoose(span.start, event.nativeEvent, "preset-press");
+  };
+  const presetRow = presets?.length ? (
+    <div role="group" aria-label={words.presets} className="basalt-calendar-presets">
+      {presets.map((preset, at) => {
+        const reason = presetReason(preset.value);
+        return (
+          <Button
+            key={at}
+            size="xs"
+            variant="ghost"
+            edge={at === 0 ? "start" : undefined}
+            disabled={Boolean(reason)}
+            focusableWhenDisabled
+            aria-label={reason ? `${preset.label}, ${words.unavailable}, ${reason}` : undefined}
+            onClick={(event) => choosePreset(preset.value, event)}
+          >
+            {preset.label}
+          </Button>
+        );
+      })}
+    </div>
+  ) : null;
 
   // Where a key may land (2.1): a date whose month can be shown shows it; a date in view whose month cannot be shown takes focus and the month stays;
   // anything else (out of view and out of range, or not a civil date) does nothing.
@@ -309,6 +460,7 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   };
   const keyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (isComposingKey(event.nativeEvent)) return;
+    if (litBy !== "key") setLitBy("key");
     const button = (event.target as HTMLElement).closest<HTMLElement>("[data-date]");
     if (!button) return;
     const [y, m, d] = button.dataset.date!.split("-").map(Number) as [number, number, number];
@@ -345,21 +497,44 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
       onMonth(m);
       focusNext.current = true;
     }
-    onChoose(state.date, event.nativeEvent);
+    if (!range) {
+      onChoose(state.date, event.nativeEvent, "day-press");
+      return;
+    }
+    // A range: the first day picked waits (a day before it takes its place); a day on or after it ends the range, which is sent whole.
+    // A waiting first day that can no longer be chosen (the bounds or the day's rules changed) never completes: this pick starts a fresh range.
+    if (!pending || reasonOf(pending) || compareCivilDates(state.date, pending) < 0) {
+      setPending(state.date);
+      return;
+    }
+    setPending(null);
+    range.onChoose({ start: pending, end: state.date }, event.nativeEvent, "day-press");
+  };
+  // Escape while a first day is pending drops it and draws the range held again; it is the calendar's, so a popup stays open (its next Escape closes it).
+  const escape = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Escape" || !pending || isComposingKey(event.nativeEvent)) return;
+    event.preventDefault();
+    // The native event too: Base UI's dismiss listens on the document, past React's own propagation.
+    event.nativeEvent.stopPropagation();
+    event.stopPropagation();
+    setPending(null);
   };
   const dayHandlers = (state: DayState) => ({
     "data-date": state.iso,
     tabIndex: sameDay(state.date, roving) ? 0 : -1,
     onClick: (event: React.MouseEvent<HTMLButtonElement>) => press(state, event),
-    onFocus: () => { setFocused(state.date); setActive(state.date); setTodayLit((was) => (was.pressed ? { ...was, pressed: false } : was)); },
+    onFocus: () => { setFocused(state.date); setActive(state.date); if (!sameDay(hovered, state.date)) setLitBy("key"); setTodayLit((was) => (was.pressed ? { ...was, pressed: false } : was)); },
     onBlur: () => setFocused((was) => (sameDay(was, state.date) ? null : was)),
-    onPointerEnter: (event: React.PointerEvent) => { if (event.pointerType !== "touch") { setHovered(state.date); setTodayLit((was) => (was.pressed ? { ...was, pressed: false } : was)); } },
+    onPointerEnter: (event: React.PointerEvent) => { if (event.pointerType !== "touch") { setHovered(state.date); setLitBy("pointer"); setTodayLit((was) => (was.pressed ? { ...was, pressed: false } : was)); } },
     onPointerLeave: () => setHovered((was) => (sameDay(was, state.date) ? null : was)),
   });
   const nameOf = (state: DayState) => [
     state.today ? words.today : null,
     formatWith(formats.long, state.date),
     state.chosen ? words.selected : null,
+    state.rangeStart ? words.rangeStart : null,
+    state.rangeEnd ? words.rangeEnd : null,
+    state.between ? words.inRange : null,
     state.reason ? `${words.unavailable}, ${state.reason}` : null,
     state.fact ?? null,
   ].filter(Boolean).join(", ");
@@ -409,10 +584,28 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   const host = React.useContext(ModalHost);
   const Popup = place === "inline" && ever ? lazyDatePopup() : null;
 
+  // The month and year selects (M5): the locale's short month names, so both fit beside the arrows over seven targets (the unseen caption names the month
+  // in full; a month that cannot be shown is a disabled option), and the years from min's (else 100 before the year shown) to max's (else 100 after),
+  // within 1000 to 9999.
+  const selects = monthSelect ? (() => {
+    const names = dateFormat(locale, { month: "short" });
+    const months = Array.from({ length: 12 }, (_, at) => ({ value: String(at + 1), label: formatWith(names, { year: month.year, month: at + 1, day: 1 }), disabled: !showable({ year: month.year, month: at + 1 }) }));
+    const first = Math.max(FIRST_YEAR, min ? min.year : month.year - 100);
+    const last = Math.min(LAST_YEAR, max ? max.year : month.year + 100);
+    const years = Array.from({ length: last - first + 1 }, (_, at) => ({ value: String(first + at), label: numeral(first + at), disabled: false }));
+    return (
+      <div className="basalt-calendar-selects">
+        <CalendarSelect label={words.monthSelect} value={String(month.month)} options={months} widths={months.map((m) => m.label)} level={level} onPick={(m) => show({ year: month.year, month: Number(m) })} />
+        <CalendarSelect label={words.yearSelect} value={String(month.year)} options={years} widths={[years[0]!.label, years[years.length - 1]!.label]} level={level} onPick={(y) => show({ year: Number(y), month: month.month })} />
+      </div>
+    );
+  })() : null;
+
   const head = (
     <div className="basalt-calendar-head">
-      {/* A caption, not a paragraph: no paragraph spacing a reader adds (WCAG 1.4.12) may open the head. */}
-      <span id={captionId} className="basalt-calendar-caption">{caption}</span>
+      {/* A caption, not a paragraph: no paragraph spacing a reader adds (WCAG 1.4.12) may open the head. With the selects it is unseen and still names the grid. */}
+      <span id={captionId} className={selects ? "basalt-visually-hidden" : "basalt-calendar-caption"}>{caption}</span>
+      {selects}
       <div className="basalt-calendar-turn">
         <IconButton size="sm" icon={ChevronLeftGlyph} label={words.previousMonth} disabled={!showable(shiftMonth(month, -1))} focusableWhenDisabled onClick={() => turn(-1)} />
         <IconButton size="sm" icon={ChevronRightGlyph} label={words.nextMonth} disabled={!showable(shiftMonth(month, 1))} focusableWhenDisabled onClick={() => turn(1)} />
@@ -420,6 +613,28 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
       <StatusLine sendId={said.id}>{said.text}</StatusLine>
     </div>
   );
+
+  // The day line (the grid's foot; in range mode the day list's too, before its presets, so a narrow sheet still says the range in words).
+  const lineBlock = () => {
+    if (!showsLine) return null;
+    const shownLine = ranged ? rangeLineOf(pointed) : lit ? dayLine(stateOf(lit)) : null;
+    const copies = new Map<string, Line>();
+    // Every line the foot can show: the 42 days in view, today, and the chosen day (which the line reads when nothing is lit, though its month may be away);
+    // in range mode what each of those reads (a range it would end, the range on an end), the pending day's and the range's own.
+    const add = (line: Line | null) => { if (line) copies.set(lineKey(line), line); };
+    const seen = [...days.map((state) => state?.date ?? null), today, ranged ? null : value];
+    for (const date of seen) if (date) add(ranged ? rangeLineOf(date) : dayLine(stateOf(date)));
+    if (ranged) {
+      add(rangeLineOf(null));
+      if (held) add(spanLine(held));
+    }
+    return (
+      <div className="basalt-calendar-line" aria-hidden="true">
+        <span className="basalt-calendar-line-shown">{drawLine(shownLine)}</span>
+        {[...copies.values()].map((line) => <span key={lineKey(line)} className="basalt-calendar-line-copy">{drawLine(line)}</span>)}
+      </div>
+    );
+  };
 
   let body: React.ReactNode;
   if (form === "fold") {
@@ -465,6 +680,7 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
                     aria-current={state.today ? "date" : undefined}
                     aria-disabled={state.reason ? true : undefined}
                     data-chosen={state.chosen ? "" : undefined}
+                    data-range={state.band}
                     data-today={state.today ? "" : undefined}
                     data-unavailable={state.reason ? "" : undefined}
                     {...dayHandlers(state)}
@@ -480,14 +696,12 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
             ))}
           </tbody>
         </table>
+        {ranged ? lineBlock() : null}
+        {presetRow}
       </>
     );
   } else {
     const names = weekdayNames(locale, weekStart);
-    const litState = lit ? stateOf(lit) : null;
-    const copies = new Map<string, DayState>();
-    // Every line the foot can show: the 42 days in view, today, and the chosen day (which the line reads when nothing is lit, though its month may be away).
-    if (showsLine) for (const state of [...days, today ? stateOf(today) : null, value ? stateOf(value) : null]) if (state) copies.set(lineKey(state), state);
     body = (
       <>
         {head}
@@ -522,10 +736,12 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
                         aria-disabled={state.reason ? true : undefined}
                         data-outside={state.outside ? "" : undefined}
                         data-chosen={state.chosen ? "" : undefined}
+                        data-range={state.band}
                         data-today={state.today ? "" : undefined}
                         data-unavailable={state.reason ? "" : undefined}
                         {...dayHandlers(state)}
                       >
+                        {state.band ? <span className="basalt-calendar-band" aria-hidden="true" /> : null}
                         <span className="basalt-calendar-stack" aria-hidden="true">
                           <span className="basalt-calendar-numeral">
                             <span className="basalt-calendar-digits">{numeral(state.date.day)}</span>
@@ -541,12 +757,8 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
             ))}
           </tbody>
         </table>
-        {showsLine ? (
-          <div className="basalt-calendar-line" aria-hidden="true">
-            <span className="basalt-calendar-line-shown">{lineOf(litState)}</span>
-            {[...copies.values()].map((state) => <span key={lineKey(state)} className="basalt-calendar-line-copy">{lineOf(state)}</span>)}
-          </div>
-        ) : null}
+        {lineBlock()}
+        {presetRow}
         <div className="basalt-calendar-today" onClickCapture={() => { if (!todayCan) setTodayLit((was) => ({ ...was, pressed: true })); }}>
           {/* The Today key is the word alone (the owner, 29 Nov): today's own day keeps its bar under its numeral. */}
           <span className="basalt-calendar-today-key">
@@ -573,6 +785,7 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
       role="group"
       aria-label={label}
       {...rootProps}
+      onKeyDown={(event) => { rootProps?.onKeyDown?.(event); if (!event.defaultPrevented) escape(event); }}
       ref={root}
       className={join("basalt-calendar", typeof rootProps?.className === "string" ? rootProps.className : undefined)}
       data-form={form}
@@ -601,7 +814,25 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
             layer={layer}
             depth={depth}
             host={host}
-            view={{ label, value, onChoose: (date, event) => { onChoose(date, event); setCause(causeOf(event)); setOpen(false); }, month, onMonth, locale, weekStart, today, min, max, day, marks, fill: true, words }}
+            view={{
+              label,
+              value,
+              onChoose: (date, event, reason) => { onChoose(date, event, reason); setCause(causeOf(event)); setOpen(false); },
+              range: range ? { value: range.value, onChoose: (span, event, reason) => { range.onChoose(span, event, reason); setCause(causeOf(event)); setOpen(false); } } : undefined,
+              presets,
+              monthSelect,
+              month,
+              onMonth,
+              locale,
+              weekStart,
+              today,
+              min,
+              max,
+              day,
+              marks,
+              fill: true,
+              words,
+            }}
           />
         </React.Suspense>
       ) : null}
@@ -609,17 +840,43 @@ export function CalendarView({ label, value, onChoose, month: given, onMonth, lo
   );
 }
 
-/** A day list row's date, its numeral wrapped so today's bar sits under it ("Thu, Dec 3"). */
-function RowDate({ date, format }: { date: CivilDate; format: Intl.DateTimeFormat }) {
-  const parts = format.formatToParts(noon(date));
-  return <span className="basalt-calendar-row-text">{parts.map((part, at) => (part.type === "day" ? <span key={at} className="basalt-calendar-row-day">{part.value}</span> : part.value))}</span>;
+/**
+ * One of the head's selects (M5): a real `select` drawn as `NativeSelect` at `sm`, unnamed (no form gets it), and as wide as its widest option, held by
+ * unseen copies of the widest words, so a new month moves nothing. Not `NativeSelect` itself: that is a Field's control, and the calendar sits in a date
+ * field's Field.
+ */
+function CalendarSelect({ label, value, options, widths, level, onPick }: { label: string; value: string; options: { value: string; label: string; disabled: boolean }[]; widths: string[]; level: number; onPick: (value: string) => void }) {
+  // Which of the pointer and the keys moved last: the styled list lights that one's row, as NativeSelect does.
+  const moved = (select: HTMLSelectElement, by: "key" | "pointer") => { if (select.getAttribute("data-input") !== by) select.setAttribute("data-input", by); };
+  return (
+    <span className="basalt-calendar-select">
+      <span className="basalt-native-select-box">
+        <select
+          aria-label={label}
+          className="basalt-input basalt-native-select"
+          data-size="sm"
+          data-picker-level={level}
+          value={value}
+          onChange={(event) => onPick(event.currentTarget.value)}
+          onKeyDown={(event) => moved(event.currentTarget, "key")}
+          onPointerDown={(event) => moved(event.currentTarget, "pointer")}
+          onPointerMove={(event) => moved(event.currentTarget, "pointer")}
+        >
+          {options.map((option) => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
+        </select>
+        <Icon icon={ChevronDownGlyph} size={16} className="basalt-native-select-glyph" />
+      </span>
+      <span className="basalt-calendar-select-widths" aria-hidden="true">
+        {widths.map((words, at) => <span key={at} className="basalt-input basalt-native-select" data-size="sm">{words}</span>)}
+      </span>
+    </span>
+  );
 }
 
-function noon(date: CivilDate): Date {
-  const value = new Date(0);
-  value.setUTCFullYear(date.year, date.month - 1, date.day);
-  value.setUTCHours(12, 0, 0, 0);
-  return value;
+/** A day list row's date, its numeral wrapped so today's bar sits under it ("Thu, Dec 3"). */
+function RowDate({ date, format }: { date: CivilDate; format: Intl.DateTimeFormat }) {
+  const parts = format.formatToParts(noonOf(date));
+  return <span className="basalt-calendar-row-text">{parts.map((part, at) => (part.type === "day" ? <span key={at} className="basalt-calendar-row-day">{part.value}</span> : part.value))}</span>;
 }
 
 /** The weekday heads, from `weekStart`: the short names, or the narrow ones where a short name passes four characters; the full name for `abbr`. */
@@ -635,35 +892,53 @@ function weekdayNames(locale: string | string[] | undefined, weekStart: Weekday)
   return days.map((d, at) => ({ short: useNarrow ? formatWith(narrow, fixed(d)) : shorts[at]!, long: formatWith(long, fixed(d)) }));
 }
 
+/** Calendar's props read once, whichever mode: the value either a day or a range. */
+type LooseCalendarProps = CalendarBaseProps & {
+  mode?: "single" | "range";
+  value?: CivilDate | CivilDateRange | null;
+  defaultValue?: CivilDate | CivilDateRange | null;
+  onValueChange?: (value: CivilDate & CivilDateRange, details: ChangeDetails) => void;
+  presets?: readonly CalendarPreset<CivilDate | CivilDateRange>[];
+};
+
 /**
  * A month always six weeks tall, with the chosen day on the inverse fill at 600 (blocks H1; the look port, M4, DECISIONS 497, decided by the council; the implementation hasn't
  * been reviewed). One tab stop with a roving day: the arrows move a day or a week (mirrored right to left), Home and End the week's ends, Page Up and Down a month,
  * with Shift a year; Enter or Space chooses. Neighbouring days can be chosen; unavailable days are reachable and say why. Today is a bar under its
  * numeral and the Today key in the foot. With less room than seven targets it takes back its panel's inset, then folds to a button that opens the month.
+ * `mode="range"` chooses a range (its ends on the inverse fill, the days between on a band), `monthSelect` puts a month and a year select in the caption's
+ * place, and `presets` adds a row of days or ranges a press chooses (the look port, M5).
  */
-export function Calendar({ label, value: valueProp, defaultValue = null, onValueChange, month: monthProp, defaultMonth, onMonthChange, locale, weekStart, today: todayProp, min, max, day, marks = false, fill = false, words: wordsProp, ...props }: CalendarProps) {
-  const [own, setOwn] = React.useState<CivilDate | null>(defaultValue);
+export function Calendar(props: CalendarProps) {
+  const { label, mode, value: valueProp, defaultValue = null, onValueChange, month: monthProp, defaultMonth, onMonthChange, locale, weekStart, today: todayProp, min, max, day, marks = false, fill = false, monthSelect = false, presets, words: wordsProp, ...rest } = props as LooseCalendarProps;
+  const ranged = mode === "range";
+  const [own, setOwn] = React.useState<CivilDate | CivilDateRange | null>(defaultValue);
   const value = valueProp !== undefined ? valueProp : own;
+  const first = value ? ("start" in value ? value.start : value) : null;
   const today = useToday(todayProp);
   // With no month, value or today of the app's, the default is the device's month, read after mount (as today is), so a server and a client render the same
   // markup: until then the month is drawn unseen (it keeps its six weeks' room), on the first month the bounds allow.
   const [ownMonth, setOwnMonth] = React.useState<CivilMonth | null>(() => {
-    const known = defaultMonth ?? (value ? monthOf(value) : todayProp ? monthOf(todayProp) : null);
+    const known = defaultMonth ?? (first ? monthOf(first) : todayProp ? monthOf(todayProp) : null);
     return known ? holdMonth(known, min, max) : null;
   });
   React.useLayoutEffect(() => { if (ownMonth === null && monthProp === undefined) setOwnMonth(holdMonth(monthOf(deviceToday()), min, max)); });
   const pending = monthProp === undefined && ownMonth === null;
   const month = monthProp ?? ownMonth ?? holdMonth(min ? monthOf(min) : max ? monthOf(max) : { year: 2000, month: 1 }, min, max);
   const words = { ...CALENDAR_WORDS, ...wordsProp };
+  const choose = (next: CivilDate | CivilDateRange, event: Event, reason: string) => {
+    const details = changeDetails(reason, event);
+    (onValueChange as ((value: CivilDate | CivilDateRange, details: ChangeDetails) => void) | undefined)?.(next, details);
+    if (!details.isCanceled && valueProp === undefined) setOwn(next);
+  };
   return (
     <CalendarView
       label={label}
-      value={value}
-      onChoose={(date, event) => {
-        const details = changeDetails("day-press", event);
-        onValueChange?.(date, details);
-        if (!details.isCanceled && valueProp === undefined) setOwn(date);
-      }}
+      value={ranged || !value || "start" in value ? null : value}
+      onChoose={choose}
+      range={ranged ? { value: value && "start" in value ? orderedRange(value.start, value.end) : null, onChoose: choose } : undefined}
+      presets={presets}
+      monthSelect={monthSelect}
       month={month}
       onMonth={(next) => {
         if (monthProp === undefined) setOwnMonth(next);
@@ -679,7 +954,7 @@ export function Calendar({ label, value: valueProp, defaultValue = null, onValue
       fill={fill}
       words={words}
       place="inline"
-      root={pending ? { ...props, "data-pending": "" } as React.ComponentProps<"div"> : props}
+      root={pending ? { ...rest, "data-pending": "" } as React.ComponentProps<"div"> : rest}
     />
   );
 }

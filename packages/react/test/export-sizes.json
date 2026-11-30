@@ -46,7 +46,7 @@
   "CONFIRM_MS": 35,
   "COPIED_MS": 39,
   "CSPProvider": 449,
-  "Calendar": 41148,
+  "Calendar": 46212,
   "CalendarGlyph": 3010,
   "Callout": 12677,
   "CaptionedColumn": 350,
@@ -92,7 +92,8 @@
   "DataTableColumns": 216157,
   "DataTableRowActions": 210155,
   "DateAge": 7589,
-  "DateField": 55040,
+  "DateField": 55369,
+  "DatePicker": 40053,
   "DeploymentDiagram": 121963,
   "DescriptionColumns": 216,
   "DescriptionItem": 650,
@@ -120,8 +121,8 @@
   "Elapsed": 2619,
   "EmptyState": 1543,
   "EventLine": 2091,
-  "EventLog": 13684,
-  "EventLogRule": 510,
+  "EventLog": 11747,
+  "EventLogRule": 460,
   "EventText": 385,
   "EventTime": 830,
   "ExternalGlyph": 2858,
@@ -302,7 +303,7 @@
   "SandboxesGlyph": 2999,
   "ScheduleDiagram": 127455,
   "SchemaDiagram": 118754,
-  "ScrollArea": 8446,
+  "ScrollArea": 8447,
   "SearchDialog": 102052,
   "SearchField": 27414,
   "SearchGlyph": 3217,
@@ -430,7 +431,7 @@
   "ToolbarSeparator": 21471,
   "Tooltip": 110632,
   "TooltipProvider": 97772,
-  "Trace": 73189,
+  "Trace": 62960,
   "TraceDiff": 482,
   "TraceKindCommand": 3038,
   "TraceKindRead": 2874,
@@ -438,8 +439,8 @@
   "TraceKindThought": 6007,
   "TraceKindTool": 4307,
   "TraceKindWeb": 5715,
-  "TraceList": 18636,
-  "TraceStep": 78803,
+  "TraceList": 2803,
+  "TraceStep": 67305,
   "TraceThought": 248,
   "TrashGlyph": 2942,
   "TravelSpinner": 2100,
@@ -527,7 +528,7 @@
   "useCopyResult": 3558,
   "useFileQueue": 8499,
   "useFocusNet": 1549,
-  "useFollowEnd": 9026,
+  "useFollowEnd": 9027,
   "useGlide": 1355,
   "useIconSet": 212,
   "useInShape": 189,
@@ -560,8 +561,8 @@
  },
  "subpaths": {
   "ai-sdk": {
-   "bytes": 139017,
-   "gzip": 45581
+   "bytes": 127514,
+   "gzip": 41839
   },
   "diagram-interop": {
    "bytes": 141767,
@@ -609,11 +610,11 @@
   }
  },
  "package": {
-  "bytes": 1394718,
-  "gzip": 467273
+  "bytes": 1398416,
+  "gzip": 467918
  },
  "styles": {
-  "bytes": 825891,
-  "gzip": 103831
+  "bytes": 826545,
+  "gzip": 103957
  }
 }

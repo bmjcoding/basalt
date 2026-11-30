@@ -7,8 +7,8 @@ import { flushSync } from "react-dom";
 import { IconButton } from "./button";
 import type { ControlSize } from "./button";
 import type { CalendarProps } from "./calendar";
-import { CALENDAR_WORDS, changeDetails, holdMonth, settingOf, useToday } from "./calendar-parts";
-import type { CalendarWords } from "./calendar-parts";
+import { CALENDAR_WORDS, changeDetails, formatRangeWith, holdMonth, orderedRange, rangeFormat, settingOf, useToday } from "./calendar-parts";
+import type { CalendarPreset, CalendarWords, CivilDateRange } from "./calendar-parts";
 import {
   civilDateToISO,
   compareCivilDates,
@@ -29,6 +29,7 @@ import { useEarlyInput, restoreSelection } from "./early-text";
 import { useFieldDraft, useFormReset } from "./field";
 import { FieldGroupContext } from "./field-group";
 import { CalendarGlyph } from "./glyphs/calendar";
+import { Icon } from "./icon";
 import { ModalDepth, ModalHost, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
 import { lazyDatePopup } from "./lazy-date-popup";
 import { isComposingKey } from "./platform";
@@ -104,6 +105,10 @@ export interface DateFieldProps {
   weekStart?: Weekday;
   /** The box's height, as `Input`'s: 32 at `md`; 44 on a coarse pointer and under 720. */
   controlSize?: ControlSize;
+  /** Days a press in the calendar chooses at once ("Today", "In a week"): a row under its day line (the look port, M5). */
+  presets?: readonly CalendarPreset<CivilDate>[];
+  /** The calendar's caption is a month select and a year select (the look port, M5). */
+  monthSelect?: boolean;
   "aria-label"?: string;
   /** The text box. */
   inputRef?: React.Ref<HTMLInputElement>;
@@ -117,6 +122,47 @@ function focusedIn(doc: Document): Element | null {
   let element = doc.activeElement;
   while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
   return element;
+}
+
+/**
+ * Whether a control is disabled now, whatever made it so (the prop, a disabled Field or Fieldset, a native fieldset), read from the page (`:disabled`): the
+ * twin follows, so Base UI unregisters it exactly when FormData drops it (FileInput's watch; a fieldset the control is moved into after mount is not
+ * watched). Shared by DateField's box and DatePicker's button.
+ */
+function usePageDisabled(control: React.RefObject<HTMLInputElement | HTMLButtonElement | null>, form: string | undefined): boolean {
+  // The Basalt Form the control is rendered in (by the React tree), for its submit: Base UI's own form context, a published export.
+  const formContext = useFormContext();
+  const [pageDisabled, setPageDisabled] = React.useState(false);
+  const disabledNow = React.useRef(false);
+  disabledNow.current = pageDisabled;
+  React.useLayoutEffect(() => {
+    const element = control.current;
+    if (!element) return undefined;
+    const read = () => setPageDisabled(element.matches(":disabled"));
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(element, { attributes: true, attributeFilter: ["disabled"] });
+    for (let set = element.closest("fieldset"); set; set = set.parentElement?.closest("fieldset") ?? null) watch.observe(set, { attributes: true, attributeFilter: ["disabled"] });
+    // A fieldset disabled (or enabled) in the same task as a submit is seen by FormData at once, before the observer runs: the form's submit is heard at the form
+    // itself, before the page's handlers, and the twin's registration is brought in line synchronously, so the callback lists the field exactly when FormData does.
+    // Every form that can read the field is heard: the one the control belongs to (`form="…"` may name another), the one it sits in, and the Basalt Form it is
+    // rendered in by the React tree (which a portal can put anywhere in the page). The document hears a submit first, in its capture phase, before any form's
+    // own handlers.
+    const doc = element.ownerDocument;
+    const beforeSubmit = (event: Event) => {
+      const target = event.target;
+      if (target !== element.form && target !== element.closest("form") && target !== formContext.elementRef.current) return;
+      const now = element.matches(":disabled");
+      if (now !== disabledNow.current) flushSync(() => setPageDisabled(now));
+    };
+    doc.addEventListener("submit", beforeSubmit, true);
+    return () => {
+      watch.disconnect();
+      doc.removeEventListener("submit", beforeSubmit, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the form attribute is the only cause; the context's ref is stable
+  }, [form]);
+  return pageDisabled;
 }
 
 /**
@@ -158,6 +204,8 @@ function DateFieldBody({
   locale,
   weekStart,
   controlSize = "md",
+  presets,
+  monthSelect = false,
   "aria-label": ariaLabel,
   inputRef,
   inputProps = {},
@@ -168,8 +216,6 @@ function DateFieldBody({
   const field = useFieldDraft();
   const group = React.useContext(FieldGroupContext);
   const root = useFieldRootContext();
-  // The Basalt Form the field is rendered in (by the React tree), for its submit: Base UI's own form context, a published export.
-  const formContext = useFormContext();
   const words: DateFieldWords = { ...DATE_FIELD_WORDS, ...wordsProp };
   const pattern = datePattern(locale, words.letters);
   const required = requiredProp ?? (group?.required || undefined);
@@ -191,37 +237,7 @@ function DateFieldBody({
   const twin = React.useRef<HTMLInputElement | null>(null);
   const button = React.useRef<HTMLButtonElement | null>(null);
 
-  // Whether the box is disabled now, whatever made it so (the prop, a disabled Field or Fieldset, a native fieldset): the twin follows, so Base UI unregisters
-  // it exactly when FormData drops it (FileInput's watch; a fieldset the field is moved into after mount is not watched).
-  const [pageDisabled, setPageDisabled] = React.useState(false);
-  const disabledNow = React.useRef(false);
-  disabledNow.current = pageDisabled;
-  React.useLayoutEffect(() => {
-    const element = box.current;
-    if (!element) return undefined;
-    const read = () => setPageDisabled(element.matches(":disabled"));
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(element, { attributes: true, attributeFilter: ["disabled"] });
-    for (let set = element.closest("fieldset"); set; set = set.parentElement?.closest("fieldset") ?? null) watch.observe(set, { attributes: true, attributeFilter: ["disabled"] });
-    // A fieldset disabled (or enabled) in the same task as a submit is seen by FormData at once, before the observer runs: the form's submit is heard at the form
-    // itself, before the page's handlers, and the twin's registration is brought in line synchronously, so the callback lists the field exactly when FormData does.
-    // Every form that can read the field is heard: the one the box belongs to (`form="…"` may name another), the one it sits in, and the Basalt Form it is
-    // rendered in by the React tree (which a portal can put anywhere in the page). The document hears a submit first, in its capture phase, before any form's
-    // own handlers.
-    const doc = element.ownerDocument;
-    const beforeSubmit = (event: Event) => {
-      const target = event.target;
-      if (target !== element.form && target !== element.closest("form") && target !== formContext.elementRef.current) return;
-      const now = element.matches(":disabled");
-      if (now !== disabledNow.current) flushSync(() => setPageDisabled(now));
-    };
-    doc.addEventListener("submit", beforeSubmit, true);
-    return () => {
-      watch.disconnect();
-      doc.removeEventListener("submit", beforeSubmit, true);
-    };
-  }, [form]);
+  const pageDisabled = usePageDisabled(box, form);
   const boxDisabled = disabled || Boolean(root.disabled);
   const off = boxDisabled || pageDisabled;
   const stopped = React.useRef(false);
@@ -595,7 +611,7 @@ function DateFieldBody({
             view={{
               label: title,
               value,
-              onChoose: (date, event) => {
+              onChoose: (date, event, reason) => {
                 setCause(causeOf(event));
                 // A field disabled or made read-only while its picker was open takes no day from it (the picker is closing).
                 if (stopped.current || box.current?.matches(":disabled")) {
@@ -604,11 +620,13 @@ function DateFieldBody({
                 }
                 // The box is not written ahead of the owner: the choice is offered, and once it has been committed (or cancelled, or kept out by a controlled
                 // value) the box shows the date actually accepted, which is what a submit sends.
-                commit(date, event, "day-press");
+                commit(date, event, reason);
                 reconcileAfter.current = true;
                 bump((n) => n + 1);
                 setOpen(false);
               },
+              presets,
+              monthSelect,
               month,
               onMonth: setMonth,
               locale,
@@ -619,6 +637,324 @@ function DateFieldBody({
               day,
               marks: false,
               // The columns stretch with the popup (up to 56): the popover is as wide as the field (the owner, 29 Nov), the sheet as its body.
+              fill: true,
+              words,
+            }}
+          />
+        </React.Suspense>
+      ) : null}
+    </>
+  );
+}
+
+/** The date picker's words, for translation: the calendar's and its own. */
+export interface DatePickerWords extends CalendarWords {
+  /** "Pick a date": the button's words while it holds no day. */
+  pick: string;
+  /** "Pick dates": the button's words while it holds no range. */
+  pickRange: string;
+  /** "Required": the button's description when it is required (a Field's own words win). */
+  required: string;
+}
+
+const DATE_PICKER_WORDS: DatePickerWords = { ...CALENDAR_WORDS, pick: "Pick a date", pickRange: "Pick dates", required: "Required" };
+
+interface DatePickerBaseProps {
+  /** The name the value is submitted under (a surrounding `Field`'s `name` wins, as Base UI orders them). */
+  name?: string;
+  /** The form the picker belongs to, by its id. */
+  form?: string;
+  /** The button's. */
+  id?: string;
+  required?: boolean;
+  disabled?: boolean;
+  /** The first day that can be chosen, inclusive. */
+  min?: CivilDate;
+  /** The last day that can be chosen, inclusive. */
+  max?: CivilDate;
+  day?: CalendarProps["day"];
+  /** The app's today. Default: the device's date, read after mount. */
+  today?: CivilDate;
+  /** Default "en-US", never the runtime's. */
+  locale?: string | string[];
+  weekStart?: Weekday;
+  /** The button's height, as `Input`'s: 32 at `md`; 44 on a coarse pointer and under 720. */
+  controlSize?: ControlSize;
+  /** The calendar's caption is a month select and a year select. */
+  monthSelect?: boolean;
+  "aria-label"?: string;
+  buttonRef?: React.Ref<HTMLButtonElement>;
+  className?: string;
+  words?: Partial<DatePickerWords>;
+}
+
+/** A date picker that holds one day (the default). */
+export interface DatePickerSingleProps extends DatePickerBaseProps {
+  mode?: "single";
+  value?: CivilDate | null;
+  defaultValue?: CivilDate | null;
+  onValueChange?: (date: CivilDate, details: ChangeDetails) => void;
+  presets?: readonly CalendarPreset<CivilDate>[];
+}
+
+/** A date picker that holds a range: its form entry is the ISO interval, `YYYY-MM-DD/YYYY-MM-DD`. */
+export interface DatePickerRangeProps extends DatePickerBaseProps {
+  mode: "range";
+  value?: CivilDateRange | null;
+  defaultValue?: CivilDateRange | null;
+  /** Called with the whole range, once its last day is picked (or a preset is pressed). */
+  onValueChange?: (range: CivilDateRange, details: ChangeDetails) => void;
+  presets?: readonly CalendarPreset<CivilDateRange>[];
+}
+
+export type DatePickerProps = DatePickerSingleProps | DatePickerRangeProps;
+
+type LooseDatePickerProps = DatePickerBaseProps & {
+  mode?: "single" | "range";
+  value?: CivilDate | CivilDateRange | null;
+  defaultValue?: CivilDate | CivilDateRange | null;
+  onValueChange?: (value: CivilDate & CivilDateRange, details: ChangeDetails) => void;
+  presets?: readonly CalendarPreset<CivilDate | CivilDateRange>[];
+};
+
+/**
+ * A day, or with `mode="range"` a range, chosen from a calendar that a button opens (the look port, M5, DECISIONS 492, 497; decided by the council, the
+ * implementation hasn't been reviewed). The button is drawn as `Input`: the core calendar glyph at 16, then the value in the medium form ("Thu, Dec 3, 2026",
+ * "Nov 12 – 18, 2026") or "Pick a date" in tertiary. From 720 the calendar opens in a popover as wide as the button, under 720 in a bottom sheet; focus returns to
+ * the button. A form receives one entry under its name: `YYYY-MM-DD`, the range as `YYYY-MM-DD/YYYY-MM-DD`, or "" when empty. Label it with `Field`; outside
+ * one it draws its own field root. For a date a person types, use `DateField`.
+ */
+export function DatePicker(props: DatePickerProps) {
+  const field = useFieldDraft();
+  const actions = React.useRef<ValidateActions | null>(null);
+  const wrapper = React.useRef<HTMLDivElement | null>(null);
+  const className = join("basalt-date-picker", props.className);
+  const size = useControlSize(props.controlSize);
+  if (field) return <div ref={wrapper} className={className}><DatePickerBody {...(props as LooseDatePickerProps)} controlSize={size} wrapper={wrapper} validateNow={() => field.validate()} /></div>;
+  return (
+    <BaseField.Root ref={wrapper} actionsRef={actions} className={className}>
+      <DatePickerBody {...(props as LooseDatePickerProps)} controlSize={size} wrapper={wrapper} validateNow={() => actions.current?.validate()} />
+    </BaseField.Root>
+  );
+}
+
+function DatePickerBody({
+  mode,
+  value: valueProp,
+  defaultValue = null,
+  onValueChange,
+  name,
+  form,
+  id,
+  required: requiredProp,
+  disabled = false,
+  min,
+  max,
+  day,
+  today: todayProp,
+  locale,
+  weekStart,
+  controlSize = "md",
+  monthSelect = false,
+  presets,
+  "aria-label": ariaLabel,
+  buttonRef,
+  words: wordsProp,
+  wrapper,
+  validateNow,
+}: LooseDatePickerProps & { wrapper: React.RefObject<HTMLDivElement | null>; validateNow: () => void }) {
+  const ranged = mode === "range";
+  const group = React.useContext(FieldGroupContext);
+  const root = useFieldRootContext();
+  const words: DatePickerWords = { ...DATE_PICKER_WORDS, ...wordsProp };
+  const required = requiredProp ?? (group?.required || undefined);
+  const today = useToday(todayProp);
+  const [own, setOwn] = React.useState<CivilDate | CivilDateRange | null>(defaultValue);
+  const value = valueProp !== undefined ? valueProp : own;
+  const span = value ? ("start" in value ? orderedRange(value.start, value.end) : { start: value, end: value }) : null;
+  // What a form receives: the day, the range as an ISO interval, or "".
+  const iso = !span ? "" : ranged ? `${civilDateToISO(span.start)}/${civilDateToISO(span.end)}` : civilDateToISO(span.start);
+  const shown = !span ? (ranged ? words.pickRange : words.pick) : ranged ? formatRangeWith(rangeFormat(locale, "medium"), span) : formatCivilDate(span.start, { locale, form: "medium" });
+
+  const button = React.useRef<HTMLButtonElement | null>(null);
+  const twin = React.useRef<HTMLInputElement | null>(null);
+  // Disabled is read from the page as DateField reads it (the prop, a disabled Field or Fieldset, a native fieldset), so the twin leaves FormData and the
+  // Form's callback together.
+  const pageDisabled = usePageDisabled(button, form);
+  // The button carries only its own and the Field's disabled (a fieldset's reaches it natively); `off` adds the page's, read back from it.
+  const buttonDisabled = disabled || Boolean(root.disabled);
+  const off = buttonDisabled || pageDisabled;
+  const stopped = React.useRef(false);
+  stopped.current = off;
+  const defaultRef = React.useRef(defaultValue);
+  useFormReset(twin, () => { if (valueProp === undefined) setOwn(defaultRef.current); });
+
+  // Validation as DateField's: after a pick has been committed (the twin holds the new value) when the Field validates on change (as it does once a submit
+  // was refused), on blur under validationMode onBlur, and on a refused native submit, which shows the Field's error.
+  const validatePending = React.useRef(false);
+  const [, bump] = React.useState(0);
+  React.useLayoutEffect(() => {
+    if (!validatePending.current) return;
+    validatePending.current = false;
+    validateNow();
+  });
+  React.useEffect(() => {
+    const input = twin.current;
+    if (!input) return undefined;
+    const say = () => {
+      root.setTouched(true);
+      validateNow();
+    };
+    input.addEventListener("invalid", say);
+    return () => input.removeEventListener("invalid", say);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the listener reads the field through stable callbacks
+  }, []);
+
+  const commit = (next: CivilDate | CivilDateRange, event: Event, reason: string) => {
+    // A picker disabled while its popup was open takes nothing from it (the popup is closing).
+    if (stopped.current || button.current?.matches(":disabled")) return;
+    const details = changeDetails(reason, event);
+    (onValueChange as ((value: CivilDate | CivilDateRange, details: ChangeDetails) => void) | undefined)?.(next, details);
+    if (!details.isCanceled && valueProp === undefined) setOwn(next);
+    if (root.shouldValidateOnChange() || root.state.valid === false || root.invalid === true) validatePending.current = true;
+    bump((n) => n + 1);
+  };
+
+  // The popup (as DateField's): the button, or Alt+Down on it.
+  const [open, setOpen] = React.useState(false);
+  const [ever, setEver] = React.useState(false);
+  if (open && !ever) setEver(true);
+  const [popupMode, setPopupMode] = React.useState<"popover" | "sheet">("popover");
+  const [cause, setCause] = React.useState<PopupCause | undefined>(undefined);
+  const [setting, setSetting] = React.useState<{ dir: "ltr" | "rtl"; lang: string | undefined }>({ dir: "ltr", lang: undefined });
+  const [month, setMonth] = React.useState<CivilMonth>(() => holdMonth(span ? monthOf(span.start) : monthOf(todayProp ?? deviceToday()), min, max));
+  const [title, setTitle] = React.useState("");
+  const level = usePopupLevel();
+  const layer = useFloatingLayer();
+  const depth = React.useContext(ModalDepth);
+  const host = React.useContext(ModalHost);
+  const Popup = ever ? lazyDatePopup() : null;
+  const labelText = () => {
+    const label = group ? button.current?.ownerDocument.getElementById(group.labelId) : button.current?.labels?.[0] ?? null;
+    if (label) {
+      const copy = label.cloneNode(true) as HTMLElement;
+      for (const necessity of copy.querySelectorAll(".basalt-field-necessity")) necessity.remove();
+      const text = copy.textContent?.trim();
+      if (text) return text;
+    }
+    return ariaLabel ?? (ranged ? words.pickRange : words.pick);
+  };
+  const openFrom = (event: Event) => {
+    const from = button.current;
+    if (off || !from) return;
+    setCause(causeOf(event));
+    setSetting(settingOf(from));
+    setPopupMode(window.matchMedia("(width >= 720px)").matches ? "popover" : "sheet");
+    setTitle(labelText());
+    setMonth(holdMonth(span ? monthOf(span.start) : today ? monthOf(today) : min ? monthOf(min) : monthOf(deviceToday()), min, max));
+    setOpen(true);
+  };
+  const close = (event: Event) => {
+    setCause(causeOf(event));
+    setOpen(false);
+  };
+  // Disabled closes an open popup.
+  React.useEffect(() => { if (off) setOpen(false); }, [off]);
+
+  const ids = React.useId();
+  const textId = `${ids}t`;
+  const requiredId = `${ids}r`;
+  const invalid = root.state.valid === false || root.invalid === true;
+  // The required constraint sits on the hidden twin and the Field's "Required" is hidden from assistive technology: the button says it in its description.
+  const describedBy = [required ? requiredId : null, group ? (group.errorId ?? group.descriptionId) : null].filter(Boolean).join(" ") || undefined;
+  return (
+    <>
+      <button
+        ref={useJoinedRef(buttonRef, button)}
+        type="button"
+        id={id}
+        className="basalt-input basalt-date-picker-button"
+        data-size={controlSize}
+        data-empty={span ? undefined : ""}
+        data-invalid={invalid ? "" : undefined}
+        data-disabled={off ? "" : undefined}
+        disabled={buttonDisabled}
+        aria-label={group ? undefined : ariaLabel ? `${ariaLabel}, ${shown}` : undefined}
+        aria-labelledby={group ? `${group.labelId} ${textId}` : undefined}
+        aria-describedby={describedBy}
+        // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- the trigger is the field's control: focus lands here after a refused submit, and its invalid state is read here (ARIA 1.2 keeps aria-invalid off button, but assistive technology still reads it; the error stays in the description)
+        aria-invalid={invalid ? true : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={(event) => {
+          // The button toggles: a press while the popup is open closes it.
+          if (open) close(event.nativeEvent);
+          else openFrom(event.nativeEvent);
+        }}
+        onKeyDown={(event) => {
+          if (isComposingKey(event.nativeEvent) || event.defaultPrevented) return;
+          if (event.altKey && event.key === "ArrowDown" && !open) {
+            event.preventDefault();
+            openFrom(event.nativeEvent);
+          }
+        }}
+        onBlur={() => {
+          root.setTouched(true);
+          if (root.validationMode === "onBlur") validateNow();
+        }}
+      >
+        <Icon icon={CalendarGlyph} size={16} className="basalt-date-picker-glyph" />
+        <span id={textId} className="basalt-date-picker-text">{shown}</span>
+      </button>
+      {required ? <span id={requiredId} className="basalt-visually-hidden">{group?.requiredLabel ?? words.required}</span> : null}
+      {/* The twin: the one named input. Focus that reaches it (a refused submit, the Field's label) goes to the button. */}
+      <BaseField.Control
+        ref={twin}
+        aria-hidden="true"
+        tabIndex={-1}
+        className="basalt-visually-hidden"
+        value={iso}
+        onValueChange={() => {}}
+        name={name}
+        form={form}
+        required={required}
+        disabled={off}
+        onFocus={() => button.current?.focus()}
+      />
+      {Popup ? (
+        <React.Suspense fallback={null}>
+          <Popup
+            open={open}
+            onOpenChange={setOpen}
+            cause={cause}
+            dir={setting.dir}
+            lang={setting.lang}
+            mode={popupMode}
+            anchor={wrapper}
+            trigger={button}
+            opener={button}
+            label={title}
+            closeLabel={words.close}
+            level={level}
+            layer={layer}
+            depth={depth}
+            host={host}
+            view={{
+              label: title,
+              value: ranged || !span ? null : span.start,
+              onChoose: (date, event, reason) => { commit(date, event, reason); close(event); },
+              range: ranged ? { value: span, onChoose: (next, event, reason) => { commit(next, event, reason); close(event); } } : undefined,
+              presets,
+              monthSelect,
+              month,
+              onMonth: setMonth,
+              locale,
+              weekStart: weekStart ?? weekStartOf(locale),
+              today,
+              min,
+              max,
+              day,
+              marks: false,
               fill: true,
               words,
             }}

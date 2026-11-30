@@ -13,7 +13,8 @@ import type { PopupCause } from "./popup-input";
 // The date popup (blocks H1, 2.4; decided by the council, the implementation hasn't been reviewed), loaded the first time a date field or a folded calendar
 // opens one (lazy-date-popup.ts). From 720 a popover on any pointer: non-modal, anchored to the box, 6 below it, start edges together, kept on its axis, its
 // level its opener's plus one; Esc or a press outside closes it and changes nothing. Under 720 the bottom sheet: modal, level 1, titled with the field's
-// label, its 44px Close, no foot. Choosing closes either; focus returns to the actual opener on choosing, Esc, Close and the scrim alike.
+// label, its 44px Close, no foot. Choosing closes either; focus returns to the actual opener on choosing, Esc, Close and the scrim alike. In range mode
+// (the look port, M5) a range's first pick keeps it open, and an Escape while that pick waits is the calendar's (it drops the pick); the next closes it.
 
 export interface DatePopupProps {
   open: boolean;
