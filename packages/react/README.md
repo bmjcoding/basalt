@@ -624,6 +624,66 @@ A run's stages, its steps and its one voice (DECISIONS 316; `docs/foundations.md
 | `TraceKindCommand`, `TraceKindRead`, `TraceKindWeb`, `TraceKindThought`, `TraceKindSubtask`, `TraceKindTool` | A trace step's kind glyphs, Phosphor Bold, one module each (with the core `SearchGlyph` and `EditGlyph` for searched and edited). `TraceKindRead` draws through the `file` slot. |
 | `RunAnnouncer` | A run's one voice: a visually hidden polite `role="log"`, additions only: `label` and `events` (append-only, each `{ id, text }`). Each event is said once, in order; an `id` already said is quiet, and events present at mount are not said. Never `role="alert"`; it draws nothing. |
 
+### An AI SDK message as a trace
+
+`@srasyndicate/basalt/ai-sdk` (DECISIONS 491) turns a Vercel AI SDK `UIMessage` into the trace: never in the root index, so an app that draws no AI SDK
+message loads none of it. Basalt imports nothing of the SDK and adds no dependency. Its types (`AiSdkUIMessage`, `AiSdkPart`, `AiSdkToolPart` and the
+rest) are Basalt's own, written to the SDK's part shapes (matched to `ai` 7.0.184; a `UIMessage` of 5.x, 6.x and 7.x assigns to them with no cast).
+
+| Part of the message | In the trace |
+|---|---|
+| `reasoning` | A thought step ("Thinking", then "Thought"), its text a `TraceThought` in the detail |
+| `tool-*`, `dynamic-tool` | A step: "Calling `name`", "Called `name`", "Call `name`" by tense, or the tool's own `title`; its kind from the name; its state on the nine (`input-*` running, `approval-requested` queued with "Waiting for approval", denied canceled with "Denied", `output-available` passed, a preliminary output running, `output-error` failed); the error's text, or the output in a wrapped `CodeBlock`, as its detail |
+| A tool whose output is a `UIMessage` (a sub-agent streaming preliminary results) | A sub-task: its steps a nested `TraceList`, its own words under them |
+| `data-diff` (`{ added, removed, toolCallId? }`), or an output that is `{ added, removed }` | A `TraceDiff` in the call's result (a row of its own without `toolCallId`) |
+| `text`, `source-*`, `file` | Not drawn: the view hands them back for the answer (`text`, `answer`, `sources`, `files`) |
+| `step-start` | Each row's `step` number; the SDK's steps are a sequence, so no row |
+
+`aiSdkTrace(message, options)` is the pure reader: it returns the turn's `state` and `word`, its default `result` ("5 steps, 1 failed"), the rows as keyed
+`TraceStep` props, the answer, sources and files, and the calls waiting for approval (the Approve control goes under the answer, never only in the trace).
+`AiSdkTrace` draws it as a `Trace` and draws nothing while the message has no step. Keys come from the SDK's ids (`toolCallId`, a data part's `id`) or the
+part's place, so a row keeps its element, its state and the reader's choice as parts stream in. Give `status` from `useChat` for the latest message: the
+turn runs until the answer begins after its last row, then passes and folds; "error" fails it and cancels what was still going. Once the stream has
+ended ("ready" after a Stop, or a message from history) reasoning and a call's input still streaming, a call the provider runs, a preliminary result and
+a sub-agent's unfinished steps are canceled and the turn reads canceled; an approval asked for and a client tool waiting for its output keep their states,
+and `outcome` ("canceled" or "failed") is the app's word for how a run ended when the parts cannot say. `options` takes `kinds`
+(a tool name to a kind or the app's own glyph), `title`, `result`, `output`, `timing`, `data` (an app's own data parts as rows), `outcome` and `words`.
+
+```tsx
+import { StreamMessage, StreamBlock } from "@srasyndicate/basalt";
+import { AiSdkTrace, aiSdkTrace } from "@srasyndicate/basalt/ai-sdk";
+
+// A synthetic message, as useChat holds it mid-turn.
+const message = {
+  id: "m7",
+  role: "assistant",
+  parts: [
+    { type: "step-start" },
+    { type: "reasoning", text: "Checkout errors rose at 14:02. Check the deploys first.", state: "done" },
+    { type: "tool-searchDeploys", toolCallId: "c1", state: "output-available", input: { service: "checkout" }, output: [{ id: 41 }, { id: 42 }] },
+    { type: "tool-queryErrorRate", toolCallId: "c2", state: "input-available", input: { since: "14:00" } },
+  ],
+} as const;
+
+function Turn({ status }: { status: "submitted" | "streaming" | "ready" | "error" }) {
+  const { text } = aiSdkTrace(message, { status });
+  return (
+    <StreamMessage author="Checkout agent" time="2:41 PM" dateTime="2026-11-29T14:41">
+      <AiSdkTrace
+        label="Checkout agent’s steps"
+        message={message}
+        status={status}
+        options={{
+          kinds: { searchDeploys: "search", queryErrorRate: "search" },
+          result: (call) => (call.name === "searchDeploys" && Array.isArray(call.output) ? `${call.output.length} deploys` : undefined),
+        }}
+      />
+      {text ? <StreamBlock>{/* the app's own markdown renderer */ text}</StreamBlock> : null}
+    </StreamMessage>
+  );
+}
+```
+
 ## Versions and release notes
 
 A version is SemVer with its ship date, one link to the release notes (DECISIONS 320; `docs/foundations.md`, "Versions and release notes"). Nothing

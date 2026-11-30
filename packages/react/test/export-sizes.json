@@ -438,7 +438,7 @@
   "TraceKindThought": 6007,
   "TraceKindTool": 4307,
   "TraceKindWeb": 5715,
-  "TraceList": 2801,
+  "TraceList": 2803,
   "TraceStep": 67305,
   "TraceThought": 248,
   "TrashGlyph": 2942,
@@ -559,6 +559,10 @@
   "useWaitMark": 315
  },
  "subpaths": {
+  "ai-sdk": {
+   "bytes": 127514,
+   "gzip": 41841
+  },
   "diagram-interop": {
    "bytes": 141767,
    "gzip": 40960
@@ -606,7 +610,7 @@
  },
  "package": {
   "bytes": 1388917,
-  "gzip": 464997
+  "gzip": 465007
  },
  "styles": {
   "bytes": 823206,

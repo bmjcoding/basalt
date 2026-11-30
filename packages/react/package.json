@@ -35,6 +35,10 @@
       "types": "./dist/diagram-layout.d.ts",
       "default": "./dist/diagram-layout.js"
     },
+    "./ai-sdk": {
+      "types": "./dist/ai-sdk.d.ts",
+      "default": "./dist/ai-sdk.js"
+    },
     "./diagram-interop": {
       "types": "./dist/diagram-interop.d.ts",
       "default": "./dist/diagram-interop.js"
