@@ -122,11 +122,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   persistent; never past the viewport); after Esc the cell shows its own −2 ring. A column of one fixed form (a date, a time, a status)
   is sized for its longest form under WCAG 1.4.12 spacing, and so is a header's label for its column (a sortable header is its own
   button and opens no plate).
-- **Geometry and placement** (foundations' section of that name; DECISIONS 511 to 514): a pair is `space-2` as a gap on the parent, never a space
-  character; a label and value track is 160 plus `space-4`; density changes block size only, and touch or a window under 720 is 44 whatever the density;
-  every table column has a type and exactly one visible remainder (the text column, else the name), with a table that has no text column capped at its fixed
-  columns plus 320; one wrap column, cells on the first line; panels inset 16, cards 20, a flat table in a card bleeds to the rim; a review page runs index,
-  questions side by side, one open table, closed bands. `checkGeometry`'s C1 to C10 are the contract.
+- **Geometry and placement:** foundations' section of that name is the rule (DECISIONS 511 to 514): the composition scale, density, table column types
+  and the one remainder, multi-line rows, shared edges, label and value, and the review page's order. `checkGeometry`'s C1 to C10 are the contract.
 - **The multi-select filter:** any-of-many is chips with no track (a check on, a plus off; the plus morphs to the check; a 100ms crossfade under reduced motion), checkboxes
   in a labelled group; seven or more values, or a toolbar, are a trigger and a checklist, by count and never viewport. A trigger with values chosen is its Secondary one rung up: the press fill, with no edge.
   Clear stays mounted and `aria-disabled` at zero, keeping focus. One debounced polite result line is what is spoken.
