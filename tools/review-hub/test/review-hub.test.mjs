@@ -26,14 +26,14 @@ test("the example manifest makes a page with its summary, answers and switches",
   assert.equal(sections.filter((s) => s.kind === "question").length, 5);
   assert.match(body, /<title>For your review, sample round<\/title>/);
   assert.match(body, /id="hub-count" data-total="5">0 of 5 answered</);
-  for (const s of sections) assert.match(body, new RegExp(`<section class="section" id="${s.id}" data-title="[^"]+" data-kind="${s.kind}"`));
+  for (const s of sections) assert.match(body, new RegExp(`<section class="[^"]+" id="${s.id}" data-title="[^"]+" data-kind="${s.kind}"`));
   // The recommended options carry the badge; a pr: link goes to the repo's pull request, in a new tab.
   assert.equal(body.match(/<span class="badge">Recommended<\/span>/g).length, 4);
   assert.match(body, /<a href="https:\/\/github.com\/example\/product\/pull\/14" target="_blank" rel="noopener">PR #14<\/a>/);
   // Every new tab is opened without a handle back to the hub.
   assert.equal(body.match(/target="_blank"/g).length, body.match(/target="_blank" rel="noopener"/g).length);
   // An option's words and its badge are one item of the label's grid, beside the box.
-  assert.match(body, /data-answer><span>B, the plus: [^<]*<span class="badge">Recommended<\/span><\/span><\/label>/);
+  assert.match(body, /data-answer><span class="pair"><span>B, the plus: [^<]*<\/span><span class="badge">Recommended<\/span><\/span><\/label>/);
   assert.match(body, /<\/table>\n\s*<\/div>\n\s*<p class="table-hint" hidden><\/p>/);
   assert.doesNotMatch(body, /loading="lazy"/);
   // Switches for theme and width, and the slider; the theme control in the footer; the script and style inlined.
@@ -45,9 +45,10 @@ test("the example manifest makes a page with its summary, answers and switches",
   assert.match(body, /<div class="theme-choice">/);
   assert.match(body, /<script>\n\/\* client \*\/\n<\/script>/);
   assert.match(body, /<style>\n\/\* css \*\/\n<\/style>/);
-  // One note per section, and Copy my answers.
+  // One note per section, each behind "Add note", and Copy answers in the summary's head and after the last question.
   assert.equal(body.match(/data-note><\/textarea>/g).length, 7);
-  assert.match(body, /id="hub-copy"><span>Copy my answers<\/span>/);
+  assert.equal(body.match(/data-note-open aria-expanded="false"/g).length, 7);
+  assert.equal(body.match(/data-copy-answers/g).length, 2);
   // Every variant of every picture is copied, with its size read.
   const composer = copies.filter((c) => c.to.startsWith("hub-assets/composer/"));
   assert.equal(composer.length, 8);
@@ -210,4 +211,64 @@ test("serve refuses a folder with no page, and any host but this machine", async
 
 test("the skill folder matches its sources", () => {
   assert.deepEqual(drift(), [], "run node tools/review-hub/build.mjs");
+});
+
+/* ------------------------------------------------------------------ geometry (DECISIONS 511 to 514): the page's order and the typed boards. Not run yet (DECISIONS 359). */
+
+const q = (id, extra = {}) => ({ id, title: `Question ${id}`, question: "Which one?", ask: [{ type: "radio", options: ["A", { value: "B", recommended: true }] }], ...extra });
+const board = (label, columns, rows) => ({ type: "status-board", label, columns, rows });
+const N = (head, plus) => ({ head, type: "number", ...(plus ? { plus } : {}) });
+
+test("the page runs title, summary, questions, the open section, then closed bands and the answers last", () => {
+  const { body } = page({ title: "T", figures: [{ label: "Tokens", value: "27 B", note: "Most from cache" }], sections: [
+    { id: "totals", title: "Totals", status: { text: "27 B in 14 days", tone: "neutral" }, blocks: [board("A", [{ head: "P", type: "name" }, N("Tokens")], [["x", "1"]]), board("B", [{ head: "M", type: "name" }, N("Tokens")], [["y", "2"]])] },
+    q("one"), q("two"), q("three"),
+    { id: "ranked", title: "Ranked", open: true, blocks: [board("R", [{ head: "Change", type: "text" }, { head: "Saving", type: "status", plus: 2 }], [[{ text: "Do it", detail: "Why", seat: "1" }, { text: "1 B", status: "success", after: "(15%)" }]])] },
+  ] });
+  const at = (re) => body.search(re);
+  assert.ok(at(/class="section hub-summary" data-figures/) < at(/class="hub-questions" data-side="3"/));
+  assert.ok(at(/data-side="3"/) < at(/class="section hub-focus" id="ranked"/));
+  assert.ok(at(/id="ranked"/) < at(/class="hub-band-section" id="totals"/));
+  assert.ok(at(/id="totals"/) < at(/id="answers" data-hub-answers/));
+  // The index: a number seat, the link, the state in one column, Open until answered.
+  assert.match(body, /<li><span class="hub-n">1\.<\/span><a class="tap" href="#one"><span>Question one<\/span><\/a><span class="hub-st"><span class="status" data-status="pending" data-hub-state="one">Open<\/span><\/span><\/li>/);
+  assert.match(body, /<h2 class="hub-sum-h pair">Needs your answer <span class="badge" id="hub-count"/);
+  assert.match(body, /<div class="stat"><span class="stat-label">Tokens<\/span><span class="stat-value">27 B<\/span><span class="stat-note">Most from cache<\/span><\/div>/);
+  // A closed band's head: its title, a count from its blocks and its headline.
+  assert.match(body, /<details class="hub-band"><summary><span class="hub-band-head"><h3 id="totals-h">Totals<\/h3><span class="hub-band-meta"><span>2 tables<\/span><span class="dot-sep"[^>]*>.*?<\/span><\/span><span class="status" data-status="neutral">27 B in 14 days<\/span><\/span>/);
+  // Two boards of one schema with no text column are one table group, each with its caption.
+  assert.match(body, /<div class="table-group"><div class="hub-table"><p class="hub-caption" id="totals-b1-c">A<\/p>/);
+  // The open table: typed, the text column wrapping, the rank a seat in the name, a status's note under it.
+  assert.match(body, /<colgroup><col data-type="text"><col data-type="status" style="--plus: 2"><\/colgroup>/);
+  assert.match(body, /<th scope="row" data-wrap><span class="hub-seat-row"><span class="hub-n">1<\/span><span class="table-call"><span class="table-call-main">Do it<\/span><span class="table-call-detail">Why<\/span><\/span><\/span><\/th>/);
+  assert.match(body, /<td><span class="hub-call"><span class="status" data-status="success">1 B<\/span><span class="hub-call-note">\(15%\)<\/span><\/span><\/td>/);
+  assert.match(body, /<table data-fixed data-pinned="1">/);
+});
+
+test("questions sit side by side only when two or three hold no picture, app, page or table", () => {
+  assert.match(page({ title: "T", sections: [q("one"), q("two")] }).body, /class="hub-questions" data-side="2"/);
+  assert.doesNotMatch(page({ title: "T", sections: [q("one"), q("two"), q("three"), q("four")] }).body, /data-side/);
+  assert.doesNotMatch(page({ title: "T", sections: [q("one", { blocks: [{ type: "image", src: "shots/calendar-dark.svg", alt: "x" }] }), q("two")] }).body, /data-side/);
+});
+
+test("a typed board's mistakes are named; an untyped one builds with a warning", () => {
+  const sec = (columns, rows = [["a", "b"]]) => one({ title: "S", blocks: [board("B", columns, rows)] });
+  assert.throws(() => page(sec([{ head: "A", type: "number" }, N("B")])), /the first column is the row's name/);
+  assert.throws(() => page(sec([{ head: "A", type: "text" }, { head: "B", type: "text" }])), /one column wraps at most/);
+  assert.throws(() => page(sec([{ head: "A", type: "name" }, "B"])), /type every column or none/);
+  assert.throws(() => page(sec([{ head: "A", type: "name" }, { head: "B", type: "wide" }])), /type is one of/);
+  assert.throws(() => page(sec([{ head: "A", type: "name" }, N("B")], [["a", { facts: [["x", "y"]] }]])), /in the text column/);
+  const { warnings, body } = page(sec(["A", "B"]));
+  assert.match(warnings.join("\n"), /type the board's columns/);
+  assert.doesNotMatch(body, /data-fixed/);
+});
+
+test("fact rows: two prose fields of one thing as label and value in the text column", () => {
+  const { body } = page(one({ title: "S", blocks: [board("B", [{ head: "Model", type: "name" }, { head: "Strength and weakness", type: "text" }], [["Opus", { facts: [["Strength", "Builds"], ["Weakness", "Heavy"]] }]])] }));
+  assert.match(body, /<td data-wrap><div class="hub-fact-host"><dl class="hub-fact-rows"><div><dt>Strength<\/dt><dd>Builds<\/dd><\/div><div><dt>Weakness<\/dt><dd>Heavy<\/dd><\/div><\/dl><\/div><\/td>/);
+});
+
+test("at most four figures", () => {
+  const f = { label: "x", value: "1" };
+  assert.throws(() => page({ title: "T", figures: [f, f, f, f, f], sections: [q("one")] }), /at most four/);
 });

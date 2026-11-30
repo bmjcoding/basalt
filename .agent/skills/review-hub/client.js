@@ -93,11 +93,12 @@ Basalt.init();
     .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
   /* ------------------------------------------------------------- answers */
+  var area = document.getElementById('hub-out');
   function fields() { return main.querySelectorAll('input[data-answer], textarea[data-note]'); }
   function collect() {
     var sections = [];
-    main.querySelectorAll('section[data-kind]').forEach(function (sec, i) {
-      var s = { id: sec.id, n: i + 1, title: sec.getAttribute('data-title'), kind: sec.getAttribute('data-kind'), asks: [], note: '' };
+    main.querySelectorAll('section[data-kind]').forEach(function (sec) {
+      var s = { id: sec.id, n: sec.hasAttribute('data-n') ? Number(sec.getAttribute('data-n')) : null, title: sec.getAttribute('data-title'), kind: sec.getAttribute('data-kind'), asks: [], note: '' };
       sec.querySelectorAll('[data-ask]').forEach(function (g) {
         var type = g.getAttribute('data-ask'), label = g.getAttribute('data-ask-label') || '';
         if (type === 'checkbox') {
@@ -133,14 +134,14 @@ Basalt.init();
         lines.push('   No:' + (a.no.length ? '' : ' (none)')); a.no.forEach(function (v) { lines.push('     - ' + v); });
       });
       if (s.note) lines.push('   Note: ' + s.note.replace(/\n/g, '\n         '));
-      if (s.kind === 'question' || lines.length) { out.push(s.n + '. ' + s.title); out.push.apply(out, lines); out.push(''); }
+      if (s.kind === 'question' || lines.length) { out.push((s.n ? s.n + '. ' : '') + s.title); out.push.apply(out, lines); out.push(''); }
     });
     return out.join('\n').trim();
   }
 
   var sync = document.getElementById('hub-sync');
   function said(ok) {
-    sync.textContent = ok ? 'Saved as you go.'
+    if (sync) sync.textContent = ok ? 'Saved as you go.'
       : 'Kept in this browser only: the page can’t reach its server, so press Copy my answers and paste them into the chat.';
   }
   var timer = null;
@@ -157,8 +158,28 @@ Basalt.init();
   function count() {
     var d = collect(), badge = document.getElementById('hub-count');
     if (badge) badge.textContent = d.answered + ' of ' + d.asked + ' answered';
-    d.sections.forEach(function (s) { var m = document.querySelector('[data-hub-done="' + s.id + '"]'); if (m) m.hidden = !s.answered; });
+    // The index's state column: Open or Answered, one status in one column.
+    d.sections.forEach(function (s) {
+      var m = document.querySelector('[data-hub-state="' + s.id + '"]');
+      if (m) { m.setAttribute('data-status', s.answered ? 'success' : 'pending'); m.textContent = s.answered ? 'Answered' : 'Open'; }
+    });
+    if (area) area.value = text(d);
   }
+  // A note is behind "Add note", and open once it holds text.
+  function notes() {
+    main.querySelectorAll('[data-note-open]').forEach(function (b) {
+      var f = document.getElementById(b.getAttribute('aria-controls')), t = f && f.querySelector('textarea');
+      if (!t) return;
+      var on = t.value.trim() !== '';
+      f.hidden = !on; b.hidden = on; b.setAttribute('aria-expanded', String(on));
+    });
+  }
+  main.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-note-open]'); if (!b) return;
+    var f = document.getElementById(b.getAttribute('aria-controls'));
+    f.hidden = false; b.hidden = true; b.setAttribute('aria-expanded', 'true');
+    var t = f.querySelector('textarea'); if (t) t.focus();
+  });
   function save(now) {
     var s = {};
     fields().forEach(function (el) {
@@ -174,19 +195,24 @@ Basalt.init();
       if (el.tagName === 'TEXTAREA') el.value = s[el.id] || '';
       else el.checked = !!s[el.name + '|' + el.value];
     });
-    count();
+    notes(); count();
   }
   main.addEventListener('change', function (e) { if (e.target.matches('input[data-answer], textarea[data-note]')) save(true); });
   main.addEventListener('input', function (e) { if (e.target.matches('textarea[data-note]')) save(false); });
 
-  var area = document.getElementById('hub-out');
-  document.getElementById('hub-copy').addEventListener('click', function () {
-    var t = text(collect()); area.value = t;
-    Promise.resolve(Basalt.copyText(t)).then(function (ok) { Basalt.announce(ok === false ? 'Could not copy: the text is in the box below' : 'Answers copied'); });
+  document.querySelectorAll('[data-copy-answers]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var t = text(collect()); if (area) area.value = t;
+      Promise.resolve(Basalt.copyText(t)).then(function (ok) {
+        if (ok === false) { var band = area && area.closest('details'); if (band) band.open = true; }
+        Basalt.announce(ok === false ? 'Could not copy: the text is under Your answers as text' : 'Answers copied');
+      });
+    });
   });
-  document.getElementById('hub-clear').addEventListener('click', function () {
+  var clear = document.getElementById('hub-clear');
+  if (clear) clear.addEventListener('click', function () {
     try { localStorage.removeItem(KEY); } catch (e) {}
-    load(); area.value = ''; send(true);
+    load(); send(true);
     Basalt.announce('Answers cleared');
   });
   load();

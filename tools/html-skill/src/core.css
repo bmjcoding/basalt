@@ -152,6 +152,13 @@
   @media (width < %bp-md%) { .page { padding-block: var(--basalt-space-6) var(--basalt-space-12); } }
   .stack { display: flex; flex-direction: column; gap: var(--gap, var(--basalt-space-4)); min-width: 0; }
   .cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap, var(--basalt-space-2)); min-width: 0; }
+  /* A pair (geometry, DECISIONS 511 to 514): two things read as one fact, side by side (a title and its badge, a link and its status, a label and its control,
+     two badges), space-2 apart as the parent's gap, never a space character or a margin on the child. Words share a baseline; a box (a badge) centres on the line.
+     A heading, paragraph or div that is a pair stays a block. */
+  .pair { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--basalt-space-1) var(--basalt-space-2); min-width: 0; max-width: 100%; }
+  :is(h1, h2, h3, h4, p, div).pair { display: flex; }
+  .pair > * { min-width: 0; }
+  .pair > .badge { align-self: center; }
   /* stylelint-disable-next-line unit-disallowed-list -- the fallback column width when a page sets no --min; no token is a column width */
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(var(--min, 220px), 100%), 1fr)); gap: var(--gap, var(--basalt-space-4)); }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap, var(--basalt-space-6)); }

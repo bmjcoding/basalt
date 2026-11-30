@@ -13,6 +13,10 @@
   .dlist dt { margin: 0; color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--bh-sm); overflow-wrap: anywhere; }
   .dlist dd { min-width: 0; margin: 0; color: var(--basalt-text-primary); font: var(--basalt-font-weight-regular) var(--bh-base); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .dlist dd + dd { grid-column: 2; margin-top: var(--basalt-space-1); }
+  /* A status as the label (geometry, DECISIONS 511 to 514): a board of steps by when, on the same 176 value edge as every list. The shipped mark stays on the
+     label's first line and the words wrap inside the 160 column; the words, not the mark, give the row its baseline. */
+  .dlist dt > .status { display: flex; white-space: normal; align-items: baseline; }
+  .dlist dt > .status::before { align-self: flex-start; margin-block-start: calc((1lh - var(--basalt-size-dot)) / 2); }
   /* Identifiers are mono at 13px on the value's 20px line, so a mono row is still 40px. */
   .dlist dd[data-mono] { font-family: var(--basalt-font-family-mono); font-variant-ligatures: none; font-size: var(--basalt-text-sm-size); }
   .dlist dd[data-missing] { color: var(--basalt-text-tertiary); }

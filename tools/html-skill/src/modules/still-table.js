@@ -179,7 +179,7 @@
     function mark() {
       frame = 0;
       table.querySelectorAll('[data-wrap][data-cut]').forEach(function (cell) { cell.removeAttribute('data-cut'); cell.removeAttribute('tabindex'); plate.close(cell); });
-      table.querySelectorAll('tbody > tr:not([data-empty]) > :is(td, th):not([data-wrap]), thead > tr > th:not([data-sortable])').forEach(function (cell) {
+      table.querySelectorAll('tbody > tr:not([data-empty]) > :is(td, th):not([data-wrap], [data-seat]), thead > tr > th:not([data-sortable], [data-seat])').forEach(function (cell) {
         var own = (cell.hasAttribute('tabindex') && !cell.hasAttribute('data-cut')) || cell.querySelector(FOCUSABLE);
         if (own) return;
         var cut = isCut(cell);
@@ -205,6 +205,32 @@
     mark();
   }
 
+  // ---- typed columns (geometry, DECISIONS 511 to 514): the fixed columns' sum, for the table's floor and the cap of a table with no text column ----
+  // Every column with a type but the remainder (the text column, else the name) is fixed; its width is the col's own, which the stylesheet sets from the
+  // type, so it changes only with the pointer and the window (the select column is 44 on touch and under 720). A table group's cap is the largest of its
+  // tables' (fixed plus 320 and the rim), unless one has a text column: then the group takes the full row.
+  function sizeTypes() {
+    var caps = new Map();
+    document.querySelectorAll('table[data-fixed]').forEach(function (table) {
+      var cols = table.querySelectorAll(':scope > colgroup > col[data-type]');
+      if (!cols.length) return;
+      var text = table.querySelector(':scope > colgroup > col[data-type="text"]'), sum = 0;
+      cols.forEach(function (col) {
+        var type = col.getAttribute('data-type');
+        if (type === 'text' || (type === 'name' && !text)) return;
+        sum += (parseFloat(getComputedStyle(col).width) || 0) * (parseInt(col.getAttribute('span'), 10) || 1);
+      });
+      var host = table.closest('.table-wrap') || table;
+      host.style.setProperty('--_fixed', sum + 'px');
+      var group = host.closest('.table-group');
+      if (!group) return;
+      var hs = getComputedStyle(host);
+      var cap = text ? Infinity : sum + parseFloat(hs.getPropertyValue('--basalt-size-list-width')) + parseFloat(hs.borderLeftWidth) + parseFloat(hs.borderRightWidth);
+      caps.set(group, Math.max(caps.get(group) || 0, cap));
+    });
+    caps.forEach(function (cap, group) { if (cap === Infinity) group.style.removeProperty('--_cap'); else group.style.setProperty('--_cap', cap + 'px'); });
+  }
+
   _.step(65, 'stillTable', function () {
     document.querySelectorAll('table[data-fixed]').forEach(function (table) {
       if (table.__bhStill) return;
@@ -214,5 +240,11 @@
       wirePinned(table);
       wirePeek(table);
     });
+    sizeTypes();
+    if (!B.__bhTypes) {
+      B.__bhTypes = true;
+      var frame = 0;
+      window.addEventListener('resize', function () { if (!frame) frame = requestAnimationFrame(function () { frame = 0; sizeTypes(); }); });
+    }
   });
 })(window.Basalt);

@@ -42,7 +42,7 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **disclosure** `data-disclosure`, `<details>`: the controlled element starts `hidden`.
 - **peek** `data-lines`: cut text is read whole on hover or focus; `data-peek="off"` only where a press shows it all.
 - **table** `.table-wrap`, `<table>`: a labelled region; never name it like its section.
-- **still-table** `data-fixed`, `data-sortable`: a `<col>` for each column, one with no width; never size a column from content.
+- **still-table** `data-fixed`, `data-sortable`, `.table-group`: a `<col data-type>` for each column, one remainder; never size a column from content.
 - **explainer** `.explainer`: inside a sortable `th`, after its words; only for a column a reader could misread.
 - **filter** `.filter`: write only labelled checkboxes, the script builds the control; one `.filter-result` for each list; a cut row reads on its plate.
 - **code** `.code`: `tabindex="0"` goes on `pre.code-body` (it scrolls), with `<code>` inside; `.tok-k` and kin only in it.
