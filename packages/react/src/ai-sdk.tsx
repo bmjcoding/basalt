@@ -307,11 +307,20 @@ export interface AiSdkTraceView {
 const isTool = (part: AiSdkPart): part is AiSdkToolPart => part.type === "dynamic-tool" || part.type.startsWith("tool-");
 const isData = (part: AiSdkPart): part is AiSdkDataPart => part.type.startsWith("data-");
 
-/** A value that has a UI message's shape: what a sub-agent's preliminary results yield. */
+/**
+ * A value that has a UI message's shape: what a sub-agent's preliminary results yield. A string `id`, one of the three roles, and `parts` an array whose
+ * every element is an object with a string `type`: a tool's own JSON that only looks like a message (`{ role: "user", parts: ["a"] }`) is output, and is
+ * never read as parts.
+ */
 export function isAiSdkUIMessage(value: unknown): value is AiSdkUIMessage {
   if (!value || typeof value !== "object") return false;
-  const v = value as { parts?: unknown; role?: unknown };
-  return Array.isArray(v.parts) && (v.role === "assistant" || v.role === "user" || v.role === "system");
+  const v = value as { id?: unknown; parts?: unknown; role?: unknown };
+  return (
+    typeof v.id === "string" &&
+    (v.role === "assistant" || v.role === "user" || v.role === "system") &&
+    Array.isArray(v.parts) &&
+    v.parts.every((p) => !!p && typeof p === "object" && typeof (p as { type?: unknown }).type === "string")
+  );
 }
 
 const asDiff = (value: unknown): { added: number; removed: number } | undefined => {
@@ -352,14 +361,20 @@ const DEFAULT_KINDS: Readonly<Record<string, AiSdkKind>> = {
 
 const squash = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
+/** A part's text, as a string whatever a sub-agent's output held. */
+const wordsOf = (text: unknown) => (typeof text === "string" ? text : "");
+
+/** An own entry of a map, never one its prototype holds (a tool named `constructor` is not `Object`). */
+const ownOf = <T,>(map: Readonly<Record<string, T>> | undefined, key: string): T | undefined => (map && Object.hasOwn(map, key) ? map[key] : undefined);
+
 /** A tool's kind: the app's map by its exact name, then the defaults by the squashed name and by what follows an MCP-style prefix. */
 function kindOf(name: string, kinds: AiSdkTraceOptions["kinds"]): AiSdkKind | IconComponent {
-  const own = kinds?.[name];
+  const own = ownOf(kinds, name);
   if (own) return own;
-  const whole = DEFAULT_KINDS[squash(name)];
+  const whole = ownOf(DEFAULT_KINDS, squash(name));
   if (whole) return whole;
   const tail = name.split(/__|\./).pop();
-  return (tail && tail !== name && DEFAULT_KINDS[squash(tail)]) || "tool";
+  return (tail && tail !== name && ownOf(DEFAULT_KINDS, squash(tail))) || "tool";
 }
 
 const KIND_ICONS: Readonly<Record<AiSdkKind, IconComponent>> = {
@@ -368,7 +383,8 @@ const KIND_ICONS: Readonly<Record<AiSdkKind, IconComponent>> = {
 const iconOf = (kind: AiSdkKind | IconComponent): IconComponent => (typeof kind === "string" ? KIND_ICONS[kind] : kind);
 
 /** Text as paragraphs, a blank line apart; nothing for text with no words, so a row with nothing to show is not a fold. */
-const paragraphs = (text: string) => {
+const paragraphs = (text: unknown) => {
+  if (typeof text !== "string") return undefined;
   const nodes = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p, i) => <p key={i}>{p}</p>);
   return nodes.length ? nodes : undefined;
 };
@@ -409,15 +425,17 @@ function read(parts: ReadonlyArray<AiSdkPart>, options: AiSdkTraceOptions, words
   parts.forEach((part, index) => {
     const at = Math.max(step, 0);
     if (part.type === "step-start") { step += 1; return; }
-    if (part.type === "text") { out.answer.push({ key: `text:${index}`, part: index, text: part.text, streaming: part.state === "streaming" }); return; }
+    if (part.type === "text") { out.answer.push({ key: `text:${index}`, part: index, text: wordsOf(part.text), streaming: part.state === "streaming" }); return; }
     if (part.type === "source-url" || part.type === "source-document") { out.sources.push(part); return; }
     if (part.type === "file") { out.files.push(part); return; }
     if (part.type === "reasoning") {
-      const running = part.state === "streaming";
-      const text = part.text.trim();
+      // A failed turn stops every ring: reasoning still streaming when the chat errored was cut off.
+      const streaming = part.state === "streaming";
+      const running = streaming && options.status !== "error";
+      const text = wordsOf(part.text).trim();
       push({
         key: `reasoning:${index}`, part: index, step: at, kind: "thought",
-        props: { title: running ? words.thinking : words.thought, state: running ? "running" : "success", icon: TraceKindThought, children: text ? <TraceThought>{paragraphs(part.text)}</TraceThought> : undefined },
+        props: { title: running ? words.thinking : words.thought, state: running ? "running" : streaming ? "canceled" : "success", icon: TraceKindThought, children: text ? <TraceThought>{paragraphs(part.text)}</TraceThought> : undefined },
       });
       return;
     }
@@ -430,7 +448,7 @@ function read(parts: ReadonlyArray<AiSdkPart>, options: AiSdkTraceOptions, words
       if (options.status === "error" && (call.stage === "running" || call.stage === "queued")) call.stage = "canceled";
       if (part.state === "approval-requested" && call.stage === "queued") out.approvals.push(call);
       const sub = isAiSdkUIMessage(part.output) ? part.output : undefined;
-      const kind = sub ? options.kinds?.[name] ?? "subtask" : kindOf(name, options.kinds);
+      const kind = sub ? ownOf(options.kinds, name) ?? "subtask" : kindOf(name, options.kinds);
       const denied = part.state === "output-denied" || (part.state === "approval-responded" && part.approval?.approved === false);
       const word = call.stage === "queued" && part.state === "approval-requested" ? words.waitingForApproval : denied ? words.denied : undefined;
 
@@ -447,7 +465,8 @@ function read(parts: ReadonlyArray<AiSdkPart>, options: AiSdkTraceOptions, words
       if (detail === undefined) {
         if (part.state === "output-error") detail = paragraphs(part.errorText ?? "");
         else if (sub && depth < MAX_DEPTH) {
-          const inner = read(sub.parts, { ...options, status: undefined }, words, depth + 1);
+          // An errored chat reaches inside: what the sub-agent still had going is canceled; its finished steps keep their states.
+          const inner = read(sub.parts, { ...options, status: options.status === "error" ? "error" : undefined }, words, depth + 1);
           // Its steps, then its own answer's words, as paragraphs under them (what the parent model read).
           const said = paragraphs(inner.answer.map((a) => a.text).join("\n\n"));
           const nodes = [

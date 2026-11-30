@@ -56,7 +56,7 @@ describe("the SDK's tool states on the nine", () => {
     ["approval-responded", { approval: { id: "a1", approved: true } }, "running", undefined],
     ["approval-responded", { approval: { id: "a1", approved: false, reason: "Not during the freeze" } }, "canceled", "Denied"],
     ["output-available", { output: "ok" }, "success", undefined],
-    ["output-available", { output: { parts: [], role: "assistant" }, preliminary: true }, "running", undefined],
+    ["output-available", { output: { id: "sub", parts: [], role: "assistant" }, preliminary: true }, "running", undefined],
     ["output-error", { errorText: "Timed out" }, "failed", undefined],
     ["output-denied", { approval: { id: "a1", approved: false, reason: "Not during the freeze" } }, "canceled", "Denied"],
   ];
@@ -104,6 +104,16 @@ describe("kinds", () => {
     assert.equal(kindOf("queryMetrics", { kinds: { queryMetrics: "search" } }).kind, "search");
     assert.equal(kindOf("openRunbook", { kinds: { openRunbook: Book } }).props.icon, Book);
     assert.equal(kindOf("bash", { kinds: { bash: "tool" } }).kind, "tool", "the app's map beats a default");
+  });
+  test("a tool named for something an object's prototype holds is called another tool, never Object's", () => {
+    for (const name of ["constructor", "toString", "valueOf", "hasOwnProperty", "__proto__", "mcp__constructor", "fs.toString"]) {
+      const step = kindOf(name);
+      assert.equal(step.kind, "tool", name);
+      assert.equal(step.props.icon, kinds.TraceKindTool, name);
+      assert.equal(kindOf(name, { kinds: {} }).kind, "tool", `${name}, with an app map that does not name it`);
+    }
+    const sub = { id: "s", role: "assistant", parts: [] };
+    assert.equal(aiSdkTrace(msg([tool("constructor", "output-available", { output: sub })]), { kinds: {} }).steps[0].kind, "subtask", "a sub-agent named constructor is a sub-task");
   });
   test("a tool whose output is a UI message is a sub-task whatever its name", () => {
     const sub = { id: "s", role: "assistant", parts: [] };
@@ -194,11 +204,28 @@ describe("a sub-agent", () => {
     assert.equal((markup.match(/basalt-trace-list/g) ?? []).length, 1, "one nested list, no third");
     assert.match(markup, /Called <code translate="no">dig<\/code>/);
   });
-  test("isAiSdkUIMessage reads the shape", () => {
+  test("isAiSdkUIMessage reads the shape: a string id, a role, and parts that are each an object with a string type", () => {
     assert.equal(isAiSdkUIMessage(inner([])), true);
+    assert.equal(isAiSdkUIMessage(inner([{ type: "text", text: "x" }])), true);
     assert.equal(isAiSdkUIMessage({ parts: [] }), false);
+    assert.equal(isAiSdkUIMessage({ role: "user", parts: [] }), false, "no id");
+    assert.equal(isAiSdkUIMessage({ id: 7, role: "user", parts: [] }), false, "an id that is not a string");
+    assert.equal(isAiSdkUIMessage({ id: "x", role: "tool", parts: [] }), false, "not one of the three roles");
+    assert.equal(isAiSdkUIMessage({ id: "x", role: "user", parts: ["a", "b"] }), false, "parts that are strings");
+    assert.equal(isAiSdkUIMessage({ id: "x", role: "assistant", parts: [null] }), false, "a null part");
+    assert.equal(isAiSdkUIMessage({ id: "x", role: "system", parts: [{ sku: "X" }] }), false, "a part with no type");
+    assert.equal(isAiSdkUIMessage({ id: "x", role: "system", parts: [{ type: 3 }] }), false, "a type that is not a string");
     assert.equal(isAiSdkUIMessage("text"), false);
     assert.equal(isAiSdkUIMessage(null), false);
+  });
+  test("a tool output that only looks like a message is output: it never throws and draws in the code block", () => {
+    for (const output of [{ role: "user", parts: ["a", "b"] }, { role: "system", parts: [{ sku: "X" }] }, { role: "assistant", parts: [null] }, { role: "user", parts: [] }, { id: "x", role: "user", parts: [{ type: 1 }] }]) {
+      const [step] = aiSdkTrace(msg([tool("lookup", "output-available", { output })])).steps;
+      assert.equal(step.kind, "tool", JSON.stringify(output));
+      assert.equal(step.props.autoOpen, undefined);
+      assert.equal(step.props.children.props.code, JSON.stringify(output, null, 2), "the output, as JSON");
+      assert.doesNotThrow(() => html(step.props.children));
+    }
   });
 });
 
@@ -254,6 +281,27 @@ describe("the turn's state", () => {
     assert.equal(view.state, "failed");
     assert.deepEqual(view.steps.map((s) => s.props.state), ["canceled", "canceled"]);
     assert.deepEqual(view.approvals, []);
+  });
+  test("an errored chat stops every ring: reasoning still streaming is canceled, and so is what a sub-agent still had going", () => {
+    const sub = { id: "sub", role: "assistant", parts: [
+      { type: "reasoning", text: "Looking", state: "streaming" },
+      tool("bash", "output-available", { output: "ok" }),
+      tool("web_search", "input-available"),
+      tool("deploy", "approval-requested", { approval: { id: "a" } }),
+    ] };
+    const parts = [{ type: "reasoning", text: "Checking the deploys", state: "streaming" }, { type: "reasoning", text: "Done thinking", state: "done" }, tool("research", "output-available", { preliminary: true, output: sub })];
+    const errored = aiSdkTrace(msg(parts), { status: "error" });
+    assert.equal(errored.state, "failed");
+    assert.deepEqual(errored.steps.map((s) => s.props.state), ["canceled", "success", "canceled"]);
+    assert.equal(errored.steps[0].props.title, "Thought", "a cut-off thought is not still thinking");
+    const markup = html(errored.steps[2].props.children);
+    const states = [...markup.matchAll(/<li[^>]*class="basalt-trace-step"[^>]*data-state="([a-z]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(states, ["canceled", "success", "canceled", "canceled"], "inside the sub-agent: the unfinished cancel, the finished keep their state");
+    assert.doesNotMatch(markup, /basalt-spinner/, "no ring left inside");
+    // Without the error the same message still runs, inside and out.
+    const live = aiSdkTrace(msg(parts), { status: "streaming" });
+    assert.deepEqual(live.steps.map((s) => s.props.state), ["running", "success", "running"]);
+    assert.deepEqual([...html(live.steps[2].props.children).matchAll(/<li[^>]*class="basalt-trace-step"[^>]*data-state="([a-z]+)"/g)].map((m) => m[1]), ["running", "success", "running", "queued"]);
   });
 });
 
