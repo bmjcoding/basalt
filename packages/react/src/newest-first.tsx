@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { REFLOW_BOUND } from "./constants";
+import { focusRow } from "./focus-row";
 import { ArrowUpGlyph } from "./glyphs/arrow-up";
 import { Icon } from "./icon";
 import { useLoops } from "./loops";
@@ -13,11 +14,14 @@ declare const process: { env: { NODE_ENV?: string } };
 // sentinel in view; focus, the pointer and a selection outside the feed's root; no scroll; no hold). Otherwise it waits out of the DOM, so nothing on screen
 // moves, and a "3 new events" control floats at the feed's head; a press lands every waiting row, brings the head into view and focuses the first new row.
 //
-// One gate for the feed, held by its root (`useFeed`), and one hook for each list in it (`useHeldRows`): the root list's, and in a trace every nested list
-// under it, so a nested row arriving inside an open parent waits with the root's and they land together; a list whose parent is closed lands at once. Rows
-// are keyed and never remounted. An arrival is a row new since the last render that stands above the first event that was there: a day rule is not an
-// event, so a row arriving under a leading day rule still waits (a fix: the event log's own hook counted the rule as "the first line that was there").
-// Rows put below the last kept row are history: they land at once, never fade and are never counted. Nothing here runs at import.
+// One gate for the feed and one slot for each list in it: the root list's, and in a trace every nested list under it, so a nested row arriving inside an open
+// parent waits with the root's and they land together; a list whose parent is closed lands at once. Rows are keyed and never remounted. An arrival is a row
+// new since the last render that stands above the first event that was there: a day rule is not an event, so a row arriving under a leading day rule still
+// waits (a fix: the event log's own hook counted the rule as "the first line that was there"). A list that was drawn with no event yet (an open, empty
+// sub-task) holds its first rows too. Rows put below the last kept row are history: they land at once, never fade and are never counted.
+//
+// The gate's work is plain functions over the gate (no hook), so the trace can load it on demand (trace-feed.tsx, built on its own); `EventLog` draws it
+// through the two hooks at the end, which only hold React state around them. Nothing here runs at import.
 
 export const defaultNewLabel = (count: number) => `${count} new ${count === 1 ? "event" : "events"}`;
 /** How long a burst of arrivals settles before the count is said, and how long until it may be said again. */
@@ -32,7 +36,8 @@ const tokenMs = (el: Element, name: string) => {
   return value.endsWith("ms") ? Number.parseFloat(value) : Number.parseFloat(value) * 1000;
 };
 
-interface Listed { bump: () => void; waiting: number }
+/** A list in the feed: what it holds back. `pending` is any row held (a day rule waiting alone too), `waiting` the events among them. */
+interface Listed { bump: () => void; waiting: number; pending: boolean }
 
 /** The feed's gate: what engages the reader, the lists that hold rows, and what lands in this commit. Internal to the package. */
 export interface FeedGate {
@@ -47,8 +52,8 @@ export interface FeedGate {
     first: () => HTMLElement | null;
   };
   engaged: { pointer: boolean; focus: boolean; selecting: boolean; scrolling: boolean; headOut: boolean };
-  root: React.RefObject<HTMLDivElement | null>;
-  head: React.RefObject<HTMLSpanElement | null>;
+  root: React.RefObject<HTMLElement | null>;
+  head: React.RefObject<HTMLElement | null>;
   lists: Map<object, Listed>;
   releasing: Set<object>;
   before: Map<Element, number> | null;
@@ -58,10 +63,23 @@ export interface FeedGate {
   queued: boolean;
   onHead: Set<() => void>;
   setWaiting: (count: number) => void;
-  setSpoken: React.Dispatch<React.SetStateAction<{ text: string; n: number }>>;
+  setSpoken: (update: (was: { text: string; n: number }) => { text: string; n: number }) => void;
   since: number;
   lastSaid: number;
   timer: ReturnType<typeof setTimeout> | undefined;
+}
+
+/** A list's own record across renders: the rows it drew at its last commit (null before its first), and the keys it last heard. */
+export interface ListSlot { id: object; visible: Set<string> | null; hadEvent: boolean; heard: string[] | null; heardEvent: boolean }
+export const makeSlot = (): ListSlot => ({ id: {}, visible: null, hadEvent: false, heard: null, heardEvent: false });
+
+export function makeGate(root: FeedGate["root"], head: FeedGate["head"], setWaiting: FeedGate["setWaiting"], setSpoken: FeedGate["setSpoken"], live: FeedGate["live"]): FeedGate {
+  return {
+    live, root, head, setWaiting, setSpoken,
+    engaged: { pointer: false, focus: false, selecting: false, scrolling: false, headOut: false },
+    lists: new Map(), releasing: new Set(), before: null, landed: [], fades: [], pressed: false, queued: false, onHead: new Set(),
+    since: 0, lastSaid: -Infinity, timer: undefined,
+  };
 }
 
 /** The gate is open: nothing is held and nothing engages the reader. */
@@ -70,12 +88,6 @@ export const gateFree = (gate: FeedGate) => !gate.live.held && !Object.values(ga
 export const atHead = (gate: FeedGate) => !gate.engaged.headOut;
 /** Calls `fn` the next time the head comes into view, until the returned function is called. */
 export const whenAtHead = (gate: FeedGate, fn: () => void) => { gate.onHead.add(fn); return () => { gate.onHead.delete(fn); }; };
-
-/** Focuses a row's control; a plain row (a `div`) takes tabindex -1, which draws no ring. */
-export function focusRow(target: HTMLElement, preventScroll = false) {
-  if (!target.hasAttribute("tabindex") && !target.matches("a[href], button, input, select, textarea")) target.tabIndex = -1;
-  target.focus(preventScroll ? { preventScroll: true } : undefined);
-}
 
 /** Where every row of the feed is drawn before this commit's arrivals land, for the move: read in render, before React writes the DOM. */
 function snapshot(gate: FeedGate) {
@@ -86,17 +98,60 @@ function snapshot(gate: FeedGate) {
   gate.before = map;
 }
 
-/** Every list that holds rows draws again: the gate may have opened, or the reader pressed the control. */
-function settle(gate: FeedGate) {
-  for (const list of gate.lists.values()) if (list.waiting > 0) list.bump();
+/** Every list that holds a row draws again: the gate may have opened, or the reader pressed the control. A day rule held alone counts too. */
+export function settle(gate: FeedGate) {
+  for (const list of gate.lists.values()) if (list.pending) list.bump();
 }
 
-function report(gate: FeedGate, id: object, waiting: number, bump: () => void) {
-  const listed = gate.lists.get(id);
-  if (listed) { listed.waiting = waiting; listed.bump = bump; } else gate.lists.set(id, { bump, waiting });
-  let total = 0;
-  for (const list of gate.lists.values()) total += list.waiting;
-  gate.setWaiting(total);
+function total(gate: FeedGate) {
+  let sum = 0;
+  for (const list of gate.lists.values()) sum += list.waiting;
+  gate.setWaiting(sum);
+}
+
+/** The reader engages the feed's root (the pointer or focus in it), or lets it go; letting go settles. */
+export function engage(gate: FeedGate, kind: "pointer" | "focus", on: boolean) {
+  gate.engaged[kind] = on;
+  if (!on) settle(gate);
+}
+
+/** A press on the control: every list that holds rows lands them in one commit. */
+export function releaseGate(gate: FeedGate) {
+  gate.releasing = new Set([...gate.lists].filter(([, list]) => list.pending).map(([id]) => id));
+  settle(gate);
+}
+
+/** What engages the reader beyond the root's own pointer and focus: a scroll anywhere, a selection that touches the feed, the head leaving view. */
+export function attachGate(gate: FeedGate) {
+  let rest: ReturnType<typeof setTimeout> | undefined;
+  const onScroll = () => {
+    gate.engaged.scrolling = true;
+    clearTimeout(rest);
+    rest = setTimeout(() => { gate.engaged.scrolling = false; settle(gate); }, SCROLL_REST_MS);
+  };
+  const onSelection = () => {
+    const selection = document.getSelection();
+    const el = gate.root.current;
+    const now = Boolean(selection && !selection.isCollapsed && el && selection.anchorNode && el.contains(selection.anchorNode));
+    if (now === gate.engaged.selecting) return;
+    gate.engaged.selecting = now;
+    if (!now) settle(gate);
+  };
+  window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  document.addEventListener("selectionchange", onSelection);
+  let observer: IntersectionObserver | undefined;
+  if (gate.head.current && typeof IntersectionObserver !== "undefined") {
+    observer = new IntersectionObserver(([entry]) => {
+      const out = !entry?.isIntersecting;
+      if (out === gate.engaged.headOut) return;
+      gate.engaged.headOut = out;
+      if (out) return;
+      settle(gate);
+      for (const fn of [...gate.onHead]) fn();
+    });
+    observer.observe(gate.head.current);
+  }
+  return () => { window.removeEventListener("scroll", onScroll, { capture: true }); document.removeEventListener("selectionchange", onSelection); observer?.disconnect(); clearTimeout(rest); clearTimeout(gate.timer); };
 }
 
 /**
@@ -143,15 +198,6 @@ function flush(gate: FeedGate) {
   for (const [li, dy] of moves) li.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }], { duration: tokenMs(li, "--basalt-duration-slow"), easing });
 }
 
-function land(gate: FeedGate, rows: HTMLElement[], pressed: boolean, fade: (row: HTMLElement) => boolean) {
-  gate.landed.push(...rows);
-  gate.fades.push(...rows.filter(fade));
-  if (pressed) gate.pressed = true;
-  if (gate.queued) return;
-  gate.queued = true;
-  queueMicrotask(() => flush(gate));
-}
-
 /** The count, said once a burst has settled (400ms after its last arrival), then not again for 10 seconds; the next saying is the total since. */
 function heard(gate: FeedGate, fresh: number) {
   if (!gate.live.announce) return;
@@ -165,6 +211,169 @@ function heard(gate: FeedGate, fresh: number) {
   }, SETTLE_MS);
 }
 
+/** What a list draws in this render, and what it holds back. */
+export interface RowPlan {
+  /** The keys drawn now. */
+  next: Set<string>;
+  /** Rows landing in this render that were held, or arrive while the gate is open. */
+  landing: string[];
+  /** This render lands by a press. */
+  pressed: boolean;
+  /** Rows put below the last kept row (history): at once, no fade, never counted. */
+  history: Set<string>;
+  /** Events held back. */
+  waiting: number;
+  /** Any row held back (a day rule alone too). */
+  pending: boolean;
+  /** The plan's own keys have an event among them. */
+  hasEvent: boolean;
+}
+
+/**
+ * Which rows a list draws now. `rules[i]` says the row at `keys[i]` is a day rule. A first render (no slot yet), or a render that keeps none of the last
+ * events when there were some, is a new list: everything is drawn. A nested list drawn with no event yet holds its first rows like any arrival.
+ */
+export function planRows(gate: FeedGate, slot: ListSlot, keys: string[], rules: boolean[], holds: boolean, nested = false): RowPlan {
+  const seen = slot.visible;
+  const hasEvent = rules.some((rule) => !rule);
+  const plan: RowPlan = { next: new Set(keys), landing: [], pressed: false, history: new Set(), waiting: 0, pending: false, hasEvent };
+  if (!seen) return plan;
+  let firstKept = keys.findIndex((key, i) => seen.has(key) && !rules[i]);
+  if (firstKept < 0) {
+    // Kept no event: a new list, unless it is a nested list that never had one (an open, empty sub-task, or one holding only a rule), whose new rows are
+    // arrivals above the reader like any other. A root that fills for the first time (its first load) is a new list.
+    if (slot.hadEvent || !nested) return plan;
+    firstKept = keys.length;
+  }
+  plan.next = new Set(keys.filter((key, i) => seen.has(key) || i > firstKept));
+  for (let i = firstKept + 1; i < keys.length; i += 1) if (!seen.has(keys[i]!)) plan.history.add(keys[i]!);
+  // A rule above the first kept event that was already drawn stays drawn; only what is new above it waits.
+  const arrivals = keys.slice(0, firstKept).filter((key) => !seen.has(key));
+  if (!arrivals.length) return plan;
+  plan.pressed = gate.releasing.has(slot.id);
+  if (!holds || plan.pressed || gateFree(gate)) {
+    for (const key of arrivals) plan.next.add(key);
+    plan.landing = arrivals;
+    if (holds && !plan.pressed) snapshot(gate);
+  } else {
+    const held = new Set(arrivals);
+    plan.pending = true;
+    plan.waiting = keys.filter((key, i) => held.has(key) && !rules[i]).length;
+  }
+  return plan;
+}
+
+/** After the list's commit: what it drew, what it holds (for the count and for settling), and its landed rows handed to the feed for the move or the press. */
+export function commitRows(gate: FeedGate, slot: ListSlot, plan: RowPlan, el: HTMLElement | null, drawn: string[], holds: boolean, fade: (row: HTMLElement) => boolean, bump: () => void) {
+  slot.visible = plan.next;
+  if (plan.hasEvent) slot.hadEvent = true;
+  gate.releasing.delete(slot.id);
+  const listed = gate.lists.get(slot.id);
+  if (listed) Object.assign(listed, { bump, waiting: plan.waiting, pending: plan.pending });
+  else gate.lists.set(slot.id, { bump, waiting: plan.waiting, pending: plan.pending });
+  total(gate);
+  if (!plan.landing.length || !el || (!holds && !plan.pressed)) return;
+  const landing = new Set(plan.landing);
+  const rows: HTMLElement[] = [];
+  drawn.forEach((key, i) => { const node = el.children[i]; if (landing.has(key) && node) rows.push(node as HTMLElement); });
+  gate.landed.push(...rows);
+  gate.fades.push(...rows.filter(fade));
+  if (plan.pressed) gate.pressed = true;
+  if (gate.queued) return;
+  gate.queued = true;
+  queueMicrotask(() => flush(gate));
+}
+
+/** The count's news: rows new since the last render that stand above the first event that was there, in a list that is drawn. Rows below are not news. */
+export function hearRows(gate: FeedGate, slot: ListSlot, keys: string[], rules: boolean[], holds: boolean, nested = false) {
+  const known = slot.heard;
+  const knewEvent = slot.heardEvent;
+  slot.heard = keys;
+  slot.heardEvent = rules.some((rule) => !rule);
+  if (!known || !holds) return;
+  const was = new Set(known);
+  let firstKept = keys.findIndex((key, i) => was.has(key) && !rules[i]);
+  if (firstKept < 0) {
+    // A list that keeps none of the events it had is a new list, and says nothing; one that never had an event hears its first rows as news.
+    if (knewEvent || !nested) return;
+    firstKept = keys.length;
+  }
+  const fresh = keys.slice(0, firstKept).filter((key, i) => !rules[i] && !was.has(key)).length;
+  if (fresh) heard(gate, fresh);
+}
+
+/** The list is gone: it holds nothing. */
+export function dropList(gate: FeedGate, slot: ListSlot) {
+  gate.lists.delete(slot.id);
+  gate.releasing.delete(slot.id);
+  total(gate);
+}
+
+// ---- the chrome: the release dock and the one polite line, drawn around the feed's list
+
+export interface FeedChromeProps {
+  gate: FeedGate;
+  waiting: number;
+  spoken: { text: string; n: number };
+  newLabel: (count: number) => string;
+}
+
+/**
+ * The release control: Button's own markup (a secondary sm with the core arrow-up), written here so a feed that never waits does not load Button. It hides
+ * when nothing it would release is an event (the last waiting event withdrawn, a day rule left): if it held focus, the feed's first row takes it, so focus
+ * never stays on a control that is gone; a reader elsewhere is not moved, and a press that is landing focuses its own first row instead.
+ */
+export function FeedDock({ gate, waiting, newLabel }: Omit<FeedChromeProps, "spoken">) {
+  const dock = React.useRef<HTMLButtonElement>(null);
+  const hidden = waiting === 0;
+  React.useLayoutEffect(() => {
+    const control = dock.current;
+    if (!hidden || !control || control.ownerDocument.activeElement !== control || gate.pressed || gate.queued) return;
+    const target = gate.live.first();
+    if (target) focusRow(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hidden]);
+  return (
+    <div className="basalt-back-to-top-dock basalt-event-feed-dock">
+      <button
+        ref={dock}
+        type="button"
+        data-variant="secondary"
+        data-size="sm"
+        className="basalt-button basalt-back-to-top"
+        data-shown={waiting > 0 ? "" : undefined}
+        tabIndex={waiting > 0 ? undefined : -1}
+        aria-hidden={waiting > 0 ? undefined : true}
+        onClick={() => releaseGate(gate)}
+      >
+        <Icon icon={ArrowUpGlyph} size={16} />
+        <span className="basalt-button-label">{newLabel(Math.max(1, waiting))}</span>
+      </button>
+    </div>
+  );
+}
+
+/** The one polite line: the count, never the rows. */
+export function FeedSpoken({ spoken }: { spoken: { text: string; n: number } }) {
+  return <span className="basalt-visually-hidden" role="status" aria-live="polite">{spoken.text ? <span key={spoken.n}>{spoken.text}</span> : null}</span>;
+}
+
+/** The feed's root handlers: engagement is read on it, so moving from a row onto the control is still in the feed, and the wait does not end under a press. */
+export function rootHandlers(gate: () => FeedGate | null, root: React.RefObject<HTMLElement | null>) {
+  return {
+    onPointerEnter: () => { const g = gate(); if (g) engage(g, "pointer", true); },
+    onPointerLeave: () => { const g = gate(); if (g) engage(g, "pointer", false); },
+    onFocus: () => { const g = gate(); if (g) engage(g, "focus", true); },
+    onBlur: (event: React.FocusEvent) => {
+      if (event.relatedTarget instanceof Node && root.current?.contains(event.relatedTarget)) return;
+      const g = gate();
+      if (g) engage(g, "focus", false);
+    },
+  };
+}
+
+// ---- the hooks EventLog draws it through
+
 export interface FeedOptions {
   newLabel: (count: number) => string;
   announce: boolean;
@@ -172,246 +381,49 @@ export interface FeedOptions {
   first: () => HTMLElement | null;
 }
 
-export interface Feed {
-  gate: FeedGate;
-  /** Events held back in the lists that are drawn (a day rule is never counted). */
-  waiting: number;
-  spoken: { text: string; n: number };
-  release: () => void;
-  rootProps: {
-    ref: React.RefObject<HTMLDivElement | null>;
-    onPointerEnter: () => void;
-    onPointerLeave: () => void;
-    onFocus: () => void;
-    onBlur: (event: React.FocusEvent) => void;
-  };
-}
+export interface Feed { gate: FeedGate; waiting: number; spoken: { text: string; n: number } }
 
-/** The feed's root: its gate, what engages the reader (read on the feed's root, the scroll, the selection and whether the head is in view), and the count. */
-export function useFeed(on: boolean, options: FeedOptions): Feed | null {
+/** The feed's root: its gate, its listeners while on, and the count and the polite line as state. */
+export function useFeed(on: boolean, root: React.RefObject<HTMLElement | null>, head: React.RefObject<HTMLElement | null>, options: FeedOptions): Feed | null {
   const { held } = useLoops();
   const reduced = useReducedMotion();
   const [waiting, setWaiting] = React.useState(0);
-  // The polite line's words and a count of times said: each saying is a new node in the live region, so a second "1 new event" is spoken too.
   const [spoken, setSpoken] = React.useState<{ text: string; n: number }>({ text: "", n: 0 });
-  const root = React.useRef<HTMLDivElement | null>(null);
-  const head = React.useRef<HTMLSpanElement | null>(null);
-  const [gate] = React.useState<FeedGate>(() => ({
-    live: { held, reduced, ...options },
-    engaged: { pointer: false, focus: false, selecting: false, scrolling: false, headOut: false },
-    root, head, lists: new Map(), releasing: new Set(), before: null, landed: [], fades: [], pressed: false, queued: false, onHead: new Set(),
-    setWaiting, setSpoken, since: 0, lastSaid: -Infinity, timer: undefined,
-  }));
+  const [gate] = React.useState(() => makeGate(root, head, setWaiting, setSpoken, { held, reduced, ...options }));
   gate.live = { held, reduced, ...options };
-
-  React.useEffect(() => {
-    if (!on) return;
-    let rest: ReturnType<typeof setTimeout> | undefined;
-    const onScroll = () => {
-      gate.engaged.scrolling = true;
-      clearTimeout(rest);
-      rest = setTimeout(() => { gate.engaged.scrolling = false; settle(gate); }, SCROLL_REST_MS);
-    };
-    const onSelection = () => {
-      const selection = document.getSelection();
-      const el = root.current;
-      const now = Boolean(selection && !selection.isCollapsed && el && selection.anchorNode && el.contains(selection.anchorNode));
-      if (now === gate.engaged.selecting) return;
-      gate.engaged.selecting = now;
-      if (!now) settle(gate);
-    };
-    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    document.addEventListener("selectionchange", onSelection);
-    let observer: IntersectionObserver | undefined;
-    if (head.current && typeof IntersectionObserver !== "undefined") {
-      observer = new IntersectionObserver(([entry]) => {
-        const out = !entry?.isIntersecting;
-        if (out === gate.engaged.headOut) return;
-        gate.engaged.headOut = out;
-        if (out) return;
-        settle(gate);
-        for (const fn of [...gate.onHead]) fn();
-      });
-      observer.observe(head.current);
-    }
-    return () => { window.removeEventListener("scroll", onScroll, { capture: true }); document.removeEventListener("selectionchange", onSelection); observer?.disconnect(); clearTimeout(rest); };
-  }, [on, gate]);
+  React.useEffect(() => (on ? attachGate(gate) : undefined), [on, gate]);
   // The hold shuts the gate (the feed's pause, WCAG 2.2.2); its release is a settle.
   React.useEffect(() => { if (on && !held) settle(gate); }, [on, held, gate]);
-  React.useEffect(() => () => clearTimeout(gate.timer), [gate]);
-
-  if (!on) return null;
-  return {
-    gate,
-    waiting,
-    spoken,
-    release: () => {
-      gate.releasing = new Set([...gate.lists].filter(([, list]) => list.waiting > 0).map(([id]) => id));
-      settle(gate);
-    },
-    rootProps: {
-      ref: root,
-      onPointerEnter: () => { gate.engaged.pointer = true; },
-      onPointerLeave: () => { gate.engaged.pointer = false; settle(gate); },
-      onFocus: () => { gate.engaged.focus = true; },
-      onBlur: (event: React.FocusEvent) => {
-        if (event.relatedTarget instanceof Node && root.current?.contains(event.relatedTarget)) return;
-        gate.engaged.focus = false;
-        settle(gate);
-      },
-    },
-  };
-}
-
-export interface HeldRowsOptions {
-  /** A day rule: never an event, never counted, and never "the first row that was there". */
-  isRule: (item: React.ReactElement) => boolean;
-  /** False for a list whose parent is closed: its rows land at once, since nothing moves. Default true. */
-  holds?: boolean;
-  /** Which landed rows the feed fades (a trace step fades itself). */
-  fade: (row: HTMLElement) => boolean;
-  /** Names the component in the development warning. */
-  who: string;
+  return on ? { gate, waiting, spoken } : null;
 }
 
 export interface HeldRows {
-  /** The rows drawn now, in the order given. */
   items: React.ReactElement[];
-  /** Rows put below the last kept row in this render: history, which lands at once, never fades and is never counted. */
   history: Set<string>;
-  /** Rows landing in this render with no fade: a press released them, or their parent is closed. */
   still: Set<string>;
 }
 
 const keyOf = (item: React.ReactElement) => String(item.key);
 
-/**
- * One list in a newest-first feed: which of its rows are drawn and which wait. A waiting row is left out of the DOM, and the rows on screen keep their nodes,
- * so focus stays where it was. Each list's rows are its `li` children in order.
- */
-export function useHeldRows(gate: FeedGate | null, children: React.ReactNode, list: React.RefObject<HTMLElement | null>, { isRule, holds = true, fade, who }: HeldRowsOptions): HeldRows | null {
-  const [id] = React.useState(() => ({}));
+/** One list in a newest-first feed: which of its rows are drawn and which wait. Each list's rows are its `li` children in order. */
+export function useHeldRows(gate: FeedGate | null, children: React.ReactNode, list: React.RefObject<HTMLElement | null>, { isRule, holds = true, fade, who }: { isRule: (item: React.ReactElement) => boolean; holds?: boolean; fade: (row: HTMLElement) => boolean; who: string }): HeldRows | null {
+  const [slot] = React.useState(makeSlot);
   const [, bump] = React.useReducer((n: number) => n + 1, 0);
-  const visible = React.useRef<Set<string> | null>(null);
-  const on = gate !== null;
-  const items = on ? (React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement[]) : [];
-  if (on && process.env.NODE_ENV !== "production" && items.some((item) => !String(item.key).startsWith(".$"))) console.warn(`Basalt ${who}: a newest-first ${who === "EventLog" ? "log's lines" : "list's rows"} each need a stable \`key\`, or an arrival cannot be told from a ${who === "EventLog" ? "line" : "row"} already drawn.`);
+  const items = gate ? (React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement[]) : [];
+  if (gate && process.env.NODE_ENV !== "production" && items.some((item) => !keyOf(item).startsWith(".$"))) console.warn(`Basalt ${who}: a newest-first log's lines each need a stable \`key\`, or an arrival cannot be told from a line already drawn.`);
   const keys = items.map(keyOf);
-
-  let waitingKeys: string[] = [];
-  let landing: string[] = [];
-  let pressed = false;
-  const history = new Set<string>();
-  let nextVisible: Set<string> | null = null;
-  if (gate) {
-    const seen = visible.current;
-    const firstKept = seen ? keys.findIndex((key, i) => seen.has(key) && !isRule(items[i]!)) : -1;
-    if (!seen || firstKept < 0) {
-      // A first render, or a render that keeps none of the last events: a new list, and nothing waits.
-      nextVisible = new Set(keys);
-    } else {
-      nextVisible = new Set(keys.filter((key, i) => seen.has(key) || i > firstKept));
-      for (let i = firstKept + 1; i < keys.length; i += 1) if (!seen.has(keys[i]!)) history.add(keys[i]!);
-      // A rule above the first kept event that was already drawn stays drawn; only what is new above it waits.
-      const arrivals = keys.slice(0, firstKept).filter((key) => !seen.has(key));
-      pressed = gate.releasing.has(id);
-      if (arrivals.length && (!holds || pressed || gateFree(gate))) {
-        for (const key of arrivals) nextVisible.add(key);
-        landing = arrivals;
-        if (holds && !pressed) snapshot(gate);
-      } else waitingKeys = arrivals;
-    }
-  }
-  const waitingSet = new Set(waitingKeys);
-  const waiting = items.filter((item) => waitingSet.has(keyOf(item)) && !isRule(item)).length;
-  const drawn = items.filter((item) => nextVisible?.has(keyOf(item)));
-
+  const rules = items.map(isRule);
+  const plan = gate ? planRows(gate, slot, keys, rules, holds) : null;
+  const drawn = plan ? items.filter((item) => plan.next.has(keyOf(item))) : [];
   React.useLayoutEffect(() => {
-    if (!gate || !nextVisible) return;
-    visible.current = nextVisible;
-    gate.releasing.delete(id);
-    report(gate, id, waiting, bump);
-    const el = list.current;
-    if (!landing.length || !el || (!holds && !pressed)) return;
-    const landingSet = new Set(landing);
-    const rows: HTMLElement[] = [];
-    drawn.forEach((item, i) => { const node = el.children[i]; if (landingSet.has(keyOf(item)) && node) rows.push(node as HTMLElement); });
-    land(gate, rows, pressed, fade);
+    if (gate && plan) commitRows(gate, slot, plan, list.current, drawn.map(keyOf), holds, fade, bump);
   });
-  React.useEffect(() => () => {
-    if (!gate) return;
-    gate.lists.delete(id);
-    gate.releasing.delete(id);
-    let total = 0;
-    for (const listed of gate.lists.values()) total += listed.waiting;
-    gate.setWaiting(total);
-  }, [gate, id]);
-
-  // ---- the count's news: rows new since the last render that stand above the first event that was there, in a list that is drawn. A row added below is
-  // not news, and a render that keeps none of the last events is a new list, so nothing is said.
-  const heardKeys = React.useRef<string[] | null>(null);
+  React.useEffect(() => () => { if (gate) dropList(gate, slot); }, [gate, slot]);
   const keyText = keys.join("\u0000");
   React.useEffect(() => {
-    if (!gate) return;
-    const known = heardKeys.current;
-    heardKeys.current = keys;
-    if (!known || !holds) return;
-    const was = new Set(known);
-    const firstKept = keys.findIndex((key, i) => was.has(key) && !isRule(items[i]!));
-    if (firstKept < 0) return;
-    const fresh = items.slice(0, firstKept).filter((item) => !isRule(item) && !was.has(keyOf(item))).length;
-    if (fresh) heard(gate, fresh);
+    if (gate) hearRows(gate, slot, keys, rules, holds);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gate, keyText]);
-
-  if (!gate) return null;
-  return { items: drawn, history, still: pressed || !holds ? new Set(landing) : new Set() };
-}
-
-export interface FeedShellProps {
-  feed: Feed;
-  newLabel: (count: number) => string;
-  announce: boolean;
-  children: React.ReactNode;
-}
-
-/**
- * The feed's root: the release dock, the head's sentinel, the list and the one polite line. Engagement is read on it, so moving from a row onto the control is
- * still in the feed, and the wait does not end under a press. The control hides when nothing it would release is an event (the last waiting event withdrawn,
- * a day rule left): if it held focus, the feed's first row takes it, so focus never stays on a control that is gone; a reader elsewhere is not moved.
- */
-export function FeedShell({ feed, newLabel, announce, children }: FeedShellProps) {
-  const dock = React.useRef<HTMLButtonElement>(null);
-  const hidden = feed.waiting === 0;
-  React.useLayoutEffect(() => {
-    const control = dock.current;
-    if (!hidden || !control || control.ownerDocument.activeElement !== control) return;
-    const target = feed.gate.live.first();
-    if (target) focusRow(target);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hidden]);
-  return (
-    <div className="basalt-event-feed" {...feed.rootProps}>
-      <div className="basalt-back-to-top-dock basalt-event-feed-dock">
-        {/* Button's own markup (a secondary sm with the core arrow-up), written here so a feed that never waits does not load Button. */}
-        <button
-          ref={dock}
-          type="button"
-          data-variant="secondary"
-          data-size="sm"
-          className="basalt-button basalt-back-to-top"
-          data-shown={feed.waiting > 0 ? "" : undefined}
-          tabIndex={feed.waiting > 0 ? undefined : -1}
-          aria-hidden={feed.waiting > 0 ? undefined : true}
-          onClick={feed.release}
-        >
-          <Icon icon={ArrowUpGlyph} size={16} />
-          <span className="basalt-button-label">{newLabel(Math.max(1, feed.waiting))}</span>
-        </button>
-      </div>
-      <span ref={feed.gate.head} className="basalt-event-feed-head" aria-hidden="true" />
-      {children}
-      {announce ? <span className="basalt-visually-hidden" role="status" aria-live="polite">{feed.spoken.text ? <span key={feed.spoken.n}>{feed.spoken.text}</span> : null}</span> : null}
-    </div>
-  );
+  if (!plan) return null;
+  return { items: drawn, history: plan.history, still: plan.pressed || !holds ? new Set(plan.landing) : new Set() };
 }

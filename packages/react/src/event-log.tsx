@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { EventLogRule } from "./event-log-rule";
-import { FeedShell, defaultNewLabel, useFeed, useHeldRows } from "./newest-first";
+import { FeedDock, FeedSpoken, defaultNewLabel, rootHandlers, useFeed, useHeldRows } from "./newest-first";
 import { Reserve } from "./reserve";
 import { join } from "./utils";
 
@@ -79,8 +79,10 @@ const LINES = "[data-event-line]";
  */
 export function EventLog({ label, locale = "en-US", widest = widestDayStamp(locale), order = "oldest", newLabel = defaultNewLabel, announce = true, className, children, onKeyDown, onFocus, ...props }: EventLogProps) {
   const root = React.useRef<HTMLUListElement>(null);
+  const feedRoot = React.useRef<HTMLDivElement>(null);
+  const head = React.useRef<HTMLSpanElement>(null);
   // The newest-first feed is the shared one (newest-first.tsx), which a root `TraceList` uses too.
-  const feed = useFeed(order === "newest", {
+  const feed = useFeed(order === "newest", feedRoot, head, {
     newLabel,
     announce,
     focusOf: (row) => row.querySelector<HTMLElement>("[data-event-line]") ?? row.querySelector<HTMLElement>(".basalt-event-line"),
@@ -124,7 +126,13 @@ export function EventLog({ label, locale = "en-US", widest = widestDayStamp(loca
   if (!feed) return <WidestContext.Provider value={widest}>{list}</WidestContext.Provider>;
   return (
     <WidestContext.Provider value={widest}>
-      <FeedShell feed={feed} newLabel={newLabel} announce={announce}>{list}</FeedShell>
+      {/* The feed's root holds the release dock, the head's sentinel, the list and the one polite line: engagement is read on it. */}
+      <div ref={feedRoot} className="basalt-event-feed" {...rootHandlers(() => feed.gate, feedRoot)}>
+        <FeedDock gate={feed.gate} waiting={feed.waiting} newLabel={newLabel} />
+        <span ref={head} className="basalt-event-feed-head" aria-hidden="true" />
+        {list}
+        {announce ? <FeedSpoken spoken={feed.spoken} /> : null}
+      </div>
     </WidestContext.Provider>
   );
 }

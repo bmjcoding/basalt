@@ -9,8 +9,8 @@ import { Icon } from "./icon";
 import { glyphStill } from "./glyph-still";
 import { useLoops } from "./loops";
 import { NewTabGlyph, NewTabWords, opensNewTab } from "./new-tab";
-import { FeedShell, atHead, defaultNewLabel, focusRow, useFeed, useHeldRows, whenAtHead } from "./newest-first";
-import type { FeedGate } from "./newest-first";
+import { focusRow } from "./focus-row";
+import type { FeedGate, ListSlot } from "./newest-first";
 import { Reserve } from "./reserve";
 import { STAGE_WORDS, formatRunTime } from "./run-format";
 import type { Moment, RunTimeGrain, RunTimeScale, StageState } from "./run-format";
@@ -103,8 +103,13 @@ const RowEntry = /* @__PURE__ */ React.createContext<Entry>("arrival");
 /** A stream's time seat, set by its root list: the form, the zone and locale, and the widest forms the seat reserves. Null in a trace ("length"). */
 interface Stream { time: "clock" | "stamp"; timeZone?: string; locale: string | string[]; widest: Record<string, string> }
 const StreamTime = /* @__PURE__ */ React.createContext<Stream | null>(null);
-/** The root's newest-first gate, for every list under it. */
-const FeedContext = /* @__PURE__ */ React.createContext<FeedGate | null>(null);
+/** The newest-first feed, loaded on demand (trace-feed.tsx): an app that never asks for it carries none of it. */
+type FeedModule = typeof import("./trace-feed");
+let feedLoading: Promise<FeedModule> | undefined;
+const loadFeed = () => (feedLoading ??= import("./trace-feed").catch((error) => { feedLoading = undefined; throw error; }));
+/** A newest-first root's feed, for every list under it: its gate and the loaded module, both null until the module arrives. Null in an oldest-first trace. */
+interface FeedCtx { gate: FeedGate | null; ctl: FeedModule | null }
+const FeedContext = /* @__PURE__ */ React.createContext<FeedCtx | null>(null);
 /** Every part that holds this list is open: a newest-first list holds its new rows only while it is drawn. */
 const PanelOpen = /* @__PURE__ */ React.createContext(true);
 
@@ -501,7 +506,7 @@ function facts(result: React.ReactNode, time: React.ReactNode) {
 function streamFacts(result: React.ReactNode, length: React.ReactNode, at: Moment | undefined, stream: Stream) {
   const hasResult = rendered(result);
   const hasLength = rendered(length);
-  const hasClock = at !== undefined;
+  const hasClock = at !== undefined && Number.isFinite(new Date(at).getTime());
   return (
     <>
       {hasResult || hasLength || hasClock ? <span className="basalt-said">, </span> : null}
@@ -590,49 +595,89 @@ export function TraceList({ label, timeScale = "seconds", time, timeZone, locale
     [mode, timeZone, tongueKey],
   );
 
-  // ---- newest first (section 5): the root holds the gate; every list under it holds its own new rows while the gate is shut and it is drawn
-  const words = newLabel ?? defaultNewLabel;
-  const feed = useFeed(owns && order === "newest", {
-    newLabel: words,
-    announce,
-    focusOf: rowControl,
-    first: () => ref.current?.querySelector<HTMLElement>(".basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row") ?? null,
-  });
-  const gate = owns ? feed?.gate ?? null : parentGate;
-  const held = useHeldRows(gate, children, ref, { isRule: isDayRule, holds: drawnOpen, fade: fadeRule, who: "TraceList" });
+  // ---- newest first (section 5): the root holds the gate; every list under it holds its own new rows while the gate is shut and it is drawn. The gate's
+  // work loads on demand (trace-feed.tsx); until it arrives every row is drawn, and the `ol` stands at the same place in the tree before and after.
+  const parentFeed = React.useContext(FeedContext);
+  const ownsFeed = owns && order === "newest";
+  const newest = owns ? ownsFeed : parentFeed !== null;
+  const [ctl, setCtl] = React.useState<FeedModule | null>(null);
+  const [waiting, setWaiting] = React.useState(0);
+  const [spoken, setSpoken] = React.useState<{ text: string; n: number }>({ text: "", n: 0 });
+  const feedRoot = React.useRef<HTMLDivElement>(null);
+  const head = React.useRef<HTMLSpanElement>(null);
+  const gateRef = React.useRef<FeedGate | null>(null);
+  const { held: holding } = useLoops();
+  React.useEffect(() => {
+    if (!ownsFeed) return;
+    let alive = true;
+    loadFeed().then((module) => { if (alive) setCtl(module); }, () => {});
+    return () => { alive = false; };
+  }, [ownsFeed]);
+  const first = () => ref.current?.querySelector<HTMLElement>(".basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row") ?? null;
+  const reducedNow = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  if (ownsFeed && ctl) {
+    const live = { held: holding, reduced: reducedNow(), announce, newLabel: newLabel ?? ctl.defaultNewLabel, focusOf: rowControl, first };
+    if (gateRef.current) gateRef.current.live = live;
+    else gateRef.current = ctl.makeGate(feedRoot, head, setWaiting, setSpoken, live);
+  }
+  const rootGate = ownsFeed && ctl ? gateRef.current : null;
+  React.useEffect(() => (rootGate && ctl ? ctl.attachGate(rootGate) : undefined), [rootGate, ctl]);
+  // The hold shuts the gate (the feed's pause, WCAG 2.2.2); its release is a settle.
+  React.useEffect(() => { if (rootGate && ctl && !holding) ctl.settle(rootGate); }, [rootGate, ctl, holding]);
+  const rootFeed = React.useMemo<FeedCtx | null>(() => (ownsFeed ? { gate: rootGate, ctl } : null), [ownsFeed, rootGate, ctl]);
+  const feed = owns ? rootFeed : parentFeed;
+  const gate = feed?.gate && feed.ctl ? feed.gate : null;
+  const fctl = gate ? feed!.ctl! : null;
   // The reader's rules read the head as the end in a newest-first trace: the feed's sentinel answers "at the edge", so arrivals and folds share one definition.
-  const feedGate = feed?.gate ?? null;
   const rootPort = React.useMemo<TracePort>(
-    () => (feedGate ? { atEnd: () => atHead(feedGate), below: port.below, whenAtEnd: (fn) => whenAtHead(feedGate, fn) } : port),
-    [feedGate, port],
+    () => (ownsFeed ? { atEnd: () => (rootGate && ctl ? ctl.atHead(rootGate) : true), below: port.below, whenAtEnd: (fn) => (rootGate && ctl ? ctl.whenAtHead(rootGate, fn) : () => {}) } : port),
+    [ownsFeed, rootGate, ctl, port],
   );
 
-  // ---- history (section 6): rows put on the older side (above the first kept event of an oldest-first list, under the last of a newest-first one) never
-  // fade and are never arrivals; an oldest-first root holds the reader's place when they land above, and gives focus to the first row loaded when the app's
-  // control goes in the same update.
-  const items = held ? held.items : (React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement[]);
-  const keys = items.map(keyOf);
+  // This list's rows: with the feed loaded, the ones its plan draws; otherwise all of them.
+  const [slot] = React.useState<ListSlot>(() => ({ id: {}, visible: null, hadEvent: false, heard: null, heardEvent: false }));
+  const [, bump] = React.useReducer((n: number) => n + 1, 0);
+  const all = React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement[];
+  const allKeys = all.map(keyOf);
+  const rules = all.map(isDayRule);
   const seen = React.useRef<string[] | null>(null);
-  let history: Set<string> = held ? held.history : new Set();
-  const still: Set<string> = held ? held.still : new Set();
+  const seenEvent = React.useRef(false);
+  // A list drawn before the feed arrived starts the feed from what it drew.
+  if (gate && !slot.visible && seen.current) { slot.visible = new Set(seen.current); slot.hadEvent = seenEvent.current; }
+  const plan = gate && fctl ? fctl.planRows(gate, slot, allKeys, rules, drawnOpen, !root) : null;
+  const items = plan ? all.filter((item) => plan.next.has(keyOf(item))) : all;
+  const keys = items.map(keyOf);
+
+  // ---- history (section 6): rows put on the older side (above the first kept event of an oldest-first list, under the last of a newest-first one) never
+  // fade and are never arrivals. An oldest-first root holds the reader's place whenever what stands above its first kept row changes (rows loaded above it,
+  // or trimmed from above it), and gives focus to the first row loaded when the app's control goes in the same update.
+  const still: Set<string> = plan && (plan.pressed || !drawnOpen) ? new Set(plan.landing) : new Set();
+  let history: Set<string> = plan ? plan.history : new Set();
   const anchor = React.useRef<{ node: Element; top: number } | null>(null);
   const lost = React.useRef<Element | null>(null);
-  if (!held && seen.current) {
+  anchor.current = null;
+  lost.current = null;
+  if (!plan && seen.current) {
     const was = new Set(seen.current);
     const firstKept = keys.findIndex((key, i) => was.has(key) && !isDayRule(items[i]!));
-    if (firstKept > 0) {
-      history = new Set(keys.slice(0, firstKept).filter((key) => !was.has(key)));
+    if (firstKept >= 0) {
+      history = new Set((newest ? keys.slice(firstKept + 1) : keys.slice(0, firstKept)).filter((key) => !was.has(key)));
       // The first kept row's top before React writes the DOM (render reads the last commit's layout); the same row is read again after.
-      const node = history.size && owns ? ref.current?.children[seen.current.indexOf(keys[firstKept]!)] : undefined;
+      const at = seen.current.indexOf(keys[firstKept]!);
+      const node = owns && !newest && (history.size || at !== firstKept) ? ref.current?.children[at] : undefined;
       if (node) anchor.current = { node, top: node.getBoundingClientRect().top };
     }
   }
   if (owns && history.size && typeof document !== "undefined") {
+    // Only the history control itself hands focus on: an element beside the list (in what holds it), outside the list, that is gone after the load.
     const active = document.activeElement;
-    lost.current = active && active !== document.body && !ref.current?.contains(active) ? active : null;
+    const scope = (ownsFeed ? feedRoot.current : ref.current)?.parentElement;
+    lost.current = active && active !== document.body && scope?.contains(active) && !ref.current?.contains(active) && !feedRoot.current?.contains(active) ? active : null;
   }
   React.useLayoutEffect(() => {
     seen.current = keys;
+    seenEvent.current = items.some((item) => !isDayRule(item));
+    if (plan && gate && fctl) fctl.commitRows(gate, slot, plan, ref.current, keys, drawnOpen, fadeRule, bump);
     const mark = anchor.current;
     anchor.current = null;
     if (mark && mark.node.isConnected) {
@@ -645,21 +690,30 @@ export function TraceList({ label, timeScale = "seconds", time, timeZone, locale
     }
     const gone = lost.current;
     lost.current = null;
-    if (!gone || gone.isConnected || !ref.current) return;
-    // The app's "Earlier events" went in this update (nothing earlier is left): focus moves to the first row loaded, never to nothing.
+    // Focus that something else restored (a dialog closing) stays where it was put: only focus the load left on nothing moves.
+    const active = document.activeElement;
+    if (!gone || gone.isConnected || !ref.current || (active && active !== document.body)) return;
+    // The app's "Earlier events" went in this update (nothing earlier is left): focus moves to the first row loaded, never to nothing, and into view.
     const nodes = ref.current.children;
     for (let i = 0; i < keys.length; i += 1) {
       if (!history.has(keys[i]!)) continue;
       const target = nodes[i] ? rowControl(nodes[i]!) : null;
-      if (target) { focusRow(target, true); break; }
+      if (target) { focusRow(target); break; }
     }
   });
+  React.useEffect(() => () => { if (gate && fctl) fctl.dropList(gate, slot); }, [gate, fctl, slot]);
+  const keyText = allKeys.join("\u0000");
+  React.useEffect(() => {
+    if (gate && fctl) fctl.hearRows(gate, slot, allKeys, rules, drawnOpen, !root);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate, fctl, keyText]);
 
   if (process.env.NODE_ENV !== "production") {
     if (!label && !props["aria-label"] && !props["aria-labelledby"]) warnRun("TraceList", "name the list with `label` (the agent's steps; a sub-task's own steps).");
     if (depth >= 2) warnRun("TraceList", "a trace nests two levels below its turn at most: flatten the rest into the step's output, or open it in a Sheet.");
     if (!owns && (time !== undefined || timeZone !== undefined || locale !== undefined || order !== undefined || newLabel !== undefined)) warnRun("TraceList", "`time`, `timeZone`, `locale`, `order` and `newLabel` are read on the root list only: a nested list follows its root.");
     if (!root && items.some(isDayRule)) warnRun("TraceList", "a day rule stands in the root list only, never in a nested one.");
+    if (newest && all.some((item) => !keyOf(item).startsWith(".$"))) warnRun("TraceList", "a newest-first list's rows each need a stable `key`, or an arrival cannot be told from a row already drawn.");
     if (owns && stream && order !== "newest" && items.some((item) => !keyOf(item).startsWith(".$"))) warnRun("TraceList", "give every row of a stream a stable `key`, so rows put above the first (\"Earlier events\") hold the reader's place.");
   }
   React.useEffect(() => {
@@ -691,8 +745,24 @@ export function TraceList({ label, timeScale = "seconds", time, timeZone, locale
     <RootPort.Provider value={rootPort}>
       <InTrace.Provider value={true}>
         <StreamTime.Provider value={stream}>
-          <FeedContext.Provider value={feedGate}>
-            {provide(feed ? <FeedShell feed={feed} newLabel={words} announce={announce}>{list}</FeedShell> : list)}
+          <FeedContext.Provider value={rootFeed}>
+            {provide(ownsFeed ? (
+              // The feed's root: the release dock, the head's sentinel, the list and the one polite line, in places that never change, so the list never remounts
+              // when the feed arrives. Engagement is read on it.
+              <div
+                ref={feedRoot}
+                className="basalt-event-feed"
+                onPointerEnter={() => { if (rootGate && ctl) ctl.engage(rootGate, "pointer", true); }}
+                onPointerLeave={() => { if (rootGate && ctl) ctl.engage(rootGate, "pointer", false); }}
+                onFocus={() => { if (rootGate && ctl) ctl.engage(rootGate, "focus", true); }}
+                onBlur={(event) => { if (event.relatedTarget instanceof Node && feedRoot.current?.contains(event.relatedTarget)) return; if (rootGate && ctl) ctl.engage(rootGate, "focus", false); }}
+              >
+                {rootGate && ctl ? <ctl.FeedDock gate={rootGate} waiting={waiting} newLabel={newLabel ?? ctl.defaultNewLabel} /> : null}
+                <span ref={head} className="basalt-event-feed-head" aria-hidden="true" />
+                {list}
+                {rootGate && ctl && announce ? <ctl.FeedSpoken spoken={spoken} /> : null}
+              </div>
+            ) : list)}
           </FeedContext.Provider>
         </StreamTime.Provider>
       </InTrace.Provider>

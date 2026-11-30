@@ -62,7 +62,7 @@ const rows = (page) => page.evaluate((row) => [...document.querySelectorAll(".ba
   return {
     id: li.id, state: li.dataset.state, text: r.textContent.replace(/\s+/g, " ").trim(), word: li.querySelector(":scope .basalt-trace-word")?.textContent ?? null,
     kind: li.querySelector(":scope > .basalt-disclosure .basalt-run-mark-face")?.hasAttribute("data-kind") ?? false, check: !!li.querySelector(":scope > .basalt-disclosure .basalt-run-mark-face[data-state=success]:not([data-kind])"),
-    icon: !!li.querySelector(":scope > .basalt-disclosure .basalt-disclosure-mark .basalt-icon"), clock: clock?.textContent.trim() ?? null, dateTime: clock?.getAttribute("datetime") ?? null,
+    icon: !!li.querySelector(":scope > .basalt-disclosure .basalt-disclosure-mark .basalt-icon"), clock: clock?.querySelector("[data-on]")?.textContent.trim() ?? null, dateTime: clock?.getAttribute("datetime") ?? null,
     clockStart: rect(clock)?.left, clockEnd: rect(clock)?.right, height: rect(r).height, depth: li.parentElement.closest(".basalt-trace-step") ? 1 : 0,
   };
 }), ROW);
@@ -93,7 +93,7 @@ describe("a fact", () => {
 
   test("`start` alone on a fact is read as its clock, with no length", async () => {
     const page = await open(`function App() { return <B.TraceList label="L" time="clock" timeZone="UTC"><B.TraceStep key="a" id="a" icon={B.SearchGlyph} title="Noted" start={${T0}} /></B.TraceList>; } ${render("<App />")}`);
-    assert.equal(await page.$eval("#a .basalt-trace-clock", (el) => el.textContent.trim()), formatClock(T0, { timeZone: "UTC" }).text);
+    assert.equal(await page.$eval("#a .basalt-trace-clock [data-on]", (el) => el.textContent.trim()), formatClock(T0, { timeZone: "UTC" }).text);
     assert.equal(await page.$("#a .basalt-run-timer"), null);
     await page.close();
   });
@@ -235,7 +235,8 @@ function App() {
   </div>;
 }
 ${render("<App />")}`;
-const count = (page) => page.$$eval("#feed > li.basalt-trace-step", (els) => els.length);
+// The numbered root events only (the fixture's parent row is a twelfth root step).
+const count = (page) => page.$$eval('#feed > li.basalt-trace-step[id^="e"]', (els) => els.length);
 const control = (page) => page.$eval(".basalt-event-feed-dock .basalt-back-to-top", (el) => ({ shown: el.hasAttribute("data-shown"), text: el.textContent.trim() }));
 
 describe("newest first", () => {
@@ -292,12 +293,14 @@ describe("newest first", () => {
     await page.evaluate(() => { window.add(3); window.nest(); });
     await settle(page);
     assert.equal((await control(page)).text, "4 new events");
+    await page.evaluate(() => { window.focused = []; document.addEventListener("focusin", (e) => { const row = e.target.closest?.(".basalt-trace-step"); if (row) window.focused.push(row.id); }); });
     await page.click(".basalt-event-feed-dock .basalt-back-to-top");
     await settle(page);
     assert.equal(await count(page), 14);
     assert.notEqual(await page.$("#n3"), null, "the nested row lands with them");
-    const focus = await page.evaluate(() => ({ id: document.activeElement?.closest(".basalt-trace-step")?.id, tab: document.activeElement?.getAttribute("tabindex"), outline: getComputedStyle(document.activeElement).outlineStyle }));
-    assert.deepEqual(focus, { id: "e33", tab: "-1", outline: "none" });
+    const focus = await page.evaluate(() => ({ id: document.activeElement?.closest(".basalt-trace-step")?.id, tab: document.activeElement?.getAttribute("tabindex"), outline: getComputedStyle(document.activeElement).outlineStyle, path: window.focused }));
+    assert.deepEqual({ ...focus, path: undefined }, { id: "e33", tab: "-1", outline: "none", path: undefined });
+    assert.deepEqual(focus.path, ["e33"], "focus goes once, straight to the first new row, never by way of the feed's first row");
     await page.close();
   });
 
@@ -415,6 +418,74 @@ ${render("<App />")}`;
   });
 });
 
+describe("held rows the gate must not lose", () => {
+  test("a day rule waiting alone in EventLog lands when the reader leaves", async () => {
+    const body = `
+function App() {
+  const [rule, setRule] = React.useState(false);
+  window.rule = () => setRule(true);
+  return <div style={{ height: 1400 }}><B.EventLog order="newest" label="Loaves">{rule ? <B.EventLogRule key="today">Today</B.EventLogRule> : null}{[2, 1].map((n) => <B.EventLine key={n} verb="Baked" object={"Batch " + n} time="06:00" href={"#b" + n} />)}</B.EventLog><button id="away">Away</button></div>;
+}
+${render("<App />")}`;
+    const page = await open(body);
+    await page.focus(".basalt-event-line");
+    await page.evaluate(() => window.rule());
+    await settle(page);
+    assert.equal(await page.$(".basalt-event-rule"), null, "it waits while focus is in the log");
+    await page.focus("#away");
+    await settle(page);
+    assert.notEqual(await page.$(".basalt-event-rule"), null, "and lands when focus leaves, with no control and no count");
+    await page.close();
+  });
+
+  test("the first event of an open, empty nested list waits, is counted and moves the reader's row 0px", async () => {
+    const body = `
+function App() {
+  const [steps, setSteps] = React.useState([]);
+  window.first = () => setSteps(["s1"]);
+  return <div id="port" style={{ height: 300, overflowY: "auto", width: 600 }}><B.TraceList label="L" time="clock" timeZone="UTC" order="newest">
+    <B.TraceStep key="p" id="p" icon={B.SearchGlyph} title="A deploy" at={${T0}} defaultOpen><B.TraceList label="Its steps">{steps.map((k) => <B.TraceStep key={k} id={k} icon={B.SearchGlyph} title={k} at={${T0}} />)}</B.TraceList></B.TraceStep>
+    {Array.from({ length: 20 }, (_, i) => <B.TraceStep key={"f" + i} id={"f" + i} icon={B.SearchGlyph} title={"Fact " + i} at={${T0}} />)}
+  </B.TraceList></div>;
+}
+${render("<App />")}`;
+    const page = await open(body);
+    await tick(page, 400);
+    await page.hover("#f3 .basalt-disclosure-row");
+    const before = await page.$eval("#f3", (el) => el.getBoundingClientRect().top);
+    await page.evaluate(() => window.first());
+    await settle(page);
+    assert.equal(await page.$("#s1"), null, "it waits");
+    assert.equal(await page.$eval("#f3", (el) => el.getBoundingClientRect().top), before);
+    assert.deepEqual(await control(page), { shown: true, text: "1 new event" });
+    await page.click(".basalt-event-feed-dock .basalt-back-to-top");
+    await settle(page);
+    assert.equal(await page.evaluate(() => document.activeElement?.closest(".basalt-trace-step")?.id), "s1", "a press focuses it");
+    await page.close();
+  });
+});
+
+describe("the open pixels (Neon's review of #229)", () => {
+  test("from 480, with the minutes scale, a short result beside a length and a clock stays on one line", async () => {
+    const page = await open(`function App() { return <div style={{ width: 480 }}><B.TraceList label="L" time="clock" timeZone="UTC" timeScale="minutes"><B.TraceStep key="a" id="a" state="success" icon={B.SearchGlyph} title="Rolled back deploy 4812 to 4807" result="4 steps, 1 retried" at={${T0}} start={${T0}} end={${T0} + 244_000} /></B.TraceList></div>; } ${render("<App />")}`);
+    const [result, line] = await page.evaluate(() => [document.querySelector("#a .basalt-trace-result").getBoundingClientRect().height, parseFloat(getComputedStyle(document.querySelector("#a .basalt-disclosure-meta")).lineHeight)]);
+    assert.ok(result <= line + 0.5, `one line: ${result} against ${line}`);
+    await page.close();
+  });
+
+  test("under 480 a clock and a finished length take their own widths; a running length keeps its seat", async () => {
+    const page = await open(STREAM(390 + 48, { running: true }));
+    const widths = await page.evaluate(() => {
+      const w = (sel) => { const el = document.querySelector(sel); const on = el.querySelector("[data-on]"); return [el.getBoundingClientRect().width, on.getBoundingClientRect().width]; };
+      return { clock: w("#alert .basalt-trace-clock"), finished: w("#drain .basalt-run-timer"), running: w("#roll > .basalt-disclosure .basalt-run-timer") };
+    });
+    assert.ok(Math.abs(widths.clock[0] - widths.clock[1]) < 0.5, "the clock is as wide as what it shows");
+    assert.ok(Math.abs(widths.finished[0] - widths.finished[1]) < 0.5, "a finished length too");
+    assert.ok(widths.running[0] > widths.running[1] + 0.5, "a running length keeps its seat");
+    await page.close();
+  });
+});
+
 // ---- windowing
 
 const WINDOW = (order) => `
@@ -423,7 +494,8 @@ function App() {
   const [loaded, setLoaded] = React.useState(false);
   const first = Array.from({ length: 30 }, (_, i) => ({ k: "r" + (i + 10), n: i + 10 }));
   const earlier = Array.from({ length: 10 }, (_, i) => ({ k: "r" + i, n: i }));
-  const rows = ${order === "newest" ? "(loaded ? [...first, ...earlier] : first).slice().reverse()" : "loaded ? [...earlier, ...first] : first"};
+  // Newest first, the retained rows run newest to oldest and the earlier ones are appended after them, also newest to oldest: history at the foot.
+  const rows = ${order === "newest" ? "loaded ? [...first.slice().reverse(), ...earlier.slice().reverse()] : first.slice().reverse()" : "loaded ? [...earlier, ...first] : first"};
   const control = loaded ? null : <B.Button id="earlier" variant="secondary" size="sm" onClick={() => setLoaded(true)}>Earlier events</B.Button>;
   return <div id="port" style={{ height: 300, overflowY: "auto", width: 600 }}>
     ${order === "newest" ? "" : "{control}"}
@@ -454,23 +526,81 @@ describe("windowing", () => {
     });
   }
 
-  test("rows put under a newest-first list move nothing", async () => {
+  test("rows put under a newest-first list land at once, move nothing, are not arrivals, and take focus when the control goes", async () => {
     const page = await open(WINDOW("newest"));
+    await settle(page);
     await page.evaluate(() => { document.querySelector("#port").scrollTop = 120; });
     const before = await page.$eval("#r30", (el) => el.getBoundingClientRect().top);
-    await page.evaluate(() => document.querySelector("#earlier").click());
+    await page.focus("#earlier");
+    await page.keyboard.press("Enter");
+    const fades = await page.evaluate(() => document.getAnimations().length);
     await settle(page);
-    assert.equal(await page.$eval("#r30", (el) => el.getBoundingClientRect().top), before);
+    assert.notEqual(await page.$("#r9"), null, "the earlier rows are drawn");
+    assert.equal(await page.$eval("#r30", (el) => el.getBoundingClientRect().top), before, "nothing moves");
+    assert.equal(fades, 0, "history does not fade");
     assert.equal((await control(page)).shown, false, "history is never counted");
+    assert.equal(await page.evaluate(() => document.activeElement?.closest(".basalt-trace-step")?.id), "r9", "focus goes to the first row loaded");
     await page.close();
   });
 
-  test("when the control goes with the load, focus moves to the first row loaded", async () => {
+  test("trimming the oldest rows of an oldest-first list holds the reader's row", async () => {
+    const body = `
+function App() {
+  const [from, setFrom] = React.useState(0);
+  window.trim = () => setFrom(20);
+  return <div id="port" style={{ height: 300, overflowY: "auto", width: 600, overflowAnchor: "none" }}><B.TraceList label="L" time="clock" timeZone="UTC">
+    {Array.from({ length: 60 }, (_, i) => i).filter((i) => i >= from).map((i) => <B.TraceStep key={"r" + i} id={"r" + i} icon={B.SearchGlyph} title={"Event " + i} at={${T0} + i * 60_000} />)}
+  </B.TraceList></div>;
+}
+${render("<App />")}`;
+    const page = await open(body);
+    await page.evaluate(() => { const port = document.querySelector("#port"); const row = document.querySelector("#r40"); port.scrollTop += row.getBoundingClientRect().top - port.getBoundingClientRect().top; });
+    const before = await page.$eval("#r40", (el) => el.getBoundingClientRect().top);
+    await page.evaluate(() => window.trim());
+    await settle(page);
+    assert.ok(Math.abs((await page.$eval("#r40", (el) => el.getBoundingClientRect().top)) - before) < 0.5, "native anchoring off, the list corrects the scroll itself");
+    await page.close();
+  });
+
+  test("a final load never takes focus from a control that is not the history control, nor from focus something else restored", async () => {
+    const body = `
+function App() {
+  const [loaded, setLoaded] = React.useState(false);
+  const [other, setOther] = React.useState(true);
+  window.loadWith = () => setLoaded(true);
+  window.loadAndDropOther = () => { setLoaded(true); setOther(false); };
+  const rows = loaded ? ["r0", "r1", "r2"] : ["r1", "r2"];
+  return <div>
+    <div id="elsewhere">{other ? <button id="other">Other</button> : null}<button id="restore">Restore</button></div>
+    <div id="port">
+      {loaded ? null : <B.Button id="earlier" size="sm" variant="secondary">Earlier events</B.Button>}
+      <B.TraceList label="L" time="clock" timeZone="UTC">{rows.map((k) => <B.TraceStep key={k} id={k} icon={B.SearchGlyph} title={k} at={${T0}} />)}</B.TraceList>
+    </div>
+  </div>;
+}
+${render("<App />")}`;
+    const page = await open(body);
+    await page.focus("#other");
+    await page.evaluate(() => window.loadAndDropOther());
+    await settle(page);
+    assert.notEqual(await page.evaluate(() => document.activeElement?.closest(".basalt-trace-step")?.id), "r0", "a control elsewhere that went is not the history control");
+    await page.close();
+    const again = await open(body);
+    await again.focus("#earlier");
+    await again.evaluate(() => { window.loadWith(); document.querySelector("#restore").focus(); });
+    await settle(again);
+    assert.equal(await again.evaluate(() => document.activeElement?.id), "restore", "focus restored elsewhere stays");
+    await again.close();
+  });
+
+  test("when the control goes with the load, focus moves to the first row loaded, in view", async () => {
     const page = await open(WINDOW("oldest"));
     await page.focus("#earlier");
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(await page.evaluate(() => document.activeElement?.closest(".basalt-trace-step")?.id), "r0");
+    const seen = await page.evaluate(() => { const port = document.querySelector("#port").getBoundingClientRect(); const row = document.activeElement.getBoundingClientRect(); return row.top >= port.top - 0.5 && row.bottom <= port.bottom + 0.5; });
+    assert.equal(seen, true, "the focused row is not left off screen");
     await page.close();
   });
 });
@@ -500,7 +630,7 @@ describe("modes", () => {
     await page.close();
   });
 
-  test("the hold: the clocks stay, a running length hides with its seat, and the clock's dot stays", async () => {
+  test("the hold: the clocks stay, a running length hides with its seat, and with no result the clock's dot goes with it (no dot trails)", async () => {
     const page = await open(STREAM(390 + 48, { running: true }));
     await page.evaluate(() => document.documentElement.setAttribute("data-loops", "held"));
     await settle(page);
@@ -511,8 +641,14 @@ describe("modes", () => {
     }));
     assert.equal(seen.clock, "visible");
     assert.equal(seen.timer, "hidden");
-    assert.ok(seen.clockDot.every((v) => v === "visible"));
+    assert.ok(seen.clockDot.length > 0 && seen.clockDot.every((v) => v === "hidden"), "no result: the dot before the hidden length goes too");
     await page.close();
+    const withResult = await open(`function App() { return <div style={{ width: 390 }}><B.TraceList label="L" time="clock" timeZone="UTC"><B.TraceStep key="a" id="a" state="running" icon={B.SearchGlyph} title="Deploying" result="6 of 12 pods" at={${T0}} start={Date.now() - 4000} /></B.TraceList></div>; } ${render("<App />")}`);
+    await withResult.evaluate(() => document.documentElement.setAttribute("data-loops", "held"));
+    await settle(withResult);
+    const dots = await withResult.evaluate(() => [...document.querySelectorAll("#a .basalt-trace-dot")].map((d) => [d.dataset.before, getComputedStyle(d).visibility]));
+    assert.deepEqual(dots, [["length", "hidden"], ["clock", "visible"]], "with a result, the clock's dot stays before it");
+    await withResult.close();
   });
 
   test("forced colours: a fact's glyph and the clock are CanvasText", async () => {

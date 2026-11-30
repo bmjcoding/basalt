@@ -5262,8 +5262,11 @@ are; nothing migrates.
   the second and 24-hour), in the list's `locale` and `timeZone`, one reserved column down the stream and its nested rows. A row with no state
   (`state="none"`, the default in a stream) is a fact: its kind glyph in the seat, no word drawn or said, its sentence secondary. So a row with a kind
   glyph and no drawn word has happened: a passed step ("Done:", said) or a fact (nothing said). A stateful event draws its mark, word and colon as a step
-  does, and its length is a fact before the clock. A stream is one line from 480 of its own width; under it the facts go under the sentence, the clock
-  first, then the result, then the length, a middle dot between. Days are `EventLogRule`s the app places in the root list. `order="newest"` is
+  does, and its length is a fact before the clock. A stream is one line from 480 of its own width, where a row with a length beside its clock lets its
+  facts take `space-12` more than half the row; under it the facts go under the sentence, across the end seat's column, the clock first, then the result,
+  then the length, a middle dot between, on one line that never breaks between facts (a long result wraps inside itself; no dot leads or trails, and under
+  the hold a hidden length takes its dot with it). There a clock and a finished length take their own widths and a running length keeps its seat, so a tick
+  moves nothing. The newest-first feed loads on demand, the first time a newest-first stream mounts; until it arrives every row is drawn. Days are `EventLogRule`s the app places in the root list. `order="newest"` is
   EventLog's feed: a new row, root or nested, shows at once only while the reader is at the head and not engaged, and otherwise waits behind "3 new
   events"; the reader's rules read the head as the end. A long stream is windowed by the app ("Earlier events", on the older side), and the list holds
   its place when rows are put above the reader. One `RunAnnouncer` a stream. No kind set ships: the kinds are the app's glyphs.
