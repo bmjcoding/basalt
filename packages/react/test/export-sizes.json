@@ -40,7 +40,7 @@
   "BigLinkRow": 5215,
   "Bones": 11414,
   "BrandSvg": 1136,
-  "Breadcrumbs": 6196,
+  "Breadcrumbs": 22003,
   "Button": 20401,
   "ButtonGroup": 313,
   "CONFIRM_MS": 35,
@@ -173,12 +173,12 @@
   "LOOPS_TOGGLE_NAME": 41,
   "Label": 453,
   "Lead": 213,
-  "Link": 5713,
+  "Link": 5728,
   "LinkCard": 5644,
   "LinkTab": 3764,
   "LinkTabs": 154256,
   "LinkTile": 4995,
-  "ListBand": 177395,
+  "ListBand": 177781,
   "Listbox": 10067,
   "ListboxGroup": 377,
   "ListboxOption": 4560,
@@ -229,6 +229,7 @@
   "Nav": 5942,
   "NavGroup": 492,
   "NavItem": 113362,
+  "NavigationMenu": 121539,
   "NoticeBar": 788,
   "NotificationCenter": 170867,
   "NotificationCentre": 170877,
@@ -245,7 +246,7 @@
   "PageSection": 227,
   "PageSections": 246,
   "PageWait": 2453,
-  "Pagination": 25383,
+  "Pagination": 25693,
   "PairedArt": 510,
   "PaletteChoiceControl": 4710,
   "PaletteMenuGroup": 183516,
@@ -261,7 +262,7 @@
   "PlayGlyph": 2866,
   "PlusGlyph": 2853,
   "PolicyGlyph": 3023,
-  "Popover": 120587,
+  "Popover": 120581,
   "PopoverClose": 118738,
   "PopoverContent": 128922,
   "PopoverDescription": 118926,
@@ -283,7 +284,7 @@
   "ReflowItem": 470,
   "Refreshing": 1911,
   "ReleaseIndex": 31574,
-  "ReleaseNotes": 70993,
+  "ReleaseNotes": 71008,
   "Reserve": 556,
   "Resizable": 2673,
   "ResizablePane": 300,
@@ -405,8 +406,8 @@
   "TableRow": 1622,
   "TableRowHead": 225,
   "TableScrollHint": 938,
-  "Tabs": 37259,
-  "TabsList": 46694,
+  "Tabs": 37443,
+  "TabsList": 46759,
   "TabsPanel": 36621,
   "TabsPanels": 331,
   "Terminal": 52974,
@@ -425,10 +426,10 @@
   "ToolbarGroup": 21467,
   "ToolbarIconButton": 32913,
   "ToolbarInput": 43724,
-  "ToolbarLink": 27328,
+  "ToolbarLink": 27349,
   "ToolbarSeparator": 21471,
   "Tooltip": 110632,
-  "TooltipProvider": 97764,
+  "TooltipProvider": 97772,
   "Trace": 62960,
   "TraceDiff": 482,
   "TraceKindCommand": 3038,
@@ -523,7 +524,7 @@
   "typingStatus": 195,
   "useApplePlatform": 272,
   "useConfirm": 273,
-  "useCopyResult": 3560,
+  "useCopyResult": 3558,
   "useFileQueue": 8499,
   "useFocusNet": 1549,
   "useFollowEnd": 9027,
@@ -560,7 +561,7 @@
  "subpaths": {
   "ai-sdk": {
    "bytes": 127514,
-   "gzip": 41924
+   "gzip": 41841
   },
   "diagram-interop": {
    "bytes": 141767,
@@ -608,11 +609,11 @@
   }
  },
  "package": {
-  "bytes": 1365411,
-  "gzip": 457105
+  "bytes": 1388917,
+  "gzip": 465007
  },
  "styles": {
-  "bytes": 814413,
-  "gzip": 102575
+  "bytes": 823206,
+  "gzip": 103541
  }
 }

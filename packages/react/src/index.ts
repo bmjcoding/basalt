@@ -380,6 +380,8 @@ export { SiteBrand, SiteLockupDefs } from "./site-brand";
 export type { LockupDrawing, SiteBrandProps, SiteLockup } from "./site-brand";
 export { SiteNav, SiteNavLink, SiteNavList } from "./site-nav";
 export type { SiteNavLinkProps, SiteNavListProps, SiteNavProps } from "./site-nav";
+export { NavigationMenu } from "./navigation-menu";
+export type { NavigationMenuEntry, NavigationMenuFeature, NavigationMenuGroup, NavigationMenuLink, NavigationMenuProps } from "./navigation-menu";
 export { SiteMenu } from "./site-menu";
 export type { SiteMenuProps } from "./site-menu";
 export { SiteFooter, SitePage } from "./site-footer";
