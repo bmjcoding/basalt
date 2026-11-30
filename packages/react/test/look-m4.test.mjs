@@ -26,6 +26,17 @@ const resolve = (page, token, property = "color") => page.evaluate(([token, prop
 const open = (body, options) => fixturePage(browser, `createRoot(document.getElementById("root")).render(${body});`, options);
 const near = (actual, expected, message, tolerance = 0.5) => assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} (expected ${expected})`);
 
+// The calendar's stops are Previous month, Next month, the grid (its roving day, the chosen one here) and Today (calendar-h1's tab-order test): three Tabs
+// from the page's start reach the grid, as a keyboard reader enters it, so the day shows :focus-visible.
+const toGrid = async (page) => {
+  for (const name of ["Previous month", "Next month"]) {
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), name);
+  }
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-date")), "2026-12-10", "the roving day is the chosen one");
+  assert.ok(await page.evaluate(() => document.activeElement.matches(":focus-visible")), "keyboard focus: :focus-visible");
+};
 const CAL = (props = "") => `<B.Calendar label="Berths" marks today={{ year: 2026, month: 12, day: 10 }} defaultValue={{ year: 2026, month: 12, day: 10 }} day={(d) => ({ mark: d.day === 10, unavailable: d.day === 18 ? "Closed" : undefined })} ${props} />`;
 
 for (const theme of ["dark", "light"]) {
@@ -69,9 +80,8 @@ for (const theme of ["dark", "light"]) {
     test("focus on the chosen day is doubled (rule 2): the border-focus ring round the plate at 0, and 2px of the fill's ink inside its edge", async () => {
       const { page } = await open(CAL(), { theme, ...DESKTOP });
       await settle(page);
-      await page.keyboard.press("Tab");
+      await toGrid(page);
       const day = page.locator('[data-date="2026-12-10"]');
-      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-date")), "2026-12-10", "the roving day is the chosen one");
       const ring = await before_(day, "outlineColor", "outlineWidth", "outlineOffset", "boxShadow");
       assert.equal(ring.outlineColor, await resolve(page, "border-focus"));
       assert.equal(ring.outlineWidth, "2px");
@@ -100,29 +110,57 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
 
-    test("forced colours as shipped: the chosen day is Highlight with HighlightText and no inner ring", async () => {
+    test("forced colours as shipped: the focused chosen day is Highlight with HighlightText, its ring the system's CanvasText, and no inner ring", async () => {
       const { page } = await open(CAL(), { theme, ...DESKTOP });
       await page.emulateMedia({ forcedColors: "active" });
       await settle(page);
-      await page.keyboard.press("Tab");
+      await toGrid(page);
       const day = page.locator('[data-date="2026-12-10"]');
-      const system = await page.evaluate(() => { const i = document.createElement("i"); document.body.append(i); i.style.color = "Highlight"; const h = getComputedStyle(i).color; i.style.color = "HighlightText"; const t = getComputedStyle(i).color; i.remove(); return { h, t }; });
-      const paint = await before_(day, "backgroundColor", "boxShadow");
+      const system = await page.evaluate(() => { const i = document.createElement("i"); document.body.append(i); const read = (c) => { i.style.color = c; return getComputedStyle(i).color; }; const out = { h: read("Highlight"), t: read("HighlightText"), c: read("CanvasText") }; i.remove(); return out; });
+      const paint = await before_(day, "backgroundColor", "boxShadow", "outlineStyle", "outlineWidth", "outlineColor");
       assert.equal(paint.backgroundColor, system.h);
       assert.equal(paint.boxShadow, "none");
+      assert.deepEqual([paint.outlineStyle, paint.outlineWidth, paint.outlineColor], ["solid", "2px", system.c], "the focused day's ring is drawn, in CanvasText round the Highlight plate");
       assert.equal((await style(day, "color")).color, system.t);
       await page.close();
     });
 
-    test("the day list's chosen row keeps the level's plate and its hairline", async () => {
-      const { page } = await open(`<div style={{ width: 280 }}><B.Calendar label="Berths" today={{ year: 2026, month: 12, day: 3 }} defaultValue={{ year: 2026, month: 12, day: 10 }} /></div>`, { theme, ...DESKTOP });
+    // Astra's red team of #224: a palette whose checked ink is #757575 (a white checked fill in dark, black in light) verifies, yet that ink is 2.38 / 1.83
+    // against border-focus. Under a palette the inner band is the level surface, which the proof gates against the ring in both contrast modes.
+    for (const contrast of ["no-preference", "more"]) {
+      test(`under a palette the doubled ring holds 3:1: its inner band is the level surface, not the checked ink (${contrast === "more" ? "more contrast" : "standard contrast"})`, async () => {
+        const fill = theme === "dark" ? "#ffffff" : "#000000";
+        const { page } = await open(`<div data-palette="grey-ink" style={{ "--basalt-checked-fill": "${fill}", "--basalt-checked-ink": "#757575" }}><B.Card><B.CardContent>${CAL()}</B.CardContent></B.Card></div>`, { theme, ...DESKTOP });
+        await page.emulateMedia({ contrast });
+        await settle(page);
+        await toGrid(page);
+        const day = page.locator('[data-date="2026-12-10"]');
+        const ring = await before_(day, "outlineColor", "boxShadow");
+        const surface = await day.evaluate((el) => { const i = document.createElement("i"); i.style.color = "var(--_surface, var(--basalt-surface-page))"; el.append(i); const v = getComputedStyle(i).color; i.remove(); return v; });
+        assert.ok(ring.boxShadow.includes(surface) && /inset/.test(ring.boxShadow), `the inner band is the level surface (${surface}): ${ring.boxShadow}`);
+        assert.ok(!ring.boxShadow.includes("rgb(117, 117, 117)"), "never the palette's checked ink");
+        const ratio = await page.evaluate(([a, b]) => {
+          const lum = (c) => { const [r, g, bl] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+          const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+          return (hi + 0.05) / (lo + 0.05);
+        }, [ring.outlineColor, surface]);
+        assert.ok(ratio >= 3, `the ring against its inner band is ${ratio.toFixed(2)}:1`);
+        await page.close();
+      });
+    }
+
+    test("the day list's chosen row keeps the level's plate and its hairline (a 300 window's sheet lists the month)", async () => {
+      const { page } = await open(`<B.Field label="Day"><B.DateField today={{ year: 2026, month: 12, day: 3 }} defaultValue={{ year: 2026, month: 12, day: 17 }} /></B.Field>`, { theme, viewport: { width: 300, height: 700 }, hasTouch: true, isMobile: true, viewportMeta: true });
       await settle(page);
+      await page.locator(".basalt-date-field-open").click();
+      await page.locator(".basalt-calendar-sheet").waitFor();
+      await settle(page);
+      assert.equal(await page.locator(".basalt-calendar-sheet .basalt-calendar").getAttribute("data-form"), "list");
       const row = page.locator(".basalt-calendar-row[data-chosen]");
-      if (await row.count()) {
-        const s = await style(row, "backgroundColor", "boxShadow");
-        assert.notEqual(s.backgroundColor, await resolve(page, "action-primary", "backgroundColor"));
-        assert.match(s.boxShadow, /inset/);
-      }
+      assert.equal(await row.count(), 1, "the chosen row is there");
+      const s = await style(row, "backgroundColor", "boxShadow");
+      assert.notEqual(s.backgroundColor, await resolve(page, "action-primary", "backgroundColor"));
+      assert.match(s.boxShadow, /inset/);
       await page.close();
     });
   });
@@ -222,12 +260,38 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
 
-    test("the link's focus ring is the control ring at +2", async () => {
+    test("a bare trigger is Basalt's Link: its class and label, its ink and font, never the browser's blue serif link; its ring is the link's", async () => {
       const { page } = await open(CARD(), { theme, ...DESKTOP });
       await settle(page);
+      const trigger = page.locator("#handle");
+      assert.match(await trigger.getAttribute("class"), /\bbasalt-link\b/);
+      assert.equal(await trigger.locator(":scope > .basalt-link-label").textContent(), "@dbrooks");
+      // The same ink, type and underline as a Link in the same place (a Link takes its words' face from where it sits, as the trigger does).
+      const props = ["color", "fontFamily", "textDecorationLine", "textDecorationColor", "textUnderlineOffset"];
+      const link = await trigger.evaluate((el, props) => { const a = document.createElement("a"); a.className = "basalt-link"; a.href = "#x"; a.innerHTML = '<span class="basalt-link-label">x</span>'; el.after(a); const s = getComputedStyle(a); const out = Object.fromEntries(props.map((p) => [p, s[p]])); a.remove(); return out; }, props);
+      assert.deepEqual(await style(trigger, ...props), link);
+      assert.notEqual((await style(trigger, "color")).color, "rgb(0, 0, 238)", "never the browser's link blue");
       await page.keyboard.press("Tab");
-      const s = await style(page.locator("#handle"), "outlineColor", "outlineWidth", "outlineOffset");
-      assert.deepEqual(s, { outlineColor: await resolve(page, "border-focus"), outlineWidth: "2px", outlineOffset: "2px" });
+      const ring = await style(trigger, "outlineColor", "outlineWidth", "outlineOffset");
+      assert.deepEqual(ring, { outlineColor: await resolve(page, "border-focus"), outlineWidth: "2px", outlineOffset: "2px" });
+      await page.close();
+    });
+
+    test("on touch a bare trigger on a line of its own has the Link's 44px hit box, hung into its line so nothing moves", async () => {
+      const { page } = await open(CARD(), { theme, ...PHONE });
+      await settle(page);
+      const trigger = page.locator("#handle");
+      assert.ok((await box(trigger)).height >= 44, "the link's box is 44 tall on touch");
+      const margin = await style(trigger, "marginTop", "marginBottom");
+      assert.ok(Number.parseFloat(margin.marginTop) < 0 && Number.parseFloat(margin.marginBottom) < 0, `it hangs into its line, so the layout is unchanged: ${JSON.stringify(margin)}`);
+      assert.ok(Math.max(...(await trigger.evaluate((el) => [Number.parseFloat(getComputedStyle(el, "::after").width)]))) >= 44, "and at least 44 wide");
+      await page.close();
+    });
+
+    test("with render, the trigger draws what it renders and only adds the card's behaviour", async () => {
+      const { page } = await open(`<B.HoverCard><B.HoverCardTrigger id="handle" render={<B.Link href="#dbrooks" />}>@dbrooks</B.HoverCardTrigger><B.HoverCardContent>Dana</B.HoverCardContent></B.HoverCard>`, { theme, ...DESKTOP });
+      await settle(page);
+      assert.equal(await page.locator("#handle .basalt-link-label").count(), 1, "one label: the Link's own");
       await page.close();
     });
   });

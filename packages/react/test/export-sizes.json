@@ -146,7 +146,7 @@
   "HomeGlyph": 2981,
   "HoverCard": 96365,
   "HoverCardContent": 104670,
-  "HoverCardTrigger": 94717,
+  "HoverCardTrigger": 94909,
   "Icon": 863,
   "IconButton": 18607,
   "IconProvider": 259,
@@ -604,11 +604,11 @@
   }
  },
  "package": {
-  "bytes": 1365219,
-  "gzip": 457092
+  "bytes": 1365411,
+  "gzip": 457141
  },
  "styles": {
-  "bytes": 814191,
-  "gzip": 102555
+  "bytes": 814413,
+  "gzip": 102575
  }
 }

@@ -4518,7 +4518,8 @@ characters), the full name the head's `abbr`. Digits are the locale's own in the
 - **The chosen day** is the inverse fill (the look port, M4; DECISIONS 487 item 3, 492, 497 rule 4, on the owner's direction): `action-primary` under
   `action-primary-text` with the numeral at 600 (17.94 / 17.93), reading the palette's checked hooks as a checked box does, with no hairline (under a
   palette, the checked edge). Its three objections are answered: its focus ring is doubled (rule 2: the `border-focus` ring where it was, round the
-  plate, and 2px of the fill's ink inside the plate's edge, so the ring meets that ink, 9.27 / 8.10, not the fill, 1.65 / 2.12); its mark and today's bar
+  plate, and 2px of the fill's ink inside the plate's edge, so the ring meets that ink, 10.86 / 8.45, not the fill, 1.65 / 2.12; under a palette the inner
+  band is the calendar's own level surface, a pair the palette proof gates in both contrast modes, since it does not gate the ring on the checked ink); its mark and today's bar
   are the fill's ink; forced colours stay as shipped (`Highlight`), so the system draws the state.
 - **Today** is a bar 2px tall (`size-indicator`), as wide as the numeral at 400 plus `space-0-5` each side, in the last 2px of the numeral's line box, so
   choosing today does not widen it; primary ink, on an unavailable day too, and the day's own ink (`currentColor`, the fill's) on the chosen day. Never a

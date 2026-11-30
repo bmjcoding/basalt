@@ -43,9 +43,18 @@ export interface HoverCardTriggerProps extends PartProps<"a"> {
   closeDelay?: number;
 }
 
-/** The link the card previews: an `<a>` by default (give it `href`), or your own link through `render`. */
-export function HoverCardTrigger({ className, ...props }: HoverCardTriggerProps) {
-  return <BasePreviewCard.Trigger {...props} className={withClass("basalt-hover-card-trigger", className)} />;
+/**
+ * The link the card previews. Bare (give it `href`), it is drawn as Basalt's `Link`: the link's ink, hairline underline, hover and press, ring and, on a
+ * line of its own on touch, its 44px hit box, with the words in the link's own label. With `render` (your own `Link` or router link), it draws what you
+ * render and only adds the card's behaviour.
+ */
+export function HoverCardTrigger({ className, render, children, ...props }: HoverCardTriggerProps) {
+  if (render !== undefined) return <BasePreviewCard.Trigger {...props} render={render} className={withClass("basalt-hover-card-trigger", className)}>{children}</BasePreviewCard.Trigger>;
+  return (
+    <BasePreviewCard.Trigger {...props} className={withClass("basalt-link basalt-hover-card-trigger", className)}>
+      <span className="basalt-link-label">{children}</span>
+    </BasePreviewCard.Trigger>
+  );
 }
 
 export interface HoverCardContentProps extends PartProps<"div">, PlacementProps {

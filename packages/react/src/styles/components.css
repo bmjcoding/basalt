@@ -9032,8 +9032,12 @@
     /* Under a palette the chosen fill takes the checked edge, as a checked box does. */
     :where([data-palette]:not([data-palette="basalt"])) .basalt-calendar-day[data-chosen]::before { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-checked-edge); }
     /* A ring that touches the inverse fill is doubled (rule 2): the ring where it was, and 2px of the fill's ink inside the plate's edge, so the ring meets
-       that ink (9.27 / 8.10), not the fill (1.65 / 2.12). */
+       that ink (10.86 / 8.45), not the fill (1.65 / 2.12). */
     .basalt-calendar-day[data-chosen]:focus-visible::before { box-shadow: inset 0 0 0 var(--basalt-size-focus-width) var(--basalt-checked-ink, var(--basalt-action-primary-text)); }
+    /* Under a palette the inner band is the calendar's own level surface, never the palette's checked ink: the palette proof does not hold the ring against
+       that ink (an accepted palette measured 2.38 / 1.83), but it gates the ring on every level surface in both contrast modes (the pair table's
+       calendar-marks row), so the doubled ring holds 3:1 on any palette that verifies. */
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-calendar-day[data-chosen]:focus-visible::before { box-shadow: inset 0 0 0 var(--basalt-size-focus-width) var(--_surface, var(--basalt-surface-page)); }
   }
 
   /* The foot: the day line (only when a day can carry words), then the Today key. The line's room is the tallest of its unseen copies, in one cell; it never
@@ -14223,7 +14227,8 @@
 
   /* ---- HoverCard (the look port, M4; DECISIONS 497) ----
      A popover opened by hover and focus: the popover's own surface (`.basalt-popover`: its opener's level plus one, the neutral rim, radius 12,
-     shadow-overlay, at most size-popover-max, space-4 inside). The trigger is a link; its ring is the control ring at +2. */
-  .basalt-hover-card-trigger:focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+     shadow-overlay, at most size-popover-max, space-4 inside). A bare trigger is drawn as Basalt's Link (`.basalt-link` and its label, so the link's ink,
+     underline, ring and touch box are the link's own); a rendered trigger that is not a Link takes the control ring at +2. */
+  .basalt-hover-card-trigger:not(.basalt-link):focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
 
 }
