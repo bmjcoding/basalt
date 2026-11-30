@@ -6,7 +6,12 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, settle } from "./support.mjs";
+import fs from "node:fs";
+import path from "node:path";
+
+import * as esbuild from "esbuild";
+
+import { fixturePage, launch, pkg, settle } from "./support.mjs";
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -23,7 +28,17 @@ const open = async (body, { width = 1440, height = 900, theme = "dark", ...optio
 const render = (jsx, before = "") => `${before}\ndocument.body.style.margin = "0";\ncreateRoot(document.getElementById("root")).render(<div style={{ padding: 24 }}>${jsx}</div>);`;
 const cols = (page, id) => page.evaluate((id) => [...document.querySelectorAll(`#${id} col`)].map((col) => Math.round(col.getBoundingClientRect().width * 2) / 2), id);
 const rect = (page, selector) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; }, selector);
-const WARN = `const warnings = []; const warn = console.warn; console.warn = (...a) => { warnings.push(a.join(" ")); warn(...a); }; window.warnings = warnings;`;
+/** A page bundled for development (the shared fixture bundles for production, which drops every warning), with the warnings it said. */
+const devPage = async (body, { width = 1440 } = {}) => {
+  const result = await esbuild.build({ stdin: { contents: `import * as React from "react"; import { createRoot } from "react-dom/client"; import * as B from "./dist/index.js"; ${body}`, resolveDir: pkg, loader: "tsx" }, bundle: true, format: "iife", write: false, jsx: "automatic", platform: "browser", logLevel: "silent", define: { "process.env.NODE_ENV": '"development"' } });
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  const warnings = [];
+  page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+  await page.setContent(`<!doctype html><html data-theme="dark"><head><style>${fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8")}</style></head><body><div id="root"></div></body></html>`);
+  await page.addScriptTag({ content: result.outputFiles[0].text });
+  await settle(page);
+  return { page, warnings };
+};
 
 // ---- Typed columns and the one remainder ----
 
@@ -58,15 +73,32 @@ describe("typed columns", () => {
     await page.close();
   });
 
-  test("the cap never passes the row: at 390 the frame is the row and the name narrows, with no floor of its own", async () => {
-    const page = await open(render(typed(false)), { width: 390, height: 844, ...COARSE });
-    const frame = await rect(page, "#orders");
-    assert.equal(frame.width, 390 - 48);
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#orders table")).minWidth), "0px", "a capped table sets no minimum");
+  test("the frame is a border box: at the cap the name is exactly 320, and the rim is the cap", async () => {
+    const page = await open(render(typed(false)));
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#orders")).boxSizing), "border-box");
+    assert.equal((await cols(page, "orders"))[0], 320);
     await page.close();
   });
 
-  test("the reader hides the text column: the name takes the rest, every other width holds, the table keeps its row; restored, the text column takes it back", async () => {
+  test("the cap never passes the row: at 390 the frame is the row, and the name keeps its 160 floor while the table scrolls", async () => {
+    const page = await open(render(typed(false).replace("<B.Table ", "<B.Table pinned={1} ")), { width: 390, height: 844, ...COARSE });
+    const frame = await rect(page, "#orders");
+    assert.equal(frame.width, 390 - 48);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#orders table")).minWidth), `${128 + 128 + 112 + 160}px`, "every typed table's minimum: its fixed columns plus 160");
+    assert.equal((await cols(page, "orders"))[0], 160, "the name is never crushed");
+    assert.ok(await page.evaluate(() => { const f = document.querySelector("#orders"); return f.scrollWidth > f.clientWidth; }), "under its minimum the table scrolls");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#orders table")).getPropertyValue("--_pin-end").trim() !== "calc(0px)"), true, "the pinned reach is the name's 160, not zero");
+    await page.close();
+  });
+
+  test("an explicit name width is its width while the text column shows, and the remainder once it is hidden: always exactly one remainder", async () => {
+    const page = await open(render(`<B.TableContainer id="wide" label="Orders"><B.Table columns={[{ type: "name", width: 192 }, { type: "text", hidden: true }, { type: "number" }]}><B.TableBody><B.TableRow><B.TableRowHead>Rye loaf</B.TableRowHead><B.TableCell numeric>14</B.TableCell></B.TableRow></B.TableBody></B.Table></B.TableContainer>`));
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll("#wide col")].filter((col) => !col.style.width).length), 1);
+    assert.equal(await page.locator("#wide").getAttribute("data-capped"), null, "it declares a text column, so it keeps the row");
+    await page.close();
+  });
+
+  for (const [width, options] of [[1440, {}], [390, { height: 844, ...COARSE }]]) test(`the reader hides the text column at ${width}: the name takes its room, every other width holds, the table keeps its width; restored, the text column takes it back`, async () => {
     const body = `
 function Orders() {
   const all = [{ id: "item", type: "name" }, { id: "note", type: "text", label: "Note", hideable: true }, { id: "state", type: "status" }, { id: "units", type: "number" }];
@@ -81,30 +113,71 @@ function Orders() {
   </>;
 }
 createRoot(document.getElementById("root")).render(<div style={{ padding: 24 }}><Orders /></div>);`;
-    const page = await open(body);
+    const page = await open(body, { width, ...options });
     const shown = await cols(page, "orders");
-    const width = (await rect(page, "#orders")).width;
+    const tableWidth = () => page.evaluate(() => document.querySelector("#orders table").getBoundingClientRect().width);
+    const before = await tableWidth();
     await page.locator("#hide").click();
     await settle(page);
     const hiddenCols = await cols(page, "orders");
     assert.equal(hiddenCols.length, 3, "the hidden column draws no col");
     assert.deepEqual(hiddenCols.slice(1), [shown[2], shown[3]], "every other width holds");
     assert.equal(hiddenCols[0], shown[0] + shown[1], "the name takes the text column's room");
-    assert.equal((await rect(page, "#orders")).width, width, "a table that declares a text column keeps its full row");
+    assert.equal(await tableWidth(), before, "the table keeps its declared minimum and its row: the hidden width goes to the name");
     await page.locator("#hide").click();
     await settle(page);
     assert.deepEqual(await cols(page, "orders"), shown, "restored, the text column is the remainder again");
     await page.close();
   });
 
-  test("development warns for a text column with a width, two remainders and a number column whose cells are not numeric", async () => {
-    const body = render(`<B.TableContainer label="Beds"><B.Table columns={[{ type: "name" }, { type: "text", width: 200 }, { type: "number" }]}>
-      <B.TableBody><B.TableRow><B.TableRowHead>North bed</B.TableRowHead><B.TableCell>Beans</B.TableCell><B.TableCell>12</B.TableCell></B.TableRow></B.TableBody>
-    </B.Table></B.TableContainer>`, WARN);
-    const page = await open(body);
-    const warnings = await page.evaluate(() => window.warnings.join("\n"));
-    assert.match(warnings, /text column is the remainder/);
-    assert.match(warnings, /number column's cells are `numeric`/);
+  test("development warns for a text column with a width, two remainders, and a number column whose cells are not numeric", async () => {
+    const { page, warnings } = await devPage(render(`<>
+      <B.TableContainer label="Beds"><B.Table columns={[{ type: "name" }, { type: "text", width: 200 }, { type: "number" }]}>
+        <B.TableBody><B.TableRow><B.TableRowHead>North bed</B.TableRowHead><B.TableCell>Beans</B.TableCell><B.TableCell>12</B.TableCell></B.TableRow></B.TableBody>
+      </B.Table></B.TableContainer>
+      <B.TableContainer label="Paths"><B.Table columns={[{ type: "name" }, {}, {}, { type: "number" }]}>
+        <B.TableBody><B.TableRow><B.TableRowHead>Gate</B.TableRowHead><B.TableCell>Gravel</B.TableCell><B.TableCell>Edged</B.TableCell><B.TableCell numeric>4</B.TableCell></B.TableRow></B.TableBody>
+      </B.Table></B.TableContainer>
+    </>`));
+    const said = warnings.join("\n");
+    assert.match(said, /text column is the remainder/);
+    assert.match(said, /number column's cells are `numeric`/);
+    assert.match(said, /exactly one visible column without a width/);
+    await page.close();
+  });
+
+  test("the Columns menu offers every typed fixed column; hiding one gives its width to the remainder and restores it", async () => {
+    const body = `
+function Loans() {
+  const all = [{ id: "title", type: "name" }, { id: "note", type: "text", label: "Note", hideable: true }, { id: "state", type: "status", label: "State", hideable: true }, { id: "due", type: "date", label: "Due", hideable: true }, { id: "n", type: "number", label: "Renewals", hideable: true }];
+  const [hidden, setHidden] = React.useState([]);
+  const { columns, shows } = B.shownColumns(all, hidden);
+  return <>
+    <B.DataTableColumns columns={all} hidden={hidden} onHiddenChange={setHidden} />
+    <B.TableContainer id="loans" label="Loans"><B.Table columns={columns}>
+      <B.TableHeader><B.TableRow><B.TableHead>Title</B.TableHead>{shows("note") ? <B.TableHead>Note</B.TableHead> : null}{shows("state") ? <B.TableHead>State</B.TableHead> : null}{shows("due") ? <B.TableHead data-testid="due">Due</B.TableHead> : null}{shows("n") ? <B.TableHead numeric>Renewals</B.TableHead> : null}</B.TableRow></B.TableHeader>
+      <B.TableBody><B.TableRow><B.TableRowHead>Earthsea</B.TableRowHead>{shows("note") ? <B.TableCell wrap>Held</B.TableCell> : null}{shows("state") ? <B.TableCell>On loan</B.TableCell> : null}{shows("due") ? <B.TableCell>Dec 9</B.TableCell> : null}{shows("n") ? <B.TableCell numeric>1</B.TableCell> : null}</B.TableRow></B.TableBody>
+    </B.Table></B.TableContainer>
+  </>;
+}
+createRoot(document.getElementById("root")).render(<div style={{ padding: 24 }}><Loans /></div>);`;
+    const { page, warnings } = await devPage(body);
+    await page.getByRole("button", { name: "Columns" }).click();
+    assert.deepEqual(await page.getByRole("menuitemcheckbox").allTextContents(), ["Note", "State", "Due", "Renewals"]);
+    const at = await cols(page, "loans");
+    await page.getByRole("menuitemcheckbox", { name: "Due" }).click();
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await page.getByTestId("due").count(), 0);
+    const now = await cols(page, "loans");
+    assert.deepEqual([now[0], now[2], now[3]], [at[0], at[2], at[4]], "every other width holds");
+    assert.equal(now[1], at[1] + at[3], "the text column takes Due's 128");
+    await page.getByRole("button", { name: "Columns" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Due" }).click();
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.deepEqual(await cols(page, "loans"), at, "restored");
+    assert.equal(warnings.filter((w) => w.includes("cannot be hidden")).length, 0, "no remainder warning for a typed fixed column");
     await page.close();
   });
 
@@ -169,16 +242,59 @@ describe("TableGroup", () => {
     assert.equal((await cols(page, "one"))[1], (await cols(page, "two"))[2], "the named slot is one width");
     await page.close();
   });
+
+  const edges = (page, id, i) => page.evaluate(([id, i]) => { const t = document.querySelector(`#${id} table`).getBoundingClientRect().left; const c = document.querySelectorAll(`#${id} tbody tr:first-child > *`)[i].getBoundingClientRect(); return [c.left - t, c.right - t]; }, [id, i]);
+  const slotted = (a, b, c = "") => render(`<B.TableGroup>
+    <B.TableContainer id="a" label="A"><B.Table columns={${a}}><B.TableBody><B.TableRow><B.TableRowHead>A</B.TableRowHead><B.TableCell numeric>1</B.TableCell><B.TableCell>Dec 1</B.TableCell></B.TableRow></B.TableBody></B.Table></B.TableContainer>
+    <B.TableContainer id="b" label="B"><B.Table columns={${b}}><B.TableBody><B.TableRow><B.TableRowHead>B</B.TableRowHead><B.TableCell numeric>2</B.TableCell><B.TableCell>Dec 2</B.TableCell></B.TableRow></B.TableBody></B.Table></B.TableContainer>
+    ${c}
+  </B.TableGroup>`);
+
+  test("a shared middle slot lines up by both edges, measured from each table's start, when what follows it is the same", async () => {
+    const page = await open(slotted('[{ type: "name" }, { type: "number", slot: "total", width: 144 }, { type: "date" }]', '[{ type: "name" }, { type: "number", slot: "total" }, { type: "date" }]'));
+    assert.deepEqual(await edges(page, "a", 1), await edges(page, "b", 1));
+    await page.close();
+  });
+
+  test("a slot whose following columns differ shares its width, not its edges, and development says so", async () => {
+    const { page, warnings } = await devPage(slotted('[{ type: "name" }, { type: "number", slot: "total" }, { type: "date" }]', '[{ type: "name" }, { type: "number", slot: "total" }, { type: "action" }]'));
+    assert.equal((await cols(page, "a"))[1], (await cols(page, "b"))[1], "one width");
+    assert.ok(warnings.some((w) => w.includes('slot "total" shares its width but not its edges')));
+    await page.close();
+  });
+
+  test("three tables: two of one schema stay together when one of them shares a widened slot with a third", async () => {
+    const page = await open(slotted('[{ type: "name" }, { type: "number", slot: "total" }, { type: "date" }]', '[{ type: "name" }, { type: "number" }, { type: "date" }]', `<B.TableContainer id="c" label="C"><B.Table columns={[{ type: "name" }, { type: "number", slot: "total", width: 160 }, { type: "date" }, { type: "status" }]}><B.TableBody><B.TableRow><B.TableRowHead>C</B.TableRowHead><B.TableCell numeric>3</B.TableCell><B.TableCell>Dec 3</B.TableCell><B.TableCell>Open</B.TableCell></B.TableRow></B.TableBody></B.Table></B.TableContainer>`));
+    assert.deepEqual(await cols(page, "a"), await cols(page, "b"), "A's schema sibling follows the slot A shares");
+    assert.equal((await cols(page, "a"))[1], 160);
+    await page.close();
+  });
+
+  test("a server render already lays the totals out side by side at their cap, and hydration moves nothing", async () => {
+    const body = `import { renderToString } from "react-dom/server"; import { hydrateRoot } from "react-dom/client";
+const app = <div style={{ padding: 24 }}><B.TableGroup>${totals("spring", [["North", 40, 31]])}${totals("autumn", [["East", 18, 11]])}</B.TableGroup></div>;
+document.getElementById("root").innerHTML = renderToString(app);
+window.hydrate = () => hydrateRoot(document.getElementById("root"), app);`;
+    const page = await open(body);
+    const before = [await rect(page, "#spring"), await rect(page, "#autumn")];
+    assert.equal(before[0].y, before[1].y, "side by side before any script of the page's runs");
+    assert.equal(before[0].width, 112 + 112 + 320 + 2, "at the cap");
+    await page.evaluate(() => window.hydrate());
+    await settle(page);
+    assert.deepEqual([await rect(page, "#spring"), await rect(page, "#autumn")], before, "hydration moves nothing");
+    await page.close();
+  });
 });
 
 // ---- The wrap table: the first line and the control rule ----
 
 const LONG = "Water every second evening until the seedlings show four leaves, then twice a week, more in a dry spell, never on the leaves.";
-const WRAPPED = (density) => render(`<B.TableContainer id="beds" density="${density}" label="Beds"><B.Table columns={[{ type: "name" }, { type: "text" }, { type: "status" }, { type: "action", width: 96 }]}>
+const WRAPPED = (density) => render(`<B.TableContainer id="beds" density="${density}" label="Beds"><B.Table columns={[{ type: "name" }, { type: "text" }, { type: "status" }, { type: "action", width: 176 }]}>
   <B.TableHeader><B.TableRow><B.TableHead>Bed</B.TableHead><B.TableHead>Care</B.TableHead><B.TableHead>State</B.TableHead><B.TableHead><B.VisuallyHidden>Actions</B.VisuallyHidden></B.TableHead></B.TableRow></B.TableHeader>
   <B.TableBody>
     <B.TableRow data-id="one"><B.TableRowHead>North</B.TableRowHead><B.TableCell wrap>Mulch.</B.TableCell><B.TableCell><B.Badge status="success">Planted</B.Badge></B.TableCell><B.TableCell><B.Button size="sm">Log</B.Button></B.TableCell></B.TableRow>
     <B.TableRow data-id="two"><B.TableRowHead>South</B.TableRowHead><B.TableCell wrap>${LONG}</B.TableCell><B.TableCell><B.Badge status="warning">Dry</B.Badge></B.TableCell><B.TableCell><B.Button size="sm">Log</B.Button></B.TableCell></B.TableRow>
+    <B.TableRow data-id="plain"><B.TableRowHead>West</B.TableRowHead><B.TableCell wrap>Weed.</B.TableCell><B.TableCell><B.Badge variant="plain" status="neutral">Resting</B.Badge></B.TableCell><B.TableCell><B.Cluster><B.Button size="sm">Log</B.Button><B.Button size="sm">Water</B.Button></B.Cluster></B.TableCell></B.TableRow>
     <B.TableRow data-id="call"><B.TableRowHead>East</B.TableRowHead><B.TableCell wrap><B.TableCall call="Rest" detail="Nothing until spring" /></B.TableCell><B.TableCell>Fallow</B.TableCell><B.TableCell /></B.TableRow>
   </B.TableBody>
 </B.Table></B.TableContainer>`);
@@ -197,6 +313,13 @@ describe("the wrap table", () => {
       for (const key of ["name", "text", "badge", "button"]) assert.ok(Math.abs(centres[key] - row / 2) <= 1, `${key} at ${centres[key]}`);
       assert.ok(centres.height > row, "the long row grew");
       assert.equal((await rect(page, '#beds tr[data-id="one"]')).height, row, "a one-line row did not grow");
+      // A plain badge is one line tall: it sits on the first line and does not grow the row either.
+      const plain = await page.evaluate(() => { const row = document.querySelector('#beds tr[data-id="plain"]'); const b = row.querySelector(".basalt-badge").getBoundingClientRect(); return [b.top + b.height / 2 - row.getBoundingClientRect().top, row.getBoundingClientRect().height]; });
+      assert.ok(Math.abs(plain[0] - row / 2) <= 1, `the plain badge at ${plain[0]}`);
+      assert.equal(plain[1], row, "and the row is the floor");
+      // Several row actions in a Cluster end on the cell's end inset, 16 from its end, on the first line.
+      const ends = await page.evaluate(() => { const cell = document.querySelector('#beds tr[data-id="plain"] td:last-child'); const buttons = [...cell.querySelectorAll(".basalt-button")]; return cell.getBoundingClientRect().right - buttons[buttons.length - 1].getBoundingClientRect().right; });
+      assert.equal(ends, 16);
       const pad = (row - 18) / 2;
       const call = await rect(page, '#beds tr[data-id="call"]');
       assert.equal(call.height, pad * 2 + 18 + 2 + 18, "a TableCall row takes the row's padding in a wrap table");

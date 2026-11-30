@@ -240,7 +240,7 @@ function CardWithTable({ state }: { state: string }) {
             <Field label="Name"><Input defaultValue="Nightly report" /></Field>
             <Field label="Runs at" description="In this computer's time zone."><Input defaultValue="4:10 AM" /></Field>
             <TableContainer flat label="Recent runs">
-              <Table columns={before ? [{}, { width: 128 }, { width: 112 }, { width: 96 }] : [{ type: "name" }, { type: "date", width: 144 }, { type: "status" }, { type: "number" }]}>
+              <Table pinned={before ? undefined : 1} columns={before ? [{}, { width: 128 }, { width: 112 }, { width: 96 }] : [{ type: "name" }, { type: "date", width: 144 }, { type: "status" }, { type: "number" }]}>
                 <TableHeader><TableRow><TableHead>Run</TableHead><TableHead>Started</TableHead><TableHead>Result</TableHead><TableHead numeric>Took</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {RUNS.map(([run, started, status, word, took]) => (

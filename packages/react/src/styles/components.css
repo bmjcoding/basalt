@@ -3301,6 +3301,7 @@
   /* Positioned so it is the containing block of what is absolute inside it (a visually hidden header label): the port then clips that 1px box too, and it
      cannot widen the page past a scrolled table (315px of sideways scroll at 390). Nothing visible inside is placed against it, so no pixel moves. */
   .basalt-table-container {
+    box-sizing: border-box;
     position: relative;
     overflow-x: auto;
     border-radius: var(--basalt-radius-lg);
@@ -3473,12 +3474,15 @@
   .basalt-table:has(> tbody > tr > :is(td, th)[data-wrap]) > tbody > tr > :is(td, th) > .basalt-button,
   .basalt-table:has(> tbody > tr > :is(td, th)[data-wrap]) > tbody > tr > :is(td, th) > .basalt-cluster > .basalt-button { vertical-align: top; margin-block: calc((var(--basalt-text-sm-line-height) - var(--_drawn)) / 2); }
   .basalt-table:has(> tbody > tr > :is(td, th)[data-wrap]) > tbody > tr > :is(td, th) > .basalt-badge:not([data-variant="plain"]) { vertical-align: top; margin-block: calc((var(--basalt-text-sm-line-height) - var(--basalt-size-badge)) / 2); }
+  /* A plain badge is one line tall: on the line's top, so it neither grows the row nor leaves the first line. */
+  .basalt-table:has(> tbody > tr > :is(td, th)[data-wrap]) > tbody > tr > :is(td, th) > .basalt-badge[data-variant="plain"] { vertical-align: top; }
   .basalt-table:has(> tbody > tr > :is(td, th)[data-wrap]) > tbody > tr > :is(td, th) > .basalt-checkbox { margin-block: calc((var(--basalt-text-sm-line-height) - var(--basalt-size-choice)) / 2); }
 
   /* The action column (DECISIONS 511): one icon button is the 56 seat, no inline inset, its button centred (as a cell holding the row actions is); a text
      button or several controls are their width plus both insets, end-aligned. Table marks which from the last column's type. */
   .basalt-table[data-action="seat"] > :is(thead, tbody) > tr:not([data-empty]) > :last-child { padding-inline: var(--basalt-space-0); text-align: center; }
   .basalt-table[data-action="end"] > :is(thead, tbody) > tr:not([data-empty]) > :last-child { text-align: end; }
+  .basalt-table[data-action="end"] > tbody > tr:not([data-empty]) > :last-child > .basalt-cluster { justify-content: flex-end; }
 
   /* The content edge (DECISIONS 511): each container publishes its inset, rim to content, for what it holds to read. A flat table is no box and publishes
      none, so it reads the card's. */
@@ -3494,18 +3498,19 @@
   .basalt-card .basalt-table-container[data-flat] > .basalt-table:not([data-action="seat"]) > thead > tr > th[data-sortable]:last-child > .basalt-sort { padding-inline-end: var(--basalt-content-inset); }
 
   /* A table with no text column is capped (DECISIONS 513, the owner's answer 1(a)): the frame is at most its fixed columns plus size-list-width (320) for
-     the name and its two hairlines, on the start edge, so the numbers sit next to their names. Table writes the length; nothing else moves. */
-  .basalt-table-container[data-capped] { max-width: min(100%, var(--_cap)); }
+     the name and its two hairlines, on the start edge, so the numbers sit next to their names. The frame writes the length (from its Table's columns, on
+     the server too); a width, not a max-width, so a group's row can size itself by it. */
+  .basalt-table-container[data-capped] { width: var(--_cap); max-width: 100%; }
 
-  /* A table group: one width under one cap, the widest table's. Its children are its tables, each with what heads it, space-4 apart; from 1024, capped
-     tables sit side by side, the gutter apart, while two fit the row, and wrap to stack when they do not. A group whose tables take the row stacks. */
+  /* A table group: one width under one cap, the widest table's (the group sends it to every frame). Its children are its tables, each with what heads it,
+     space-4 apart; from 1024, while every frame in it is capped, they sit side by side, the gutter apart, while two fit the row, and wrap to stack when
+     they do not. A group whose tables take the row stacks. */
   .basalt-table-group { display: flex; flex-direction: column; gap: var(--basalt-space-4); min-width: 0; }
   .basalt-table-group > * { min-width: 0; }
-  .basalt-table-group[data-capped] .basalt-table-container { width: min(100%, var(--_group-cap)); }
   /* stylelint-disable-next-line unit-disallowed-list -- size-breakpoint-lg (1024px): a media query cannot read a token */
   @media (width >= 1024px) {
-    .basalt-table-group[data-capped] { flex-flow: row wrap; align-items: flex-start; column-gap: var(--basalt-gutter); }
-    .basalt-table-group[data-capped] > * { flex: 0 0 var(--_group-cap); max-width: 100%; }
+    .basalt-table-group:not(:has(.basalt-table-container:not([data-capped]))) { flex-flow: row wrap; align-items: flex-start; column-gap: var(--basalt-gutter); }
+    .basalt-table-group:not(:has(.basalt-table-container:not([data-capped]))) > * { flex: 0 1 auto; max-width: 100%; }
   }
 
   /* A status as a description list's label (DECISIONS 511): the plain badge's mark is the shipped status mark, kept on the label's first line, and its words

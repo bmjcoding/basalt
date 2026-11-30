@@ -1783,11 +1783,15 @@ rest back.
   types differ share the width and the name's start only, unless the parent names the slots they share.
 
 **In React** (geometry PR 3): `Table columns` takes `{ type }` per column and writes each default width into the `colgroup`; a width given on a typed
-column is its fit (whole `space-4` steps), and a `text` column never takes one. A typed table that declares a text column defaults its `minWidth` to its fixed columns plus 160, the text column's floor; a capped table has no default, so
-at 390 its name narrows and is cut with the plate before a number leaves the screen. The
-cap is written on the `TableContainer` (`data-capped`), never on a flat one. `shownColumns` keeps a hidden text column in the list as `hidden`, so the
-table still declares it. `TableGroup` shares widths by type order, and by `slot` across unlike tables. A cell still says it is a number with `numeric`
-(it also seats the header's sort arrow); development warns when a `number` column's cell does not. `DescriptionItem status` draws the status label.
+column is its fit (whole `space-4` steps), and a `text` column never takes one. The remainder is settled first (the visible text column, else the name,
+whatever width either was given), so there is always exactly one. A typed table's `minWidth` defaults to its declared fixed columns plus `size-select-min`
+(160), whatever the reader has hidden, so the name is never crushed at 390 and a hidden column's width goes to the remainder. The frame is a border box;
+the cap is written on the `TableContainer` (`data-capped`) from its own `Table`'s columns, on the server too, never on a flat one. `shownColumns` keeps a
+hidden column in the list as `hidden`, so the table still declares it, and the Columns menu offers every typed fixed column. `TableGroup` shares widths
+by type order, and by `slot` across unlike tables; a named slot lines up by both edges only when the columns after it match, and development says when
+they do not. A server render draws each table at its own cap and widths (the group's, for tables of one schema at their defaults); a widened slot or an
+unlike schema arrives at hydration. A cell still says it is a number with `numeric` (it also seats the header's sort arrow); development warns when a
+`number` column's cell does not. `DescriptionItem status` draws the status label.
 
 ### Multi-line rows
 

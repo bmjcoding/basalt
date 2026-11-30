@@ -15,7 +15,7 @@ import { EDGE_PADDING, KEEP_AXIS } from "./popup-input";
 import { useApplePlatform } from "./keyboard";
 import { ariaShortcut, shortcutKeys, spokenShortcut } from "./shortcut";
 import { StatusSizeContext } from "./status-size";
-import { TableFrameCap, TableGroupApi, TableGroupShare, capWidth, resolveColumns, sumWidths } from "./table-columns";
+import { TableFrameCap, TableGroupApi, TableGroupShare, resolveColumns, sumWidths } from "./table-columns";
 import type { TableColumn } from "./table-columns";
 import type { StatusSize } from "./status-size";
 import type { Side } from "./types";
@@ -366,6 +366,22 @@ export interface TableContainerProps extends React.ComponentProps<"div"> {
  * (`data-scrolled`), which is what shows the divider beside a pinned column. While the table overflows, the frame is a
  * named keyboard stop (see `label`).
  */
+/**
+ * The cap of the frame's own `Table`, when it is a direct child (or in a fragment there) and its columns declare no text column. The child is known by its
+ * `columns` prop, not its type, so the frame does not carry the table's code.
+ */
+function childCap(children: React.ReactNode): string | undefined {
+  let cap: string | undefined;
+  const visit = (node: React.ReactNode) => React.Children.forEach(node, (child) => {
+    if (cap !== undefined || !React.isValidElement(child)) return;
+    const props = child.props as { children?: React.ReactNode; columns?: unknown };
+    if (child.type === React.Fragment) visit(props.children);
+    else if (Array.isArray(props.columns)) cap = resolveColumns(props.columns as TableColumn[]).cap;
+  });
+  visit(children);
+  return cap;
+}
+
 export function TableContainer({ density = "default", label, flat = false, className, children, ref, ...props }: TableContainerProps) {
   // Its own attribute: `data-density` would also reset the size of every control in the table.
   const level = usePanelLevel();
@@ -402,8 +418,10 @@ export function TableContainer({ density = "default", label, flat = false, class
     },
     [ref],
   );
-  // A table with no text column is capped (DECISIONS 513, the owner's answer 1(a)): it tells the frame its width at most, so the rim hugs it on the start edge.
-  const [cap, setCap] = React.useState<string | undefined>(undefined);
+  // A table with no text column is capped (DECISIONS 513): the frame reads the cap from its own Table child's columns as it renders, so a server render
+  // is already capped; the table confirms it, or sends its group's one cap, from its effect.
+  const [sent, setCap] = React.useState<{ cap: string | undefined } | null>(null);
+  const cap = sent ? sent.cap : childCap(children);
   const CapContext = TableFrameCap();
   const named = Boolean(label || props["aria-label"] || props["aria-labelledby"]);
   // The stop always has a role and a name: the app's own, else the table's caption, else a default (WCAG 4.1.2).
@@ -459,27 +477,29 @@ export function Table({ columns, minWidth, pinned, className, style, children, r
   const share = React.useContext(TableGroupShare());
   const setCap = React.useContext(TableFrameCap());
   const id = React.useId();
-  // In a group, the widths are the group's (a shared slot takes the widest), and the cap is the group's one cap.
-  const widths = (resolved && share?.widths.get(id)) ?? resolved?.widths;
-  const ownCap = resolved?.capped ? capWidth(resolved.widths) : undefined;
-  // Before the group has heard from it (the first render, a server render) a table keeps its own: tables of one schema already share every default.
-  const cap = share?.widths.has(id) ? share.cap : ownCap;
+  // In a group, the widths are the group's (a shared slot takes the widest), and the cap is the group's one cap. Before the group has heard from it (the
+  // first render, a server render) a table keeps its own: tables of one schema at their defaults already share every width and the cap.
+  const grouped = Boolean(resolved && share?.widths.has(id));
+  const widths = (grouped ? share?.widths.get(id) : undefined) ?? resolved?.widths;
+  const cap = grouped ? share?.cap : resolved?.cap;
   if (process.env.NODE_ENV !== "production" && resolved?.typed && columns) checkColumns(columns, resolved.widths);
-  // A typed table that declares a text column never squeezes the remainder under the text column's floor (160): it scrolls instead. A capped table sets
-  // no floor of its own: its name is cut with the plate before a number leaves the screen.
-  const min = minWidth ?? (resolved?.typed && !resolved.capped ? `calc(${sumWidths(widths ?? [])} + var(--basalt-size-select-min))` : undefined);
-  const entryKey = resolved ? JSON.stringify([resolved.shown.map((column) => column.type ?? ""), resolved.shown.map((column) => column.slot ?? ""), resolved.widths, ownCap ?? ""]) : "";
+  if (process.env.NODE_ENV !== "production" && share?.misaligned.length) warnRun("TableGroup", `the slot "${share.misaligned[0]}" shares its width but not its edges: the columns after it differ between the tables, so name those too or match them.`);
+  // A typed table never squeezes the remainder under 160 (the declared fixed columns plus size-select-min, whatever the reader hid): it scrolls instead.
+  // In a group, a shared slot that grew a column grows the minimum with it.
+  const min = minWidth ?? (resolved?.min && grouped && widths ? `max(${resolved.min}, calc(${sumWidths(widths)} + var(--basalt-size-select-min)))` : resolved?.min);
+  const entryKey = resolved ? JSON.stringify([resolved.shown.map((column) => column.type ?? ""), resolved.shown.map((column) => column.slot ?? ""), resolved.widths, resolved.cap ?? ""]) : "";
   React.useLayoutEffect(() => {
     if (!group || !resolved) return undefined;
-    group.register(id, { types: resolved.shown.map((column) => column.type), slots: resolved.shown.map((column) => column.slot), widths: resolved.widths, cap: ownCap });
+    group.register(id, { types: resolved.shown.map((column) => column.type), slots: resolved.shown.map((column) => column.slot), widths: resolved.widths, cap: resolved.cap });
     return () => group.unregister(id);
     // The entry is what the key says; the group's own updates never re-register a table.
   }, [group, id, entryKey]);
   React.useLayoutEffect(() => {
-    if (!setCap) return undefined;
-    setCap(cap);
-    return () => setCap(undefined);
-  }, [setCap, cap]);
+    // The frame drew this table's own cap from its columns, on the server too; a group's cap, or a table that is not the frame's direct child, arrives here.
+    if (!setCap || !resolved) return undefined;
+    setCap({ cap });
+    return () => setCap(null);
+  }, [setCap, cap, resolved === undefined]);
   const vars: Record<string, string> = {};
   if (fixed && widths && pinned) {
     // Where each pinned column sticks, and how far the pinned columns reach: a focused cell scrolls clear of them. The

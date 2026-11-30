@@ -284,14 +284,15 @@ function Jobs({ start = [], hiddenAtFirst = [] }) {
 }`;
 
 describe("Data Table", () => {
-  test("shownColumns leaves out a hidden hideable column and keeps one that cannot be hidden", async () => {
+  // Geometry PR 3 (DECISIONS 511, Astra's #233 review): a hidden column stays in the list marked `hidden`, so the table keeps its declared minimum and cap.
+  test("shownColumns marks a hidden hideable column hidden and keeps one that cannot be hidden", async () => {
     const { page: p2 } = await open(`<Probe />`, {}, `
 function Probe() {
   const cols = [{ id: "job", width: 96 }, { id: "bike" }, { id: "owner", label: "Owner", width: 144, hideable: true }, { id: "pinned", label: "Pinned", width: 80 }];
   const a = B.shownColumns(cols, ["owner", "pinned", "bike"]);
-  return <output data-testid="o">{a.columns.map((c) => c.id).join(",")}|{String(a.shows("owner"))}|{String(a.shows("pinned"))}</output>;
+  return <output data-testid="o">{a.columns.map((c) => c.id + (c.hidden ? " hidden" : "")).join(",")}|{String(a.shows("owner"))}|{String(a.shows("pinned"))}</output>;
 }`);
-    assert.equal(await p2.getByTestId("o").textContent(), "job,bike,pinned|false|true");
+    assert.equal(await p2.getByTestId("o").textContent(), "job,bike,owner hidden,pinned|false|true");
   });
 
   test("hiding a column gives its width to the remainder column; every other column keeps its width and alignment", async () => {

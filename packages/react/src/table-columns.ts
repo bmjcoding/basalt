@@ -34,17 +34,20 @@ export interface TableColumn {
 
 const length = (value: number | string) => (typeof value === "number" ? `${value}px` : value);
 
-/** The default width of a typed column, as a CSS length; `undefined` is the remainder. */
-function typeWidth(type: TableColumnType, hasText: boolean): string | undefined {
+/** The default width of a typed column, as a CSS length; `undefined` for the text column, which is always the remainder. */
+function typeWidth(type: TableColumnType): string | undefined {
   switch (type) {
     case "select": return "var(--basalt-select-column)";
-    case "name": return hasText ? "var(--basalt-size-description-label)" : undefined;
+    case "name": return "var(--basalt-size-description-label)";
     case "number": return "var(--basalt-size-column-number)";
     case "status": case "date": case "time": return "var(--basalt-size-column-fixed)";
     case "action": return "var(--basalt-size-control-5xl)";
     case "text": return undefined;
   }
 }
+
+/** Whether a column has a width when it is not the remainder: a width given, or a type that has one (never the text column). */
+export const hasWidth = (column: TableColumn) => column.type !== "text" && (column.width !== undefined || (column.type !== undefined && column.type !== "name"));
 
 /** What a table's columns come to: each drawn column's width (`undefined` for the remainder), and what the table's frame and group read. */
 export interface ResolvedColumns {
@@ -55,6 +58,10 @@ export interface ResolvedColumns {
   typed: boolean;
   /** No column declares the text type (a hidden one counts): the table is capped at its fixed columns plus `size-list-width` for the name. */
   capped: boolean;
+  /** A typed table's minimum: its declared fixed columns plus `size-select-min` (160) for the remainder, whatever the reader has hidden. */
+  min?: string;
+  /** A capped table's frame at most, from its declared columns. */
+  cap?: string;
   /** The last column is an action column: `seat` for the 56 seat (no inset, centred), `end` for the wider form (end-aligned). */
   action?: "seat" | "end";
 }
@@ -62,16 +69,23 @@ export interface ResolvedColumns {
 export function resolveColumns(columns: readonly TableColumn[]): ResolvedColumns {
   const shown = columns.filter((column) => !column.hidden);
   const typed = columns.some((column) => column.type !== undefined);
-  const hasText = shown.some((column) => column.type === "text");
-  const widths = shown.map((column) => {
-    // A text column is the remainder, whatever width it was given (development warns in Table).
-    if (column.type === "text") return undefined;
-    if (column.width !== undefined) return length(column.width);
-    return column.type === undefined ? undefined : typeWidth(column.type, hasText);
-  });
+  const own = (column: TableColumn) => (column.width !== undefined ? length(column.width) : column.type === undefined ? undefined : typeWidth(column.type));
+  // The remainder is settled before any width: the text column while it shows, else the name, whatever width either was given. A hidden text column
+  // gives the rest to the name and takes it back when restored.
+  const rest = (column: TableColumn, text: boolean) => typed && (column.type === "text" || (column.type === "name" && !text));
+  const textShown = shown.some((column) => column.type === "text");
+  const declaresText = columns.some((column) => column.type === "text");
+  const widths = shown.map((column) => (rest(column, textShown) ? undefined : own(column)));
+  // The minimum and the cap go by what the table declares, so hiding a column never narrows the table: its width goes to the remainder.
+  const declared = columns.map((column) => (rest(column, declaresText) ? undefined : own(column)));
+  const capped = typed && !declaresText;
   const last = shown[shown.length - 1];
   const action = last?.type === "action" ? (last.width === undefined ? "seat" : "end") : undefined;
-  return { shown, widths, typed, capped: typed && !columns.some((column) => column.type === "text"), action };
+  return {
+    shown, widths, typed, capped, action,
+    min: typed ? `calc(${sumWidths(declared)} + var(--basalt-size-select-min))` : undefined,
+    cap: capped ? capWidth(declared) : undefined,
+  };
 }
 
 /** The sum of the given widths, as one CSS length. */
@@ -80,7 +94,7 @@ export const sumWidths = (widths: readonly (string | undefined)[]) => {
   return fixed.length ? `calc(${fixed.join(" + ")})` : "0px";
 };
 
-/** A capped table's width at most: its fixed columns, `size-list-width` (320) for the name, and the frame's two hairlines. */
+/** A capped table's frame at most (a border box): its fixed columns, `size-list-width` (320) for the name, and the frame's two hairlines. */
 export const capWidth = (widths: readonly (string | undefined)[]) =>
   `calc(${sumWidths(widths)} + var(--basalt-size-list-width) + 2 * var(--basalt-size-hairline))`;
 
@@ -104,6 +118,8 @@ export interface GroupEntry {
 export interface GroupShare {
   widths: Map<string, (string | undefined)[]>;
   cap: string | undefined;
+  /** Slot names whose edges cannot line up: the columns after them differ between tables. */
+  misaligned: string[];
 }
 
 /**
@@ -113,39 +129,58 @@ export interface GroupShare {
 export function shareGroup(entries: ReadonlyMap<string, GroupEntry>): GroupShare {
   const list = [...entries];
   const widths = new Map(list.map(([id, entry]) => [id, [...entry.widths]]));
+  // Tables whose types run in one order share each column's width. Untyped tables have no schema to match.
   const schemas = new Map<string, string[]>();
   for (const [id, entry] of list) {
+    if (entry.types.every((type) => type === undefined)) continue;
     const key = entry.types.map((type) => type ?? "").join(" ");
     schemas.set(key, [...(schemas.get(key) ?? []), id]);
   }
-  for (const ids of schemas.values()) {
-    const first = ids[0];
-    if (ids.length < 2 || first === undefined) continue;
-    const count = entries.get(first)!.widths.length;
-    for (let i = 0; i < count; i += 1) {
-      const values = ids.map((id) => entries.get(id)!.widths[i]);
-      if (values.some((value) => value === undefined)) continue;
-      const shared = widest(values as string[]);
-      for (const id of ids) widths.get(id)![i] = shared;
+  const bySchema = () => {
+    for (const ids of schemas.values()) {
+      const first = ids[0];
+      if (ids.length < 2 || first === undefined) continue;
+      const count = widths.get(first)!.length;
+      for (let i = 0; i < count; i += 1) {
+        const values = ids.map((id) => widths.get(id)![i]);
+        if (values.some((value) => value === undefined)) continue;
+        const shared = widest(values as string[]);
+        for (const id of ids) widths.get(id)![i] = shared;
+      }
     }
-  }
+  };
+  // Then a slot named across unlike tables takes the widest of its columns, read after the schema pass, and the schema pass runs again so a table's
+  // siblings of one schema follow it.
+  bySchema();
   const slots = new Map<string, string[]>();
-  for (const [, entry] of list) {
+  for (const [id, entry] of list) {
     entry.slots.forEach((slot, i) => {
-      const width = entry.widths[i];
+      const width = widths.get(id)![i];
       if (slot !== undefined && width !== undefined) slots.set(slot, [...(slots.get(slot) ?? []), width]);
     });
   }
   for (const [id, entry] of list) {
     entry.slots.forEach((slot, i) => {
       const values = slot === undefined ? undefined : slots.get(slot);
-      if (values && entry.widths[i] !== undefined) widths.get(id)![i] = widest(values);
+      if (values && widths.get(id)![i] !== undefined) widths.get(id)![i] = widest(values);
     });
   }
-  // The cap goes by the widest table's own widths: with shared slots a table's fixed columns can only grow, so the shared sum is what is capped.
+  bySchema();
+  // Every table is one width, so a shared slot's edges line up only when what follows it is the same in each table (its types and widths). Where it is
+  // not, the slot shares its width and not its edges, and development says so.
+  const trailing = new Map<string, Set<string>>();
+  for (const [id, entry] of list) {
+    entry.slots.forEach((slot, i) => {
+      if (slot === undefined) return;
+      const after = JSON.stringify([entry.types.slice(i + 1), widths.get(id)!.slice(i + 1)]);
+      trailing.set(slot, (trailing.get(slot) ?? new Set()).add(after));
+    });
+  }
+  const misaligned = [...trailing].filter(([, after]) => after.size > 1).map(([slot]) => slot);
+  // One cap, the widest table's, from the shared widths (a shared slot only ever grows a table's fixed columns).
   const caps = list.map(([id, entry]) => (entry.cap === undefined ? undefined : capWidth(widths.get(id)!)));
   const cap = caps.length && caps.every((value) => value !== undefined) ? widest(caps as string[]) : undefined;
-  return { widths, cap };
+  return { widths, cap, misaligned };
 }
 
 /** The group's two halves: a stable register (so a table's effect never re-runs for the group's own updates), and what it shares, which changes. */
@@ -156,11 +191,11 @@ export interface GroupApi {
 
 let groupApi: React.Context<GroupApi | null> | undefined;
 let groupShare: React.Context<GroupShare | null> | undefined;
-let frameCap: React.Context<((cap: string | undefined) => void) | null> | undefined;
+let frameCap: React.Context<((sent: { cap: string | undefined } | null) => void) | null> | undefined;
 
 /** The group's register, for a table inside a `TableGroup`. */
 export const TableGroupApi = () => (groupApi ??= React.createContext<GroupApi | null>(null));
 /** What the group shares with its tables. */
 export const TableGroupShare = () => (groupShare ??= React.createContext<GroupShare | null>(null));
 /** The frame's setter: a capped table tells its `TableContainer` how wide the frame may be. */
-export const TableFrameCap = () => (frameCap ??= React.createContext<((cap: string | undefined) => void) | null>(null));
+export const TableFrameCap = () => (frameCap ??= React.createContext<((sent: { cap: string | undefined } | null) => void) | null>(null));

@@ -89,7 +89,7 @@
   "Countdown": 5060,
   "CoverageStrip": 2297,
   "DataFlowDiagram": 118785,
-  "DataTableColumns": 216176,
+  "DataTableColumns": 216325,
   "DataTableRowActions": 210155,
   "DateAge": 7589,
   "DateField": 55369,
@@ -285,7 +285,7 @@
   "ReflowItem": 470,
   "Refreshing": 1911,
   "ReleaseIndex": 31574,
-  "ReleaseNotes": 71267,
+  "ReleaseNotes": 71274,
   "Reserve": 556,
   "Resizable": 2673,
   "ResizablePane": 300,
@@ -395,13 +395,13 @@
   "TabBar": 3501,
   "TabBarItem": 2507,
   "TabBarMore": 107181,
-  "Table": 10632,
+  "Table": 10810,
   "TableBody": 143,
   "TableCall": 391,
   "TableCell": 410,
-  "TableContainer": 1661,
+  "TableContainer": 2942,
   "TableEmpty": 331,
-  "TableGroup": 1811,
+  "TableGroup": 2012,
   "TableHead": 7545,
   "TableHeadExplainer": 9084,
   "TableHeader": 143,
@@ -513,7 +513,7 @@
   "rowActionsColumn": 142,
   "safeHref": 188,
   "shareOf": 361,
-  "shownColumns": 328,
+  "shownColumns": 447,
   "shownHeading": 158,
   "sortRows": 459,
   "standIn": 431,
@@ -611,11 +611,11 @@
   }
  },
  "package": {
-  "bytes": 1410640,
-  "gzip": 472348
+  "bytes": 1411344,
+  "gzip": 472605
  },
  "styles": {
-  "bytes": 832434,
-  "gzip": 104777
+  "bytes": 832670,
+  "gzip": 104788
  }
 }
