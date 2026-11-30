@@ -179,7 +179,7 @@
     function mark() {
       frame = 0;
       table.querySelectorAll('[data-wrap][data-cut]').forEach(function (cell) { cell.removeAttribute('data-cut'); cell.removeAttribute('tabindex'); plate.close(cell); });
-      table.querySelectorAll('tbody > tr:not([data-empty]) > :is(td, th):not([data-wrap]), thead > tr > th:not([data-sortable])').forEach(function (cell) {
+      table.querySelectorAll('tbody > tr:not([data-empty]) > :is(td, th):not([data-wrap], [data-seat], [hidden]), thead > tr > th:not([data-sortable], [data-seat], [hidden])').forEach(function (cell) {
         var own = (cell.hasAttribute('tabindex') && !cell.hasAttribute('data-cut')) || cell.querySelector(FOCUSABLE);
         if (own) return;
         var cut = isCut(cell);
@@ -205,6 +205,63 @@
     mark();
   }
 
+  // ---- typed columns (geometry, DECISIONS 511 to 514): the fixed columns' sum, for the table's floor and the cap of a table with no text column ----
+  // Every visible column with a type but the remainder (the text column while it shows, else the name) is fixed. Its own width is its type's plus its
+  // --plus steps, read from the col's style (it changes only with the pointer and the window: the select column is 44 on touch and under 720). In a table
+  // group, tables of one ordered schema share each slot: every col takes the widest its slot needs (--_slot), so their edges line up. The cap goes by the
+  // declared columns: a group's is the largest of its tables' (fixed plus 320 and the rim), unless one declares a text column; then it takes the full row.
+  function typeWidth(col) {
+    var cs = getComputedStyle(col);
+    return (parseFloat(cs.getPropertyValue('--_w')) || 0) + (parseFloat(cs.getPropertyValue('--plus')) || 0) * (parseFloat(cs.getPropertyValue('--basalt-space-4')) || 0);
+  }
+  function sizeTypes() {
+    var all = [], schemas = new Map();
+    document.querySelectorAll('table[data-fixed]').forEach(function (table) {
+      var cols = Array.prototype.slice.call(table.querySelectorAll(':scope > colgroup > col[data-type]'));
+      if (!cols.length) return;
+      var type = function (c) { return c.getAttribute('data-type'); };
+      var shown = cols.filter(function (c) { return !c.hidden; });
+      var text = shown.some(function (c) { return type(c) === 'text'; });
+      var host = table.closest('.table-wrap') || table;
+      var t = { host: host, group: host.closest('.table-group'), declared: cols.some(function (c) { return type(c) === 'text'; }),
+        fixed: shown.filter(function (c) { return type(c) !== 'text' && !(type(c) === 'name' && !text); }) };
+      t.fixed.forEach(function (c) { c.__bhW = typeWidth(c); });
+      all.push(t);
+      if (!t.group) return;
+      var key = shown.map(type).join(' ');
+      if (!schemas.has(t.group)) schemas.set(t.group, new Map());
+      var byKey = schemas.get(t.group);
+      if (!byKey.has(key)) byKey.set(key, []);
+      byKey.get(key).push(t);
+    });
+    all.forEach(function (t) { t.fixed.forEach(function (c) { c.__bhS = c.__bhW; }); });
+    schemas.forEach(function (byKey) {
+      byKey.forEach(function (ts) {
+        if (ts.length < 2) return;
+        ts[0].fixed.forEach(function (c, i) {
+          var widest = Math.max.apply(null, ts.map(function (t) { return t.fixed[i] ? t.fixed[i].__bhW : 0; }));
+          ts.forEach(function (t) { if (t.fixed[i]) t.fixed[i].__bhS = widest; });
+        });
+      });
+    });
+    var caps = new Map();
+    all.forEach(function (t) {
+      var sum = 0;
+      t.fixed.forEach(function (c) {
+        if (c.__bhS !== c.__bhW) c.style.setProperty('--_slot', c.__bhS + 'px'); else c.style.removeProperty('--_slot');
+        sum += c.__bhS * (parseInt(c.getAttribute('span'), 10) || 1);
+      });
+      t.host.style.setProperty('--_fixed', sum + 'px');
+      if (!t.group) return;
+      var hs = getComputedStyle(t.host);
+      var cap = t.declared ? Infinity : sum + parseFloat(hs.getPropertyValue('--basalt-size-list-width')) + parseFloat(hs.borderLeftWidth) + parseFloat(hs.borderRightWidth);
+      caps.set(t.group, Math.max(caps.get(t.group) || 0, cap));
+    });
+    caps.forEach(function (cap, group) { if (cap === Infinity) group.style.removeProperty('--_cap'); else group.style.setProperty('--_cap', cap + 'px'); });
+  }
+  var typesFrame = 0;
+  function scheduleTypes() { if (!typesFrame) typesFrame = requestAnimationFrame(function () { typesFrame = 0; sizeTypes(); }); }
+
   _.step(65, 'stillTable', function () {
     document.querySelectorAll('table[data-fixed]').forEach(function (table) {
       if (table.__bhStill) return;
@@ -213,6 +270,10 @@
       wireSort(table);
       wirePinned(table);
       wirePeek(table);
+      // A column the reader hides or shows (hidden on its col) moves the remainder; the fixed widths hold.
+      new MutationObserver(scheduleTypes).observe(table, { subtree: true, attributes: true, attributeFilter: ['hidden', 'data-type'] });
     });
+    sizeTypes();
+    if (!B.__bhTypes) { B.__bhTypes = true; window.addEventListener('resize', scheduleTypes); }
   });
 })(window.Basalt);

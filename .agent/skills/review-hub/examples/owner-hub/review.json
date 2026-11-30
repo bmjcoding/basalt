@@ -1,7 +1,11 @@
 {
   "title": "For your review, sample round",
-  "lead": "Everything since your last message, on one page. Answer the first five, glance at the rest, then press Copy my answers at the bottom. Your choices are kept in this browser and saved as you go. Every name, number and picture here is made up.",
+  "lead": "Everything since your last message, on one page. Answer the five questions, glance at the rest, then press Copy answers. Your choices are kept in this browser and saved as you go. Every name, number and picture here is made up.",
   "repo": "example/product",
+  "figures": [
+    { "label": "Open questions", "value": "5" },
+    { "label": "Merged this week", "value": "1", "note": "Press shrink" }
+  ],
   "footer": "Review hub example. Synthetic data only.",
   "sections": [
     {
@@ -111,14 +115,15 @@
     },
     {
       "id": "status",
+      "open": true,
       "title": "Where every open piece of work stands",
       "blocks": [
-        { "type": "status-board", "label": "Open work", "columns": ["Work", "Where it is", "Next"], "rows": [
-          ["Palette swapping ([#10](pr:10))", "Second round of fixes done", "In review again; merges when it passes"],
-          ["Calendar ([#16](pr:16))", "Fourth round of fixes", { "status": "warning", "text": "Your answer", "after": "(question 5)" }],
-          ["Composer in one frame ([#14](pr:14))", "Ready", { "status": "warning", "text": "Needs your thumbs", "after": "(question 3)" }],
+        { "type": "status-board", "label": "Open work", "columns": [{ "head": "Work", "type": "name" }, { "head": "Where it is", "type": "status", "plus": 3 }, { "head": "Next", "type": "text" }], "rows": [
+          ["[Palette swapping](pr:10)", "Fixes, round 2", "In review again; merges when it passes"],
+          ["[Calendar](pr:16)", "Fixes, round 4", { "status": "warning", "text": "Your answer", "after": "(question 5)" }],
+          ["[Composer in one frame](pr:14)", "Ready", { "status": "warning", "text": "Needs your thumbs", "after": "(question 3)" }],
           ["File drop versions", "Five versions built", { "status": "warning", "text": "Your pick", "after": "(question 2)" }],
-          ["Press shrink ([#11](pr:11))", "Merged", { "status": "success", "text": "Done" }]
+          ["[Press shrink](pr:11)", "Merged", { "status": "success", "text": "Done" }]
         ] }
       ]
     }

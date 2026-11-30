@@ -1727,8 +1727,9 @@ approval is the PR that builds it; the implementation has not been reviewed.
 
 Where things sit relative to each other: the composition scale, density, the still table's column types, wrapping rows, shared edges, label and
 value, and the order of a review page. **Status:** decided by the council (DECISIONS 511, objections answered in 512) and approved by the owner with
-his three answers, capped, side by side and closed (DECISIONS 513, 514). Not built yet: the HTML skill and the review hub, then React, build it, and
-`checkGeometry` is written beside them and runs once tests resume. The implementation has not been reviewed.
+his three answers, capped, side by side and closed (DECISIONS 513, 514). The HTML skill and the review hub build it (geometry PR 2: the wrap table,
+`<col data-type>`, `.table-group`, `.pair`, a status as a `dlist` label, and the hub's order); React has not yet, and `checkGeometry` is written beside them
+and runs once tests resume. The implementation has not been reviewed.
 
 ### The composition scale
 

@@ -162,25 +162,76 @@ export function buildPage(manifest, { baseDir = process.cwd(), client = "", css 
     return { ...sec, id, kind, n: i + 1, where };
   });
 
-  const sectionHtml = sections.map((sec) => renderSection(sec, ctx, resolve)).join("\n\n");
+  // The page's order (geometry, DECISIONS 511 to 514; foundations, "Review and data pages"): the title and lead; the summary (the questions as an index
+  // with their states, beside at most four figures, Copy answers in its head); the questions, two or three side by side from 1024; the one section the
+  // decision rests on, open; every other section a closed band whose head says what it holds; the copied text, closed, last.
   const asks = sections.filter((s) => s.kind === "question");
+  asks.forEach((s, i) => { s.q = i + 1; });
   const fyis = sections.filter((s) => s.kind === "fyi");
-  const item = (s) => `<li value="${s.n}"><a href="#${s.id}">${esc(s.title)}</a>${s.kind === "question" ? ` <span class="status" data-status="success" data-hub-done="${s.id}" hidden>Answered</span>` : ""}</li>`;
-  const summary = `<div class="hub-summary">
-    ${asks.length ? `<div>
-      <h2 class="hub-sum-h">Needs your answer <span class="badge" id="hub-count" data-total="${asks.length}">0 of ${asks.length} answered</span></h2>
-      <ol>${asks.map(item).join("")}</ol>
-    </div>` : ""}
-    ${fyis.length ? `<div>
-      <h2 class="hub-sum-h">${esc(manifest.fyiHeading ?? "For your eye")}</h2>
-      <ol>${fyis.map(item).join("")}</ol>
-    </div>` : ""}
-  </div>`;
+  const open = fyis.filter((s) => s.open);
+  if (open.length > 1) throw new Error(`sections ${open.map((s) => `"${s.id}"`).join(", ")} are all "open": only the one the decision rests on starts open`);
+  const bands = fyis.filter((s) => !s.open);
+  const figures = manifest.figures ?? [];
+  if (!Array.isArray(figures) || figures.length > 4) throw new Error('"figures" is a list of at most four { label, value, note? }');
+  figures.forEach((f, i) => { if (!f?.label || f.value === undefined) throw new Error(`figure ${i + 1} needs a "label" and a "value"`); });
+
+  const copyBtn = () => `<button class="btn" type="button" data-size="sm" data-copy-answers aria-describedby="hub-copy-says"><span data-glyph="copy"></span><span>Copy answers</span></button>`;
+  const index = asks.length ? `<div class="hub-index">
+      <div class="hub-sum-head"><h2 class="hub-sum-h pair">Needs your answer <span class="badge" id="hub-count" data-total="${asks.length}">0 of ${asks.length} answered</span></h2>${copyBtn()}</div>
+      <ol class="hub-asks">
+        ${asks.map((s) => `<li><span class="hub-n">${s.q}.</span><a class="tap" href="#${s.id}"><span>${esc(s.title)}</span></a><span class="hub-st"><span class="status" data-status="pending" data-hub-state="${s.id}">Open</span></span></li>`).join("\n        ")}
+      </ol>
+    </div>` : "";
+  const figs = figures.length ? `<div class="hub-figures">
+      <h2 class="hub-sum-h">${esc(manifest.figuresHeading ?? "At a glance")}</h2>
+      <div class="stats">${figures.map((f) => `<div class="stat"><span class="stat-label">${esc(f.label)}</span><span class="stat-value">${esc(f.value)}</span>${f.note ? `<span class="stat-note">${inline(f.note, ctx, "figures")}</span>` : ""}</div>`).join("")}</div>
+    </div>` : "";
+  const summary = index || figs ? `<section class="section hub-summary"${figs && index ? " data-figures" : ""} aria-label="Summary">
+    ${index}
+    ${figs}
+  </section>` : "";
+
+  // On a page of two or three questions, questions that sit next to each other and hold only words and choices are side by side from 1024. A question
+  // that holds a picture, a live app, a page or a table keeps the full row on its own, and only it stacks.
+  const wide = (s) => (s.blocks ?? []).some((b) => ["image", "images", "compare", "app", "page", "status-board"].includes(b?.type));
+  const runs = [];
+  for (const s of asks) {
+    const last = runs.at(-1);
+    if (asks.length <= 3 && !wide(s) && last && !last.wide) last.items.push(s);
+    else runs.push({ wide: asks.length > 3 || wide(s), items: [s] });
+  }
+  const inputs = sections.some((s) => s.ask?.length || s.note !== false);
+  const copyRow = inputs ? `<div class="hub-after-qs">${copyBtn()}<p class="small muted" id="hub-copy-says"><span>Copies your choices and notes as text.</span> <span id="hub-sync">Not saved yet.</span></p></div>` : "";
+  const questions = asks.length ? `<section class="section hub-questions-wrap" aria-label="Questions">
+    <div class="hub-questions">
+${runs.map((r) => (r.items.length > 1 ? `    <div class="hub-q-row" data-side="${r.items.length}">\n${r.items.map((s) => renderQuestion(s, ctx, resolve)).join("\n\n")}\n    </div>` : renderQuestion(r.items[0], ctx, resolve))).join("\n\n")}
+    </div>
+    ${copyRow}
+  </section>` : "";
+
+  const opened = open.map((s) => renderOpen(s, ctx, resolve)).join("\n\n");
+  // Copy, the readable text and Clear are there whenever the page collects anything (a question, an FYI's choices or a note).
+  const answered = inputs ? `<section class="hub-band-section" id="answers" data-hub-answers aria-labelledby="answers-h">
+        <details class="hub-band"><summary><span class="hub-band-head"><h3 id="answers-h">Your answers as text</h3><span class="hub-band-meta"><span>${asks.length ? plural(asks.length, "question") : "Notes and choices"}</span>${DOT}<span>What Copy answers copies</span></span></span></summary>
+          <div class="hub-band-body">
+            <textarea class="input hub-out" id="hub-out" rows="8" readonly aria-label="Your answers as text"></textarea>
+            <div><button class="btn" type="button" data-variant="ghost" data-size="sm" data-edge="start" id="hub-clear"><span>Clear all answers</span></button></div>
+          </div>
+        </details>
+      </section>` : "";
+  const more = bands.length || answered ? `<section class="section hub-more" aria-labelledby="hub-more-h">
+    <h2 class="hub-sum-h" id="hub-more-h">${esc(manifest.fyiHeading ?? "For your eye")}</h2>
+    ${asks.length ? "" : copyRow}
+    <div class="hub-bands">
+${bands.map((s) => renderBand(s, ctx, resolve)).join("\n")}
+${answered}
+    </div>
+  </section>` : "";
 
   const key = slug(manifest.key ?? manifest.title);
   const footer = manifest.footer ?? manifest.title;
   const body = `<title>${esc(manifest.title)}</title>
-<!-- basalt:use choice forms segment range table status copy links theme -->
+<!-- basalt:use choice forms segment range table status copy links theme disclosure -->
 <style>
 ${css.trim()}
 </style>
@@ -188,27 +239,18 @@ ${css.trim()}
 <a class="skip-link" href="#main">Skip to content</a>
 
 <main id="main" class="page" data-hub-key="${esc(key)}" data-hub-title="${esc(manifest.title)}">
-  <div class="stack" style="--gap: var(--basalt-space-2)">
+  <div class="stack hub-head" style="--gap: var(--basalt-space-2)">
     <h1 id="top">${esc(manifest.title)}</h1>
     ${manifest.lead ? `<p class="lead">${inline(manifest.lead, ctx, "lead")}</p>` : ""}
   </div>
 
   ${summary}
 
-${sectionHtml}
+  ${questions}
 
-  <section class="section" id="answers" aria-labelledby="answers-h">
-    <div class="section-head"><h2 id="answers-h">Your answers</h2></div>
-    <div class="stack" style="--gap: var(--basalt-space-4)">
-      <p class="hub-facts muted">Your choices are kept in this browser as you go. Press Copy my answers to copy everything you chose and wrote, then paste it into the chat. The same text shows below.</p>
-      <p class="hub-facts small muted" id="hub-sync">Not saved yet.</p>
-      <div class="cluster" style="--gap: var(--basalt-space-3)">
-        <button class="btn" type="button" data-variant="primary" id="hub-copy"><span>Copy my answers</span></button>
-        <button class="btn" type="button" data-variant="ghost" id="hub-clear"><span>Clear all</span></button>
-      </div>
-      <div class="field"><label for="hub-out">The text that was copied</label><textarea class="input hub-out" id="hub-out" rows="14" readonly></textarea></div>
-    </div>
-  </section>
+${opened}
+
+  ${more}
 </main>
 
 <footer class="site-footer"><div class="site-footer-body">
@@ -229,30 +271,124 @@ ${client.trim()}
   return { body, copies: ctx.copies, warnings: ctx.warnings, key, sections: sections.map(({ id, title, kind, n }) => ({ id, n, title, kind })) };
 }
 
-function renderSection(sec, ctx, resolve) {
-  const { id, n, where } = sec;
-  const status = sec.status
-    ? (() => {
-      const tone = sec.status.tone ?? "neutral";
-      if (!TONES.has(tone)) throw new Error(`${where}: status tone "${tone}" is one of ${[...TONES].join(", ")}`);
-      if (!sec.status.text) throw new Error(`${where}: a status needs its "text" (a mark is never alone)`);
-      return `\n    <p class="hub-state"><span class="status" data-status="${tone}">${esc(sec.status.text)}</span></p>`;
-    })()
-    : "";
+const DOT = '<span class="dot-sep" data-spaced><span class="visually-hidden">, </span></span>';
+
+function statusOf(sec) {
+  if (!sec.status) return null;
+  const tone = sec.status.tone ?? "neutral";
+  if (!TONES.has(tone)) throw new Error(`${sec.where}: status tone "${tone}" is one of ${[...TONES].join(", ")}`);
+  if (!sec.status.text) throw new Error(`${sec.where}: a status needs its "text" (a mark is never alone)`);
+  return `<span class="status" data-status="${tone}">${esc(sec.status.text)}</span>`;
+}
+
+/** The blocks of a section, with consecutive tables of one schema and no text column gathered in a table group (one width, every slot shared). */
+function renderBlocks(sec, ctx, resolve) {
+  const blocks = sec.blocks ?? [];
+  const boards = blocks.filter((b) => b?.type === "status-board").length;
+  const out = [];
+  let group = null;
+  const flush = () => { if (group) { out.push(group.items.length > 1 ? `<div class="table-group">${group.items.join("")}</div>` : group.items[0]); group = null; } };
+  blocks.forEach((b, k) => {
+    if (b?.type !== "status-board") { flush(); out.push(renderBlock(b, sec, k, ctx, resolve)); return; }
+    const t = boardBlock(b, `${sec.where}, block ${k + 1}`, ctx, { caption: boards > 1, id: `${sec.id}-b${k + 1}` });
+    const key = t.typed && !t.text ? t.types.join(" ") : null;
+    if (key && group && group.key === key) { group.items.push(t.html); return; }
+    flush();
+    if (key) group = { key, items: [t.html] };
+    else out.push(t.html);
+  });
+  flush();
+  return out;
+}
+
+function noteField(sec) {
+  if (sec.note === false) return "";
+  return `<button class="disclosure hub-note-open" data-prose type="button" data-note-open aria-expanded="false" aria-controls="${sec.id}-note-f">Add note</button>
+        <div class="field" id="${sec.id}-note-f" hidden><label for="${sec.id}-note">Note <span class="necessity" aria-hidden="true">Optional</span></label><textarea class="input" id="${sec.id}-note" rows="3" data-note></textarea></div>`;
+}
+
+const sectionAttrs = (sec) => `id="${sec.id}" data-title="${esc(sec.title)}" data-kind="${sec.kind}"${sec.q ? ` data-n="${sec.q}"` : ""}`;
+
+function renderQuestion(sec, ctx, resolve) {
+  const { id, where } = sec;
+  const st = statusOf(sec);
   const parts = [];
-  if (sec.question) parts.push(`<p class="hub-q">${inline(sec.question, ctx, where)}</p>`);
+  if (st) parts.push(`<p class="hub-state">${st}</p>`);
+  if (sec.question) parts.push(`<p class="hub-ask">${inline(sec.question, ctx, where)}</p>`);
+  if (sec.facts) parts.push(paragraphs(sec.facts, ctx, "hub-facts small muted", where));
+  parts.push(...renderBlocks(sec, ctx, resolve));
+  (sec.ask ?? []).forEach((a, k) => parts.push(renderAsk(a, sec, k, ctx)));
+  const note = noteField(sec);
+  if (note) parts.push(note);
+  return `      <section class="hub-q" ${sectionAttrs(sec)} aria-labelledby="${id}-h">
+        <h2 id="${id}-h">${sec.q}. ${esc(sec.title)}</h2>
+        ${parts.join("\n        ")}
+      </section>`;
+}
+
+function renderOpen(sec, ctx, resolve) {
+  const { id, where } = sec;
+  const st = statusOf(sec);
+  const parts = [];
+  if (sec.question) parts.push(`<p class="hub-ask">${inline(sec.question, ctx, where)}</p>`);
   if (sec.facts) parts.push(paragraphs(sec.facts, ctx, "hub-facts muted", where));
-  (sec.blocks ?? []).forEach((b, k) => parts.push(renderBlock(b, sec, k, ctx, resolve)));
-  const answer = [];
-  (sec.ask ?? []).forEach((a, k) => answer.push(renderAsk(a, sec, k, ctx)));
-  if (sec.note !== false) answer.push(`<div class="field"><label for="${id}-note">Note <span class="necessity" aria-hidden="true">Optional</span></label><textarea class="input" id="${id}-note" rows="2" data-note></textarea></div>`);
-  if (answer.length) parts.push(`<div class="hub-answer">\n        ${answer.join("\n        ")}\n      </div>`);
-  return `  <section class="section" id="${id}" data-title="${esc(sec.title)}" data-kind="${sec.kind}" aria-labelledby="${id}-h">
-    <div class="section-head"><h2 id="${id}-h">${n}. ${esc(sec.title)}</h2></div>${status}
-    <div class="stack" style="--gap: var(--basalt-space-4)">
+  parts.push(...renderBlocks(sec, ctx, resolve));
+  (sec.ask ?? []).forEach((a, k) => parts.push(renderAsk(a, sec, k, ctx)));
+  const note = noteField(sec);
+  if (note) parts.push(note);
+  return `  <section class="section hub-focus" ${sectionAttrs(sec)} aria-labelledby="${id}-h">
+    <div class="hub-focus-head">${st ? `<div class="pair"><h2 id="${id}-h">${esc(sec.title)}</h2>${st}</div>` : `<h2 id="${id}-h">${esc(sec.title)}</h2>`}</div>
+    <div class="stack">
       ${parts.join("\n      ")}
     </div>
   </section>`;
+}
+
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const listWords = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
+/** What a closed band holds, counted from its blocks: "3 tables", "2 pictures and 1 link". The manifest's `count` wins. */
+function countOf(sec) {
+  if (sec.count !== undefined) return String(sec.count);
+  const n = { table: 0, picture: 0, comparison: 0, app: 0, page: 0, link: 0 };
+  for (const b of sec.blocks ?? []) {
+    if (b?.type === "status-board") n.table++;
+    else if (b?.type === "image") n.picture++;
+    else if (b?.type === "images") n.picture += b.items?.length ?? 0;
+    else if (b?.type === "compare") n.comparison++;
+    else if (b?.type === "app") n.app++;
+    else if (b?.type === "page") n.page++;
+    else if (b?.type === "links") n.link += b.items?.length ?? 0;
+  }
+  const words = { table: "table", picture: "picture", comparison: "comparison", app: "live app", page: "page", link: "link" };
+  return listWords(Object.entries(n).filter(([, v]) => v).map(([k, v]) => plural(v, words[k])));
+}
+
+/** A closed band's head always says what it holds: a count (from its blocks, or `count`) and a headline (`headline`, else its status). A status
+ *  given beside a headline stays, at the top of the band's body. */
+function renderBand(sec, ctx, resolve) {
+  const { where } = sec;
+  const st = statusOf(sec);
+  const count = countOf(sec);
+  if (!count) throw new Error(`${where}: a closed section says what it holds; give it "count" ("4 limits"), since it has no table, picture, page or link to count`);
+  if (!sec.headline && !st) throw new Error(`${where}: a closed section says what it holds; give it "headline" (or a "status")`);
+  const headline = sec.headline ? `<span class="hub-headline">${esc(sec.headline)}</span>` : st;
+  const meta = [`<span>${esc(count)}</span>`, headline];
+  const parts = [];
+  if (sec.headline && st) parts.push(`<p class="hub-state">${st}</p>`);
+  if (sec.question) parts.push(`<p class="hub-ask">${inline(sec.question, ctx, where)}</p>`);
+  if (sec.facts) parts.push(paragraphs(sec.facts, ctx, "hub-facts muted", where));
+  parts.push(...renderBlocks(sec, ctx, resolve));
+  (sec.ask ?? []).forEach((a, k) => parts.push(renderAsk(a, sec, k, ctx)));
+  const note = noteField(sec);
+  if (note) parts.push(note);
+  return `      <section class="hub-band-section" ${sectionAttrs(sec)} aria-labelledby="${sec.id}-h">
+        <details class="hub-band"><summary><span class="hub-band-head"><h3 id="${sec.id}-h">${esc(sec.title)}</h3>${meta.length ? `<span class="hub-band-meta">${meta.join(DOT)}</span>` : ""}</span></summary>
+          <div class="hub-band-body">
+            ${parts.join("\n            ")}
+          </div>
+        </details>
+      </section>`;
 }
 
 /* ------------------------------------------------------------------ answers */
@@ -272,7 +408,7 @@ function renderAsk(a, sec, k, ctx) {
     for (const o of options) { if (seen.has(o.value)) throw new Error(`${where}: the option "${o.value}" is there twice`); seen.add(o.value); }
   } else throw new Error(`${where}: type is "radio", "checkbox" or "thumbs", not "${type}"`);
   const input = type === "checkbox" ? "checkbox" : "radio";
-  const rows = options.map((o) => `<label class="choice"><input type="${input}" name="${gid}" value="${esc(o.value)}" data-answer><span>${inline(o.label, ctx, where)}${o.recommended ? ' <span class="badge">Recommended</span>' : ""}</span></label>`).join("\n          ");
+  const rows = options.map((o) => `<label class="choice"><input type="${input}" name="${gid}" value="${esc(o.value)}" data-answer>${o.recommended ? `<span class="pair"><span>${inline(o.label, ctx, where)}</span><span class="badge">Recommended</span></span>` : `<span>${inline(o.label, ctx, where)}</span>`}</label>`).join("\n          ");
   const label = a.label ? String(a.label) : "";
   const named = label ? `aria-labelledby="${gid}-l"` : `aria-label="${esc(sec.title)}"`;
   const role = input === "radio" ? `class="radio-group" role="radiogroup"` : `class="hub-checks" role="group"`;
@@ -302,7 +438,6 @@ function renderBlock(b, sec, k, ctx, resolve) {
     case "app": return frameBlock(b, bid, where, ctx, resolve, "app");
     case "page": return frameBlock(b, bid, where, ctx, resolve, "page");
     case "links": return linksBlock(b, where, ctx);
-    case "status-board": return boardBlock(b, where, ctx);
   }
   return "";
 }
@@ -449,29 +584,83 @@ function linksBlock(b, where, ctx) {
   return `<ul class="hub-links"${b.label ? ` aria-label="${esc(b.label)}"` : ""}>${items.join("")}</ul>`;
 }
 
-function cell(c, ctx, where) {
-  if (c && typeof c === "object") {
-    if (c.status !== undefined && !TONES.has(c.status)) throw new Error(`${where}: status "${c.status}" is one of ${[...TONES].join(", ")}`);
-    if (!c.text) throw new Error(`${where}: a cell with a status needs its "text"`);
-    return c.status ? `<span class="status" data-status="${c.status}">${inline(c.text, ctx, where)}</span>${c.after ? ` ${inline(c.after, ctx, where)}` : ""}` : inline(c.text, ctx, where);
-  }
-  return inline(c ?? "", ctx, where);
+const TYPES = new Set(["name", "text", "number", "status", "date", "time"]);
+
+/** A board's columns as [{ head, type, plus }]; plain strings are an untyped board (a plain table, which the build warns about). */
+function readColumns(cols, where) {
+  if (!cols.some((c) => c && typeof c === "object")) return null;
+  const out = cols.map((c, j) => {
+    if (!c || typeof c !== "object") throw new Error(`${where}: type every column or none; column ${j + 1} is "${c}"`);
+    if (!TYPES.has(c.type)) throw new Error(`${where}: column ${j + 1}'s type is one of ${[...TYPES].join(", ")}, not "${c.type}"`);
+    if (c.plus !== undefined && !(Number.isInteger(c.plus) && c.plus > 0 && c.plus <= 12)) throw new Error(`${where}: column ${j + 1}'s "plus" is a whole number of 16px steps, 1 to 12`);
+    return { head: String(c.head ?? ""), type: c.type, plus: c.plus ?? 0 };
+  });
+  const hasText = out.some((c) => c.type === "text");
+  out.forEach((c) => { c.hasText = hasText; });
+  if (out[0].type !== "name" && out[0].type !== "text") throw new Error(`${where}: the first column is the row's name: its type is "name" (or "text" when the name is the sentence that wraps)`);
+  if (out.slice(1).some((c) => c.type === "name")) throw new Error(`${where}: only the first column is the name`);
+  if (out.filter((c) => c.type === "text").length > 1) throw new Error(`${where}: one column wraps at most; make the other prose a cell's "detail"`);
+  return out;
 }
 
-function boardBlock(b, where, ctx) {
-  const cols = b.columns ?? ["Work", "Where it is", "Next"];
+/** A cell: text, { text, status?, detail? (or after), seat? }, or { facts: [[label, value]] } in the text column. A note goes under its value, never after it on the line. */
+function cell(c, ctx, where, col) {
+  if (!c || typeof c !== "object") return inline(c ?? "", ctx, where);
+  // Two prose fields of one thing are fact rows in the text column: an 80 label and its value, never a second wrapping column.
+  if (c.facts !== undefined) {
+    if (col?.type !== "text" || !Array.isArray(c.facts) || !c.facts.every((f) => Array.isArray(f) && f.length === 2)) throw new Error(`${where}: "facts" is a list of [label, value] pairs, in the text column`);
+    return `<div class="hub-fact-host"><dl class="hub-fact-rows">${c.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline(v, ctx, where)}</dd></div>`).join("")}</dl></div>`;
+  }
+  if (c.status !== undefined && !TONES.has(c.status)) throw new Error(`${where}: status "${c.status}" is one of ${[...TONES].join(", ")}`);
+  if (!c.text) throw new Error(`${where}: a cell with a status, a detail or a seat needs its "text"`);
+  const main = c.status ? `<span class="status" data-status="${c.status}">${inline(c.text, ctx, where)}</span>` : inline(c.text, ctx, where);
+  const note = c.detail ?? c.after;
+  if (note !== undefined && note !== "" && col) {
+    // One column wraps: the text column, or the name carrying its detail line when there is none. A fixed column's value stays one line.
+    if (col.type !== "name" && col.type !== "text") throw new Error(`${where}: a ${col.type} column's value stays one line; put its note in the text column's "detail"`);
+    if (col.type === "name" && col.hasText) throw new Error(`${where}: the name carries a "detail" only when no column is "text" (one column wraps)`);
+  }
+  let html = main;
+  if (note !== undefined && note !== "") {
+    html = col && (col.type === "name" || col.type === "text") && !c.status
+      ? `<span class="table-call"><span class="table-call-main">${main}</span><span class="table-call-detail">${inline(note, ctx, where)}</span></span>`
+      : `<span class="hub-call">${main}<span class="hub-call-note">${inline(note, ctx, where)}</span></span>`;
+  }
+  if (c.seat !== undefined) {
+    if (!col || (col.type !== "name" && col.type !== "text")) throw new Error(`${where}: a "seat" (a rank or step number) goes in the name's cell`);
+    html = `<span class="hub-seat-row"><span class="hub-n">${esc(c.seat)}</span>${html}</span>`;
+  }
+  return html;
+}
+
+/** A status board as a typed still table (geometry: every column typed, one remainder, the name pinned), or untyped as a plain table. */
+function boardBlock(b, where, ctx, { caption = false, id } = {}) {
   if (!Array.isArray(b.rows) || !b.rows.length) throw new Error(`${where}: a status board needs "rows"`);
+  const raw = b.columns ?? ["Work", "Where it is", "Next"];
+  const cols = readColumns(raw, where);
+  const heads = cols ? cols.map((c) => c.head) : raw.map(String);
+  const label = b.label ?? "Open work";
   const rows = b.rows.map((r, i) => {
-    if (!Array.isArray(r) || r.length !== cols.length) throw new Error(`${where}, row ${i + 1}: write one cell for each of the ${cols.length} columns`);
-    return `<tr>${r.map((c, j) => (j === 0 ? `<th scope="row">${cell(c, ctx, where)}</th>` : `<td>${cell(c, ctx, where)}</td>`)).join("")}</tr>`;
+    if (!Array.isArray(r) || r.length !== heads.length) throw new Error(`${where}, row ${i + 1}: write one cell for each of the ${heads.length} columns`);
+    return `<tr>${r.map((c, j) => {
+      const col = cols?.[j];
+      const attrs = col ? `${col.type === "number" ? " data-numeric" : ""}${col.type === "text" ? " data-wrap" : ""}` : "";
+      return j === 0 ? `<th scope="row"${attrs}>${cell(c, ctx, where, col)}</th>` : `<td${attrs}>${cell(c, ctx, where, col)}</td>`;
+    }).join("")}</tr>`;
   });
-  return `<div class="table-wrap" role="region" aria-label="${esc(b.label ?? "Open work")}" tabindex="0">
-        <table>
-          <thead><tr>${cols.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead>
+  if (!cols) ctx.warnings.push(`${where}: type the board's columns ({ "head", "type" }: name, text, number, status, date, time), so its widths line up with the page's other tables`);
+  const capId = caption && id ? `${id}-c` : "";
+  const named = capId ? `aria-labelledby="${capId}"` : `aria-label="${esc(label)}"`;
+  const colgroup = cols ? `\n          <colgroup>${cols.map((c) => `<col data-type="${c.type}"${c.plus ? ` style="--plus: ${c.plus}"` : ""}>`).join("")}</colgroup>` : "";
+  const thead = (cols ?? heads.map((h) => ({ head: h }))).map((c) => `<th scope="col"${c.type === "number" ? " data-numeric" : ""}>${c.head ? esc(c.head) : `<span class="visually-hidden">${esc(label)}</span>`}</th>`).join("");
+  const html = `<div class="hub-table">${capId ? `<p class="hub-caption" id="${capId}">${esc(label)}</p>` : ""}<div class="table-wrap" role="region" ${named} tabindex="0">
+        <table${cols ? ' data-fixed data-pinned="1"' : ""}>${colgroup}
+          <thead><tr>${thead}</tr></thead>
           <tbody>
             ${rows.join("\n            ")}
           </tbody>
         </table>
       </div>
-      <p class="table-hint" hidden></p>`;
+      <p class="table-hint" hidden></p></div>`;
+  return { html, typed: !!cols, text: !!cols?.some((c) => c.type === "text"), types: cols?.map((c) => c.type) ?? [] };
 }

@@ -33,12 +33,33 @@
      The header band keeps its fill; the cells are padded space-2 above and below. A two-line cell (.table-call) is a call in primary at 500 over what it changes in secondary at 400,
      space-0-5 apart, wrapping inside its column. */
   .table-wrap[data-flat] { border: 0; border-radius: 0; background: none; box-shadow: none; }
-  .table-wrap[data-flat] :is(td, tbody th[scope="row"]) { padding-block: var(--basalt-space-2); }
+  .table-wrap[data-flat] :is(td, tbody th[scope="row"]) { padding-block: var(--_pad-y, var(--basalt-space-2)); }
   .table-call { display: grid; gap: var(--basalt-space-0-5); white-space: normal; }
   .table-call-main { color: var(--basalt-text-primary); font-weight: var(--basalt-font-weight-medium); }
   .table-call-detail { color: var(--basalt-text-secondary); }
-  /* A two-line call has its air in every table, flat or not (cimip-gaps-3 T3, 2): space-2 above and below, so a call row is 54. */
-  :is(td, tbody th[scope="row"]):has(> .table-call) { padding-block: var(--basalt-space-2); }
+  /* A two-line call has its air in every table, flat or not (cimip-gaps-3 T3, 2): space-2 above and below, so a call row is 54. In a wrap table it takes the row's padding. */
+  :is(td, tbody th[scope="row"]):has(> .table-call) { padding-block: var(--_pad-y, var(--basalt-space-2)); }
+
+  /* ---- A wrap table (geometry, DECISIONS 511 to 514): the untyped plain table (no data-fixed), where every cell can wrap, and a still table with a text
+     column or a data-wrap cell. Every body cell, a call cell and a flat table's included, is padded (row - 18) / 2 above and below (11 at 40, 7 compact, 13
+     comfortable and on touch): the least room from a line to a divider. Cells align to the top, so every first line is centred on the row's floor; a box
+     taller than a line (a badge, a button) is centred on that line and overhangs it, so it never grows a one-line row (a 44 button fills a 44 row). One-line
+     rows do not move. A still table with no wrap column keeps its middle alignment, its 54 call rows and its flat space-2. */
+  table { --_row-h: var(--basalt-size-table-row); }
+  .table-wrap[data-row-density="compact"] table { --_row-h: var(--basalt-size-control-md); }
+  .table-wrap[data-row-density="comfortable"] table { --_row-h: var(--basalt-size-tap-min); }
+  @media (pointer: coarse), (width < %bp-md%) { table, .table-wrap[data-row-density] table { --_row-h: var(--basalt-size-tap-min); } }
+  :is(table:not([data-fixed]), table[data-fixed]:has(> colgroup > col[data-type="text"]:not([hidden]), > tbody > tr > [data-wrap])) { --_pad-y: calc((var(--_row-h) - var(--basalt-text-sm-line-height)) / 2); }
+  :is(table:not([data-fixed]), table[data-fixed]:has(> colgroup > col[data-type="text"]:not([hidden]), > tbody > tr > [data-wrap])) > tbody > tr:not([data-empty]) > :is(td, th) { padding-block: var(--_pad-y); vertical-align: top; }
+  /* A control or badge in the cell keeps its whole target: a box of known height overhangs the line by half the difference (a badge, a button, a choice, a
+     bare box); a wrapper holding controls (a span, a group of actions) is one line tall and centres them, so they overhang it the same way. */
+  :is(table:not([data-fixed]), table[data-fixed]:has(> colgroup > col[data-type="text"]:not([hidden]), > tbody > tr > [data-wrap])) > tbody > tr > :is(td, th) > :is(.badge, .btn, .choice, input:is([type="checkbox"], [type="radio"])) { vertical-align: top; margin-block: calc((var(--basalt-text-sm-line-height) - var(--_box)) / 2); }
+  :is(table:not([data-fixed]), table[data-fixed]:has(> colgroup > col[data-type="text"]:not([hidden]), > tbody > tr > [data-wrap])) > tbody > tr > :is(td, th) > :is(span, div):not(.badge, .status, .table-call, .choice):has(> :is(.btn, .choice, input:is([type="checkbox"], [type="radio"]))) { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--gap, var(--basalt-space-2)); height: var(--basalt-text-sm-line-height); }
+  :is(td, th) > .badge { --_box: var(--basalt-size-badge); }
+  :is(td, th) > .btn { --_box: var(--_drawn); }
+  :is(td, th) > .choice { --_box: var(--basalt-size-control-sm); }
+  :is(td, th) > input:is([type="checkbox"], [type="radio"]) { --_box: var(--basalt-size-choice); }
+  @media (pointer: coarse), (width < %bp-md%) { :is(td, th) > .choice { --_box: var(--basalt-size-tap-min); } }
 
   /* A row that opens what it names (React's TableRow linked, cimip-gaps-3 T3, 5): tr[data-linked]. A plain press on the row is handed to its link (data-row-opener, else the
      first link or button in its row head, else its first link), which stays the one control and keeps its own ring. Its cells take the pointer cursor (a cut cell and a control
