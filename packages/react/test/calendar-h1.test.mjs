@@ -691,14 +691,15 @@ describe("axe, forced colours, more contrast, reduced motion", () => {
     await page.close();
   });
 
-  test("more contrast: the plate's hairline is the input boundary and tertiary steps to secondary", async () => {
+  test("more contrast: the chosen day's inverse fill is unchanged (no hairline, DECISIONS 497) and tertiary steps to secondary", async () => {
     const page = await open(cal(), { theme: "dark", contrast: "more" });
-    const [edge, input, tertiary, secondary] = await page.evaluate(() => {
+    const [edge, fill, primary, tertiary, secondary] = await page.evaluate(() => {
       const day = document.querySelector('[data-date="2026-12-10"]');
       const read = (v) => { const i = document.createElement("i"); i.style.color = v; day.parentElement.append(i); const out = getComputedStyle(i).color; i.remove(); return out; };
-      return [getComputedStyle(day, "::before").boxShadow, read("var(--basalt-border-input)"), getComputedStyle(document.querySelector(".basalt-calendar-weekday")).color, read("var(--basalt-text-secondary)")];
+      return [getComputedStyle(day, "::before").boxShadow, getComputedStyle(day, "::before").backgroundColor, read("var(--basalt-action-primary)"), getComputedStyle(document.querySelector(".basalt-calendar-weekday")).color, read("var(--basalt-text-secondary)")];
     });
-    assert.ok(edge.includes(input));
+    assert.equal(edge, "none");
+    assert.equal(fill, primary);
     assert.equal(tertiary, secondary);
     await page.close();
   });

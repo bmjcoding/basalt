@@ -45,6 +45,8 @@ export { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "./context-m
 export type { ContextMenuContentProps, ContextMenuProps, ContextMenuTriggerProps } from "./context-menu";
 export { Menubar, MenubarTrigger } from "./menubar";
 export type { MenubarProps, MenubarTriggerProps } from "./menubar";
+export { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
+export type { HoverCardContentProps, HoverCardProps, HoverCardTriggerProps } from "./hover-card";
 export { Dialog, DialogActions, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./dialog";
 export type { DialogCloseProps, DialogContentProps, DialogProps, DialogSize, DialogTriggerProps } from "./dialog";
 export { markMatches, SearchDialog, SearchField, SearchMatch, SearchPassage, SearchPassages, SearchResult, SearchResults, SearchTrigger } from "./search";

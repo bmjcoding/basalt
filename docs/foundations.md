@@ -147,7 +147,10 @@ it, and an app that prints dark on purpose overrides it.
 - a modal (Dialog, AlertDialog, Sheet, CommandMenu) resets to level 1 above its scrim, so what it
   holds starts at 2: a card, a code block or a menu opened inside a dialog is `#111111`. The modal
   depth that stacks z-index is a separate context and is unchanged;
-- a Tooltip is 3. A Toast is 1, whatever it was shown from: it is portalled and does not sense what is under it, and
+- a Tooltip is the inverse fill and has no level (the look port, M4; DECISIONS 497, rule 3): `action-primary` under `action-primary-text` (17.94 /
+  17.93; its plain keys at `opacity-amount`, 8.54 / 9.65), no rim, `shadow-overlay`, 12/16, `space-1-5` by `space-2-5`, radius 6, no caret. In forced
+  colours it is `Canvas` and `CanvasText` with a 1px `CanvasText` border. `RailTooltip` is the same tooltip; the cut cell's plate, `TextPeek` and the
+  chart readouts stay level 3. A Toast is 1, whatever it was shown from: it is portalled and does not sense what is under it, and
   its rim and `shadow-overlay` separate it from a menu or a dialog of the same level. Over a level-2 menu it is a step
   darker than what it covers, which is rare and which the rim answers. In light nothing changes, because levels 1 to 3
   are one white (the owner, 9 Nov 2026: "Near-black, like menus", overruling the council's no-majority default of level 3,
@@ -199,8 +202,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   keep it), 6% white on the sides and bottom and 8% white on top in dark (`border-rim` and
   `border-rim-top`), and 8% black on every side in light, where a lit top on a white panel would
   not show. On Card, TableContainer, CodeBlock, Callout, the preview card, Popover, Menu, Select
-  and Combobox popups, Dialog, AlertDialog, CommandMenu, Sheet (its inner edge), Toast and
-  Tooltip. Never on a control, chip, badge or pill.
+  and Combobox popups, Dialog, AlertDialog, CommandMenu, Sheet (its inner edge) and Toast. Never on a control, chip, badge or pill,
+  and never on a Tooltip, which is the inverse fill (below).
 - **Divider:** rules between table rows, menu groups and card sections: 6% white in dark, 8% black
   in light, never brighter than the rim (the header bar's line and the phone tab bar's top hairline are the exceptions; see
   [Chrome](#chrome-the-smoked-header)).
@@ -234,7 +237,7 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   list, not a plate: it runs full bleed and never lifts ink.
 - **Chosen, one of many** (a segment, a tab, the current page, a navigation item) is the label at 600 in primary ink,
   against 400 in secondary at rest, on the furniture's own shape: a raised pill in a track, the underline under a
-  horizontal tab, the plate under the current page, the plate under a chosen day, with its hairline (blocks H1; a calendar's days rest in primary ink:
+  horizontal tab, the plate under the current page, the inverse fill under a chosen day (blocks H1, the look port M4; a calendar's days rest in primary ink:
   they are data, not a selector's labels, so the weight step stands without an ink step). Every label reserves its 600 width (as navigation's label does), so
   choosing moves nothing: every other item's box is exactly where it was. The weight is the cue that does not rest on
   colour (WCAG 1.4.1, technique G182): a wash alone is about 1.2:1, and the pill (1.14:1 in light, 1.35:1 in dark
@@ -253,8 +256,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   track reads as a pill and not as a wash; in light it is white on the track. **The pill's edge is its hairline and
   nothing else** (`border-hairline`, 1px, no offset and no blur): it sits in the flow, so it casts no shadow. Pagination
   is the weak case of the cue: a numeral at 600 against 400 on the level's plate with the pill's hairline (DECISIONS 497: no stroke of its own; the plate is
-  1.28 to 1.35:1 on its ground in dark and 1.17:1 in light, the numeral on it at least 12.68:1 and 14.70:1). So is a calendar's chosen day: its plate is 1.31:1 on a dark card and 1.17:1 on a light one, so it
-  supports the state and does not carry it; the 600, the hairline, `aria-selected`, the field's text and the agenda's heading carry it. **In forced colours** the chosen segment, the chosen vertical tab and the
+  1.28 to 1.35:1 on its ground in dark and 1.17:1 in light, the numeral on it at least 12.68:1 and 14.70:1). A calendar's chosen day is not the weak case: it is the inverse fill (DECISIONS 497, rule 4), a
+  checked box's, and the 600, `aria-selected`, the field's text and the agenda's heading carry it with the fill. **In forced colours** the chosen segment, the chosen vertical tab and the
   current page are `Highlight` with `HighlightText`, the horizontal tab keeps its `Highlight` underline, and each keeps
   its 600; none draws an outline, so the focus ring shows on the chosen item as on any other, and the current page's box
   shadow is cleared. Status: decided by the council and approved by the owner (DECISIONS 138 and 139); the implementation hasn't been reviewed.
@@ -337,7 +340,7 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   members; **between two primary members 1px of `action-primary-text`** (17.94 / 17.93 on the fill, unchanged under more contrast, no new token); between
   members that draw an edge (outline, danger, a field and its button, a secondary under more contrast) the two edges overlapped by `size-hairline`. Mixed
   variants take no seam. A hovered member is raised so its edge is drawn whole. A member's focus ring is drawn inside it at −2; **a ring that touches the
-  inverse fill is doubled**: on a primary member the `border-focus` ring at −2 and 2px of `action-primary-text` inside it, so the ring meets that ink
+  inverse fill is doubled** (a joined primary member here, and a calendar's chosen day): on a primary member the `border-focus` ring at −2 and 2px of `action-primary-text` inside it, so the ring meets that ink
   (9.27 / 8.10) and not the fill (1.65 / 2.12). A joined member's press is its colour step alone (never a scale, which would open the seam). In forced
   colours the seam is the members' own system borders, overlapped. **Toggle Group** is the same strip of ghost toggles (`pressed`, each on or off by
   itself) in a `Toolbar`: each member on its own hairline edge, overlapped, so the strip's edge and the lines between members are those edges; pressed is
@@ -771,6 +774,9 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   stands, and the danger callout is an instance of it: a hairline on a panel. A message that was not sent is the second
   instance (chat round, PR 1): its own fill, the danger hairline at 45% over that fill, "Not sent" in its foot and XCircle in its
   corner (see [The messenger](#the-messenger)).
+  **A callout with no body is one line** (the look port, M4; DECISIONS 497): the icon, the title (with its `meta`) and `actions` are centred on one line,
+  the actions at its end with no margin above; when the line is too narrow the actions wrap under the title, `space-2` below it. A callout with a body is
+  unchanged.
   **A fact beside the title** (`meta`, cimip-gaps-3 T5): a `Presence`, a `Badge` or a time after the title on its baseline, `space-2` from it,
   moving whole to a line of its own before it shrinks; plain words in it at 13/18 in secondary. With `heading` the heading holds the title alone. The
   status icon is never replaced. Status: decided by the council decider under DECISIONS 385 (a handoff; cimip-gaps-3 T5); the implementation not yet reviewed.
@@ -4520,23 +4526,29 @@ characters), the full name the head's `abbr`. Digits are the locale's own in the
   inside it, square and centred: 32 at radius 6, 40 at radius 8 on touch. Numerals are 14/20 at 400 in primary ink, tabular; weekday heads 12/16 at 500
   in tertiary on a 24 row that meets the grid. Head, weekday row, grid, day line and Today key are `space-2` apart.
 - **One start edge:** the caption, the day line and the Today key start on the calendar's start edge, which in a panel is its title's.
-- **The chosen day** is the level's plate (`--basalt-plate`) with the hairline inside it and the numeral at 600, reading the palette's chosen hooks.
-  The inverse fill was turned down: it is the primary action's and a checked box's, the focus ring fails on it (1.65:1 in dark, 2.12:1 in light), and
-  forced colours make the two identical.
+- **The chosen day** is the inverse fill (the look port, M4; DECISIONS 487 item 3, 492, 497 rule 4, on the owner's direction): `action-primary` under
+  `action-primary-text` with the numeral at 600 (17.94 / 17.93), reading the palette's checked hooks as a checked box does, with no hairline (under a
+  palette, the checked edge). Its three objections are answered: its focus ring is doubled (rule 2: the `border-focus` ring where it was, round the
+  plate, and 2px of the fill's ink inside the plate's edge, so the ring meets that ink, 10.86 / 8.45, not the fill, 1.65 / 2.12; under a palette the inner
+  band is the calendar's own level surface, a pair the palette proof gates in both contrast modes, since it does not gate the ring on the checked ink); its mark and today's bar
+  are the fill's ink; forced colours stay as shipped (`Highlight`), so the system draws the state.
 - **Today** is a bar 2px tall (`size-indicator`), as wide as the numeral at 400 plus `space-0-5` each side, in the last 2px of the numeral's line box, so
-  choosing today does not widen it; always primary ink, on a chosen and an unavailable day too. Never a ring, never a dot, never 600.
-- **The mark** is a 6px disc (`size-dot`) in secondary ink, `space-0-5` under the numeral's line box; with `marks` every cell holds numeral and seat as one
-  stack, so numerals share a line. Today, marked and chosen shows numeral, bar and dot.
+  choosing today does not widen it; primary ink, on an unavailable day too, and the day's own ink (`currentColor`, the fill's) on the chosen day. Never a
+  ring, never a dot, never 600.
+- **The mark** is a 6px disc (`size-dot`) in secondary ink (the fill's ink on the chosen day), `space-0-5` under the numeral's line box; with `marks` every
+  cell holds numeral and seat as one stack, so numerals share a line. Today, marked and chosen shows numeral, bar and dot.
 - **Neighbouring days** are tertiary; **unavailable days** are the disabled ink with a 1px line through the numeral and `not-allowed`, no hover; an
-  unavailable chosen day keeps the plate and the line.
+  unavailable chosen day keeps the fill, its ink and the line. The day list's chosen row (the sheet's list form) keeps the level's plate with its hairline
+  at 600: its second line is secondary ink, which the inverse fill would not hold.
 - **Hover** (only where a pointer hovers) is the plate in `state-hover` over `duration-fast`, a tertiary numeral stepping to secondary; a press
-  takes no step of its own (choosing on release is the response, DECISIONS 496); no scale; a chosen day does not change on hover. **Focus** is the 2px ring round the plate at offset 0, on the cell's edge.
+  takes no step of its own (choosing on release is the response, DECISIONS 496); no scale; a chosen day does not change on hover. **Focus** is the 2px ring round the plate at offset 0, on the cell's edge
+  (doubled on the chosen day, above).
 - **Surfaces:** an inline calendar draws no box of its own; the popover is `.basalt-popover` with `space-3` padding; the sheet is the shipped bottom
   sheet. Nothing in the calendar moves: a month change replaces the numerals at once.
-- **Contrast** (worst case on levels 0 to 3, dark / light): the chosen numeral on its plate 12.68 / 14.70; tertiary heads and neighbouring days 6.11 /
+- **Contrast** (worst case on levels 0 to 3, dark / light): the chosen numeral on the inverse fill 17.94 / 17.93 (the day list's chosen row on its plate 12.68 / 14.70); tertiary heads and neighbouring days 6.11 /
   5.11; the ring and the mark on the surface 9.27 / 8.10, against the plate 7.24 / 6.93; the plate's hairline under more contrast 3.36 / 3.24. Recorded,
   not gated: the plate on a level-1 surface 1.31 / 1.17, and the unavailable ink 3.77 / 2.52 (an inactive control, its reason in words).
-- **More contrast:** no new colour; the plate's hairline and tertiary ink step with the aliases. **Forced colours:** the chosen day is `Highlight` with
+- **More contrast:** no new colour; the day list's plate hairline and tertiary ink step with the aliases, and the inverse fill is unchanged. **Forced colours:** the chosen day is `Highlight` with
   `HighlightText`, 600 kept, no outline; every day that can be pressed is `CanvasText`, neighbours included; unavailable days are `GrayText` with the
   line kept, and an unavailable chosen day is `HighlightText` on `Highlight`; the bar and the dot are borders (`CanvasText`, `HighlightText` when chosen).
 
@@ -4703,6 +4715,18 @@ at it, as a `Terminal` does, and says what must be heard through `StatusLine`. B
   nothing moves. It comes at once. An entry that has no box yet (in a hidden tab or pane) is not spent: it is scrolled to, focused and armed once it is
   shown. One entry arrives at a time: placing another ends the one before (its `onArrivedEnd` is called). In forced colours the fill drops and the word stays; under reduced motion the fade is
   the same, being colour and opacity. In a `LoadingShape` (and its twin) it does nothing.
+- **An accordion** (`Accordion`, `AccordionItem`; the look port, M4, DECISIONS 497): a page's sections, a `border-divider` between items. The trigger is
+  the full-width band, 14/20 at 500 in primary with `space-4` above and below its words (at least 40, 44 on touch); the core chevron at its end rests in
+  secondary and lifts to primary on hover and press, turning over `duration-slow`; hover also underlines the title as a prose disclosure's title is
+  underlined (a hairline at `size-underline-offset`, from transparent over `duration-fast`), with no wash. The body is 14/20 in secondary with `space-4`
+  below. In forced colours the chevron is the text's colour.
+- **A hover card** (`HoverCard`, `HoverCardTrigger`, `HoverCardContent`; the look port, M4, DECISIONS 497): a preview of what a link leads to, opened by hover
+  and by focus on the link (Base UI's preview card), and closed by Esc or by leaving it and the link. It is a popover's surface: its opener's level plus one,
+  the neutral rim, radius 12, `shadow-overlay`, `space-4` inside, at most `size-popover-max` across, placed on its axis as a popover is. It holds nothing a
+  touch reader needs: a tap follows the link, so what the card says must also be at the link's destination. A control's name is a `Tooltip`; content a
+  reader acts on is a `Popover`.
+- **A collapsible** is `DisclosureRow` or `Disclosure` (below), unchanged by the look port (M4: accepted, documentation only). A card or sidebar that pins
+  its first item and folds the rest composes them: a head with a ghost `IconButton` that toggles, the pinned row, then the fold.
 - **A disclosure row** (`DisclosureRow`): one line that opens to its detail (a tool call, a thought, a folded stretch, a step's log). Lighter than
   `Accordion`, which is for a page's sections: no heading, no divider, no wash. A button (`aria-expanded`, `aria-controls`) on Base UI's Collapsible: an
   optional mark in a 16px seat, the line at `text-sm` in secondary, an optional meta in tertiary, and the core chevron at the end, which morphs from right
