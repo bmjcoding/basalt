@@ -120,8 +120,9 @@ describe("a page with every component matches its recorded baseline, pixel for p
         for (const [which, html] of Object.entries({ composed: compose(sink).html, baseline: baseline("kitchen-sink") })) {
           const { page, context, errors } = await openHtml(browser, html, { scheme, width, touch: width === 390 });
           assert.deepEqual(errors, [], `${which} logged errors`);
-          // Animations hold their first frame, so two renders of a spinner can be compared.
-          await page.evaluate(() => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }));
+          // Animations hold their first frame, so two renders of a spinner can be compared; a transition or entrance in flight is finished, not paused: a
+          // paused one never ends, and shot() waits for every transition to end (the light kitchen sink hung on one).
+          await page.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().iterations === Infinity) { a.pause(); a.currentTime = 0; } else a.finish(); }));
           pictures[which] = { rest: await shot(page, width) };
           for (const selector of ["#t1", "a.row[data-active]", "#f1", "main .btn[data-variant=primary]:not([disabled])"]) {
             await page.locator(selector).focus();
@@ -159,7 +160,7 @@ describe("the forms and selection page matches its recorded baseline, pixel for 
         for (const [which, html] of Object.entries({ composed: compose(body).html, baseline: baseline("forms") })) {
           const { page, context, errors } = await openHtml(browser, html, { scheme, width, touch: width === 390 });
           assert.deepEqual(errors, [], `${which} logged errors`);
-          await page.evaluate(() => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }));
+          await page.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().iterations === Infinity) { a.pause(); a.currentTime = 0; } else a.finish(); }));
           pictures[which] = await shot(page, width);
           await context.close();
         }
@@ -184,7 +185,7 @@ describe("the tables and filters page matches its recorded baseline, pixel for p
         for (const [which, html] of Object.entries({ composed: compose(body).html, baseline: baseline("tables") })) {
           const { page, context, errors } = await openHtml(browser, html, { scheme, width, touch: width === 390 });
           assert.deepEqual(errors, [], `${which} logged errors`);
-          await page.evaluate(() => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }));
+          await page.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().iterations === Infinity) { a.pause(); a.currentTime = 0; } else a.finish(); }));
           pictures[which] = await shot(page, width);
           await context.close();
         }
@@ -236,7 +237,7 @@ describe("the combobox and sparkline page matches its recorded baseline, pixel f
           const { page, context, errors } = await openHtml(browser, html, { scheme, width, touch: width === 390 });
           assert.deepEqual(errors, [], `${which} logged errors`);
           // The loading line breathes: both renders are held at its first frame.
-          await page.evaluate(() => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }));
+          await page.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().iterations === Infinity) { a.pause(); a.currentTime = 0; } else a.finish(); }));
           pictures[which] = await shot(page, width);
           await context.close();
         }

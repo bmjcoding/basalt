@@ -71,6 +71,21 @@ export async function bundleFixtureFromScratch(body) {
   return result.outputFiles[0].text;
 }
 
+/**
+ * A built module's code as it loads: `dist/<file>` and every chunk it imports, transitively. An entry the bundler splits is only a re-export of a chunk
+ * (`dist/trace.js` is three lines when another entry shares its code), so a test that reads what a module ships reads its graph, not its entry file.
+ */
+export function distModule(file) {
+  const seen = new Set();
+  const walk = (name) => {
+    if (seen.has(name)) return;
+    seen.add(name);
+    for (const m of fs.readFileSync(path.join(pkg, "dist", name), "utf8").matchAll(/from "\.\/([\w-]+\.js)"/g)) walk(m[1]);
+  };
+  walk(file);
+  return [...seen].map((name) => fs.readFileSync(path.join(pkg, "dist", name), "utf8")).join("\n");
+}
+
 export async function launch() {
   return chromium.launch(launchOptions());
 }
@@ -83,10 +98,17 @@ export async function launch() {
  * requestAnimationFrame and performance.now only move when the test calls `page.clock.runFor`.
  * It is paused before the fixture loads, so the fixture loads with time frozen. CSS transitions and
  * animations are not on that clock: pause them through `document.getAnimations()`.
+ *
+ * A page given a clipboard permission is written at a secure origin (`https://basalt.test/`, answered by a route): `navigator.clipboard` exists only in a
+ * secure context, and the `about:blank` a new page starts on is not one, so without this a fixture that copies has nothing to copy to.
  */
 export async function fixturePage(browser, body, { theme = "light", clock = false, standards = false, viewportMeta = false, ...options } = {}) {
   const page = await browser.newPage(options);
   page.setDefaultTimeout(5000);
+  if (options.permissions?.some((p) => p.startsWith("clipboard"))) {
+    await page.route("https://basalt.test/", (route) => route.fulfill({ contentType: "text/html", body: "" }));
+    await page.goto("https://basalt.test/");
+  }
   // Pause straight after installing, before the page loads anything. pauseAt throws if its time has already passed, and
   // the clock runs in real time until it is paused, so pausing after the fixture loads raced a slow runner. Nothing runs
   // between these two calls; the margin only has to cover one round trip.

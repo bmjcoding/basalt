@@ -259,6 +259,9 @@ export function planRows(gate: FeedGate, slot: ListSlot, keys: string[], rules: 
     const held = new Set(arrivals);
     plan.pending = true;
     plan.waiting = keys.filter((key, i) => held.has(key) && !rules[i]).length;
+    // Only what is drawn counts as the list having had an event: a nested list whose first rows wait has still never drawn one, so the press that lands
+    // them is an arrival (focused, moved by transform), not a new list drawn at once.
+    plan.hasEvent = keys.some((key, i) => !rules[i] && plan.next.has(key));
   }
   return plan;
 }

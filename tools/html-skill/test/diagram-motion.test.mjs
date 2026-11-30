@@ -218,9 +218,10 @@ createRoot(document.getElementById("root")).render(<Host />);`;
     test(`${theme}: React and the skill draw the same pixels for each animated example and the kit at rest (under the hold, settled)`, async () => {
       const diff = [];
       // React: one app page for every example (bundling it is most of the cost), as the still parity test gives it: border-box, the body's ink and type,
-      // and the text rendering and language the skill's core sets, which a pixel comparison of words must share.
+      // and the text rendering and language the skill's core sets, which a pixel comparison of words must share; its smoothing is by theme, grayscale in
+      // dark and the system's own in light (DECISIONS 419, m2 T6).
       const react = await fixturePage(reactBrowser, REACT, { theme, viewport: { width: 1440, height: 1000 }, standards: true });
-      await react.page.addStyleTag({ content: `${FONTS} *, ::before, ::after { box-sizing: border-box; } html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; text-size-adjust: 100%; } body { margin: 0; background: var(--basalt-surface-0); color: var(--basalt-text-primary); font: var(--basalt-font-weight-regular) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); } #root{display:block}` });
+      await react.page.addStyleTag({ content: `${FONTS} *, ::before, ::after { box-sizing: border-box; } html { -webkit-font-smoothing: ${theme === "dark" ? "antialiased" : "auto"}; text-rendering: optimizeLegibility; text-size-adjust: 100%; } body { margin: 0; background: var(--basalt-surface-0); color: var(--basalt-text-primary); font: var(--basalt-font-weight-regular) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); } #root{display:block}` });
       await react.page.evaluate(() => { document.documentElement.lang = "en"; document.documentElement.setAttribute("data-loops", "held"); });
       await react.page.evaluate(() => document.fonts.ready);
       for (const key of [...FIGURES, "kit"]) {

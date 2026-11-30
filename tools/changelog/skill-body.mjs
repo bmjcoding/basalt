@@ -11,8 +11,9 @@ import { sectionsOf, SECTION_NAMES, upgradeLine } from "./outputs.mjs";
 import { pageReleases } from "./records.mjs";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "Nov 23, 2026": the calendar date as written, never moved by a time zone. */
-export const usDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
+/** "Nov 23, 2026": the calendar date as written, never moved by a time zone. The month and its day are glued with a no-break space (micro-details m2,
+ * DECISIONS 419: React's formatReleaseDate and the skill's authoring rule); the comma before the year stays breakable. */
+export const usDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${MONTHS[m - 1]}\u00a0${d}, ${y}`; };
 const esc = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** The sentence: backticks mark code, and nothing else is markup. */
 const sentence = (text) => text.split(/`([^`]+)`/).map((part, index) => (index % 2 ? `<code>${esc(part)}</code>` : esc(part))).join("");

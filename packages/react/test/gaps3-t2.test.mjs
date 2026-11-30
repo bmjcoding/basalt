@@ -21,7 +21,8 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const DESKTOP = { viewport: { width: 1000, height: 800 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// With an app's device-width viewport tag: without it a mobile page lays out at 980 (nothing is cut at "390", and a touch lands in a page scaled to fit).
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
 const open = async (body, options = DESKTOP, theme = "dark") => {
   const { page, errors } = await fixturePage(browser, body, { theme, ...options });
@@ -31,6 +32,8 @@ const open = async (body, options = DESKTOP, theme = "dark") => {
 };
 const rect = (page, selector) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom } : null; }, selector);
 const axe = async (page) => {
+  // A page an app serves has a title and a language; the fixture page has neither until it is given them.
+  await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
   await page.addScriptTag({ content: axeSource });
   return page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] })).violations.map((v) => v.id));
 };
@@ -45,7 +48,10 @@ describe("ShareBar", () => {
     const room = 342 - 2 * 4;
     assert.ok(Math.abs(widths.reduce((a, b) => a + b, 0) - room) < 1, `the parts fill the bar: ${widths}`);
     assert.ok(widths[1] >= 12 - 0.5 && widths[2] >= 12 - 0.5, `the floor holds: ${widths}`);
-    assert.ok(widths[1] < 14 && widths[2] < 14, `a small part is not widened to its words: ${widths}`);
+    // Each small part is at most its own share of the bar (2 of 44 is 15.2 of 334; 1 of 44 is under the floor, so 12): never widened toward its words (Queued is
+    // about 50px). The old bound of 14 sat under Queued's own share, which the floor then trims to 15.0.
+    const share = (value) => Math.max(12, (value / 44) * room);
+    assert.ok(widths[1] <= share(2) + 0.5 && widths[2] <= share(1) + 0.5, `a small part is not widened to its words: ${widths}`);
     await page.close();
   });
 
@@ -80,7 +86,8 @@ describe("ShareBar", () => {
     const counts = await page.evaluate(() => [...document.querySelectorAll(".basalt-share-part")].map((li) => li.querySelectorAll("a, button").length));
     assert.deepEqual(counts, [1, 1, 0]);
     await page.focus(".basalt-share-part a");
-    const before = await page.evaluate(() => document.activeElement);
+    // A handle: an element returned from evaluate arrives as a plain object, so it was never the element.
+    const before = await page.evaluateHandle(() => document.activeElement);
     await page.$eval("#box", (el) => { el.style.width = "200px"; });
     await settle(page);
     assert.ok(await page.evaluate((el) => el === document.activeElement && el.isConnected, before), "focus stays on the same link");
@@ -337,8 +344,10 @@ describe("Time words", () => {
       <B.DateAge precision="minute" timeZone="UTC" now={${now}} time={Date.UTC(2025, 10, 24, 19, 6)} />
     </div>`));
     const texts = await page.evaluate(() => [...document.querySelectorAll(".basalt-date-age")].map((el) => el.textContent.replace(/\s+/g, " ")));
-    assert.match(texts[0], /^7:06 PM ?· ?19 minutes ago$/);
-    assert.match(texts[1], /^Nov 24, 7:06 PM ?· ?1 day ago$/);
+    // The dot is drawn by the stylesheet and the words read ", " (DotSep, since the wording audit's W items, fecce9b5): the text holds the comma.
+    assert.match(texts[0], /^7:06 PM, 19 minutes ago$/);
+    // 24 hours and 19 minutes: formatAge counts hours up to 36 (its branches, DECISIONS 162 V13), so a day before is "24 hours ago".
+    assert.match(texts[1], /^Nov 24, 7:06 PM, 24 hours ago$/);
     assert.match(texts[2], /^Nov 24, 2025, 7:06 PM/);
     await page.close();
   });
@@ -370,7 +379,8 @@ ${render("<App />")}`);
   });
 
   test("a ticker's textContent is the value once with its space; a selection and the clipboard hold it once; the visible 142 ms keeps its space", async () => {
-    const { page } = await open(render(`<p id="s">Latency <B.NumberTicker value={142} format={(v) => \`\${Math.round(v)} ms\`} /> now</p>`));
+    // The clipboard exists only in a secure context: a page given the permission is served from one (support.mjs's fixturePage).
+    const { page } = await open(render(`<p id="s">Latency <B.NumberTicker value={142} format={(v) => \`\${Math.round(v)} ms\`} /> now</p>`), { ...DESKTOP, permissions: ["clipboard-read", "clipboard-write"] });
     assert.equal(await page.$eval(".basalt-ticker", (el) => el.textContent), "142 ms");
     const selected = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById("s")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return s.toString(); });
     assert.equal(selected.replace(/\s+/g, " ").trim(), "Latency 142 ms now");
@@ -432,10 +442,11 @@ function App() {
   test("a waiting arrival leaves document.activeElement and every row node identical; the press focuses the first new line", async () => {
     const { page } = await open(feed());
     await page.focus(".basalt-event-line");
-    const before = await page.evaluate(() => ({ active: document.activeElement, rows: [...document.querySelectorAll(".basalt-event-item")] }));
+    // Kept in the page: elements returned from evaluate arrive as plain objects, so they were never the nodes.
+    await page.evaluate(() => { window.before = { active: document.activeElement, rows: [...document.querySelectorAll(".basalt-event-item")] }; });
     await page.evaluate(() => window.add());
     await settle(page);
-    assert.ok(await page.evaluate(({ active, rows }) => active === document.activeElement && rows.every((r, i) => r === document.querySelectorAll(".basalt-event-item")[i]), before));
+    assert.ok(await page.evaluate(() => { const { active, rows } = window.before; return active === document.activeElement && rows.every((r, i) => r === document.querySelectorAll(".basalt-event-item")[i]); }));
     assert.equal(await page.$$eval(".basalt-event-item", (els) => els.length), 3, "the arrival waits out of the DOM");
     await page.keyboard.press("Shift+Tab");
     await page.click(".basalt-event-feed-dock .basalt-back-to-top");
@@ -561,6 +572,8 @@ describe("Heatmap", () => {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from.x, y: from.y }] });
     for (let k = 1; k <= 6; k += 1) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: from.x + ((to.x - from.x) * k) / 6, y: from.y }] });
+    // A move's pick is drawn in React's next render (a continuous event's update is not rendered synchronously): read it two frames on.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const during = await readout();
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     assert.notEqual(during, before);

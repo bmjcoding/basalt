@@ -97,7 +97,7 @@ export interface ContextMenuContentProps extends PartProps<"div">, PlacementProp
 }
 
 /** The floating panel, at the point the reader asked from: portalled, its opener's level plus one, and dismissed on Esc or an outside click. */
-export function ContextMenuContent({ side, align = "start", sideOffset = 0, anchor, alignOffset, collisionAvoidance, collisionBoundary, collisionPadding, sticky, className, children, "aria-describedby": describedBy, ...props }: ContextMenuContentProps) {
+export function ContextMenuContent({ side, align = "start", sideOffset = 0, anchor, alignOffset = 0, collisionAvoidance, collisionBoundary, collisionPadding, sticky, className, children, "aria-describedby": describedBy, ...props }: ContextMenuContentProps) {
   const portalScope = usePortalScope();
   const layer = useFloatingLayer();
   // One level above the area it opened over (floor 1, cap 3); its own submenus go one deeper.

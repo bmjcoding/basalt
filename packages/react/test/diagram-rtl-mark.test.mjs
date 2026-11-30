@@ -124,7 +124,8 @@ describe("the mark and the ring in the top end corner (Chromium)", () => {
           assert.ok(s.rows > 0, `${key}: the first line is on the ${what}'s row`);
           assert.ok(s.edge >= s.space6 - 0.5, `${key}: ${s.edge.toFixed(1)}px from the ${what}'s outer edge to the ink (space-6 is ${s.space6})`);
           assert.ok(s.gap >= s.space2 - 0.5, `${key}: ${s.gap.toFixed(1)}px between the ${what} and the ink`);
-          assert.ok(s.lines >= 2 && s.spread <= 1, `${key}: its ${s.lines} lines start on one edge (${s.spread.toFixed(1)}px apart)`);
+          // A state's final card with no kind or actions (final, final-focal) draws its name alone: one line, which starts on its own edge.
+          assert.ok(s.lines >= (key === "final" || key === "final-focal" ? 1 : 2) && s.spread <= 1, `${key}: its ${s.lines} lines start on one edge (${s.spread.toFixed(1)}px apart)`);
         }
         assert.ok(tops.size <= 2, `the mark's block inset is the same on every card (${[...tops].join(", ")}; a host's band adds none)`);
         assert.deepEqual(errors, []);

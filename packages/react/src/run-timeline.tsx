@@ -264,6 +264,14 @@ export function RunTimeline({ label, keep: keepProp, minRows, timeScale = "secon
     }
   }
 
+  // A window that comes back (keep={false} and then a number again) is a new window: it starts at its end, whatever the reader did in the one before.
+  // Declared before the effect below, so it runs first in the commit that mounts the window.
+  const hadWindow = React.useRef(counter);
+  React.useLayoutEffect(() => {
+    if (counter && !hadWindow.current) { following.current = true; lastSet.current = null; }
+    hadWindow.current = counter;
+  }, [counter]);
+
   React.useLayoutEffect(() => {
     measure();
     reading();

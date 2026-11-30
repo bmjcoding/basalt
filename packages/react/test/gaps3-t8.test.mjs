@@ -455,7 +455,8 @@ ${render("<App />")}`, PHONE, theme);
         const box = await clear.boundingBox();
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
-        const pressed = await clear.evaluate((el) => ({ active: el.matches(":active"), transform: getComputedStyle(el).transform, after: getComputedStyle(el, "::after").content }));
+        // A qualified :active: the fixture page is in quirks mode, where a bare :hover or :active matches links alone (the hover and active quirk).
+        const pressed = await clear.evaluate((el) => ({ active: el.matches("button:active"), transform: getComputedStyle(el).transform, after: getComputedStyle(el, "::after").content }));
         assert.deepEqual(pressed, { active: true, transform: "none", after: "none" });
         await page.mouse.up();
         await page.close();
@@ -471,12 +472,13 @@ document.addEventListener("mousedown", (e) => { (window.downs ??= []).push([e.bu
         const p = await parts(page);
         const y = (p.host.top + p.host.bottom) / 2;
         for (const x of [(p.glyph.left + p.glyph.right) / 2, p.host.left + 4, p.host.right - 4]) {
-          await page.locator("body").click({ position: { x: 5, y: 600 } });
+          // Back to the body first. (A press 600px down the body's box landed past the short body, on the root, which takes no focus away.)
+          await page.evaluate(() => document.activeElement?.blur());
           assert.equal(await page.evaluate(() => document.activeElement?.tagName), "BODY");
           await page.mouse.click(x, y);
           assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-search-box-input")), true, `a press at ${x - p.host.left}px focuses the input`);
         }
-        await page.locator("body").click({ position: { x: 5, y: 600 } });
+        await page.evaluate(() => document.activeElement?.blur());
         await page.mouse.click((p.glyph.left + p.glyph.right) / 2, y, { button: "right" });
         const downs = await page.evaluate(() => window.downs);
         assert.ok(downs.every(([, prevented]) => prevented === false), `no press is prevented (${JSON.stringify(downs)})`);

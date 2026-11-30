@@ -36,6 +36,9 @@ const DUNES = `<svg viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidde
 const BUSY = `<svg viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true"><rect width="1440" height="600" fill="var(--basalt-art-field)"/><rect y="12" width="1440" height="22" fill="var(--basalt-art-mark)"/></svg>`;
 
 /** A page: the header, a stage (or not) and a long page below it. */
+// A page Chromium can restore a scroll position on: it restores one only into content laid out by the load, and createRoot's render lands in a later
+// task (a race the reload lost), so the root renders synchronously (flushSync) as the script runs.
+const synchronous = (body) => body.replace('createRoot(document.getElementById("root")).render(', 'flushSync(() => createRoot(document.getElementById("root")).render(').replace(/\);\s*$/, "));");
 const page = ({ stage = true, headroom = true, art = DUNES, header = "", below = 3200, extra = "" } = {}) => `document.body.style.margin = "0"; document.body.style.background = "var(--basalt-surface-page)";
   createRoot(document.getElementById("root")).render(<div>${HEADER(header)}${stage ? `<B.Stage headroom={${headroom}} art={${art}}><div style={{ height: 400, padding: "0 24px" }}><h1 data-quiet="headline" style={{ margin: 0, font: "600 32px/40px sans-serif" }}>A synthetic headline</h1></div></B.Stage>` : `<main style={{ height: 480 }} />`}${extra}<main style={{ height: ${below} }}><p id="anchor" style={{ marginTop: 1500 }}>Synthetic anchor.</p></main></div>);`;
 
@@ -446,7 +449,7 @@ describe("the change to smoked", () => {
 
   test("a restored scroll position leaves the bar smoked, with no fade", async () => {
     const html = (body) => `<html data-theme="dark"><head><meta charset="utf-8"><style>${css()}</style></head><body><div id="root"></div><script>${body}</script></body></html>`;
-    const script = await bundleFixture(page());
+    const script = await bundleFixture(synchronous(page()));
     const p = await browser.newPage({ viewport: { width: 1440, height: 800 } });
     await p.route("http://basalt.test/**", (route) => route.fulfill({ contentType: "text/html", body: html(script.replaceAll("</script", "<\\/script")) }));
     await p.goto("http://basalt.test/page");

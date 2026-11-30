@@ -441,6 +441,9 @@ describe("a palette in and beside a modal host (from A3-09)", () => {
 
 
   // The React side keeps its ToastProvider: React's toasts are unchanged; only the skill's module left.
+  // The skill's modals, as React's app below draws them (kept when the toast's cases left with the toast module, ea86a7f0).
+  const MODALS = `<dialog class="panel float modal dialog" id="d1" aria-label="One"><h2 class="dialog-title">One</h2><input class="input" id="i1" aria-label="One"></dialog><dialog class="panel float modal dialog" id="d2" aria-label="Two"><h2 class="dialog-title">Two</h2><input class="input" id="i2" aria-label="Two"></dialog>
+    <dialog class="panel float modal dialog" id="d3" aria-label="Three"><h2 class="dialog-title">Three</h2><input class="input" id="i3" aria-label="Three"></dialog><dialog class="panel float modal sheet" id="s" data-side="right" aria-label="Sheet"><h2 class="dialog-title">Sheet</h2><input class="input" id="si" aria-label="Sheet"></dialog>`;
   const REACT_APP = `function Overlays() {
     const [o1, s1] = React.useState(false), [o2, s2] = React.useState(false), [o3, s3] = React.useState(false), [os, ss] = React.useState(false), [op, sp] = React.useState(false);
     const t = B.useToast();
@@ -467,9 +470,10 @@ describe("a palette in and beside a modal host (from A3-09)", () => {
       const first = await selected();
       await p.keyboard.press("ArrowDown");
       assert.equal(await selected(), first, "a key in the dialog does not navigate the underlying palette");
+      // Tab stays in the dialog: the skill's holds one control, React's DialogContent draws its own close button beside the input, so Tab reaches that.
       await p.keyboard.press("Tab");
-      await p.waitForFunction(() => document.activeElement.id === "i1", null, { timeout: 3000 });
-      assert.equal(await p.evaluate(() => document.activeElement.id), "i1", "Tab stays in the dialog's only control");
+      await p.waitForFunction(() => { const box = document.getElementById("i1").closest("dialog, [role='dialog']"); return box.contains(document.activeElement); }, null, { timeout: 3000 });
+      assert.equal(await p.evaluate(() => document.getElementById("i1").closest("dialog, [role='dialog']").contains(document.activeElement)), true, "Tab stays in the dialog");
       await p.keyboard.press("Escape"); await settle(p);
       assert.equal(await p.locator(input).evaluate((el) => el === document.activeElement), true, "closing the dialog restores the palette input");
       await p.keyboard.press("ArrowDown");

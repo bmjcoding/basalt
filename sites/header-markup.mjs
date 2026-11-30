@@ -65,7 +65,7 @@ export function finishHeaders(source, where = "the page") {
       if (!actions) throw fail('has no <div class="basalt-bar-actions">');
       if (/<div\b/.test(actions[2])) throw fail("has a <div> inside its actions; the actions are the theme toggle and one .basalt-site-action");
       if (hasLinks || /basalt-site-action/.test(actions[2])) {
-        const trigger = `<button class="btn basalt-site-menu-trigger" type="button" data-variant="ghost" data-icon-only aria-label="${attr(label)}" aria-haspopup="dialog" aria-expanded="false">${MENU_GLYPH}</button>`;
+        const trigger = `<button class="btn basalt-site-menu-trigger" type="button" data-variant="ghost" data-icon-only data-edge="end" aria-label="${attr(label)}" aria-haspopup="dialog" aria-expanded="false">${MENU_GLYPH}</button>`;
         content = content.replace(actions[0], `${actions[1]}${actions[2]}${trigger}${actions[3]}`);
       }
     }

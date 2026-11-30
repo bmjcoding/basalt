@@ -85,13 +85,13 @@ function App() {
     f?.addEventListener("reset", cancel);
     return () => f?.removeEventListener("reset", cancel);
   }, []);
-  return <main><h1>Packet labels</h1>{${wrap(`<form id="f" ref={form} ${formAttrs} onInput={() => snap("react input")} onChange={() => snap("react change")}>
+  return <main><h1>Packet labels</h1>${wrap(`<form id="f" ref={form} ${formAttrs} onInput={() => snap("react input")} onChange={() => snap("react change")}>
     <B.Field label="Label photos" description="JPEG or PNG." invalid={Boolean(queue.refusal)} error={queue.refusal} ${field}>
       <B.FileDrop queue={queue} name="labels" accept="image/jpeg,image/png" ${drop} />
     </B.Field>
     <B.FileRows queue={queue} label="Label photos" ${rows} />
-    <button type="reset" id="reset">Reset</button>
-    <button type="submit" id="submit">Send</button>
+    <button type="reset" id="reset-button">Reset</button>
+    <button type="submit" id="send-button">Send</button>
   </form>`)}</main>;
 }
 ${render("<App />")}
@@ -281,7 +281,7 @@ hydrateRoot(root, <App />);`);
     await page.waitForTimeout(30);
     await agree(page, ["a.jpg", "b.jpg"], "after a canceled reset");
     await page.evaluate(() => { window.cancelReset = false; window.calls.remove = []; });
-    await page.locator("#reset").click();
+    await page.locator("#reset-button").click();
     await page.waitForTimeout(30);
     await agree(page, [], "after a reset (the browser's empty-name placeholder is not a file)");
     assert.deepEqual(await page.evaluate(() => window.calls.remove), [[["a.jpg", "b.jpg"], "reset"]]);
@@ -359,7 +359,7 @@ hydrateRoot(root, <App />);`);
     await page.getByRole("button", { name: "Remove a.jpg" }).click();
     await settle(page);
     assert.equal(await page.evaluate((id) => window.queue.update(id, { state: "sent" }), ids[0]), false);
-    await page.locator("#reset").click();
+    await page.locator("#reset-button").click();
     await page.waitForTimeout(30);
     assert.equal(await page.evaluate((id) => window.queue.update(id, { state: "sent" }), ids[1]), false);
     assert.equal(await page.locator(".basalt-file-row").count(), 0);
@@ -685,7 +685,7 @@ describe("focus and speech", () => {
     await page.evaluate(() => { const [a] = window.queue.entries; window.queue.update(a.id, { state: "sent" }); });
     await page.waitForTimeout(450);
     assert.equal(await said(page), "All 2 photos sent.");
-    await page.locator("#reset").click();
+    await page.locator("#reset-button").click();
     await page.waitForTimeout(450);
     assert.equal(await said(page), "Removed all 2 photos.");
     await page.close();
@@ -756,7 +756,8 @@ describe("focus and speech", () => {
     choosers = 0;
     await page.locator("input[type=file]").focus();
     for (const key of ["Enter", "Space"]) await page.keyboard.press(key);
-    await page.locator(".basalt-field-label").click();
+    // The input is aria-disabled while full (file-drop.tsx), so Playwright, which retargets a label to its control, would refuse the press: force it, since the press doing nothing is what this test checks.
+    await page.locator(".basalt-field-label").click({ force: true });
     await page.locator(".basalt-file-drop").click({ position: { x: 30, y: 30 } });
     await page.waitForTimeout(200);
     assert.equal(choosers, 0, "no chooser while full");
@@ -771,7 +772,7 @@ describe("focus and speech", () => {
     await page.getByRole("button", { name: "Remove a.jpg" }).click();
     await settle(page);
     assert.equal(await page.locator("input[type=file]").getAttribute("aria-invalid"), "true", "a Remove leaves the refusal");
-    await page.locator("#submit").click();
+    await page.locator("#send-button").click();
     await settle(page);
     assert.equal(await page.evaluate(() => window.submitted), true);
     assert.equal(await page.locator(".basalt-field-error").count(), 0, "the submit clears the refusal");
@@ -967,10 +968,10 @@ ${render("<App />")}`);
 const BLOCK21 = `${MAKE}
 import { PacketLabels } from "../../blocks/packet-labels/packet-labels.tsx";
 const upload = (f, report) => { const t = setTimeout(() => { if (f.name.startsWith("a")) report.sent(); else if (f.name.startsWith("b")) report.failed("the connection dropped"); else if (f.name.startsWith("c")) report.progress(40); else if (f.name.startsWith("d")) report.progress(null); }); return () => clearTimeout(t); };
-${render("<main><h1>Alder Seed Library</h1><PacketLabels upload={upload} /></main>")}`;
+${render("<main><h1>Alder Seed Library</h1><h2>Packets</h2><PacketLabels upload={upload} /></main>")}`;
 const BLOCK8 = (width = "none") => `${MAKE}
 import { ReportIncident } from "../../blocks/report-incident/report-incident.tsx";
-${render(`<main><h1>Switchboard</h1><div style={{ maxWidth: ${JSON.stringify(width)} }}><ReportIncident onReport={(d) => { window.report = d.getAll("photos").map((f) => f.name); }} /></div></main>`)}`;
+${render(`<main><h1>Switchboard</h1><h2>Incidents</h2><div style={{ maxWidth: ${JSON.stringify(width)} }}><ReportIncident onReport={(d) => { window.report = d.getAll("photos").map((f) => f.name); }} /></div></main>`)}`;
 const pickInto = (page, names) => page.evaluate((list) => {
   const input = document.querySelector("input[type=file]");
   const t = new DataTransfer();

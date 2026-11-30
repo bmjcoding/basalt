@@ -133,7 +133,7 @@ describe("1 to 3: toast.promise on the wait's two timings", () => {
         assert.equal(await live(page).count(), 3, "the running toast is queued");
         await page.evaluate(() => window.answer("sync"));
         await run(page, 0);
-        await page.locator(".basalt-toast", { hasText: "Kept 1" }).locator(".basalt-toast-close").click();
+        await page.locator(".basalt-toast", { hasText: "Kept 1" }).locator(".basalt-toast-close").dispatchEvent("click"); // the oldest is behind the stack, its Dismiss covered by the front toast: dismissed directly
         await run(page, 1000);
         const entered = page.locator(".basalt-toast", { hasText: "Library synced" });
         assert.equal(await entered.count(), 1);
@@ -153,6 +153,8 @@ describe("4: a toast's action that waits", () => {
       try {
         await page.evaluate(ACTION('window.ask("undo")'));
         await run(page, 0);
+        // The toast's entrance is a CSS transition on the document's own timeline (the fake clock holds timers only): its box is read once it has landed.
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => !a.effect?.target?.closest?.(".basalt-toast-drain")).map((a) => a.finished.catch(() => {}))));
         const action = page.locator(".basalt-toast-action");
         const rest = await box(action);
         await action.click();
@@ -206,7 +208,8 @@ describe("4: a toast's action that waits", () => {
       await run(page, 300);
       assert.equal(await mine.getAttribute("data-ending-style"), null, "not closed before its time");
       await run(page, 1000);
-      assert.equal(await mine.count(), 0, "closed on the time that was left");
+      // Closed is leaving: its exit runs on the page's own time, not the test's clock, so the node may still be there with its ending style.
+      assert.equal(await page.locator(`.basalt-toast[data-toast-id="${id}"]:not([data-ending-style])`).count(), 0, "closed on the time that was left");
     } finally { await page.close(); }
   });
 
@@ -323,7 +326,7 @@ describe("6 and 7: the queued seat, showAfter 0, and an unmount", () => {
         await run(page, 400);
         await page.evaluate(() => window.answer("sync"));
         await run(page, 0);
-        await page.locator(".basalt-toast", { hasText: "Kept 1" }).locator(".basalt-toast-close").click();
+        await page.locator(".basalt-toast", { hasText: "Kept 1" }).locator(".basalt-toast-close").dispatchEvent("click"); // the oldest is behind the stack, its Dismiss covered by the front toast: dismissed directly
         await run(page, 1000);
         const entered = page.locator(".basalt-toast", { hasText: "Library synced" });
         assert.equal(await entered.locator(".basalt-toast-seat").count(), seat ? 1 : 0);

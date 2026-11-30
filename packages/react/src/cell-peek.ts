@@ -335,7 +335,10 @@ export function useCellPeek(table: React.RefObject<HTMLTableElement | null>, ena
       if (records.some((record) => sheetNode(record.target) || [...record.addedNodes, ...record.removedNodes].some((node) => sheetNode(node)))) scheduleAll();
     });
     sheets.observe(doc.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["media", "disabled", "href"] });
-    doc.addEventListener("load", scheduleAll, true);
+    // A load: a `<link>` sheet that arrives later, an image, a frame. An inline `<style>` fires one too, after its insertion, which the sheets observer has already
+    // taken: counted again it would measure every cell a second time whenever the event lands after the frame that measured.
+    const loaded = (event: Event) => { if (!(event.target instanceof win.HTMLStyleElement)) scheduleAll(); };
+    doc.addEventListener("load", loaded, true);
     // A font that arrives later (the page's, or one a new line of text asks for) changes every width; fonts already loaded at mount need no second look.
     doc.fonts?.addEventListener("loadingdone", scheduleAll);
     win.addEventListener("resize", scheduleAll);
@@ -357,7 +360,7 @@ export function useCellPeek(table: React.RefObject<HTMLTableElement | null>, ena
       mutation.disconnect();
       spacing.disconnect();
       sheets.disconnect();
-      doc.removeEventListener("load", scheduleAll, true);
+      doc.removeEventListener("load", loaded, true);
       doc.fonts?.removeEventListener("loadingdone", scheduleAll);
       plate?.remove();
       for (const cell of root.querySelectorAll("[data-cut]")) {

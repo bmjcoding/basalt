@@ -51,7 +51,9 @@ export function Avatar({ name, src, size = 32, initials: own, fallback, presence
   const parts = (
     <>
       {src ? <BaseAvatar.Image src={src} alt="" className="basalt-avatar-image" /> : null}
-      <BaseAvatar.Fallback aria-hidden="true" className="basalt-avatar-fallback">{fallback ?? (initials || "?")}</BaseAvatar.Fallback>
+      {/* The initials are generated content (DECISIONS 525, WCAG 2.5.3): drawn, never text in the tree, so a control holding the avatar is named by its own
+          label ("Account: Rui Okafor") and not held to contain the letters. An app's own `fallback` is its node, as given. */}
+      <BaseAvatar.Fallback aria-hidden="true" className="basalt-avatar-fallback" data-initials={fallback == null ? initials || "?" : undefined}>{fallback ?? null}</BaseAvatar.Fallback>
     </>
   );
   if (!presence) {

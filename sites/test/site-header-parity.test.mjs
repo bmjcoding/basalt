@@ -26,6 +26,10 @@ export const DIFFERENCES = [
     area, pair: "theme toggle name", prop: "ariaLabel", react: "Switch theme", skill: (theme) => (theme === "dark" ? "Switch to light theme" : "Switch to dark theme"),
     reason: "The skill's theme module owns the toggle: it sets the button's icon (Sun or Moon, Phosphor) and its name, which says what a press switches to. React's toggle is whatever IconButton the app passes; the fixture's is named \"Switch theme\" and draws a core glyph. Its box, ink and ring are compared and match.",
   })),
+  {
+    area: "menu", pair: "sheet", prop: "overflowY", react: "hidden", skill: "auto", widths: [390],
+    reason: "Since the cut-content fades (cimip-gaps-3 t7) React's Sheet is a fade host: the sheet clips and its port (.basalt-sheet-scroll) scrolls and fades the edge that hides more. The stand-in's sheet scrolls itself and draws no fade. Both scroll inside at the viewport's height with overscroll contained; the three-link fixture never overflows, so nothing else differs. Closed when the stand-in is replaced by the skill's header module, or ported with the skill's fade module.",
+  },
 ];
 
 // What is different by design and cannot be read from a computed style, so it is not in the list above. Each is asserted by a test below.

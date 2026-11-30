@@ -303,12 +303,12 @@ describe("the blocks (section 5), mounted as delivered", () => {
     await page.getByRole("combobox", { name: /Bike/ }).click();
     await page.getByRole("option", { name: "Green cargo bike" }).click();
     await page.getByLabel("What needs fixing").fill("The chain slips under load");
-    await page.getByLabel("Text me when the bike is ready").check();
+    await page.getByRole("checkbox", { name: "Text me when the bike is ready" }).check();
   };
   const kept = async (page) => {
     assert.match(await page.getByRole("combobox", { name: /Bike/ }).textContent(), /Green cargo bike/);
     assert.equal(await page.getByLabel("What needs fixing").inputValue(), "The chain slips under load");
-    assert.ok(await page.getByLabel("Text me when the bike is ready").isChecked());
+    assert.ok(await page.getByRole("checkbox", { name: "Text me when the bike is ready" }).isChecked());
   };
 
   test("block 17: changing the day clears a time the new day does not offer and keeps every other field", async () => {
@@ -372,7 +372,9 @@ describe("the blocks (section 5), mounted as delivered", () => {
     assert.match(await said(), /Saturday, December 12, 2026/);
     await type(page, "");
     assert.match(await said(), /No day chosen/);
-    await page.getByRole("radio", { name: /Lemon cucumber/ }).check();
+    // The card is what a reader presses (its label covers the native input, DECISIONS 502); the radio it holds is what is checked.
+    await page.locator(".basalt-choice-card", { hasText: "Lemon cucumber" }).click();
+    assert.ok(await page.getByRole("radio", { name: /Lemon cucumber/ }).isChecked());
     assert.match(await said(), /Lemon cucumber/);
     await page.close();
   });
@@ -597,7 +599,7 @@ describe("pass 1 (Astra's review of PR 188): what is seen, what is valid and wha
       window.frames = [];
       const look = () => {
         const el = document.querySelector(".basalt-calendar-popover");
-        if (el) window.frames.push({ starting: el.hasAttribute("data-starting-style"), input: el.getAttribute("data-input"), duration: getComputedStyle(el).transitionDuration });
+        if (el) window.frames.push({ starting: el.hasAttribute("data-starting-style"), input: el.getAttribute("data-input"), duration: getComputedStyle(el).transitionDuration, opacity: getComputedStyle(el).opacity });
         requestAnimationFrame(look);
       };
       requestAnimationFrame(look);
@@ -606,7 +608,11 @@ describe("pass 1 (Astra's review of PR 188): what is seen, what is valid and wha
     await page.locator(".basalt-calendar-popover").waitFor();
     await settle(page);
     const frames = await page.evaluate(() => window.frames);
-    assert.ok(frames.some((frame) => frame.starting && frame.input !== "key" && !/^0s/.test(frame.duration)), `the first opening has its entrance: ${JSON.stringify(frames)}`);
+    // Base UI draws the starting frame with its transitions off (getDisabledMountTransitionStyles), so the starting style lands at once; the entrance is
+    // the next frame, which leaves it over the pointer's duration. So: a starting frame at opacity 0, then the first frame after it eases out of it.
+    const start = frames.findIndex((frame) => frame.starting && frame.opacity === "0");
+    const next = frames[start + 1];
+    assert.ok(start >= 0 && next && !next.starting && next.input !== "key" && !/^0s/.test(next.duration) && Number(next.opacity) < 1, `the first opening has its entrance: ${JSON.stringify(frames)}`);
     await page.close();
   });
 
@@ -714,9 +720,11 @@ describe("pass 1 (Astra's review of PR 188): what is seen, what is valid and wha
     await page.keyboard.press("Alt+ArrowDown");
     await page.locator(".basalt-calendar-popover").waitFor();
     await settle(page);
-    await page.keyboard.press("Tab");
+    // The roving day, then the Today key in the foot (the owner, 29 Nov), are the popover's stops: Tab goes past both to leave it.
+    for (let i = 0; i < 4 && (await page.evaluate(() => Boolean(document.activeElement?.closest(".basalt-calendar-popover")))); i++) await page.keyboard.press("Tab");
     await settle(page);
     assert.equal(await page.locator(".basalt-calendar-popover").count(), 0, "Tab out dismisses the non-modal popover");
+    assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), "BODY", "and focus goes on, never to the page");
     await page.close();
   });
 

@@ -11,7 +11,8 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// A device-width viewport tag, so a phone lays out at 390 and not at 980 scaled down.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const style = (locator, ...props) => locator.evaluate((el, props) => Object.fromEntries(props.map((p) => [p, getComputedStyle(el)[p]])), props);
 const before_ = (locator, ...props) => locator.evaluate((el, props) => Object.fromEntries(props.map((p) => [p, getComputedStyle(el, "::before")[p]])), props);
 const box = (locator) => locator.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; });
@@ -140,7 +141,9 @@ for (const theme of ["dark", "light"]) {
         assert.ok(ring.boxShadow.includes(surface) && /inset/.test(ring.boxShadow), `the inner band is the level surface (${surface}): ${ring.boxShadow}`);
         assert.ok(!ring.boxShadow.includes("rgb(117, 117, 117)"), "never the palette's checked ink");
         const ratio = await page.evaluate(([a, b]) => {
-          const lum = (c) => { const [r, g, bl] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+          // The tokens are oklch() colours: each is read as painted (one canvas pixel), not by its digits.
+          const rgb = (c) => { const k = document.createElement("canvas"); k.width = k.height = 1; const x = k.getContext("2d"); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+          const lum = (c) => { const [r, g, bl] = rgb(c).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
           const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
           return (hi + 0.05) / (lo + 0.05);
         }, [ring.outlineColor, surface]);
@@ -210,7 +213,8 @@ for (const theme of ["dark", "light"]) {
     });
 
     test("RailTooltip is the same tooltip", async () => {
-      const { page } = await open(`<B.TooltipProvider><B.RailTooltip defaultOpen content="Version 2.4"><B.Button>v</B.Button></B.RailTooltip></B.TooltipProvider>`, { theme, ...DESKTOP });
+      // RailTooltip is the module AppShell loads on demand (dist/rail-tooltip.js), not a package export: the fixture imports it from there.
+      const { page } = await fixturePage(browser, `import { RailTooltip } from "./dist/rail-tooltip.js";\ncreateRoot(document.getElementById("root")).render(<B.TooltipProvider><RailTooltip defaultOpen content="Version 2.4"><B.Button>v</B.Button></RailTooltip></B.TooltipProvider>);`, { theme, ...DESKTOP });
       await settle(page);
       const tip = page.locator(".basalt-tooltip");
       assert.equal(await tip.getAttribute("data-level"), null);
@@ -349,7 +353,8 @@ for (const theme of ["dark", "light"]) {
       const actions = page.locator(".basalt-callout-actions");
       const a = await box(actions);
       const c = await box(callout);
-      near(icon.y + icon.height / 2, title.y + title.height / 2, "the icon on the title's centre", 1);
+      // A status mark on its title's line rises by size-icon-lift (1.5px) to the capitals' centre (DECISIONS 468).
+      near(icon.y + icon.height / 2, title.y + title.height / 2 - 1.5, "the icon on the title's centre, lifted by size-icon-lift", 1);
       near(a.y + a.height / 2, title.y + title.height / 2, "the actions on the title's centre", 1);
       assert.equal((await style(actions, "marginTop")).marginTop, "0px");
       near(c.right - 1 - 16, a.right, "the actions end at the callout's padding", 1);

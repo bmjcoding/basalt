@@ -91,7 +91,9 @@ ${render("<App />")}`;
   test("the chosen option filtered out: no id that no element carries, focused or not", async () => {
     const page = await open(LIST);
     assert.equal((await pointer(page)).text, "Ben Okafor");
-    await page.evaluate(() => window.filter("a"));
+    // "an" leaves Ana Ruiz alone ("a" kept Ben Okafor, so the chosen option was never filtered out).
+    await page.evaluate(() => window.filter("an"));
+    assert.deepEqual(await page.locator('[role="option"]').allTextContents(), ["Ana Ruiz"]);
     let now = await pointer(page);
     assert.ok(now.id === null || now.drawn, `unfocused: ${JSON.stringify(now)}`);
     await page.locator('[role="listbox"]').focus();
@@ -262,7 +264,8 @@ describe("the look study's table item: a hidden header label in a scrolled Table
     const page = await open(`${render(`<div style={{ padding: 16 }}><B.TableContainer label="Repairs"><B.Table columns={[{ width: 140 }, { width: 220 }, { width: 220 }, {}]} minWidth={900}>
   <B.TableHeader><B.TableRow><B.TableHead>Bike</B.TableHead><B.TableHead>Fault</B.TableHead><B.TableHead>Mechanic</B.TableHead><B.TableHead><B.VisuallyHidden>Actions</B.VisuallyHidden></B.TableHead></B.TableRow></B.TableHeader>
   <B.TableBody><B.TableRow><B.TableRowHead>Tourer 3</B.TableRowHead><B.TableCell>Rear hub bearing worn</B.TableCell><B.TableCell>Priya</B.TableCell><B.TableCell><B.Button size="sm">Open</B.Button></B.TableCell></B.TableRow></B.TableBody>
-</B.Table></B.TableContainer></div>`)}`, PHONE);
+</B.Table></B.TableContainer></div>`)}`, { ...PHONE, viewportMeta: true });
+    // An app's device-width viewport tag: without it a mobile page lays out at 980 and the 900 table fits, so nothing scrolls.
     const wide = () => page.evaluate(() => document.scrollingElement.scrollWidth - document.scrollingElement.clientWidth);
     assert.equal(await wide(), 0, "at rest");
     await page.evaluate(() => { const port = document.querySelector(".basalt-table-container"); port.scrollLeft = port.scrollWidth; });

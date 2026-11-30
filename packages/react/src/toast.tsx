@@ -754,7 +754,16 @@ function ToastItem({ toast, front, swipe }: { toast: ReturnType<typeof BaseToast
             {action.label}
           </BaseToast.Action>
         ) : null}
-        <BaseToast.Close className="basalt-button basalt-toast-close" data-variant="ghost" data-size="xs" data-icon-only="" aria-label="Dismiss">
+        {/* Base UI keeps Close out of the accessibility tree while the stack is collapsed; it is out of the tab order then too, so no element is hidden and
+            focusable (DECISIONS 521). The stack expands on focus within it (F6, then Tab, reaches Close) and on hover. */}
+        <BaseToast.Close
+          className="basalt-button basalt-toast-close"
+          data-variant="ghost"
+          data-size="xs"
+          data-icon-only=""
+          aria-label="Dismiss"
+          render={(props) => <button {...(props as React.ButtonHTMLAttributes<HTMLButtonElement> & { ref?: React.Ref<HTMLButtonElement> })} tabIndex={expanded ? (props as { tabIndex?: number }).tabIndex : -1} />}
+        >
           <Icon icon={CloseGlyph} size={16} />
         </BaseToast.Close>
       </BaseToast.Content>

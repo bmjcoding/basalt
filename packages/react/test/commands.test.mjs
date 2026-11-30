@@ -283,13 +283,14 @@ describe("the command list in the page", () => {
     await page.focus(".basalt-command-input");
     await page.fill(".basalt-command-input", "zzz");
     await settle(page);
-    const none = page.locator(".basalt-command-none");
+    // The shown block, not the unseen, inert copy the panel measures to keep room for it (.basalt-command-none-sizer).
+    const none = page.locator(".basalt-command-none:not(.basalt-command-none-sizer)");
     assert.equal(await none.locator("p").textContent(), "Nothing matches “zzz”.");
     assert.equal(await page.locator("[role=listbox] button, [role=listbox] .basalt-command-none").count(), 0, "outside the listbox");
     assert.equal(await none.evaluate((el) => !el.closest("[role=listbox]")), true);
     const held = await box(page.locator(".basalt-command-body"));
     const where = await box(none);
-    assert.ok(Math.abs(where.h - held.h) <= 0.5 && Math.abs(where.y - held.y) <= 0.5, "it fills the held area");
+    assert.ok(Math.abs(where.h - held.h) <= 0.5 && Math.abs(where.y - held.y) <= 0.5, `it fills the held area: ${JSON.stringify([where, held])}`);
     assert.equal(await none.getByRole("button", { name: "Clear search" }).evaluate((el) => el.getAttribute("data-variant")), "ghost");
     await none.getByRole("button", { name: "Clear search" }).click();
     assert.equal(await page.inputValue(".basalt-command-input"), "");
@@ -388,7 +389,8 @@ describe("cmdk stays a dynamic import, and an early query survives it", () => {
     assert.equal(await page.locator("[cmdk-item]").count(), 0, "cmdk has not arrived");
     assert.equal(await page.locator("[role=option]").count(), 10, "the rows are drawn as they will be");
     assert.equal(await page.locator("[role=region]").getAttribute("aria-busy"), "true");
-    const before = await box(page.locator(".basalt-command-page"));
+    // The panel hugs its rows and the page keeps its unfiltered height under it (DECISIONS 336, Q6): what follows is placed by the host's split box.
+    const before = await box(page.locator(".basalt-command-split"));
     await page.focus(".basalt-command-input");
     await page.keyboard.type("duplic");
     await page.evaluate(() => window.__release());
@@ -396,8 +398,8 @@ describe("cmdk stays a dynamic import, and an early query survives it", () => {
     assert.equal(await page.inputValue(".basalt-command-input"), "duplic", "the text survived");
     assert.equal(await page.locator("[cmdk-item]").count(), 1, "and filtered the list");
     await settle(page);
-    const after = await box(page.locator(".basalt-command-page"));
-    assert.equal(after.h, before.h, "the panel did not change height when the chunk landed (0px)");
+    const after = await box(page.locator(".basalt-command-split"));
+    assert.equal(after.h, before.h, "the room the panel keeps did not change height when the chunk landed (0px)");
     assert.equal(after.w, before.w);
     await page.close();
   });
@@ -461,10 +463,11 @@ describe("list plus preview", () => {
     await page.close();
     const again = await open(listFixture(tall).replace("window.__w ?? 640", "900"));
     await ready(again.page);
-    const m = await again.page.evaluate(() => { const list = document.querySelector(".basalt-command-page").getBoundingClientRect(); const pane = document.querySelector(".basalt-command-pane"); return { mode: document.querySelector(".basalt-command-split").dataset.mode, listH: list.height, paneH: pane.getBoundingClientRect().height, scrolls: pane.scrollHeight > pane.clientHeight, overflow: getComputedStyle(pane).overflowY }; });
+    const m = await again.page.evaluate(() => { const list = document.querySelector(".basalt-command-page").getBoundingClientRect(); const pane = document.querySelector(".basalt-command-pane"); const body = pane.querySelector(".basalt-command-pane-body"); return { mode: document.querySelector(".basalt-command-split").dataset.mode, listH: list.height, paneH: pane.getBoundingClientRect().height, scrolls: body.scrollHeight > body.clientHeight, overflow: getComputedStyle(body).overflowY }; });
     assert.equal(m.mode, "split");
     assert.equal(m.paneH, m.listH);
-    assert.equal(m.scrolls, true);
+    // The pane keeps its rim and clips; its body is what scrolls, and fades at the edge that hides more (cut content fades, cimip-gaps-3 t7).
+    assert.equal(m.scrolls, true, JSON.stringify(m));
     assert.equal(m.overflow, "auto");
     await again.page.close();
   });
@@ -742,7 +745,8 @@ describe("two-line rows", () => {
     await settle(page);
     const row = page.locator("[cmdk-item]", { hasText: "New sandbox" });
     const m = await row.evaluate((el) => { const r = el.getBoundingClientRect(); const d = el.querySelector(".basalt-menu-item-description").getBoundingClientRect(); const chip = el.querySelector(".basalt-kbd").getBoundingClientRect(); const label = el.querySelector(".basalt-menu-item-label").getBoundingClientRect(); const icon = el.querySelector(".basalt-icon").getBoundingClientRect(); return { dRight: d.right, rowRight: r.right, chipRight: chip.right, chipCentre: chip.top + chip.height / 2, labelCentre: label.top + label.height / 2, iconCentre: icon.top + icon.height / 2, dLeft: d.left, labelLeft: label.left }; });
-    assert.equal(m.dRight, m.rowRight - 12, "the description ends at the row's content edge, the chip's edge");
+    // The one popup row is padded space-2 (8) inside its hit area (look port M1, DECISIONS 497).
+    assert.equal(m.dRight, m.rowRight - 8, "the description ends at the row's content edge, the chip's edge");
     assert.equal(m.chipRight, m.dRight);
     assert.equal(m.dLeft, m.labelLeft, "from the text's edge");
     assert.equal(m.chipCentre, m.labelCentre, "the chip is centred on the title line");
@@ -813,7 +817,8 @@ describe("two-line rows", () => {
       await settle(page);
     }
     assert.deepEqual(heights.map(([, plate, row]) => plate === row), [true, true, true, true]);
-    assert.deepEqual(heights.map(([, plate]) => plate), ["58px", "58px", "40px", "58px"]);
+    // Two lines 50, one line 32 (foundations, "Two-line rows": the one popup row, DECISIONS 497).
+    assert.deepEqual(heights.map(([, plate]) => plate), ["50px", "50px", "32px", "50px"]);
     await page.close();
   });
 
@@ -871,14 +876,16 @@ describe("two-line rows", () => {
 describe("T1: Clear sits right after the count, and the count reserves its widest form", () => {
   const CHIPS = `const options = [{ value: "a", label: "Running" }, { value: "b", label: "Queued" }, { value: "c", label: "Failed" }, { value: "d", label: "Stopped" }];
     function App() { const [v, setV] = React.useState([]); window.setV = setV; return <div style={{ padding: 24, width: 700 }}><B.MultiSelect label="Status" options={options} value={v} onValueChange={setV} /></div>; }`;
-  test("Clear is 8px after the count and never moves from Any to 2 of 4 to 4 of 4; it stays mounted and aria-disabled at zero, keeping focus", async () => {
+  // The head is label, Clear, count (DECISIONS 336, Q1): Clear never moves as the count changes, and the count's spare room is the row's open end.
+  test("Clear is 8px after the label, the count 8px after Clear, and Clear never moves from Any to 2 of 4 to 4 of 4; it stays mounted and aria-disabled at zero, keeping focus", async () => {
     const { page } = await open(`${CHIPS} ${render("<App />")}`);
     await page.waitForSelector(".basalt-filter-head");
     await settle(page);
-    const where = async () => ({ clear: (await box(page.locator(".basalt-filter-clear"))).x, count: await box(page.locator(".basalt-filter-count")) });
+    const where = async () => ({ clear: (await box(page.locator(".basalt-filter-clear"))).x, clearBox: await box(page.locator(".basalt-filter-clear")), label: await box(page.locator(".basalt-filter-label")), count: await box(page.locator(".basalt-filter-count")) });
     const any = await where();
     assert.equal(await page.locator(".basalt-filter-count-value").textContent(), "Any");
-    assert.equal(Math.round(any.clear - any.count.right), 8, "Clear sits space-2 after the count");
+    assert.equal(Math.round(any.clear - any.label.right), 8, "Clear sits space-2 after the label");
+    assert.equal(Math.round(any.count.x - any.clearBox.right), 8, "and the count space-2 after Clear");
     for (const value of [["a"], ["a", "b"], ["a", "b", "c", "d"]]) {
       await page.evaluate((v) => window.setV(v), value);
       await settle(page);
@@ -910,10 +917,11 @@ describe("T1: Clear sits right after the count, and the count reserves its wides
     const { page } = await open(body);
     await page.locator(".basalt-filter-trigger").click();
     await page.waitForSelector(".basalt-filter-foot");
-    const foot = await page.locator(".basalt-filter-foot").evaluate((el) => ({ count: el.querySelector(".basalt-filter-count").getBoundingClientRect().left - el.getBoundingClientRect().left, clearRight: el.getBoundingClientRect().right - el.querySelector(".basalt-filter-clear").getBoundingClientRect().right, text: el.querySelector(".basalt-filter-count").textContent }));
+    // The count at the foot's start and Clear at its end: space-4 in, Clear hung by its padding so its word ends there (DECISIONS 336, S12).
+    const foot = await page.locator(".basalt-filter-foot").evaluate((el) => ({ count: el.querySelector(".basalt-filter-count").getBoundingClientRect().left - el.getBoundingClientRect().left, clearRight: el.getBoundingClientRect().right - el.querySelector(".basalt-filter-clear .basalt-button-label").getBoundingClientRect().right, text: el.querySelector(".basalt-filter-count").textContent }));
     assert.equal(foot.text, "2 of 12");
-    assert.ok(Math.abs(foot.count - 12) < 0.5, `the count starts 12px in (${foot.count})`);
-    assert.ok(Math.abs(foot.clearRight - 12) < 0.5, `Clear ends 12px in (${foot.clearRight})`);
+    assert.ok(Math.abs(foot.count - 16) < 0.5, `the count starts 16px in (${foot.count})`);
+    assert.ok(Math.abs(foot.clearRight - 16) < 0.5, `Clear's word ends 16px in (${foot.clearRight})`);
     await page.close();
   });
 });

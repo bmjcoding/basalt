@@ -318,7 +318,8 @@ describe("the narrow menu's first row is the pause control in its Button form (1
   test("at 390 the row is the first thing after the band, below it and before the links, and a keyboard reaches it", async () => {
     const { page } = await open(render("<Page />", BAR), MENU);
     await openMenu(page);
-    const order = await page.evaluate(() => { const sheet = document.querySelector(".basalt-site-menu"); return [...sheet.children].map((c) => ["basalt-site-menu-band", "basalt-site-menu-loops", "basalt-site-menu-nav", "basalt-site-menu-foot"].find((k) => c.classList.contains(k))).filter(Boolean); });
+    // In document order: the sheet's parts sit in its scroll port (FadePort, the cut-content fade of DECISIONS 395), not directly in the sheet.
+    const order = await page.evaluate(() => { const sheet = document.querySelector(".basalt-site-menu"); return [...sheet.querySelectorAll(".basalt-site-menu-band, .basalt-site-menu-loops, .basalt-site-menu-nav, .basalt-site-menu-foot")].map((c) => ["basalt-site-menu-band", "basalt-site-menu-loops", "basalt-site-menu-nav", "basalt-site-menu-foot"].find((k) => c.classList.contains(k))); });
     assert.deepEqual(order.slice(0, 3), ["basalt-site-menu-band", "basalt-site-menu-loops", "basalt-site-menu-nav"]);
     const row = await page.evaluate(() => { const r = document.querySelector(".basalt-site-menu-loops"); const b = r.querySelector(".basalt-button"); const band = document.querySelector(".basalt-site-menu-band").getBoundingClientRect(); const nav = document.querySelector(".basalt-site-menu-nav").getBoundingClientRect(); const box = b.getBoundingClientRect(); return { text: b.textContent.trim(), pressed: b.getAttribute("aria-pressed"), below: box.top >= band.bottom - 0.5, above: box.bottom <= nav.top + 0.5, h: box.height }; });
     assert.deepEqual([row.text, row.pressed, row.below, row.above], ["Pause animations", "false", true, true]);

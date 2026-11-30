@@ -38,7 +38,7 @@ const wordAt = (page, selector, word) => page.locator(selector).first().evaluate
 
 for (const scheme of ["dark", "light"]) {
   describe(`${scheme}: no selection on a choice (DECISIONS 502)`, () => {
-    for (const [name, selector, word] of [["a choice label", ".choice", "Heirloom"], ["a filter chip", ".chip", "Audio"]]) {
+    for (const [name, selector, word] of [["a choice label", ".choice", "Heirloom"], ["a filter chip", ".chip", "Printed"]]) {
       test(`${name}: a press, a double click and a drag paint no selection`, async () => {
         const { page, context } = await openHtml(browser, html, { scheme });
         const at = await wordAt(page, selector, word);

@@ -42,7 +42,8 @@ describe("m4 in the sources", () => {
     const src = (f) => read(pkg, "src", f);
     assert.match(src("menu.tsx"), /collisionAvoidance=\{collisionAvoidance \?\? KEEP_AXIS\}[^>]*collisionPadding=\{collisionPadding \?\? EDGE_PADDING\}/);
     assert.match(src("feedback.tsx"), /collisionPadding=\{collisionPadding \?\? EDGE_PADDING\}/);
-    assert.match(src("display.tsx"), /BaseTooltip\.Positioner[^>]*collisionPadding=\{EDGE_PADDING\} collisionAvoidance=\{KEEP_AXIS\}/);
+    // The tooltip draws with its provider's primitive (display.tsx's tooltip host, `Base`, BaseTooltip when there is no provider), so the positioner is `Base.Positioner`.
+    assert.match(src("display.tsx"), /Base(?:Tooltip)?\.Positioner[^>]*collisionPadding=\{EDGE_PADDING\} collisionAvoidance=\{KEEP_AXIS\}/);
     for (const f of ["choice.tsx", "forms.tsx", "filter.tsx", "anchored-popover.tsx"]) assert.match(src(f), /collisionPadding=\{EDGE_PADDING\}/, f);
     for (const f of ["release-sources.tsx", "stream-more.tsx"]) assert.match(src(f), /collisionPadding=\{16\}/, f);
     assert.match(src("popup-input.ts"), /EDGE_PADDING = 8;/);
@@ -76,7 +77,8 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// With an app's device-width viewport tag (fixturePage's viewportMeta): without it a mobile page lays out at 980, wider than the 720 rules these tests are about.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
 /** Real Tab presses until focus is on `selector` (at most 16): the keyboard's own path, never a programmatic focus. */
 async function tabTo(page, selector) {
@@ -96,11 +98,22 @@ const open = async (body, options = DESKTOP, theme = "dark") => {
 /**
  * The shell's transition-duration while it carries the starting (or ending) style, sampled by an observer set up before the action, so the mark (cleared once the
  * transition is done) is read in the frame that matters. Never empty: a shell that never carried the phase fails.
+ *
+ * Base UI (since 1.0, getDisabledMountTransitionStyles) writes an inline `transition: none` on a popup for the frame it mounts with the starting style, so the
+ * starting values are taken without a transition; the opening transition starts in the frame that removes both, from the starting values. So a sample
+ * under that inline style is not the transition, and the duration a shell leaves its phase with is: that is the one that runs.
  */
 async function durationIn(page, selector, phase, act, settleMs = 300) {
   await page.evaluate(([s, ph]) => {
     window.__seen = [];
-    const look = () => { for (const el of document.querySelectorAll(s)) if (el.hasAttribute(ph)) window.__seen.push(getComputedStyle(el).transitionDuration.split(",")[0]); };
+    const inPhase = new WeakSet();
+    const look = () => {
+      for (const el of document.querySelectorAll(s)) {
+        const duration = getComputedStyle(el).transitionDuration.split(",")[0];
+        if (el.hasAttribute(ph)) { inPhase.add(el); if (el.style.transitionProperty !== "none" && el.style.transition !== "none") window.__seen.push(duration); }
+        else if (inPhase.has(el)) { inPhase.delete(el); window.__seen.push(duration); }
+      }
+    };
     window.__watch?.disconnect();
     window.__watch = new MutationObserver(look);
     window.__watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: [ph, "data-input"] });
@@ -183,7 +196,15 @@ for (const theme of ["dark", "light"]) {
     test("a Stat's hint opened by a key runs no transition, the first open through the lazy mount included; a press eases", async () => {
       const { page } = await open(render(`<B.Stats><B.Stat label="Sailings" value="12" hint="Counted at the pier." /></B.Stats>`), DESKTOP, theme);
       await page.focus(".basalt-stat-hint");
-      assert.deepEqual(new Set(await durationIn(page, ".basalt-popover", "data-starting-style", () => page.keyboard.press("Enter"), 800)), new Set(["0s"]));
+      // The first open goes through the lazy mount: the popover mounts already open, so Base UI gives it no starting style at all, and what is held is that
+      // no transition runs (a transition of 0s fires no transitionrun).
+      await page.evaluate(() => { window.__runs = []; document.addEventListener("transitionrun", (e) => { if (e.target.closest?.(".basalt-popover")) window.__runs.push(`${e.propertyName} ${e.target.className}`); }, true); });
+      await page.keyboard.press("Enter");
+      await page.waitForSelector(".basalt-popover");
+      await page.waitForTimeout(800);
+      assert.deepEqual(await page.evaluate(() => window.__runs), [], "the key's first open runs no transition");
+      // The popover takes focus when it opens (it is a dialog), so the second press is made on the trigger, as a reader who tabs back to it would.
+      await page.focus(".basalt-stat-hint");
       assert.deepEqual(new Set(await durationIn(page, ".basalt-popover", "data-ending-style", () => page.keyboard.press("Enter"))), new Set(["0s"]), "a second key press on the trigger closes it at once");
       await settle(page);
       assert.ok((await durationIn(page, ".basalt-popover", "data-starting-style", () => page.click(".basalt-stat-hint"))).includes("0.15s"));
@@ -226,20 +247,28 @@ for (const theme of ["dark", "light"]) {
       assert.ok(last);
       await page.close();
     });
-    test("pinched to 2× after it opens, a corner menu moves inside the visual viewport; it follows the visual viewport as it resizes", async () => {
+    // DECISIONS 526 (ruling 2): a pinch made after a React popup opens is Base UI's limit, recorded in foundations ("Placement"): Base UI places it in the
+    // layout viewport's room, beside its opener, and not inside what the pinch leaves seen (micro-details m4, M3: "a fault to report with the
+    // measurement, not a thing to patch round"; at 2x a corner menu measured 1121 to 1359 against a seen 0 to 720). Before the pinch it is inside what is seen.
+    test("pinched to 2× after it opens, a corner menu stays beside its opener inside the layout viewport (Base UI's documented limit); it stays there as the window resizes", async () => {
       const { page } = await open(render(`<div style={{ position: "absolute", right: 16, top: 16 }}>${MENU()}</div>`), { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, theme);
       await page.focus("#trigger");
       await page.keyboard.press("Enter");
       await settle(page);
-      const inside = () => page.$eval(".basalt-menu", (el) => { const r = el.getBoundingClientRect(); const v = visualViewport; return r.left >= v.offsetLeft + 7.5 && r.right <= v.offsetLeft + v.width - 7.5 && r.top >= v.offsetTop + 7.5 && r.bottom <= v.offsetTop + v.height - 7.5; });
+      const seen = () => page.$eval(".basalt-menu", (el) => { const r = el.getBoundingClientRect(); const v = visualViewport; return r.left >= v.offsetLeft + 7.5 && r.right <= v.offsetLeft + v.width - 7.5 && r.top >= v.offsetTop + 7.5 && r.bottom <= v.offsetTop + v.height - 7.5; });
+      const placed = () => page.$eval(".basalt-menu", (el) => {
+        const r = el.getBoundingClientRect();
+        const t = document.getElementById("trigger").getBoundingClientRect();
+        return { inLayout: r.left >= 7.5 && r.right <= document.documentElement.clientWidth - 7.5 && r.top >= 7.5, beside: Math.abs(r.top - (t.bottom + 6)) <= 0.5 };
+      });
+      assert.ok(await seen(), "inside what is seen before the pinch");
       const cdp = await page.context().newCDPSession(page);
-      // The pinch, after the menu is open: the visual viewport shrinks and moves, and the menu follows it.
       await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
       await page.waitForTimeout(200);
-      assert.ok(await inside(), "inside what is seen after the pinch");
+      assert.deepEqual(await placed(), { inLayout: true, beside: true }, "after the pinch: beside its opener, 8px inside the layout viewport");
       await page.setViewportSize({ width: 1440, height: 500 });
       await page.waitForTimeout(200);
-      assert.ok(await inside(), "inside what is seen after it resizes");
+      assert.deepEqual(await placed(), { inLayout: true, beside: true }, "after it resizes: the same");
       await page.close();
     });
     test("a submenu with no room on its side goes to the other side and never below; a tooltip with no room above goes below and never beside", async () => {
@@ -268,7 +297,8 @@ for (const theme of ["dark", "light"]) {
         ["the bell's list", `<B.NotificationCenter defaultOpen entries={[${entries}]} />`, ".basalt-notifications-scroll"],
         ["a menu's port", `<B.Menu defaultOpen modal={false}><B.MenuTrigger>Times</B.MenuTrigger><B.MenuContent>${rows}</B.MenuContent></B.Menu>`, ".basalt-menu-scroll"],
         ["a popover's port", `<B.Popover defaultOpen><B.PopoverTrigger>Times</B.PopoverTrigger><B.PopoverContent><B.PopoverTitle>Times</B.PopoverTitle>${words}</B.PopoverContent></B.Popover>`, ".basalt-popover-scroll"],
-        ["the command list", `<B.CommandMenu defaultOpen commands={[${Array.from({ length: 30 }, (_, i) => `{ id: "${i}", label: "Sailing ${i}", onSelect: () => {} }`).join(",")}]} />`, ".basalt-command-list"],
+        // CommandMenu is controlled (open, onOpenChange) and takes groups of commands.
+        ["the command list", `<B.CommandMenu open onOpenChange={() => {}} groups={[{ label: "Sailings", commands: [${Array.from({ length: 30 }, (_, i) => `{ id: "${i}", label: "Sailing ${i}", onSelect: () => {} }`).join(",")}] }]} />`, ".basalt-command-list"],
       ];
       for (const [name, body, scroller] of shells) {
         const { page } = await open(render(`<div style={{ height: 3000 }}>${body}</div>`), DESKTOP, theme);
@@ -293,7 +323,8 @@ for (const theme of ["dark", "light"]) {
       const { page } = await open(render(`<div style={{ width: 320 }}><B.Tabs defaultValue="0"><B.TabsList>${tabs}</B.TabsList></B.Tabs></div>`), { ...DESKTOP, forcedColors: "active" }, theme);
       await page.focus('[role="tab"]');
       await page.keyboard.press("End");
-      const clear = await page.$eval('[role="tab"]:last-of-type', (el) => { const r = el.getBoundingClientRect(); const p = el.parentElement.getBoundingClientRect(); return r.right + 4 <= p.right + 0.5 && getComputedStyle(el.parentElement).maskImage === "none"; });
+      // The row scrolls in its own port (.basalt-tabs-scroll, which holds the fades and the room for the ring), not in the list itself.
+      const clear = await page.$eval('[role="tab"]:last-of-type', (el) => { const port = el.closest(".basalt-tabs-scroll"); const r = el.getBoundingClientRect(); const p = port.getBoundingClientRect(); return r.right + 4 <= p.right + 0.5 && getComputedStyle(port).maskImage === "none"; });
       assert.ok(clear);
       await page.close();
     });
@@ -303,6 +334,8 @@ for (const theme of ["dark", "light"]) {
     test("a plain menu with a long label is at most size-popover-max and its label ends in an ellipsis; a group heading wraps", async () => {
       const { page } = await open(render(MENU()), DESKTOP, theme);
       await page.click("#trigger");
+      // Base UI mounts the popup's portal in an effect after the press, so the read waits for it.
+      await page.waitForSelector(".basalt-menu #long");
       const r = await page.evaluate(() => {
         const menu = document.querySelector(".basalt-menu");
         const label = document.querySelector("#long .basalt-menu-item-label");
@@ -321,7 +354,12 @@ for (const theme of ["dark", "light"]) {
       const widths = [];
       for (const n of [0, 1]) {
         await page.locator(".basalt-select-trigger").nth(n).click();
-        widths.push(await page.$eval(".basalt-select-popup", (el) => el.getBoundingClientRect().width));
+        // Base UI mounts the popup's portal in an effect after the press, so the read waits for it.
+        await page.waitForSelector(".basalt-select-popup[data-open]");
+        // Read at rest: during its entrance the list is scaled from .98.
+        await settle(page);
+        // A Select keeps its closed popup mounted once it has opened, so the open one is read.
+        widths.push(await page.$eval(".basalt-select-popup[data-open]", (el) => el.getBoundingClientRect().width));
         await page.keyboard.press("Escape");
         await settle(page);
       }
@@ -336,6 +374,9 @@ for (const theme of ["dark", "light"]) {
       const want = { "d-one": 36, "d-two": 54, "d-chip": 54, "c-one": 32, "c-two": 48, "c-chip": 48 };
       for (const compact of [false, true]) {
         const { page } = await open(render(rows(compact)), DESKTOP, theme);
+        // A popup opened from a compact region keeps the page's density, so compact is set on <html>, where portalled menus inherit it (foundations,
+        // density: "Set it on <html> so portalled menus inherit it").
+        if (compact) await page.evaluate(() => { document.documentElement.dataset.density = "compact"; });
         for (const [id, h] of Object.entries(want).filter(([k]) => k.startsWith(compact ? "c" : "d"))) {
           assert.equal(await page.$eval(`#${id}`, (el) => Math.round(el.getBoundingClientRect().height * 64) / 64), h, id);
         }
@@ -349,6 +390,8 @@ for (const theme of ["dark", "light"]) {
       const { page } = await open(render(MENU("")), PHONE, theme);
       await page.addStyleTag({ content: "html { font-size: 200%; } * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }" });
       await page.tap("#trigger");
+      // Base UI mounts the popup's portal in an effect after the press, so the read waits for it.
+      await page.waitForSelector("#described");
       const r = await page.$eval("#described", (el) => ({ title: el.querySelector(".basalt-menu-item-label").getBoundingClientRect().bottom, desc: el.querySelector(".basalt-menu-item-description").getBoundingClientRect().top, rows: [...document.querySelectorAll(".basalt-menu-item")].map((row) => row.getBoundingClientRect().height) }));
       assert.ok(r.title <= r.desc + 0.5);
       assert.ok(r.rows.every((h) => h >= 44 - 0.5));
@@ -374,7 +417,8 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
     test("keys: the plate opens after 600ms of key rest, not while typing; the first Esc closes only the plate and the highlight stays, the second the popup", async () => {
-      const { page } = await open(render(`<B.Combobox aria-label="Seed" options={[{ value: "a", label: "${LONG}" }, { value: "b", label: "${LONG} again" }]} />`), DESKTOP, theme);
+      // A field fills its column, and its list matches the field (X5), so the fixture gives it an app's column of 320, where the long option is cut.
+      const { page } = await open(render(`<div style={{ width: 320 }}><B.Combobox aria-label="Seed" options={[{ value: "a", label: "${LONG}" }, { value: "b", label: "${LONG} again" }]} /></div>`), DESKTOP, theme);
       await page.focus(".basalt-combobox-input");
       await page.keyboard.type("Heir");
       await page.keyboard.press("ArrowDown");
@@ -406,6 +450,8 @@ for (const theme of ["dark", "light"]) {
     test("no plate under (hover: none), where rows wrap", async () => {
       const { page } = await open(render(MENU()), PHONE, theme);
       await page.tap("#trigger");
+      // Base UI mounts the popup's portal in an effect after the press, so the read waits for it.
+      await page.waitForSelector("#long .basalt-menu-item-label");
       const r = await page.$eval("#long .basalt-menu-item-label", (el) => ({ ws: getComputedStyle(el).whiteSpace, lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) }));
       assert.equal(r.ws, "normal");
       assert.ok(r.lines >= 2);
@@ -501,10 +547,13 @@ for (const theme of ["dark", "light"]) {
       const { page } = await open(render(`<B.Menu><B.MenuTrigger id="trigger" render={<B.Button>Seeds</B.Button>} /><B.MenuContent><B.MenuItem>Sow</B.MenuItem><B.MenuItem id="off" disabled>${LONG}</B.MenuItem></B.MenuContent></B.Menu>`), DESKTOP, theme);
       await page.focus("#trigger");
       await page.keyboard.press("Enter");
+      // The menu mounts after the key (Base UI's portal, in an effect) with its first row lit: the arrow is pressed once it is there.
+      await page.waitForSelector(".basalt-menu [role=menuitem][data-highlighted]");
       await page.keyboard.press("ArrowDown");
       assert.ok(await page.$eval("#off", (el) => el.hasAttribute("data-highlighted")), "the arrows reach it");
       assert.equal(await page.$eval("#off .basalt-menu-item-label", (el) => getComputedStyle(el).textOverflow), "ellipsis");
-      await page.waitForTimeout(700);
+      // Its plate opens after the keys' 600ms rest: waited for as it opens, not a fixed time.
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 3000 });
       assert.ok(await page.$(".basalt-peek[data-open]"));
       await page.close();
     });
@@ -537,17 +586,23 @@ for (const theme of ["dark", "light"]) {
       }
     });
     test("the grace carries between entries (one controller), a press on the plate is one press (a group toggles once), the first Esc closes only the plate in the bell", async () => {
-      const entries = `[{ id: "1", title: "${LONG}", time: "2m" }, { id: "g", title: "${LONG} again", time: "3m", entries: [{ id: "c1", title: "One", time: "3m" }, { id: "c2", title: "Two", time: "4m" }] }]`;
+      // The group sits above the plain entry: a plate shown whole grows down from its row, so the plain entry's covers the rows under it (and keeps the
+      // pointer, WCAG 1.4.13), and only a row above it can be reached while it is up.
+      const entries = `[{ id: "g", title: "${LONG} again", time: "3m", entries: [{ id: "c1", title: "One", time: "3m" }, { id: "c2", title: "Two", time: "4m" }] }, { id: "1", title: "Ferry ${LONG}", time: "2m" }]`;
       const { page } = await open(render(`<B.NotificationCenter defaultOpen entries={${entries}} />`), DESKTOP, theme);
-      const rows = page.locator(".basalt-notification");
-      await rows.nth(0).hover();
+      // The plate draws a copy of its entry, so the list's own rows are named apart from it.
+      const group = page.locator(".basalt-notification[data-group]:not(.basalt-peek *)");
+      const plain = page.locator(".basalt-notification:not(.basalt-peek *)", { hasText: "Ferry" });
+      await plain.hover();
       await page.waitForTimeout(800);
-      await rows.nth(1).hover({ force: true });
+      assert.ok(await page.$(".basalt-peek[data-open]"), "the plain entry's plate");
+      // Forced: within the grace the group's own plate opens at once over it, and Playwright's hit check would then retry for ever.
+      await group.hover({ force: true });
       await page.waitForTimeout(50);
       assert.ok(await page.$(".basalt-peek[data-open]"), "at once within the grace");
-      const before = await rows.nth(1).getAttribute("aria-expanded");
+      const before = await group.getAttribute("aria-expanded");
       await page.click(".basalt-peek[data-open]");
-      assert.notEqual(await rows.nth(1).getAttribute("aria-expanded"), before, "the group toggled");
+      assert.notEqual(await group.getAttribute("aria-expanded"), before, "the group toggled");
       await page.waitForTimeout(100);
       assert.equal(await page.$$eval(".basalt-notification[data-group][aria-expanded]", (all) => all.length), 1);
       await page.close();
@@ -582,22 +637,24 @@ for (const theme of ["dark", "light"]) {
       const entries = `[{ id: "1", title: "${LONG}", time: "2m", unread: true, direct: true }]`;
       const probe = (page) => page.$eval(".basalt-peek[data-open]", (p) => { const c = (v) => { const d = document.createElement("i"); d.style.color = v; document.body.append(d); const o = getComputedStyle(d).color; d.remove(); return o; }; const s = getComputedStyle(p); return { lit: s.backgroundImage.includes(c("Highlight")), canvas: s.backgroundColor === c("Canvas"), ring: s.outlineStyle !== "none" && p.hasAttribute("data-focus"), rim: s.borderTopColor === c("CanvasText") }; });
       const { page } = await open(render(`<B.NotificationCenter defaultOpen entries={${entries}} />`), { ...DESKTOP, forcedColors: "active" }, theme);
-      await page.hover(".basalt-notification");
+      // The list's own row (the plate draws a copy of its entry); the later hovers are forced, as a plate may already be up over the row.
+      const ROW = ".basalt-notification:not(.basalt-peek *)";
+      await page.hover(ROW);
       await page.waitForTimeout(800);
       let r = await probe(page);
       assert.ok(r.lit && !r.ring && r.rim, `pointer: ${JSON.stringify(r)}`);
       await page.mouse.move(1300, 800);
       await page.waitForTimeout(300);
-      await page.focus(".basalt-notification");
+      await page.focus(ROW);
       await page.keyboard.press("Shift");
       await page.waitForTimeout(800);
       r = await probe(page);
       assert.ok(!r.lit && r.canvas && r.ring && r.rim, `keys: ${JSON.stringify(r)}`);
-      await page.hover(".basalt-notification");
+      await page.hover(ROW, { force: true });
       await page.keyboard.press("Escape");
       await page.waitForTimeout(100);
       await page.mouse.move(1300, 800);
-      await page.hover(".basalt-notification");
+      await page.hover(ROW, { force: true });
       await page.waitForTimeout(800);
       r = await probe(page);
       assert.ok(r.lit && r.ring && r.rim, `both: ${JSON.stringify(r)}`);
@@ -646,7 +703,9 @@ for (const theme of ["dark", "light"]) {
       const before = await seats();
       assert.equal(before.expanded, "true");
       assert.ok(before.bottom > 420 - 120, `the row is at the bottom edge (${before.bottom})`);
-      await page.hover(group);
+      // The pointer moves onto the row where it is: page.hover would first scroll it clear of the port's scroll padding (22), which is the move under test.
+      const point = await page.$eval(group, (row) => { const b = row.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await page.mouse.move(point.x, point.y);
       await page.waitForTimeout(800);
       assert.equal(await page.$(".basalt-peek[data-open]"), null, "no plate is lifted off the entry to fit");
       assert.equal(await page.$eval(group, (row) => row.hasAttribute("data-whole")), true, "no room below its top: it wraps in place");
@@ -686,7 +745,8 @@ createRoot(document.getElementById("root")).render(<App />);`;
       await page.close();
     });
     test("typing in the grace waits again: a cut option lit by a filter does not open at once", async () => {
-      const { page } = await open(render(`<B.Combobox aria-label="Seed" autoHighlight options={[{ value: "k", label: "Kale" }, { value: "a", label: "${LONG}" }, { value: "b", label: "${LONG} again" }]} />`), DESKTOP, theme);
+      // A field fills its column, and its list matches the field (X5), so the fixture gives it an app's column of 320, where the long option is cut.
+      const { page } = await open(render(`<div style={{ width: 320 }}><B.Combobox aria-label="Seed" autoHighlight options={[{ value: "k", label: "Kale" }, { value: "a", label: "${LONG}" }, { value: "b", label: "${LONG} again" }]} /></div>`), DESKTOP, theme);
       await page.focus(".basalt-combobox-input");
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("ArrowDown");
@@ -709,7 +769,9 @@ createRoot(document.getElementById("root")).render(<App />);`;
       assert.equal(await page.$eval(".basalt-notification[data-group]", (el) => el.getAttribute("aria-expanded")), "true");
       await page.hover(".basalt-notification[data-group]");
       await page.waitForTimeout(800);
-      assert.ok(await page.$(".basalt-peek[data-open][data-kind='text']"), "the expanded group's cut title still opens");
+      // An entry's plate, groups included, is the entry itself raised (one controller for the list, peek-popup.ts's attachEntriesPeek: m4 G4's notification
+      // entries), so its kind is "entry", not a cut Text's "text".
+      assert.ok(await page.$(".basalt-peek[data-open][data-kind='entry']"), "the expanded group's cut title still opens");
       await page.close();
       // An open accordion trigger holding a cut Text keeps its plate too: only a closed face (a combobox role, the toolbar checklist's trigger) gives way.
       const acc = await open(render(`<div style={{ width: 240 }}><B.Accordion defaultValue={["a"]}><B.AccordionItem value="a" title={<B.Text lines={1}>${LONG}</B.Text>}>Sailings.</B.AccordionItem></B.Accordion></div>`), DESKTOP, theme);
@@ -755,7 +817,8 @@ createRoot(document.getElementById("root")).render(<App />);`;
       const LONGV = "Production environment for the European Union region";
       const row = (prefix) => `<div className="row" style={{ width: 342, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}><B.Select aria-label="Region" ${prefix ? 'valuePrefix="Go to"' : ""} defaultValue="a" options={[{ value: "a", label: "${LONGV}" }]} /><B.Select aria-label="Stage" defaultValue="s" options={[{ value: "s", label: "Staging" }]} /></div>`;
       const { page } = await open(render(`<div>${row(false)}${row(true)}</div>`), PHONE, theme);
-      const rows = await page.$$eval(".row", (all) => all.map((r) => ({ cells: [...r.children].map((c) => Math.round(c.getBoundingClientRect().width)), past: Math.max(...[...r.querySelectorAll("*")].map((e) => e.getBoundingClientRect().right)) - r.getBoundingClientRect().right })));
+      // A Select's hidden form input (Base UI's, `data-basalt-mirror`, absolutely placed and clipped) sits beside its trigger and is no cell of the row.
+      const rows = await page.$$eval(".row", (all) => all.map((r) => ({ cells: [...r.children].filter((c) => !c.matches("[data-basalt-mirror]")).map((c) => Math.round(c.getBoundingClientRect().width)), past: Math.max(...[...r.querySelectorAll("*")].filter((e) => !e.matches("[data-basalt-mirror]")).map((e) => e.getBoundingClientRect().right)) - r.getBoundingClientRect().right })));
       for (const r of rows) {
         assert.deepEqual(r.cells, [165, 165]);
         assert.ok(r.past <= 0.5, `runs ${r.past}px past the row`);
@@ -785,8 +848,9 @@ createRoot(document.getElementById("root")).render(<App />);`;
   describe(`axe on an open plate (${theme})`, () => {
     for (const [name, body] of [
       ["Menu", MENU()],
-      ["Select", `<B.Select aria-label="Crop" defaultOpen options={[{ value: "a", label: "${LONG}" }, { value: "b", label: "Kale" }]} />`],
-      ["Combobox", `<B.Combobox aria-label="Seed" defaultOpen options={[{ value: "a", label: "${LONG}" }]} />`],
+      // A field fills its column, and its list matches the field (X5), so the fixture gives it an app's column of 320, where the long option is cut.
+      ["Select", `<div style={{ width: 320 }}><B.Select aria-label="Crop" defaultOpen options={[{ value: "a", label: "${LONG}" }, { value: "b", label: "Kale" }]} /></div>`],
+      ["Combobox", `<div style={{ width: 320 }}><B.Combobox aria-label="Seed" defaultOpen options={[{ value: "a", label: "${LONG}" }]} /></div>`],
     ]) {
       test(name, async () => {
         const { page } = await open(render(body), DESKTOP, theme);
@@ -818,3 +882,26 @@ createRoot(document.getElementById("root")).render(<App />);`;
     }
   });
 }
+
+// DECISIONS 526 (ruling 1): React keeps the lit option while the typed words still match it, as the m4 plate rules assume and the skill's combobox does
+// (DECISIONS 523); an option the filter hides is cleared. Base UI clears the highlight on every keystroke, and the Combobox lights it again.
+describe("the combobox's lit option while typing (DECISIONS 526)", () => {
+  test("typing keeps a lit option that still matches, and clears one the filter hides", async () => {
+    const { page } = await open(render(`<div style={{ width: 320 }}><B.Combobox aria-label="Port" options={[{ value: "a", label: "Ardrossan" }, { value: "b", label: "Brodick" }, { value: "c", label: "Brora" }]} /></div>`), DESKTOP, "dark");
+    const lit = () => page.evaluate(() => document.querySelector(".basalt-combobox-popup [data-highlighted]")?.textContent ?? null);
+    await page.focus(".basalt-combobox-input");
+    await page.keyboard.type("Br");
+    await page.waitForSelector(".basalt-combobox-popup");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await lit(), "Brora", "the keys lit the second match");
+    await page.keyboard.type("o");
+    await settle(page);
+    assert.equal(await lit(), "Brora", "Bro still matches Brora: it stays lit, though Brodick is first");
+    assert.equal(await page.$eval(".basalt-combobox-input", (el) => document.getElementById(el.getAttribute("aria-activedescendant") ?? "")?.textContent ?? null), "Brora", "and it is the field's active option");
+    await page.keyboard.type("d");
+    await settle(page);
+    assert.equal(await lit(), null, "Brod hides Brora: nothing is lit");
+    await page.close();
+  });
+});

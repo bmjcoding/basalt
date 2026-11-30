@@ -379,7 +379,9 @@ describe("accessibility", () => {
 
 describe("the root hold and printing settle a running entrance at once (DECISIONS 143, defects A and B)", () => {
   const scaleOfFirstBar = (page) => page.evaluate(() => { const t = getComputedStyle(document.querySelector(".basalt-chart-svg .basalt-chart-bar")).transform; return !t || t === "none" ? 1 : new DOMMatrixReadOnly(t).d; });
-  const live = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).length);
+  // The entrance's animations: the figure's marks. A control's own colour transition (print restyles the chart's toggle, which eases its colours) is not
+  // part of the figure being drawn.
+  const live = (page) => page.evaluate(() => document.querySelector(".basalt-chart-svg").getAnimations({ subtree: true }).filter((a) => a.effect.getComputedTiming().iterations !== Infinity).length);
 
   test("the hold arriving 120ms in draws the figure at rest with no new animation, and counts the visit as seen", async () => {
     const { page } = await open({ freeze: true });

@@ -93,7 +93,9 @@ describe("1: a toast is a group, and F6 reaches its action", () => {
       try {
         await page.evaluate(() => window.t.show({ title: "File deleted", action: { label: "Undo", onClick: () => {} } }));
         await page.locator(".basalt-toast-action").waitFor();
-        await page.locator("#blank").click();
+        // The press lands on a control, so the page's focus is not focus-visible when script moves it: Chromium shows focus-visible for a script's focus after a
+        // press on something that cannot take focus (the old "#blank" press), as it would after a key, so that press tested nothing.
+        await page.locator("#page").click();
         await page.evaluate(() => document.querySelector(".basalt-toast-viewport").focus());
         assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-toast-viewport")), true, "not focus-visible: the background press moves nothing");
         await page.locator("#page").focus();
@@ -150,11 +152,13 @@ function Spans() { return <><span>One two three</span> <span>four five six</span
 const lines = (page, selector) => page.evaluate((selector) => {
   const line = document.querySelector(selector);
   const range = document.createRange();
-  // The fact's span has no box of its own: its contents' boxes are measured.
-  range.selectNodeContents(line.querySelector(".basalt-dot-fact"));
+  // The fact's span has no box of its own: its contents' boxes are measured, up to the separator (which DotLine puts inside the fact's span, so its read
+  // ", " is not after a box-less edge; the tests-resume run of 29 Nov).
+  const sep = line.querySelector(".basalt-dot-sep");
+  range.setStart(line.querySelector(".basalt-dot-fact"), 0);
+  range.setEndBefore(sep);
   line.style.width = `${Math.ceil(Math.max(...[...range.getClientRects()].map((r) => r.width))) + 4}px`;
   const fact = [...range.getClientRects()];
-  const sep = line.querySelector(".basalt-dot-sep");
   range.selectNodeContents(line.querySelector(".basalt-dot-line").lastChild);
   return { factEnd: Math.round(fact.at(-1).top), dot: Math.round(sep.getClientRects()[0].top), next: Math.round(range.getClientRects()[0].top) };
 }, selector);

@@ -138,7 +138,7 @@
       snapNext = false;
       if (travel) { write(g); plate.dataset.state = 'on'; } else inPlace(function () { write(g); plate.dataset.state = 'on'; });
       // The lit row's own size is watched too: a row shown whole in place grows, and the plate with it (micro-details m4, G4).
-      if (row !== last) { if (last) resizes.unobserve(last); resizes.observe(row); }
+      if (row !== last) { if (last) { resizes.unobserve(last); seen.delete(last); } resizes.observe(row); }
       last = row;
     }
     function input(e) {
@@ -167,7 +167,13 @@
     var changes = new MutationObserver(settle);
     changes.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: [kind.item ? 'data-hovered' : kind.attr, 'data-idle'] });
     // A row that moved under a still highlight (a filter, a font, a resize) is re-placed in place.
-    var resizes = new ResizeObserver(function () { snapNext = true; target = ''; settle(); });
+    // A row's first notice is its observe call, not a resize: it must not snap the plate the pointer is moving to it.
+    var seen = new WeakSet();
+    var resizes = new ResizeObserver(function (entries) {
+      var moved = entries.filter(function (e) { var fresh = e.target !== host && !seen.has(e.target); seen.add(e.target); return !fresh; });
+      if (!moved.length) return;
+      snapNext = true; target = ''; settle();
+    });
     resizes.observe(host);
     OFF.addEventListener('change', settle);
     var events = ['pointermove', 'pointerdown', 'keydown'];

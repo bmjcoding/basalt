@@ -13,7 +13,8 @@
     --_bin: var(--basalt-duration-slower);
     --_bout: calc(var(--basalt-duration-slower) * 0.75);
     --_safe-top: env(safe-area-inset-top, var(--basalt-space-0));
-    --_pad: var(--basalt-space-6);
+    /* One column at space-5 (the look port, Sheet). */
+    --_pad: var(--basalt-space-5);
     margin: 0;
     height: auto;
     max-height: none;
@@ -69,7 +70,7 @@
   /* The band is the bar's own row, redrawn: the header's height, its line inside, and the gutter or the side safe area, whichever is larger. */
   .sheet-band { box-sizing: border-box; display: flex; align-items: center; flex: none; height: var(--basalt-size-header); padding-block: var(--basalt-size-hairline) 0; padding-inline: max(var(--basalt-gutter), var(--bh-inset-start)) max(var(--basalt-gutter), var(--bh-inset-end)); --basalt-edge-room-end: calc(max(var(--basalt-gutter), var(--bh-inset-end)) - var(--bh-inset-end)); --basalt-edge-room: initial; --basalt-edge-room-start: initial; border-bottom: var(--basalt-size-hairline) solid var(--basalt-border-divider); }
 
-  /* Actions stay at the foot of the sheet, on a divider, however long the content scrolls. As React's (B5): the box reaches space-1-5 above the band it
+  /* Actions stay at the foot of the sheet, however long the content scrolls (on a divider in a divided sheet, `data-divided`). As React's (B5): the box reaches space-1-5 above the band it
      draws, and that strip is clipped away, so a focused field right before the actions shows its whole ring at the end of the scroll; the band itself
      (the divider, then space-4) is where it was. */
   /* A sheet with no head, body or foot scrolls in its port (cimip-gaps-3 t7), with the sheet's padding; the sheet keeps its rim and shadow and clips. */
@@ -81,9 +82,9 @@
     margin: auto calc(-1 * var(--_pad)) calc(-1 * max(var(--_pad), env(safe-area-inset-bottom, var(--basalt-space-0))));
     padding: calc(var(--basalt-space-4) + var(--basalt-space-1-5)) var(--_pad) max(var(--_pad), env(safe-area-inset-bottom, var(--basalt-space-0)));
     background: var(--panel-bg);
-    box-shadow: inset 0 calc(var(--basalt-space-1-5) + var(--basalt-size-hairline)) 0 var(--basalt-border-divider);
     clip-path: inset(var(--basalt-space-1-5) 0 0 0);
   }
+  .sheet[data-divided] > .dialog-actions, .sheet[data-divided] > .sheet-scroll > .dialog-actions { box-shadow: inset 0 calc(var(--basalt-space-1-5) + var(--basalt-size-hairline)) 0 var(--basalt-border-divider); }
 
   /* A sheet with a head, a body and a foot (React's SheetHeader, SheetBody and SheetFooter; DECISIONS 155, D10b): edge to edge, no padding of its own, the
      head and the foot keeping the safe areas. The head is the title, a count and a 44px close on a divider; the body scrolls; the foot is fixed under it. */
@@ -110,6 +111,13 @@
   }
   .sheet-head-text { flex: 1; min-width: 0; }
   .sheet-head .dialog-title { font: var(--basalt-font-weight-semibold) var(--basalt-text-xl-size) / var(--basalt-text-xl-line-height) var(--basalt-font-family-sans); letter-spacing: var(--basalt-text-xl-tracking); }
+  /* A sheet (the look port, rule 9): its title is 16/24 (the wide sheet's 18/26 wins), its Close a ghost sm (28, radius 6) on a fine pointer from 720 and
+     44 (radius 8) on touch or under 720, and its head and foot rules are opt-in (`data-divided`). The form dialog keeps its 20/28, its 44 and its rules. */
+  .sheet .sheet-head .dialog-title { font-size: var(--basalt-text-md-size); line-height: var(--basalt-text-md-line-height); letter-spacing: var(--basalt-text-md-tracking); }
+  .sheet .sheet-close { --_h: var(--basalt-size-control-sm); border-radius: var(--basalt-radius-sm); }
+  @media (pointer: coarse), (width < %bp-md%) { .sheet .sheet-close { --_h: var(--_control-44); border-radius: var(--basalt-radius-md); } }
+  .sheet:not([data-divided]) .sheet-head { border-bottom: 0; }
+  .sheet:not([data-divided]) .sheet-foot { border-top: 0; }
   .sheet-head .dialog-description { margin: 0; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-tertiary); }
   .sheet-close { --_h: var(--_control-44); width: var(--_h); padding: 0; border-radius: var(--basalt-radius-md); flex: none; }
   .sheet-body {

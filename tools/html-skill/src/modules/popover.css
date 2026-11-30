@@ -26,8 +26,7 @@
   @starting-style { .float[popover]:popover-open { opacity: 0; transform: scale(0.98); } }
   /* A key that opens or closes an anchored popup runs no transition, in or out, under reduced motion too (micro-details m4, K8): popover.js writes
      data-input="key" before the state changes. A pointer, a touch or a script keeps the motion above. */
-  /* stylelint-disable-next-line unit-disallowed-list -- a zero duration that duration-instant would write, in fewer bytes against the module's budget (modules.json) */
-  .float[popover][data-input="key"], .float[popover][data-input="key"]:popover-open { transition-duration: 0ms; }
+  .float[popover][data-input="key"], .float[popover][data-input="key"]:popover-open { transition-duration: var(--basalt-duration-instant); }
   @starting-style { .float[popover][data-input="key"]:popover-open { opacity: 1; transform: none; } }
 
   /* stylelint-disable-next-line unit-disallowed-list -- the fallback when the popup's available room is not known: the window itself (a viewport unit). It is never taller than its room (M3). */

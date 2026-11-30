@@ -846,7 +846,8 @@ describe("still table: the first direction follows the header's type now", () =>
       const { page, context } = await open({ scheme: theme });
       await page.evaluate(() => document.addEventListener("sortchange", (e) => { window.__sort = e.detail; e.preventDefault(); }));
       const th = (n) => page.locator("#runs thead th").nth(n);
-      const turn = (n) => th(n).locator(".sort-arrow").evaluate((el) => getComputedStyle(el).rotate);
+      // an arrow no rule turns computes rotate: none, which is the 0deg turn
+      const turn = (n) => th(n).locator(".sort-arrow").evaluate((el) => (getComputedStyle(el).rotate === "none" ? "0deg" : getComputedStyle(el).rotate));
       assert.equal(await th(3).getAttribute("data-first-sort"), null, "setup writes no first direction");
       assert.equal(await turn(3), "0deg", "a text header's hidden arrow points up");
       // Owner (text) is reused for numbers: the first press asks for descending, and the hidden arrow already points down.

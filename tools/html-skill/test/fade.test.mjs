@@ -64,6 +64,8 @@ describe("the skill's fade", () => {
     assert.deepEqual(ring, ["solid", "none"]);
     await p.keyboard.press("ArrowRight");
     await p.keyboard.press("ArrowRight");
+    // The browser animates a scroll by the keys: read it once it has moved (or after two seconds).
+    await p.waitForFunction(() => document.getElementById("bare").scrollLeft > 0, null, { timeout: 2000 }).catch(() => {});
     assert.ok(await p.evaluate(() => document.getElementById("bare").scrollLeft > 0), "the keys scroll it");
   });
 
@@ -93,10 +95,11 @@ describe("the skill's fade", () => {
   });
 
   // Astra's fix pass 1, point 4: the glide lives on the popup's port, so the lit row's own plate steps aside there, and a pointer never scrolls a combobox.
+  // The combobox's popup is as tall as the window lets it be, so its list is forty options: twenty fitted all but the last, and the keys wrapped from it.
   const POPUPS = `<title>Popups</title><main class="page">
     <button class="btn" popovertarget="m" id="open-m">Benches</button>
     <div class="panel float menu" popover id="m" style="max-height: 282px">${Array.from({ length: 20 }, (_, i) => `<button class="menu-item" role="menuitem"><span class="menu-item-label">Bench ${i + 1}</span></button>`).join("")}</div>
-    <div class="field"><label for="r">Recipe</label><div class="combobox"><input class="input" id="r" name="r"><ul>${Array.from({ length: 20 }, (_, i) => `<li data-value="r${i}">Recipe ${i + 1}</li>`).join("")}</ul></div></div>
+    <div class="field"><label for="r">Recipe</label><div class="combobox"><input class="input" id="r" name="r"><ul>${Array.from({ length: 40 }, (_, i) => `<li data-value="r${i}">Recipe ${i + 1}</li>`).join("")}</ul></div></div>
   </main>`;
 
   test("a skill menu shows one plate while a row is lit: the glide's, and never the row's own", async () => {
@@ -129,6 +132,7 @@ describe("the skill's fade", () => {
     await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     assert.equal(await p.evaluate((s) => document.querySelector(s).scrollTop, port), 0, "the hovered option is lit where it is");
     for (let i = 0; i < 12; i += 1) await p.keyboard.press("ArrowDown");
+    await p.waitForFunction((s) => document.querySelector(s).scrollTop > 0, port, { timeout: 2000 }).catch(() => {});
     assert.ok(await p.evaluate((s) => document.querySelector(s).scrollTop, port) > 0, "the keys move the list");
   });
 });

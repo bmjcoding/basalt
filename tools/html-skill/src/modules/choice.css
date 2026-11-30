@@ -30,6 +30,10 @@
     -webkit-tap-highlight-color: transparent;
   }
   .choice:has(:disabled) { color: var(--basalt-text-disabled); cursor: not-allowed; }
+  /* micro-details m1, P6 (DECISIONS 409): a box or a switch with no choice label round it is a pressable of its own, so it shows the hand, and not-allowed when it
+     is disabled; inside a .choice it keeps the label's cursor (inherit, below). */
+  :is(input[type="checkbox"], input[type="radio"]):not(.choice *) { cursor: pointer; }
+  :is(input[type="checkbox"], input[type="radio"]):not(.choice *):disabled { cursor: not-allowed; }
   .radio-group { display: flex; flex-direction: column; gap: var(--basalt-space-1); }
 
   input[type="checkbox"], input[type="radio"] {

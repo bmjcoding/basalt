@@ -151,9 +151,11 @@ describe("D11b: the amount (A8) stays put", () => {
 describe("D11d: the count pill (A11, A12)", () => {
   test("the pill is outlined, 24 tall, aria-hidden, secondary at zero and primary above, and the button's name carries the count", async () => {
     const { page } = await open(`<div><B.Button size="2xl" count={0} data-testid="z"><span className="basalt-visually-hidden">Cart, empty</span></B.Button><B.Button size="2xl" count={3} data-testid="n"><span className="basalt-visually-hidden">Cart, 3 items</span></B.Button></div>`);
-    const z = page.getByTestId("z").locator(".basalt-button-count"), n = page.getByTestId("n").locator(".basalt-button-count");
+    // The drawn pill is the count's inner span; the count itself is the seat that reserves two digits (0ca3cbd2, the count pill's seat).
+    const seat = page.getByTestId("z").locator(".basalt-button-count");
+    const z = page.getByTestId("z").locator(".basalt-button-count > span"), n = page.getByTestId("n").locator(".basalt-button-count > span");
     assert.equal((await box(z)).height, 24);
-    assert.equal(await z.getAttribute("aria-hidden"), "true");
+    assert.equal(await seat.getAttribute("aria-hidden"), "true");
     const colours = await page.evaluate(() => { const probe = document.createElement("i"); document.body.append(probe); const read = (v) => { probe.style.color = v; return getComputedStyle(probe).color; }; return { secondary: read("var(--basalt-text-secondary)"), primary: read("var(--basalt-text-primary)") }; });
     assert.equal((await css(z, "color")).color, colours.secondary);
     assert.equal((await css(n, "color")).color, colours.primary);
@@ -177,7 +179,7 @@ describe("D11d: the count pill (A11, A12)", () => {
   test("forced colours draw the pill's edge as a real border", async () => {
     const { page } = await open(`<B.Button size="2xl" count={2} data-testid="b">Cart</B.Button>`);
     await page.emulateMedia({ forcedColors: "active" });
-    const style = await css(page.locator(".basalt-button-count"), "borderTopWidth", "borderTopStyle");
+    const style = await css(page.locator(".basalt-button-count > span"), "borderTopWidth", "borderTopStyle");
     assert.deepEqual([style.borderTopWidth, style.borderTopStyle], ["1px", "solid"]);
   });
 });
@@ -228,6 +230,8 @@ describe("D11c: an icon button's done state (A9, A10)", () => {
       assert.equal((await css(glyphs.nth(1), "opacity")).opacity, "0");
       await b.click();
       await page.waitForFunction(() => document.querySelector("[data-done]") !== null);
+      // The pointer leaves, so the done state is compared with rest and not with the button's own hover wash.
+      await page.mouse.move(0, 0);
       await settle(page);
       assert.equal((await css(glyphs.nth(0), "opacity")).opacity, "0");
       assert.equal((await css(glyphs.nth(1), "opacity")).opacity, "1");

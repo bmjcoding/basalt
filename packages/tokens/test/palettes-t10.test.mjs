@@ -25,11 +25,19 @@ test("built CSS: every wrapper's fallback is the declaration before T10, and the
   assert.ok(!plain.includes("--basalt-palette-"));
   // Each wrapped declaration is var(--basalt-palette-<a hooked token or a followed one>, <its own declaration>).
   const hooked = new Set([...NEUTRAL_HOOKS, ...STATUS_HOOKS].map(([, t]) => t).concat(DERIVED_TOKENS));
+  // A follower can follow a different token in each theme (surface-placeholder follows surface-sunken-strong in light, surface-3 in dark), so each
+  // wrapper is read against its own block's theme: the dark blocks are the [data-theme="dark"] rule and the prefers-color-scheme: dark query.
+  const darkRanges = [/\n\[data-theme="dark"\], \.dark \{\n/, /\n@media \(prefers-color-scheme: dark\) \{\n/].map((re) => {
+    const at = tokensCss.search(re);
+    assert.ok(at >= 0, `the dark block ${re}`);
+    return [at, tokensCss.indexOf("\n}\n", at + 1)];
+  });
+  const themeAt = (index) => (darkRanges.some(([from, to]) => index > from && index < to) ? "dark" : "light");
   for (const m of tokensCss.matchAll(/(--basalt-[\w-]+): var\(--basalt-palette-([\w-]+), /g)) {
     const [, prop, hook] = m;
     const token = prop.slice("--basalt-".length);
-    const follows = FOLLOWERS.light[token] ?? FOLLOWERS.dark[token];
-    assert.ok(hooked.has(token) ? hook === token : follows === hook, `${prop} reads ${hook}`);
+    const theme = themeAt(m.index);
+    assert.ok(hooked.has(token) ? hook === token : FOLLOWERS[theme][token] === hook, `${theme}: ${prop} reads ${hook}`);
   }
   for (const token of hooked) assert.ok(tokensCss.includes(`--basalt-${token}: var(${hookName(token)}, `), `${token} is wrapped`);
   assert.match(tokensCss, /--basalt-shadow-hairline: 0px 0px 0px 1px oklch\(0 0 0 \/ 0\.08\), 0px 0px 0px 1px var\(--basalt-palette-surface-0, oklch\(0\.9851 0 0\)\);/);
@@ -170,8 +178,11 @@ export default [{ ...p, id: "blue" }, { ...p, id: "blue-" }];
 
 test("fix pass 2: the ink step reads the resting Ghost's ink as painted, and advice on a pinned value searches the whole lightness range", () => {
   // A Ghost whose authored ink is the palette's primary ink has no ink step: 1.000, refused, with a suggestion for the pinned ink.
-  const accented = derivePalette(hazeAccent).palette;
-  const r = derivePalette({ ...hazeAccent, id: "flat-ghost", pin: { button: { ghost: { ink: accented.neutral.text.primary } } } });
+  // The pin is the primary ink before correction: the corrected palette lifts dark primary one step for menu-lift, a move the correction can no longer
+  // make once the Ghost holds the primary ink (the toggle step it would also need is out of reach, so no move clears all of primary's failures).
+  const seedPrimary = derivePalette({ ...hazeAccent, correct: false }).palette.neutral.text.primary;
+  const r = derivePalette({ ...hazeAccent, id: "flat-ghost", pin: { button: { ghost: { ink: seedPrimary } } } });
+  assert.deepEqual({ ...r.palette.neutral.text.primary }, { ...seedPrimary }, "the palette's primary ink is the pinned Ghost ink");
   assert.equal(r.ok, false);
   const steps = r.failures.filter((f) => f.reader === "toggle-step");
   assert.ok(steps.length > 0, "the ink step fails");

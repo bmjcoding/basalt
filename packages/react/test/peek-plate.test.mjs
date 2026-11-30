@@ -620,7 +620,8 @@ for (const theme of THEMES) {
         const plate = await plateBox(page);
         assert.ok(plate.top >= 0, `the top is inside the viewport (${plate.top})`);
         near(plate.bottom, bar.y - 8, "the foot");
-        assert.equal(await page.evaluate(() => { const p = document.querySelector(".basalt-peek"); return p.scrollHeight > p.clientHeight; }), true, "what does not fit scrolls inside the plate");
+        // The status plate is the host and clips; its port scrolls and fades (cut content fades, cimip-gaps-3 t7).
+        assert.equal(await page.evaluate(() => { const p = document.querySelector(".basalt-peek > .basalt-peek-scroll"); return p.scrollHeight > p.clientHeight; }), true, "what does not fit scrolls inside the plate");
       } finally { await page.close(); }
     });
   });

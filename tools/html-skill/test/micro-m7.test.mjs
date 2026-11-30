@@ -142,7 +142,10 @@ describe("tabs: the fragment", () => {
     for (const how of ["click", "Enter"]) {
       const { page: p, context } = await openHtml(browser, page(TABS()));
       await p.evaluate(COUNT_SCROLLS);
-      await p.evaluate(() => window.scrollTo(0, 120));
+      // A place of the reader's own with the link still on screen: at 120 the link was above the window, so the click scrolled to it first and Back
+      // returned there, not to 120.
+      await p.evaluate(() => window.scrollTo(0, 40));
+      assert.ok(await p.evaluate(() => document.getElementById("to-heading").getBoundingClientRect().top >= 0), "the link is on screen");
       // The reader's position is set; only what follows is counted.
       await p.evaluate(() => { window.__scripted = 0; });
       const start = await scrollY(p);

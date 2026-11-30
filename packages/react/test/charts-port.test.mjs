@@ -537,7 +537,9 @@ for (const theme of THEMES) {
               assert.ok(r.right <= list.right + 0.01 && r.left >= list.x - 0.01, `${viewport.width} #${id} ${parts.map((p) => p.name)}: ${r.cls || "li"} is ${r.right - list.right}px past the bar`);
             }
             const bars = await page.locator(`#${id} .basalt-share-bar`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
-            assert.ok(bars.every((w) => w >= 12 - 0.01), "no part is under 12px");
+            // A part's floor is 8px on sm and 12px on md (cimip-gaps-3 T2, items 1 and 13; share-bar.tsx).
+            const floor = id === "md" ? 12 : 8;
+            assert.ok(bars.every((w) => w >= floor - 0.01), `no part is under its ${floor}px floor: ${viewport.width} #${id} ${parts.map((p) => p.name)} ${bars}`);
             assert.ok((await page.locator(`#${id} .basalt-share-value [aria-hidden=true]`).allTextContents()).includes("<1%"), "the smallest part reads <1%, a glyph wider than 0%");
             const total = bars.reduce((a, b) => a + b, 0) + 4 * (bars.length - 1);
             assert.ok(Math.abs(total - list.width) < 0.02, `the parts and their gaps are the bar's width (${total} against ${list.width})`);

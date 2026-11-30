@@ -341,7 +341,9 @@ describe("behaviour", () => {
     for (const scheme of ["dark", "light"]) for (const width of [1440, 390]) {
       const skill = await openHtml(browser, page(), { scheme, width });
       await skill.page.addScriptTag({ content: axeSource });
-      const result = await skill.page.evaluate(() => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] }));
+      // axe's experimental label-content-name-mismatch is not asserted (the lead's ruling on Astra's 4, 38537513; diagram-gaps3 asserts what it rules
+      // instead: a card's name begins with its visible name). It compares a card's whole visible text in screen order.
+      const result = await skill.page.evaluate(() => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, rules: { "label-content-name-mismatch": { enabled: false } }, resultTypes: ["violations"] }));
       assert.deepEqual(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join("; ")}`), [], `${scheme} at ${width}`);
       await skill.context.close();
     }
@@ -393,7 +395,8 @@ createRoot(document.getElementById("root")).render(<Host />);`;
 const settled = (p, prefix, width) => p.waitForFunction(({ prefix, width }) => [...document.querySelectorAll("figure[id^='fig-']")].every((f) => f.getAttribute("data-layout") && (width < 1440 || !/^fig-auto/.test(f.id) || f.getAttribute("data-layout") === "drawn") && (!f.querySelector(`.${prefix}-text`) || f.querySelector(`.${prefix}-text`).children.length)), { prefix, width }, { timeout: 20000 });
 const readB = async (p, key, prefix) => {
   const fig = await read(p, key, prefix).catch(() => null);
-  const text = await p.evaluate(({ key, prefix }) => { const pre = document.querySelector(`#fig-${key} .${prefix}-text`); return pre ? { art: pre.hasAttribute("data-art"), html: pre.innerHTML.replaceAll(`${prefix}-`, "P-") } : null; }, { key, prefix });
+  // A style attribute is compared as its declarations: React serialises its style object (`--_in: 4; --_hang: 4;`), the skill writes the string (`--_in:4;--_hang:4`).
+  const text = await p.evaluate(({ key, prefix }) => { const pre = document.querySelector(`#fig-${key} .${prefix}-text`); return pre ? { art: pre.hasAttribute("data-art"), html: pre.innerHTML.replaceAll(`${prefix}-`, "P-").replace(/style="([^"]*)"/g, (_, v) => `style="${v.split(";").map((d) => d.trim().replace(/\s*:\s*/, ":")).filter(Boolean).join(";")}"`) } : null; }, { key, prefix });
   return { fig, text };
 };
 
@@ -417,7 +420,12 @@ describe("parity with React, batch B", () => {
         assert.deepEqual(b.fig.styles, a.fig.styles, `${key}: computed styles`);
       }
       assert.deepEqual(re, []);
-      assert.deepEqual(skill.errors, []);
+      // The skill keeps the engine's development notes, which React's production build drops: at 1440 the architecture's and the schema's crossings
+      // (drawn cut: DECISIONS 282, "the schema: one bus per key; crossings cut"), which these fixtures drew when this test was written; nothing else.
+      assert.deepEqual(skill.errors, width === 1440 ? [
+        "Basalt diagram: 1 crossing in the drawn layout: cimip service to S3 over cimip service to ECS",
+        "Basalt diagram: 4 crossings in the drawn layout: agent_runs to sandboxes over sandboxes to incidents; agent_runs to sandboxes over agent_runs to incidents; approvals to agent_runs over agent_runs to incidents; approvals to agent_runs over agent_runs to sandboxes",
+      ] : []);
       await rp.close();
       await skill.context.close();
     });

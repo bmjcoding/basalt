@@ -173,7 +173,8 @@ const seq = { title: "Seq", summary: "A run.", variant: "text", participants: [{
   steps: [{ from: "u", to: "s", label: "asks" }, { frame: "opt", label: "when cached", steps: [{ from: "s", to: "u", kind: "dashed", label: "answers" }] }] };
 window.showDiagrams = () => createRoot(document.getElementById("root")).render(<>
   <div style={{ width: 1104 }}><B.ArchitectureDiagram id="arch" {...arch} /></div>
-  <div style={{ width: 240 }}><B.SequenceDiagram id="seq" {...seq} /></div>
+  {/* Narrower than the art's widest line (about 170px), so the block holds the transcript (1.2) and its lines' indents are what is read. */}
+  <div style={{ width: 120 }}><B.SequenceDiagram id="seq" {...seq} /></div>
 </>);`;
 const DP = "basalt-diagram";
 const frames = (page, n = 3) => page.evaluate((n) => new Promise((resolve) => { let k = 0; const step = () => (++k >= n ? resolve() : requestAnimationFrame(step)); requestAnimationFrame(step); }), n);
@@ -199,6 +200,8 @@ describe("a diagram under style-src 'self'", () => {
         const onPage = await placed(page, "#arch");
         await page.locator(`#arch .${DP}-expand`).click();
         await page.waitForSelector(`dialog.${DP}-viewer[open] .${DP}[data-layout="drawn"] .${DP}-ink > .${DP}-label`);
+        // The viewer's opening motion scales it in: a label read part-way is off by a fraction that rounds either way, so the reading waits for it to end.
+        await page.evaluate(() => Promise.all(document.querySelector(`dialog[open]`).getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
         await frames(page);
         const inViewer = await placed(page, `dialog.${DP}-viewer .${DP}`);
         return { onPage, inViewer, refused: await refused(page), errors, indents: await indents(page) };
@@ -337,9 +340,13 @@ async function skillPolicyPage() {
     window.__refused = [];
     window.__saved = [];
     document.addEventListener("securitypolicyviolation", (event) => window.__refused.push(`${event.effectiveDirective} ${event.blockedURI}`));
-    // The files the module saves, read where it hands them to an anchor (blob: and data: images are refused here; a blob URL for a download is not).
+    // The files the module saves, read where it hands them to an anchor (blob: and data: images are refused here; a blob URL for a download is not). Only a
+    // blob a download anchor is pressed with counts: diagramToPng makes a blob URL of its SVG too, as the image it tries to draw (and the policy refuses).
     const make = URL.createObjectURL.bind(URL);
-    URL.createObjectURL = (blob) => { window.__saved.push(blob); return make(blob); };
+    const blobs = new Map();
+    URL.createObjectURL = (blob) => { const url = make(blob); blobs.set(url, blob); return url; };
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute("download") && blobs.has(this.href)) window.__saved.push(blobs.get(this.href)); return click.call(this); };
   });
   // Only images are held to the policy: the skill's page is inline script and style by design.
   await context.route(`${ORIGIN}/**`, (route) => route.fulfill({ status: 200, contentType: "text/html", headers: { "content-security-policy": "img-src 'self'" }, body: html }));
@@ -394,7 +401,8 @@ describe("the skill's Download PNG under img-src 'self' (ruling 2)", () => {
       // A second press does nothing: no new refusal, no new words.
       const refusals = (await refused(page)).length;
       await page.evaluate(() => { document.getElementById("basalt-live").textContent = ""; });
-      await png.click();
+      // A real press on the switched-off button: Playwright waits for an aria-disabled control to be enabled, so its wait is skipped (force).
+      await png.click({ force: true });
       await page.waitForTimeout(100);
       assert.equal((await refused(page)).length, refusals, "no second try");
       assert.equal(await page.evaluate(() => document.getElementById("basalt-live").textContent), "", "spoken once");

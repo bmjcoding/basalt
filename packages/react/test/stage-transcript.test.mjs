@@ -129,7 +129,8 @@ describe("a stage transcript is never a log", () => {
     await page.waitForTimeout(700);
     assert.equal(await said(), first, "the running line's time ticks unread");
     const shown = await page.evaluate(() => document.querySelector(".basalt-code-line[data-state=running] .basalt-terminal-duration [data-on]").textContent);
-    assert.match(shown, /^\d+\.\d s$/, "and it is drawn");
+    // A value and its unit are glued by a no-break space (micro-details m2, DECISIONS 419).
+    assert.match(shown, /^\d+\.\d\u00a0s$/, "and it is drawn");
   });
 
   test("a Terminal without stages is still a log while lines arrive", async () => {
@@ -208,7 +209,8 @@ describe("keep and time", () => {
     const r = await page.evaluate(() => { const t = document.querySelector(".basalt-terminal-head .basalt-run-timer"); const state = document.querySelector(".basalt-terminal-state").getBoundingClientRect(); return { after: t.getBoundingClientRect().left >= state.right, color: getComputedStyle(t).color, secondary: (() => { const p = document.createElement("span"); p.style.color = "var(--basalt-text-secondary)"; document.body.append(p); return getComputedStyle(p).color; })(), text: t.querySelector("[data-on]").textContent }; });
     assert.ok(r.after);
     assert.equal(r.color, r.secondary);
-    assert.match(r.text, /^\d+\.\d s$/);
+    // A value and its unit are glued by a no-break space (micro-details m2, DECISIONS 419).
+    assert.match(r.text, /^\d+\.\d\u00a0s$/);
   });
 });
 

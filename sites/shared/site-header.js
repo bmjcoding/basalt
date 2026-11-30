@@ -234,7 +234,7 @@
     band.append(stripIds(brand.cloneNode(true)), el('span', 'basalt-bar-spacer'));
     var bandActions = el('div', 'basalt-bar-actions');
     if (toggle) bandActions.append(stripIds(toggle.cloneNode(true)));
-    var close = el('button', 'btn basalt-site-menu-close', { type: 'button', 'data-variant': 'ghost', 'data-icon-only': '', 'aria-label': closeLabel });
+    var close = el('button', 'btn basalt-site-menu-close', { type: 'button', 'data-variant': 'ghost', 'data-icon-only': '', 'data-edge': 'end', 'aria-label': closeLabel });
     // sink: GLYPH.close, a drawing this file holds as a constant; nothing from the page; sites/test/site-header.test.mjs
     close.innerHTML = GLYPH.close;
     bandActions.append(close);

@@ -52,7 +52,8 @@ describe("the status seat", () => {
     await settle(page);
     r = await seats(page);
     assert.equal(r[1].shown, "Retrying");
-    assert.match(r[2].shown, /^\d+\.\d s$/);
+    // A value and its unit are glued by a no-break space (micro-details m2, DECISIONS 419).
+    assert.match(r[2].shown, /^\d+\.\d\u00a0s$/);
     assert.equal(r[3].shown, " ", "a queued node holds its seat empty");
     assert.deepEqual(r.map((x) => x.said), ["Build Passed", "Checks", "Deploy Running", "Promote Queued"], "queued, running and passed are said after the name; a drawn word is not said twice");
   });

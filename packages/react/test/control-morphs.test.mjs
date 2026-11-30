@@ -276,7 +276,10 @@ describe("IconButton done", () => {
     await run(page, 400);
     await mount(page, "IconButton", props(false));
     await run(page, 400);
-    assert.equal(await outer(page, ".basalt-button-swap"), seat);
+    // Back at rest it is the seat it was, except that it still says its last change morphed (data-morph, DECISIONS 468: the confirmation ink's timing
+    // reads it), as the done state above does.
+    assert.equal(await outer(page, ".basalt-button-swap"), seat.replace('<span class="basalt-button-swap" aria-hidden="true">', '<span class="basalt-button-swap" aria-hidden="true" data-morph="">'));
+    assert.equal(await outer(page, ".basalt-button-swap"), await page.evaluate((p) => window.norm(window.legacySeat({ ...p, doneIcon: "CheckGlyph", size: 16, morph: true })), props(false)));
     assert.deepEqual(errors, []);
     await page.close();
   });
@@ -402,26 +405,33 @@ describe("CodeBlock and Terminal's compact copy", () => {
     await stub(page);
     await idle(page);
     const button = page.getByRole("button", { name: "Copy code" });
-    const copy = await html(page, ".basalt-code-copy svg");
+    // The copy is a done seat (DECISIONS 336): its two glyphs stay mounted, and a morph draws on a frame over them, so the frame is what moves.
+    const seat = ".basalt-code-copy .basalt-button-swap";
+    const copy = await html(page, `${seat} > .basalt-icon`);
     await button.click();
     await page.waitForFunction(() => document.querySelector(".basalt-code-copy [role=status]")?.textContent === "Copied");
     assert.equal(await button.count(), 1, "the name is still Copy code");
     assert.equal(await page.getByRole("button", { name: "Copied" }).count(), 0);
     assert.equal(await button.getAttribute("aria-label"), "Copy code");
-    assert.equal(await html(page, ".basalt-code-copy svg"), copy, "it begins as Copy");
+    assert.equal(await html(page, `${seat} > .basalt-glyph-frame`), copy, "it begins as Copy");
     await run(page, 60);
-    const mid = await html(page, ".basalt-code-copy svg");
+    const mid = await html(page, `${seat} > .basalt-glyph-frame`);
     assert.notEqual(mid, copy, "it is on its way");
     await run(page, 400);
-    const check = await outer(page, ".basalt-code-copy svg");
+    assert.equal(await page.locator(`${seat} > .basalt-glyph-frame`).count(), 0, "settled, the frame is gone");
+    assert.equal(await button.getAttribute("data-done"), "", "and the seat shows its done glyph");
+    const check = await outer(page, `${seat} > .basalt-icon:nth-child(2)`);
     assert.equal(check, await ssr(page, "Icon", { icon: "CheckGlyph", size: 16 }));
     assert.equal(await button.count(), 1);
     // the confirmation ends, and Check morphs back
     await run(page, 2600);
     await run(page, 60);
-    assert.notEqual(await outer(page, ".basalt-code-copy svg"), check, "Check is on its way back");
+    assert.equal(await page.locator(`${seat} > .basalt-glyph-frame`).count(), 1, "Check is on its way back");
+    assert.notEqual(await html(page, `${seat} > .basalt-glyph-frame`), await html(page, `${seat} > .basalt-icon:nth-child(2)`));
     await run(page, 400);
-    assert.equal(await html(page, ".basalt-code-copy svg"), copy);
+    assert.equal(await page.locator(`${seat} > .basalt-glyph-frame`).count(), 0);
+    assert.equal(await button.getAttribute("data-done"), null);
+    assert.equal(await html(page, `${seat} > .basalt-icon`), copy);
     assert.equal(await page.locator(".basalt-code-copy [role=status]").textContent(), "");
     assert.deepEqual(errors, []);
     await page.close();
@@ -434,15 +444,20 @@ describe("CodeBlock and Terminal's compact copy", () => {
     await idle(page);
     const button = page.getByRole("button", { name: "Copy commands" });
     assert.equal(await button.count(), 1, "the wide button is not displayed at 320");
-    const copy = await html(page, ".basalt-terminal-copy-compact svg");
+    // A done seat, as CodeBlock's: the frame over the two mounted glyphs is what moves.
+    const seat = ".basalt-terminal-copy-compact .basalt-button-swap";
+    const copy = await html(page, `${seat} > .basalt-icon`);
     await button.click();
     await page.waitForFunction(() => [...document.querySelectorAll("[role=status]")].some((el) => el.textContent === "Copied"));
     assert.equal(await button.getAttribute("aria-label"), "Copy commands");
     assert.equal(await page.getByRole("button", { name: "Copied" }).count(), 0);
     await run(page, 60);
-    assert.notEqual(await html(page, ".basalt-terminal-copy-compact svg"), copy);
+    assert.equal(await page.locator(`${seat} > .basalt-glyph-frame`).count(), 1, "it is on its way");
+    assert.notEqual(await html(page, `${seat} > .basalt-glyph-frame`), copy);
     await run(page, 400);
-    assert.equal(await outer(page, ".basalt-terminal-copy-compact svg"), await ssr(page, "Icon", { icon: "CheckGlyph", size: 16 }));
+    assert.equal(await page.locator(`${seat} > .basalt-glyph-frame`).count(), 0, "settled, the frame is gone");
+    assert.equal(await button.getAttribute("data-done"), "");
+    assert.equal(await outer(page, `${seat} > .basalt-icon:nth-child(2)`), await ssr(page, "Icon", { icon: "CheckGlyph", size: 16 }));
     assert.deepEqual(errors, []);
     await page.close();
   });
@@ -480,8 +495,12 @@ describe("reduced motion: an allowed change swaps at once (DECISIONS 221), as Mo
     return ["out", "in"].map((k) => Number(getComputedStyle(document.querySelector(`.basalt-button svg > [data-fade="${k}"]`)).opacity));
   }, ms);
   // The fade's end: the animations finished, and the arriving group's animationend seen (the page's own frames dispatch it; the virtual clock does not).
+  // Held at its end by fadeAt, the fade may have ended already (its animationend dispatched, the group on its way out): the group leaving the page counts too.
   const finishFade = (page) => page.evaluate(() => new Promise((resolve) => {
-    document.querySelector('.basalt-button svg > [data-fade="in"]').addEventListener("animationend", () => resolve(), { once: true });
+    const group = document.querySelector('.basalt-button svg > [data-fade="in"]');
+    if (!group) { resolve(); return; }
+    group.addEventListener("animationend", () => resolve(), { once: true });
+    new MutationObserver((_, watch) => { if (!group.isConnected) { watch.disconnect(); resolve(); } }).observe(document.body, { childList: true, subtree: true });
     for (const a of document.getAnimations()) if (a.animationName) a.finish();
   }));
 
@@ -499,18 +518,22 @@ describe("reduced motion: an allowed change swaps at once (DECISIONS 221), as Mo
       for (const [pressed, from, to] of [[true, false, true], [false, true, false]]) {
         await mount(page, kind, props(pressed), child);
         await idle(page);
+        // The fade runs on the page's real timeline (the virtual clock moves timers, not animations): it is held at once, so a loaded machine cannot run its
+        // 100ms out (and the component end it) between the reads below; fadeAt and finishFade move it by hand.
+        await page.evaluate(() => { for (const a of document.getAnimations()) if (a.animationName) a.pause(); });
         assert.equal(await page.locator(".basalt-button svg").count(), 1, "one tile");
         assert.deepEqual(await box(), rest, "the seat's box does not change (0px)");
         const out = await page.evaluate((s) => window.norm(window.ssr("Icon", { icon: s.icon, selected: s.from }).replace(/^<svg[^>]*>|<\/svg>$/g, "")), { icon, from });
         const arriving = await page.evaluate((s) => window.norm(window.ssr("Icon", { icon: s.icon, selected: s.to }).replace(/^<svg[^>]*>|<\/svg>$/g, "")), { icon, to });
         assert.equal(await html(page, '.basalt-button svg > [data-fade="out"]'), out, "the leaving drawing, whole");
         assert.equal(await html(page, '.basalt-button svg > [data-fade="in"]'), arriving, "the arriving drawing, whole");
+        // Read before the fade is held at its end: an animation set to its end has finished, and the component then ends the fade.
+        const timing = await page.locator('.basalt-button svg > [data-fade="in"]').evaluate((g) => [getComputedStyle(g).animationDuration, getComputedStyle(g).animationTimingFunction]);
+        assert.equal(timing[0], "0.1s", "duration-fast");
         const [a, b, c] = [await fadeAt(page, 0), await fadeAt(page, 50), await fadeAt(page, 100)];
         assert.deepEqual(a, [1, 0], "0ms");
         assert.ok(b[0] > 0 && b[0] < 1 && b[1] > 0 && b[1] < 1, `50ms: both part-way, ${b}`);
         assert.deepEqual(c, [0, 1], "100ms");
-        const timing = await page.locator('.basalt-button svg > [data-fade="in"]').evaluate((g) => [getComputedStyle(g).animationDuration, getComputedStyle(g).animationTimingFunction]);
-        assert.equal(timing[0], "0.1s", "duration-fast");
         await finishFade(page);
         await idle(page);
         assert.equal(await outer(page, ".basalt-button svg"), await ssr(page, "Icon", { icon, selected: to }), "the seat is Icon again, byte for byte");

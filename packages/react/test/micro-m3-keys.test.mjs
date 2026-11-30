@@ -311,6 +311,9 @@ describe("X2: a bound shortcut names this machine's keys", () => {
       const row = page.locator("[cmdk-item]");
       assert.deepEqual(await faces(row.locator(".basalt-kbd")), p.apple ? ["⇧", "icon", "E"] : ["icon", "Shift", "E"], "a written ⌘ stays ⌘");
       assert.equal(await row.getAttribute("aria-keyshortcuts"), p.apple ? "Shift+Meta+E" : "Meta+Shift+E");
+      // The menu was opened modal (defaultOpen): a press outside it lands on its inert backdrop and only closes it, so it is closed first, with Esc.
+      await page.keyboard.press("Escape");
+      await settle(page);
       await page.click("#toast");
       await page.locator(".basalt-toast-action").waitFor();
       assert.equal(await page.locator(".basalt-toast-action").getAttribute("aria-keyshortcuts"), p.apple ? "Shift+Meta+Z" : "Control+Shift+Z");
@@ -325,7 +328,8 @@ describe("X2: a bound shortcut names this machine's keys", () => {
 
   test("the command foot's legend (lone keys) draws the same rects on both platforms; only its words change", async () => {
     const rects = async (p) => {
-      const { page, context } = await open(render(`<B.CommandList label="Console" groups={${GROUPS}} />`), p);
+      // The foot and its legend are opt-in since the look port (`hints`, DECISIONS 497).
+      const { page, context } = await open(render(`<B.CommandList label="Console" groups={${GROUPS}} hints />`), p);
       await page.waitForSelector("[cmdk-item]");
       await settle(page);
       // The rects and the visible faces (the key chips' own text); the hidden words are read on their own below, since they differ by design.

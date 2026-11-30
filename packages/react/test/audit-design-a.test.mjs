@@ -897,9 +897,11 @@ const R4_SHAPES = {
   beside: '<B.Icon icon={B.HomeGlyph} /><span>Notifications</span>',
   inside: '<span><B.Icon icon={B.HomeGlyph} />Notifications</span>',
 };
-const R4_CONTROL = (kind, content) => kind === 'segment'
+// In a page's gutter, as an app draws them: a tab row's scrollport hangs into the padding by the tab's inset and the ring's room (DECISIONS 358, cimip-gaps-3 t4),
+// so a row flush with the viewport's edge would reach 4px past it and widen a phone's layout viewport to 394.
+const R4_CONTROL = (kind, content) => `<div style={{ padding: "0 16px" }}>${kind === 'segment'
   ? `<B.SegmentedControl aria-label="r4" defaultValue="a"><B.Segment value="a">${content}</B.Segment><B.Segment value="b">Other</B.Segment></B.SegmentedControl>`
-  : `<B.Tabs defaultValue="a"><B.TabsList aria-label="r4"><B.Tab value="a">${content}</B.Tab><B.Tab value="b">Other</B.Tab></B.TabsList><B.TabsPanel value="a" hidden /></B.Tabs>`;
+  : `<B.Tabs defaultValue="a"><B.TabsList aria-label="r4"><B.Tab value="a">${content}</B.Tab><B.Tab value="b">Other</B.Tab></B.TabsList><B.TabsPanel value="a" hidden /></B.Tabs>`}</div>`;
 for (const theme of THEMES) for (const [where, options] of [['28/36', DESKTOP], ['44', PHONE]]) for (const kind of ['segment', 'tab']) {
   const selector = `.basalt-${kind}`;
   test(`r4 regression: ${kind} glyph pair is 16 by 16 and the visible form moves 0px (${theme}, ${where})`, async () => {

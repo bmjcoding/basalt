@@ -12,7 +12,7 @@ import { after, before, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { webkit } from "playwright";
 
-import { fixturePage, launch, pkg, settle, tick } from "./support.mjs";
+import { distModule, fixturePage, launch, pkg, settle, tick } from "./support.mjs";
 
 const { formatClock } = await import(pathToFileURL(path.join(pkg, "dist", "time-format.js")).href);
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -38,7 +38,8 @@ const STREAM = (width, { time = "clock", locale = "en-US", zone = "America/Chica
 const T0 = ${T0};
 function App() {
   const now = Date.now();
-  return <div style={{ padding: 24, width: ${width} }}>
+  // Border-box: the list is the width less the padding, as every caller counts it (STREAM(479 + 48) is a 479px list).
+  return <div style={{ padding: 24, width: ${width}, boxSizing: "border-box" }}>
     <B.TraceList id="stream" label="INC-2291 events" time="${time}" locale="${locale}" timeZone="${zone}" timeScale="minutes">
       <B.EventLogRule key="day">Nov 29</B.EventLogRule>
       <B.TraceStep key="alert" id="alert" icon={B.SearchGlyph} title="Alert fired: checkout-api 5xx above 5%" result="5.8%" at={T0} />
@@ -87,7 +88,7 @@ describe("a fact", () => {
   });
 
   test("a fact's `word`, `end`, `carried` and `since` warn in development; so do a missing icon, a row with no moment, a nested day rule and nested stream props", () => {
-    const source = fs.readFileSync(path.join(pkg, "dist", "trace.js"), "utf8");
+    const source = distModule("trace.js");
     for (const words of ["has no check to fall back on", "has no state to word", "has no length", "needs `at` (or `start`)", "a day rule stands in the root list only", "read on the root list only", "give every row of a stream a stable `key`"]) assert.ok(source.includes(words), words);
   });
 
@@ -192,8 +193,10 @@ describe("under 480", () => {
     for (const width of [290, 390, 479]) {
       const page = await open(STREAM(width + 48));
       assert.equal((await rows(page)).find((r) => r.id === "alert").height, 46, `${width}`);
-      const over = await page.evaluate(() => { const list = document.querySelector("#stream"); return [...list.querySelectorAll("*")].some((el) => el.getBoundingClientRect().right > list.getBoundingClientRect().right + 0.5); });
-      assert.equal(over, false, `nothing leaves the surface at ${width}`);
+      // A disclosure's panel is a clip box that paints nothing and reaches space-1-5 past its detail on each side, so a ring inside is whole (the stream's
+      // disclosure rule); what it holds is still measured.
+      const over = await page.evaluate(() => { const list = document.querySelector("#stream"); return [...list.querySelectorAll("*")].filter((el) => !el.matches(".basalt-disclosure-panel")).map((el) => `${el.className} ${el.getBoundingClientRect().right - list.getBoundingClientRect().right}`).filter((x) => Number(x.split(" ").at(-1)) > 0.5); });
+      assert.deepEqual(over, [], `nothing leaves the surface at ${width}`);
       await page.close();
     }
   });
@@ -530,8 +533,9 @@ describe("windowing", () => {
     const page = await open(WINDOW("newest"));
     await settle(page);
     await page.evaluate(() => { document.querySelector("#port").scrollTop = 120; });
-    const before = await page.$eval("#r30", (el) => el.getBoundingClientRect().top);
+    // The reader's place is read once they are on the control: focusing it scrolls the port to the foot, where it is.
     await page.focus("#earlier");
+    const before = await page.$eval("#r30", (el) => el.getBoundingClientRect().top);
     await page.keyboard.press("Enter");
     const fades = await page.evaluate(() => document.getAnimations().length);
     await settle(page);
@@ -609,6 +613,8 @@ describe("modes", () => {
   for (const theme of ["dark", "light"]) {
     test(`axe finds nothing (${theme})`, async () => {
       const page = await open(STREAM(480 + 48), { theme });
+      // The page's own ground and ink, as an app's: the stylesheet paints no page, and dark ink on the browser's white is not the pair to check.
+      await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); }" });
       await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
       await page.addScriptTag({ content: axeSource });
       const violations = await page.evaluate(async () => {
@@ -637,7 +643,8 @@ describe("modes", () => {
     const seen = await page.evaluate(() => ({
       clock: getComputedStyle(document.querySelector("#roll .basalt-trace-clock")).visibility,
       timer: getComputedStyle(document.querySelector("#roll > .basalt-disclosure .basalt-run-timer")).visibility,
-      clockDot: [...document.querySelectorAll("#roll > .basalt-disclosure .basalt-trace-dot[data-before=clock]")].map((d) => getComputedStyle(d).visibility),
+      // The row's own facts line only: its open detail holds the nested steps' facts, whose results keep their clock's dot.
+      clockDot: [...document.querySelectorAll("#roll > .basalt-disclosure > .basalt-disclosure-row .basalt-disclosure-meta > .basalt-trace-dot[data-before=clock]")].map((d) => getComputedStyle(d).visibility),
     }));
     assert.equal(seen.clock, "visible");
     assert.equal(seen.timer, "hidden");

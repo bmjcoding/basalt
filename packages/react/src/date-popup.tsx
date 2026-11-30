@@ -93,6 +93,31 @@ function Popup({ open, onOpenChange, mode, anchor, opener, trigger, label, close
       pressing.current = false;
     };
   }, [open, mode, trigger]);
+  // Tab out of the popover closes it (the popover is non-modal). The popover has no Base UI trigger, so Base UI sends focus past its last stop to its own
+  // guard and asks for nothing: focus that leaves the popover for a guard, for nothing, or for anywhere outside the field closes it here. Focus that goes
+  // back to the box or the button is the field's own, and a press on the button is the button's to answer (above). A Tab past the last stop goes on to the
+  // page's next stop after the field (the box, with nothing after it), and a Shift+Tab before the first back to the box: it is focused once the popup has
+  // closed. Heard on the document: the popup mounts in its portal after this effect runs.
+  const tabbedTo = React.useRef<HTMLElement | null>(null);
+  React.useEffect(() => {
+    if (!open || mode === "sheet") return undefined;
+    const doc = trigger.current?.ownerDocument ?? document;
+    const out = (event: FocusEvent) => {
+      const element = popup.current;
+      if (!element || !(event.target instanceof Node) || !element.contains(event.target)) return;
+      const next = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+      if (pressing.current || (next && element.contains(next))) return;
+      const guard = next instanceof Element && next.hasAttribute("data-base-ui-focus-guard");
+      if (!guard && next && (anchor.current?.contains(next) || trigger.current?.contains(next))) return;
+      const from = trigger.current ?? anchor.current;
+      const forward = guard && next && from && !(element.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_PRECEDING);
+      const after = forward ? [...doc.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]")].find((el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && !el.hasAttribute("data-base-ui-focus-guard") && !element.contains(el) && !from.contains(el) && Boolean(from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && el.getClientRects().length > 0) : undefined;
+      tabbedTo.current = guard ? after ?? opener.current : null;
+      onOpenChange(false);
+    };
+    doc.addEventListener("focusout", out, true);
+    return () => doc.removeEventListener("focusout", out, true);
+  }, [open, mode, anchor, trigger, onOpenChange]);
   if (mode === "sheet") {
     return (
       <Sheet open={open} onOpenChange={(next) => onOpenChange(next)}>
@@ -120,7 +145,13 @@ function Popup({ open, onOpenChange, mode, anchor, opener, trigger, label, close
           onOpenChange(next);
         }
       }}
-      onOpenChangeComplete={(next) => { mark.complete(next); setSettled(cause); }}
+      onOpenChangeComplete={(next) => {
+        mark.complete(next);
+        setSettled(cause);
+        const to = tabbedTo.current;
+        tabbedTo.current = null;
+        if (!next && to?.isConnected) to.focus();
+      }}
     >
       <BasePopover.Portal {...portalScope}>
         <BasePopover.Positioner dir={dir} anchor={anchor} side="bottom" align="start" sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} style={layer} className="basalt-positioner">

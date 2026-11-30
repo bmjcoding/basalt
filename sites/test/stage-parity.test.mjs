@@ -81,6 +81,9 @@ async function open({ theme, width, forcedColors = "none", media }) {
   const { page: skill, context, errors: skillErrors } = await openHtml(skillBrowser, html, { scheme: theme, width, height: viewport.height, forcedColors });
   if (forcedColors === "active") await react.emulateMedia({ forcedColors: "active", colorScheme: theme });
   if (media) { await react.emulateMedia({ media }); await skill.emulateMedia({ media }); }
+  // Emulating print media fires no beforeprint, and the skill prints light from its own beforeprint switch (React's token sheet does it in CSS, from the
+  // print block: c7b0a66a, DECISIONS 306), so the skill's page is sent the event a real print sends.
+  if (media === "print") await skill.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await settle(react);
   await settleBoth(react, skill);
   return { react, skill, context, errors, skillErrors };

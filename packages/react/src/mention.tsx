@@ -377,14 +377,17 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
     if (!mounted) return undefined;
     let frame = 0;
     const again = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(place); };
+    // A scroll inside the picker's own list is not a move of the field: placing again lets the list take its natural height for a measure, which put its
+    // scroll back to the top on every wheel and PageDown (the tests resume, micro-m4's "no plate fits").
+    const scrolled = (event: Event) => { if (!(event.target instanceof Node && popup.current?.contains(event.target))) again(); };
     window.addEventListener("resize", again);
-    window.addEventListener("scroll", again, { capture: true, passive: true });
+    window.addEventListener("scroll", scrolled, { capture: true, passive: true });
     window.visualViewport?.addEventListener("resize", again);
     window.visualViewport?.addEventListener("scroll", again);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", again);
-      window.removeEventListener("scroll", again, { capture: true });
+      window.removeEventListener("scroll", scrolled, { capture: true });
       window.visualViewport?.removeEventListener("resize", again);
       window.visualViewport?.removeEventListener("scroll", again);
     };

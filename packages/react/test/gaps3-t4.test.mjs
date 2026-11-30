@@ -19,7 +19,8 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// With an app's device-width viewport tag: without it a mobile page lays out at 980, wider than every 720 rule these tests are about.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
 const open = async (body, options = DESKTOP, theme = "dark") => {
   const { page, errors } = await fixturePage(browser, body, { theme, ...options });
@@ -551,6 +552,8 @@ ${render("<App />")}`);
     assert.deepEqual(await boxes(), before);
     assert.equal(await page.locator(".basalt-option-chip[data-unavailable] .basalt-option-chip-figure > :first-child").textContent(), "0");
     await page.emulateMedia({ forcedColors: "active" });
+    // The chip's ink eases to the system's over its colour transition (the selection's 100ms fade, DECISIONS 499): read it when it has landed.
+    await settle(page);
     const ink = await page.locator(".basalt-option-chip[data-checked] .basalt-option-chip-figure").evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el.closest(".basalt-option-chip")).color]);
     assert.equal(ink[0], ink[1], "the chosen chip's count is its HighlightText");
     await page.close();
@@ -651,7 +654,8 @@ ${render("<App />")}`);
       const { page } = await open(STEPPER("onDone={() => { window.done++; return new Promise((r) => setTimeout(r, 500)); }}").replace("window.done = 0;", 'window.done = 0; window.start = "b";'));
       const done = page.locator(".basalt-button[data-variant=primary]");
       await done.click();
-      await done.click();
+      // Forced: the busy Done is aria-disabled, and a plain click waits for it to be enabled again, so it pressed after the wait and not during it.
+      await done.click({ force: true });
       await page.waitForTimeout(700);
       assert.equal(await page.evaluate(() => window.done), 1);
       await page.close();
@@ -702,7 +706,8 @@ ${render("<App />")}`, options);
     const got = await page.evaluate(() => { const off = document.querySelector(".basalt-reserve[data-block] > :not([data-on])"); return { inert: off.inert, hidden: off.getAttribute("aria-hidden"), visibility: getComputedStyle(off).visibility, found: window.find("Longer words") }; });
     assert.deepEqual(got, { inert: true, hidden: "true", visibility: "hidden", found: false });
     await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => document.activeElement.textContent), "", "the unseen Retry is not a tab stop");
+    // Nothing on the page can take focus, so it stays on the body (whose text holds the unseen notes too: they are in the document, only unseen and inert).
+    assert.equal(await page.evaluate(() => document.activeElement === document.body && !document.querySelector(".basalt-button:focus")), true, "the unseen Retry is not a tab stop");
     await page.close();
   });
 });

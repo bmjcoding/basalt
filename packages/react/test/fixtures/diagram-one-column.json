@@ -1,5 +1,5 @@
 {
- "$comment": "One-column figures of the four kinds the one-column ruling caps (diagrams-cimip ruling 1), and one whose unbreakable word is wider than 480.",
+ "$comment": "One-column figures of the four kinds the one-column ruling caps (diagrams-cimip ruling 1), and one whose unbreakable word is wider than 480. The data flow's lines carry no labels (DECISIONS 524): in one column a label on a line between lanes finds no clean seat and the figure stacks, an engine limit on BACKLOG; the cap is what is tested.",
  "architecture": {
   "type": "architecture",
   "title": "How a request reaches the database",
@@ -155,14 +155,12 @@
    {
     "from": "send",
     "to": "append",
-    "kind": "main",
-    "label": "HTTPS"
+    "kind": "main"
    },
    {
     "from": "append",
     "to": "row",
-    "kind": "main",
-    "label": "INSERT"
+    "kind": "main"
    }
   ]
  },

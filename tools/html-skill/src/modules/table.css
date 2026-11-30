@@ -34,6 +34,14 @@
      space-0-5 apart, wrapping inside its column. */
   .table-wrap[data-flat] { border: 0; border-radius: 0; background: none; box-shadow: none; }
   .table-wrap[data-flat] :is(td, tbody th[scope="row"]) { padding-block: var(--_pad-y, var(--basalt-space-2)); }
+  /* A flat table in a card (geometry, DECISIONS 511, 514; React's #233; DECISIONS 520): its bands, dividers and washes run to the card's rim, and its first
+     and last cells are padded by the card's inset, so its first words stand under the card's title. A sortable header pads its button instead of its cell;
+     the select seat stands on the rim as it does in a framed table, and the 56 action seat (data-seat) keeps no inset. */
+  .card .table-wrap[data-flat] { margin-inline: calc(-1 * var(--_panel-inset)); }
+  .card .table-wrap[data-flat] > table > :is(thead, tbody, tfoot) > tr > :first-child:not([data-sortable], [data-seat], :has(> input[type="checkbox"], > .choice)) { padding-inline-start: var(--_panel-inset); }
+  .card .table-wrap[data-flat] > table > thead > tr > th[data-sortable]:first-child > .sort { padding-inline-start: var(--_panel-inset); }
+  .card .table-wrap[data-flat] > table > :is(thead, tbody, tfoot) > tr > :last-child:not([data-sortable], [data-seat]) { padding-inline-end: var(--_panel-inset); }
+  .card .table-wrap[data-flat] > table > thead > tr > th[data-sortable]:last-child > .sort { padding-inline-end: var(--_panel-inset); }
   .table-call { display: grid; gap: var(--basalt-space-0-5); white-space: normal; }
   .table-call-main { color: var(--basalt-text-primary); font-weight: var(--basalt-font-weight-medium); }
   .table-call-detail { color: var(--basalt-text-secondary); }

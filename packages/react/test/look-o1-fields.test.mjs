@@ -263,7 +263,8 @@ describe("OtpField", () => {
       await page.focus("#otp");
       await page.keyboard.press("Backspace");
       await page.keyboard.press("Backspace");
-      await page.keyboard.insertText("12-34 5678");
+      // Typed key by key: one insertion of the whole string is cut to maxLength (6 characters, separators and all) before the digits are kept.
+      await page.keyboard.type("12-34 5678");
       const out = await page.evaluate(() => ({ value: document.getElementById("otp").value, slots: [...document.querySelectorAll("#otp ~ .basalt-otp-slot")].map((s) => s.textContent).join("") }));
       assert.deepEqual(out, { value: "123456", slots: "123456" });
     } finally { await page.close(); }
@@ -407,7 +408,8 @@ describe("Label", () => {
     try {
       const out = await page.evaluate(() => {
         const [field, own] = [document.querySelector(".basalt-field > .basalt-field-label"), document.querySelector("label[for='b']")];
-        const look = (el) => { const s = getComputedStyle(el); return [s.font, s.color, el.getBoundingClientRect().width.toFixed(1)].join("|"); };
+        // The drawn words' width (a range over the label's content), not its box's: in the fixture's grid the bare Label's box stretches to the column.
+        const look = (el) => { const s = getComputedStyle(el); const range = document.createRange(); range.selectNodeContents(el); return [s.font, s.color, range.getBoundingClientRect().width.toFixed(1)].join("|"); };
         return { same: look(field) === look(own), name: document.getElementById("b").labels?.[0] === own, mark: own.querySelector(".basalt-field-necessity")?.getAttribute("aria-hidden") };
       });
       assert.ok(out.same);

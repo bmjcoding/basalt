@@ -10,7 +10,7 @@ import { after, before, describe, test } from "node:test";
 import { compose } from "../../../.agent/skills/basalt-html/compose.mjs";
 import { fixturePage, launch as launchReact, settle } from "../../../packages/react/test/support.mjs";
 import { DIFFERENCES } from "./parity-differences.mjs";
-import { openHtml, samePaint } from "./support.mjs";
+import { invisibleShadow, openHtml, samePaint } from "./support.mjs";
 import { BROKEN, DAY, NIGHT, PHOTO } from "./support-art.mjs";
 
 const THEMES = ["dark", "light"];
@@ -90,7 +90,8 @@ const CASES = [
   },
   {
     id: "table",
-    react: `<TableContainer><Table><TableHeader><TableRow><TableHead>Name</TableHead><TableHead numeric>Count</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell>First</TableCell><TableCell numeric>12</TableCell></TableRow><TableRow><TableCell>Second</TableCell><TableCell numeric>345</TableCell></TableRow></TableBody></Table></TableContainer>`,
+    // The skill's untyped plain table is a wrap table (geometry, DECISIONS 511 to 514: every cell there can wrap), so React's counterpart has a wrap column.
+    react: `<TableContainer><Table><TableHeader><TableRow><TableHead>Name</TableHead><TableHead numeric>Count</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell wrap>First</TableCell><TableCell numeric>12</TableCell></TableRow><TableRow><TableCell>Second</TableCell><TableCell numeric>345</TableCell></TableRow></TableBody></Table></TableContainer>`,
     skill: `<div class="panel table-wrap"><table><thead><tr><th scope="col">Name</th><th scope="col" data-numeric>Count</th></tr></thead><tbody><tr><td>First</td><td data-numeric>12</td></tr><tr><td>Second</td><td data-numeric>345</td></tr></tbody></table></div>`,
     pairs: [
       ["container", ".basalt-table-container", ".table-wrap", ["backgroundColor", "borderTopLeftRadius", "borderTopColor", "borderTopWidth", "borderLeftColor", "overflowX", "boxShadow"]],
@@ -217,26 +218,23 @@ const CASES = [
 // React page is given the same body, from the same tokens, or every text property would differ by what the bare page inherits.
 const APP_BODY = "body { margin: 0; background: var(--basalt-surface-0); color: var(--basalt-text-primary); font: var(--basalt-font-weight-regular) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); }";
 
-// The look port, M1 (DECISIONS 497): React's popup rows are the one popup row (a 32 plate in a 36 row, text space-2 in and from its glyph, plain keys, the
-// search a well), and the skill keeps its shipped rows until its own port. What still agrees is compared here; what the port staged (a row's height and inline
-// padding, the glyph gap, the search band, the input's size, the key chips, the widths that follow from them) is held to the skill's own shipped values in
-// "the skill keeps its shipped popup rows" below, so neither side goes unchecked.
 const PALETTE_PAIRS = [
   ["dialog", ".basalt-command", ".palette", ["backgroundColor", "borderTopLeftRadius", "borderTopColor", "borderTopWidth", "boxShadow", "boxWidth"]],
-  ["input band", ".basalt-command-search", ".input-row", ["color"]],
-  ["input", ".basalt-command-input", ".input-row > input", ["fontWeight", "color", "outlineStyle"]],
+  ["input band", ".basalt-command-search", ".input-row", ["boxHeight", "paddingLeft", "paddingRight", "gap", "backgroundColor", "borderBottomWidth", "borderBottomColor", "color"]],
+  ["input", ".basalt-command-input", ".input-row > input", ["fontSize", "lineHeight", "fontWeight", "color", "outlineStyle"]],
   ["input placeholder", ".basalt-command-input", ".input-row > input", ["color"], { pseudo: "::placeholder" }],
   ["list", ".basalt-command-list", ".palette-list", ["paddingTop", "paddingLeft", "paddingRight", "paddingBottom"]],
-  ["group label", "[cmdk-group-heading]", ".row-group", [...TYPE, "color", "paddingTop", "paddingBottom"]],
-  ["row at rest", ".basalt-menu-item[data-selected=false]", ".row[aria-selected=false]", ["paddingTop", "paddingBottom", "borderTopLeftRadius", ...TYPE, "color", "backgroundColor"]],
-  ["active row", ".basalt-menu-item[data-selected=true]", ".row[aria-selected=true]", ["paddingTop", "paddingBottom", "borderTopLeftRadius", ...TYPE, "color", "backgroundColor", "outlineStyle"]],
+  ["group label", "[cmdk-group-heading]", ".row-group", [...TYPE, "color", "paddingTop", "paddingLeft", "paddingBottom"]],
+  ["row at rest", ".basalt-menu-item[data-selected=false]", ".row[aria-selected=false]", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "gap"]],
+  ["active row", ".basalt-menu-item[data-selected=true]", ".row[aria-selected=true]", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "gap", "outlineStyle"]],
   ["danger row", ".basalt-menu-item[data-danger]", ".row[data-danger]", ["color"]],
-  ["lit plate", ".basalt-menu-item[data-selected=true]", ".row[aria-selected=true]", ["backgroundColor", "borderTopLeftRadius", "top", "bottom"], { pseudo: "::before" }],
-  ["glide plate", ".basalt-plate", ".palette-list > .plate", ["backgroundColor", "borderTopLeftRadius", "display", "opacity", "transitionProperty", "transitionDuration", "transitionTimingFunction"]],
-  ["row hit area", ".basalt-menu-item[data-selected=false]", ".row[aria-selected=false]", ["marginTop", "marginBottom"]],
-  ["two-line row", ".basalt-menu-item[data-described]", ".row[data-described]", [...TYPE, "color", "backgroundColor", "display", "gridTemplateRows", "rowGap"]],
-  ["row description", ".basalt-menu-item-description", ".row-description", [...TYPE, "color", "boxHeight", "overflowX", "textOverflow", "whiteSpace", "gridColumnStart", "gridRowStart"]],
-  ["row description's label", ".basalt-menu-item[data-described] .basalt-menu-item-label", ".row[data-described] .row-label", ["boxHeight", "gridColumnStart", "gridRowStart"]],
+  ["lit plate", ".basalt-menu-item[data-selected=true]", ".row[aria-selected=true]", ["backgroundColor", "borderTopLeftRadius", "boxHeight", "top", "bottom"], { pseudo: "::before" }],
+  ["glide plate", ".basalt-plate", ".palette-list > .plate", ["backgroundColor", "borderTopLeftRadius", "boxHeight", "boxWidth", "display", "opacity", "transitionProperty", "transitionDuration", "transitionTimingFunction"]],
+  ["row hit area", ".basalt-menu-item[data-selected=false]", ".row[aria-selected=false]", ["boxHeight", "marginTop", "marginBottom"]],
+  ["shortcut chip", ".basalt-menu-item-shortcut .basalt-kbd-key", ".row .kbd", [...GEOMETRY, "color", "backgroundColor"]],
+  ["two-line row", ".basalt-menu-item[data-described]", ".row[data-described]", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "boxHeight", "boxWidth", "display", "gridTemplateColumns", "gridTemplateRows", "rowGap", "columnGap"]],
+  ["row description", ".basalt-menu-item-description", ".row-description", [...TYPE, "color", "boxHeight", "boxWidth", "overflowX", "textOverflow", "whiteSpace", "gridColumnStart", "gridRowStart"]],
+  ["row description's label", ".basalt-menu-item[data-described] .basalt-menu-item-label", ".row[data-described] .row-label", ["boxHeight", "boxWidth", "gridColumnStart", "gridRowStart"]],
   // cimip-gaps-3 t6: the modal's foot is the list's foot band, in React and in the palette; its legend is the list's legend.
   ["foot", ".basalt-dialog .basalt-command-foot", ".palette .command-foot", ["color", "paddingTop", "paddingLeft", "rowGap", "columnGap", "borderTopWidth", "boxHeight"]],
   ["foot's count", ".basalt-dialog .basalt-command-count", ".palette .command-count", [...TYPE, "color"]],
@@ -406,22 +404,21 @@ const OVERLAYS = [
       skill: async (page) => { await page.locator(".menu-item").nth(0).hover(); },
     },
     pairs: [
-      // The look port, M1 (DECISIONS 497): the row's height, its inline padding, the glyph gap and the widths that follow are React's one popup row and the
-      // skill's shipped row until its own port; what still agrees is compared, and the skill's own values are held in "the skill keeps its shipped popup rows".
-      ["menu", ".basalt-menu", ".menu", [...PANEL, ...PAD, "minWidth", "gapBelow", "startOffset", "overflowY", ...ENTRY]],
-      ["item", ".basalt-menu-item:not([data-highlighted]):not([data-described]):not([data-danger])", ".menu-item[role=menuitemradio][aria-checked=true]", ["paddingTop", "paddingBottom", "borderTopLeftRadius", ...TYPE, "color", "backgroundColor", "display", "cursor"]],
-      ["item plate", ".basalt-menu-item:not([data-highlighted]):not([data-described]):not([data-danger])", ".menu-item[role=menuitemradio][aria-checked=true]", ["top", "bottom", "borderTopLeftRadius", "backgroundColor"], { pseudo: "::before" }],
-      ["lit item", ".basalt-menu-item[data-highlighted]", ".menu-item[data-highlighted]", ["paddingTop", "paddingBottom", "borderTopLeftRadius", ...TYPE, "color", "backgroundColor"]],
-      ["lit plate", ".basalt-menu-item[data-highlighted]", ".menu-item[data-highlighted]", ["top", "bottom", "borderTopLeftRadius", "backgroundColor"], { pseudo: "::before" }],
-      ["glide plate", ".basalt-menu-scroll > .basalt-plate", ".menu-scroll > .plate", ["backgroundColor", "borderTopLeftRadius", "display", "opacity", "firstTransitionDuration", "firstTransitionTimingFunction"]],
+      ["menu", ".basalt-menu", ".menu", [...PANEL, ...PAD, "boxWidth", "boxHeight", "minWidth", "gapBelow", "startOffset", "overflowY", ...ENTRY]],
+      ["item", ".basalt-menu-item:not([data-highlighted]):not([data-described]):not([data-danger])", ".menu-item[role=menuitemradio][aria-checked=true]", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "gap", "boxHeight", "display", "cursor"]],
+      ["item plate", ".basalt-menu-item:not([data-highlighted]):not([data-described]):not([data-danger])", ".menu-item[role=menuitemradio][aria-checked=true]", ["top", "bottom", "borderTopLeftRadius", "backgroundColor", "boxHeight"], { pseudo: "::before" }],
+      ["lit item", ".basalt-menu-item[data-highlighted]", ".menu-item[data-highlighted]", [...GEOMETRY, ...TYPE, "color", "backgroundColor", "gap", "boxHeight"]],
+      ["lit plate", ".basalt-menu-item[data-highlighted]", ".menu-item[data-highlighted]", ["top", "bottom", "borderTopLeftRadius", "backgroundColor", "boxHeight"], { pseudo: "::before" }],
+      ["glide plate", ".basalt-menu-scroll > .basalt-plate", ".menu-scroll > .plate", ["backgroundColor", "borderTopLeftRadius", "boxHeight", "boxWidth", "display", "opacity", "firstTransitionDuration", "firstTransitionTimingFunction"]],
+      ["glyph and shortcut item", ".basalt-menu-item:has(.basalt-menu-item-shortcut)", ".menu-item:has(.kbd-group)", [...GEOMETRY, "gap", "boxHeight"]],
       ["shortcut", ".basalt-menu-item-shortcut", ".menu-item .kbd-group", ["marginLeft", "gap", "display"]],
-      ["described item", ".basalt-menu-item[data-described]", ".menu-item:has(.menu-item-description)", [...TYPE, "color", "display", "gridTemplateRows"]],
+      ["described item", ".basalt-menu-item[data-described]", ".menu-item:has(.menu-item-description)", [...GEOMETRY, ...TYPE, "color", "gap", "boxHeight", "display", "gridTemplateColumns", "gridTemplateRows"]],
       ["description", ".basalt-menu-item-description", ".menu-item-description", [...TYPE, "color", "boxHeight", "whiteSpace", "textOverflow"]],
       ["check seat", ".basalt-menu-check", ".menu-check", ["boxWidth", "boxHeight", "color", "display"]],
       ["radio dot", ".basalt-menu-radio-dot", ".menu-radio-dot", ["boxWidth", "boxHeight", "borderTopLeftRadius", "backgroundColor"]],
-      ["danger item", ".basalt-menu-item[data-danger]", ".menu-item[data-danger]", ["color"]],
+      ["danger item", ".basalt-menu-item[data-danger]", ".menu-item[data-danger]", ["color", "boxHeight"]],
       ["separator", ".basalt-menu-separator", ".menu-separator", ["boxHeight", "backgroundColor", "marginTop", "marginBottom", "marginLeft", "marginRight"]],
-      ["group label", ".basalt-menu-group-label", ".menu-group-label", [...TYPE, "color", "paddingTop", "paddingBottom", "boxHeight"]],
+      ["group label", ".basalt-menu-group-label", ".menu-group-label", [...TYPE, "color", "paddingTop", "paddingLeft", "paddingBottom", "boxHeight"]],
     ],
   },
   {
@@ -435,10 +432,14 @@ const OVERLAYS = [
     ready: { react: ".basalt-select-popup", skill: "select#r" },
     after: {
       react: async (page) => { await page.locator(".basalt-select-item").nth(2).hover(); },
-      skill: async (page) => { await page.locator("select#r").click(); await page.waitForFunction(() => document.querySelector("select#r").matches(":open")); await page.locator("select#r option[value=ap]").hover(); },
+      // The picker's entrance (from .98) is a transition on ::picker(select), which document.getAnimations() does not list and which fires no transition events,
+      // so the settle that follows cannot wait for it: its own computed transform is read until it is at rest.
+      skill: async (page) => { await page.locator("select#r").click(); await page.waitForFunction(() => document.querySelector("select#r").matches(":open")); await page.locator("select#r option[value=ap]").hover(); await page.waitForFunction(() => getComputedStyle(document.querySelector("select#r"), "::picker(select)").transform === "none", null, { polling: "raf" }); },
     },
     pairs: [
-      ["popup", ".basalt-select-popup", "select#r", [...PANEL, ...PAD, "minWidth", ...ENTRY, "transformOrigin"], { skillPseudo: "::picker(select)" }],
+      // React's popup is the host and its port (.basalt-menu-scroll) holds the padding; the skill's native picker has no port and holds it itself.
+      ["popup", ".basalt-select-popup", "select#r", [...PANEL, "minWidth", ...ENTRY, "transformOrigin"], { skillPseudo: "::picker(select)" }],
+      ["popup's padding", ".basalt-select-popup > .basalt-menu-scroll", "select#r", PAD, { skillPseudo: "::picker(select)" }],
       ["item", ".basalt-select-item[data-described]", "option[value=eu]", [...GEOMETRY, ...TYPE, "color", "boxHeight", "cursor"]],
       ["item plate", ".basalt-select-item[data-described]", "option[value=eu]", ["top", "bottom", "borderTopLeftRadius", "backgroundColor", "boxHeight"], { pseudo: "::before" }],
       ["selected item", ".basalt-select-item[data-selected]", "option[value=us]", [...GEOMETRY, ...TYPE, "color", "boxHeight"]],
@@ -448,7 +449,10 @@ const OVERLAYS = [
       ["lit plate", ".basalt-select-item[data-highlighted]", "option[value=ap]", ["top", "bottom", "borderTopLeftRadius", "backgroundColor", "boxHeight"], { pseudo: "::before" }],
       ["glide plate, against the row's plate", ".basalt-plate", "option[value=ap]", ["backgroundColor", "borderTopLeftRadius", "boxHeight"], { skillPseudo: "::before" }],
       ["described item", ".basalt-select-item[data-described]", "option[value=eu]", ["boxHeight", "gridTemplateRows"]],
-      ["description", ".basalt-menu-item-description", ".option-description", [...TYPE, "color", "boxHeight", "whiteSpace", "textOverflow"]],
+      // The short description's visible geometry, not its wrapping declarations: React's row is cut and its plate answers, and no plate can be mounted on a
+      // native option, so the skill's description wraps (Astra's look-port red team, item 1; foundations: text is cut only where a plate can answer). The
+      // long one is read whole at 390 in select-description.test.mjs.
+      ["description", ".basalt-menu-item-description", ".option-description", [...TYPE, "color", "boxHeight"]],
       ["check", ".basalt-select-item[data-selected] .basalt-select-check svg", "option[value=us]", ["boxWidth", "boxHeight", "ink"], { skillPseudo: "::checkmark" }],
     ],
   },
@@ -458,7 +462,8 @@ const OVERLAYS = [
     react: `flushSync(() => createRoot(document.getElementById("root")).render(<div style={{ padding: 48 }}><TooltipProvider><Tooltip content="Copy" defaultOpen><Button data-parity-trigger>Copy</Button></Tooltip></TooltipProvider></div>));`,
     skill: `<div style="padding: 48px"><button class="btn" data-parity-trigger data-tooltip="Copy">Copy</button></div>`,
     open: "void 0",
-    after: { react: async () => {}, skill: async (page) => { await page.keyboard.press("Tab"); await page.waitForSelector(".tooltip:popover-open"); } },
+    // React's is open from the start, so the skill's is opened by the pointer: a key opens either with no transition (Base UI's data-instant, the skill's key mark).
+    after: { react: async () => {}, skill: async (page) => { await page.hover("[data-parity-trigger]"); await page.waitForSelector(".tooltip:popover-open"); } },
     ready: { react: ".basalt-tooltip", skill: "body" },
     pairs: [
       ["tooltip", ".basalt-tooltip", ".tooltip", [...PANEL, ...PAD, ...TYPE, "boxHeight", "display", "alignItems", "maxWidth", "gapAbove", ...ENTRY]],
@@ -1290,7 +1295,9 @@ const ART = [
     react: `<div style={{ width: 400, padding: 24 }}><Card><CardContent>${framedReact("f-card", undefined, { width: 340 })}</CardContent></Card></div>`,
     skill: `<div style="box-sizing: content-box; width: 400px; padding: 24px"><div class="card">${framedSkill("f-card", undefined, { width: 340 })}</div></div>`,
     ready: phase("loaded"),
-    pairs: [["card", ".basalt-card", ".card", [...BOXRECT, "borderTopLeftRadius"]], ["card's padding", ".basalt-card-content", ".card", PAD], ...framedPairs("f-card", { alt: false })],
+    // React's card content holds its block inset as margin (Take A′ PR 2: margin-block space-5, padding-inline space-5), the skill's card as padding; the
+    // inline inset is compared here, and the block edge by where the figure stands (its rect, in framedPairs) and the card's height.
+    pairs: [["card", ".basalt-card", ".card", [...BOXRECT, "borderTopLeftRadius"]], ["card's padding", ".basalt-card-content", ".card", ["paddingLeft", "paddingRight"]], ...framedPairs("f-card", { alt: false })],
   },
   {
     id: "framed art that failed",
@@ -1376,10 +1383,12 @@ const SPARK_PAIRS = [
   ["value's digits", ".basalt-ticker-digit", ".sparkline-value [data-d]", ["rectLeft", "rectTop", "boxHeight", "display", "overflowX", "lineHeight"]],
   ["image", ".basalt-sparkline svg", ".sparkline svg", [...BOXRECT, "color", "ariaLabel", "role", "attrViewBox"]],
   ["line", ".basalt-sparkline-line", ".sparkline-line", ["attrPoints", "fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin"]],
-  ["axis", ".basalt-sparkline-axis", ".sparkline-axis", [...BOXRECT, "display", "justifyContent", "columnGap", "color", "fontSize", "lineHeight", "fontVariantNumeric"]],
-  ["axis's zero", ".basalt-sparkline-axis > :first-child", ".sparkline-axis > :first-child", [...BOXRECT, "plainText"]],
-  ["axis's peak", ".basalt-sparkline-axis > :last-child", ".sparkline-axis > :last-child", [...BOXRECT]],
-  ["axis's peak, as spoken", ".basalt-sparkline-axis .basalt-visually-hidden", ".sparkline-axis > :last-child", ["plainText"]],
+  // cimip-gaps-3 T2 (shipped, DECISIONS 394): the axis under the line became the scale's gutter at the plot's start, its peak on top and its floor below, in both
+  ["body", ".basalt-sparkline-body", ".sparkline-body", [...BOXRECT, "display", "gridTemplateColumns", "columnGap", "rowGap"]],
+  ["scale", ".basalt-sparkline-scale", ".sparkline-scale", [...BOXRECT, "display", "flexDirection", "justifyContent", "color", "fontSize", "lineHeight", "fontVariantNumeric"]],
+  ["scale's peak", ".basalt-sparkline-scale > :first-child", ".sparkline-scale > :first-child", [...BOXRECT, "plainText"]],
+  ["scale's floor", ".basalt-sparkline-scale > :last-child", ".sparkline-scale > :last-child", [...BOXRECT, "plainText"]],
+  ["plot", ".basalt-sparkline-plot", ".sparkline-plot", [...BOXRECT]],
 ];
 const SKIP = [...BOXRECT, "position", "transform", "left", "top", "zIndex", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopLeftRadius", "backgroundColor", "color", "display", "alignItems", "minHeight",
   "textDecorationLine", "textDecorationColor", "textUnderlineOffset", "boxSizing", ...TYPE, "fontFamily"];
@@ -1608,8 +1617,9 @@ async function compare(theme, area, reactPage, skillPage, pairs, scopes) {
     if (options.press) for (const p of [reactPage, skillPage]) await p.mouse.up();
     if (options.scroll != null) for (const [p, sel] of [[reactPage, ".basalt-table-container"], [skillPage, ".table-wrap"]]) await p.evaluate((frame) => { document.querySelector(frame).scrollLeft = 0; }, sel);
     if (options.hover || options.press) for (const p of [reactPage, skillPage]) { await p.mouse.move(0, 0); await settle(p); }
-    // A colour React reads from a token (oklch) and the skill mixes (color(srgb)) is the same colour when it paints the same pixel (samePaint).
-    for (const prop of props) if (react[prop] !== skill[prop] && !samePaint(react[prop], skill[prop])) found.push({ area, pair: label, prop, theme, react: react[prop], skill: skill[prop] });
+    // A colour React reads from a token (oklch) and the skill mixes (color(srgb)) is the same colour when it paints the same pixel (samePaint); a shadow of only
+    // transparent layers (a ring kept transparent at rest) draws what none does (invisibleShadow).
+    for (const prop of props) if (react[prop] !== skill[prop] && !samePaint(react[prop], skill[prop]) && !(invisibleShadow(react[prop]) && invisibleShadow(skill[prop]))) found.push({ area, pair: label, prop, theme, react: react[prop], skill: skill[prop] });
   }
 }
 
@@ -1624,8 +1634,9 @@ describe("each skill component renders as its React counterpart does, but for th
       await settle(reactPage);
       const body = CASES.map((c) => `<section id="s-${slug(c.id)}" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin: 16px">${c.skill}</section>`).join("\n");
       const { page: skillPage, context, errors: skillErrors } = await openHtml(skillBrowser, compose(`<title>Parity</title>\n${body}`, { fonts: false }).html, { scheme: theme });
-      // Loops are read at their first frame (a spinner's opacity at an arbitrary moment is not a difference), the same on both pages.
-      for (const p of [reactPage, skillPage]) await p.evaluate(() => document.getAnimations().forEach((animation) => { animation.pause(); animation.currentTime = 0; }));
+      // Loops are read at their first frame (a spinner's opacity at an arbitrary moment is not a difference), the same on both pages. A transition or entrance in
+      // flight is finished, not paused: a paused one never ends, and settle() waits for every finite animation to end (the components hung on one).
+      for (const p of [reactPage, skillPage]) await p.evaluate(() => document.getAnimations().forEach((animation) => { if (animation.effect?.getComputedTiming().iterations === Infinity) { animation.pause(); animation.currentTime = 0; } else animation.finish(); }));
       for (const c of CASES) await compare(theme, c.id, reactPage, skillPage, c.pairs, { react: `#r-${slug(c.id)}`, skill: `#s-${slug(c.id)}` });
       assert.deepEqual([errors, skillErrors], [[], []]);
       await reactPage.close();

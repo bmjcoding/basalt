@@ -379,10 +379,22 @@ describe("A′ PR 1, Back to top's press keeps its floating shadow (Astra's revi
     const { page } = await open(`<div style={{ height: 2000 }}><button type="button" id="btt" className="basalt-button basalt-back-to-top" data-variant="secondary" data-size="sm" data-shown="">Back to top</button></div>`, { theme: "dark", contrast: "more" });
     const overlay = await page.evaluate(() => { const i = document.createElement("i"); i.style.boxShadow = "var(--basalt-shadow-overlay)"; document.body.append(i); const v = getComputedStyle(i).boxShadow; i.remove(); return v; });
     await page.locator("#btt").focus();
-    await page.keyboard.down("Space");
-    const pressed = await page.locator("#btt").evaluate((n) => ({ active: n.matches(":active"), hover: n.matches(":hover"), shadow: getComputedStyle(n).boxShadow }));
-    await page.keyboard.up("Space");
-    assert.equal(pressed.active, true);
+    // Chromium's synthetic Space keydown does not set :active, so the press is held through the DevTools protocol, with the pointer away (no :hover).
+    const client = await page.context().newCDPSession(page);
+    await client.send("DOM.enable"); await client.send("CSS.enable");
+    const { root } = await client.send("DOM.getDocument");
+    const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#btt" });
+    const read = () => page.locator("#btt").evaluate((n) => ({ hover: n.matches(":hover"), shadow: getComputedStyle(n).boxShadow, fill: getComputedStyle(n).backgroundColor }));
+    await client.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
+    await settle(page);
+    const rest = await read();
+    await client.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["active"] });
+    await settle(page);
+    const pressed = await read();
+    await client.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
+    await client.detach();
+    // The protocol holds :active for the style engine; element.matches() does not see a forced state, so the press is read from its paint: the press fill.
+    assert.notEqual(pressed.fill, rest.fill, "the press is held: the press fill");
     assert.equal(pressed.hover, false);
     assert.ok(pressed.shadow.includes(overlay.split(/,(?![^(]*\))/)[0]), `the overlay shadow while pressed: ${pressed.shadow}`);
     assert.ok(!pressed.shadow.startsWith("inset"), `never the secondary's inset press edge: ${pressed.shadow}`);

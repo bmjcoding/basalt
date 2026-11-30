@@ -134,6 +134,8 @@ function attachPlate(plate: HTMLElement, kind: Kind): (() => void) | undefined {
   let last: HTMLElement | null = null;
   // Watches the lit row's own size (set once the observer below exists).
   let rowSizes: ResizeObserver | null = null;
+  // The size each box the resize observer watches was last seen at (see `resizes`, below). Made with the controller, never at import.
+  const seen = new WeakMap<Element, string>();
   let target = "";
   let snapNext = false;
   let leaving: number | undefined;
@@ -225,7 +227,7 @@ function attachPlate(plate: HTMLElement, kind: Kind): (() => void) | undefined {
     }
     // The lit row's own size is watched too, not only a change of row: a row shown whole in place grows, and the plate grows with it (micro-details m4, G4).
     if (row !== last) {
-      if (last) rowSizes?.unobserve(last);
+      if (last) { rowSizes?.unobserve(last); seen.delete(last); }
       rowSizes?.observe(row);
     }
     last = row;
@@ -280,7 +282,17 @@ function attachPlate(plate: HTMLElement, kind: Kind): (() => void) | undefined {
   settle();
   const changes = new MutationObserver(settle);
   changes.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: kind.attributes });
-  const resizes = new ResizeObserver(() => {
+  // The size each observed box was last seen at. A ResizeObserver reports a box once when it starts watching it: for the lit row that is every change of row,
+  // and taken as a resize it re-placed the plate in place and cancelled the glide's travel (the tests-resume run of 29 Nov). Only a real change counts.
+  const resizes = new ResizeObserver((entries) => {
+    let changed = false;
+    for (const entry of entries) {
+      const size = `${entry.contentRect.width} ${entry.contentRect.height}`;
+      const was = seen.get(entry.target);
+      seen.set(entry.target, size);
+      if (was !== undefined && was !== size) changed = true;
+    }
+    if (!changed) return;
     // A row that moved under a still highlight (a filter, a font, a resize) is re-placed in place.
     snapNext = true;
     target = "";

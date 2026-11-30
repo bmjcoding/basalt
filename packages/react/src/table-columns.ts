@@ -46,8 +46,7 @@ function typeWidth(type: TableColumnType): string | undefined {
   }
 }
 
-/** Whether a column has a width when it is not the remainder: a width given, or a type that has one (never the text column). */
-export const hasWidth = (column: TableColumn) => column.type !== "text" && (column.width !== undefined || (column.type !== undefined && column.type !== "name"));
+// Whether a column has a width (hasWidth) is column-width.ts's: plain code, so `shownColumns` reads it on a server too.
 
 /** What a table's columns come to: each drawn column's width (`undefined` for the remainder), and what the table's frame and group read. */
 export interface ResolvedColumns {

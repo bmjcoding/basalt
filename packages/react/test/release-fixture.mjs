@@ -105,7 +105,9 @@ export const ENDS = (p) => {
   const ends = releases.slice(0, -1).map((el, i) => {
     const lowest = Math.max(...lines(el).map((l) => l.b), ...drawn(el));
     const last = el.lastElementChild;
-    const fold = last.querySelector(c("@accordion-trigger, @release-fold"));
+    // The trigger first: in React `release-fold` names the fold's Accordion root, which comes before its trigger in the document and carries no
+    // aria-expanded; in the skill `release-fold` is the button itself.
+    const fold = last.querySelector(c("@accordion-trigger")) ?? last.querySelector(c("@release-fold"));
     return { id: el.id, ends: last.className.toString().split(" ")[0] + (last.hasAttribute("data-folded") ? "[data-folded]" : ""), open: fold ? fold.getAttribute("aria-expanded") === "true" || fold.hasAttribute("data-panel-open") : null, gap: f(R(releases[i + 1]).top - lowest) };
   });
   const hosts = [...qa(document, "@release-source").map((el) => [el, "::before"]), ...qa(document, "@release-migrate, @release-action-link").map((el) => [el, "::after"])].filter(([el]) => shown(el));
@@ -117,7 +119,10 @@ export const ENDS = (p) => {
     return { el, l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 };
   };
   const boxes = hosts.map(geometry);
-  const targets = [...document.querySelectorAll("button, a[href], [role='button'], summary, input, select, textarea")].filter((el) => shown(el) && !el.closest("[inert]"));
+  // A fixed navigation bar (a phone's tab bar) floats over whatever the window is scrolled to, so where it meets a change depends on the scroll, not on
+  // the layout measured here: its targets are set aside. Any other fixed target (the positive control's probe) is still measured.
+  const fixed = (el) => { for (let e = el; e; e = e.parentElement) if (getComputedStyle(e).position === "fixed") return Boolean(e.closest("nav")) || e.matches("nav, [role='navigation']"); return false; };
+  const targets = [...document.querySelectorAll("button, a[href], [role='button'], summary, input, select, textarea")].filter((el) => shown(el) && !el.closest("[inert]") && !fixed(el));
   const meets = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 0.5 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 0.5;
   /** An element's box in the same l, r, t, b terms as a tap box (a DOMRect's are left, right, top and bottom). */
   const edges = (el) => { const q = R(el); return { l: q.left, r: q.right, t: q.top, b: q.bottom }; };
@@ -182,7 +187,7 @@ export const SOURCES = () => {
     const out = { term: row.querySelector("dt").textContent.trim(), padTop: cs.paddingTop, padBottom: cs.paddingBottom, first: i === 0, last: i === rows.length - 1 };
     out.heights = values.map((dd) => f(R(dd).height));
     out.labelToValue = f(R(values[0]).top - R(row.querySelector("dt")).bottom);
-    out.nameGaps = linked.map((dd) => { const text = [...dd.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); if (!text) return null; const range = document.createRange(); range.selectNodeContents(text); const words = [...range.getClientRects()].filter((q) => q.width).at(-1); return f(R(dd.querySelector("a")).left - words.right); }).filter((g) => g !== null);
+    out.nameGaps = linked.map((dd) => { const text = [...dd.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); if (!text) return null; const range = document.createRange(); range.setStart(text, 0); range.setEnd(text, text.textContent.replace(/\s+$/, "").length); /* the name's own words, not the space after them (the skill writes "Linear " as one text node) */ const words = [...range.getClientRects()].filter((q) => q.width).at(-1); return f(R(dd.querySelector("a")).left - words.right); }).filter((g) => g !== null);
     out.boxes = linked.map((dd) => box(dd.querySelector("a")).h);
     const lastValue = values.at(-1);
     if (lastValue?.querySelector("a")) out.lastBoxToEdge = f(R(row).bottom - box(lastValue.querySelector("a")).b);

@@ -5,6 +5,7 @@ import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
 import { Slider as BaseSlider } from "@base-ui/react/slider";
 import { CaretUpDownIcon } from "@phosphor-icons/react/dist/csr/CaretUpDown";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import { CheckGlyph } from "./glyphs/check";
 import { CloseGlyph } from "./glyphs/close";
@@ -212,6 +213,32 @@ function groupOptions(options: readonly ComboboxOption[]): { value: string; item
  * Its rows are the one popup row (DECISIONS 497): the chosen value's check sits at the row's end, in a 16px seat every row keeps, so the labels start
  * flush with their group's heading. With `multiple` the chosen values are chips in the field's frame.
  */
+/** What Base UI cleared on a keystroke: the option that was lit, and the field the keys go to. */
+interface KeptLit { value: string; input: HTMLElement }
+
+/**
+ * A lit option the typed words still match stays lit; one the filter hides is cleared (DECISIONS 526: micro-details m4's plate rules assume it, and the
+ * skill's combobox does the same since DECISIONS 523). Base UI clears the highlight on every keystroke and has no way to set one, so the option it cleared
+ * is lit again by the keys' own path once the filtered list is drawn: ArrowDown from no highlight, as many times as it takes to reach it.
+ */
+function KeepLit({ kept, tick, disabled }: { kept: React.RefObject<KeptLit | null>; tick: number; disabled: (value: string) => boolean }) {
+  const filtered = BaseCombobox.useFilteredItems<string | { items: string[] }>();
+  React.useLayoutEffect(() => {
+    const keep = kept.current;
+    if (!keep) return;
+    kept.current = null;
+    const values = filtered.flatMap((item) => (typeof item === "string" ? [item] : item.items)).filter((value) => !disabled(value));
+    const at = values.indexOf(keep.value);
+    if (at < 0 || !keep.input.isConnected) return;
+    // After this commit and before the next paint: each step is drawn before the next is read, since Base UI moves from the index it last drew.
+    const input = keep.input;
+    queueMicrotask(() => {
+      for (let step = 0; step <= at && input.isConnected; step += 1) flushSync(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })); });
+    });
+  }, [filtered, tick, kept, disabled]);
+  return null;
+}
+
 export function Combobox(props: ComboboxProps) {
   const { options, placeholder = "Search…", emptyMessage = "No options match.", controlSize: ownSize, className, inputProps, modal = false, inputRef, autoComplete = "off", "aria-label": label, onOpenChange, onOpenChangeComplete, ...rest } = props;
   const multiple = rest.multiple === true;
@@ -236,6 +263,20 @@ export function Combobox(props: ComboboxProps) {
     return `${option?.label ?? value}`.toLowerCase().includes(needle) || (option?.description?.toLowerCase().includes(needle) ?? false);
   };
   const labelOf = (value: string) => byValue.get(value)?.label ?? value;
+  // The lit option Base UI clears when a keystroke changes the words, kept for KeepLit to light again if the filter still shows it.
+  const kept = React.useRef<KeptLit | null>(null);
+  const lit = React.useRef<string | undefined>(undefined);
+  const [keptTick, setKeptTick] = React.useState(0);
+  const isDisabled = (value: string) => Boolean(byValue.get(value)?.disabled);
+  const onItemHighlighted = (value: string | undefined, details: HighlightDetails) => {
+    const event = (details as { event?: Event }).event;
+    if (value === undefined && lit.current !== undefined && event?.type === "input" && event.target instanceof HTMLElement) {
+      kept.current = { value: lit.current, input: event.target };
+      setKeptTick((n) => n + 1);
+    }
+    lit.current = value;
+    root.onItemHighlighted?.(value, details);
+  };
   const row = (value: string) => (
     <BaseCombobox.Item key={value} value={value} disabled={byValue.get(value)?.disabled} data-described={byValue.get(value)?.description ? "" : undefined} data-trail="" className="basalt-menu-item">
       <span className="basalt-menu-item-label">{labelOf(value)}</span>
@@ -263,7 +304,9 @@ export function Combobox(props: ComboboxProps) {
       modal={modal}
       items={items as never}
       itemToStringLabel={(value: string) => labelOf(value)}
+      onItemHighlighted={onItemHighlighted as never}
     >
+      <KeepLit kept={kept} tick={keptTick} disabled={isDisabled} />
       {multiple ? (
         <div
           ref={frame}
@@ -539,6 +582,9 @@ export function NumberField({ controlSize: ownSize, className, inputProps, "aria
         // Base UI took the text this change brought as a number: the draft it was held as ends (a number typed with white space round it shows as typed).
         const was = pending.current;
         pending.current = null;
+        // A change Base UI reports at blur while the box holds a draft is held back, as its commit is (below): Base UI never saw the draft, so it reads its own
+        // last text, which may be older than a value the app set while the draft was being typed; the app's value stands and the draft is said.
+        if (!was && draftNow.current && (details as { reason?: string }).reason === "input-blur") return;
         if (was) endDraft(was.text === was.trimmed ? null : was.text, was.wasDraft);
         onValueChange?.(value, details as ChangeDetails);
       }}

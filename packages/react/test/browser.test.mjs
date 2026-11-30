@@ -231,6 +231,49 @@ for (const theme of ["light", "dark"]) {
       await page.close();
     });
 
+    // DECISIONS 521: while the stack is collapsed Base UI hides Close from assistive technology, and Close is out of the tab order with it; the stack
+    // expands on focus within it, so a key still reaches Close.
+    const hiddenFocusable = (page) => page.evaluate(() => [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]')]
+      .filter((el) => !el.matches("[data-base-ui-focus-guard], :disabled") && el.tabIndex >= 0 && el.closest('[aria-hidden="true"]'))
+      .map((el) => el.className || el.tagName));
+    const shownToast = async (page) => {
+      await page.getByRole("button", { name: "Show toast" }).click();
+      await page.locator(".basalt-toast-title", { hasText: "Sandbox deleted" }).waitFor();
+      await page.mouse.move(0, 0);
+      await page.waitForFunction(() => !document.querySelector(".basalt-toast-viewport")?.hasAttribute("data-expanded"));
+    };
+
+    test("toast: collapsed, Close is out of the tab order; F6 then Tab reaches it in the expanded stack", async () => {
+      const { page } = await open(theme);
+      await shownToast(page);
+      const close = page.locator(".basalt-toast-close").first();
+      assert.deepEqual([await close.getAttribute("tabindex"), await close.getAttribute("aria-hidden")], ["-1", "true"], "collapsed: hidden and out of the tab order");
+      await page.keyboard.press("F6");
+      await page.waitForFunction(() => document.querySelector(".basalt-toast-viewport")?.hasAttribute("data-expanded"));
+      let reached = false;
+      for (let presses = 0; presses < 3 && !reached; presses += 1) {
+        await page.keyboard.press("Tab");
+        reached = await close.evaluate((el) => document.activeElement === el);
+      }
+      assert.ok(reached, "Tab from the stack reaches Close");
+      assert.equal(await close.getAttribute("aria-hidden"), "false", "and Close is in the accessibility tree");
+      assert.equal(await close.getAttribute("tabindex"), "0");
+      await page.close();
+    });
+
+    test("toast: no element is both hidden from assistive technology and focusable, collapsed or expanded", async () => {
+      const { page } = await open(theme);
+      await shownToast(page);
+      assert.deepEqual(await hiddenFocusable(page), [], "collapsed");
+      await page.locator(".basalt-toast").first().hover();
+      await page.waitForFunction(() => document.querySelector(".basalt-toast-viewport")?.hasAttribute("data-expanded"));
+      assert.deepEqual(await hiddenFocusable(page), [], "expanded");
+      await page.mouse.move(0, 0);
+      await page.waitForFunction(() => !document.querySelector(".basalt-toast-viewport")?.hasAttribute("data-expanded"));
+      assert.deepEqual(await hiddenFocusable(page), [], "collapsed again");
+      await page.close();
+    });
+
     test("useToast is stable: a toast shown from an effect shows once", async () => {
       const { page, errors } = await open(theme, "&open=toast");
       const shown = page.locator(".basalt-toast-title", { hasText: "Shown on load" });
@@ -568,7 +611,8 @@ for (const theme of ["light", "dark"]) {
       await pagination.getByRole("button", { name: "Page 3", exact: true }).click();
       assert.equal(await pagination.locator('[aria-current="page"]').textContent(), "3");
       await page.getByText("Showing page 3 of 20.", { exact: true }).waitFor();
-      await page.getByRole("img", { name: "Bailey Jones" }).getByText("BJ").waitFor();
+      // The initials are generated content (DECISIONS 525): drawn from the fallback's data-initials, with no text in the tree.
+      await page.getByRole("img", { name: "Bailey Jones" }).locator('.basalt-avatar-fallback[data-initials="BJ"]').waitFor();
       assert.equal(await page.getByRole("heading", { name: "Run agents on ground you trust" }).evaluate((el) => el.tagName), "H3");
       assert.match(await page.locator(".basalt-inline-code").evaluate((el) => getComputedStyle(el).fontFamily), /Geist Mono/);
       await page.getByRole("button", { name: "Create your first sandbox" }).click();
@@ -634,8 +678,8 @@ for (const theme of ["light", "dark"]) {
       const menu = page.getByRole("menu");
       await menu.waitFor();
       await settle(page);
-      // the plate is 32 in compact and the row carries 2px above and below it
-      assert.equal(await menu.getByRole("menuitem").first().evaluate((el) => el.getBoundingClientRect().height), 36);
+      // the one popup row (the look port's M1, DECISIONS 497): the plate is 28 in compact (32 by default) and the row carries 2px above and below it
+      assert.equal(await menu.getByRole("menuitem").first().evaluate((el) => el.getBoundingClientRect().height), 32);
       await page.keyboard.press("Escape");
       await page.getByRole("region", { name: "Density fixtures" }).evaluate((el) => el.dataset.density = "default");
       assert.deepEqual(await heights(), normal, "nested default scope did not restore the scale");
@@ -710,7 +754,8 @@ for (const theme of ["light", "dark"]) {
       assert.equal(await page.locator(".basalt-skeleton").first().evaluate((el) => getComputedStyle(el).animationName), "none");
       assert.equal(await page.locator(".basalt-progress-indicator[data-indeterminate]").evaluate((el) => getComputedStyle(el).animationName), "none");
       assert.equal(await page.locator(".basalt-progress-indicator[data-indeterminate]").evaluate((el) => getComputedStyle(el).visibility), "hidden", "the indeterminate bar is its track only");
-      assert.equal(await page.locator(".basalt-accordion-caret").first().evaluate((el) => getComputedStyle(el).transitionDuration), "0s");
+      // The caret does not turn in motion; it keeps its colour step, a press paint (micro-details m1, P8; DECISIONS 405, 409), which reduced motion keeps.
+      assert.deepEqual(await page.locator(".basalt-accordion-caret").first().evaluate((el) => { const s = getComputedStyle(el); return [s.transitionProperty, s.transitionDuration]; }), ["color", "0.1s"]);
       await page.close();
     });
 

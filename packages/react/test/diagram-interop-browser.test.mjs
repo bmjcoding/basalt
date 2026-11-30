@@ -351,11 +351,13 @@ describe("onLayout", () => {
       import { exportMeasuredDiagram, readMeasuredExtras } from "./dist/diagram-interop.js";
       window.__laid = { arch: [], auto: [] };
       window.__files = {};
+      // The data is the app's, made once: written inside Host, the automatic figure's literal made new arrays on every render, a new spec each time, which
+      // onLayout reports anew (once for each layout of each spec), and its setState rendered again without end (React's error 185).
+      const { type: _a, ...arch } = data.architecture;
+      const { type: _b, ...auto } = ${JSON.stringify(autoArchPlaced)};
       function Host() {
         // A new callback every render, and one that sets state: the figure is not laid out again for it.
         const [count, setCount] = React.useState(0);
-        const { type: _a, ...arch } = data.architecture;
-        const { type: _b, ...auto } = ${JSON.stringify(autoArchPlaced)};
         const on = (key) => (laid) => {
           window.__laid[key].push({ layout: laid.layout, nodes: laid.geo.nodes.length, placement: Boolean(laid.spec.placement), figure: laid.figure.id });
           window.__files[key] = exportMeasuredDiagram(laid.spec, laid.geo, "drawio", { extras: readMeasuredExtras(laid.figure) });

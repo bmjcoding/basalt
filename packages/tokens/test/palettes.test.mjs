@@ -123,7 +123,8 @@ test("paletteSwift writes a Basalt.Palette with the same values", () => {
   assert.match(swift, /^Basalt\.Palette\(/);
   assert.match(swift, /id: "beryl"/);
   assert.match(swift, /buttonRadius: 4,\n {2}buttonRadiusLarge: 6/);
-  assert.match(swift, /linkInk: ThemedColor\(light: RGBA\(red: 0\.035294/);
+  // Qualified names since T9 fix pass 1 (Astra's review of 7a396e1d: "Swift emits qualified names", so an app's own type named ThemedColor cannot shadow it).
+  assert.match(swift, /linkInk: Basalt\.ThemedColor\(light: Basalt\.RGBA\(red: 0\.035294/);
 });
 
 test("fix pass 1: a palette that sets only the disabled primary pair, equal to Basalt's enabled pair, fails", async () => {
@@ -271,8 +272,14 @@ test("the Swift palette does not carry confirm.mark: nothing in the Swift packag
   const swift = paletteSwift(definePalette({ id: "mark", confirm: { mark: { light: "#1d43b5", dark: "#618df3" } } }));
   assert.doesNotMatch(swift, /confirm/i);
   const tokensSwift = readFileSync(new URL("../../../Sources/BasaltTokens/Tokens.swift", import.meta.url), "utf8");
-  const palette = tokensSwift.slice(tokensSwift.indexOf("public struct Palette"), tokensSwift.indexOf("public enum Palettes"));
-  assert.doesNotMatch(palette, /confirm/i);
+  // The palette's own members end where T10's resolver begins (DECISIONS 422, 469): its Token enum lists every colour token Basalt's views paint,
+  // confirm-glyph included, and resolves that one to the generated colour in both themes, never to a palette member.
+  const struct = tokensSwift.indexOf("public struct Palette");
+  const resolver = tokensSwift.indexOf("public enum Token", struct);
+  assert.ok(struct >= 0 && resolver > struct);
+  assert.doesNotMatch(tokensSwift.slice(struct, resolver), /confirm/i);
+  const rest = tokensSwift.slice(resolver, tokensSwift.indexOf("public enum Palettes"));
+  assert.deepEqual([...rest.matchAll(/case \.confirmGlyph: return (.+)/g)].map((m) => m[1]), ["Colors.confirmGlyph.light", "Colors.confirmGlyph.dark"]);
   // The colour itself is generated, as every theme colour is.
   assert.match(tokensSwift, /public static let confirmGlyph = ThemedColor\(/);
 });

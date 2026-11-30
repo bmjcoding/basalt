@@ -316,7 +316,9 @@ describe("in the browser", () => {
         glyphs: [...document.querySelectorAll(".basalt-code-sign")].map((s) => s.getAttribute("data-glyph")),
       };
     });
-    assert.ok(out.bands.length === 4 && out.bands.every((bg) => bg === "rgba(0, 0, 0, 0)"), `bands ${out.bands}`);
+    // Forced colours keep a transparent background's alpha and set its channels to the system colour's (Chromium reads `rgba(255, 255, 255, 0)` in the
+    // dark emulation), so "no band" is an alpha of 0, whatever the channels.
+    assert.ok(out.bands.length === 4 && out.bands.every((bg) => /^rgba\(\d+, \d+, \d+, 0\)$/.test(bg)), `bands ${out.bands}`);
     assert.ok(out.signs.every((c) => c === out.canvasText), `signs ${out.signs}`);
     assert.deepEqual(out.glyphs, ["minus", "plus", "plus", "chevron-right"]);
     await page.close();

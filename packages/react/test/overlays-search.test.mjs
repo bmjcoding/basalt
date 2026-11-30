@@ -51,8 +51,10 @@ for (const theme of ["dark", "light"]) {
       await settle(page);
       const dialog = page.locator(".basalt-dialog");
       assert.equal((await box(dialog)).width, 992);
-      const s = await style(dialog, "paddingTop", "borderTopLeftRadius", "overflowY");
-      assert.deepEqual(s, { paddingTop: "24px", borderTopLeftRadius: "12px", overflowY: "auto" });
+      // The dialog is the host (rim, radius) and clips; its port holds the padding and scrolls (cut content fades, cimip-gaps-3 t7).
+      assert.equal((await style(dialog, "borderTopLeftRadius")).borderTopLeftRadius, "12px");
+      const s = await style(page.locator(".basalt-dialog > .basalt-dialog-scroll"), "paddingTop", "overflowY");
+      assert.deepEqual(s, { paddingTop: "24px", overflowY: "auto" });
       await page.setViewportSize({ width: 390, height: 800 });
       await settle(page);
       assert.equal((await box(dialog)).width, 390 - 32);
@@ -114,7 +116,8 @@ for (const theme of ["dark", "light"]) {
       assert.deepEqual([close.width, close.height], [28, 28], "a ghost sm on a fine pointer from 720");
       assert.equal(await page.locator(".basalt-sheet-close").getAttribute("aria-label"), "Close cart");
       const head = await style(page.locator(".basalt-sheet-head"), "borderBottomWidth", "borderBottomColor", "paddingLeft", "paddingRight", "paddingTop");
-      assert.deepEqual([head.borderBottomWidth, head.paddingLeft, head.paddingRight, head.paddingTop], ["1px", "20px", "12px", "12px"]);
+      // The same padding on both sides, Close hung at the end (DECISIONS 336).
+      assert.deepEqual([head.borderBottomWidth, head.paddingLeft, head.paddingRight, head.paddingTop], ["1px", "20px", "20px", "12px"]);
       assert.equal(head.borderBottomColor, await resolve(page, "border-divider", "borderBottomColor"));
       const foot = await style(page.locator(".basalt-sheet-foot"), "borderTopWidth", "borderTopColor", "paddingTop", "paddingLeft", "paddingBottom");
       assert.deepEqual([foot.borderTopWidth, foot.paddingTop, foot.paddingLeft, foot.paddingBottom], ["1px", "16px", "20px", "20px"]);
@@ -444,7 +447,7 @@ const SEARCH = (initial = "whey") => `(() => {
 
 for (const theme of ["dark", "light"]) {
   describe(`the search dialog (${theme})`, () => {
-    test("is a search form: a labelled field, a close button, a count and links; it is 560 wide, padding 0, radius 12, centred", async () => {
+    test("is a search form: a labelled field, a close button, a count and links; it is 560 wide, padding 0, radius 12, centred across", async () => {
       const { page } = await open(SEARCH(), { theme, viewport: { width: 1440, height: 900 } });
       await settle(page);
       assert.equal(await page.getByRole("search").count(), 1);
@@ -454,7 +457,8 @@ for (const theme of ["dark", "light"]) {
       const dialog = page.locator(".basalt-dialog");
       const d = await box(dialog);
       assert.equal(d.width, 560);
-      assert.ok(Math.abs(d.x + d.width / 2 - 720) < 1 && Math.abs(d.y + d.height / 2 - 450) < 1, "centred");
+      // Centred across; its top is held where a full result has it, so it is not centred down the window (DECISIONS 336, Q3, tested below).
+      assert.ok(Math.abs(d.x + d.width / 2 - 720) < 1, "centred across");
       const s = await style(dialog, "paddingTop", "borderTopLeftRadius");
       assert.deepEqual(s, { paddingTop: "0px", borderTopLeftRadius: "12px" });
       assert.equal(await page.getByRole("dialog", { name: "Search the shop" }).count(), 1);

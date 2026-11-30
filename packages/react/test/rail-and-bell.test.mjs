@@ -93,7 +93,9 @@ describe("A popup taller than the room stays below its opener", () => {
       const pop = document.querySelector(".basalt-popover");
       const r = pop.getBoundingClientRect();
       const t = [...document.querySelectorAll("button")].find((b) => b.textContent === "Details").getBoundingClientRect();
-      return { side: pop.closest(".basalt-positioner").getAttribute("data-side"), top: r.top, bottom: r.bottom, trigger: t.bottom, scrolls: pop.scrollHeight > pop.clientHeight, vh: innerHeight };
+      // The popover is the host and clips; its port scrolls (cut content fades, cimip-gaps-3 t7).
+      const port = pop.querySelector(":scope > .basalt-popover-scroll");
+      return { side: pop.closest(".basalt-positioner").getAttribute("data-side"), top: r.top, bottom: r.bottom, trigger: t.bottom, scrolls: port.scrollHeight > port.clientHeight, vh: innerHeight };
     });
     assert.equal(m.side, "bottom");
     assert.ok(m.top >= m.trigger, `under the trigger (${m.top} against ${m.trigger})`);

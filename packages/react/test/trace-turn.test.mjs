@@ -57,11 +57,13 @@ function App() {
         <p id="reason">metrics-gateway returned 503.</p>
       </B.TraceStep>
       <B.TraceStep id="sub" title="Checking orders-db" state={s.sub} icon={B.TraceKindSubtask} start={T0} end={s.sub === "running" ? undefined : T0 + 9000}>
+        {/* The late step arrives at the list's newer end: in an oldest-first list a row put above the first kept row is history (DECISIONS 508), which
+            lands at once and is never an arrival. */}
         <B.TraceList label="Steps checking orders-db">
-          {s.late ? <B.TraceStep id="late" title="Arrived late" state={s.late} start={T0} result={s.late === "failed" ? "HTTP 503" : undefined}>{s.lateKind === "thought" ? <B.TraceThought><p id="late-detail">A thought that arrived late.</p></B.TraceThought> : <p id="late-detail">Output that arrived late.</p>}</B.TraceStep> : null}
-          <B.TraceStep id="inner" title="Ran psql" state={s.inner} icon={B.TraceKindCommand} start={T0} end={s.inner === "running" ? undefined : T0 + 1200}>
+          <B.TraceStep key="inner" id="inner" title="Ran psql" state={s.inner} icon={B.TraceKindCommand} start={T0} end={s.inner === "running" ? undefined : T0 + 1200}>
             <p id="inner-out">10 of 10 in use</p>
           </B.TraceStep>
+          {s.late ? <B.TraceStep key="late" id="late" title="Arrived late" state={s.late} start={T0} result={s.late === "failed" ? "HTTP 503" : undefined}>{s.lateKind === "thought" ? <B.TraceThought><p id="late-detail">A thought that arrived late.</p></B.TraceThought> : <p id="late-detail">Output that arrived late.</p>}</B.TraceStep> : null}
         </B.TraceList>
       </B.TraceStep>
       <B.TraceStep id="runbook" title="Read the runbook" href="#runbook" start={T0} end={T0 + 600} />
@@ -360,7 +362,8 @@ describe("the reader wins", () => {
   });
 
   test("a step wholly below what the port shows opens at once, the reader above the end", async () => {
-    const page = await open(TURN(120));
+    // A 60px port (108 with its padding): the open thought above puts the query's top (120 into the port) wholly below it.
+    const page = await open(TURN(60));
     await page.evaluate(() => window.set({ tail: 1200 }));
     await land(page);
     await page.evaluate(() => { document.querySelector("#port").scrollTop = 0; });
@@ -416,7 +419,8 @@ createRoot(document.getElementById("root")).render(<App />);`);
 function App() {
   const [open, setOpen] = React.useState(true);
   React.useEffect(() => { window.setOpen = setOpen; }, []);
-  return <B.TraceList label="One"><B.TraceStep id="c" title="Ran the query" open={open} onOpenChange={setOpen}><p><button id="inside">Copy</button></p></B.TraceStep></B.TraceList>;
+  // The app takes the reader's presses only: a passed output's run wants it closed, and a controlled step still proposes that (onOpenChange(false, "run")).
+  return <B.TraceList label="One"><B.TraceStep id="c" title="Ran the query" open={open} onOpenChange={(next, by) => { if (by === "reader") setOpen(next); }}><p><button id="inside">Copy</button></p></B.TraceStep></B.TraceList>;
 }
 createRoot(document.getElementById("root")).render(<App />);`);
     await page.focus("#inside");
@@ -512,6 +516,8 @@ describe("modes", () => {
   for (const theme of ["dark", "light"]) {
     test(`axe finds nothing in a turn (${theme})`, async () => {
       const page = await open(TURN(), { theme });
+      // The page's own ground and ink, as an app's: the stylesheet paints no page, and dark ink on the browser's white is not the pair to check.
+      await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); }" });
       await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
       await page.addScriptTag({ content: axeSource });
       const violations = await page.evaluate(async () => {
@@ -565,6 +571,8 @@ describe("the reviews of #220", () => {
   for (const [what, patch] of [["a running thought", { late: "running", lateKind: "thought" }], ["output that arrives failed", { late: "failed", lateKind: "output" }]]) {
     test(`${what} arriving above a reader scrolled back: its row and mark at once, its detail shut, their line moves only by the row; it opens on their return`, async () => {
       const page = await open(TURN(260));
+      // What Basalt does, without the browser's own scroll anchoring (Chromium's would hold the line still; WebKit, CIMIP's phone, has none).
+      await page.evaluate(() => { document.querySelector("#port").style.overflowAnchor = "none"; });
       await page.evaluate(() => window.set({ tail: 1200 }));
       await land(page);
       await readAt(page, "runbook");

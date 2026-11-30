@@ -138,7 +138,8 @@ describe("accent classes: no class, none and unknown names are ink", () => {
   test("the built stylesheet gates every class rule behind @supports and keeps the reset outside it", async () => {
     const css = sourceStyles();
     assert.match(css, /@supports \(color: light-dark\(white, black\)\) \{\s*\[data-accent="cobalt"\]/);
-    assert.match(css, /\[data-accent="none"\], \[data-accent\]:not\(\[data-accent="cobalt"\]\) \{ --basalt-accent-ink: initial; \}/);
+    // The reset also clears the confirmation mute, which each accent class writes (DECISIONS 468).
+    assert.match(css, /\[data-accent="none"\], \[data-accent\]:not\(\[data-accent="cobalt"\]\) \{ --basalt-accent-ink: initial; --basalt-confirm-mute: initial; \}/);
   });
 });
 

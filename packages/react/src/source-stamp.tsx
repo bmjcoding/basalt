@@ -63,7 +63,8 @@ export function SourceStamp({ source, state, at, timeZone, timeZoneName, locale,
   const body = (
     <>
       <span className="basalt-source-seat" aria-hidden="true"><Mark state={state} /></span>
-      <span className="basalt-source-words">{onOpen ? <span className="basalt-visually-hidden">Source: </span> : null}{words}{onOpen ? <span className="basalt-visually-hidden">. Open the request.</span> : null}</span>
+      {/* The words read and not drawn are `basalt-said` (inline, at size 0), so the name is "…18:52:07 CST. Open the request." with no space before the stop. */}
+      <span className="basalt-source-words">{onOpen ? <span className="basalt-said">Source: </span> : null}{words}{onOpen ? <span className="basalt-said">. Open the request.</span> : null}</span>
     </>
   );
   const common = { "data-state": state, className: join("basalt-source-stamp", className) };

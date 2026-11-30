@@ -221,7 +221,7 @@ describe("The band, the filters and the list: nothing moves", () => {
       await page.evaluate(BOXES);
       const first = await page.evaluate(() => window.__boxes());
       const problems = [];
-      const check = async (what) => { for (const m of moved(first, await page.evaluate(() => window.__boxes()))) problems.push(`${what}: ${m}`); };
+      const check = async (what, skip = []) => { for (const m of moved(first, await page.evaluate(() => window.__boxes()))) if (!skip.some((k) => m.startsWith(`${k} `))) problems.push(`${what}: ${m}`); };
       const next = page.locator(".basalt-list-band-row").getByRole("button", { name: "Next page" });
       const prev = page.locator(".basalt-list-band-row").getByRole("button", { name: "Previous page" });
       const size = page.getByRole("combobox", { name: "Incidents per page" });
@@ -245,7 +245,14 @@ describe("The band, the filters and the list: nothing moves", () => {
       await page.locator("#q").fill("incident 1");
       await check("search");
       await page.locator("#q").fill("zzq");
-      await check("empty");
+      // At none the narrow band is whole (cimip-gaps-3 T3, foundations "At one page or none"; G144, DECISIONS 406, keeps that by default): the pager is
+      // not drawn and the band's own range starts the row on the gutter. Everything else holds still; the range is read where it is decided to be.
+      const narrow = width < 720 && await page.locator("#band").evaluate((el) => el.hasAttribute("data-whole"));
+      await check("empty", narrow ? ["range"] : []);
+      if (narrow) {
+        const { band, range } = await page.evaluate(() => window.__boxes());
+        assert.ok(Math.abs(range[0] - band[0]) < 0.5, `at none the narrow band's range starts on its gutter (${range[0]} against ${band[0]})`);
+      }
       assert.equal(await page.locator("#empty p").textContent(), "No incidents match “zzq”.");
       await page.locator("#q").fill("");
       for (const [filter, values] of [["Severity", ["SEV1", "SEV2", "SEV3", "SEV4"]], ["Status", ["Investigating", "Identified", "Mitigating", "Monitoring", "Resolved"]]]) {

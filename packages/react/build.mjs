@@ -202,25 +202,6 @@ await esbuild.build({
   banner: { js: `"use client";` },
 });
 
-// The composer's tray (composer-tray.tsx, the chat round's PR 2) is one more lazy module, loaded by the composer only when it has a queue, and built the same
-// way and for the same reason as a diagram's actions: its IconButtons, their morph engine and its Phosphor glyphs come inlined with it, so a composer that
-// carries no files is what it was, and the tray shares no file with the rest of the package. Its copy of IconButton has its own contexts: the composer
-// resets the card form round it anyway, so the tray's buttons take the size they take outside a card, as the composer's own do.
-await esbuild.build({
-  bundle: true,
-  format: "esm",
-  platform: "neutral",
-  target: "es2022",
-  jsx: "automatic",
-  logLevel: "warning",
-  entryPoints: [path.join(here, "src/composer-tray.tsx")],
-  outdir: dist,
-  external: external.filter((name) => !name.startsWith("@phosphor-icons")),
-  plugins: [{ name: "lazy-flight", setup(build) { build.onResolve({ filter: /^\.\/glyph-flight$/ }, (args) => (args.kind === "dynamic-import" ? { path: "./glyph-flight.js", external: true } : undefined)); } }],
-  // Like the command panel, the tray carries copies of Phosphor's icons (Retry, the kind glyphs, XCircle, and the key glyphs ⌘ ⌥ ⌃ its tooltips' chips
-  // draw), so it carries Phosphor's whole MIT notice as a legal comment (/*!), which its licence requires beside any copy and a consumer's minifier keeps.
-  banner: { js: `"use client";\n/*! ${trayPhosphorNotice}\n*/` },
-});
 
 // The plate that shows cut text whole (peek-plate.ts) is one more lazy module, loaded by use-peek.ts on the first hover of a cut part. Since cimip-gaps-3 t7 its
 // status plate fades a long message (scroll-fade.ts), which the static graph's ports share; built in the main build, an app's bundler put the fade's chunk in
@@ -326,6 +307,30 @@ const storeFromReact = {
     }));
   },
 };
+
+// The composer's tray (composer-tray.tsx, the chat round's PR 2) is one more lazy module, loaded by the composer only when it has a queue, and built the same
+// way and for the same reason as a diagram's actions: its IconButtons, their morph engine and its Phosphor glyphs come inlined with it, so a composer that
+// carries no files is what it was, and the tray shares no file with the rest of the package. Its copy of IconButton has its own contexts: the composer
+// resets the card form round it anyway, so the tray's buttons take the size they take outside a card, as the composer's own do.
+// Base UI is inlined too, as it is in the other lazy tooltips (the rail's, the stream's More, a failed message's): left external, an app's bundler found
+// Base UI's tooltip (and the form context display.tsx reads) in both this file and the root's display chunk and put them in a chunk every root import
+// loaded, with esbuild's CommonJS helpers for the store beside it (Badge alone went from 690 bytes to 117 KB; the tests-resume run of 29 Nov). A tray
+// tooltip under a TooltipProvider still draws with the provider's own primitive (display.tsx's tooltip host), so it joins the app's delay group.
+await esbuild.build({
+  bundle: true,
+  format: "esm",
+  platform: "neutral",
+  target: "es2022",
+  jsx: "automatic",
+  logLevel: "warning",
+  entryPoints: [path.join(here, "src/composer-tray.tsx")],
+  outdir: dist,
+  external: reactOnly,
+  plugins: [storeFromReact, { name: "lazy-flight", setup(build) { build.onResolve({ filter: /^\.\/glyph-flight$/ }, (args) => (args.kind === "dynamic-import" ? { path: "./glyph-flight.js", external: true } : undefined)); } }],
+  // Like the command panel, the tray carries copies of Phosphor's icons (Retry, the kind glyphs, XCircle, and the key glyphs ⌘ ⌥ ⌃ its tooltips' chips
+  // draw), so it carries Phosphor's whole MIT notice as a legal comment (/*!), which its licence requires beside any copy and a consumer's minifier keeps.
+  banner: { js: `"use client";\n/*! ${trayPhosphorNotice}\n*/` },
+});
 await esbuild.build({
   bundle: true,
   format: "esm",
@@ -463,10 +468,14 @@ await esbuild.build({
 
 // The date popup (blocks H1: the popover from 720 and the sheet under it, date-popup.tsx) is one more lazy module, loaded the first time a DateField or a
 // folded Calendar opens one, so neither loads a popover or a dialog until then. Built in the main build it would reach the static graph's chunks (the
-// E5 reason above), so it is built here with Basalt's own code inlined (the calendar, the sheet, Button) and Base UI left external: the sheet must be the
-// app's one copy of Base UI's dialog, so a sheet opened from inside a Basalt Dialog nests in it (focus, outside presses, inert marks). Basalt's contexts it
-// needs from the page (the modal depth and host, the level) are read by the part and handed in; the palette scope and the icon set are global already.
-// Its own copy of Button has its own WaitContext, as diagram-actions' has: nothing in the popup submits a form.
+// E5 reason above), so it is built here with Basalt's own code inlined (the calendar, the sheet, Button) and, since the tests-resume run of 29 Nov, Base UI
+// inlined too, as the release notes' Sources popup is and for its reason. Left external (so the sheet would be the app's one copy of Base UI's dialog), an
+// app's bundler, which assigns shared chunks before it shakes, found Base UI's popover, dialog and button in both this file and the root's chunks and put
+// them in chunks every root import loaded, with esbuild's CommonJS helpers for Base UI's store beside them in every import: Skeleton alone went from 382
+// bytes to 120 KB, and a constant (CONFIRM_MS) from 169 to 957. Nesting holds with the copy: a popover or a sheet opened from inside a Basalt Dialog takes
+// its picks and presses and closes alone on Escape, the dialog staying open (test/lazy-popups-nest.test.mjs), because Basalt's modal depth and host are
+// read by the part and handed in. The palette scope and the icon set are global already. Its own copy of Button has its own WaitContext, as diagram-actions'
+// has: nothing in the popup submits a form.
 await esbuild.build({
   bundle: true,
   format: "esm",
@@ -476,15 +485,17 @@ await esbuild.build({
   logLevel: "warning",
   entryPoints: [path.join(here, "src/date-popup.tsx")],
   outdir: dist,
-  external: external.filter((name) => !name.startsWith("@phosphor-icons")),
-  plugins: [{ name: "lazy-modules", setup(build) { build.onResolve({ filter: /^\.\/(glyph-flight|peek-plate|peek-popup|date-popup)$/ }, (args) => (args.kind === "dynamic-import" ? { path: `${args.path}.js`, external: true } : undefined)); } }],
+  external: reactOnly,
+  plugins: [storeFromReact, { name: "lazy-modules", setup(build) { build.onResolve({ filter: /^\.\/(glyph-flight|peek-plate|peek-popup|date-popup)$/ }, (args) => (args.kind === "dynamic-import" ? { path: `${args.path}.js`, external: true } : undefined)); } }],
   banner: { js: `"use client";` },
 });
 
 // The bubble colors setting's popup (chat round, PR 4, message-tint-popup.tsx) is one more lazy module, loaded when a MessageTintPicker mounts, so placing the
 // setting costs its IconButton up front and no tooltip, popover, sheet or slider. Built as the date popup is, for the same reason: Basalt's own code inlined
-// (the popover, the sheet, the sliders, the callout, a preview Messenger), Base UI left external so the sheet is the app's one copy of Base UI's dialog. The
-// page's contexts it needs (the opener's level, the modal depth and host) are read by the picker and handed in.
+// (the popover, the sheet, the sliders, the callout, a preview Messenger) and Base UI inlined with it (left external, its tooltip, popover, dialog, slider and
+// form context were shared into every root import's chunks: Badge alone at 117 KB in the tests-resume run of 29 Nov). The page's contexts it needs (the
+// opener's level, the modal depth and host) are read by the picker and handed in; its DirectionProvider is its own copy's, so the sliders read it. Its
+// tooltip draws with a TooltipProvider's own primitive where there is one (display.tsx's tooltip host), as the other lazy tooltips do.
 await esbuild.build({
   bundle: true,
   format: "esm",
@@ -494,8 +505,8 @@ await esbuild.build({
   logLevel: "warning",
   entryPoints: [path.join(here, "src/message-tint-popup.tsx")],
   outdir: dist,
-  external: external.filter((name) => !name.startsWith("@phosphor-icons")),
-  plugins: [{ name: "lazy-modules", setup(build) { build.onResolve({ filter: /^\.\/(glyph-flight|peek-plate|peek-popup|date-popup|message-failed|stream-more)$/ }, (args) => (args.kind === "dynamic-import" ? { path: `${args.path}.js`, external: true } : undefined)); } }],
+  external: reactOnly,
+  plugins: [storeFromReact, { name: "lazy-modules", setup(build) { build.onResolve({ filter: /^\.\/(glyph-flight|peek-plate|peek-popup|date-popup|message-failed|stream-more)$/ }, (args) => (args.kind === "dynamic-import" ? { path: `${args.path}.js`, external: true } : undefined)); } }],
   banner: { js: `"use client";` },
 });
 

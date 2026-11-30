@@ -24,7 +24,7 @@ describe("the header is finished at build time", () => {
     assert.ok(out.includes('<span class="basalt-plate" aria-hidden="true" data-state="off"></span><ul class="basalt-site-links-list">'));
     assert.ok(out.includes('<li><a class="basalt-site-link" href="#a" aria-current="page"><span class="basalt-site-pill"><span class="basalt-site-label" data-label="Alpha">Alpha</span></span></a></li>'), "the current link keeps aria-current; the label reserves its 600 width through data-label");
     assert.ok(out.includes('<li><a class="basalt-site-link" href="#b"><span class="basalt-site-pill"><span class="basalt-site-label" data-label="Beta">Beta</span></span></a></li>'));
-    assert.match(out, /<button class="btn basalt-site-menu-trigger" type="button" data-variant="ghost" data-icon-only aria-label="Menu" aria-haspopup="dialog" aria-expanded="false">/);
+    assert.match(out, /<button class="btn basalt-site-menu-trigger" type="button" data-variant="ghost" data-icon-only data-edge="end" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false">/);
     assert.ok(out.includes(MENU_GLYPH), "the Menu glyph is in the trigger");
     assert.ok(out.indexOf("basalt-site-menu-trigger") > out.indexOf("basalt-site-action"), "after the action, as in React");
   });

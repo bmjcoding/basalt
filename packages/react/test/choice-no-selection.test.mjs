@@ -47,7 +47,7 @@ const TARGETS = [
   ["a choice card's description", ".basalt-choice-card-description", "paper"],
   ["a choice card's title", ".basalt-choice-card-title", "wrap"],
   ["a choice card's body", ".basalt-choice-card-body", "same"],
-  ["an option chip's label", ".basalt-option-chip", "Medium"],
+  ["an option chip's label", '.basalt-option-chip:has-text("Medium")', "Medium"],
   ["a switch row's name", ".basalt-switch-row-name", "sensor"],
   ["a switch row's kind", ".basalt-switch-row-kind", "Watch"],
 ];

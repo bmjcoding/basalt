@@ -13,6 +13,8 @@ after(async () => { await browser?.close(); });
 
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+/** size-icon-lift: a head's icon-only action group rises by it, plate and ring included (DECISIONS 468). */
+const LIFT = 1.5;
 const render = (jsx) => `createRoot(document.getElementById("root")).render(<>${jsx}</>);`;
 // A phone (isMobile) lays out at 980 until the page has a viewport meta: it is added and the page settles, so 390 is 390 (as reserved-room.test.mjs does).
 const open = async (jsx, options = {}) => {
@@ -111,14 +113,16 @@ describe("A′ PR 2: the divided head and its action (the owner's fault in A′)
       assert.equal(Math.round((await box(page, "#body")).top - head.bottom), 20, "and 20 under the rule");
     });
 
-    test(`${name}: the action keeps its square, top-aligned, space-3 from the words, while the words wrap`, async () => {
+    // Top-aligned became centred on the title's first line in the owner's change on PR 2 (below), and an icon-only head group then rose by
+    // size-icon-lift (1.5px, DECISIONS 468; the owner's thumbs up, 489).
+    test(`${name}: the action keeps its square, centred on the title's first line and lifted, space-3 from the words, while the words wrap`, async () => {
       const { page } = await open(HEAD, options);
       const action = await box(page, "#action");
       const title = await box(page, "#title");
       assert.equal(action.width, action.height, `square (${action.width}×${action.height})`);
       assert.ok(action.height >= (name === "390" ? 44 : 32), `its size (${action.height})`);
       assert.ok(title.height > 24, "the title wraps");
-      assert.equal(Math.round(action.top), Math.round(title.top), "top-aligned with the title");
+      assert.equal(Math.round((action.top + action.bottom) / 2), Math.round(title.top + 12 - LIFT), "centred on the title's first 24px line, lifted by size-icon-lift");
       const words = await box(page, ".basalt-card-header-words");
       assert.equal(Math.round(action.left - words.right), 12, "space-3 from the words");
     });
@@ -493,7 +497,7 @@ describe("A′ PR 2, the owner's change: the head's action is a ghost icon on th
       assert.equal(r.bg, "rgba(0, 0, 0, 0)", "no fill at rest");
       assert.ok(invisible(r.shadow) && (r.border === "0px"), "no border at rest");
       assert.equal(r.colour, await colour(page, "var(--basalt-text-secondary)"), "the glyph in secondary ink");
-      assert.equal(Math.round((r.a.top + r.a.bottom) / 2), Math.round(r.t.top + 12), "centred on the title's first 24px line");
+      assert.equal(Math.round((r.a.top + r.a.bottom) / 2), Math.round(r.t.top + 12 - LIFT), "centred on the title's first 24px line, lifted by size-icon-lift (DECISIONS 468)");
       assert.equal(Math.round(r.c.right - 1 - r.g.right), 20, "the glyph's end edge on the card's 20");
       assert.equal(Math.round(r.a.height), name === "390" ? 44 : 32, "the target kept");
       const desc = await box(page, "#desc");

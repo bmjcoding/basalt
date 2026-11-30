@@ -715,7 +715,8 @@ describe("the top edge", () => {
           const today = await withToday(page, async () => [await shot(page, top), await shot(page, side)]);
           assert.deepEqual(now, today);
           // And the ring is drawn: the middle of the top band's ring row (offset 2, width 2: the band's first two CSS rows; this samples its second, 3px above the window) is the focus colour.
-          const focus = await page.evaluate(() => { const p = document.createElement("span"); p.style.color = "var(--basalt-border-focus)"; document.body.append(p); const c = getComputedStyle(p).color.match(/[\d.]+/g).slice(0, 3).map(Number); p.remove(); return c; });
+          // Read as painted, through a canvas: the token computes in the space it is written in (`oklch(0.79 0 0)`), whose numbers are not 0-255 channels.
+          const focus = await page.evaluate(() => { const p = document.createElement("span"); p.style.color = "var(--basalt-border-focus)"; document.body.append(p); const css = getComputedStyle(p).color; p.remove(); const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d"); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); });
           const dpr = await page.evaluate(() => devicePixelRatio);
           const ring = now[0][Math.floor(dpr) * Math.round(top.width * dpr) + Math.round((top.width * dpr) / 2)];
           assert.ok(ring.every((c, i) => Math.abs(c - focus[i]) <= 3), `the ring pixel ${ring} is the focus colour ${focus}`);
@@ -751,8 +752,14 @@ describe("the top edge", () => {
       let rolled = false;
       for (let t = 0; t < 400; t += 25) {
         await clock.advance(25);
-        const rolling = await page.evaluate(() => document.querySelector(".basalt-run-steps-window").hasAttribute("data-rolling"));
-        if (rolling) { rolled = true; assert.deepEqual((await edgeState(page)).masked, [], `${t}ms: nothing is masked mid-roll`); }
+        // Whether it is rolling and what is masked, read in one task: read apart, the roll's finish event could land the cut row (and its mask)
+        // between the two reads.
+        const [rolling, state] = await page.evaluate(() => {
+          const win = document.querySelector(".basalt-run-steps-window");
+          const rows = [...document.querySelectorAll(".basalt-run-step")];
+          return [win.hasAttribute("data-rolling"), [...document.querySelectorAll("*")].filter((el) => { const m = getComputedStyle(el).maskImage; return m && m !== "none"; }).map((el) => (el.classList.contains("basalt-run-step") ? rows.indexOf(el) : el.className || el.tagName))];
+        });
+        if (rolling) { rolled = true; assert.deepEqual(state, [], `${t}ms: nothing is masked mid-roll`); }
         assert.equal(await bottom(), was, `${t}ms: the card's bottom`);
       }
       assert.ok(rolled, "the change rolled");

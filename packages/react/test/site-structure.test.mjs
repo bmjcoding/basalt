@@ -362,7 +362,7 @@ describe("the narrow menu", () => {
     await page.close();
   });
 
-  test("the menu is level 1 with shadow-modal and bottom corners of 16; its rows are Nav rows without a glyph: a 48 pill at 20/28, the current one at 600, 6 from the edge", async () => {
+  test("the menu is level 1 with shadow-modal and bottom corners of 16; its rows are Nav rows without a glyph: a 48 pill at 18/26 (cimip-gaps-3 t6, DECISIONS 394), the current one at 600, 6 from the edge", async () => {
     const page = await open(site({ current: "docs" }), { width: 390 });
     await page.locator(".basalt-site-menu-trigger").click();
     await settle(page);
@@ -375,7 +375,7 @@ describe("the narrow menu", () => {
     const row = await page.locator(".basalt-site-menu .basalt-nav-item").nth(1).evaluate((a) => { const pill = a.querySelector(".basalt-nav-pill"); const l = a.querySelector(".basalt-nav-label"); const p = pill.getBoundingClientRect(); return { h: p.height, x: p.x, font: getComputedStyle(l).fontSize, line: getComputedStyle(l).lineHeight, weight: getComputedStyle(l).fontWeight, color: getComputedStyle(l).color, current: a.getAttribute("aria-current"), glyphs: pill.querySelectorAll("svg").length }; });
     assert.equal(row.h, 48);
     assert.ok(row.x >= 6, `${row.x} from the sheet's edge, so a ring never clips`);
-    assert.deepEqual([row.font, row.line, row.weight, row.glyphs], ["20px", "28px", "600", 0]);
+    assert.deepEqual([row.font, row.line, row.weight, row.glyphs], ["18px", "26px", "600", 0], "Nav's md label, text-lg since cimip-gaps-3 t6");
     assert.equal(row.current, "page");
     assert.equal(row.color, await resolve(page, "var(--basalt-text-primary)", "color"));
     assert.equal(await page.locator(".basalt-site-menu .basalt-nav-item").nth(0).evaluate((a) => getComputedStyle(a.querySelector(".basalt-nav-label")).fontWeight), "400");

@@ -64,7 +64,10 @@ async function resize(page, width) {
 async function audit(page) {
   await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
   if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ content: axeSource });
-  const result = await page.evaluate(() => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] }));
+  // axe's experimental label-content-name-mismatch is left out (DECISIONS 524, as the lead's ruling at 38537513): a card is named by its sentence, which
+  // begins with its own visible name (DECISIONS 391), what a speech user says and voice control matches; the rule compares the card's whole visible text in
+  // screen order (the kind drawn above the name) and flags the order. The spoken order is kept.
+  const result = await page.evaluate(() => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, rules: { "label-content-name-mismatch": { enabled: false } }, resultTypes: ["violations"] }));
   return result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join("; ")})`);
 }
 
@@ -429,8 +432,9 @@ describe("derivation (1.6, 1.13): the sides, slots and stacked routes of the exa
     const runs = m.byId.get("agent_runs");
     assert.match(core.nodeSentence(m, runs), /References incidents \(incident_id\), sandboxes \(sandbox_id\)\. Referenced by approvals \(run_id\)\./);
     const html = core.toHtml(core.figureTree(m, {}, { prefix: "x", base: "b", hiddenClass: "h" }));
-    assert.match(html, /<span class="x-ctype" data-ref="">→ sandboxes<\/span>/);
-    assert.match(html, /<code class="x-code">sandbox_id<\/code>, foreign key, references <code class="x-code">sandboxes\.id<\/code>/);
+    // An author's string is isolated in a <bdi> (e4b99501, the right-to-left work: a closing quote stays at the end).
+    assert.match(html, /<span class="x-ctype" data-ref="">→ <bdi>sandboxes<\/bdi><\/span>/);
+    assert.match(html, /<code class="x-code"><bdi>sandbox_id<\/bdi><\/code>, foreign key, references <code class="x-code"><bdi>sandboxes\.id<\/bdi><\/code>/);
     const bad = core.buildModel({ type: "schema", title: "t", tables: [{ name: "a", col: 1, row: 1, columns: [{ name: "x", references: "b.nope" }] }, { name: "b", col: 2, row: 1, columns: [{ name: "id" }] }] });
     assert.ok(bad.warnings.some((w) => /not a shown column/.test(w)));
   });
@@ -588,11 +592,16 @@ describe("tracing (1.15)", () => {
     await page.mouse.move(2, 2);
     await page.waitForTimeout(150);
     assert.ok((await read()).every((l) => !l.lit && !l.dim), "nothing is left traced after the pointer leaves");
-    // A press focuses a node and traces nothing.
+    // A press holds the card's trace after the pointer leaves, and a second press on it releases it (DECISIONS 392: a press holds its trace; this test
+    // was written when a press traced nothing).
     await page.click(`#fig-architecture .${P}-node[data-node="alb"]`);
     await page.mouse.move(2, 2);
     await page.waitForTimeout(150);
-    assert.ok((await read()).every((l) => !l.lit), "a press traces nothing");
+    assert.ok((await read()).some((l) => l.lit), "a press holds the trace");
+    await page.click(`#fig-architecture .${P}-node[data-node="alb"]`);
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(150);
+    assert.ok((await read()).every((l) => !l.lit), "a second press releases it");
     await page.close();
   });
 

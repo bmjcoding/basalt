@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, freezeAnimations, launch, pkg, settle, tick } from "./support.mjs";
+import { distModule, fixturePage, freezeAnimations, launch, pkg, settle, tick } from "./support.mjs";
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -79,12 +79,12 @@ describe("the eight marks", () => {
     });
   }
 
-  test("no Phosphor check, close or minus: those are the core set's, and only the circled marks are Phosphor's", () => {
-    const read = (file) => fs.readFileSync(path.join(pkg, "dist", file), "utf8");
-    const entry = read("stage-mark.js");
-    const source = [entry, ...[...entry.matchAll(/from "\.\/(chunk-[A-Z0-9]+\.js)"/g)].map((m) => read(m[1]))].join("\n");
+  // The marks are Phosphor's circled marks and, since cimip-gaps-3 T2 (DECISIONS 385) added warning, its outline Warning triangle (foundations, the run's
+  // states). The module's whole import graph is read: the marks now sit two chunks down.
+  test("no Phosphor check, close or minus: those are the core set's, and only the circled marks and the warning triangle are Phosphor's", () => {
+    const source = distModule("stage-mark.js");
     const phosphor = [...source.matchAll(/@phosphor-icons\/react\/dist\/csr\/([A-Za-z]+)/g)].map((m) => m[1]).sort();
-    assert.deepEqual(phosphor, ["CheckCircle", "Circle", "CircleDashed", "MinusCircle", "Prohibit", "XCircle"]);
+    assert.deepEqual(phosphor, ["CheckCircle", "Circle", "CircleDashed", "MinusCircle", "Prohibit", "Warning", "XCircle"]);
   });
 });
 

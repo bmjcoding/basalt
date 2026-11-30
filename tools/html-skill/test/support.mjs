@@ -44,18 +44,25 @@ export async function openHtml(browser, html, { scheme = "light", width = 1440, 
 }
 
 /**
- * An opaque colour as the 8-bit sRGB a browser paints, from the two notations a computed style writes here: `oklch(L C H)` (a token's value, as React's plate
- * tokens are since B3) and `color(srgb r g b)` (a color-mix(), as the skill's recipes are). Anything else (an alpha, a keyword, a shadow) is null.
+ * An opaque colour as the 8-bit sRGB a browser paints, from the notations a computed style writes here: `oklch(L C H)` (a token's value, as React's plate
+ * tokens are since B3), `color(srgb r g b)` (a color-mix(), as the skill's recipes are) and `oklab(L a b)` (a color-mix() in oklab). Anything else (an alpha,
+ * a keyword, a shadow) is null.
  */
 export function paint(value) {
   const srgb = /^color\(srgb ([-\d.e]+) ([-\d.e]+) ([-\d.e]+)\)$/.exec(value);
   if (srgb) return srgb.slice(1).map((v) => Math.round(Math.min(1, Math.max(0, Number(v))) * 255));
   const lch = /^oklch\(([\d.]+)(%?) ([\d.]+) ([\d.]+|none)\)$/.exec(value);
-  if (!lch) return null;
-  const L = Number(lch[1]) / (lch[2] ? 100 : 1);
-  const C = Number(lch[3]);
-  const h = lch[4] === "none" ? 0 : (Number(lch[4]) * Math.PI) / 180;
-  const [a, b] = [C * Math.cos(h), C * Math.sin(h)];
+  // A color-mix() in oklab computes to `oklab(L a b)`.
+  const lab = /^oklab\(([\d.]+)(%?) ([-\d.e]+) ([-\d.e]+)\)$/.exec(value);
+  if (!lch && !lab) return null;
+  let L, a, b;
+  if (lab) [L, a, b] = [Number(lab[1]) / (lab[2] ? 100 : 1), Number(lab[3]), Number(lab[4])];
+  else {
+    L = Number(lch[1]) / (lch[2] ? 100 : 1);
+    const C = Number(lch[3]);
+    const h = lch[4] === "none" ? 0 : (Number(lch[4]) * Math.PI) / 180;
+    [a, b] = [C * Math.cos(h), C * Math.sin(h)];
+  }
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
@@ -68,3 +75,20 @@ export function paint(value) {
  * neighbouring 8-bit steps (232 and 233): one step on a channel is the same colour, and anything more is a difference.
  */
 export const samePaint = (a, b) => { const [x, y] = [paint(a), paint(b)]; return Boolean(x && y && x.every((c, i) => Math.abs(c - y[i]) <= 1)); };
+
+/** A shadow that draws nothing: `none`, or only fully transparent layers (a ring kept for a palette or a state, transparent at rest). */
+export const invisibleShadow = (v) => v === "none" || (typeof v === "string" && v.split(/,(?![^(]*\))/).every((layer) => /^\s*(?:rgba\([^)]*,\s*0\)|transparent)\s/.test(layer)));
+
+/**
+ * The skill's measured styles with every value that paints what React's does written as React's: the same opaque colour in two notations (`samePaint`), and a
+ * shadow that draws nothing beside `none`. A parity compare then fails only on a difference a reader could see.
+ */
+export function asPainted(react, skill) {
+  if (!react || !skill) return skill;
+  const out = { ...skill };
+  for (const [k, v] of Object.entries(skill)) {
+    if (v === react[k]) continue;
+    if (samePaint(v, react[k]) || (invisibleShadow(v) && invisibleShadow(react[k]))) out[k] = react[k];
+  }
+  return out;
+}

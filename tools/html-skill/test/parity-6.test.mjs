@@ -197,7 +197,7 @@ describe("checkbox, radio and switch: native inputs, named, keyboard, in the for
 });
 
 describe("the select", () => {
-  test("a closed select shows its label alone and tertiary while empty; opened, a two-line row is 58 high and a plain row 40", async () => {
+  test("a closed select shows its label alone and tertiary while empty; opened, a two-line row is 54 high and a plain row 36 (the one popup row, DECISIONS 497)", async () => {
     const { page, context } = await open();
     const select = page.locator("#region");
     assert.equal((await css(select, "color")).color, await token(page, "--basalt-text-tertiary"), "empty: the placeholder's ink");
@@ -205,7 +205,7 @@ describe("the select", () => {
     await select.click();
     await pickerSettled(page, "region");
     const rows = await page.evaluate(() => [...document.querySelectorAll("#region option")].filter((o) => !o.hidden).map((o) => [o.value, Math.round(o.getBoundingClientRect().height), o.querySelector(".option-description")?.textContent ?? null]));
-    assert.deepEqual(rows, [["eu", 58, "eu-central, lowest latency"], ["us", 40, null], ["ap", 58, "ap-southeast"], ["sa", 40, null]]);
+    assert.deepEqual(rows, [["eu", 54, "eu-central, lowest latency"], ["us", 36, null], ["ap", 54, "ap-southeast"], ["sa", 36, null]]);
     await page.keyboard.press("Escape");
     await context.close();
   });
@@ -296,7 +296,7 @@ describe("the select", () => {
     const { page, context } = await open({ width: 390, touch: true });
     assert.deepEqual(await css(page.locator("#plain"), "height", "fontSize"), { height: "44px", fontSize: "16px" });
     assert.equal((await css(page.locator("#plain option").first(), "minHeight")).minHeight, "44px");
-    assert.equal((await css(page.locator("#region option[value=eu]"), "minHeight")).minHeight, "58px", "a two-line row is taller than the touch floor");
+    assert.equal((await css(page.locator("#region option[value=eu]"), "minHeight")).minHeight, "54px", "a two-line row is taller than the touch floor");
     await context.close();
   });
 

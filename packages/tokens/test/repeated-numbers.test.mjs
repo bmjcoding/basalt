@@ -47,11 +47,22 @@ function leastWidth(type, n, reach = 0, marks = false) {
     : n * px("size-diagram-node") + (n - 1) * px("space-16") + reach * px("space-4");
   return Math.max(breakpoint.containerLg, sum);
 }
+/**
+ * A planning matrix's least width before script (DECISIONS 359, Planning 1.0; foundations, "A matrix"): equal tracks of size-diagram-node, space-4 apart,
+ * after a label column of size-diagram-lane and space-4 for the three types that draw one (a kanban draws none), never under size-breakpoint-container-lg.
+ * Before script a track is counted at size-diagram-node: the measured fit that can widen it runs only with script (diagram-matrix.ts, fit).
+ */
+const MATRIX = ["kanban", "journey", "service-blueprint", "story-map"];
+function matrixLeast(type, n) {
+  const label = type === "kanban" ? 0 : px("size-diagram-lane") + px("space-4");
+  return Math.max(breakpoint.containerLg, label + n * px("size-diagram-node") + (n - 1) * px("space-4"));
+}
 const REACHES = [0, 1, 2, 3, 4];
 const DIAGRAM_WIDTHS = ["architecture", "flowchart", "data-flow", "schema", "sequence"].flatMap((type) => [1, 2, 3, 4, 5, 6].flatMap((n) => [
   ...(type === "architecture" ? REACHES : [0]).map((r) => leastWidth(type, n, r)),
   ...(type === "schema" ? [leastWidth(type, n, 0, true)] : []),
 ]));
+const MATRIX_WIDTHS = MATRIX.flatMap((type) => [1, 2, 3, 4, 5, 6].map((n) => matrixLeast(type, n)));
 // The widths a query may name: the breakpoint tokens, the two sums the components document (the command list's: its list column, a gap and the container
 // breakpoint; PaneLayout's, B4: the pane sits beside the page from size-sidebar-width + size-gutter + the large container breakpoint), and a diagram's least widths
 // (an architecture's at every reach from 0 to 4: 832 is 4 columns with two group levels at each side, 4 × 144 + 3 × 64 + 4 × 16; and a marked schema's: 792 is
@@ -61,6 +72,7 @@ const WIDTHS = new Set([
   px("size-list-width") + px("space-4") + breakpoint.container,
   px("size-sidebar-width") + px("size-gutter") + breakpoint.containerLg,
   ...DIAGRAM_WIDTHS,
+  ...MATRIX_WIDTHS,
 ]);
 
 /** A selector list split at its own commas, never at one inside parentheses. */
@@ -102,7 +114,7 @@ test("each of the diagrams' least-width rules is the sum of tokens for every fig
       for (const type of types) for (const n of cols) for (const marks of type !== "schema" ? [false] : marked ? [true] : unmarked ? [false] : [false, true]) {
         // An architecture rule with no reach serves every reach, so each must sum to the rule's width.
         for (const r of reach !== undefined ? [Number(reach)] : type === "architecture" ? REACHES : [0]) {
-          const expected = leastWidth(type, n, r, marks);
+          const expected = MATRIX.includes(type) ? matrixLeast(type, n) : leastWidth(type, n, r, marks);
           assert.equal(Number(width), expected, `${marks ? "a marked " : ""}${type} of ${n} columns, reach ${r}, is drawn before script from ${width}px, but its least width is ${expected}`);
           covered.add(`${type}:${n}:${r}${marks ? ":marks" : ""}`);
         }
@@ -118,6 +130,7 @@ test("each of the diagrams' least-width rules is the sum of tokens for every fig
     assert.ok(covered.has(`${type}:${n}:${r}`), `no least-width rule for a ${type} of ${n} columns${type === "architecture" ? ` reaching ${r} sides` : ""}`);
   }
   for (const n of [2, 3, 4, 5, 6]) assert.ok(covered.has(`schema:${n}:0:marks`), `no least-width rule for a marked schema of ${n} columns`);
+  for (const type of MATRIX) for (const n of [1, 2, 3, 4, 5, 6]) assert.ok(covered.has(`${type}:${n}:0`), `no least-width rule for a ${type} of ${n} columns`);
 });
 const queryNumbers = (css) => [...css.matchAll(/@(?:media|container)\b[^{]*\{/g)].flatMap((query) => [...query[0].matchAll(/(\d+(?:\.\d+)?)px/g)].map((match) => ({ query: query[0].trim(), number: Number(match[1]) })));
 
@@ -134,9 +147,14 @@ test("a media query (the viewport) changes layout at 720 and 1024 only, in React
     ...fs.readdirSync(path.join(repo, "tools", "html-skill", "src", "modules")).filter((file) => file.endsWith(".css")).map((file) => read("tools", "html-skill", "src", "modules", file)),
     ...fs.readdirSync(path.join(repo, "sites"), { recursive: true }).filter((file) => String(file).endsWith(".css") && !/(^|\/)(dist|node_modules)\//.test(String(file))).map((file) => read("sites", String(file))),
   ];
-  const media = sheets.flatMap((css) => [...css.matchAll(/@media\b[^{]*\{/g)].flatMap((query) => [...query[0].matchAll(/(\d+(?:\.\d+)?)px/g)].map((match) => ({ query: query[0].trim(), number: Number(match[1]) }))));
+  // Each number is read with the feature its condition tests: a width is a layout change, at 720 or 1024 only; a height is the short window (cimip-gaps-3
+  // T5, foundations "A short window"), size-breakpoint-short, under which nothing is pinned to the window's top or bottom. No other feature may name a length.
+  const media = sheets.flatMap((css) => [...css.matchAll(/@media\b[^{]*\{/g)].flatMap((query) => [...query[0].matchAll(/\(([^()]*?)\)/g)].flatMap((condition) => [...condition[1].matchAll(/(\d+(?:\.\d+)?)px/g)].map((match) => ({ query: query[0].trim(), number: Number(match[1]), feature: /\bheight\b/.test(condition[1]) ? "height" : /\bwidth\b/.test(condition[1]) ? "width" : condition[1].trim() })))));
   assert.ok(media.length > 20, "the scan found no media queries");
-  for (const { query, number } of media) assert.ok(number === breakpoint.md || number === breakpoint.lg, `${query}: a viewport query at ${number}px (layout changes at ${breakpoint.md} and ${breakpoint.lg} only)`);
+  for (const { query, number, feature } of media) {
+    if (feature === "height") assert.equal(number, breakpoint.short, `${query}: a viewport height query at ${number}px (the short window is ${breakpoint.short})`);
+    else assert.ok(feature === "width" && (number === breakpoint.md || number === breakpoint.lg), `${query}: a viewport query at ${number}px (layout changes at ${breakpoint.md} and ${breakpoint.lg} only)`);
+  }
 });
 
 test("every pixel width in a query of the HTML skill's sources and built parts is a breakpoint token (or the same sums)", () => {
@@ -165,7 +183,17 @@ test("a wash written as a percentage in React's sheet is state-hover's or state-
   const alpha = (theme, name) => Math.round(Number(/\/\s*([\d.]+)\)/.exec(json[theme][name].oklch)[1]) * 100);
   const allowed = { "neutral-100": new Set([alpha("dark", "state-hover"), alpha("dark", "state-selected")]), "neutral-0": new Set([alpha("light", "state-hover"), alpha("light", "state-selected")]) };
   const css = read("packages", "react", "src", "styles", "components.css");
-  const washes = [...css.matchAll(/color-mix\(in srgb, var\(--basalt-(neutral-100|neutral-0)\) ([\d.]+)%/g)].map((m) => ({ ink: m[1], percent: Number(m[2]) }));
+  // Two declarations mix the neutrals at a percentage and are not washes: a bubble's selected-text band (white at 18% in dark, chat PR 4, DECISIONS 485;
+  // foundations, The messenger), and the scroll fade's mask stops (cimip-gaps-3 t7: the neutral supplies alpha only, it paints no colour). Each is held to
+  // its own decided values here, and every other mix is a wash.
+  const NOT_WASHES = /^\s*(--_selection|--_f\d+):/;
+  const lines = css.split("\n");
+  const selection = lines.filter((line) => /^\s*--_selection:/.test(line)).flatMap((line) => [...line.matchAll(/color-mix\(in srgb, var\(--basalt-(neutral-100|neutral-0)\) ([\d.]+)%/g)].map((m) => `${m[1]} ${m[2]}`));
+  assert.ok(selection.length >= 2 && selection.every((mix) => mix === "neutral-100 18"), `the bubble's band is white at 18%: ${selection}`);
+  const stops = lines.filter((line) => /^\s*--_f\d+:/.test(line)).map((line) => /^\s*--_f(\d+): (.*);/.exec(line));
+  for (const [, at, value] of stops) assert.ok(at === "0" ? value === "var(--basalt-neutral-0)" : value === `color-mix(in srgb, var(--basalt-neutral-0) ${at}%, transparent)`, `the fade's stop --_f${at} is ${value}`);
+  assert.deepEqual(stops.map(([, at]) => Number(at)), [0, 18, 48, 78, 94], "the fade's six stops are 0, 18, 48, 78, 94 and the full neutral");
+  const washes = lines.filter((line) => !NOT_WASHES.test(line)).flatMap((line) => [...line.matchAll(/color-mix\(in srgb, var\(--basalt-(neutral-100|neutral-0)\) ([\d.]+)%/g)].map((m) => ({ ink: m[1], percent: Number(m[2]) })));
   assert.ok(washes.length >= 10, "the scan found no washes");
   for (const { ink, percent } of washes) assert.ok(allowed[ink].has(percent), `a ${ink} wash at ${percent}% is not a state token's alpha (${[...allowed[ink]].join(" or ")}%): change the tokens and the sheet together`);
 });

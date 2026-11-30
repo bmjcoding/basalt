@@ -1,8 +1,9 @@
 // A titled CodeBlock's language mark (DECISIONS 488, sections 6, 8 and 12; the owner's answers, DECISIONS 490): which mark a block takes, from its
 // `language` or its `mark` and never from its title, and each mark's module, loaded on demand and apart from the grammar, so a named mark, a language
 // with no grammar and a preloaded grammar all work. The marks are generated (marks/generate.mjs) into src/marks/lang-<id>.ts; this module imports none
-// of them statically, so the index carries no mark. Nothing here runs at import: the cache is made on the first load.
-import * as React from "react";
+// of them statically, so the index carries no mark. Nothing here runs at import: the cache is made on the first load. It imports no React, so
+// `preloadLanguageMarks` (and syntax.ts's `preloadCodeLanguages`, which reads it) is plain code a Server Component can call (README); the hook that
+// redraws a block when its mark arrives is CodeBlock's own (feedback.tsx).
 
 /**
  * The marks Basalt ships (DECISIONS 488, 490), and `shell`: a shell block's generic terminal glyph (DECISIONS 503), Phosphor's TerminalWindow in secondary
@@ -145,17 +146,4 @@ export function loadLanguageMark(id: LanguageMarkId): Promise<LanguageMark | nul
  */
 export function preloadLanguageMarks(ids: readonly string[]): Promise<void> {
   return Promise.all(ids.filter(isLanguageMarkId).map(loadLanguageMark)).then(() => undefined);
-}
-
-/** A block's mark once it has loaded (null until then, and for none), loading it after the first paint if it has not. */
-export function useLanguageMark(id: LanguageMarkId | undefined): LanguageMark | null {
-  const [, setTick] = React.useState(0);
-  const now = id ? languageMarkNow(id) : null;
-  React.useEffect(() => {
-    if (!id || id === "shell" || now) return;
-    let live = true;
-    loadLanguageMark(id).then((mark) => { if (mark && live) setTick((n) => n + 1); });
-    return () => { live = false; };
-  }, [id, now]);
-  return now;
 }

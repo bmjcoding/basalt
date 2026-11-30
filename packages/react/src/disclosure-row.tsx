@@ -100,6 +100,7 @@ export interface DisclosureProps extends Omit<React.ComponentProps<"div">, "titl
 export function Disclosure({ title, children, open: controlled, defaultOpen = false, onOpenChange, disabled, hiddenUntilFound, className, ...props }: DisclosureProps) {
   const [inner, setInner] = React.useState(defaultOpen);
   const open = controlled ?? inner;
+  const panelId = `${React.useId()}-detail`;
   return (
     <BaseCollapsible.Root
       {...props}
@@ -108,11 +109,13 @@ export function Disclosure({ title, children, open: controlled, defaultOpen = fa
       onOpenChange={(next) => { if (controlled === undefined) setInner(next); onOpenChange?.(next); }}
       className={join("basalt-prose-disclosure", className)}
     >
-      <BaseCollapsible.Trigger className="basalt-prose-disclosure-trigger" onPointerEnter={() => void loadFlight()} onFocus={() => void loadFlight()}>
+      <BaseCollapsible.Trigger className="basalt-prose-disclosure-trigger" aria-controls={panelId} onPointerEnter={() => void loadFlight()} onFocus={() => void loadFlight()}>
         <span className="basalt-prose-disclosure-chevron" aria-hidden="true"><ControlIcon icon={open ? ChevronDownGlyph : ChevronRightGlyph} size={16} /></span>
         <span className="basalt-prose-disclosure-title">{title}</span>
       </BaseCollapsible.Trigger>
-      <BaseCollapsible.Panel className="basalt-prose-disclosure-panel" hiddenUntilFound={hiddenUntilFound}>
+      {/* Kept mounted, hidden while closed, so the trigger's `aria-controls` names an element at every moment (Base UI writes it only while open), and the
+          closed detail stays out of the accessibility tree (cimip-gaps-3 T3, 7a). */}
+      <BaseCollapsible.Panel id={panelId} className="basalt-prose-disclosure-panel" keepMounted hiddenUntilFound={hiddenUntilFound}>
         <div className="basalt-prose-disclosure-detail">{children}</div>
       </BaseCollapsible.Panel>
     </BaseCollapsible.Root>

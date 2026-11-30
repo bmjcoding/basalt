@@ -919,15 +919,15 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   started ("Started 3:47 PM", with the date for another day) and a streaming count or step line
   hides while the status word stays; on release the current text is written. A result lands as
   usual: the word turns to Passed or Failed and a toast speaks once. A column that holds an
-  elapsed time is wide enough for the held form. Under reduced motion an app's own rewriting elapsed time follows the same grain as `RunTimer`,
-  whole minutes while it runs (`useReducedMotion()`). **A run is the one exception to both sentences about an elapsed time.** Its head
+  elapsed time is wide enough for the held form. **A run is the one exception to both sentences about an elapsed time.** Its head
   timer alone takes the held form ("Started 3:47 PM", from when the run first started), in a seat that holds it. A stage's, a step's,
   a rail node's and a stage line's own running time is not given the held form, and its column is not sized for it: it hides with
   `visibility: hidden`, its box kept, and the current figure is written on release. Under the hold every change of a stage's state
   lands at once. A step line under a name (a two-line cell) hides
   with `visibility: hidden` while held, which keeps its box and takes it out of the accessibility
   tree; on release the current text is written into the same box, so neither the hold nor its
-  release moves a row. (A step line in a column of its own just empties.) A Select's placeholder
+  release moves a row. (A step line in a column of its own just empties.) Under reduced motion an app's own rewriting elapsed time follows
+  the same grain as `RunTimer`, whole minutes while it runs (`useReducedMotion()`). A Select's placeholder
   is `GrayText` in forced colours, as Input's and the Combobox's are, so it never looks like a
   chosen value. **Braille's size follows its word's cap height:**
   16 beside 12 to 16px text, 20 beside 18 to 24px, 24 beside 30px and up. In a status the seat is
@@ -2071,6 +2071,9 @@ M3; DECISIONS 405 and 409).
   the opener's direction) before it is pushed along the edge; then it shrinks to the room left and scrolls inside its port. **It never flips to the
   other axis** (DECISIONS 268): a submenu with no room on its side goes to the other side and never below; a tooltip with no room above goes below and
   never beside. It follows a keyboard opening or closing, a pinch and a scroll while it is open.
+- **React's limit under a pinch** (DECISIONS 526). A pinch made after a React popup opens is Base UI's to place, and Base UI keeps it in the layout
+  viewport's room, 8px in and beside its opener, not inside what the pinch leaves seen: at 2× a corner menu can sit outside the view.
+  `micro-m4.test.mjs` holds the limit as it is.
 - **8px** (`space-2`) from every edge, in both stacks; a value an app or a part passes stays (the sources panels keep their 16). Its offset from the opener
   stays 6.
 - **Never taller than the room.** The shell's `max-height` is the room (`--available-height`) and its port shrinks; a part's own cap
@@ -2237,7 +2240,7 @@ implementation hasn't been reviewed.
   micro-details m4, X4): a modal surface and its scrim run one duration. A sheet that swaps its body in place (`step`) moves focus to its own title and scrolls the body to the top, so the new title is read out. A focused control's ring is never cut by the sheet: the scrolling body keeps `space-1-5` at each end, and a sheet's held actions keep
   `space-1-5` of clear room above their divider (B5 fix pass 1).
 - **A wide side sheet** (`SheetContent size="wide"`, cimip-gaps-3 T5; `size-sheet-width-wide`, 720): a record read while the list stays behind it. From
-  720 it is 720 at most the window less `space-12`, so a strip of scrim stays to press; its body (680) clears `size-breakpoint-container-lg`, so the
+  720 it is 720 at most the window less `space-12`, so a strip of scrim stays to press; its body (679, the 720 counting its 1px rim; DECISIONS 525) clears `size-breakpoint-container-lg`, so the
   parts in it draw their wide forms. Under 720 the window's width. Its title takes the page's `h1` step, 18/26, and its sections follow at 16/24; **the
   standard sheet is 16/24 and the form dialog keeps 20/28.** First focus is its title, as a wide dialog's is. A form stays a form dialog; a whole workspace stays a
   page. Status: decided by the council decider under DECISIONS 385 (a handoff; cimip-gaps-3 T5); the implementation not yet reviewed.
@@ -4704,7 +4707,7 @@ characters), the full name the head's `abbr`. Digits are the locale's own in the
   sheet. Nothing in the calendar moves: a month change replaces the numerals at once.
 - **Contrast** (worst case on levels 0 to 3, dark / light): the chosen numeral on the inverse fill 17.94 / 17.93 (the day list's chosen row on its plate 12.68 / 14.70); tertiary heads and neighbouring days 6.11 /
   5.11; the ring and the mark on the surface 9.27 / 8.10, against the plate 7.24 / 6.93; the plate's hairline under more contrast 3.36 / 3.24. Recorded,
-  not gated: the plate on a level-1 surface 1.31 / 1.17, and the unavailable ink 3.77 / 2.52 (an inactive control, its reason in words).
+  not gated: the plate on a level-1 surface 1.31 / 1.17, and the unavailable ink 3.75 / 2.52 (an inactive control, its reason in words).
 - **More contrast:** no new colour; the day list's plate hairline and tertiary ink step with the aliases, and the inverse fill is unchanged. **Forced colours:** the chosen day is `Highlight` with
   `HighlightText`, 600 kept, no outline; every day that can be pressed is `CanvasText`, neighbours included; unavailable days are `GrayText` with the
   line kept, and an unavailable chosen day is `HighlightText` on `Highlight`; the bar and the dot are borders (`CanvasText`, `HighlightText` when chosen).
@@ -5744,8 +5747,9 @@ are verified; runtime checks on other Apple platforms remain app integration wor
 
 The floor, decided by the owner (DECISIONS 140, "browsers are fine"): **Chrome 123, Safari 17.5 and Firefox 121** for the React package and
 the tokens (the stylesheets they ship). The HTML skill's floor is Chrome 123, Safari 17.5 and **Firefox 125**, because its menu,
-tooltip, combobox, command palette, theme menu, column explainer and `popover` module call the Popover API (`showPopover`,
-`hidePopover`, `:popover-open`) with no feature test; below those versions they throw instead of opening. Browsers older than the floor are not supported.
+tooltip, combobox, command palette, theme menu, column explainer, cut-text plates (`peek` and `peek-rows`) and `popover` module call
+the Popover API (`showPopover`, `hidePopover`, `:popover-open`) or find their popup by it with no feature test; below those versions they throw instead
+of opening. Browsers older than the floor are not supported.
 
 The version that sets each number, as the built CSS uses the feature:
 

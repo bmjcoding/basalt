@@ -23,9 +23,10 @@ describe("a bare number input", () => {
 });
 
 describe("the textarea", () => {
-  test("is two lines plus 16px (56px) at its smallest, as React's", async () => {
+  // A textarea's bounds are its lines, as React's (DECISIONS 463): two lines plus 16px by default, and never under its rows, so rows="1" is one line plus 16px.
+  test("is two lines plus 16px (56px) at its smallest, as React's, and one line for rows=\"1\"", async () => {
     const { page: p, context } = await page('<textarea class="input" aria-label="Notes">Some text</textarea><textarea class="input" aria-label="Short" rows="1"></textarea>');
-    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("textarea")].map((t) => [getComputedStyle(t).minHeight, t.getBoundingClientRect().height])), [["56px", 56], ["56px", 56]]);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("textarea")].map((t) => [getComputedStyle(t).minHeight, t.getBoundingClientRect().height])), [["56px", 56], ["36px", 36]]);
     await context.close();
   });
 });
@@ -270,9 +271,10 @@ describe("forced colours: real borders on fields and badges", () => {
 });
 
 describe("the council's parity rulings", () => {
-  test("the tab panel adds no space above its content, and a code block's radius is 8", async () => {
+  // Spacing round 1 (DECISIONS 435, O3a, reversing DECISIONS 69 in part): the panel holds space-4 (16) under the tab bar.
+  test("the tab panel holds space-4 above its content, and a code block's radius is 8", async () => {
     const { page: p, context } = await page('<div data-tabs><div class="tabs" role="tablist" aria-label="v"><button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">One</button></div><div class="tabpanel" id="p1" role="tabpanel" aria-labelledby="t1">Panel</div></div><div class="code"><pre class="code-body"><code>x</code></pre></div>');
-    assert.deepEqual(await p.evaluate(() => [getComputedStyle(document.getElementById("p1")).paddingTop, getComputedStyle(document.querySelector(".code")).borderTopLeftRadius]), ["0px", "8px"]);
+    assert.deepEqual(await p.evaluate(() => [getComputedStyle(document.getElementById("p1")).paddingTop, getComputedStyle(document.querySelector(".code")).borderTopLeftRadius]), ["16px", "8px"]);
     await context.close();
   });
 });

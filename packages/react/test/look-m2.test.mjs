@@ -11,7 +11,8 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// A device-width viewport tag, so a phone lays out at 390 and not at 980 scaled down.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const style = (locator, ...props) => locator.evaluate((el, props) => Object.fromEntries(props.map((p) => [p, getComputedStyle(el)[p]])), props);
 const box = (locator) => locator.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; });
 const resolve = (page, token, property = "color") => page.evaluate(([token, property]) => {
@@ -164,7 +165,8 @@ for (const theme of ["dark", "light"]) {
       near(m.y - t.y, 2, "centred on its first line");
       for (const part of ["#title", "#desc"]) {
         assert.equal((await style(page.locator(part), "paddingInlineStart")).paddingInlineStart, "32px", `${part} stands past the mark`);
-        const words = await page.locator(part).evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return Math.min(...[...range.getClientRects()].map((r) => r.x)); });
+        // The words alone: the title holds the mark itself, whose own box a range over the whole title would count.
+        const words = await page.locator(part).evaluate((el) => { const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement?.closest(".basalt-alert-dialog-mark") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) }); const xs = []; for (let n = walker.nextNode(); n; n = walker.nextNode()) { const range = document.createRange(); range.selectNodeContents(n); xs.push(...[...range.getClientRects()].map((r) => r.x)); } return Math.min(...xs); });
         assert.ok(words >= m.x + m.width + 12 - 0.5, `${part}'s words start space-3 past the mark`);
       }
       await page.close();

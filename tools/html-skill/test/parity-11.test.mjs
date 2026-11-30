@@ -340,11 +340,13 @@ describe("combobox: focus, the pointer and the popup", () => {
     const { page, context } = await open({ body: FIELD({ options: many }) });
     await page.focus(INPUT);
     await press(page, "ArrowDown");
-    for (let i = 0; i < 20; i++) await press(page, "ArrowDown");
+    // Past the window's height of 36px rows (the one popup row, DECISIONS 497), so the list must scroll.
+    for (let i = 0; i < 26; i++) await press(page, "ArrowDown");
     const lit = await box(page.locator("[data-highlighted]"));
     const popup = await box(page.locator(POPUP));
     assert.ok(lit.y >= popup.y && lit.bottom <= popup.bottom, "the lit row is inside the popup");
-    assert.ok(await page.evaluate(() => document.querySelector(".combobox-popup").scrollTop > 0), "which scrolled");
+    // the rows scroll in the popup's port, which fades its cut edges (cimip-gaps-3 T7, DECISIONS 399)
+    assert.ok(await page.evaluate(() => document.querySelector(".combobox-popup > .combobox-scroll").scrollTop > 0), "which scrolled");
     await context.close();
   });
 });
@@ -360,10 +362,10 @@ describe("combobox: the shared plate", () => {
       const plateOf = (n) => page.evaluate((i) => { const p = document.querySelector(".combobox-popup > .combobox-scroll > .plate"); const row = document.querySelectorAll(".combobox-option")[i]; const s = getComputedStyle(row, "::before"); const pr = p.getBoundingClientRect(); const rr = row.getBoundingClientRect(); return { top: pr.top, rowTop: rr.top + Number.parseFloat(s.top), h: pr.height, rowH: Number.parseFloat(s.height), state: p.dataset.state }; }, n);
       let plate = await plateOf(0);
       assert.deepEqual([plate.state, plate.top, plate.h], ["on", plate.rowTop, plate.rowH], "the plate is on the lit row's plate");
-      assert.equal(plate.h, 54, "the described row's plate is 54, in a 58px row");
+      assert.equal(plate.h, 50, "the described row's plate is 50, in a 54px row (the one popup row, DECISIONS 497)");
       await press(page, "ArrowDown");
       await settle(page);
-      assert.equal((await plateOf(1)).h, 36, "a key moved it to the one-line row's 36");
+      assert.equal((await plateOf(1)).h, 32, "a key moved it to the one-line row's 32 (the one popup row, DECISIONS 497)");
       const clock = await freezeAnimations(page);
       const target = await box(page.locator(ROW).nth(2));
       await page.mouse.move(target.x + 60, target.y + 20);
@@ -433,14 +435,14 @@ describe("combobox: forced colours, touch and axe", () => {
       await context.close();
     });
 
-    test(`on touch the input is 16px, a row is at least 44px, and a described row 58 (${theme})`, async () => {
+    test(`on touch the input is 16px, a row is at least 44px, and a described row 54 (${theme})`, async () => {
       const { page, context } = await open({ scheme: theme, width: 390, touch: true });
       assert.equal((await css(page.locator(INPUT), "fontSize")).fontSize, "16px");
       assert.ok((await box(page.locator(INPUT))).h >= 44);
       await page.locator(".combobox-trigger").tap();
       await settle(page);
       const rows = await page.evaluate(() => [...document.querySelectorAll(".combobox-option")].map((r) => [r.hasAttribute("data-described"), r.getBoundingClientRect().height]));
-      assert.deepEqual(rows, [[true, 58], [false, 44], [false, 44], [false, 44], [true, 58]]);
+      assert.deepEqual(rows, [[true, 54], [false, 44], [false, 44], [false, 44], [true, 54]]);
       const trigger = await box(page.locator(".combobox-trigger"));
       assert.ok(trigger.w >= 44 && trigger.h >= 44, `the caret's target is ${trigger.w} by ${trigger.h}`);
       const pad = await css(page.locator(INPUT), "paddingRight");
@@ -477,10 +479,13 @@ const SPARK = (options, extra = "") => `<div style="padding: 16px; width: 272px"
 const words = (page) => page.evaluate(() => ({
   label: document.querySelector(".sparkline-label")?.textContent ?? null,
   value: document.querySelector(".sparkline-value > .sparkline-text")?.textContent ?? null,
-  seen: [...document.querySelectorAll(".sparkline-value [aria-hidden] > span")].map((s) => s.textContent).join(""),
+  // the eye's characters are generated content, one box each (data-ch), never text (cimip-gaps-3 T2)
+  seen: [...document.querySelectorAll(".sparkline-value [aria-hidden] > span")].map((s) => s.dataset.ch ?? s.textContent).join(""),
   name: document.querySelector(".sparkline svg")?.getAttribute("aria-label") ?? null,
   role: document.querySelector(".sparkline svg")?.getAttribute("role") ?? null,
-  axis: [...document.querySelectorAll(".sparkline-axis > span")].map((s) => s.textContent),
+  // the scale is a gutter at the plot's start, the peak at its top and the floor at its bottom (cimip-gaps-3 T2, items 5 and 12; shipped, DECISIONS 394)
+  axis: [...document.querySelectorAll(".sparkline-scale > span")].map((s) => s.textContent),
+  width: Number(document.querySelector(".sparkline svg")?.getAttribute("viewBox")?.split(" ")[2] ?? NaN),
   empty: document.querySelector(".sparkline-empty")?.textContent ?? null,
   points: document.querySelector(".sparkline-line")?.getAttribute("points") ?? null,
   loading: document.querySelector(".sparkline").hasAttribute("data-loading"),
@@ -490,26 +495,27 @@ const words = (page) => page.evaluate(() => ({
 
 describe("sparkline: its name, its words and its states", () => {
   for (const theme of THEMES) {
-    test(`it draws the label, the latest value, the line and an axis from 0 to the peak, and the image is named "label, latest" (${theme})`, async () => {
+    test(`it draws the label, the latest value, the line and a scale from 0 to the peak, and the image is named "label, latest" (${theme})`, async () => {
       const { page, context, errors } = await openHtml(browser, compose(`<title>S</title>${SPARK({ label: "Requests", data: [12, 18, 9, 30, 24] })}`, { fonts: false }).html, { scheme: theme });
       const w = await words(page);
-      assert.deepEqual([w.label, w.value, w.seen, w.name, w.role, w.axis, w.script], ["Requests", "24", "24", "Requests, 24", "img", ["0", "30"], false]);
-      // the same line React draws: x in 0 to 100, y = 34 - value / peak * 32, two decimals
-      const expected = [12, 18, 9, 30, 24].map((v, i) => `${(i * 25).toFixed(2)},${(34 - (v / 30) * 32).toFixed(2)}`).join(" ");
+      assert.deepEqual([w.label, w.value, w.seen, w.name, w.role, w.axis, w.script], ["Requests", "24", "24", "Requests, 24", "img", ["30", "0"], false]);
+      // the same line React draws (T2): real pixels at the plot's width, 64 tall, 2 inside each edge: y = 2 + (1 - value / peak) * 60, two decimals
+      const expected = [12, 18, 9, 30, 24].map((v, i) => `${((i * w.width) / 4).toFixed(2)},${(2 + (1 - v / 30) * 60).toFixed(2)}`).join(" ");
       assert.equal(w.points, expected);
       assert.deepEqual(errors, []);
       await context.close();
     });
   }
 
-  test("a decimal keeps its decimals and groups its thousands, the axis is whole numbers, one sample sits in the middle, and a peak under 1 scales as 1", async () => {
+  // T2 (items 5 and 12): the scale is written whole from 100 and to two significant figures under it, from the data's own range, never a floor of 1.
+  test("a decimal keeps its decimals and groups its thousands, the scale is whole from 100, one sample sits in the middle, and a peak under 1 scales as itself", async () => {
     const one = await openHtml(browser, compose(`<title>S</title>${SPARK({ label: "Load", data: [1234.5] })}`, { fonts: false }).html);
     let w = await words(one.page);
-    assert.deepEqual([w.value, w.axis, w.points, w.name], ["1,234.5", ["0", "1,235"], "50.00,2.00", "Load, 1234.5"]);
+    assert.deepEqual([w.value, w.axis, w.points, w.name], ["1,234.5", ["1,235", "0"], `${(w.width / 2).toFixed(2)},2.00`, "Load, 1234.5"]);
     await one.context.close();
     const small = await openHtml(browser, compose(`<title>S</title>${SPARK({ label: "Ratio", data: [0.25, 0.5] })}`, { fonts: false }).html);
     w = await words(small.page);
-    assert.deepEqual([w.value, w.axis, w.points], ["0.5", ["0", "1"], "0.00,26.00 100.00,18.00"]);
+    assert.deepEqual([w.value, w.axis, w.points], ["0.5", ["0.5", "0.0"], `0.00,32.00 ${w.width.toFixed(2)},2.00`]);
     await small.context.close();
   });
 
@@ -523,11 +529,11 @@ describe("sparkline: its name, its words and its states", () => {
     await own.context.close();
     const waiting = await openHtml(browser, compose(`<title>S</title>${SPARK({ label: "Requests", data: [], loading: true })}`, { fonts: false }).html);
     w = await words(waiting.page);
-    assert.deepEqual([w.loading, w.points, w.name, w.axis, w.value, w.empty], [true, "0.00,34.00 100.00,34.00", "Requests, 0", [], null, null]);
+    assert.deepEqual([w.loading, w.points, w.name, w.axis, w.value, w.empty], [true, `0.00,62.00 ${w.width.toFixed(2)},62.00`, "Requests, 0", [], null, null], "the flat line on the floor, 2 above the plot's foot (T2)");
     await waiting.context.close();
     const flat = await openHtml(browser, compose(`<title>S</title>${SPARK({ label: "Requests", data: [12, 18, 9], loading: true })}`, { fonts: false }).html);
     w = await words(flat.page);
-    assert.deepEqual([w.loading, w.points.split(" ").every((p) => p.endsWith(",34.00")), w.name, w.axis], [true, true, "Requests, 9", ["0", "18"]], "loading keeps the data's name and axis but draws the line flat");
+    assert.deepEqual([w.loading, w.points.split(" ").every((p) => p.endsWith(",62.00")), w.name, w.axis], [true, true, "Requests, 9", ["18", "0"]], "loading keeps the data's name and scale but draws the line flat");
     await flat.context.close();
   });
 
@@ -546,7 +552,7 @@ describe("sparkline: its name, its words and its states", () => {
     const again = await openHtml(browser, compose(`<title>S</title>${SPARK({ label: "Requests", data: [1, 2] })}`, { fonts: false }).html);
     await again.page.evaluate(() => Basalt.sparkline(document.querySelector(".sparkline"), { label: "Errors", data: [5, 3, 8] }));
     const next = await words(again.page);
-    assert.deepEqual([next.label, next.value, next.axis, next.name], ["Errors", "8", ["0", "8"], "Errors, 8"]);
+    assert.deepEqual([next.label, next.value, next.axis, next.name], ["Errors", "8", ["8", "0"], "Errors, 8"]);
     assert.equal(await again.page.locator(".sparkline-head").count(), 1, "it replaced the drawing");
     await again.context.close();
   });
@@ -581,7 +587,7 @@ describe("sparkline: loops, reduced motion, forced colours and axe", () => {
       const first = await openHtml(browser, compose(`<title>S</title>${bodies[0]}`, { fonts: false }).html, { scheme: theme });
       const token = (n) => first.page.evaluate((name) => { const p = document.createElement("div"); p.style.color = `var(--basalt-${name})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, n);
       assert.equal(await ink(first.page, ".sparkline-line", "stroke"), await token("text-secondary"));
-      assert.equal(await ink(first.page, ".sparkline-axis", "color"), await token("text-tertiary"));
+      assert.equal(await ink(first.page, ".sparkline-scale", "color"), await token("text-tertiary"), "the scale (T2's gutter) is tertiary");
       assert.deepEqual(await first.page.evaluate(() => { const s = getComputedStyle(document.querySelector(".sparkline-line")); return [s.fill, s.strokeWidth, s.strokeLinecap, s.strokeLinejoin]; }), ["none", "1px", "round", "round"], "a hairline, no fill");
       await first.context.close();
       for (const body of bodies) {
@@ -599,10 +605,12 @@ describe("sparkline: loops, reduced motion, forced colours and axe", () => {
     });
   }
 
-  test("on the smoked bar the axis is promoted to secondary ink", async () => {
+  test("on the smoked bar the scale is promoted to secondary ink", async () => {
     const body = `<header class="topbar"><div class="topbar-inner"><a class="brand" href="#">Orbit</a><span class="spacer"></span></div></header>${SPARK({ label: "Requests", data: [1, 2] })}<div class="topbar" id="inside"><div class="sparkline"><script type="application/json" data-sparkline>{"label":"In bar","data":[1,2]}</script></div></div>`;
     const { page, context } = await openHtml(browser, compose(`<title>S</title>${body}`, { fonts: false }).html);
-    const [outside, inside] = await page.evaluate(() => [...document.querySelectorAll(".sparkline-axis")].map((a) => getComputedStyle(a).color));
+    // the axis became the scale's gutter in T2 (DECISIONS 394), promoted on the bar as the axis was
+    const [outside, inside] = await page.evaluate(() => [...document.querySelectorAll(".sparkline-scale")].map((a) => getComputedStyle(a).color));
+    assert.ok(outside && inside, "both scales are drawn");
     assert.notEqual(outside, inside);
     await context.close();
   });

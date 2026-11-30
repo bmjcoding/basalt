@@ -325,19 +325,25 @@ describe("CodeBlock", () => {
     await page.evaluate(() => { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.copied = text; } } }); });
     const button = page.getByRole("button", { name: "Copy code" });
     assert.equal(await page.locator(".basalt-code-copy .basalt-morph").count(), 0, "no hand-drawn icon");
-    const copyShape = await button.locator("svg").innerHTML();
-    assert.match(await button.locator("svg").getAttribute("class"), /basalt-icon/);
-    assert.equal(await button.locator("svg").getAttribute("width"), "16");
+    // The copy control is an IconButton's done seat (DECISIONS 468, PR 2): Copy and Check are both drawn in one seat and the shown one is opaque, with
+    // a morph overlay only while the change runs. So the glyph that shows is read by its opacity, not as the one svg in the button.
+    const seat = button.locator(".basalt-button-swap");
+    const shown = () => seat.evaluate((el) => [...el.querySelectorAll(":scope > svg.basalt-icon")].filter((svg) => getComputedStyle(svg).opacity === "1").map((svg) => svg.getAttribute("data-glyph")));
+    assert.deepEqual(await shown(), ["copy"], "at rest the core Copy shows");
+    const copy = seat.locator(':scope > svg[data-glyph="copy"]');
+    const copyShape = await copy.innerHTML();
+    assert.match(await copy.getAttribute("class"), /basalt-icon/);
+    assert.equal(await copy.getAttribute("width"), "16");
     await button.click();
     await page.locator(".basalt-code-copy [role=status]").getByText("Copied").waitFor({ state: "attached" });
     assert.equal(await page.getByRole("button", { name: "Copied" }).count(), 0, "the name is not changed to Copied");
-    // the glyph inside that named button is the settled Check, once the 200ms morph has run out (real time)
-    await page.waitForFunction(() => document.querySelector(".basalt-code-copy button svg")?.getAttribute("data-glyph") === "check");
+    // the glyph that shows inside that named button is the settled Check, once the 200ms morph has run out (real time)
+    await page.waitForFunction(() => document.querySelector(".basalt-code-copy .basalt-button[data-done]") !== null);
     await page.waitForTimeout(450);
     assert.equal(await button.count(), 1, "the button is still Copy code");
-    const check = button.locator("svg");
-    assert.equal(await check.count(), 1, "one glyph in the button");
-    assert.equal(await check.getAttribute("data-glyph"), "check");
+    assert.deepEqual(await shown(), ["check"], "one glyph shows in the button: the Check");
+    assert.equal(await seat.locator(".basalt-morph").count(), 0, "the morph's overlay is gone once it has run");
+    const check = seat.locator(':scope > svg[data-glyph="check"]');
     assert.match(await check.getAttribute("class"), /basalt-icon/, "the settled glyph is the control's own Icon");
     const settledShape = await check.innerHTML();
     assert.notEqual(settledShape, copyShape, "it is not Copy");

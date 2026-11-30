@@ -29,7 +29,14 @@ const PLAIN = [
   "AMBIENT_MAX", "CONFIRM_MS", "COPIED_MS", "ENTRANCE_LATE_MS", "LOOPS_TOGGLE_DESCRIPTION", "LOOPS_TOGGLE_NAME", "REFLOW_BOUND", "STATUS_MESSAGE_MS", "TRAVEL_IN_FLIGHT",
   "TRAVEL_LONG_LEG", "TRAVEL_MIN_LEG", "TRAVEL_MS_PER_PX", "TRAVEL_RUN_LIMIT", "TRAVEL_SHORT_LEG", "WAIT_MIN_SHOWN_MS", "WAIT_SHOW_AFTER_MS", "ambient", "ambientTiming", "createTravellers", "entranceKey",
   "entranceSeen", "entranceStep", "entranceVerdict", "forgetEntrance", "formatAge", "formatClock", "formatNumber", "formatCountdown", "formatDay", "formatElapsed", "formatStamp", "formatStatTime", "formatRunTime", "STAGE_WORDS",
-  "holdFirstPaint", "isApplePlatform", "isModKey", "KEEP", "fillIn", "forgetCount", "lockupDrawing", "loopsBootstrap", "markEntranceSeen", "markPageChange", "markPageStart", "paletteBootstrap", "paletteMetas", "paletteThemeColorMeta", "definePalettes", "preloadCodeLanguages", "rememberCount", "rememberedCount", "safeHref", "shareOf", "sortRows", "standIn", "themeBootstrap", "themeColorMeta", "trailingMean", "travelLeg", "travelRun", "travelTokens", "typingStatus",
+  "holdFirstPaint", "isApplePlatform", "isModKey", "KEEP", "fillIn", "forgetCount", "lockupDrawing", "loopsBootstrap", "markEntranceSeen", "markPageChange", "markPageStart", "paletteBootstrap", "paletteMetas", "paletteThemeColorMeta", "definePalettes", "preloadCodeLanguages",
+  // Added while tests were paused, each from a module with no directive (the tests-resume run, DECISIONS 517; the message tint's values, the heatmap's scale,
+  // the key tests, the language marks' preload and shownColumns moved to modules of their own for it): the calendar (blocks H1), the bubble colours (chat
+  // round, PR 4), the heatmap (cimip-gaps-3 T2), the key tests (micro-details m3), the code marks (DECISIONS 488), the still table's Columns menu (the look
+  // port's O4), the overlay test and the countdown.
+  "civilDate", "civilDateFromISO", "civilDateToISO", "compareCivilDates", "datePattern", "formatCivilDate", "formatUntil", "NEUTRAL_TINT", "isNeutralTint",
+  "loadMessageTint", "readMessageTintChoice", "heatBounds", "heatKey", "heatLevel", "isComposingKey", "isHardwareKey", "pressedShortcut", "isOverlayOpen",
+  "preloadLanguageMarks", "shownColumns", "rememberCount", "rememberedCount", "safeHref", "shareOf", "sortRows", "standIn", "themeBootstrap", "themeColorMeta", "trailingMean", "travelLeg", "travelRun", "travelTokens", "typingStatus",
 ];
 const LEFT_IN_A_CLIENT_MODULE = {
   // Base UI's `createHandle`: a handle ties a trigger to a popover, both on the client, and an object made on the server could not be passed to either.
@@ -41,6 +48,13 @@ const LEFT_IN_A_CLIENT_MODULE = {
   markMatches: "search.js",
   // cimip-gaps-3 T9: an app's own glyph is a component (it draws), so it is made where the renderer is; a Server Component passes the made glyph down.
   defineGlyph: "glyph.js",
+  // The look port's O4: a row's actions column draws its IconButton and Menu in each cell (it returns React elements), as markMatches does, so it stays
+  // beside DataTableRowActions.
+  rowActionsColumn: "data-table-row-actions.js",
+  // The app title's focus target (cimip-gaps-3 T5): it reads elements through React refs, in the browser, after a page change.
+  shownHeading: "app-title.js",
+  // The image viewer's preload (chat round, PR 3): a thumbnail's first hover, focus or touch calls it, in the browser, to fetch the lazy dialog.
+  preloadImageViewer: "image-viewer.js",
 };
 
 test("the package entry is a barrel with no directive, and the plain values come from modules with none", async () => {

@@ -12,6 +12,7 @@ import { fixturePage, launch, pkg } from "./support.mjs";
 
 const core = await import(pathToFileURL(path.join(pkg, "dist", "diagram-core.js")).href);
 const { deploymentType } = await import(pathToFileURL(path.join(pkg, "dist", "diagram-deployment.js")).href);
+const { stateType } = await import(pathToFileURL(path.join(pkg, "dist", "diagram-state.js")).href);
 const P = "basalt-diagram";
 const OPTS = { prefix: P, base: "dg1", hasSource: false, hiddenClass: "basalt-visually-hidden" };
 const html = (model) => core.toHtml(core.figureTree(model, {}, OPTS));
@@ -46,7 +47,8 @@ describe("the values (Node)", () => {
   });
 
   test("a state never takes it", () => {
-    const m = core.buildModel({ type: "state", title: "t", summary: "s", nodes: [{ id: "a", name: "A", col: 1, row: 1, replicas: 3 }], edges: [] });
+    // A state is a type of its own: the engine reads it through its module's ext, as StateDiagram passes it (without it the model holds no states).
+    const m = core.buildModel({ type: "state", ext: stateType(), title: "t", summary: "s", nodes: [{ id: "a", name: "A", col: 1, row: 1, replicas: 3 }], edges: [] });
     assert.equal(m.byId.get("a").replicas, undefined);
   });
 
@@ -184,7 +186,15 @@ describe("the seat (Chromium)", () => {
   test("an architecture and a deployment draw one card: the same boxes for the same data", async () => {
     const { page } = await cards([{ key: "a", spec: plain({ replicas: 3 }) }, { key: "d", spec: plain({ replicas: 3 }, { type: "deployment", environment: "Production" }) }]);
     const a = await seat(page, "a"), d = await seat(page, "d");
-    for (const k of ["count", "kind", "name"]) assert.deepEqual([a[k].width, a[k].height], [d[k].width, d[k].height], k);
+    // The two figures give the card different widths (a deployment's line labels take room between its columns), and the kind and name lines are as
+    // wide as the card. What the card draws is compared: each part's size and its place inside the card.
+    const parts = (s) => ({
+      count: [s.count.width, s.count.height, s.count.left - s.kind.left, s.count.top - s.card.top],
+      kind: [s.kind.height, s.lastWord.width, s.kind.left - s.card.left, s.kind.top - s.card.top, s.card.right - s.kind.right],
+      name: [s.name.height, s.name.left - s.card.left, s.name.top - s.card.top, s.card.right - s.name.right],
+    });
+    const [pa, pd] = [parts(a), parts(d)];
+    for (const k of ["count", "kind", "name"]) assert.deepEqual(pa[k], pd[k], k);
     await page.close();
   });
 });

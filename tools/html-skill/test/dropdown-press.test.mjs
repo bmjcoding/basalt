@@ -20,7 +20,9 @@ after(async () => { await browser?.close(); });
 const html = (body) => compose(`<title>dropdown press</title>${body}`, { fonts: false }).html;
 const PROPS = ["background-color", "color", "box-shadow"];
 const style = (p, selector) => p.evaluate(([s, k]) => { const cs = getComputedStyle(document.querySelector(s)); return Object.fromEntries(k.map((n) => [n, cs.getPropertyValue(n)])); }, [selector, PROPS]);
-const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+// A page with scripts off runs no requestAnimationFrame callback (the evaluate would never settle), so it waits about two frames' time instead.
+const noScript = new WeakSet();
+const frames = (p) => (noScript.has(p) ? p.waitForTimeout(50) : p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
 /** Two frames, then every finite transition and animation finishes: a colour step is 100ms, and a read mid-way compares two moving values. */
 const settle = async (p) => { await frames(p); await p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})))); };
 
@@ -112,6 +114,8 @@ describe("the skill marks every menu's opener at init (DECISIONS 476)", () => {
     // Opening the plain popover beside the menu writes a dialog's haspopup and never the menu's mark.
     await p.locator("#details-opener").click();
     await p.waitForSelector("#details:popover-open");
+    // The marks are written on the toggle event, a task after the popover shows: aria-expanded is the first of them.
+    await p.waitForFunction(() => document.querySelector("#details-opener").getAttribute("aria-expanded") === "true");
     assert.equal(await has("#details-opener"), "dialog");
     assert.equal(await marked("#details-opener"), false);
     await context.close();
@@ -120,6 +124,7 @@ describe("the skill marks every menu's opener at init (DECISIONS 476)", () => {
   test("with no script, an opener that says aria-haspopup=\"menu\" (the documented form) takes no press, and nothing is judged by position: an unmarked opener and a plain popover's opener beside a menu keep theirs", async () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
     const page = await context.newPage();
+    noScript.add(page);
     await context.route("https://basalt.test/**", (route) => route.fulfill({ contentType: "text/html", body: html(`<main class="page"><div class="cluster">
       <button class="btn" id="said" popovertarget="ns-a" aria-haspopup="menu">Options</button>${MENU("ns-a")}
       <button class="btn" id="unsaid" popovertarget="ns-b">Sort</button>${MENU("ns-b")}

@@ -235,6 +235,8 @@ function DateFieldBody({
 
   const box = React.useRef<HTMLInputElement | null>(null);
   const twin = React.useRef<HTMLInputElement | null>(null);
+  // The task in which the box reported its message: a focus that comes back through the twin then only hands focus on.
+  const reporting = React.useRef(false);
   const button = React.useRef<HTMLButtonElement | null>(null);
 
   const pageDisabled = usePageDisabled(box, form);
@@ -586,8 +588,13 @@ function DateFieldBody({
             if (!element) return;
             element.focus();
             element.select();
-            // A Basalt Form shows no words of its own outside a Field: the box asks the browser to show its message.
-            if (!group && !element.validity.valid) element.reportValidity();
+            // A Basalt Form shows no words of its own outside a Field: the box asks the browser to show its message, once per refusal. Base UI's form
+            // focuses the twin and then selects it, which focuses it again in the same task; that second arrival only hands focus on.
+            if (!group && !element.validity.valid && !reporting.current) {
+              reporting.current = true;
+              window.setTimeout(() => { reporting.current = false; });
+              element.reportValidity();
+            }
           }}
         />
       {Popup ? (

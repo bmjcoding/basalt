@@ -166,7 +166,7 @@ describe("E2 the skill's modules draw the core glyph, as React's components do",
       for (const icon of icons) assert.ok(!page.icons.includes(icon), `${module}: the Phosphor ${icon} icon is not carried`);
     }
     // The terminal and the combobox still carry the Phosphor icons the core set does not own.
-    assert.deepEqual(compose(`<title>E2</title>${bodies.terminal}`, { fonts: false }).icons.sort(), ["CheckCircle", "Warning", "XCircle"]);
+    assert.deepEqual(compose(`<title>E2</title>${bodies.terminal}`, { fonts: false }).icons.sort(), ["CheckCircle", "Prohibit", "Warning", "XCircle"], "a canceled stage line is Prohibit (DECISIONS 316)");
     assert.ok(compose(`<title>E2</title>${bodies.combobox}`, { fonts: false }).icons.includes("CaretUpDown"));
   });
 });

@@ -28,11 +28,12 @@ const axe = async (page) => {
 };
 const box = (page, s) => page.locator(s).first().boundingBox();
 
+// The brand's name begins with its visible words (WCAG 2.5.3), and its two lines are apart in the text as on screen, so axe's label-in-name rule reads them.
 const SHELL = ({ shell = "", header = "", main = "", foot = "" } = {}) => `
 <div class="app-shell" ${shell}>
   <aside class="app-sidebar">
-    <div class="app-brand"><a class="brand" href="/" aria-label="Gauge home"><span class="brand-full"><span class="app-lockup"><span class="app-lockup-mark" aria-hidden="true"><svg width="36" height="36"></svg></span><span class="app-lockup-lines"><span>Harbour gauge</span><span>North breakwater</span></span></span></span><span class="brand-rail"><span class="app-lockup"><span class="app-lockup-mark" aria-hidden="true"><svg width="32" height="32"></svg></span></span></span></a></div>
-    <div class="app-nav"><nav class="nav" aria-label="Primary"><ul class="nav-list"><li><a class="nav-item" href="#r" aria-current="page"><span class="nav-pill"><i data-icon="House"></i><span class="nav-label">Readings</span></span></a></li></ul></nav></div>
+    <div class="app-brand"><a class="brand" href="/" aria-label="Harbour gauge North breakwater, home"><span class="brand-full"><span class="app-lockup"><span class="app-lockup-mark" aria-hidden="true"><svg width="36" height="36"></svg></span><span class="app-lockup-lines"><span>Harbour gauge</span> <span>North breakwater</span></span></span></span><span class="brand-rail"><span class="app-lockup"><span class="app-lockup-mark" aria-hidden="true"><svg width="32" height="32"></svg></span></span></span></a></div>
+    <div class="app-nav"><nav class="nav" aria-label="Primary"><ul class="nav-list"><li><a class="nav-item" href="#r" aria-current="page"><span class="nav-pill"><span data-glyph="home"></span><span class="nav-label">Readings</span></span></a></li></ul></nav></div>
     <div class="app-account">${foot}</div>
   </aside>
   <div class="app-column">
@@ -105,7 +106,7 @@ describe("the site bar's account and More's rows", () => {
   });
 
   test("More's before rows are full width and 44 tall, outside its nav", async () => {
-    const body = `<nav class="tab-bar" aria-label="Primary"><ul class="tab-bar-list"><li><a class="tab-bar-item" href="#a"><span class="tab-bar-glyph"><i data-icon="House"></i></span><span class="tab-bar-label">Orders</span></a></li></ul></nav><dialog class="panel float modal sheet" data-side="bottom" open><div class="tab-bar-before"><button class="btn">Pause animations</button></div><nav class="nav" aria-label="More"></nav></dialog>`;
+    const body = `<nav class="tab-bar" aria-label="Primary"><ul class="tab-bar-list"><li><a class="tab-bar-item" href="#a"><span class="tab-bar-glyph"><span data-glyph="home"></span></span><span class="tab-bar-label">Orders</span></a></li></ul></nav><dialog class="panel float modal sheet" data-side="bottom" open><div class="tab-bar-before"><button class="btn">Pause animations</button></div><nav class="nav" aria-label="More"></nav></dialog>`;
     const { page, context } = await open(body, { width: 390, touch: true });
     assert.ok(Math.round((await box(page, ".tab-bar-before .btn")).height) >= 44);
     assert.equal(await page.locator(".tab-bar-before .btn").evaluate((el) => !!el.closest("nav")), false);
@@ -152,7 +153,7 @@ describe("the wide sheet, the callout's meta and the message page", () => {
 
 describe("a short window", () => {
   test("under 480 tall the app header and the tab bar are in the flow, and --basalt-sticky-top is 0", async () => {
-    const body = SHELL({ main: '<div style="height: 1200px"></div>' }) + `<nav class="tab-bar" aria-label="Primary"><ul class="tab-bar-list"><li><a class="tab-bar-item" href="#a"><span class="tab-bar-glyph"><i data-icon="House"></i></span><span class="tab-bar-label">Orders</span></a></li></ul></nav>`;
+    const body = SHELL({ main: '<div style="height: 1200px"></div>' }) + `<nav class="tab-bar" aria-label="Primary"><ul class="tab-bar-list"><li><a class="tab-bar-item" href="#a"><span class="tab-bar-glyph"><span data-glyph="home"></span></span><span class="tab-bar-label">Orders</span></a></li></ul></nav>`;
     const { page, context } = await open(body, { width: 390, touch: true });
     await page.setViewportSize({ width: 390, height: 225 });
     await settle(page);

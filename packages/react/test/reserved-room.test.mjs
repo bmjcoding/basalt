@@ -15,8 +15,9 @@ after(async () => { await browser?.close(); });
 const THEMES = ["dark", "light"];
 const DIRS = ["ltr", "rtl"];
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const TABLET = { viewport: { width: 800, height: 900 }, hasTouch: true, isMobile: true };
+// With an app's device-width viewport tag (fixturePage's viewportMeta): without it a mobile page lays out at 980, wider than the 720 rules these tests are about.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
+const TABLET = { viewport: { width: 800, height: 900 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const WIDTHS = [["1440", DESKTOP], ["390 on touch", PHONE]];
 const SHELL = (body, dir = "ltr", prelude = "") => `${prelude} document.documentElement.dir = "${dir}"; document.body.style.margin = "0"; document.body.style.background = "var(--basalt-surface-page)"; document.body.style.color = "var(--basalt-text-primary)"; createRoot(document.getElementById("root")).render(<>${body}</>);`;
 // In the page: a control's hit box (its ::before where it draws one, else its box), read in the page's pixels whatever transform the control has.
@@ -61,7 +62,10 @@ const line = (page, head, text, control, side = "end") => page.evaluate(([head, 
   const range = document.createRange();
   const words = c.querySelector(".basalt-button-label") ?? c;
   range.selectNodeContents(words);
-  const shownRect = glyph && !c.textContent.trim() ? glyph.getBoundingClientRect() : range.getBoundingClientRect();
+  // What it shows: its glyph, its words, or both (a glyph before or after the words): the side's outermost of the two is what stands on the line.
+  const wordsRect = c.textContent.trim() ? range.getBoundingClientRect() : null;
+  const glyphRect = glyph ? glyph.getBoundingClientRect() : null;
+  const shownRect = !wordsRect ? glyphRect : !glyphRect ? wordsRect : { left: Math.min(wordsRect.left, glyphRect.left), right: Math.max(wordsRect.right, glyphRect.right) };
   const cr = c.getBoundingClientRect();
   const fromStart = (x) => Math.abs(x - innerStart);
   const fromEnd = (x) => Math.abs(innerEnd - x);
@@ -70,7 +74,8 @@ const line = (page, head, text, control, side = "end") => page.evaluate(([head, 
   const shown = side === "end" ? fromEnd(rtl ? shownRect.left : shownRect.right) : fromStart(rtl ? shownRect.right : shownRect.left);
   const clear = side === "end" ? fromEnd(rtl ? cr.left : cr.right) : fromStart(rtl ? cr.right : cr.left);
   const cs = getComputedStyle(c);
-  const hang = -parseFloat(side === "end" ? cs.marginInlineEnd : cs.marginInlineStart);
+  // 0 minus, not unary minus: a margin of 0 is a hang of 0, never -0 (which strict equality tells apart from 0).
+  const hang = 0 - parseFloat(side === "end" ? cs.marginInlineEnd : cs.marginInlineStart);
   c.focus({ focusVisible: true });
   const fs = getComputedStyle(c);
   return {
@@ -100,7 +105,9 @@ const SITES = [
   ["code block's titled copy", `<div style={{ padding: 24 }}><B.CodeBlock title="config.json" code={'{ "a": 1 }'} /></div>`, ".basalt-code-title", ".basalt-code-title > span", ".basalt-code-copy .basalt-button", "end", { shown: 16, ring: 2 }, { shown: 16, ring: -2 }],
   ["terminal's copy", `<div style={{ padding: 24 }}><B.Terminal title="Deploy" lines={[{ kind: "command", text: "npm run build" }]} /></div>`, ".basalt-terminal-head", ".basalt-terminal-title", ".basalt-terminal-actions .basalt-button:not([hidden])[data-edge]", "end", { shown: 16, ring: 2 }, { shown: 16, ring: -2 }],
   // Take A′ PR 2: the card's inset is 20, so the first glyph stands at 20; on touch the 44 box hangs 14 into 20 and keeps 6, so the ring is at +2 (it was inside at 16).
-  ["icon links in a card", `<div style={{ padding: 24, width: 320 }}><B.Card><B.CardContent><p style={{ margin: 0 }}>Ada</p><B.SocialLinks iconOnly aria-label="Elsewhere"><B.SocialLink service="github" href="#a">GitHub</B.SocialLink><B.SocialLink service="github" href="#b">Mirror</B.SocialLink></B.SocialLinks></B.CardContent></B.Card></div>`, ".basalt-card-content", "p", ".basalt-social-links .basalt-button", "start", { shown: 20, ring: 2 }, { shown: 20, ring: 2 }],
+  // Its head is the card: since Take A′ PR 2's fix pass 5 a card's parts own its inset as collapsed block margins (8476042a), so a row that ends the card
+  // hangs its spare half into the card, outside CardContent's own box, and the ring is whole inside the card.
+  ["icon links in a card", `<div style={{ padding: 24, width: 320 }}><B.Card><B.CardContent><p style={{ margin: 0 }}>Ada</p><B.SocialLinks iconOnly aria-label="Elsewhere"><B.SocialLink service="github" href="#a">GitHub</B.SocialLink><B.SocialLink service="github" href="#b">Mirror</B.SocialLink></B.SocialLinks></B.CardContent></B.Card></div>`, ".basalt-card", "p", ".basalt-social-links .basalt-button", "start", { shown: 20, ring: 2 }, { shown: 20, ring: 2 }],
 ];
 
 
@@ -123,9 +130,11 @@ describe("The line and the ring", () => {
       }
     }
   }
-  // The popups' heads and feet (section 1's More sheet, notification centre and checklist rows): each opened, then measured as the heads above.
+  // The popups' heads and feet (section 1's More sheet, notification centre and checklist rows): each opened, then measured as the heads above. The More
+  // sheet's head has no padding of its own: it declares its room (space-5, look port M2) and stands in the sheet's port, whose padding is that room, so the
+  // port is the box it is measured in. Each is opened from the keyboard, as a reader whose focus shows its ring opens it (a tap's focus draws none).
   const POPUPS = [
-    ["the More sheet's Close", PHONE, `<B.TabBar><B.TabBarItem href="#h" icon={B.HomeGlyph}>Home</B.TabBarItem><B.TabBarMore><B.NavItem href="#s" icon={B.SettingsGlyph}>Settings</B.NavItem></B.TabBarMore></B.TabBar>`, ".basalt-tabbar-more", ".basalt-tabbar-sheet-head", ".basalt-tabbar-sheet-head > :first-child", ".basalt-button", "end", { shown: 20, ring: 2 }],
+    ["the More sheet's Close", PHONE, `<B.TabBar><B.TabBarItem href="#h" icon={B.HomeGlyph}>Home</B.TabBarItem><B.TabBarMore><B.NavItem href="#s" icon={B.SettingsGlyph}>Settings</B.NavItem></B.TabBarMore></B.TabBar>`, ".basalt-tabbar-more", ".basalt-sheet-scroll", ".basalt-tabbar-sheet-head > :first-child", ".basalt-tabbar-sheet-head .basalt-button", "end", { shown: 20, ring: 2 }],
     ["the notification centre's Mark all as read", DESKTOP, `<div style={{ display: "flex", justifyContent: "flex-end", padding: 16 }}><B.NotificationCenter defaultOpen entries={[{ id: "1", title: "Deploy finished", time: "2m ago", unread: true }]} onMarkAllRead={() => {}} onClearAll={() => {}} onViewAll={() => {}} /></div>`, null, ".basalt-notifications-head", ".basalt-notifications-title", ".basalt-notifications-mark", "end", { shown: 16, ring: 2 }],
     ["the notification centre's Clear all", DESKTOP, `<div style={{ display: "flex", justifyContent: "flex-end", padding: 16 }}><B.NotificationCenter defaultOpen entries={[{ id: "1", title: "Deploy finished", time: "2m ago" }]} onClearAll={() => {}} onViewAll={() => {}} /></div>`, null, ".basalt-notifications-foot", null, ".basalt-notifications-clear", "start", { shown: 16, ring: 2 }],
     ["the notification centre's View all", DESKTOP, `<div style={{ display: "flex", justifyContent: "flex-end", padding: 16 }}><B.NotificationCenter defaultOpen entries={[{ id: "1", title: "Deploy finished", time: "2m ago" }]} onClearAll={() => {}} onViewAll={() => {}} /></div>`, null, ".basalt-notifications-foot", null, ".basalt-button:last-child", "end", { shown: 16, ring: 2 }],
@@ -136,7 +145,7 @@ describe("The line and the ring", () => {
       for (const theme of THEMES) {
         test(`${name}, ${options === PHONE ? "390 on touch" : "1440"}, ${dir}, ${theme}: on the line, its ring whole`, async () => {
           const page = await open(fixture, options, theme, dir);
-          if (opener) { await page.locator(opener).first().click(); await settle(page); }
+          if (opener) { await page.locator(opener).first().focus(); await page.keyboard.press("Enter"); await settle(page); }
           await page.waitForSelector(head);
           const m = await line(page, head, text, control, side);
           assert.ok(Math.abs(m.shown - want.shown) <= 0.5, `shown ${m.shown}, want ${want.shown}`);
@@ -169,7 +178,8 @@ describe("The line and the ring", () => {
     assert.ok(boxes.hit.right <= boxes.nextHit.left + 0.5, `Go's hit area ends at ${boxes.hit.right}, Next's starts at ${boxes.nextHit.left}`);
     // Every pixel along the row from Go's hit start to Next's end answers to one of the two, Go first, and never Go inside Next's box.
     const y = (boxes.next.top + boxes.next.bottom) / 2;
-    const owners = await page.evaluate(([x0, x1, y]) => { let out = ""; for (let x = Math.ceil(x0); x < x1; x += 1) { const el = document.elementFromPoint(x + 0.5, y); out += el?.closest("#go") ? "g" : el?.closest("#next") ? "n" : "-"; } return out; }, [boxes.hit.left, boxes.next.right, y]);
+    // Each pixel is sampled at its middle, and only a whole pixel inside the span: a fractional end edge is no pixel of Next's.
+    const owners = await page.evaluate(([x0, x1, y]) => { let out = ""; for (let x = Math.ceil(x0); x + 1 <= x1; x += 1) { const el = document.elementFromPoint(x + 0.5, y); out += el?.closest("#go") ? "g" : el?.closest("#next") ? "n" : "-"; } return out; }, [boxes.hit.left, boxes.next.right, y]);
     assert.match(owners, /^g+-*n+$/, owners);
     assert.equal(owners.slice(-Math.floor(boxes.next.right - boxes.next.left)).includes("g"), false, "Go never answers inside Next's box");
     await page.close();
@@ -261,7 +271,7 @@ describe("The toast's targets", () => {
   const apart = (a, b) => a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5;
   const inside = (t, toast) => t.left >= toast.left - 0.5 && t.right <= toast.right + 0.5 && t.top >= toast.top - 0.5 && t.bottom <= toast.bottom + 0.5;
   for (const theme of THEMES) {
-    test(`${theme}, 390 on touch, at rest: Dismiss and a 'Go' action are 46 by 46 hit areas, inside the toast, apart, and the row answers action, toast, Dismiss across their whole boxes`, async () => {
+    test(`${theme}, 390 on touch, at rest: Dismiss and a 'Go' action are 46 by 46 hit areas, inside the toast, never overlapping, and each answers across its whole box (DECISIONS 527)`, async () => {
       const page = await open(TOAST(), PHONE, theme);
       await page.waitForSelector(".basalt-toast-close");
       await settle(page);
@@ -270,13 +280,15 @@ describe("The toast's targets", () => {
       assert.ok(t.action.width >= 46 - 0.5 && t.action.height >= 46 - 0.5, `${t.action.width} by ${t.action.height}`);
       for (const box of [t.dismiss, t.action]) assert.ok(inside(box, t.toast), "inside the toast");
       assert.ok(apart(t.action, t.dismiss), "apart");
-      // From the action's hit start to Dismiss's hit end, through Dismiss's centre: the action for its whole hit width, then the toast, then Dismiss for its whole.
+      // DECISIONS 527 (WCAG 2.5.8, target spacing): the two hit boxes never overlap, and each answers across its whole box. Nothing is required of the
+      // pixels between them: the boxes may touch (the toast need not answer a pixel there).
+      assert.ok(t.action.right <= t.dismiss.left + 0.5, `the action's box ends at ${t.action.right}, Dismiss's starts at ${t.dismiss.left}`);
       const y = (t.dismiss.top + t.dismiss.bottom) / 2;
-      const owners = await page.evaluate(([from, to, y]) => { let out = ""; for (let x = Math.ceil(from); x < Math.floor(to); x += 1) { const el = document.elementFromPoint(x + 0.5, y); out += el?.closest(".basalt-toast-close") ? "d" : el?.closest(".basalt-toast-action") ? "a" : el?.closest(".basalt-toast") ? "t" : "-"; } return out; }, [t.action.left, t.dismiss.right, y]);
-      const m = /^(a+)(t+)(d+)$/.exec(owners);
-      assert.ok(m, `the action, then the toast, then Dismiss: ${owners}`);
-      assert.ok(Math.abs(m[1].length - Math.floor(t.action.width)) <= 1, `the action answers across ${m[1].length} of its ${t.action.width}`);
-      assert.ok(Math.abs(m[3].length - Math.floor(t.dismiss.width)) <= 1, `Dismiss answers across ${m[3].length} of its ${t.dismiss.width}`);
+      // Every whole pixel whose centre lies inside a box, along the row through Dismiss's centre: "a" for the action, "d" for Dismiss.
+      const across = (box) => page.evaluate(([from, to, y]) => { let out = ""; for (let x = Math.ceil(from - 0.5) + 0.5; x <= to - 0.5; x += 1) { const el = document.elementFromPoint(x, y); out += el?.closest(".basalt-toast-close") ? "d" : el?.closest(".basalt-toast-action") ? "a" : el?.closest(".basalt-toast") ? "t" : "-"; } return out; }, [box.left, box.right, y]);
+      const action = await across(t.action), dismiss = await across(t.dismiss);
+      assert.match(action, /^a+$/, `the action answers across its whole box: ${action}`);
+      assert.match(dismiss, /^d+$/, `Dismiss answers across its whole box: ${dismiss}`);
       await page.close();
     });
     for (const held of [".basalt-toast-action", ".basalt-toast-close"]) {
@@ -623,7 +635,9 @@ describe("The copy's motion", () => {
       assert.ok(seen.rest.startsWith("copy|"), `the copy glyph at rest: ${seen.rest.slice(0, 20)}`);
       assert.ok(seen.changes.at(-1).k.startsWith("check|"), "it ends on the check");
       if (reduced) assert.equal(seen.changes.length, 1, `${seen.changes.length} changes`);
-      else { assert.ok(seen.changes.length > 1, `${seen.changes.length} changes`); assert.ok(seen.changes.at(-1).at <= slow + 17, `the last at ${seen.changes.at(-1).at}`); }
+      // The morph begins when the write's promise settles and React draws the done state, a frame or more after the click: its duration is read from its
+      // own first changed frame to its last, against duration-slow plus a frame (the clock starts where the animation does, not at the press).
+      else { assert.ok(seen.changes.length > 1, `${seen.changes.length} changes`); const span = seen.changes.at(-1).at - seen.changes[0].at; assert.ok(span <= slow + 17, `the morph ran ${span} (first ${seen.changes[0].at}, last ${seen.changes.at(-1).at})`); }
       await page.close();
     }
   });
@@ -674,16 +688,22 @@ describe("A drawer and a release hang into the room of the box they sit in", () 
               await page.close();
               return;
             }
-            const m = await line(page, box(room), null, control, side);
+            // A release is its capped column (foundations, release notes: "each at most size-prose-width plus space-6 plus size-sidebar-width"; DECISIONS 526
+            // on the geometry rounds 511 to 516): at 1440 its end stands short of the shell's, so the Copy link's line is the release's own end and the box it
+            // hangs into is the open page beside the column, within the room the shell says. Its ring is read in the shell's box, as before.
+            const capped = name === "a release's Copy link" && width === "1440";
+            const shell = await line(page, box(room), null, control, side);
+            const m = capped ? await line(page, ".basalt-release", null, control, side) : shell;
+            const roomSaid = capped ? 16 : m.pad;
             if (room) {
-              assert.ok(m.hang > 0 && m.hang <= m.pad + 0.5, `it hangs ${m.hang}, at most the room's ${m.pad}`);
+              assert.ok(m.hang > 0 && m.hang <= roomSaid + 0.5, `it hangs ${m.hang}, at most the room's ${roomSaid}`);
               assert.ok(Math.abs(m.shown - m.pad) <= 0.5, `what it shows is on the box's line: ${m.shown} from the edge, the box's padding ${m.pad}`);
             } else {
               assert.equal(m.hang, 0, "it stands on its own line");
               assert.ok(Math.abs(m.clear - m.pad) <= 0.5, `its box stands at the box's own edge: ${m.clear}`);
             }
             // The ring: where room is said, +2 if the hung box keeps 4 from the room's edge, else inside at -2, and whole; with none, the ordinary +2.
-            if (room) ringIsWhole(m, m.clear >= 4 - 0.5 ? 2 : -2);
+            if (room) ringIsWhole(shell, shell.clear >= 4 - 0.5 ? 2 : -2);
             else { assert.ok(m.focused); assert.equal(m.ring, 2); assert.deepEqual(m.outline, ["solid", 2]); }
             const r = await page.evaluate((sel) => window.__visible(document, sel).getBoundingClientRect().toJSON(), control);
             assert.ok(r.left >= 0 && r.right <= options.viewport.width, "wholly on screen");

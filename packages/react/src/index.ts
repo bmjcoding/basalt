@@ -84,8 +84,6 @@ export {
   CardFooter,
   CardHeader,
   CardTitle,
-  ChoiceCard,
-  ChoiceCardGroup,
   Table,
   TableBody,
   TableCall,
@@ -100,7 +98,9 @@ export {
   Tooltip,
   TooltipProvider,
 } from "./display";
-export type { BadgePairProps, BadgeProps, BadgeStatus, CardFooterProps, CardHeaderProps, CardTitleProps, ChoiceCardGroupProps, ChoiceCardProps, SortDirection, TableCallProps, TableCellProps, TableColumn, TableColumnType, TableDensity, TableEmptyProps, TableHeadProps, TableProps, TableRowHeadProps, TableRowProps, TableScrollHintProps, TooltipProps, TooltipProviderProps } from "./display";
+export type { BadgePairProps, BadgeProps, BadgeStatus, CardFooterProps, CardHeaderProps, CardTitleProps, SortDirection, TableCallProps, TableCellProps, TableColumn, TableColumnType, TableDensity, TableEmptyProps, TableHeadProps, TableProps, TableRowHeadProps, TableRowProps, TableScrollHintProps, TooltipProps, TooltipProviderProps } from "./display";
+export { ChoiceCard, ChoiceCardGroup } from "./choice-card";
+export type { ChoiceCardGroupProps, ChoiceCardProps } from "./choice-card";
 export { TableHeadExplainer } from "./table-explainer";
 export { TableGroup } from "./table-group";
 export type { TableGroupProps } from "./table-group";
@@ -168,8 +168,10 @@ export { ShareBar } from "./share-bar";
 export { shareOf } from "./share-of";
 export type { SharePart, ShareBarProps } from "./share-bar";
 export { CoverageStrip, coverageWords } from "./coverage-strip";
-export { Heatmap, heatBounds, heatKey, heatLevel } from "./heatmap";
-export type { HeatKeyItem, HeatmapDay, HeatmapProps } from "./heatmap";
+export { Heatmap } from "./heatmap";
+export { heatBounds, heatKey, heatLevel } from "./heat-scale";
+export type { HeatmapDay, HeatmapProps } from "./heatmap";
+export type { HeatKeyItem } from "./heat-scale";
 export type { CoverageDay, CoverageStripProps } from "./coverage-strip";
 export { MarksRow } from "./marks-row";
 export type { MarksKind, MarksRowProps } from "./marks-row";
@@ -194,7 +196,8 @@ export type { EventLineProps, EventLogProps, EventLogRuleProps, EventTextProps, 
 export { Stream, StreamArrivedWord, StreamBlock, StreamEntry, StreamMessage, StreamNote, StreamQuote } from "./stream";
 export type { ArrivalProps, StreamBlockProps, StreamEntryProps, StreamMessageProps, StreamNoteProps, StreamProps, StreamQuoteProps } from "./stream";
 export { JumpToLatest, Message, MessageBlock, MessageFile, MessageImage, Messenger, useFollowEnd } from "./messenger";
-export { isNeutralTint, loadMessageTint, NEUTRAL_TINT, readMessageTintChoice, useMessageTint } from "./message-tint";
+export { isNeutralTint, loadMessageTint, NEUTRAL_TINT, readMessageTintChoice } from "./message-tint";
+export { useMessageTint } from "./message-tint-hook";
 export { MessageTintPicker } from "./message-tint-picker";
 // A copy control's outcome (DECISIONS 152; CodeBlock's and Terminal's copies), public for the messenger's Copy action (chat round, PR 1): the check after a
 // write, the close after a refusal, and the one status line.
@@ -228,8 +231,8 @@ export { FilterToolbar } from "./filter-toolbar";
 export type { FilterToolbarActions, FilterToolbarProps } from "./filter-toolbar";
 export { ActionShortcut } from "./action-shortcut";
 export type { ActionShortcutProps } from "./action-shortcut";
-export { isApplePlatform, isModKey } from "./platform";
-export { isComposingKey, isHardwareKey, useApplePlatform, useShortcutsVisible } from "./keyboard";
+export { isApplePlatform, isComposingKey, isHardwareKey, isModKey } from "./platform";
+export { useApplePlatform, useShortcutsVisible } from "./keyboard";
 export { pressedShortcut } from "./shortcut";
 export type { ShortcutKeyEvent } from "./shortcut";
 export { isOverlayOpen } from "./overlay-open";
@@ -341,8 +344,10 @@ export { BackLink } from "./back-link";
 export type { BackLinkProps } from "./back-link";
 export type { BreadcrumbItem, BreadcrumbsProps, LinkProps, PaginationProps } from "./navigation";
 export type { ListBandProps } from "./list-band";
-export { DataTableColumns, shownColumns } from "./data-table-columns";
-export type { DataTableColumn, DataTableColumnsProps, ShownColumns } from "./data-table-columns";
+export { DataTableColumns } from "./data-table-columns";
+export { shownColumns } from "./data-table-shown";
+export type { DataTableColumnsProps } from "./data-table-columns";
+export type { DataTableColumn, ShownColumns } from "./data-table-shown";
 export { DataTableRowActions, rowActionsColumn } from "./data-table-row-actions";
 export type { DataTableRowActionsProps } from "./data-table-row-actions";
 export { useRowSelection } from "./data-table-selection";

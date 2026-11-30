@@ -23,7 +23,8 @@ const open = async (body, { width = 900, height = 700, theme = "dark", ...option
   return page;
 };
 const axe = async (page, rules) => {
-  await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
+  // The fixture page has no ground of its own: give it the one an app has (the page base's), so contrast is read on the real ground in the dark theme too.
+  await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; document.body.style.background = "var(--basalt-surface-page)"; document.body.style.color = "var(--basalt-text-primary)"; });
   await page.addScriptTag({ content: axeSource });
   return page.evaluate(async (only) => {
     const options = only ? { runOnly: { type: "rule", values: only }, resultTypes: ["violations"] } : { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] };
@@ -45,12 +46,16 @@ createRoot(document.getElementById("root")).render(<div style={{ display: "flex"
   <span id="chef"><B.Avatar name="Okafor, Chidi" initials="CO" size={40} /></span>
   <span id="fallback"><B.Avatar name="Okafor, Chidi" initials="CO" fallback="?" /></span>
 </div>);`);
-    const read = (id) => page.evaluate((id) => { const root = document.querySelector(`#${id} .basalt-avatar`); return { role: root.getAttribute("role"), name: root.getAttribute("aria-label"), drawn: root.querySelector(".basalt-avatar-fallback")?.textContent }; }, id);
+    // The initials are generated content (DECISIONS 525): what is drawn is the fallback's data-initials; an app's own fallback is its text.
+    const read = (id) => page.evaluate((id) => { const root = document.querySelector(`#${id} .basalt-avatar`); return { role: root.getAttribute("role"), name: root.getAttribute("aria-label"), drawn: (() => { const f = root.querySelector(".basalt-avatar-fallback"); return f?.dataset.initials ?? f?.textContent; })() }; }, id);
     assert.deepEqual(await read("taken"), { role: "img", name: "Doe, Jane Q", drawn: "DQ" }, "without the prop, as shipped");
     assert.deepEqual(await read("own"), { role: "img", name: "Doe, Jane Q", drawn: "JD" }, "the app's initials, upper-cased");
     assert.deepEqual(await read("blank"), { role: "img", name: "Ada Lovelace", drawn: "AL" }, "blank initials fall back to the name's");
     assert.deepEqual(await read("chef"), { role: "img", name: "Okafor, Chidi", drawn: "CO" });
     assert.equal((await read("fallback")).drawn, "?", "an explicit fallback still wins");
+    const drawnTaken = await page.evaluate(() => { const f = document.querySelector("#taken .basalt-avatar-fallback"); return { text: f.textContent, content: getComputedStyle(f, "::before").content }; });
+    assert.equal(drawnTaken.text, "", "no letters in the tree");
+    assert.match(drawnTaken.content, /"DQ"/, "the letters are drawn as generated content");
     assert.deepEqual(page.errors, []);
     await page.close();
   });
@@ -219,7 +224,8 @@ function App() {
   </div>;
 }
 createRoot(document.getElementById("root")).render(<App />);`;
-const seatWidth = (page) => page.locator(".basalt-list-band-row .basalt-list-band-range-seat").evaluate((el) => el.getBoundingClientRect().width);
+// The band's own count (the pager's compact summary holds a seat of the same class, drawn only in its compact form).
+const seatWidth = (page) => page.locator(".basalt-list-band-row > .basalt-list-band-range > .basalt-list-band-range-seat").evaluate((el) => el.getBoundingClientRect().width);
 const slotWidth = (page) => page.locator(".basalt-list-band-row .basalt-pagination-reserve > *").first().evaluate((el) => el.getBoundingClientRect().width);
 
 describe("ListBand seatTotal (G28)", () => {

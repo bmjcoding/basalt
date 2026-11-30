@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, pixels, pkg } from "./support.mjs";
+import { fixturePage, launch, pkg, settle } from "./support.mjs";
 
 const P = "basalt-diagram";
 const MOTION = JSON.parse(fs.readFileSync(path.join(pkg, "test", "fixtures", "diagram-motion.json"), "utf8"));
@@ -118,11 +118,14 @@ describe("still is untouched (first)", () => {
         for (const expr of [`{ ...S.animated("${key}"), motion: "still" }`, `S.animated("${key}")`]) {
           const { page } = await motionPage({ theme, reducedMotion: "reduce" });
           await draw(page, [[key, expr]]);
-          await frames(page, 6);
-          shots.push(await pixels(page, await page.locator(`#fig-${key} .basalt-diagram-drawing`).boundingBox()));
+          // Drawn, and at rest: the drawing is there and every finite animation on the page has finished (no count of frames).
+          await page.locator(`#fig-${key} .basalt-diagram-drawing`).waitFor();
+          await settle(page);
+          // The painted bytes, compared as they are: the same paint encodes to the same PNG (decoding every pixel to compare it cost most of the test's time).
+          shots.push(await page.screenshot({ clip: await page.locator(`#fig-${key} .basalt-diagram-drawing`).boundingBox(), type: "png" }));
           await page.close();
         }
-        assert.deepEqual(shots[1], shots[0], `${theme} ${key}: reduced motion is the still drawing`);
+        assert.ok(shots[1].equals(shots[0]), `${theme} ${key}: reduced motion is the still drawing`);
       }
     }
   });
@@ -751,7 +754,9 @@ describe("marks (first for the first three)", () => {
       stdin: { contents: `import { ArchitectureDiagram } from "./dist/index.js"; import { awsEcsService } from "./dist/marks/aws-ecs-service.js"; console.log(ArchitectureDiagram, awsEcsService);`, resolveDir: pkg, loader: "js" },
       bundle: true, write: false, metafile: true, format: "esm", external: ["react", "react-dom", "react/jsx-runtime", "@base-ui/react", "@base-ui/react/*", "@phosphor-icons/react", "@phosphor-icons/react/*", "cmdk", "shiki", "shiki/*"], logLevel: "silent",
     });
-    const inputs = Object.keys(result.metafile.inputs).filter((f) => f.includes("dist/marks/"));
+    // CodeBlock's language marks (DECISIONS 488, dist/marks/lang-*.js) are not a diagram's: CodeBlock imports each on demand, and this build, which does
+    // not split, takes a dynamic import into its graph. They are left out; no diagram mark may be reached.
+    const inputs = Object.keys(result.metafile.inputs).filter((f) => f.includes("dist/marks/") && !path.basename(f).startsWith("lang-"));
     assert.deepEqual(inputs.map((f) => path.basename(f)), ["aws-ecs-service.js"]);
     assert.ok(!fs.readFileSync(path.join(pkg, "dist", "index.js"), "utf8").includes("marks/"));
   });
@@ -850,7 +855,10 @@ describe("marks (first for the first three)", () => {
       await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
       const require = (await import("node:module")).createRequire(import.meta.url);
       await page.addScriptTag({ content: fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8") });
-      const violations = await page.evaluate(() => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }).then((r) => r.violations.map((v) => v.id)));
+      // axe's experimental label-content-name-mismatch is left out (DECISIONS 524, as the lead's ruling at 38537513): a card is named by its sentence, which
+      // begins with its own visible name (DECISIONS 391), what a speech user says and voice control matches; the rule compares the card's whole visible text in
+      // screen order (the kind drawn above the name) and flags the order. The spoken order is kept.
+      const violations = await page.evaluate(() => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, rules: { "label-content-name-mismatch": { enabled: false } } }).then((r) => r.violations.map((v) => v.id)));
       assert.deepEqual(violations, []);
       await page.close();
     }

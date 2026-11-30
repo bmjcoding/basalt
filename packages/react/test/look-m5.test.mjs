@@ -177,7 +177,9 @@ describe("the look port, M5: a range", () => {
         assert.equal(ink, await resolve(page, "text-secondary"), `level ${level}`);
         const plate = (await style(outside.locator(".basalt-calendar-band"), "backgroundColor")).backgroundColor;
         const ratio = await page.evaluate(([a, b]) => {
-          const lum = (c) => { const [r, g, bl] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+          // The tokens are oklch() colours: each is read as painted (one canvas pixel), not by its digits.
+          const rgb = (c) => { const k = document.createElement("canvas"); k.width = k.height = 1; const x = k.getContext("2d"); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+          const lum = (c) => { const [r, g, bl] = rgb(c).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
           const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
           return (hi + 0.05) / (lo + 0.05);
         }, [ink, plate]);

@@ -175,7 +175,8 @@ describe("D9b: option chips", () => {
   const OPTIONS = `[{ value: "v", label: "Vanilla" }, { value: "c", label: "Chocolate" }, { value: "b", label: "Berry", unavailable: "sold out at the brand" }, { value: "m", label: "Mint" }, { value: "x", label: "Salted caramel with a long name" }]`;
   const CHIPS = (extra = "") => `<div style={{ boxSizing: "border-box", width: "100%", maxWidth: 420, padding: 16 }}><B.OptionChips legend="Flavour" options={${OPTIONS}} defaultValue="v" ${extra} /></div>`;
 
-  test("a fieldset with a legend and a count, chips 44 tall, radius 8, padding 10 and 14, 16px text, 8px apart, wrapping", async () => {
+  // The inline padding is 12 on both sides with the rim, 11 inside it (DECISIONS 336, S11), where it was 10 and 14.
+  test("a fieldset with a legend and a count, chips 44 tall, radius 8, padding 12 with the rim on both sides, 16px text, 8px apart, wrapping", async () => {
     const { page } = await open(CHIPS(), DESKTOP);
     const group = page.getByRole("radiogroup", { name: /Flavour/ });
     assert.equal(await group.count(), 1);
@@ -184,7 +185,7 @@ describe("D9b: option chips", () => {
     assert.equal((await css(page.locator(".basalt-option-chips-count"), "fontSize")).fontSize, "13px");
     const chip = page.getByRole("radio", { name: "Chocolate" });
     const s = await css(chip, "minHeight", "borderTopLeftRadius", "paddingLeft", "paddingRight", "fontSize");
-    assert.deepEqual(Object.values(s), ["44px", "8px", "9px", "13px", "16px"]);
+    assert.deepEqual(Object.values(s), ["44px", "8px", "11px", "11px", "16px"]);
     assert.equal((await box(chip)).height, 44);
     const [a, b] = [await box(page.getByRole("radio", { name: "Vanilla" })), await box(chip)];
     assert.equal(b.x - (a.x + a.width), 8);

@@ -95,7 +95,9 @@
       var top = actions.getBoundingClientRect().top + (clip ? parseFloat(clip[1]) : 0);
       return { bottom: Math.max(0, Math.min(box.getBoundingClientRect().bottom - top, actions.offsetHeight)) };
     };
-    var box = _.port(d, sheet ? 'sheet-scroll' : 'dialog-scroll', { axis: 'block', ring: 4, pinned: sheet ? function () { return held(box); } : undefined });
+    // The port's first measure runs inside _.port, before `box` is assigned: the held strip is read from the port _.port has already made.
+    var cls = sheet ? 'sheet-scroll' : 'dialog-scroll';
+    var box = _.port(d, cls, { axis: 'block', ring: 4, pinned: sheet ? function () { return held(box || d.querySelector(':scope > .' + cls)); } : undefined });
     _.scrollStop(box, title);
   }
 

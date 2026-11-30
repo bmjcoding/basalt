@@ -1,13 +1,19 @@
 import * as React from "react";
 
-import { NOT_OBSERVED } from "./description-list";
 import { Kbd } from "./kbd";
 import { inLevel, usePanelLevel } from "./layers";
 import type { SurfaceLevel } from "./layers";
 import { Reserve } from "./reserve";
+import { NOT_OBSERVED } from "./description-list";
+import { heatBounds, heatKey, heatLevel } from "./heat-scale";
+import type { HeatKeyItem } from "./heat-scale";
 import { join } from "./utils";
 
 declare const process: { env: { NODE_ENV?: string } };
+
+// The scale's plain functions live in heat-scale.ts (a Server Component can call them); they are still exported here, as they were.
+export { heatBounds, heatKey, heatLevel } from "./heat-scale";
+export type { HeatKeyItem } from "./heat-scale";
 
 // ---- A heatmap (cimip-gaps-3 T2, item 8): a value a day, weeks across and weekdays down ----
 // Squares of one whole-pixel size (as large as fits the measured width, 12 to 20px) 2px apart, radius-2xs. Nothing scrolls sideways: when the weeks do not
@@ -55,74 +61,6 @@ const parse = (iso: string) => {
 const shapeOf = (text: string) => text.replace(/\d/g, "0");
 const unique = <T,>(list: T[]) => [...new Set(list)];
 const defaultCut = (from: string, to: string) => `Showing ${from} to ${to}. Earlier days are in the table.`;
-
-/** The lower bounds of levels 2, 3 and 4 when none are given: whole data takes floor(peak × k / 4) + 1; other data a quarter, a half and three quarters. */
-export function heatBounds(values: ReadonlyArray<number>, thresholds?: readonly [number, number, number]): { bounds: [number, number, number]; whole: boolean; peak: number } {
-  const peak = values.reduce((max, v) => Math.max(max, v), 0);
-  const whole = values.every((v) => Number.isInteger(v));
-  if (thresholds) return { bounds: [...thresholds] as [number, number, number], whole, peak };
-  const bounds = [1, 2, 3].map((k) => (whole ? Math.floor((peak * k) / 4) + 1 : (peak * k) / 4)) as [number, number, number];
-  return { bounds, whole, peak };
-}
-
-/** A value's level: 0 for zero (or less), else the highest level whose bound it reaches (1 under the first bound). */
-export function heatLevel(value: number, bounds: readonly [number, number, number]): 0 | 1 | 2 | 3 | 4 {
-  if (!(value > 0)) return 0;
-  if (value >= bounds[2]) return 4;
-  if (value >= bounds[1]) return 3;
-  if (value >= bounds[0]) return 2;
-  return 1;
-}
-
-/** The fewest decimal places, three at most, at which every bound (and 0) is written differently. */
-function boundDecimals(bounds: readonly number[], locale: string | undefined) {
-  for (let d = 0; d <= 3; d += 1) {
-    const f = new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: d });
-    const written = [0, ...bounds].map((b) => f.format(b));
-    if (new Set(written).size === written.length) return d;
-  }
-  return 3;
-}
-
-export interface HeatKeyItem { level: 0 | 1 | 2 | 3 | 4 | "missing"; words: string }
-
-/**
- * The key's items (exported for the tests): the ranges in words, never ends alone. A level no value can be in is left out, a range of one value is that
- * number, and no words repeat. A peak of 0 is the "0" item alone; a figure with every day missing is "Not observed" alone.
- */
-export function heatKey(days: ReadonlyArray<HeatmapDay>, { thresholds, formatShort, locale }: { thresholds?: readonly [number, number, number]; formatShort?: (value: number) => string; locale?: string } = {}): HeatKeyItem[] {
-  const observed = days.filter((d) => d.value !== null).map((d) => d.value as number);
-  const missing = days.some((d) => d.value === null);
-  const items: HeatKeyItem[] = [];
-  if (observed.length) {
-    const { bounds, whole, peak } = heatBounds(observed, thresholds);
-    const short = formatShort ?? (whole ? (v: number) => new Intl.NumberFormat(locale).format(v) : ((d) => (v: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: d }).format(v))(boundDecimals(bounds, locale)));
-    if (process.env.NODE_ENV !== "production" && formatShort) {
-      const written = bounds.map(short);
-      if (new Set(written).size < written.length) console.warn("Basalt Heatmap: `formatShort` writes two neighbouring bounds alike; the key would repeat its words.");
-    }
-    items.push({ level: 0, words: short(0) });
-    if (peak > 0) {
-      const [b1, b2, b3] = bounds;
-      if (whole) {
-        const range = (from: number, to: number) => (to < from ? null : from === to ? short(from) : `${short(from)} to ${short(to)}`);
-        const ranges: [1 | 2 | 3 | 4, string | null][] = [[1, range(1, b1 - 1)], [2, range(b1, b2 - 1)], [3, range(b2, b3 - 1)], [4, `${short(b3)} and over`]];
-        for (const [level, words] of ranges) if (words !== null) items.push({ level, words });
-      } else {
-        const ranges: [1 | 2 | 3 | 4, string | null][] = [
-          [1, b1 > 0 ? `Under ${short(b1)}` : null],
-          [2, b2 > b1 ? `${short(b1)} to under ${short(b2)}` : null],
-          [3, b3 > b2 ? `${short(b2)} to under ${short(b3)}` : null],
-          [4, `${short(b3)} and over`],
-        ];
-        for (const [level, words] of ranges) if (words !== null) items.push({ level, words });
-      }
-    }
-  }
-  if (missing) items.push({ level: "missing", words: NOT_OBSERVED });
-  // Never the same words twice.
-  return items.filter((item, i) => items.findIndex((other) => other.words === item.words) === i);
-}
 
 interface Cell { index: number; col: number; row: number }
 
@@ -205,10 +143,20 @@ export function Heatmap({ title, heading = 3, source, days, summary, format, for
   const setFocusDay = (day: number) => setFocusPick({ day, n: (order.current += 1) });
   const focusDay = focusPick?.day ?? null;
   const [focusWithin, setFocusWithin] = React.useState(false);
+  // A tap focuses the cell it lands on (the browser's compatibility mousedown, after the pointer has set the hold): that focus is the tap's, not a key's, so it
+  // never picks a day of its own. The hold keeps its date when the period moves, and once its day leaves the period the readout is the latest day, never the
+  // day now at the tapped cell's place. A key press makes the focus the keys' again.
+  const tapping = React.useRef(false);
+  const [tapFocus, setTapFocus] = React.useState(false);
+  // A focused cell that leaves the grid (a narrower fit) takes focus with it and fires no blur: focus is not within the grid any more.
+  React.useEffect(() => {
+    if (focusWithin && !gridRef.current?.contains(document.activeElement)) setFocusWithin(false);
+  });
   const stop = Math.max(drawnFrom, Math.min(lastIndex, focusDay ?? latestObserved));
   // Hover picks; else the newer of a held tap or drag and the focused day (while focus is in the grid); else the latest observed day.
-  const touchFirst = pinned !== null && (!focusWithin || held!.n > (focusPick?.n ?? 0));
-  const picked = hover ?? (touchFirst ? pinned : focusWithin ? stop : pinned) ?? latestObserved;
+  const byKeys = focusWithin && !tapFocus;
+  const touchFirst = pinned !== null && (!byKeys || held!.n > (focusPick?.n ?? 0));
+  const picked = hover ?? (touchFirst ? pinned : byKeys ? stop : pinned) ?? latestObserved;
   const cellRefs = React.useRef<(HTMLDivElement | null)[]>([]);
 
   const at = (index: number) => {
@@ -247,11 +195,13 @@ export function Heatmap({ title, heading = 3, source, days, summary, format, for
 
   const move = (to: number) => {
     const next = Math.max(drawnFrom, Math.min(lastIndex, to));
+    setTapFocus(false);
     setFocusDay(next);
     cellRefs.current[next]?.focus();
   };
   // m3 X1: no composition guard: a cell holds no text.
   const onKeyDown = (event: React.KeyboardEvent) => {
+    tapping.current = false;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const from = stop;
     const to = event.key === "ArrowRight" ? from + 7 : event.key === "ArrowLeft" ? from - 7 : event.key === "ArrowDown" ? from + 1 : event.key === "ArrowUp" ? from - 1
@@ -349,9 +299,10 @@ export function Heatmap({ title, heading = 3, source, days, summary, format, for
         }}
         onPointerDown={(event) => {
           const day = dayAtPoint(event);
-          if (event.pointerType === "touch") { dragging.current = { x: event.clientX, y: event.clientY, scrub: false }; if (day !== null) setPinned(day); }
-          else setHover(day);
+          if (event.pointerType === "touch") { dragging.current = { x: event.clientX, y: event.clientY, scrub: false }; tapping.current = true; if (day !== null) setPinned(day); }
+          else { tapping.current = false; setHover(day); }
         }}
+        onClick={() => { tapping.current = false; }}
         onPointerUp={() => { dragging.current = null; }}
         onPointerCancel={() => { dragging.current = null; }}
         onPointerLeave={(event) => { if (event.pointerType !== "touch") setHover(null); }}
@@ -370,7 +321,13 @@ export function Heatmap({ title, heading = 3, source, days, summary, format, for
           onKeyDown={onKeyDown}
           onFocus={(event) => {
             const index = Number((event.target as HTMLElement).dataset.i);
-            if (Number.isInteger(index)) { setFocusDay(index); setFocusWithin(true); }
+            if (Number.isInteger(index)) {
+              setTapFocus(tapping.current);
+              if (tapping.current) setFocusPick({ day: index, n: 0 });
+              else setFocusDay(index);
+              tapping.current = false;
+              setFocusWithin(true);
+            }
           }}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusWithin(false); }}
         >

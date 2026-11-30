@@ -724,7 +724,9 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
   };
   const onOut = (event: PointerEvent) => {
     if (event.pointerType === "touch") return;
-    const target = adapter.targetOf(event.target);
+    // The hovered row may have stopped being a target while the pointer was on it (an entry shown whole in place is none): leaving it still ends the hover,
+    // or the next hover on it, drawn again and cut, would be taken for this one and never open (m4 fix pass 2, item 4).
+    const target = adapter.targetOf(event.target) ?? (hovered && event.target instanceof Node && hovered.contains(event.target) ? hovered : null);
     if (!target || target !== hovered) return;
     const to = event.relatedTarget;
     // Inside a control the pointer is on the text while it is anywhere on the control.
@@ -780,6 +782,10 @@ export function attachPeek(root: HTMLElement, kind: PeekKind, zIndex: string | u
   const onPointerInput = (event: PointerEvent) => {
     byKeys = false;
     if (event.type === "pointermove") win.clearTimeout(keyWait);
+    // A plate dismissed by Esc stays shut until the pointer leaves its target. That is usually the target's pointerout, but where the plate covered the target
+    // when Esc took it away the target never saw the pointer arrive, so no out comes: the pointer anywhere outside the target ends the dismissal too, and the
+    // next hover opens it again (WCAG 1.4.13; the skill's matching fix, DECISIONS 523).
+    if (suppressed && !(event.target instanceof Node && suppressed.contains(event.target))) suppressed = null;
   };
   // Any key after a press on the listbox's plate gives the keyboard its ring back.
   // m3 X1: no composition guard: it only gives the ring back, and a listbox holds no text.

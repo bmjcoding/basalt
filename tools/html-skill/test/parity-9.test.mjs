@@ -61,7 +61,7 @@ describe("rows: two lines, and the palette's description", () => {
       await page.locator(".palette .row").first().waitFor();
       await settle(page);
       const rows = await page.evaluate(() => [...document.querySelectorAll(".palette .row")].map((r) => ({ label: r.querySelector(".row-label").textContent, h: r.getBoundingClientRect().height, described: r.hasAttribute("data-described"), description: r.querySelector(".row-description")?.textContent ?? null, hint: r.querySelector(".row-hint")?.textContent ?? null })));
-      assert.deepEqual(rows, [{ label: "Save", h: 62, described: true, description: "Writes the draft", hint: null }, { label: "Plain", h: 44, described: false, description: null, hint: "inline" }, { label: "Bare", h: 44, described: false, description: null, hint: null }]);
+      assert.deepEqual(rows, [{ label: "Save", h: 54, described: true, description: "Writes the draft", hint: null }, { label: "Plain", h: 36, described: false, description: null, hint: "inline" }, { label: "Bare", h: 36, described: false, description: null, hint: null }]);
       await page.keyboard.type("draft");
       assert.equal(await page.locator(".palette .row").count(), 1, "the description is searched");
       assert.deepEqual(errors, []);

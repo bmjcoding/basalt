@@ -228,8 +228,8 @@ describe("item 4: a canceled reset", () => {
     await page.waitForTimeout(50);
     assert.equal(await input.inputValue(), "12/20/2026", "the edit stays");
     assert.deepEqual(await page.evaluate(() => new FormData(document.getElementById("f")).getAll("day")), ["2026-12-20"]);
-    // A reset from script, canceled, keeps it too.
-    await page.evaluate(() => document.getElementById("f").reset());
+    // A reset from script, canceled, keeps it too. (The form's own `reset` is the button named "reset" on it, so the method is called from the prototype.)
+    await page.evaluate(() => HTMLFormElement.prototype.reset.call(document.getElementById("f")));
     await page.waitForTimeout(50);
     assert.equal(await input.inputValue(), "12/20/2026");
     await page.evaluate(() => { window.cancelReset = false; });

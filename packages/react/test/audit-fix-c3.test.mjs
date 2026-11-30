@@ -22,14 +22,16 @@ const read = (...parts) => fs.readFileSync(path.join(...parts), "utf8");
 test("styles.css and components.css are the sources with their glyph masks written in and their comments and whitespace taken out, and nothing else", () => {
   const tokens = read(repo, "packages", "tokens", "dist", "css", "tokens.css");
   const accents = read(repo, "packages", "tokens", "dist", "css", "accents.css");
+  // Basalt's own palette block ships with the components since the palette engine (cimip-gaps-3 T9, DECISIONS 434), after the accent classes (build.mjs).
+  const paletteBase = read(repo, "packages", "tokens", "dist", "css", "palette-base.css");
   const written = read(pkg, "src", "styles", "components.css");
   // `%glyph-mask:name%` is a core glyph's drawing as a data URI (glyph-mask.mjs), written in by the build before the sheet is minified (build.mjs).
-  const components = `${withGlyphMasks(written)}\n${accents}`;
+  const components = `${withGlyphMasks(written)}\n${accents}\n${paletteBase}`;
   assert.ok(/%glyph-mask:[\w-]+%/.test(written), "the source names a glyph mask (else this test no longer needs withGlyphMasks)");
   assert.equal(read(dist, "styles.css"), minifyCss(`${tokens}\n${components}`));
   assert.equal(read(dist, "components.css"), minifyCss(components));
   for (const name of ["styles.css", "components.css"]) assert.ok(!read(dist, name).includes("%glyph-mask:"), `${name} holds a glyph-mask placeholder`);
-  assert.equal(sourceStyles(), `${tokens}\n${written}\n${accents}`, "the helper the text tests read is the sheet as it was written");
+  assert.equal(sourceStyles(), `${tokens}\n${written}\n${accents}\n${paletteBase}`, "the helper the text tests read is the sheet as it was written");
   for (const name of ["styles.css", "components.css"]) {
     const css = read(dist, name);
     assert.ok(!/\/\*(?!!)/.test(css), `${name} holds a comment`);

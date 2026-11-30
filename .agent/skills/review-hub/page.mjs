@@ -369,6 +369,8 @@ function countOf(sec) {
 function renderBand(sec, ctx, resolve) {
   const { where } = sec;
   const st = statusOf(sec);
+  // The blocks are read first, so a block's own mistake (an unknown type, a link that leaves the hub) is the one named, not the head's.
+  const blocks = renderBlocks(sec, ctx, resolve);
   const count = countOf(sec);
   if (!count) throw new Error(`${where}: a closed section says what it holds; give it "count" ("4 limits"), since it has no table, picture, page or link to count`);
   if (!sec.headline && !st) throw new Error(`${where}: a closed section says what it holds; give it "headline" (or a "status")`);
@@ -378,7 +380,7 @@ function renderBand(sec, ctx, resolve) {
   if (sec.headline && st) parts.push(`<p class="hub-state">${st}</p>`);
   if (sec.question) parts.push(`<p class="hub-ask">${inline(sec.question, ctx, where)}</p>`);
   if (sec.facts) parts.push(paragraphs(sec.facts, ctx, "hub-facts muted", where));
-  parts.push(...renderBlocks(sec, ctx, resolve));
+  parts.push(...blocks);
   (sec.ask ?? []).forEach((a, k) => parts.push(renderAsk(a, sec, k, ctx)));
   const note = noteField(sec);
   if (note) parts.push(note);

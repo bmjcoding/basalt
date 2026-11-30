@@ -26,7 +26,8 @@ const open = async (body, { width = 1440, height = 900, theme = "dark", ...optio
   return page;
 };
 const axe = async (page) => {
-  await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
+  // The fixture page has no ground of its own: give it the one an app has (the page base's), so contrast is read on the real ground in the dark theme too.
+  await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; document.body.style.background = "var(--basalt-surface-page)"; document.body.style.color = "var(--basalt-text-primary)"; });
   await page.addScriptTag({ content: axeSource });
   return page.evaluate(async () => {
     const options = { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] };

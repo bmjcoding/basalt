@@ -555,7 +555,10 @@ describe("fix pass 1 (Astra's review of PR 192)", () => {
         const probe = document.createElement("span");
         probe.style.color = getComputedStyle(port, "::after").outlineColor;
         document.body.append(probe);
-        const rgb = getComputedStyle(probe).color.match(/\d+/g).slice(0, 3).map(Number);
+        // The token is an oklch() colour: read as painted (one canvas pixel), not by its digits.
+        const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d");
+        x.fillStyle = getComputedStyle(probe).color; x.fillRect(0, 0, 1, 1);
+        const rgb = [...x.getImageData(0, 0, 1, 1).data].slice(0, 3);
         probe.remove();
         return { box: { x: r.x, y: r.y, width: r.width, height: r.height }, ring: rgb };
       }, P);
@@ -736,8 +739,9 @@ window.__make = (options) => {
 });
 
 describe("the owner's try (29 Nov 2026): the exit keeps still, and a press on the image zooms", () => {
-  /** Closes the open viewer with Esc and reads the dialog, its image and its title on every frame until it is gone. */
-  const throughExit = (page) => page.evaluate((P) => new Promise((resolve) => {
+  /** Closes the open viewer with Esc (on touch, with its Close: a key there is a hardware key, which shows the key legend) and reads the dialog, its image
+   * and its title on every frame until it is gone. */
+  const throughExit = (page, touch = false) => page.evaluate(([P, touch]) => new Promise((resolve) => {
     const d = document.querySelector(`dialog.${P}`);
     const out = [];
     const read = () => {
@@ -745,15 +749,19 @@ describe("the owner's try (29 Nov 2026): the exit keeps still, and a press on th
       out.push({ box: [box.x, box.y, box.width, box.height], img: [img.x, img.y, img.width, img.height], title: [title.x, title.y], opacity: Number(getComputedStyle(d).opacity), locked: getComputedStyle(document.documentElement).overflow === "hidden" });
     };
     read();
-    d.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    d.close();
+    if (touch) d.querySelector(".basalt-sheet-close").click();
+    else {
+      d.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      d.close();
+    }
     const step = () => { if (!d.isConnected) return resolve(out); read(); requestAnimationFrame(step); };
     requestAnimationFrame(step);
-  }), P);
+  }), [P, touch]);
   const still = (frames) => {
     assert.ok(frames.length > 3, `${frames.length} frames through the exit`);
     const [first] = frames;
-    for (const f of frames) {
+    // While the dialog is seen: a last frame read at opacity 0 (the exit done, the dialog not yet unmounted) is already gone to the eye.
+    for (const f of frames.filter((frame) => frame.opacity > 0)) {
       for (const k of ["box", "img", "title"]) f[k].forEach((v, i) => assert.ok(Math.abs(v - first[k][i]) < 0.01, `${k} moved: ${JSON.stringify(first[k])} to ${JSON.stringify(f[k])}`));
       assert.ok(f.locked, "the page is locked while the dialog is seen");
     }
@@ -764,7 +772,7 @@ describe("the owner's try (29 Nov 2026): the exit keeps still, and a press on th
     test(`at ${w}: through the exit the box, the image and the title keep their places to the pixel, only the opacity changes, and the page stays locked`, async () => {
       const { page } = await viewerPage({ width: w, height: h, touch: w < 720 });
       await open(page, 0, { tap: w < 720 });
-      still(await throughExit(page));
+      still(await throughExit(page, w < 720));
       await page.close();
     });
   }

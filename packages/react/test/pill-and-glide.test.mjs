@@ -233,10 +233,11 @@ describe("the sliding pill", () => {
     await page.getByRole("button", { name: "One", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Second");
-    const before = await pillNow(page, ".basalt-segmented");
+    // The pill is the port's since cimip-gaps-3 t7, as in `controls` above.
+    const before = await pillNow(page, controls.segmented.root);
     await page.keyboard.press("Space");
     await settle(page);
-    const after = await pillNow(page, ".basalt-segmented");
+    const after = await pillNow(page, controls.segmented.root);
     assert.ok(after.x > before.x + 10);
     await page.close();
   });

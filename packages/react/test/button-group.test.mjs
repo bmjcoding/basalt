@@ -125,6 +125,8 @@ describe("ButtonGroup: focus, hover and press", () => {
       const { page } = await open(SPLIT, { theme });
       await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
+      // The ring's inner band arrives through the Button's box-shadow transition: read it once it has landed.
+      await settle(page);
       const more = page.getByTestId("more");
       assert.equal(await more.evaluate((el) => el === document.activeElement), true);
       const ink = await token(page, "--basalt-action-primary-text");

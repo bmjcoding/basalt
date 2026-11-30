@@ -42,7 +42,9 @@ describe("NumberTicker", () => {
     await page.evaluate(() => window.show("decimals", { value: 1234.5 }));
     await page.waitForTimeout(1500);
     assert.equal(await page.locator(".basalt-ticker .basalt-ticker-text").textContent(), "1,234.5");
-    const shown = await page.locator(".basalt-ticker-visual").evaluate((el) => [...el.children].map((c) => c.classList.contains("basalt-ticker-char") ? c.textContent : c.querySelector(".basalt-ticker-strip").parentElement.style.getPropertyValue("--_d")).join(""));
+    // A separator draws its character from data-ch through ::before, so a selection never takes it (m2, NumberTicker: the digits are drawn and never
+    // selected); its text content is empty.
+    const shown = await page.locator(".basalt-ticker-visual").evaluate((el) => [...el.children].map((c) => c.classList.contains("basalt-ticker-char") ? (c.getAttribute("data-ch") ?? c.textContent) : c.querySelector(".basalt-ticker-strip").parentElement.style.getPropertyValue("--_d")).join(""));
     assert.equal(shown, "1,2345".replace("1,2345", "1,234.5"));
     await page.close();
   });

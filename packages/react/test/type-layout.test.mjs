@@ -189,8 +189,9 @@ describe("how a display headline wraps", () => {
       assert.equal(s.overflowWrap, "break-word", `${id} overflow-wrap`);
       assert.equal(s.hyphens, "manual");
     }
-    // a step below display keeps the heading's own wrapping
-    assert.deepEqual(await page.locator("#e").evaluate((el) => { const c = getComputedStyle(el); return [c.textWrapStyle, c.maxWidth, c.overflowWrap]; }), ["auto", "none", "anywhere"]);
+    // a step below display keeps the heading's own wrapping: balanced, as every heading is since micro-details m2 (DECISIONS 419, "balanced titles"), with
+    // no measure and no break-word of the display roles
+    assert.deepEqual(await page.locator("#e").evaluate((el) => { const c = getComputedStyle(el); return [c.textWrapStyle, c.maxWidth, c.overflowWrap]; }), ["balance", "none", "anywhere"]);
     await page.close();
   });
 

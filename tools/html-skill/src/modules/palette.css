@@ -1,6 +1,6 @@
 @layer basalt {
 
-  /* ---- Scrim and the command palette (a modal panel at level 1, its input band at level 2; it opens and closes with no motion) ---- */
+  /* ---- Scrim and the command palette (a modal panel at level 1, its search a well; it opens and closes with no motion) ---- */
 
   .scrim { position: fixed; inset: 0; z-index: var(--basalt-layer-overlay); background: var(--basalt-scrim); }
   /* stylelint-disable-next-line unit-disallowed-list -- a height that follows the window (a viewport unit); a fixed-length token cannot say it */
@@ -27,8 +27,9 @@
   .command-hints { display: inline-flex; flex-wrap: wrap; gap: var(--basalt-space-4); margin-inline-start: auto; font: var(--basalt-font-weight-regular) var(--bh-xs); }
   .command-hints > span { display: inline-flex; align-items: center; gap: var(--basalt-space-1-5); }
   .palette .command-foot { box-sizing: border-box; min-height: calc(var(--basalt-size-kbd) + 2 * var(--basalt-space-2)); }
-  /* While the empty block holds a tab stop the field is no longer the palette's only stop, so its band takes the flush-field ring (-2). */
-  .palette:has(.command-none :is(a[href], button:not(:disabled), input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"]))) .input-row:has(input:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: calc(-1 * var(--basalt-size-focus-width)); }
+  /* While the empty block holds a tab stop the field is no longer the palette's only stop, so its well takes the control ring at +2 (space-1-5 in from the
+     panel's edge, the ring is never cut). */
+  .palette:has(.command-none :is(a[href], button:not(:disabled), input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"]))) .input-row:has(input:focus-visible) { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
 
   @media (forced-colors: active) {
     .command-count, .command-none { color: CanvasText; }

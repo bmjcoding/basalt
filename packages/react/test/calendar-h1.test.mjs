@@ -28,6 +28,8 @@ const open = async (jsx, options = {}) => {
 };
 const axeSource = fs.readFileSync(path.join(pkg, "..", "..", "node_modules", "axe-core", "axe.min.js"), "utf8");
 const axe = async (page) => {
+  // The page painted as an app paints it (blocks-h3 does the same): without it axe reads a dark theme's text against the browser's white.
+  await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); }" });
   await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
   await page.addScriptTag({ content: axeSource });
   return page.evaluate(async () => {
@@ -235,9 +237,13 @@ describe("focus (section 7)", () => {
     await page.locator(".basalt-calendar-popover").waitFor();
     assert.equal(await focusedDate(page), "2026-12-10", "focus goes to the roving day");
     await page.keyboard.press("Escape");
+    // Focus comes back as the popover closes: read once it has gone, as for choosing below.
+    await page.locator(".basalt-calendar-popover").waitFor({ state: "detached" });
     assert.ok(await box.evaluate((el) => el === document.activeElement), "Esc returns focus to the box that Alt+Down opened from");
     await page.locator(".basalt-date-field-open").click();
     await page.locator('.basalt-calendar-popover [data-date="2026-12-11"]').click();
+    // Focus comes back as the popover closes, as it does from the sheet below.
+    await settle(page);
     assert.ok(await page.locator(".basalt-date-field-open").evaluate((el) => el === document.activeElement), "choosing returns focus to the button");
     assert.equal(await box.inputValue(), "12/11/2026");
     await page.close();
@@ -636,11 +642,14 @@ describe("axe, forced colours, more contrast, reduced motion", () => {
       assert.deepEqual(await axe(page), []);
       await page.locator(".basalt-date-field-open").click();
       await page.locator(".basalt-calendar-popover").waitFor();
+      // Read at rest: mid-entrance the popover's fade lowers every contrast axe measures.
+      await settle(page);
       assert.deepEqual(await axe(page), []);
       await page.close();
       page = await open(`<main><B.Field label="Day"><B.DateField today={{ year: 2026, month: 12, day: 3 }} /></B.Field></main>`, { theme, ...PHONE() });
       await page.locator(".basalt-date-field-open").click();
       await page.locator(".basalt-calendar-sheet").waitFor();
+      await settle(page);
       assert.deepEqual(await axe(page), []);
       await page.close();
     });
@@ -707,7 +716,10 @@ describe("axe, forced colours, more contrast, reduced motion", () => {
   test("reduced motion: nothing in the calendar moves; the popover and the sheet keep their shipped motion", async () => {
     const page = await open(cal(), { reducedMotion: "reduce" });
     await page.getByRole("button", { name: "Next month" }).click();
-    assert.equal(await page.evaluate(() => document.querySelector(".basalt-calendar").getAnimations({ subtree: true }).length), 0);
+    // The pressed chevron button's own colour step (a 100ms fade of its ink and fill, which reduced motion keeps) is not movement: only motion counts.
+    const STILL = new Set(["color", "background-color", "border-color", "box-shadow", "opacity"]);
+    const moving = await page.evaluate((still) => document.querySelector(".basalt-calendar").getAnimations({ subtree: true }).filter((a) => !still.includes(a.transitionProperty)).map((a) => a.transitionProperty ?? a.animationName), [...STILL]);
+    assert.deepEqual(moving, []);
     await page.close();
   });
 });

@@ -25,15 +25,18 @@ after(async () => { await browser?.close(); });
 const px = (page, expr) => page.evaluate((e) => { const d = document.createElement("div"); d.style.width = e; document.body.append(d); const w = d.getBoundingClientRect().width; d.remove(); return w; }, expr);
 
 // A valid outline for axe: h1, h2, h3, then h4 and h5 headings of the page's own so the level-6 title skips none.
-const EMPTY = `createRoot(document.getElementById("root")).render(<main style={{ display: "grid", gap: 16, width: 600, padding: 24 }}>
+// The page's own ground and ink, as an app's base gives them (styles.css styles no body), so axe reads the dark theme's text on its own surface. Each
+// EmptyState is a region named by its title, so each title is its own (axe's landmark-unique).
+const EMPTY = `document.body.style.margin = "0"; document.body.style.background = "var(--basalt-surface-page)"; document.body.style.color = "var(--basalt-text-primary)";
+createRoot(document.getElementById("root")).render(<main style={{ display: "grid", gap: 16, width: 600, padding: 24 }}>
   <B.EmptyState id="l1" headingLevel={1} title="No saved recipes" description="Recipes you save appear here." />
-  <B.EmptyState id="l2" headingLevel={2} title="No saved recipes" description="Recipes you save appear here." />
-  <B.EmptyState id="l3" headingLevel={3} title="No saved recipes" description="Recipes you save appear here." />
+  <B.EmptyState id="l2" headingLevel={2} title="No saved maps" description="Recipes you save appear here." />
+  <B.EmptyState id="l3" headingLevel={3} title="No saved routes" description="Recipes you save appear here." />
   <B.Heading level={4} size="sm">Pantry</B.Heading>
   <B.Heading level={5} size="sm">Spices</B.Heading>
-  <B.EmptyState id="l6" headingLevel={6} title="No saved recipes" description="Recipes you save appear here." />
+  <B.EmptyState id="l6" headingLevel={6} title="No saved tides" description="Recipes you save appear here." />
   <B.EmptyState id="md" titleSize="md" title="No field notes yet" description="Notes from a survey walk appear here." />
-  <B.EmptyState id="lg" titleSize="lg" title="No field notes yet" description="Notes from a survey walk appear here." />
+  <B.EmptyState id="lg" titleSize="lg" title="No survey photos yet" description="Notes from a survey walk appear here." />
 </main>);`;
 
 describe("EmptyState's title", () => {
@@ -57,7 +60,9 @@ describe("EmptyState's title", () => {
 
 const MEDIA = `<svg viewBox="0 0 320 160" aria-hidden="true" style={{ display: "block", width: "100%" }}><rect width="320" height="160" fill="var(--basalt-surface-sunken)" /></svg>`;
 // A valid outline for axe: the page's h1 and a section's h2 above the cards' h3 titles.
-const CARDS = `createRoot(document.getElementById("root")).render(<main style={{ display: "grid", gap: 24, width: "min(560px, 100%)", padding: 16, boxSizing: "border-box" }}>
+// The page's own ground and ink, as above.
+const CARDS = `document.body.style.margin = "0"; document.body.style.background = "var(--basalt-surface-page)"; document.body.style.color = "var(--basalt-text-primary)";
+createRoot(document.getElementById("root")).render(<main style={{ display: "grid", gap: 24, width: "min(560px, 100%)", padding: 16, boxSizing: "border-box" }}>
   <B.Heading level={1} size="lg">Studio</B.Heading>
   <B.Heading level={2} size="md">Shortcuts</B.Heading>
   <B.LinkCard id="plain" href="#a" title="Tide atlas" description="Charts for every harbour." state="2026" />

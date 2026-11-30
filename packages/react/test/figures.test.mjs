@@ -1005,23 +1005,27 @@ describe("Terminal: the head when narrow", () => {
     const { page } = await fixturePage(browser, inBox(320, T()), { theme: "dark" });
     await stubClipboard(page);
     const button = page.getByRole("button", { name: "Copy commands" });
-    const before = await button.locator("svg").evaluate((el) => el.innerHTML);
+    // The done seat keeps both glyphs mounted, rest and done, and shows one by opacity (DECISIONS 468; Button's DoneSeat): the glyph in the button is the
+    // one the seat shows, and a morph's frame, drawn over the seat while it runs, is gone once it has.
+    const shown = () => button.locator("svg").evaluateAll((svgs) => svgs.filter((el) => getComputedStyle(el).opacity === "1").map((el) => ({ glyph: el.getAttribute("data-glyph"), cls: el.getAttribute("class"), shape: el.innerHTML })));
+    const [rest] = await shown();
+    assert.equal(rest.glyph, "copy", "at rest the seat shows Copy");
+    const before = rest.shape;
     await button.click();
     assert.deepEqual(await page.evaluate(() => window.copied), [COMMANDS]);
     assert.equal(await page.locator("[role=status]").textContent(), "Copied");
     assert.equal(await button.count(), 1, "the icon-only button keeps its name while the status says Copied");
     assert.equal(await page.getByRole("button", { name: "Copied" }).count(), 0);
     // the glyph inside that named button is the settled Check, once the 200ms morph has run out (real time)
-    await page.waitForFunction(() => document.querySelector(".basalt-terminal-copy-compact svg")?.getAttribute("data-glyph") === "check");
     await page.waitForTimeout(450);
-    const check = button.locator("svg");
-    assert.equal(await check.count(), 1, "one glyph in the button");
-    assert.equal(await check.getAttribute("data-glyph"), "check");
-    assert.match(await check.getAttribute("class"), /basalt-icon/, "the settled glyph is the control's own Icon");
-    const settledShape = await check.evaluate((el) => el.innerHTML);
+    const settled = await shown();
+    assert.equal(settled.length, 1, "one glyph shown in the button");
+    assert.equal(settled[0].glyph, "check");
+    assert.match(settled[0].cls, /basalt-icon/, "the settled glyph is the control's own Icon");
+    const settledShape = settled[0].shape;
     assert.notEqual(settledShape, before, "it is not Copy");
     await page.waitForTimeout(100);
-    assert.equal(await check.evaluate((el) => el.innerHTML), settledShape, "and it is at rest");
+    assert.equal((await shown())[0].shape, settledShape, "and it is at rest");
     await page.close();
   });
 
@@ -1170,7 +1174,9 @@ describe("Copy commands", () => {
     assert.equal(await page.locator(".basalt-code-line").count(), 0, "nothing has played");
     await page.getByRole("button", { name: "Copy commands" }).click();
     assert.deepEqual(await page.evaluate(() => window.copied), [COMMANDS], "every command, not an empty string");
-    assert.equal(await page.getByRole("button", { name: "Copied" }).count(), 1);
+    // A copy control with a glyph keeps its words and its glyph says what happened (DECISIONS 336, Q5): the status line says Copied, not the button.
+    assert.equal(await page.locator("[role=status]").textContent(), "Copied");
+    assert.equal(await page.getByRole("button", { name: "Copy commands" }).count(), 1, "the button keeps its name");
     await page.close();
   });
 

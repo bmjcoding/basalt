@@ -69,7 +69,9 @@ describe("drawn: the four-direction table", () => {
     // Five cards in an X: the middle one is reached from no corner by the rule (each corner's nearest card along an arrow is another corner), so the figure keeps
     // the author's order (Neon's B12: the earlier fixture stranded nothing, and the test accepted either answer).
     const X = [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]];
-    const spec = { title: "Stranded", summary: "A card no arrow reaches.", nodes: X.map(([col, row], k) => ({ id: `n${k}`, name: `N${k}`, col, row })), edges: [] };
+    // One line, between two corners down the first column: a figure with no line has no stops since DECISIONS 392 (a card is a stop only where its layout
+    // traces), and the arrow keys never run. The line is not an arrow key's path, so the X strands the middle card as before.
+    const spec = { title: "Stranded", summary: "A card no arrow reaches.", nodes: X.map(([col, row], k) => ({ id: `n${k}`, name: `N${k}`, col, row })), edges: [{ from: "n0", to: "n1" }] };
     const core = await import(pathToFileURL(path.join(pkg, "dist", "diagram-core.js")).href);
     const m = core.buildModel({ type: "architecture", ...spec });
     assert.equal(core.spatialTable(m), null, "the X strands a card");
@@ -114,7 +116,7 @@ describe("stacked and the hint", () => {
 // wrote it.
 const BX = JSON.parse(fs.readFileSync(path.join(pkg, "test", "fixtures", "cimip-diagrams-b.json"), "utf8"));
 async function touchPage({ width = 1440, mobile = true, items } = {}) {
-  const { page, errors } = await fixturePage(browser, HOST, { theme: "dark", standards: true, viewport: { width, height: 1000 }, hasTouch: true, isMobile: mobile });
+  const { page, errors } = await fixturePage(browser, HOST, { theme: "dark", standards: true, viewport: { width, height: 1000 }, hasTouch: true, isMobile: mobile, viewportMeta: mobile });
   await page.addStyleTag({ content: "body{margin:0;padding:16px} #root{max-width:1104px;margin:0 auto}" });
   await page.evaluate(() => document.fonts.ready);
   if (items) await page.evaluate((items) => window.__set(items), items);

@@ -32,7 +32,10 @@
       plate.addEventListener('pointerleave', function (e) {
         if (e.pointerType === 'touch') return;
         plateHovered = false;
-        if (!(e.relatedTarget instanceof Node && current && (current.contains(e.relatedTarget) || (cfg.press && !cfg.row && inHosts(e.relatedTarget))))) hovered = null;
+        // Closed by Esc under the pointer, the plate's row is the suppressed one: a pointer leaving through the plate has left that row too (m4, G4: it stays
+        // closed until the highlight or the pointer leaves it).
+        var row = current || suppressed;
+        if (!(e.relatedTarget instanceof Node && row && (row.contains(e.relatedTarget) || (cfg.press && !cfg.row && inHosts(e.relatedTarget))))) { hovered = null; suppressed = null; }
         settle();
       });
       // The plate keeps focus where it is, and a press on it is a press on what it covers.
@@ -86,6 +89,8 @@
       var r = rowOf(e.target);
       if (!r || r === hovered) return;
       hovered = r; clearTimeout(wait);
+      // On another row, the pointer has left the one Esc closed.
+      if (suppressed && suppressed !== r) suppressed = null;
       if (current === r) { clearTimeout(leave); return; }
       var el = cfg.row ? cfg.find(e.target) : r;
       // A row that fits: a plate open over another goes after the bridge.
@@ -126,9 +131,8 @@
     function key(e) {
       // A composing Esc is the input method's (m3 X1).
       if (e.key !== 'Escape' || !current || _.composing(e)) return;
-      suppressed = current; close(cfg.escEnds); e.stopPropagation();
-      // A popup's first Esc is the plate's alone: the popup and a dialog round it stay.
-      if (cfg.escEnds) e.preventDefault();
+      // The first Esc is the plate's alone: a popup and a modal dialog round it stay (T3, item 3: "without closing a modal around it"; m4, G4), as React's.
+      suppressed = current; close(cfg.escEnds); e.stopPropagation(); e.preventDefault();
     }
     // A scroll, and what is seen changing (an on-screen keyboard, a pinch), carry the plate with what it covers.
     function scroll(e) { if (current && plate && !(e && plate.contains(e.target)) && cfg.fill(current, plate) === false) close(); }
