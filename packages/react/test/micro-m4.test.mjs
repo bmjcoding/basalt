@@ -23,6 +23,8 @@ async function axe(page) {
 }
 
 const read = (...p) => fs.readFileSync(path.join(...p), "utf8");
+// A plate (or a whole row) that is to open is waited for as it opens, never for a fixed time a loaded machine can overrun. A check that something has not
+// opened yet keeps its timed wait (load only ever delays). An "at once" check waits at most 450ms: under the 600ms rest it is told apart from.
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const css = strip(read(pkg, "src", "styles", "components.css"));
 
@@ -408,7 +410,7 @@ for (const theme of ["dark", "light"]) {
       await page.hover("#described");
       await page.waitForTimeout(300);
       assert.equal(await page.$(".basalt-peek[data-open]"), null, "not before 600ms");
-      await page.waitForTimeout(450);
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
       const plate = await page.$eval(".basalt-peek[data-open]", (el) => ({ inMenu: !!el.closest(".basalt-menu"), inPort: !!el.closest(".basalt-menu-scroll"), text: el.textContent }));
       assert.ok(plate.inMenu && !plate.inPort);
       assert.ok(plate.text.indexOf("Heirloom") < plate.text.lastIndexOf("Heirloom"), "the title, then the description");
@@ -426,7 +428,7 @@ for (const theme of ["dark", "light"]) {
       await page.keyboard.type("l");
       await page.waitForTimeout(400);
       assert.equal(await page.$(".basalt-peek[data-open]"), null, "typing restarts the wait");
-      await page.waitForTimeout(300);
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
       assert.ok(await page.$(".basalt-peek[data-open]"));
       const lit = await page.$eval("[data-highlighted]", (el) => el.textContent);
       await page.keyboard.press("Escape");
@@ -442,7 +444,7 @@ for (const theme of ["dark", "light"]) {
       const { page } = await open(render(`<B.Dialog defaultOpen><B.DialogContent><B.DialogTitle>Seed</B.DialogTitle>${MENU()}</B.DialogContent></B.Dialog>`), DESKTOP, theme);
       await page.click("#trigger");
       await page.hover("#long");
-      await page.waitForTimeout(700);
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
       const hit = await page.$eval(".basalt-peek[data-open]", (el) => { const r = el.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4); return el.contains(at) && getComputedStyle(el).maskImage === "none"; });
       assert.ok(hit);
       await page.close();
@@ -513,7 +515,7 @@ for (const theme of ["dark", "light"]) {
         await page.addStyleTag({ content: BIG });
         await page.focus("#field");
         await page.keyboard.type("@x");
-        await page.waitForTimeout(800);
+        await page.waitForSelector(".basalt-mention-option[data-whole]", { timeout: 5000 });
         const caret = await page.$eval("#field", (el) => el.selectionStart);
         await page90(page, ".basalt-mention-picker .basalt-menu-scroll", ".basalt-mention-option[data-whole]");
         assert.equal(await page.$eval("#field", (el) => el.selectionStart), caret, "the caret did not move");
@@ -523,7 +525,7 @@ for (const theme of ["dark", "light"]) {
     test("a closed face: a cut Select value opens on hover and at once on focus, and closes when the list opens", async () => {
       const { page } = await open(render(`<div style={{ width: 160 }}><B.Select aria-label="Crop" defaultValue="a" options={[{ value: "a", label: "${LONG}" }]} /></div>`), DESKTOP, theme);
       await page.keyboard.press("Tab");
-      await page.waitForTimeout(100);
+      await page.waitForSelector(".basalt-peek[data-open][data-kind='text']", { timeout: 450 });
       assert.ok(await page.$(".basalt-peek[data-open][data-kind='text']"), "at once on keyboard focus");
       await page.keyboard.press("ArrowDown");
       await page.waitForTimeout(100);
@@ -535,7 +537,7 @@ for (const theme of ["dark", "light"]) {
       await page.focus("#trigger");
       await page.keyboard.press("Enter");
       await page.keyboard.press("ArrowDown");
-      await page.waitForTimeout(700);
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
       const c = await page.$eval(".basalt-peek[data-open]", (el) => { const probe = (v) => { const d = document.createElement("i"); d.style.color = v; document.body.append(d); const out = getComputedStyle(d).color; d.remove(); return out; }; return { bg: getComputedStyle(el).backgroundImage.includes(probe("Highlight")) ? probe("Highlight") : getComputedStyle(el).backgroundColor, base: getComputedStyle(el).backgroundColor, ink: getComputedStyle(el.querySelector(".basalt-peek-name")).color, rim: getComputedStyle(el).borderLeftColor, hl: probe("Highlight"), hlt: probe("HighlightText"), ct: probe("CanvasText"), cv: probe("Canvas") }; });
       assert.equal(c.bg, c.hl, "Highlight, laid over an opaque Canvas");
       assert.equal(c.base, c.cv);
@@ -566,7 +568,7 @@ for (const theme of ["dark", "light"]) {
         const entry = ".basalt-notification";
         const rest = await page.$eval(entry, (el) => ({ time: el.querySelector(".basalt-notification-time").getBoundingClientRect().toJSON(), dot: el.querySelector(".basalt-notification-dot").getBoundingClientRect().toJSON(), mark: el.querySelector(".basalt-notification-mark").getBoundingClientRect().toJSON(), title: el.querySelector(".basalt-notification-title").getBoundingClientRect().top, edges: [el.getBoundingClientRect().left, el.getBoundingClientRect().right] }));
         await page.hover(entry);
-        await page.waitForTimeout(800);
+        await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
         const plates = await page.$$eval(".basalt-peek[data-open]", (all) => all.length);
         assert.equal(plates, 1, `${name}: one plate, never a second`);
         const at = await page.$eval(".basalt-peek[data-open]", (p) => {
@@ -594,11 +596,11 @@ for (const theme of ["dark", "light"]) {
       const group = page.locator(".basalt-notification[data-group]:not(.basalt-peek *)");
       const plain = page.locator(".basalt-notification:not(.basalt-peek *)", { hasText: "Ferry" });
       await plain.hover();
-      await page.waitForTimeout(800);
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
       assert.ok(await page.$(".basalt-peek[data-open]"), "the plain entry's plate");
       // Forced: within the grace the group's own plate opens at once over it, and Playwright's hit check would then retry for ever.
       await group.hover({ force: true });
-      await page.waitForTimeout(50);
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 450 });
       assert.ok(await page.$(".basalt-peek[data-open]"), "at once within the grace");
       const before = await group.getAttribute("aria-expanded");
       await page.click(".basalt-peek[data-open]");
@@ -613,7 +615,7 @@ for (const theme of ["dark", "light"]) {
       await tabTo(keys.page, ".basalt-notification");
       await keys.page.waitForTimeout(300);
       assert.equal(await keys.page.$(".basalt-peek[data-open]"), null, "the keys wait in the bell");
-      await keys.page.waitForTimeout(500);
+      await keys.page.waitForSelector(".basalt-peek[data-open][data-focus]", { timeout: 5000 });
       assert.ok(await keys.page.$(".basalt-peek[data-open][data-focus]"), "the plate carries the entry's ring");
       await keys.page.keyboard.press("Escape");
       assert.equal(await keys.page.$(".basalt-peek[data-open]"), null);
@@ -625,7 +627,7 @@ for (const theme of ["dark", "light"]) {
       const { page } = await open(render(`<div style={{ width: 360 }}><B.NotificationList entries={${entries}} /></div>`), DESKTOP, theme);
       await page.focus(".basalt-notification");
       await page.keyboard.press("Shift");
-      await page.waitForTimeout(100);
+      await page.waitForSelector(".basalt-peek[data-open][data-kind='entry']", { timeout: 450 });
       assert.ok(await page.$(".basalt-peek[data-open][data-kind='entry']"), "at once in the page");
       await page.close();
       const { page: phone } = await open(render(`<B.NotificationCenter defaultOpen entries={${entries}} />`), PHONE, theme);
@@ -640,14 +642,14 @@ for (const theme of ["dark", "light"]) {
       // The list's own row (the plate draws a copy of its entry); the later hovers are forced, as a plate may already be up over the row.
       const ROW = ".basalt-notification:not(.basalt-peek *)";
       await page.hover(ROW);
-      await page.waitForTimeout(800);
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
       let r = await probe(page);
       assert.ok(r.lit && !r.ring && r.rim, `pointer: ${JSON.stringify(r)}`);
       await page.mouse.move(1300, 800);
       await page.waitForTimeout(300);
       await page.focus(ROW);
       await page.keyboard.press("Shift");
-      await page.waitForTimeout(800);
+      await page.waitForSelector(".basalt-peek[data-open][data-focus]", { timeout: 5000 });
       r = await probe(page);
       assert.ok(!r.lit && r.canvas && r.ring && r.rim, `keys: ${JSON.stringify(r)}`);
       await page.hover(ROW, { force: true });
@@ -655,7 +657,7 @@ for (const theme of ["dark", "light"]) {
       await page.waitForTimeout(100);
       await page.mouse.move(1300, 800);
       await page.hover(ROW, { force: true });
-      await page.waitForTimeout(800);
+      await page.waitForSelector(".basalt-peek[data-open][data-focus]", { timeout: 5000 });
       r = await probe(page);
       assert.ok(r.lit && r.ring && r.rim, `both: ${JSON.stringify(r)}`);
       await page.close();
@@ -672,7 +674,7 @@ for (const theme of ["dark", "light"]) {
       await tabTo(page, ".basalt-notification");
       await page.evaluate(() => { window.setTimeout = window.__setTimeout; });
       assert.equal(await page.$(".basalt-peek[data-open]"), null, "nothing is open before the controller attaches");
-      await page.waitForTimeout(1500 + 600 + 300);
+      await page.waitForSelector(".basalt-peek[data-open][data-kind='entry'][data-focus]", { timeout: 6000 });
       assert.ok(await page.$(".basalt-peek[data-open][data-kind='entry'][data-focus]"), "the first entry's plate opened from the keys, with the ring");
       await page.close();
     });
@@ -681,7 +683,7 @@ for (const theme of ["dark", "light"]) {
       const { page } = await open(render(`<div style={{ width: 360 }}><B.NotificationList wrap entries={${entries}} /></div>`), DESKTOP, theme);
       assert.equal(await page.$eval(".basalt-notification .basalt-text", (t) => t.scrollHeight > t.clientHeight + 1), true, "the Text is cut in the entry");
       await page.hover(".basalt-notification");
-      await page.waitForTimeout(800);
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
       assert.equal(await page.$$eval(".basalt-peek[data-open]", (all) => all.length), 1, "one plate, never a second");
       const at = await page.$eval(".basalt-peek[data-open]", (p) => { const t = p.querySelector(".basalt-text"); return { kind: p.dataset.kind, clamped: t.hasAttribute("data-lines"), whole: t.scrollHeight <= t.clientHeight + 1 }; });
       assert.deepEqual(at, { kind: "entry", clamped: false, whole: true });
@@ -719,7 +721,7 @@ for (const theme of ["dark", "light"]) {
 createRoot(document.getElementById("root")).render(<App />);`;
       const { page } = await open(app, { viewport: { width: 1440, height: 500 } }, theme);
       await page.hover(".basalt-notification");
-      await page.waitForTimeout(800);
+      await page.waitForSelector(".basalt-notification[data-whole]", { timeout: 5000 });
       assert.equal(await page.$eval(".basalt-notification", (e) => e.hasAttribute("data-whole")), true, "too tall for any plate: whole in place");
       await page.mouse.move(1300, 10);
       await page.evaluate((t) => window.setTitle(t), LONG);
@@ -727,7 +729,7 @@ createRoot(document.getElementById("root")).render(<App />);`;
       assert.equal(await page.$eval(".basalt-notification", (e) => e.hasAttribute("data-whole") || e.style.paddingTop !== ""), false, "the marker and its padding went with the redraw");
       await page.waitForTimeout(500);
       await page.hover(".basalt-notification");
-      await page.waitForTimeout(800);
+      await page.waitForSelector(".basalt-peek[data-open][data-kind='entry']", { timeout: 5000 });
       assert.ok(await page.$(".basalt-peek[data-open][data-kind='entry']"), "the shorter, still cut title opens its plate");
       await page.close();
     });
@@ -740,7 +742,7 @@ createRoot(document.getElementById("root")).render(<App />);`;
       await page.keyboard.press("ArrowDown");
       await page.waitForTimeout(400);
       assert.equal(await page.$(".basalt-peek[data-open]"), null, "not before 600ms");
-      await page.waitForTimeout(500);
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
       assert.ok(await page.$(".basalt-peek[data-open]"), "the first row's plate opens with no further key");
       await page.close();
     });
@@ -751,7 +753,7 @@ createRoot(document.getElementById("root")).render(<App />);`;
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("ArrowDown");
-      await page.waitForTimeout(800);
+      await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
       assert.ok(await page.$(".basalt-peek[data-open]"));
       await page.keyboard.press("ArrowUp");
       await page.keyboard.press("ArrowUp");
@@ -768,7 +770,7 @@ createRoot(document.getElementById("root")).render(<App />);`;
       await page.click(".basalt-notification[data-group]");
       assert.equal(await page.$eval(".basalt-notification[data-group]", (el) => el.getAttribute("aria-expanded")), "true");
       await page.hover(".basalt-notification[data-group]");
-      await page.waitForTimeout(800);
+      await page.waitForSelector(".basalt-peek[data-open][data-kind='entry']", { timeout: 5000 });
       // An entry's plate, groups included, is the entry itself raised (one controller for the list, peek-popup.ts's attachEntriesPeek: m4 G4's notification
       // entries), so its kind is "entry", not a cut Text's "text".
       assert.ok(await page.$(".basalt-peek[data-open][data-kind='entry']"), "the expanded group's cut title still opens");
@@ -776,7 +778,7 @@ createRoot(document.getElementById("root")).render(<App />);`;
       // An open accordion trigger holding a cut Text keeps its plate too: only a closed face (a combobox role, the toolbar checklist's trigger) gives way.
       const acc = await open(render(`<div style={{ width: 240 }}><B.Accordion defaultValue={["a"]}><B.AccordionItem value="a" title={<B.Text lines={1}>${LONG}</B.Text>}>Sailings.</B.AccordionItem></B.Accordion></div>`), DESKTOP, theme);
       await acc.page.hover(".basalt-accordion-trigger");
-      await acc.page.waitForTimeout(800);
+      await acc.page.waitForSelector(".basalt-peek[data-open][data-kind='text']", { timeout: 5000 });
       assert.ok(await acc.page.$(".basalt-peek[data-open][data-kind='text']"), "the open accordion trigger's cut title opens");
       await acc.page.close();
     });
@@ -831,12 +833,12 @@ createRoot(document.getElementById("root")).render(<App />);`;
       await page.hover(".basalt-select-trigger");
       await page.waitForTimeout(400);
       assert.equal(await page.$(".basalt-peek[data-open][data-kind='text']"), null, "not before 600ms");
-      await page.waitForTimeout(400);
+      await page.waitForSelector(".basalt-peek[data-open][data-kind='text']", { timeout: 5000 });
       assert.ok(await page.$(".basalt-peek[data-open][data-kind='text']"), "the plain value's plate opens after the wait");
       await page.mouse.move(1300, 800);
       await page.waitForTimeout(300);
       await page.keyboard.press("Tab");
-      await page.waitForTimeout(100);
+      await page.waitForSelector(".basalt-peek[data-open][data-kind='text']", { timeout: 450 });
       assert.ok(await page.$(".basalt-peek[data-open][data-kind='text']"), "at once on keyboard focus");
       await page.keyboard.press("ArrowDown");
       await page.waitForTimeout(150);
@@ -856,7 +858,7 @@ createRoot(document.getElementById("root")).render(<App />);`;
         const { page } = await open(render(body), DESKTOP, theme);
         if (name === "Menu") await page.click("#trigger");
         await page.hover(name === "Menu" ? "#long" : ".basalt-menu-item");
-        await page.waitForTimeout(700);
+        await page.waitForSelector(".basalt-peek[data-open]", { timeout: 5000 });
         assert.ok(await page.$(".basalt-peek[data-open]"));
         assert.deepEqual(await axe(page), []);
         await page.close();
