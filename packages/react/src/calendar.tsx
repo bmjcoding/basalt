@@ -43,7 +43,7 @@ import type { ChangeDetails } from "./types";
 import { join } from "./utils";
 
 // The calendar (blocks H1, decided by the council; the implementation hasn't been reviewed). A month always six weeks tall, one tab stop with a roving
-// day, the chosen day on the level's plate with its hairline at 600, today a 2px bar under its numeral and the Today key, the word alone, in the
+// day, the chosen day on the inverse fill at 600 (the look port, M4), today a 2px bar under its numeral and the Today key, the word alone, in the
 // foot. With less room than seven targets it first takes back its panel's inset, then folds to a button that opens the month; in a sheet with less safe
 // width than seven targets it lists the month's days, one 44px row each. Nothing runs when the module loads.
 
@@ -636,8 +636,8 @@ function weekdayNames(locale: string | string[] | undefined, weekStart: Weekday)
 }
 
 /**
- * A month always six weeks tall, with the chosen day on its level's plate (blocks H1, decided by the council; the implementation hasn't been reviewed).
- * One tab stop with a roving day: the arrows move a day or a week (mirrored right to left), Home and End the week's ends, Page Up and Down a month,
+ * A month always six weeks tall, with the chosen day on the inverse fill at 600 (blocks H1; the look port, M4, DECISIONS 497, decided by the council; the implementation hasn't
+ * been reviewed). One tab stop with a roving day: the arrows move a day or a week (mirrored right to left), Home and End the week's ends, Page Up and Down a month,
  * with Shift a year; Enter or Space chooses. Neighbouring days can be chosen; unavailable days are reachable and say why. Today is a bar under its
  * numeral and the Today key in the foot. With less room than seven targets it takes back its panel's inset, then folds to a button that opens the month.
  */

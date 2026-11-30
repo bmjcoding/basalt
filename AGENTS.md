@@ -98,7 +98,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **Depth is four levels, and the level is not a prop.** A panel is one level above what
   it sits in (3 is the cap), a popup is its opener plus one (a floor of 1, a cap of 3), a
   modal (dialog, alert dialog, sheet, command menu) resets to 1 and what it holds starts at 2,
-  a tooltip is 3 and a toast is 1 (fixed). In light, levels 1 to 3 are one white: nesting shows by
+  a tooltip is the inverse fill (`action-primary` under `action-primary-text`), no rim, `shadow-overlay`, and a toast is 1 (fixed). In light, levels 1 to 3 are one white: nesting shows by
   the rim, never by a darker fill. Group with space or a divider first; a panel is for a
   distinct object, at most one deeper inside any panel; bands (a table header) are not boxes. A message bubble in a card may hold one object (a file, an image, code, a quote's well): three surfaces, the cap, and nothing
   inside that object is a panel.
@@ -154,7 +154,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **Joined controls** (`ButtonGroup`, `ToggleGroup`; DECISIONS 498): a joined inner corner is 0; the seam is inset on the later member's start edge, 1px
   `border-divider` between secondary or ghost members, 1px `action-primary-text` between two primary ones (unchanged under more contrast; forced colours: the
   members' own system borders), or two outline edges overlapped by `size-hairline`. A member's ring is at −2, and **a ring that touches the inverse fill is
-  doubled**: `border-focus` with 2px of `action-primary-text` inside it. A toggle strip is ghost toggles on their own overlapped hairlines, in a `Toolbar`.
+  doubled**: `border-focus` with 2px of `action-primary-text` inside it (a joined primary member and a chosen day). A toggle strip is ghost toggles on their own overlapped hairlines, in a `Toolbar`.
 - **A control that asks the server is busy until the answer, and never sends twice:** a `Button`, `IconButton` or `TextButton` whose `onClick`
   returns a promise ignores presses until it settles (`aria-busy`, focus, label and width kept, its own `disabled` untouched), a `Form`'s promise
   does the same for its submits and a `MenuItem`'s for its menu's trigger; the mark shows after 300ms and stays at least 400ms (the shaped
@@ -222,7 +222,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   Notches at 16 in secondary ink, `space-0-5` inside the bottom end corner, paint only. No resize at all on touch or in print; right to left and in Firefox
   the browser's own handle stays; none with `autosize` or in `Composer`. A spanning `FormGrid` cell fills until dragged, then grows below its neighbours. No key resizes it.
 - **Dates** (blocks H1): a date field submits exactly one `YYYY-MM-DD`, or `""` when empty, under its name, from one named ISO twin (the box a person
-  types in is unnamed; outside a `Field` it draws its own field root). A month is always six weeks tall. Today is a 2px bar under its numeral and the
+  types in is unnamed; outside a `Field` it draws its own field root). A month is always six weeks tall. The chosen day is the inverse fill at 600 (DECISIONS
+  497; its ring doubled, its mark the fill's ink, forced colours `Highlight`). Today is a 2px bar under its numeral (the day's ink) and the
   Today key, the word alone, under the grid. The field's calendar opens in a popover from 720, as wide as the field (columns up to 56), and a bottom
   sheet under it.
 - **Radius by role,** by the size a box is drawn at (a 32px control drawn at 44 on touch is 8; a `NumberField` group drawn at

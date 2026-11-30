@@ -90,7 +90,7 @@ for (const theme of ["dark", "light"]) {
       await page.close();
     });
 
-    test("a modal inside a deep panel still resets to 1, a tooltip is 3, and a toast is 1 wherever it is shown from (owner, decision 83)", async () => {
+    test("a modal inside a deep panel still resets to 1, a tooltip has no level (the inverse fill, DECISIONS 497), and a toast is 1 wherever it is shown from (owner, decision 83)", async () => {
       const fixture = `function Show(){const t=B.useToast();React.useEffect(()=>{t.show({title:"Saved",timeout:0})},[t]);return null}
         createRoot(document.getElementById("root")).render(<B.ToastProvider><B.TooltipProvider><B.Card><B.Card><B.Card>
           <B.Dialog defaultOpen><B.DialogContent data-name="deep-dialog"><B.DialogTitle>Deep</B.DialogTitle></B.DialogContent></B.Dialog>
@@ -99,7 +99,7 @@ for (const theme of ["dark", "light"]) {
       const { page } = await fixturePage(browser, fixture, { theme });
       await settle(page);
       assert.equal(await page.locator("[data-name=deep-dialog]").getAttribute("data-level"), "1");
-      assert.equal(await page.locator(".basalt-tooltip").getAttribute("data-level"), "3");
+      assert.equal(await page.locator(".basalt-tooltip").getAttribute("data-level"), null, "a tooltip is the inverse fill and has no level (rule 3)");
       assert.equal(await page.locator(".basalt-toast").getAttribute("data-level"), "1", "a toast is portalled and fixed at level 1: it does not take its level from what it was shown inside");
       await page.close();
     });
@@ -121,7 +121,7 @@ for (const theme of ["dark", "light"]) {
       const rimTop = await resolve(page, "border-rim-top");
       if (theme === "light") assert.equal(rimTop, rim, "light is uniform");
       else assert.notEqual(rimTop, rim, "dark's top edge is lit");
-      const panels = [".basalt-card", ".basalt-table-container", ".basalt-code", ".basalt-callout", ".basalt-preview-card", ".basalt-menu", ".basalt-popover", ".basalt-dialog", ".basalt-tooltip", ".basalt-toast"];
+      const panels = [".basalt-card", ".basalt-table-container", ".basalt-code", ".basalt-callout", ".basalt-preview-card", ".basalt-menu", ".basalt-popover", ".basalt-dialog", ".basalt-toast"];
       for (const selector of panels) {
         const s = await style(page.locator(selector).first(), "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "borderTopStyle", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor", "boxShadow");
         for (const side of ["Top", "Right", "Bottom", "Left"]) assert.equal(s[`border${side}Width`], "1px", `${selector} ${side}`);
@@ -131,6 +131,10 @@ for (const theme of ["dark", "light"]) {
         // no ring from a shadow: popups keep only their drop
         assert.ok(!/ 0px 0px 0px 1px/.test(s.boxShadow), `${selector} still draws a 1px ring: ${s.boxShadow}`);
       }
+      // The tooltip is the inverse fill with no rim (DECISIONS 497, rule 3): its 1px edge is transparent, under the fill, so forced colours can draw it.
+      const tip = await style(page.locator(".basalt-tooltip"), "borderTopWidth", "borderTopColor", "borderLeftColor");
+      assert.equal(tip.borderTopWidth, "1px");
+      assert.deepEqual([tip.borderTopColor, tip.borderLeftColor], ["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"], "no rim on the tooltip");
       for (const selector of [".basalt-button", ".basalt-input", ".basalt-kbd-key"]) {
         assert.equal((await style(page.locator(selector).first(), "borderTopWidth")).borderTopWidth, "0px", `${selector} is a control or chip: no rim`);
       }
@@ -218,6 +222,7 @@ describe("kbd chips", () => {
     await settle(page);
     assert.equal(await page.getByRole("button", { name: "Commands" }).getAttribute("aria-keyshortcuts"), "Meta+K");
     assert.equal(await page.locator(".basalt-tooltip .basalt-kbd-key").count(), 2);
+    assert.equal(await page.locator(".basalt-tooltip .basalt-kbd").getAttribute("data-plain"), "", "plain keys in a tooltip (DECISIONS 497, rule 1)");
     assert.match(await page.locator(".basalt-tooltip").textContent(), /Open commands.*\(Command K\)/);
     await page.close();
   });

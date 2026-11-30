@@ -115,7 +115,6 @@
   .basalt-menu,
   .basalt-popover,
   .basalt-dialog,
-  .basalt-tooltip,
   .basalt-toast,
   .basalt-command-page,
   .basalt-command-pane,
@@ -2956,16 +2955,22 @@
 
   /* ---- Tooltip ---- */
 
+  /* The inverse fill (the look port, M4; DECISIONS 497, rule 3): `action-primary` under `action-primary-text` (17.94 / 17.93), no rim and no level, with
+     `shadow-overlay`; 12/16, space-1-5 by space-2-5, radius 6, no caret. Its edge is a transparent hairline under the fill, so the box is the size the rim
+     made it and forced colours (below, with the panels) draw a 1px CanvasText border on Canvas. Selected text in it is the inverse pair. */
   .basalt-tooltip {
     box-sizing: border-box;
     max-width: var(--basalt-size-tooltip-max);
     display: flex;
     align-items: center;
-    padding: var(--basalt-space-1) var(--basalt-space-2);
+    padding: var(--basalt-space-1-5) var(--basalt-space-2-5);
+    border: var(--basalt-size-hairline) solid transparent;
     border-radius: var(--basalt-radius-sm);
-    background: var(--_surface, var(--basalt-surface-top));
+    background: var(--basalt-action-primary);
     box-shadow: var(--basalt-shadow-overlay);
-    color: var(--basalt-text-primary);
+    color: var(--basalt-action-primary-text);
+    --basalt-selection-fill: var(--basalt-selection-fill-inverse);
+    --basalt-selection-ink: var(--basalt-action-primary-text);
     font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-xs-line-height) var(--basalt-font-family-sans);
     transform-origin: var(--transform-origin);
     transition-property: opacity, transform;
@@ -2977,7 +2982,10 @@
   .basalt-tooltip[data-ending-style] { opacity: 0; transform: scale(0.98); }
   .basalt-tooltip[data-ending-style] { transition-duration: calc(var(--basalt-duration-base) * 0.75); transition-timing-function: var(--basalt-ease-in); }
   .basalt-tooltip[data-instant] { transition-duration: var(--basalt-duration-instant); }
+  /* Plain keys in a tooltip (rule 1): the tooltip's own ink at opacity-amount (8.54 / 9.65), never the row's tertiary. */
   .basalt-tooltip-shortcut { margin-inline-start: var(--basalt-space-2); }
+  .basalt-tooltip > .basalt-tooltip-shortcut[data-plain] { color: inherit; opacity: var(--basalt-opacity-amount); }
+  @media (forced-colors: active) { .basalt-tooltip > .basalt-tooltip-shortcut[data-plain] { opacity: 1; } }
 
   /* ---- Kbd ---- */
 
@@ -5395,6 +5403,13 @@
   .basalt-callout[data-status="danger"] .basalt-callout-title { color: var(--basalt-status-danger); }
   .basalt-callout-text { margin-top: var(--basalt-space-0-5); color: var(--basalt-text-secondary); text-wrap: pretty; }
   .basalt-callout-actions { display: flex; gap: var(--basalt-space-2); margin-top: var(--basalt-space-3); }
+  /* One line (the look port, M4; DECISIONS 497): a callout with no body sets the icon and the title (one lead, the icon on the title's line as ever) and its
+     actions on one line, centred, the actions at the line's end with no margin above. When the line is too narrow the actions wrap under the title,
+     space-2 below it and on the title's edge (their start margin is the icon's seat and the gap). A callout with a body is unchanged. */
+  .basalt-callout-line { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2) var(--basalt-space-3); min-width: 0; }
+  .basalt-callout-lead { display: flex; flex: 1 1 auto; gap: var(--basalt-space-3); min-width: 0; }
+  .basalt-callout-lead > :is(.basalt-callout-title, .basalt-callout-head) { flex: 1 1 auto; min-width: 0; }
+  .basalt-callout-line > .basalt-callout-actions { flex: none; margin-top: 0; margin-inline-start: calc(var(--basalt-size-icon-sm) + var(--basalt-space-3)); }
 
   /* ---- Progress ---- */
 
@@ -8556,7 +8571,10 @@
     .basalt-range-plan { color: CanvasText; }
   }
 
-  /* ---- Accordion ---- */
+  /* ---- Accordion ----
+     The look port, M4 (DECISIONS 497): the trigger has space-4 above and below its words; the caret rests secondary and lifts to primary on hover and
+     press; hover underlines the title as Disclosure's title is underlined (a hairline at size-underline-offset, transparent at rest, over duration-fast);
+     the body is 14/20 secondary with space-4 below. */
 
   .basalt-accordion { font-family: var(--basalt-font-family-sans); color: var(--basalt-text-primary); }
   .basalt-accordion-item + .basalt-accordion-item { box-shadow: inset 0 var(--basalt-size-hairline) 0 var(--basalt-border-divider); }
@@ -8569,7 +8587,7 @@
     gap: var(--basalt-space-3);
     width: 100%;
     min-height: var(--basalt-size-control-xl);
-    padding: var(--basalt-space-2) 0;
+    padding: var(--basalt-space-4) 0;
     margin: 0;
     border: 0;
     background: transparent;
@@ -8583,6 +8601,11 @@
   .basalt-accordion-caret { color: var(--basalt-text-secondary); transition: transform var(--basalt-duration-slow) var(--basalt-ease-out), color var(--basalt-duration-fast) var(--basalt-ease-out); }
   /* A press (m1, P8): the caret lifts to primary, as the footer toggle's chevron does; no wash and no band. A disabled trigger shows not-allowed. */
   .basalt-accordion-trigger:active:not([data-disabled]) .basalt-accordion-caret { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-slow), var(--basalt-duration-instant); }
+  .basalt-accordion-title { min-width: 0; text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: var(--basalt-size-hairline); text-underline-offset: var(--basalt-size-underline-offset); transition: text-decoration-color var(--basalt-duration-fast) var(--basalt-ease-out); }
+  @media (hover: hover) {
+    .basalt-accordion-trigger:hover:not([data-disabled]) .basalt-accordion-caret { color: var(--basalt-text-primary); }
+    .basalt-accordion-trigger:hover:not([data-disabled]) .basalt-accordion-title { text-decoration-color: currentColor; }
+  }
   .basalt-accordion-trigger[data-disabled] { cursor: not-allowed; }
   .basalt-accordion-trigger[data-panel-open] .basalt-accordion-caret { transform: rotate(180deg); }
 
@@ -8596,7 +8619,7 @@
   .basalt-accordion-panel[data-ending-style] { height: 0; }
   /* Closing runs at 0.75 of opening, easing in. */
   .basalt-accordion-panel[data-ending-style] { transition-duration: calc(var(--basalt-duration-slow) * 0.75); transition-timing-function: var(--basalt-ease-in); }
-  .basalt-accordion-content { padding-bottom: var(--basalt-space-4); font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-secondary); }
+  .basalt-accordion-content { padding-bottom: var(--basalt-space-4); font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); color: var(--basalt-text-secondary); }
 
   /* ---- Chrome: an app's own sticky header bar ----
      The one smoked surface in Basalt: surface-chrome over a 12px blur, a hairline below, primary ink.
@@ -8860,8 +8883,9 @@
   /* ---- Dates: the calendar and the date field (blocks H1; decided by the council, the implementation hasn't been reviewed) ----
      A month always six weeks tall, in a table whose columns are one target each (36 on a fine pointer from 720, 44 on touch or under 720), abutting; with
      `fill` they stretch equally up to 56. The plate is drawn inside the cell, square and centred (32 with radius 6; 40 with radius 8 on touch). The chosen day
-     is the level's plate with its hairline and the numeral at 600; today is a 2px bar in primary ink in the last 2px of the numeral's line box, as wide as the
-     numeral at 400 and space-0-5 each side; a mark is a 6px disc space-0-5 under the line box. Nothing moves: a month change replaces the numerals at once. */
+     is the inverse fill with the numeral at 600 (the look port, M4; DECISIONS 497, rules 2 and 4); today is a 2px bar in the day's ink in the last 2px of the
+     numeral's line box, as wide as the numeral at 400 and space-0-5 each side; a mark is a 6px disc space-0-5 under the line box. Nothing moves: a month
+     change replaces the numerals at once. */
   .basalt-calendar {
     --_cell: var(--basalt-size-control-lg);
     --_plate: var(--basalt-size-control-md);
@@ -8971,11 +8995,17 @@
     border-top: var(--basalt-size-indicator) solid var(--basalt-text-primary);
     visibility: visible;
   }
+  /* On the chosen day the bar is the day's own ink (currentColor), the inverse fill's. */
+  .basalt-calendar-day[data-chosen] .basalt-calendar-bar-seat::after { border-top-color: currentColor; }
   .basalt-calendar-dot { box-sizing: border-box; width: var(--basalt-size-dot); height: var(--basalt-size-dot); border-radius: var(--basalt-radius-full); }
   .basalt-calendar-dot[data-on] { border: calc(var(--basalt-size-dot) / 2) solid var(--basalt-text-secondary); }
   .basalt-calendar-day[data-outside] { color: var(--basalt-text-tertiary); }
-  .basalt-calendar-day[data-chosen] { color: var(--basalt-chosen-ink, var(--basalt-text-primary)); }
-  .basalt-calendar-day[data-chosen]::before,
+  /* The chosen day is the inverse fill (DECISIONS 497, rule 4), a checked box's: `action-primary` under `action-primary-text` at 600 (17.94 / 17.93),
+     reading the palette's checked hooks, as Checkbox, Radio and Switch do; its mark is the fill's ink. The day list's chosen row keeps the plate and its
+     hairline (its second line is secondary ink, which the fill would not hold). */
+  .basalt-calendar-day[data-chosen] { color: var(--basalt-checked-ink, var(--basalt-action-primary-text)); }
+  .basalt-calendar-day[data-chosen]::before { background-color: var(--basalt-checked-fill, var(--basalt-action-primary)); }
+  .basalt-calendar-day[data-chosen] .basalt-calendar-dot[data-on] { border-color: currentColor; }
   .basalt-calendar-row[data-chosen] {
     background-color: var(--basalt-chosen-fill, var(--basalt-plate));
     box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-chosen-edge, var(--basalt-border-hairline));
@@ -8984,6 +9014,10 @@
   .basalt-calendar-row[data-chosen] .basalt-calendar-row-text { font-weight: var(--basalt-font-weight-semibold); }
   /* Unavailable: the disabled ink an unavailable option chip takes, and the calendar's own mark, a 1px line through the numeral (its reason is in words). */
   :is(.basalt-calendar-day, .basalt-calendar-row)[data-unavailable] { color: var(--basalt-text-disabled); cursor: not-allowed; }
+  /* An unavailable chosen day keeps the fill, its ink and the line (in forced colours, HighlightText on Highlight, below). */
+  @media (forced-colors: none) {
+    .basalt-calendar-day[data-chosen][data-unavailable] { color: var(--basalt-checked-ink, var(--basalt-action-primary-text)); }
+  }
   .basalt-calendar-day[data-unavailable] .basalt-calendar-digits,
   .basalt-calendar-row[data-unavailable] .basalt-calendar-row-text { text-decoration-line: line-through; text-decoration-thickness: var(--basalt-size-hairline); }
   @media (hover: hover) {
@@ -8994,6 +9028,17 @@
   /* No press fill (DECISIONS 496): choosing on release is the response, one crossfade from the hover wash to the chosen plate. */
   /* The ring round the plate at offset 0, on the cell's edge: the cells abut, so +2 would cross a neighbour. */
   .basalt-calendar-day:focus-visible::before { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: 0; }
+  @media (forced-colors: none) {
+    /* Under a palette the chosen fill takes the checked edge, as a checked box does. */
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-calendar-day[data-chosen]::before { box-shadow: inset 0 0 0 var(--basalt-size-hairline) var(--basalt-checked-edge); }
+    /* A ring that touches the inverse fill is doubled (rule 2): the ring where it was, and 2px of the fill's ink inside the plate's edge, so the ring meets
+       that ink (10.86 / 8.45), not the fill (1.65 / 2.12). */
+    .basalt-calendar-day[data-chosen]:focus-visible::before { box-shadow: inset 0 0 0 var(--basalt-size-focus-width) var(--basalt-checked-ink, var(--basalt-action-primary-text)); }
+    /* Under a palette the inner band is the calendar's own level surface, never the palette's checked ink: the palette proof does not hold the ring against
+       that ink (an accepted palette measured 2.38 / 1.83), but it gates the ring on every level surface in both contrast modes (the pair table's
+       calendar-marks row), so the doubled ring holds 3:1 on any palette that verifies. */
+    :where([data-palette]:not([data-palette="basalt"])) .basalt-calendar-day[data-chosen]:focus-visible::before { box-shadow: inset 0 0 0 var(--basalt-size-focus-width) var(--_surface, var(--basalt-surface-page)); }
+  }
 
   /* The foot: the day line (only when a day can carry words), then the Today key. The line's room is the tallest of its unseen copies, in one cell; it never
      sets a popover's width (it takes the grid's). */
@@ -11098,7 +11143,7 @@
     .basalt-sparkline-plot svg { color: inherit; }
     /* stylelint-disable-next-line basalt/hover-gate -- keeps the footer toggle's chevron and the accordion's caret inheriting through hover and press; it adds no hover paint */
     .basalt-site-footer-toggle:is(:hover, :active) > .basalt-icon,
-    .basalt-accordion-trigger:active:not([data-disabled]) .basalt-accordion-caret { color: inherit; }
+    .basalt-accordion-trigger:is(:hover, :active):not([data-disabled]) .basalt-accordion-caret { color: inherit; }
     /* A toast's mark keeps its shape here (the dots it replaced vanished): an icon is paths, and takes the system foreground. */
     .basalt-toast[data-status] .basalt-toast-seat,
     .basalt-toast[data-status] .basalt-toast-title,
@@ -14186,5 +14231,11 @@
   .basalt-card > .basalt-scroll-area:first-child { border-start-start-radius: var(--basalt-radius-lg); border-start-end-radius: var(--basalt-radius-lg); }
   .basalt-card > .basalt-scroll-area:last-child { border-end-start-radius: var(--basalt-radius-lg); border-end-end-radius: var(--basalt-radius-lg); }
   @media (forced-colors: active) { .basalt-scroll-area-port { scrollbar-color: auto; } }
+
+  /* ---- HoverCard (the look port, M4; DECISIONS 497) ----
+     A popover opened by hover and focus: the popover's own surface (`.basalt-popover`: its opener's level plus one, the neutral rim, radius 12,
+     shadow-overlay, at most size-popover-max, space-4 inside). A bare trigger is drawn as Basalt's Link (`.basalt-link` and its label, so the link's ink,
+     underline, ring and touch box are the link's own); a rendered trigger that is not a Link takes the control ring at +2. */
+  .basalt-hover-card-trigger:not(.basalt-link):focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
 
 }
