@@ -143,7 +143,8 @@ function StageClock({ start, list, options }: { start: Moment | undefined; list:
     const clock = formatClock(start, { timeZone, locale });
     const text = list ? full.text : clock.text;
     shown = (
-      <time dateTime={full.dateTime} suppressHydrationWarning={now === undefined || undefined}>
+      // `datetime` is the instant (`toISOString`, in UTC with its offset), as `SourceStamp` writes it: the drawn clock is the zone's.
+      <time dateTime={new Date(start).toISOString()} suppressHydrationWarning={now === undefined || undefined}>
         {other && !list ? <><span aria-hidden="true">{text}</span><span className="basalt-visually-hidden">{full.text}</span></> : text}
       </time>
     );
