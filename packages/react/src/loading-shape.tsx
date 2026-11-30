@@ -251,31 +251,51 @@ export function useShapePhase(loading: boolean, showAfter = 300, minShown = 400)
   const client = useClient();
   const mountedAt = React.useRef(0);
   if (mountedAt.current === 0 && client) mountedAt.current = performance.now();
+  // When the bones were first painted (0 until then): the minimum counts from what the reader saw, not from when the show-after's timer fired. A busy
+  // page can take frames to render and paint the shown phase, and a hold counted from the timer then showed the bones for less than `minShown`.
   const shownAt = React.useRef(0);
   const [phase, setPhase] = React.useState<ShapePhase>(() => {
     if (!loading) return "content";
     // Already past the show-after (the page began a while ago): the bones are drawn with the first paint. Never on the server or while hydrating.
-    if (client && performance.now() - startOf(mountedAt.current) >= showAfter) {
-      shownAt.current = performance.now();
-      return "shown";
-    }
+    if (client && performance.now() - startOf(mountedAt.current) >= showAfter) return "shown";
     return "waiting";
   });
+  // The shown phase is committed before the next frame's callbacks run, and painted in that frame: its callback is when the bones reach the screen. A hidden
+  // page paints no frame, and nothing it draws is seen, so its bones count from the commit.
+  React.useLayoutEffect(() => {
+    if (phase !== "shown" || shownAt.current) return undefined;
+    if (document.visibilityState === "hidden") {
+      shownAt.current = performance.now();
+      return undefined;
+    }
+    const frame = requestAnimationFrame(() => { shownAt.current = performance.now(); });
+    return () => cancelAnimationFrame(frame);
+  }, [phase]);
   React.useEffect(() => {
     if (mountedAt.current === 0) mountedAt.current = performance.now();
     if (phase === "waiting") {
       if (!loading) return setPhase("content");
-      const timer = window.setTimeout(() => {
-        shownAt.current = performance.now();
-        setPhase("shown");
-      }, Math.max(0, startOf(mountedAt.current) + showAfter - performance.now()));
+      const timer = window.setTimeout(() => setPhase("shown"), Math.max(0, startOf(mountedAt.current) + showAfter - performance.now()));
       return () => window.clearTimeout(timer);
     }
     if (phase === "shown" && !loading) {
-      const left = shownAt.current + minShown - performance.now();
-      if (left <= 0) return setPhase("content");
-      const timer = window.setTimeout(() => setPhase("content"), left);
-      return () => window.clearTimeout(timer);
+      let timer = 0;
+      let frame = 0;
+      // A load that ends before the bones' first frame waits for it (a frame asked for here runs after the one that stamps the paint).
+      const hold = (): void => {
+        if (!shownAt.current) {
+          frame = requestAnimationFrame(hold);
+          return;
+        }
+        const left = shownAt.current + minShown - performance.now();
+        if (left <= 0) setPhase("content");
+        else timer = window.setTimeout(() => setPhase("content"), left);
+      };
+      hold();
+      return () => {
+        cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
+      };
     }
     return undefined;
   }, [phase, loading, showAfter, minShown]);
