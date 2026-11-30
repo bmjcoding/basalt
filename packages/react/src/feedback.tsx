@@ -351,30 +351,44 @@ export interface CalloutProps extends Omit<React.ComponentProps<"div">, "title">
 /**
  * An inline message that stays until the situation changes: a warning or error that needs a
  * decision, or information the reader shouldn't miss. Status is the icon's shape and colour plus
- * the words; the surface stays neutral.
+ * the words; the surface stays neutral. With no body it is one line (the look port, M4): the icon, the title and `actions` centred on it, the
+ * actions at its end, wrapping under the title when the line is too narrow.
  */
 export function Callout({ status = "info", title, heading, meta, children, actions, live, className, ...props }: CalloutProps) {
   const level = usePanelLevel();
   const Title = heading ? (`h${heading}` as const) : "div";
+  const icon = <Icon icon={CALLOUT_ICON[status]} slot={`status-${status}`} size={16} className="basalt-callout-icon" />;
+  const head = meta != null ? (
+    <div className="basalt-callout-head">
+      <Title className="basalt-callout-title">{title}</Title>
+      <div className="basalt-callout-meta">{meta}</div>
+    </div>
+  ) : <Title className="basalt-callout-title">{title}</Title>;
   return (
     <div
       {...props}
       role={live === "assertive" ? "alert" : live === "polite" ? "status" : undefined}
       data-status={status}
       data-level={level}
+      data-line={children ? undefined : ""}
       className={join("basalt-callout", className)}
     >
-      <Icon icon={CALLOUT_ICON[status]} slot={`status-${status}`} size={16} className="basalt-callout-icon" />
-      <div className="basalt-callout-body">
-        {meta != null ? (
-          <div className="basalt-callout-head">
-            <Title className="basalt-callout-title">{title}</Title>
-            <div className="basalt-callout-meta">{meta}</div>
+      {children ? (
+        <>
+          {icon}
+          <div className="basalt-callout-body">
+            {head}
+            <div className="basalt-callout-text">{inLevel(level, children)}</div>
+            {actions ? <div className="basalt-callout-actions">{inLevel(level, actions)}</div> : null}
           </div>
-        ) : <Title className="basalt-callout-title">{title}</Title>}
-        {children ? <div className="basalt-callout-text">{inLevel(level, children)}</div> : null}
-        {actions ? <div className="basalt-callout-actions">{inLevel(level, actions)}</div> : null}
-      </div>
+        </>
+      ) : (
+        // One line (the look port, M4): the icon and the title are one lead, so a wrapped line keeps the icon on the title's line.
+        <div className="basalt-callout-line">
+          <div className="basalt-callout-lead">{icon}{head}</div>
+          {actions ? <div className="basalt-callout-actions">{inLevel(level, actions)}</div> : null}
+        </div>
+      )}
     </div>
   );
 }
@@ -790,7 +804,7 @@ export function AccordionItem({ title, headingLevel = 3, children, className, ..
     <BaseAccordion.Item {...props} className={withClass("basalt-accordion-item", className)}>
       <BaseAccordion.Header className="basalt-accordion-header" render={headingLevel === 3 ? undefined : React.createElement(`h${headingLevel}`)}>
         <BaseAccordion.Trigger className="basalt-accordion-trigger">
-          <span>{title}</span>
+          <span className="basalt-accordion-title">{title}</span>
           <Icon icon={ChevronDownGlyph} size={16} className="basalt-accordion-caret" />
         </BaseAccordion.Trigger>
       </BaseAccordion.Header>

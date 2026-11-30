@@ -42,9 +42,9 @@ describe("Build C: the composer's Send", () => {
       await page.keyboard.press("Shift");
       await page.locator("#c .basalt-composer-send").focus();
       await page.waitForSelector(".basalt-tooltip");
-      const tip = await page.locator(".basalt-tooltip").evaluate((el) => ({ text: el.textContent, chip: el.querySelector(".basalt-kbd") !== null }));
+      const tip = await page.locator(".basalt-tooltip").evaluate((el) => ({ text: el.textContent, keys: el.querySelector(".basalt-kbd[data-plain]") !== null }));
       assert.match(tip.text, /^Send/);
-      assert.equal(tip.chip, true, "the key as a chip in the tooltip");
+      assert.equal(tip.keys, true, "the key in the tooltip, as plain keys (DECISIONS 497, rule 1)");
     });
   }
 

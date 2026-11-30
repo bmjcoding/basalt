@@ -785,7 +785,7 @@ export interface TooltipProps {
   /** Open on first render, e.g. in documentation. Normally tooltips open on hover and focus. */
   defaultOpen?: boolean;
   /**
-   * A real shortcut for the control, shown as chips at the end of the tooltip, e.g. "⌘K", and written on the control as `aria-keyshortcuts`, beside any it
+   * A real shortcut for the control, shown as plain keys at the end of the tooltip, e.g. "⌘K", and written on the control as `aria-keyshortcuts`, beside any it
    * already carries. An icon-only control's shortcut lives here, never in chips beside it.
    */
   shortcut?: string;
@@ -853,12 +853,13 @@ export function Tooltip({ content, children, side = "top", defaultOpen, shortcut
       <Base.Portal {...portalScope}>
         {/* 8px from every edge of what is seen, and on its own axis: with no room above it goes below, never beside (micro-details m4, M3). */}
         <Base.Positioner side={side} sideOffset={6} collisionPadding={EDGE_PADDING} collisionAvoidance={KEEP_AXIS} className="basalt-positioner basalt-tooltip-positioner">
-          {/* a tooltip is always level 3: it floats above whatever opened it */}
-          <Base.Popup id={id} role="tooltip" data-level={3} className="basalt-tooltip">
+          {/* The inverse fill with no level (DECISIONS 497, rule 3): it floats over whatever opened it and reads none of the level surfaces. */}
+          <Base.Popup id={id} role="tooltip" className="basalt-tooltip">
             {content}
             {shortcut ? (
               <>
-                <Kbd shortcut aria-hidden="true" className="basalt-tooltip-shortcut">{shortcut}</Kbd>
+                {/* Plain keys (rule 1): the keys without the fill, in the tooltip's ink at opacity-amount. */}
+                <Kbd shortcut plain aria-hidden="true" className="basalt-tooltip-shortcut">{shortcut}</Kbd>
                 <span className="basalt-visually-hidden"> ({spokenShortcut(keys, apple)})</span>
               </>
             ) : null}

@@ -1848,3 +1848,19 @@ test("the lowest code line pairs are the light string on the highlight band and 
   assert.deepEqual([sign.theme, sign.band, sign.ink], ["light", "code-line-added", "status-success"]);
   assert.ok(Math.abs(sign.r - 3.94) <= 0.01, `the lowest sign is ${fmt(sign.r)}:1, pinned at 3.94:1`);
 });
+
+// ---- The look port, M4 (DECISIONS 497, rules 2, 3 and 4) ----
+// The tooltip and the chosen day are the inverse fill: their words hold 4.5:1 on it, the tooltip's plain keys hold it at opacity-amount, and the doubled
+// ring on the chosen day meets the fill's ink (3:1), which is why it is doubled: the ring alone on the fill falls short.
+for (const theme of THEMES) {
+  test(`${theme}: the inverse fill's words, a tooltip's keys at opacity-amount, and the doubled ring against the fill's ink`, () => {
+    const fill = color(theme, "action-primary");
+    const ink = color(theme, "action-primary-text");
+    assert.ok(ratio(ink, fill) >= 4.5, `${theme}: the tooltip's and the chosen day's words on the fill are ${fmt(ratio(ink, fill))}:1`);
+    const keys = ratio(over({ ...ink, alpha: AMOUNT }, fill), fill);
+    assert.ok(keys >= 4.5, `${theme}: a tooltip's plain keys at opacity-amount are ${fmt(keys)}:1`);
+    const ring = ratio(color(theme, "border-focus"), ink);
+    assert.ok(ring >= 3, `${theme}: the ring against the doubled ring's inner ink is ${fmt(ring)}:1, needs 3:1`);
+    assert.ok(ratio(color(theme, "border-focus"), fill) < 3, `${theme}: the ring alone on the fill would fail (the reason it is doubled)`);
+  });
+}
