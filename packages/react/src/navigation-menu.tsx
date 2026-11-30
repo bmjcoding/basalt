@@ -15,7 +15,7 @@ import { join } from "./utils";
 // items (the 32px pill in a 44px hit area, the pill's hover, secondary ink to primary, the shared glide) with a chevron that turns while the panel is open, and
 // the open trigger keeps its pill. The panel is a popup (its opener's level plus one, floor 1, cap 3, never a fixed level): radius 12, the rim, shadow-overlay
 // and space-1 of padding, holding an optional featured tile (surface-sunken-strong at radius 8) and the links in two columns as the popup's two-line rows (the
-// one popup row: the 32px plate at radius 8, secondary ink lifting to primary, the description tertiary lifting to secondary). It opens on hover, on a press and
+// one popup row: the 32px plate at radius 8, secondary ink lifting to primary, the description tertiary lifting to secondary; nothing cut, a long one wraps). It opens on hover, on a press and
 // on Enter, Space or the down arrow, and Esc closes it. It is its own module, so `SiteNav` and the site header never carry Base UI's navigation menu.
 
 /** One link in a panel. */
@@ -23,7 +23,10 @@ export interface NavigationMenuLink {
   href: string;
   /** The link's words, its name. */
   label: string;
-  /** A second line under the label: 13/18, tertiary at rest, one line, cut with an ellipsis. Part of the link's name. */
+  /**
+   * A second line under the label: 13/18, tertiary at rest, lifting to secondary on the lit row. Part of the link's name. Nothing in the panel is cut: a
+   * long label or description wraps and the row grows (a row is at most `size-popover-max` wide), since no plate would show a cut row whole.
+   */
   description?: string;
   /** This link is the current page: `aria-current="page"`, primary ink at 600, no plate. */
   current?: boolean;

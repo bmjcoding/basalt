@@ -74,6 +74,24 @@ describe("contained tabs (rule 7)", () => {
     await vertical.page.close();
   });
 
+  test("a line or vertical Tabs nested in a contained panel keeps its own tabs (Neon's review, item 1)", async () => {
+    const nested = `<B.Tabs defaultValue="a" variant="contained"><B.TabsList aria-label="Outer"><B.Tab value="a">Outer</B.Tab></B.TabsList>
+      <B.TabsPanel value="a"><B.Tabs defaultValue="x"><B.TabsList aria-label="Inner line"><B.Tab value="x">Line</B.Tab><B.Tab value="y">Other</B.Tab></B.TabsList></B.Tabs>
+      <B.Tabs defaultValue="v" orientation="vertical"><B.TabsList aria-label="Inner vertical"><B.Tab value="v">Vertical</B.Tab></B.TabsList></B.Tabs></B.TabsPanel></B.Tabs>`;
+    for (const forcedColors of ["none", "active"]) {
+      const { page } = await fixturePage(browser, render(nested), { theme: "dark", forcedColors, ...DESKTOP });
+      await page.waitForSelector('[aria-label="Inner vertical"] .basalt-tab');
+      await settle(page);
+      const read = (label) => page.evaluate((label) => { const el = document.querySelector(`[aria-label="${label}"] .basalt-tab[data-active]`); const s = getComputedStyle(el); return { height: el.getBoundingClientRect().height, bottom: s.borderBottomLeftRadius, fill: s.backgroundColor }; }, label);
+      const line = await read("Inner line");
+      assert.deepEqual({ height: line.height, bottom: line.bottom, fill: line.fill }, { height: 36, bottom: "0px", fill: "rgba(0, 0, 0, 0)" }, `the nested line bar (${forcedColors})`);
+      assert.equal(await page.locator('[aria-label="Inner line"] .basalt-tabs-indicator').count(), 1);
+      const vertical = await read("Inner vertical");
+      assert.deepEqual({ height: vertical.height, bottom: vertical.bottom }, { height: 36, bottom: "8px" }, `the nested vertical list (${forcedColors})`);
+      await page.close();
+    }
+  });
+
   test("forced colours: the chosen tab is Highlight with HighlightText", async () => {
     const { page } = await fixturePage(browser, render(TABS()), { theme: "dark", forcedColors: "active", ...DESKTOP });
     await page.waitForSelector(".basalt-tab[data-active]");
@@ -247,6 +265,48 @@ describe("NavigationMenu (DECISIONS 497)", () => {
     assert.deepEqual(await current.evaluate((el) => [getComputedStyle(el.querySelector(".basalt-menu-item-label")).fontWeight, getComputedStyle(el, "::before").backgroundColor]), ["600", "rgba(0, 0, 0, 0)"]);
     const tile = await page.evaluate(() => { const s = getComputedStyle(document.querySelector(".basalt-navigation-menu-feature")); return { radius: s.borderTopLeftRadius, fill: s.backgroundColor }; });
     assert.deepEqual(tile, { radius: "8px", fill: await resolve(page, ".basalt-navigation-menu-popup", "var(--basalt-surface-sunken-strong)") });
+    await page.close();
+  });
+
+  test("a hovered open trigger is one wash: the glide hides behind its latched pill (Neon's review, item 3)", async () => {
+    const { page } = await fixturePage(browser, render(NAV), { theme: "dark", ...DESKTOP });
+    const trigger = page.getByRole("button", { name: "Platform" });
+    await trigger.hover();
+    await page.waitForSelector(".basalt-navigation-menu-popup");
+    await settle(page);
+    assert.ok(await trigger.evaluate((el) => el.hasAttribute("data-hovered") && el.hasAttribute("data-popup-open")));
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".basalt-navigation-menu > .basalt-plate")).opacity), "0");
+    await page.close();
+  });
+
+  test("a long label and description wrap and are never cut (Neon's review, item 4)", async () => {
+    const long = "Signed transcripts of every call, kept for the full retention period the workspace sets";
+    const { page } = await fixturePage(browser, render(`<B.NavigationMenu items={[{ label: "Platform", links: [{ href: "#a", label: "${long}", description: "${long}" }, { href: "#b", label: "Policies" }] }]} />`), { theme: "dark", viewport: { width: 720, height: 800 } });
+    await page.getByRole("button", { name: "Platform" }).click();
+    await page.waitForSelector(".basalt-navigation-menu-link");
+    await settle(page);
+    const parts = await page.$$eval(".basalt-navigation-menu-link:first-of-type > :is(.basalt-menu-item-label, .basalt-menu-item-description)", (els) => els.map((el) => { const s = getComputedStyle(el); return { cut: el.scrollWidth > el.clientWidth + 1, overflow: s.textOverflow, wrap: s.whiteSpace, lines: Math.round(el.getBoundingClientRect().height / parseFloat(s.lineHeight)) }; }));
+    for (const part of parts) {
+      assert.equal(part.cut, false);
+      assert.deepEqual([part.overflow, part.wrap], ["clip", "normal"]);
+      assert.ok(part.lines >= 2, `it wraps (${part.lines} lines)`);
+    }
+    await page.close();
+  });
+
+  test("forced colours: the open trigger's ring and a hovered link's ring are Highlight (Neon's review, item 2)", async () => {
+    const { page } = await fixturePage(browser, render(NAV), { theme: "dark", forcedColors: "active", ...DESKTOP });
+    const highlight = await page.evaluate(() => { const p = document.createElement("span"); p.style.cssText = "color:Highlight;forced-color-adjust:none"; document.body.append(p); return getComputedStyle(p).color; });
+    const trigger = page.getByRole("button", { name: "Platform" });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".basalt-navigation-menu-popup");
+    assert.equal(await trigger.evaluate((el) => getComputedStyle(el.querySelector(".basalt-site-pill")).outlineColor), highlight);
+    const link = page.locator(".basalt-navigation-menu-link").first();
+    await link.hover();
+    await link.focus();
+    await page.keyboard.press("Shift");
+    assert.equal(await link.evaluate((el) => getComputedStyle(el).outlineColor), highlight);
     await page.close();
   });
 

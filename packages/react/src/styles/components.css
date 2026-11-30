@@ -1518,18 +1518,18 @@
   }
   .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list { min-width: 0; }
   .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list::before { content: none; }
-  .basalt-tabs[data-variant="contained"] .basalt-tab {
+  .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list > .basalt-tab {
     height: var(--_basalt-control-sm, var(--basalt-size-control-sm));
     border-radius: var(--basalt-radius-sm);
     transition-property: background-color, color, box-shadow;
   }
-  .basalt-tabs[data-variant="contained"] .basalt-tab[data-active] {
+  .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list > .basalt-tab[data-active] {
     background: var(--basalt-chosen-fill, var(--_pill));
     color: var(--basalt-chosen-ink, var(--basalt-text-primary));
     box-shadow: var(--_pill-edge);
   }
   @media (forced-colors: none) {
-    .basalt-tabs[data-variant="contained"] .basalt-tab[data-active][data-disabled] { color: var(--basalt-text-disabled); }
+    .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list > .basalt-tab[data-active][data-disabled] { color: var(--basalt-text-disabled); }
   }
 
   /* Tabs at 48 or 56 (DECISIONS 154, D12): 16px text, 10px of padding either side (24px between two labels, 4px of gap), radius 8 on the top
@@ -1747,10 +1747,10 @@
     /* The pill is the shared one: the chosen item paints no pill of its own, and only its ink changes. */
     :is(.basalt-segmented, .basalt-segmented-scroll)[data-slide] .basalt-segment,
     .basalt-tabs-list[data-slide][data-orientation="vertical"] .basalt-tab,
-    .basalt-tabs[data-variant="contained"] .basalt-tabs-list[data-slide] .basalt-tab { transition-property: color; }
+    .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list[data-slide] > .basalt-tab { transition-property: color; }
     :is(.basalt-segmented, .basalt-segmented-scroll)[data-slide] .basalt-segment[data-pressed],
     .basalt-tabs-list[data-slide][data-orientation="vertical"] .basalt-tab[data-active],
-    .basalt-tabs[data-variant="contained"] .basalt-tabs-list[data-slide] .basalt-tab[data-active] { background: transparent; box-shadow: none; }
+    .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list[data-slide] > .basalt-tab[data-active] { background: transparent; box-shadow: none; }
   }
 
   /* A theme switch is instant (DECISIONS 420): for the one style change that applies a theme, every transition's duration and delay is zero and nothing else is
@@ -11052,7 +11052,7 @@
     .basalt-segment[data-status]:not([data-status="pending"]) > .basalt-segment-dot { border: calc(var(--basalt-size-dot) / 2) solid; background: none; }
     .basalt-segment[data-status="pending"] > .basalt-segment-dot { border-color: currentColor; }
     .basalt-tabs-list[data-orientation="vertical"] .basalt-tab[data-active],
-    .basalt-tabs[data-variant="contained"] .basalt-tab[data-active] { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
+    .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list > .basalt-tab[data-active] { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
     /* The current page is Highlight with HighlightText, as a chosen segment is, with no box shadow (the plate's hairline); a page that is
        a link keeps its real border, now in Highlight. All three keep the 600, which forced colours never takes away. */
     .basalt-pagination :is(.basalt-page-link, .basalt-button)[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
@@ -11131,7 +11131,7 @@
        the palette disagree): the ring is the system's, as an ordinary control's is (decision 145). */
     .basalt-segment[data-pressed]:focus-visible,
     .basalt-tabs-list[data-orientation="vertical"] .basalt-tab[data-active]:focus-visible,
-    .basalt-tabs[data-variant="contained"] .basalt-tab[data-active]:focus-visible,
+    .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list > .basalt-tab[data-active]:focus-visible,
     .basalt-pagination :is(.basalt-page-link, .basalt-button)[aria-current="page"]:focus-visible { outline-color: Highlight; }
     /* No state is marked by an outline here (decision 138): the chosen item is Highlight and HighlightText above, or the horizontal
        tab's Highlight underline, and keeps its 600. Keyboard focus is the standard ring (2px, offset 2) on the chosen item as on every
@@ -14248,6 +14248,8 @@
   /* Above the glide's and the keys' rules, which clear a link's own pill: the open trigger is latched, not hovered. */
   .basalt-site-links.basalt-navigation-menu .basalt-site-link.basalt-navigation-menu-trigger[data-popup-open] { color: var(--basalt-text-primary); }
   .basalt-site-links.basalt-navigation-menu .basalt-site-link.basalt-navigation-menu-trigger[data-popup-open] .basalt-site-pill { background-color: var(--basalt-state-selected); }
+  /* The selected wash is translucent: while the shared glide sits behind the open trigger it is hidden at once, so the latched pill is the one wash, never two. */
+  .basalt-site-links.basalt-navigation-menu:has(> .basalt-site-links-list .basalt-navigation-menu-trigger[data-popup-open][data-hovered]) > .basalt-plate { opacity: 0; transition-duration: var(--basalt-duration-instant); }
   @media (prefers-reduced-motion: reduce) {
     .basalt-navigation-menu-chevron { transition: none; }
   }
@@ -14311,6 +14313,9 @@
   .basalt-navigation-menu-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--basalt-space-1); min-width: 0; margin: 0; padding: 0; list-style: none; }
   .basalt-navigation-menu-links > li { display: flex; min-width: 0; margin: 0; padding: 0; }
   .basalt-navigation-menu-link { --_plate-inset: var(--basalt-space-0); flex: 1 1 auto; max-width: var(--basalt-size-popover-max); cursor: pointer; text-decoration: none; }
+  /* Nothing here is cut: the panel has no plate that would show a cut row whole, so a title and its description wrap and the row grows, as a menu's action rows do. */
+  .basalt-navigation-menu-link[data-described] { grid-template-rows: minmax(var(--_line), auto) auto; }
+  .basalt-navigation-menu-link.basalt-menu-item > :is(.basalt-menu-item-label, .basalt-menu-item-description) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; text-wrap: pretty; }
   @media (hover: hover) {
     .basalt-navigation-menu-link:hover { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
     .basalt-navigation-menu-link:hover::before { background-color: var(--_plate); transition-duration: var(--basalt-duration-instant); }
@@ -14324,6 +14329,9 @@
   @media (forced-colors: active) {
     .basalt-site-links.basalt-navigation-menu .basalt-site-link.basalt-navigation-menu-trigger[data-popup-open] .basalt-site-pill { forced-color-adjust: none; background-color: Highlight; color: HighlightText; }
     .basalt-navigation-menu-feature { border: var(--basalt-size-hairline) solid CanvasText; }
+    /* The open trigger's pill and a hovered link take forced-color-adjust: none, which would leave the ring the author's grey: it is the system's Highlight. */
+    .basalt-site-links.basalt-navigation-menu .basalt-site-link.basalt-navigation-menu-trigger[data-popup-open]:focus-visible .basalt-site-pill,
+    .basalt-navigation-menu-link:focus-visible { outline-color: Highlight; }
     @media (hover: hover) {
       .basalt-navigation-menu-link:hover { forced-color-adjust: none; color: HighlightText; }
       .basalt-navigation-menu-link:hover::before { background-color: Highlight; }
