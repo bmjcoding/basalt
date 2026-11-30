@@ -1,19 +1,18 @@
 import * as React from "react";
 
-import { REFLOW_BOUND } from "./constants";
-import { ArrowUpGlyph } from "./glyphs/arrow-up";
-import { Icon } from "./icon";
-import { useLoops } from "./loops";
-import { useReducedMotion } from "./motion";
+import { EventLogRule } from "./event-log-rule";
+import { FeedShell, defaultNewLabel, useFeed, useHeldRows } from "./newest-first";
 import { Reserve } from "./reserve";
 import { join } from "./utils";
-
-declare const process: { env: { NODE_ENV?: string } };
 
 // ---- The event log (DECISIONS 162, D14a: V3, V4 and R5) ----
 // Lines of one form: a time, a verb in secondary ink and an object in primary, with a quieter second line. As a list of links with a roving
 // tab stop, day rules and a labelled rule where new events begin (`EventLog`); or as the lines of a `Listbox` that can be chosen (the
-// session log: `EventTime` and `EventText` are its parts, `ListboxOption`'s `leading` its time cell).
+// session log: `EventTime` and `EventText` are its parts, `ListboxOption`'s `leading` its time cell). The newest-first feed is newest-first.tsx's, shared with
+// a root `TraceList`; the day rule is event-log-rule.tsx's, re-exported here.
+
+export { EventLogRule } from "./event-log-rule";
+export type { EventLogRuleProps } from "./event-log-rule";
 
 const WIDEST_STAMP = "00:00:00";
 // A day and a clock to the minute reads in the locale's hour (DECISIONS 207): "Nov 7, 8:02 AM" in `en-US`. The widest it can be is "Mmm 00 00:00 PM" there and
@@ -71,13 +70,6 @@ export interface EventLogProps extends Omit<React.ComponentProps<"ul">, "childre
   children: React.ReactNode;
 }
 
-const defaultNewLabel = (count: number) => `${count} new ${count === 1 ? "event" : "events"}`;
-/** How long a burst of arrivals settles before the count is said, and how long until it may be said again. */
-const SETTLE_MS = 400;
-const QUIET_MS = 10_000;
-/** How long the page must rest after a scroll before waiting lines arrive. */
-const SCROLL_REST_MS = 150;
-
 const LINES = "[data-event-line]";
 
 /**
@@ -87,7 +79,14 @@ const LINES = "[data-event-line]";
  */
 export function EventLog({ label, locale = "en-US", widest = widestDayStamp(locale), order = "oldest", newLabel = defaultNewLabel, announce = true, className, children, onKeyDown, onFocus, ...props }: EventLogProps) {
   const root = React.useRef<HTMLUListElement>(null);
-  const feed = useNewestFirst(order === "newest", children, root, newLabel, announce);
+  // The newest-first feed is the shared one (newest-first.tsx), which a root `TraceList` uses too.
+  const feed = useFeed(order === "newest", {
+    newLabel,
+    announce,
+    focusOf: (row) => row.querySelector<HTMLElement>("[data-event-line]") ?? row.querySelector<HTMLElement>(".basalt-event-line"),
+    first: () => root.current?.querySelector<HTMLElement>(LINES) ?? root.current?.querySelector<HTMLElement>(".basalt-event-line") ?? null,
+  });
+  const held = useHeldRows(feed?.gate ?? null, children, root, { isRule: isEventLogRule, fade: fadeEvery, who: "EventLog" });
   // One tab stop: the line last focused, else the first. The attribute is set on the DOM, so the lines' own props never change.
   React.useLayoutEffect(() => {
     const lines = [...(root.current?.querySelectorAll<HTMLElement>(LINES) ?? [])];
@@ -119,245 +118,19 @@ export function EventLog({ label, locale = "en-US", widest = widestDayStamp(loca
           lines[to]!.focus();
         }}
       >
-        {feed ? feed.lines : children}
+        {held ? held.items : children}
       </ul>
   );
-  // The release control hides when nothing it would release is an event (the last waiting event withdrawn, a day rule left): if it held focus, the log's
-  // first line takes it, so focus never stays on a control that is gone; a reader elsewhere is not moved (Astra's red team of #209).
-  const dock = React.useRef<HTMLButtonElement>(null);
-  const hidden = feed !== null && feed.waiting === 0;
-  React.useLayoutEffect(() => {
-    const control = dock.current;
-    if (!hidden || !control || control.ownerDocument.activeElement !== control) return;
-    const line = root.current?.querySelector<HTMLElement>(LINES) ?? root.current?.querySelector<HTMLElement>(".basalt-event-line");
-    if (!line) return;
-    if (!line.hasAttribute("data-event-line")) line.tabIndex = -1;
-    line.focus();
-  }, [hidden]);
   if (!feed) return <WidestContext.Provider value={widest}>{list}</WidestContext.Provider>;
-  // The feed's root holds the release dock, the head's sentinel, the list and the one polite line: engagement is read on it, so moving from a line onto the
-  // control is still in the log, and the wait does not end under a press.
   return (
     <WidestContext.Provider value={widest}>
-      <div className="basalt-event-feed" {...feed.rootProps}>
-        <div className="basalt-back-to-top-dock basalt-event-feed-dock">
-          {/* Button's own markup (a secondary sm with the core arrow-up), written here so a log that never waits does not load Button. */}
-          <button
-            ref={dock}
-            type="button"
-            data-variant="secondary"
-            data-size="sm"
-            className="basalt-button basalt-back-to-top"
-            data-shown={feed.waiting > 0 ? "" : undefined}
-            tabIndex={feed.waiting > 0 ? undefined : -1}
-            aria-hidden={feed.waiting > 0 ? undefined : true}
-            onClick={feed.release}
-          >
-            <Icon icon={ArrowUpGlyph} size={16} />
-            <span className="basalt-button-label">{newLabel(Math.max(1, feed.waiting))}</span>
-          </button>
-        </div>
-        <span ref={feed.head} className="basalt-event-feed-head" aria-hidden="true" />
-        {list}
-        {announce ? <span className="basalt-visually-hidden" role="status" aria-live="polite">{feed.spoken.text ? <span key={feed.spoken.n}>{feed.spoken.text}</span> : null}</span> : null}
-      </div>
+      <FeedShell feed={feed} newLabel={newLabel} announce={announce}>{list}</FeedShell>
     </WidestContext.Provider>
   );
 }
 
-/** Reads a duration token off an element, in milliseconds. */
-const tokenMs = (el: Element, name: string) => {
-  const value = getComputedStyle(el).getPropertyValue(name).trim();
-  return value.endsWith("ms") ? Number.parseFloat(value) : Number.parseFloat(value) * 1000;
-};
-
-/**
- * The newest-first feed (cimip-gaps-3 T2, item 9). Which lines are drawn, which wait, when they arrive, and the one polite line. Lines are keyed and never
- * remounted: a waiting line is left out of the DOM, and the lines on screen keep their nodes, so focus stays where it was.
- */
-function useNewestFirst(on: boolean, children: React.ReactNode, list: React.RefObject<HTMLUListElement | null>, newLabel: (count: number) => string, announce: boolean) {
-  const { held } = useLoops();
-  const reduced = useReducedMotion();
-  const [, bump] = React.useReducer((n: number) => n + 1, 0);
-  const visible = React.useRef<Set<string> | null>(null);
-  const engaged = React.useRef({ pointer: false, focus: false, selecting: false, scrolling: false, headOut: false });
-  const pressed = React.useRef(false);
-  const before = React.useRef<Map<Element, number> | null>(null);
-  const revealed = React.useRef<string[]>([]);
-  const head = React.useRef<HTMLSpanElement>(null);
-  const rootEl = React.useRef<HTMLDivElement | null>(null);
-  // The polite line's words and a count of times said: each saying is a new node in the live region, so a second "1 new event" is spoken too.
-  const [spoken, setSpoken] = React.useState<{ text: string; n: number }>({ text: "", n: 0 });
-
-  const items = on ? (React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement[]) : [];
-  if (on && process.env.NODE_ENV !== "production" && items.some((item) => !String(item.key).startsWith(".$"))) console.warn("Basalt EventLog: a newest-first log's lines each need a stable `key`, or an arrival cannot be told from a line already drawn.");
-  const keys = items.map((item) => String(item.key));
-
-  let waitingKeys: string[] = [];
-  let nextVisible: Set<string> | null = null;
-  if (on) {
-    const seen = visible.current;
-    const firstKept = seen ? keys.findIndex((key) => seen.has(key)) : -1;
-    if (!seen || firstKept < 0) {
-      // A first render, or a render that keeps none of the last lines: a new list, and nothing waits.
-      nextVisible = new Set(keys);
-    } else {
-      nextVisible = new Set(keys.filter((key, i) => seen.has(key) || i > firstKept));
-      const arrivals = keys.slice(0, firstKept);
-      const free = !held && !Object.values(engaged.current).some(Boolean);
-      if (arrivals.length && (free || pressed.current)) {
-        for (const key of arrivals) nextVisible.add(key);
-        revealed.current = arrivals;
-        // Where each line is drawn before the arrivals land, for the move (read before React writes the DOM).
-        if (list.current && !pressed.current) {
-          const map = new Map<Element, number>();
-          for (const li of list.current.children) map.set(li, li.getBoundingClientRect().top);
-          before.current = map;
-        }
-      } else waitingKeys = arrivals;
-    }
-  }
-
-  React.useLayoutEffect(() => {
-    if (!on || !nextVisible) return;
-    visible.current = nextVisible;
-    const landed = revealed.current;
-    revealed.current = [];
-    const wasPressed = pressed.current;
-    pressed.current = false;
-    const from = before.current;
-    before.current = null;
-    const el = list.current;
-    if (!landed.length || !el) return;
-    const nodes = [...el.children] as HTMLElement[];
-    if (wasPressed) {
-      // A press lands at once, brings the head into view at once, and focuses the first new line (a plain line takes tabindex -1, with no ring).
-      head.current?.scrollIntoView({ block: "nearest" });
-      // The released rows are the first `landed` rows; the first event line among them takes focus, past a rule that arrived with them.
-      const released = nodes.slice(0, landed.length);
-      const holder = released.find((li) => li.querySelector(".basalt-event-line"));
-      // With no event among them (only a rule landed), focus never stays on the control that is going: the log's first line takes it (shadcn logic audit,
-      // item 9).
-      const target = holder?.querySelector<HTMLElement>("[data-event-line]") ?? holder?.querySelector<HTMLElement>(".basalt-event-line") ?? el.querySelector<HTMLElement>(LINES);
-      if (target) { if (!target.hasAttribute("data-event-line")) target.tabIndex = -1; target.focus({ preventScroll: true }); }
-      return;
-    }
-    if (!from || held) return;
-    const arrivals = nodes.filter((li) => !from.has(li));
-    const easing = getComputedStyle(el).getPropertyValue("--basalt-ease-out").trim() || "ease-out";
-    for (const li of arrivals) li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: tokenMs(li, reduced ? "--basalt-duration-fast" : "--basalt-duration-base"), easing });
-    if (reduced) return;
-    const moves: [HTMLElement, number][] = [];
-    for (const li of nodes) {
-      const was = from.get(li);
-      if (was === undefined) continue;
-      const dy = was - li.getBoundingClientRect().top;
-      if (Math.abs(dy) >= 0.5) moves.push([li, dy]);
-    }
-    // As Reflow: past 48 lines that would move, they land at once.
-    if (moves.length > REFLOW_BOUND) return;
-    for (const [li, dy] of moves) li.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }], { duration: tokenMs(li, "--basalt-duration-slow"), easing });
-  });
-
-  // ---- what engages the reader: read on the feed's root, the scroll, the selection and whether the head is in view
-  const waiting = items.filter((item) => waitingKeys.includes(String(item.key)) && item.type !== EventLogRule).length;
-  const waitingAny = waitingKeys.length > 0;
-  const waitingRef = React.useRef(false);
-  waitingRef.current = waitingAny;
-  const settle = React.useCallback(() => { if (waitingRef.current) bump(); }, []);
-  React.useEffect(() => {
-    if (!on) return;
-    let rest: ReturnType<typeof setTimeout> | undefined;
-    const onScroll = () => {
-      engaged.current.scrolling = true;
-      clearTimeout(rest);
-      rest = setTimeout(() => { engaged.current.scrolling = false; settle(); }, SCROLL_REST_MS);
-    };
-    const onSelection = () => {
-      const selection = document.getSelection();
-      const root = rootEl.current;
-      const now = Boolean(selection && !selection.isCollapsed && root && selection.anchorNode && root.contains(selection.anchorNode));
-      if (now === engaged.current.selecting) return;
-      engaged.current.selecting = now;
-      if (!now) settle();
-    };
-    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    document.addEventListener("selectionchange", onSelection);
-    let observer: IntersectionObserver | undefined;
-    if (head.current && typeof IntersectionObserver !== "undefined") {
-      observer = new IntersectionObserver(([entry]) => {
-        const out = !entry?.isIntersecting;
-        if (out === engaged.current.headOut) return;
-        engaged.current.headOut = out;
-        if (!out) settle();
-      });
-      observer.observe(head.current);
-    }
-    return () => { window.removeEventListener("scroll", onScroll, { capture: true }); document.removeEventListener("selectionchange", onSelection); observer?.disconnect(); clearTimeout(rest); };
-  }, [on, settle]);
-
-  // ---- the one polite line: the count, 400ms after a burst's last arrival, then not again for 10 seconds (the next says the total since)
-  const heard = React.useRef<string[] | null>(null);
-  const since = React.useRef(0);
-  const lastSaid = React.useRef(-Infinity);
-  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const keyText = keys.join("\u0000");
-  React.useEffect(() => {
-    if (!on) return;
-    const known = heard.current;
-    heard.current = keys;
-    if (!known) return;
-    // Only arrivals count, by the feed's own rule: lines new since the last render that stand above the first line that was there. A line added
-    // below is not news, and a render that keeps none of the last lines is a new list, so nothing is said.
-    const was = new Set(known);
-    const firstKept = keys.findIndex((key) => was.has(key));
-    if (firstKept < 0) return;
-    const fresh = items.slice(0, firstKept).filter((item) => item.type !== EventLogRule && !was.has(String(item.key))).length;
-    if (!fresh || !announce) return;
-    since.current += fresh;
-    clearTimeout(timer.current);
-    const say = () => { lastSaid.current = Date.now(); const text = newLabel(since.current); setSpoken((was) => ({ text, n: was.n + 1 })); since.current = 0; };
-    timer.current = setTimeout(function wait() {
-      const left = lastSaid.current + QUIET_MS - Date.now();
-      if (left > 0) { timer.current = setTimeout(wait, left); return; }
-      say();
-    }, SETTLE_MS);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, keyText, announce]);
-  React.useEffect(() => () => clearTimeout(timer.current), []);
-
-  if (!on) return null;
-  const drawn = items.filter((item) => nextVisible?.has(String(item.key)));
-  return {
-    lines: drawn,
-    // The count is of events: a day rule waiting alone is held with no control (it lands when the reader lets the log go), never "1 new event".
-    waiting,
-    head,
-    spoken,
-    release: () => { pressed.current = true; bump(); },
-    rootProps: {
-      ref: rootEl,
-      onPointerEnter: () => { engaged.current.pointer = true; },
-      onPointerLeave: () => { engaged.current.pointer = false; settle(); },
-      onFocus: () => { engaged.current.focus = true; },
-      onBlur: (event: React.FocusEvent) => {
-        if (event.relatedTarget instanceof Node && rootEl.current?.contains(event.relatedTarget)) return;
-        engaged.current.focus = false;
-        settle();
-      },
-    },
-  };
-}
-
-export interface EventLogRuleProps extends Omit<React.ComponentProps<"li">, "children"> {
-  /** A day ("Nov 17") or where new events begin ("New since you left"). */
-  children: string;
-}
-
-/** A labelled rule: a hairline either side of a 12px tertiary word. Not focusable, and no line of its own to read. */
-export function EventLogRule({ children, className, ...props }: EventLogRuleProps) {
-  return <li {...props} className={join("basalt-event-rule", className)}><span aria-hidden="true" className="basalt-event-rule-line" /><span className="basalt-event-rule-word">{children}</span><span aria-hidden="true" className="basalt-event-rule-line" /></li>;
-}
+const isEventLogRule = (item: React.ReactElement) => item.type === EventLogRule;
+const fadeEvery = () => true;
 
 export interface EventLineProps extends Omit<React.ComponentProps<"a">, "children" | "ref" | "href"> {
   verb: React.ReactNode;

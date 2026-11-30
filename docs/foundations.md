@@ -4030,7 +4030,7 @@ count keeps `space-1` more on each side: 8px between an arrow and the count, the
 
 **A list renders a bounded set, and every row it renders is real.** Find in page, selection, screen readers, the keys and print see every
 rendered row. A long table or document list pages with `ListBand` and `Pagination`; a feed loads earlier entries on request (`Stream`, the
-event log); a popup (`Select`, `Combobox`, `CommandMenu`, a `MultiSelect` checklist) that would hold hundreds of items searches on the server
+event log, a stream of events in the trace); a popup (`Select`, `Combobox`, `CommandMenu`, a `MultiSelect` checklist) that would hold hundreds of items searches on the server
 instead and says how many matches it left out. Basalt has no virtualizer and no component uses `content-visibility: auto`. The measured
 costs in the package README ("Long lists") are evidence for the workloads they measured, not limits; a product screen whose interaction
 misses the 200 ms budget is what opens the question of a virtualizer, and that component would keep row and set positions announced, focus
@@ -4755,9 +4755,16 @@ at it, as a `Terminal` does, and says what must be heard through `StatusLine`. B
   while it waits. A failed or waiting step draws its word ("Failed", "Waiting", or the app's) at 500 in primary before its sentence, as a refused
   command's word is; a running or done step's word is said and not drawn, unless the app gives one ("Skipped"). The running, failed and waiting sentences
   are primary and done ones secondary: ink marks where the work is, and colour is only the danger dot beside its word. A step with detail is a
-  disclosure row; when any step has detail, every step keeps the chevron's seat, so the metas line up. It is not a live region. Which to use:
-  `RunTimeline` is a run's own view (details always drawn, its own window); `ActivityList` is the light four-state list with no times or nesting; a
-  trace (`TraceList`, `TraceStep`) is an agent's turn in a conversation. New agent work uses the trace.
+  disclosure row; when any step has detail, every step keeps the chevron's seat, so the metas line up. It is not a live region. Which to use (the
+  event-trace decision, section 8):
+
+  | Use | For |
+  | --- | --- |
+  | `EventLog` | One-line events that each go somewhere, such as notifications, an audit trail of links or a session log. Mono, the time first, one roving tab stop, unread dots. No payloads, states or nesting. |
+  | `TraceList time="clock"` | A stream of events with payloads, states or nesting, such as an incident's timeline, a deploy's events, or a webhook or CI feed. Oldest or newest first. |
+  | `Trace` | An agent's turn in a conversation. New agent work uses the trace. |
+  | `RunTimeline` | A run's own view, details always drawn, in its own window. |
+  | `ActivityList` | The light four-state list, with no times or nesting. |
 - **Presence with a duration** (`Presence`): a `Badge`, plain beside a name or in its outline: the success dot while active, the hollow ring while
   away, the tertiary dot while offline, and always the state's word ("Active", "Away", "Offline", or the app's). With `since`, how long it has lasted
   follows the word in its ink ("Away 6 min"): nothing under a minute (the element is there, empty and hidden, so a server's render and the
@@ -4943,7 +4950,8 @@ buttons and prints a source line as text.
 Work that runs in stages and reports as it goes: a deploy pipeline, a CI job list, an agent's run. Seven parts carry it (`StageMark`,
 `StageList` and `StageRail` with their `RunStage` rows, `RunTimeline` with its `RunStep` rows, `RunTimer`, `StageBadge` and `RunAnnouncer`), and
 `Terminal` takes stage lines. The trace family (`TraceList`, `TraceStep`, `TraceThought`, `TraceDiff` and the kind glyphs; see [The trace](#the-trace))
-draws an agent's turn on the same marks, words and timer. Nothing new is named `stage` alone: `Stage` is the full-bleed art, and every class here begins `basalt-run-`
+draws an agent's turn on the same marks, words and timer, and with `time="clock"` any stream of events (see A stream of events under The trace; which to
+use is the table beside `ActivityList`). Nothing new is named `stage` alone: `Stage` is the full-bleed art, and every class here begins `basalt-run-`
 (the skill's `run-`, in its `runs` module).
 
 - **The nine states and their mark.** One mark a state at 16px (`size-icon-sm`; 20 and 24 by the status seat's rule), `aria-hidden`, in a seat
@@ -4970,14 +4978,16 @@ draws an agent's turn on the same marks, words and timer. Nothing new is named `
   | `StageBadge` | Always, all nine | | |
   | `Trace`, the head | Always, all nine | | |
   | `TraceStep` | Not started, queued, failed, skipped, canceled, retrying, warning, and any word the app gives; before the sentence, with a colon | Running, passed | |
+  | `TraceStep`, no state (a stream's fact) | No word | No word | |
 
   Every state's word is always in the accessibility tree: after the name in a stage, before the sentence in a `RunTimeline` step and a trace step.
   A state is said once: where the word is drawn the mark is `aria-hidden`; where it is not, the mark is a named image (the log) or a visually
   hidden word stands with the name. A passed stage is its outline check and its duration. **In a trace a passed step's seat holds its kind glyph instead**
   (the owner, DECISIONS 482; the council, agent-trace): what the step did is what a reader scans for, and a column of checks says nothing. Passed is then
   shown by the ring's leaving, the sentence's past tense and the stopped time, and said by the hidden word "Done" at the start of the row's name (the owner, DECISIONS 494: "Passed: Thought about…" read oddly). Every
-  other state in a trace draws its `StageMark` and every other ending draws its word, so only a passed row has a kind glyph and no word. A passed step with
-  no kind keeps the check, and the turn's head always does.
+  other state in a trace draws its `StageMark` and every other ending draws its word, so a row with a kind glyph and no drawn word has happened: a passed
+  step ("Done:", said) or, in a stream, a row with no state (a fact: nothing said). A passed step with no kind keeps the check, and the turn's head always
+  does; a fact with no kind keeps its seat empty.
 - **Nine states** (cimip-gaps-3 T2, DECISIONS 385; the implementation hasn't been reviewed). t1 adds `idle` ("Not started") as the eighth; `warning` is the ninth, default word "Warning", the app giving its own
   ("Expired", "Timed out", "Partial"): `… | "retrying" | "idle" | "warning"`, and every `Record<StageState, …>` has nine keys. **It is an ending:** the time freezes,
   it rolls into a timeline's tail, and a rail's link after it stays empty (only a pass fills); a stage that is late but still going keeps `running` with the app's
@@ -5183,7 +5193,8 @@ are; nothing migrates.
 - **Narrow.** The turn, and a root list with no turn around it, is its own inline-size container. From 340 (`size-breakpoint-container-sm`) a row is one line. Under 340 the result and time go
   under the sentence, start-aligned on its edge, a middle dot between them; the end seat stays on the first line. Heights there are minimums: on touch a
   stacked row is `space-1` above and below, so one sentence line and one facts line are exactly 44; with a fine pointer 46; more lines grow the row. A
-  trace in a `StreamMessage` at 390 is about 290 wide, so it is the narrow form.
+  trace in a `StreamMessage` at 390 is about 290 wide, so it is the narrow form. A stream steps at 480 (`size-breakpoint-container`), where the clock leads
+  the facts line (see A stream of events).
 - **Output** keeps its own component's rule: a `CodeBlock` in a trace is `wrap`; a `Terminal` scrolls a long line inside its own window. Neither is restyled.
 - **Modes.** Tokens only; no new token and no new contrast pair. More contrast: tertiary steps to secondary, so not started, skipped and canceled rows share
   ended rows' ink and their marks and words part them. Forced colours: marks are `currentColor`, words keep their weight and take their row's ink, `CanvasText`
@@ -5203,6 +5214,17 @@ are; nothing migrates.
   thread's port as any scroller: `useFollowEnd` keeps a reader who is at the end there as the trace grows and folds, a close above the end waits and lands
   when they return (Jump to latest included), and a step is never counted as a new message. Never in the reader's own bubble: development warns there, and
   for a trace in a bubble outside a `MessageBlock`.
+- **A stream of events.** Decided by the council (Opus drafted, Fable decided; `.review/council/event-trace/decision.md`); the owner picked the shape
+  (DECISIONS 507); the implementation hasn't been reviewed. A root `TraceList` with no turn is any stream of events (an incident's timeline, a deploy, a
+  webhook or CI feed). `time="clock"` puts when each event happened in the time seat, to the minute in the locale's hour ("2:04 PM"; `time="stamp"`, to
+  the second and 24-hour), in the list's `locale` and `timeZone`, one reserved column down the stream and its nested rows. A row with no state
+  (`state="none"`, the default in a stream) is a fact: its kind glyph in the seat, no word drawn or said, its sentence secondary. So a row with a kind
+  glyph and no drawn word has happened: a passed step ("Done:", said) or a fact (nothing said). A stateful event draws its mark, word and colon as a step
+  does, and its length is a fact before the clock. A stream is one line from 480 of its own width; under it the facts go under the sentence, the clock
+  first, then the result, then the length, a middle dot between. Days are `EventLogRule`s the app places in the root list. `order="newest"` is
+  EventLog's feed: a new row, root or nested, shows at once only while the reader is at the head and not engaged, and otherwise waits behind "3 new
+  events"; the reader's rules read the head as the end. A long stream is windowed by the app ("Earlier events", on the older side), and the list holds
+  its place when rows are put above the reader. One `RunAnnouncer` a stream. No kind set ships: the kinds are the app's glyphs.
 
 ## Loading in the page's own shape
 
@@ -5322,11 +5344,13 @@ implementation hasn't been reviewed by the panel). Candidates D14a, D14b, D15, X
   under each. The prompt is the app's.
 - **A log in fixed slots** (`LogSlots`, `LogSummary`): the last three lines in three slots, 13 on 20, `space-1` of padding, no frame, title row or copy button. Each slot stands
   on `Reserve`, holding the room of the widest line the caller lists. The newest line fades in over `duration-base` (opacity only; at once under reduced motion).
-- **The event log** (`EventLog`, `EventLine`, `EventLogRule`, `EventTime`, `EventText`, and `ListboxOption`'s `leading`; V3, V4, R5). Lines are links or buttons with one tab stop,
+- **The event log** (`EventLog`, `EventLine`, `EventLogRule`, `EventTime`, `EventText`, and `ListboxOption`'s `leading`; V3, V4, R5). For one-line events that each go
+  somewhere; a stream with payloads, states or nesting is a `TraceList time="clock"` (the which-to-use table beside `ActivityList`), and its newest-first feed is
+  this one, shared. Lines are links or buttons with one tab stop,
   or plain lines (cimip-gaps-3 T2, DECISIONS 385; the implementation hasn't been reviewed): an `EventLine` with neither `href` nor `onClick` is a `div` with no tab stop, no hover wash and no pointer, which the arrows, Home and End
   skip (a log of plain lines is a list, with no roving stop); its `object` or `detail` may hold a `Link`, its own tab stop. On touch a line that acts is 44px, a
   plain line its own height. **Newest first** (`order="newest"`, (cimip-gaps-3 T2, DECISIONS 385; the implementation hasn't been reviewed)): the app passes its lines newest first, each with a stable `key`, in DOM order (never a CSS
-  reversal). An arrival (a key not in the last render, above the first line that was) shows at once only while the reader is at the head and not engaged: the head
+  reversal). An arrival (a key not in the last render, above the first line that was; a day rule is not a line) shows at once only while the reader is at the head and not engaged: the head
   in view, focus, the pointer and a selection outside the log's root (the element that holds the release dock and the list), no `data-loops="held"`, no scroll.
   It fades in over `duration-base` and the lines under it move down by transform over `duration-slow` on `ease-out` (past 48, at once; reduced motion, at once
   with a 100ms fade). Otherwise it waits out of the DOM: nothing on screen moves or remounts, focus stays where it was, and the hold makes every arrival wait (the

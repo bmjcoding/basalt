@@ -3,11 +3,15 @@ import * as React from "react";
 
 import { DisclosureRow, DisclosureShell } from "./disclosure-row";
 import { DotSep } from "./dot-sep";
+import { EventLogRule } from "./event-log-rule";
 import { GoArrow } from "./go-arrow";
 import { Icon } from "./icon";
 import { glyphStill } from "./glyph-still";
 import { useLoops } from "./loops";
 import { NewTabGlyph, NewTabWords, opensNewTab } from "./new-tab";
+import { FeedShell, atHead, defaultNewLabel, focusRow, useFeed, useHeldRows, whenAtHead } from "./newest-first";
+import type { FeedGate } from "./newest-first";
+import { Reserve } from "./reserve";
 import { STAGE_WORDS, formatRunTime } from "./run-format";
 import type { Moment, RunTimeGrain, RunTimeScale, StageState } from "./run-format";
 import { rendered } from "./run-stage";
@@ -15,8 +19,9 @@ import { RunTimer, useRunTimeScale } from "./run-timer";
 import { warnRun } from "./run-warn";
 import { safeHref } from "./safe-href";
 import { StageFaces } from "./stage-faces";
+import { formatClock, formatStamp } from "./time-format";
 import { InTrace } from "./trace-context";
-import { tracePort } from "./trace-port";
+import { ownerOf, tracePort } from "./trace-port";
 import type { TracePort } from "./trace-port";
 import type { IconComponent } from "./types";
 import { join } from "./utils";
@@ -55,7 +60,17 @@ declare const process: { env: { NODE_ENV?: string } };
 // frame (the trace is an inline-size container, so a `fit-content` bubble would give it no width), and what it draws reads Basalt's public inks on their fill,
 // which every tint keeps (the tokens' tests sweep it). At 390 it is the narrow form. Never in the reader's own bubble; development warns there, and outside a `MessageBlock`. The reader's
 // rules read the thread's port as they read any scroller: `useFollowEnd` brings a following reader to the end, and that scroll is what lands a part that
-// waited. Nothing here runs at import.
+// waited.
+//
+// A stream of events (the event-trace decision, `.review/council/event-trace/decision.md`; DECISIONS 507 and 508) is a root `TraceList` with no turn and
+// `time="clock"` (or `"stamp"`): when each event happened stands in the time seat, written by `formatClock` (or `formatStamp`) in the list's locale and
+// zone, in a `Reserve` seat holding the list's own widest forms, one column down the stream and its nested rows. A row with no state (`state="none"`, the
+// default there) is a fact: its kind glyph in the seat, no word drawn or said, its sentence secondary, no length. A stateful event draws its mark, word and
+// colon as a step does, its length after the result, the clock after that. The stream is its own container (`basalt-trace-stream`): one line from 480;
+// under it the facts go under the sentence, the clock first, then the result, then the length (grid order; DOM and spoken order stay sentence, result,
+// length, clock). `EventLogRule`s stand in the root list as days. `order="newest"` is the event log's feed (newest-first.tsx): the root's gate holds new rows
+// in every list under it, and the reader's rules read the head as the end. Rows put on the older side (the app's "Earlier events") are history: no fade, never
+// counted, and an oldest-first root holds the reader's place when they land above. Nothing here runs at import.
 
 /**
  * The word said, visually hidden, before a passed step's sentence: "Done" (the owner, DECISIONS 494, from the words review), since "Passed: Thought about…"
@@ -80,6 +95,18 @@ const PartTouch = /* @__PURE__ */ React.createContext<(() => void) | null>(null)
 const ListHost = /* @__PURE__ */ React.createContext<(() => void) | null>(null);
 /** Whether the list a row stands in has drawn its first frame: a row that mounts after it is an arrival, and fades in. */
 const ListDrawn = /* @__PURE__ */ React.createContext<React.RefObject<boolean> | null>(null);
+
+/** How a row came into its list: "arrival" (it fades in), "still" (a press released it, or its parent is closed: no fade) or "history" (put on the older side: no fade, and not an arrival). Read once, when the row mounts. */
+type Entry = "arrival" | "still" | "history";
+const RowEntry = /* @__PURE__ */ React.createContext<Entry>("arrival");
+
+/** A stream's time seat, set by its root list: the form, the zone and locale, and the widest forms the seat reserves. Null in a trace ("length"). */
+interface Stream { time: "clock" | "stamp"; timeZone?: string; locale: string | string[]; widest: Record<string, string> }
+const StreamTime = /* @__PURE__ */ React.createContext<Stream | null>(null);
+/** The root's newest-first gate, for every list under it. */
+const FeedContext = /* @__PURE__ */ React.createContext<FeedGate | null>(null);
+/** Every part that holds this list is open: a newest-first list holds its new rows only while it is drawn. */
+const PanelOpen = /* @__PURE__ */ React.createContext(true);
 
 // ---- What opens by itself (section 8)
 
@@ -235,12 +262,15 @@ const tokenMs = (el: Element, name: string) => {
 /** A row that arrives after its list's first frame fades in: `duration-base` on `ease-out`, opacity only; `duration-fast` under reduced motion; at once under the hold or in print. */
 function useArrival(ref: React.RefObject<HTMLElement | null>) {
   const drawn = React.useContext(ListDrawn);
-  const [arrival] = React.useState(() => drawn?.current === true);
+  const entry = React.useContext(RowEntry);
+  // History (rows put on the older side) is not an arrival; a row a press released is, and lands with no fade.
+  const [arrival] = React.useState(() => drawn?.current === true && entry !== "history");
+  const [fades] = React.useState(() => arrival && entry === "arrival");
   const { held } = useLoops();
   const fade = React.useRef<Animation | null>(null);
   React.useLayoutEffect(() => {
     const el = ref.current;
-    if (!arrival || !el || held || typeof el.animate !== "function" || window.matchMedia?.("print").matches) return;
+    if (!fades || !el || held || typeof el.animate !== "function" || window.matchMedia?.("print").matches) return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     fade.current = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: tokenMs(el, reduced ? "--basalt-duration-fast" : "--basalt-duration-base") || 0, easing: getComputedStyle(el).getPropertyValue("--basalt-ease-out").trim() || "ease-out" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -256,9 +286,14 @@ const safeRel = (target: string | undefined, rel: string | undefined) =>
 export interface TraceStepProps {
   /** The sentence, in its state's tense: "Searching deploys" while it runs, "Searched deploys" once it passed. `code` in it is Geist Mono at the row's size. */
   title: React.ReactNode;
-  /** Any of the nine states. Left out: passed. */
-  state?: StageState;
-  /** The step's kind at 16, shown in the seat once it has passed: a core glyph (`SearchGlyph`, `EditGlyph`), a `TraceKind` module, or the app's Phosphor Bold glyph. */
+  /**
+   * Any of the nine states, or "none": an event with no state (a fact), its kind glyph in the seat and no word drawn or said. Left out: "none" in a
+   * `time="clock"` or `"stamp"` list (a stream), passed in a `"length"` list (a trace).
+   */
+  state?: StageState | "none";
+  /** When the event happened: drawn in the time seat of a `"clock"` or `"stamp"` list (else `start` is read). */
+  at?: Moment;
+  /** The step's kind at 16, shown in the seat once it has passed, or always for a fact: a core glyph (`SearchGlyph`, `EditGlyph`), a `TraceKind` module, or the app's Phosphor Bold glyph. */
   icon?: IconComponent;
   /** The app's word for the state ("Retrying, 2 of 3", "Waiting for approval", "Canceled by Dana"). Always drawn, in its state's ink, before the sentence. */
   word?: string;
@@ -309,22 +344,54 @@ export interface TraceStepProps {
   className?: string;
 }
 
-/** The seat: the state's mark, or a passed step's kind, in one face stack. */
-function Seat({ state, icon }: { state: StageState; icon?: IconComponent }) {
+/** The seat: the state's mark, or a passed step's kind, in one face stack; a fact's kind glyph alone (no check fallback: with no `icon` the seat is kept and empty). */
+function Seat({ state, icon }: { state: StageState | "none"; icon?: IconComponent }) {
+  if (state === "none") {
+    return (
+      <span className="basalt-run-mark" data-state="none" data-size={16} aria-hidden="true">
+        <span className="basalt-run-mark-face" data-state="none" data-kind="">{icon ? <Icon icon={icon} size={16} /> : null}</span>
+      </span>
+    );
+  }
   return <StageFaces state={state} passed={icon} />;
+}
+
+/**
+ * When the event happened, in the stream's time seat: `formatClock` ("2:04 PM") or `formatStamp` ("14:04:12") in the list's locale and zone, in a `time`
+ * with the ISO instant, drawn as the timer's seat is (the same font, size and ink). It does not tick. With no moment the seat is kept and empty.
+ */
+function Clock({ at, stream }: { at: Moment | undefined; stream: Stream }) {
+  const ms = at === undefined ? undefined : new Date(at).getTime();
+  const valid = ms !== undefined && Number.isFinite(ms);
+  const text = valid ? (stream.time === "stamp" ? formatStamp : formatClock)(ms, { timeZone: stream.timeZone, locale: stream.locale }).text : " ";
+  return (
+    <time className="basalt-trace-clock" dateTime={valid ? new Date(ms).toISOString() : undefined} suppressHydrationWarning>
+      <Reserve live show="now" alternatives={{ now: text, ...stream.widest }} />
+    </time>
+  );
 }
 
 /** One row of a trace. See the module note. */
 export function TraceStep({
-  title, state = "success", icon, word, result, start, end, carried, since, format, spoken, children, autoOpen, open, defaultOpen, onOpenChange, wrap = false,
+  title, state: given, at, icon, word, result, start, end, carried, since, format, spoken, children, autoOpen, open, defaultOpen, onOpenChange, wrap = false,
   hiddenUntilFound, href, target, rel, newTabLabel, onPress, id, className,
 }: TraceStepProps) {
+  const stream = React.useContext(StreamTime);
+  // Left out, a row is a fact in a stream and passed in a trace. A fact has no run: no word, no length, and the run never opens it.
+  const kind = given ?? (stream ? "none" : "success");
+  const fact = kind === "none";
+  const state: StageState = fact ? "success" : kind;
   const safe = href === undefined ? null : safeHref(href);
   const hasDetail = rendered(children);
   if (process.env.NODE_ENV !== "production") {
     if (href !== undefined && safe === null) warnRun("TraceStep", `\`href\` ${JSON.stringify(href)} is not a safe link (safeHref refused it): the row is drawn as a plain row.`);
     if ((href !== undefined || onPress) && hasDetail) warnRun("TraceStep", "a step is one form: a link or an overlay row draws no detail. Give the detail to a fold row, or open it in the overlay.");
     if (href !== undefined && onPress) warnRun("TraceStep", "`href` and `onPress` together: the row is a link, and `onPress` is not called.");
+    if (fact && !icon) warnRun("TraceStep", "a row with no state has no check to fall back on: give every event its kind with `icon`, or its seat is empty.");
+    if (fact && word !== undefined) warnRun("TraceStep", "a row with no state has no state to word: `word` is not drawn. Write what happened in the sentence.");
+    if (fact && (end !== undefined || carried !== undefined || since !== undefined)) warnRun("TraceStep", "a row with no state has no length: `end`, `carried` and `since` are not read (`start` alone is read as `at`).");
+    if (stream && at === undefined && start === undefined) warnRun("TraceStep", "a row in a stream needs `at` (or `start`): with neither its clock's seat is empty.");
+    if (!stream && at !== undefined) warnRun("TraceStep", "`at` is read only in a `time=\"clock\"` or `\"stamp\"` list.");
   }
   const form = safe !== null ? "link" : href === undefined && onPress ? "overlay" : href === undefined && hasDetail ? "fold" : "plain";
   const newTab = form === "link" && opensNewTab(target);
@@ -335,7 +402,7 @@ export function TraceStep({
   // The default reads the step's direct children: a thought or a sub-task follows its run; anything else is output, opened once by a failure or a warning.
   const directList = React.Children.toArray(children).some((child) => React.isValidElement(child) && child.type === TraceList);
   // Only a fold opens: a link, an overlay opener and a plain row have no detail, so the run never proposes one (and never calls `onOpenChange` for one).
-  const rule: Rule = form !== "fold" ? "never" : autoOpen ?? (directList || React.Children.toArray(children).some((child) => React.isValidElement(child) && child.type === TraceThought) ? "running" : "failure");
+  const rule: Rule = form !== "fold" || fact ? "never" : autoOpen ?? (directList || React.Children.toArray(children).some((child) => React.isValidElement(child) && child.type === TraceThought) ? "running" : "failure");
   const part = usePart({ rule, state, arrival, open, defaultOpen, onOpenChange });
   const Still = glyphStill();
   const host = part.host;
@@ -344,21 +411,24 @@ export function TraceStep({
   const [holdsList, setHoldsList] = React.useState(directList);
   const hostList = React.useCallback(() => setHoldsList(true), []);
   const parentTouch = React.useContext(PartTouch);
+  const parentOpen = React.useContext(PanelOpen);
 
-  const drawn = word !== undefined || DRAWN[state];
+  // A fact draws no word and says none: its name is its sentence, result and clock.
+  const drawn = !fact && (word !== undefined || DRAWN[state]);
   const said = word ?? (state === "success" ? PASSED_WORD : STAGE_WORDS[state]);
   const sentence = (
     <>
-      {drawn ? <><span className="basalt-trace-word" data-state={state}>{said}:</span>{" "}</> : <span className="basalt-visually-hidden">{said}: </span>}
+      {fact ? null : drawn ? <><span className="basalt-trace-word" data-state={state}>{said}:</span>{" "}</> : <span className="basalt-visually-hidden">{said}: </span>}
       {title}
       {newTab ? <NewTabWords label={newTabLabel} /> : null}
     </>
   );
-  const timed = start !== undefined;
-  const meta = facts(result, timed ? <RunTimer start={start} end={end} carried={carried} since={since} format={format} spoken={spoken} whenHeld="hidden" /> : null);
+  const timed = start !== undefined && !fact;
+  const length = timed ? <RunTimer start={start} end={end} carried={carried} since={since} format={format} spoken={spoken} whenHeld="hidden" /> : null;
+  const meta = stream ? streamFacts(result, length, at ?? start, stream) : facts(result, length);
 
   const li = (row: React.ReactNode) => (
-    <li ref={setHost} id={id} className={join("basalt-trace-step", className)} data-state={state} data-form={form} data-facts={meta ? "" : undefined} data-word={drawn ? "" : undefined}>
+    <li ref={setHost} id={id} className={join("basalt-trace-step", className)} data-state={kind} data-form={form} data-facts={meta ? "" : undefined} data-word={drawn ? "" : undefined}>
       {row}
     </li>
   );
@@ -368,7 +438,7 @@ export function TraceStep({
       <Still.Provider value={part.still}>
       <DisclosureRow
         title={sentence}
-        mark={<Seat state={state} icon={icon} />}
+        mark={<Seat state={kind} icon={icon} />}
         meta={meta}
         wrap={wrap}
         open={part.open}
@@ -378,7 +448,9 @@ export function TraceStep({
       >
         <PartTouch.Provider value={part.touch}>
           <ListHost.Provider value={hostList}>
-            <Still.Provider value={false}>{children}</Still.Provider>
+            <PanelOpen.Provider value={parentOpen && part.open}>
+              <Still.Provider value={false}>{children}</Still.Provider>
+            </PanelOpen.Provider>
           </ListHost.Provider>
         </PartTouch.Provider>
       </DisclosureRow>
@@ -387,7 +459,7 @@ export function TraceStep({
   }
 
   const cue = form === "link" ? (newTab ? <NewTabGlyph /> : <GoArrow />) : form === "overlay" ? <Icon icon={ArrowsOutSimpleIcon} size={16} /> : null;
-  const inside = <DisclosureShell mark={<Seat state={state} icon={icon} />} title={sentence} meta={meta} end={cue} />;
+  const inside = <DisclosureShell mark={<Seat state={kind} icon={icon} />} title={sentence} meta={meta} end={cue} />;
   // A press on a link or an overlay opener touches every part that holds it, so a turn the reader is working in never folds under them (or behind their sheet).
   return li(
     <div className="basalt-disclosure" data-marked="" data-wrap="">
@@ -420,27 +492,84 @@ function facts(result: React.ReactNode, time: React.ReactNode) {
   );
 }
 
+/**
+ * A stream row's facts, in DOM and spoken order: the result, the length, the clock, a hidden ", " before them and between them ("Failed: Deploy 4807 to
+ * us-east-1, health check timed out, 44 seconds, 2:07 PM"). From 480 they end the line, the seats space-3 apart; under it they go under the sentence in the
+ * order clock, result, length (grid order), a middle dot between each two that are drawn. The clock's seat is always there, so every stacked row has its
+ * facts line from its first frame.
+ */
+function streamFacts(result: React.ReactNode, length: React.ReactNode, at: Moment | undefined, stream: Stream) {
+  const hasResult = rendered(result);
+  const hasLength = rendered(length);
+  const hasClock = at !== undefined;
+  return (
+    <>
+      {hasResult || hasLength || hasClock ? <span className="basalt-said">, </span> : null}
+      {hasResult ? <span className="basalt-trace-result">{result}</span> : null}
+      {hasResult && hasLength ? <DotSep spaced className="basalt-trace-dot" data-before="length" /> : null}
+      {length}
+      {(hasResult || hasLength) && hasClock ? <DotSep spaced className="basalt-trace-dot" data-before="clock" /> : null}
+      <Clock at={at} stream={stream} />
+    </>
+  );
+}
+
 export interface TraceListProps extends Omit<React.ComponentProps<"ol">, "children"> {
-  /** Names the list ("Agent’s steps"; a sub-task’s: "Steps checking the database"). Required on every list; development warns. */
+  /** Names the list ("Agent’s steps"; a sub-task’s: "Steps checking the database"; a stream's: "INC-2291 events"). Required on every list; development warns. */
   label?: string;
   /** One scale for every time in the list and the lists inside it (`RunTimer`'s). Only the root list's is read. */
   timeScale?: RunTimeScale;
-  /** `TraceStep` rows, oldest first, append-only. */
+  /**
+   * What the time seat holds, read on the root list only (a nested list follows its root): "length" (the default, the agent trace); "clock", when the event
+   * happened, to the minute in the locale's hour ("2:04 PM"); "stamp", to the second, 24-hour ("14:04:12"). A "clock" or "stamp" list is a stream of events.
+   */
+  time?: "length" | "clock" | "stamp";
+  /** The zone the clocks are written in (default: the browser's). A server render passes it, with `locale`, so the hour agrees. Root list only. */
+  timeZone?: string;
+  /** The locale the clocks are written in. Default `en-US`. Root list only. */
+  locale?: string | string[];
+  /**
+   * "oldest" (the default): rows are appended at the end. "newest": the app passes rows newest first, each with a stable `key`, at every depth; a new row
+   * shows at once only while the reader is at the head and not engaged, and otherwise waits behind "3 new events" (the event log's feed). Root list only.
+   */
+  order?: "oldest" | "newest";
+  /** `order="newest"` only: the waiting count's words, on the control and in the one polite line. Default "1 new event", "3 new events". */
+  newLabel?: (count: number) => string;
+  /** `order="newest"` only: says the count once a burst has settled (400ms), then not again for 10 seconds. Default true. */
+  announce?: boolean;
+  /** `TraceStep` rows (and in a root list, `EventLogRule` days): oldest first and appended, or newest first with `order="newest"`. */
   children: React.ReactNode;
 }
 
+const isDayRule = (item: React.ReactElement) => item.type === EventLogRule;
+const fadeRule = (row: HTMLElement) => row.classList.contains("basalt-event-rule");
+const rowControl = (row: Element) => (row.classList.contains("basalt-trace-step") ? row.querySelector<HTMLElement>(":scope > .basalt-disclosure > .basalt-disclosure-row") : null);
+const keyOf = (item: React.ReactElement) => String(item.key);
+
 /**
- * The list of a trace's steps: an `ol` named by `label`. On its own it is a flat record with no head (a run’s record on a review page); inside a `TraceStep` it is a
- * sub-task's steps, indented to the sentence. The root list is the trace's container, for the narrow form under 340. Two levels below the turn at most: a
- * third nested list warns in development (flatten the rest into the step's output, or open it in a `Sheet`).
+ * The widest forms a stream's clock seat reserves, read from the formatter in the list's locale: the clock at 10:08 and at 22:08 ("10:08 AM", "10:08 PM";
+ * "10:08", "22:08" where the hour is 24-hour), or one stamp. Written in UTC: a zone moves the hour, never the form, so the width is the locale's alone.
  */
-export function TraceList({ label, timeScale = "seconds", className, children, ...props }: TraceListProps) {
+function widestClocks(time: "clock" | "stamp", locale: string | string[]): Record<string, string> {
+  if (time === "stamp") return { widest: formatStamp(Date.UTC(2026, 0, 1, 22, 8, 8), { timeZone: "UTC", locale }).text };
+  return { am: formatClock(Date.UTC(2026, 0, 1, 10, 8), { timeZone: "UTC", locale }).text, pm: formatClock(Date.UTC(2026, 0, 1, 22, 8), { timeZone: "UTC", locale }).text };
+}
+
+/**
+ * The list of a trace's steps: an `ol` named by `label`. On its own it is a flat record with no head (a run’s record on a review page), or with `time="clock"`
+ * a stream of events; inside a `TraceStep` it is a sub-task's steps, indented to the sentence. The root list is the trace's container, for the narrow form
+ * under 340 (a stream's under 480). Two levels below the turn at most: a third nested list warns in development (flatten the rest into the step's output,
+ * or open it in a `Sheet`).
+ */
+export function TraceList({ label, timeScale = "seconds", time, timeZone, locale, order, newLabel, announce = true, className, children, ...props }: TraceListProps) {
   const depth = React.useContext(ListDepth);
   const root = depth === 0;
   const ref = React.useRef<HTMLOListElement>(null);
   // Inside a turn, the turn owns the scale (its head's time is in the same column) and the port; a root list with no turn makes its own.
   const inherited = React.useContext(RootPort);
   const owns = root && inherited === null;
+  const parentGate = React.useContext(FeedContext);
+  const drawnOpen = React.useContext(PanelOpen);
   const { provide } = useRunTimeScale(timeScale);
   const [port] = React.useState(() => tracePort(() => ref.current));
   React.useEffect(() => (owns ? port.start() : undefined), [owns, port]);
@@ -450,9 +579,88 @@ export function TraceList({ label, timeScale = "seconds", className, children, .
   // A list inside a step's detail tells the step it is there, so the step keeps its panel mounted while closed from now on.
   const host = React.useContext(ListHost);
   React.useLayoutEffect(() => { if (!root) host?.(); }, [root, host]);
+
+  // ---- a stream (the event-trace decision, sections 1 to 3): the root's time seat, its zone and locale, and the widest forms its seat holds
+  const mode = owns ? time ?? "length" : "length";
+  const tongue = locale ?? "en-US";
+  const tongueKey = JSON.stringify(tongue);
+  const stream = React.useMemo<Stream | null>(
+    () => (mode === "length" ? null : { time: mode, timeZone, locale: tongue, widest: widestClocks(mode, tongue) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mode, timeZone, tongueKey],
+  );
+
+  // ---- newest first (section 5): the root holds the gate; every list under it holds its own new rows while the gate is shut and it is drawn
+  const words = newLabel ?? defaultNewLabel;
+  const feed = useFeed(owns && order === "newest", {
+    newLabel: words,
+    announce,
+    focusOf: rowControl,
+    first: () => ref.current?.querySelector<HTMLElement>(".basalt-trace-step > .basalt-disclosure > .basalt-disclosure-row") ?? null,
+  });
+  const gate = owns ? feed?.gate ?? null : parentGate;
+  const held = useHeldRows(gate, children, ref, { isRule: isDayRule, holds: drawnOpen, fade: fadeRule, who: "TraceList" });
+  // The reader's rules read the head as the end in a newest-first trace: the feed's sentinel answers "at the edge", so arrivals and folds share one definition.
+  const feedGate = feed?.gate ?? null;
+  const rootPort = React.useMemo<TracePort>(
+    () => (feedGate ? { atEnd: () => atHead(feedGate), below: port.below, whenAtEnd: (fn) => whenAtHead(feedGate, fn) } : port),
+    [feedGate, port],
+  );
+
+  // ---- history (section 6): rows put on the older side (above the first kept event of an oldest-first list, under the last of a newest-first one) never
+  // fade and are never arrivals; an oldest-first root holds the reader's place when they land above, and gives focus to the first row loaded when the app's
+  // control goes in the same update.
+  const items = held ? held.items : (React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement[]);
+  const keys = items.map(keyOf);
+  const seen = React.useRef<string[] | null>(null);
+  let history: Set<string> = held ? held.history : new Set();
+  const still: Set<string> = held ? held.still : new Set();
+  const anchor = React.useRef<{ node: Element; top: number } | null>(null);
+  const lost = React.useRef<Element | null>(null);
+  if (!held && seen.current) {
+    const was = new Set(seen.current);
+    const firstKept = keys.findIndex((key, i) => was.has(key) && !isDayRule(items[i]!));
+    if (firstKept > 0) {
+      history = new Set(keys.slice(0, firstKept).filter((key) => !was.has(key)));
+      // The first kept row's top before React writes the DOM (render reads the last commit's layout); the same row is read again after.
+      const node = history.size && owns ? ref.current?.children[seen.current.indexOf(keys[firstKept]!)] : undefined;
+      if (node) anchor.current = { node, top: node.getBoundingClientRect().top };
+    }
+  }
+  if (owns && history.size && typeof document !== "undefined") {
+    const active = document.activeElement;
+    lost.current = active && active !== document.body && !ref.current?.contains(active) ? active : null;
+  }
+  React.useLayoutEffect(() => {
+    seen.current = keys;
+    const mark = anchor.current;
+    anchor.current = null;
+    if (mark && mark.node.isConnected) {
+      // Only the difference measured is corrected, so an engine that anchors the scroll by itself is not corrected twice.
+      const dy = mark.node.getBoundingClientRect().top - mark.top;
+      if (Math.abs(dy) >= 0.5) {
+        const owner = ownerOf(ref.current);
+        (owner ?? window).scrollBy({ top: dy, behavior: "instant" });
+      }
+    }
+    const gone = lost.current;
+    lost.current = null;
+    if (!gone || gone.isConnected || !ref.current) return;
+    // The app's "Earlier events" went in this update (nothing earlier is left): focus moves to the first row loaded, never to nothing.
+    const nodes = ref.current.children;
+    for (let i = 0; i < keys.length; i += 1) {
+      if (!history.has(keys[i]!)) continue;
+      const target = nodes[i] ? rowControl(nodes[i]!) : null;
+      if (target) { focusRow(target, true); break; }
+    }
+  });
+
   if (process.env.NODE_ENV !== "production") {
     if (!label && !props["aria-label"] && !props["aria-labelledby"]) warnRun("TraceList", "name the list with `label` (the agent's steps; a sub-task's own steps).");
     if (depth >= 2) warnRun("TraceList", "a trace nests two levels below its turn at most: flatten the rest into the step's output, or open it in a Sheet.");
+    if (!owns && (time !== undefined || timeZone !== undefined || locale !== undefined || order !== undefined || newLabel !== undefined)) warnRun("TraceList", "`time`, `timeZone`, `locale`, `order` and `newLabel` are read on the root list only: a nested list follows its root.");
+    if (!root && items.some(isDayRule)) warnRun("TraceList", "a day rule stands in the root list only, never in a nested one.");
+    if (owns && stream && order !== "newest" && items.some((item) => !keyOf(item).startsWith(".$"))) warnRun("TraceList", "give every row of a stream a stable `key`, so rows put above the first (\"Earlier events\") hold the reader's place.");
   }
   React.useEffect(() => {
     if (process.env.NODE_ENV === "production" || !root) return;
@@ -463,20 +671,31 @@ export function TraceList({ label, timeScale = "seconds", className, children, .
     if (bubble.closest(".basalt-message[data-own]")) warnRun("TraceList", "a trace is never in the reader's own bubble: it is the agent's work, in the agent's message.");
     else if (!block || !bubble.contains(block)) warnRun("TraceList", "in a Message bubble a trace goes in a MessageBlock (it paints Basalt's own inks, as a DisclosureRow does).");
   }, [root]);
+  // Each row is told once, when it mounts, how it came: an arrival (it fades), a row landing still (a press, a closed parent) or history.
+  const rows = items.map((item) => {
+    const key = keyOf(item);
+    return <RowEntry.Provider key={key} value={history.has(key) ? "history" : still.has(key) ? "still" : "arrival"}>{item}</RowEntry.Provider>;
+  });
   const list = (
     // An explicit list role: WebKit exposes a list drawn with no markers, outside a navigation landmark, as a group, so list navigation would miss the
     // steps and a sub-task's boundary (as Stream and ActivityList already say). Its items stay listitems.
-    <ol role="list" {...props} ref={ref} aria-label={label ?? props["aria-label"]} className={join("basalt-trace-list", className)} data-root={root ? "" : undefined}>
+    <ol role="list" {...props} ref={ref} aria-label={label ?? props["aria-label"]} className={join("basalt-trace-list", className)} data-root={root ? "" : undefined} data-time={owns && stream ? stream.time : undefined}>
       <ListDepth.Provider value={depth + 1}>
-        <ListDrawn.Provider value={drawn}>{children}</ListDrawn.Provider>
+        <ListDrawn.Provider value={drawn}>{rows}</ListDrawn.Provider>
       </ListDepth.Provider>
     </ol>
   );
   if (!owns) return list;
-  // Only the root sets the scale, so every time in the trace, nested ones too, is one column of one width.
+  // Only the root sets the scale, so every time in the trace, nested ones too, is one column of one width; and only the root sets the stream's clock and gate.
   return (
-    <RootPort.Provider value={port}>
-      <InTrace.Provider value={true}>{provide(list)}</InTrace.Provider>
+    <RootPort.Provider value={rootPort}>
+      <InTrace.Provider value={true}>
+        <StreamTime.Provider value={stream}>
+          <FeedContext.Provider value={feedGate}>
+            {provide(feed ? <FeedShell feed={feed} newLabel={words} announce={announce}>{list}</FeedShell> : list)}
+          </FeedContext.Provider>
+        </StreamTime.Provider>
+      </InTrace.Provider>
     </RootPort.Provider>
   );
 }
