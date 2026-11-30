@@ -561,7 +561,7 @@
  "subpaths": {
   "ai-sdk": {
    "bytes": 127514,
-   "gzip": 41841
+   "gzip": 41839
   },
   "diagram-interop": {
    "bytes": 141767,
@@ -613,7 +613,7 @@
   "gzip": 465007
  },
  "styles": {
-  "bytes": 823206,
-  "gzip": 103541
+  "bytes": 823530,
+  "gzip": 103586
  }
 }
