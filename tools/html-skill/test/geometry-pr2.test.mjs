@@ -25,6 +25,8 @@ const BODY = `<main id="main" style="padding: 16px; max-width: 1104px">
     <thead><tr><th scope="col">Pull request</th><th scope="col">State</th><th scope="col">What it changes</th><th scope="col" data-numeric>Passes</th><th scope="col" data-seat><span class="visually-hidden">Copy</span></th></tr></thead>
     <tbody>
       <tr id="t1"><th scope="row">Palettes</th><td><span class="badge" data-status="warning">In review</span></td><td data-wrap>${LONG} ${LONG}</td><td data-numeric>6</td><td data-seat><button class="btn" data-variant="ghost" data-size="sm" data-icon-only type="button" aria-label="Copy"><span data-glyph="copy"></span></button></td></tr>
+      <tr id="t3"><th scope="row">In a span</th><td><label class="choice"><input type="checkbox"> Pick</label></td><td data-wrap>One line.</td><td data-numeric>2</td><td data-seat><span><button class="btn" data-variant="ghost" data-size="sm" data-icon-only type="button" aria-label="Copy"><span data-glyph="copy"></span></button></span></td></tr>
+      <tr id="t4"><th scope="row">Two actions</th><td><span class="badge">Draft</span></td><td data-wrap>One line.</td><td data-numeric>1</td><td data-seat><span class="cluster"><button class="btn" data-variant="ghost" data-size="sm" data-icon-only type="button" aria-label="Copy"><span data-glyph="copy"></span></button></span></td></tr>
       <tr id="t2"><th scope="row">Calendar</th><td><span class="badge" data-status="success">Merged</span></td><td data-wrap>One line.</td><td data-numeric>5</td><td data-seat><button class="btn" data-variant="ghost" data-size="sm" data-icon-only type="button" aria-label="Copy"><span data-glyph="copy"></span></button></td></tr>
     </tbody></table></div>
   <div class="table-wrap" role="region" aria-label="Untyped still" tabindex="0"><table id="still" data-fixed><colgroup><col><col style="width: 120px"></colgroup>
@@ -40,9 +42,17 @@ const BODY = `<main id="main" style="padding: 16px; max-width: 1104px">
       <thead><tr><th scope="col">Project</th><th scope="col" data-numeric>Last 14 days</th><th scope="col" data-numeric>All dates</th></tr></thead>
       <tbody><tr><th scope="row">Orchard</th><td data-numeric>9.12 B</td><td data-numeric>31.40 B</td></tr></tbody></table></div></div>
     <div><p class="small">By model</p><div class="table-wrap" role="region" aria-label="By model" tabindex="0"><table data-fixed data-pinned="1">
-      <colgroup><col data-type="name"><col data-type="number" style="--plus: 1"><col data-type="number"></colgroup>
+      <colgroup><col data-type="name"><col data-type="number"><col data-type="number"></colgroup>
       <thead><tr><th scope="col">Model</th><th scope="col" data-numeric>Tokens</th><th scope="col" data-numeric>Share</th></tr></thead>
       <tbody><tr><th scope="row">Model one</th><td data-numeric>12.00 B</td><td data-numeric>44%</td></tr></tbody></table></div></div>
+  </div>
+  <div class="table-wrap" role="region" aria-label="Hidden text" tabindex="0"><table id="hidden-text" data-fixed data-pinned="1">
+    <colgroup><col data-type="name"><col data-type="status"><col data-type="text"><col data-type="number"><col data-type="action"></colgroup>
+    <thead><tr><th scope="col">Pull request</th><th scope="col">State</th><th scope="col">What it changes</th><th scope="col" data-numeric>Passes</th><th scope="col" data-seat><span class="visually-hidden">Copy</span></th></tr></thead>
+    <tbody><tr><th scope="row">Palettes</th><td>In review</td><td data-wrap>Words.</td><td data-numeric>6</td><td data-seat></td></tr></tbody></table></div>
+  <div class="table-group" id="small">
+    <div class="table-wrap" role="region" aria-label="Small one" tabindex="0"><table data-fixed><colgroup><col data-type="name"><col data-type="number"></colgroup><thead><tr><th scope="col">A</th><th scope="col" data-numeric>N</th></tr></thead><tbody><tr><th scope="row">x</th><td data-numeric>1</td></tr></tbody></table></div>
+    <div class="table-wrap" role="region" aria-label="Small two" tabindex="0"><table data-fixed><colgroup><col data-type="name"><col data-type="number"></colgroup><thead><tr><th scope="col">B</th><th scope="col" data-numeric>N</th></tr></thead><tbody><tr><th scope="row">y</th><td data-numeric>2</td></tr></tbody></table></div>
   </div>
   <h2 class="pair" id="pair">Needs your answer <span class="badge">2 of 3 answered</span></h2>
   <dl class="dlist" id="dl">
@@ -107,6 +117,26 @@ describe("a wrap table: every cell padded by the row and on the first line", () 
   });
 });
 
+describe("a control keeps its whole target on the first line", () => {
+  for (const [width, touch, row] of [[1440, false, 40], [390, true, 44]]) {
+    test(`at ${width}: a button in a span, a choice and a group of actions neither grow the row nor leave the first line`, async () => {
+      const { page, context } = await openHtml(browser, html, { width, touch });
+      for (const id of ["#t3", "#t4"]) {
+        const r = await page.locator(id).evaluate((tr) => {
+          const top = tr.getBoundingClientRect().top;
+          return { h: tr.getBoundingClientRect().height, centres: [...tr.querySelectorAll(".btn, .choice, .badge")].map((b) => { const x = b.getBoundingClientRect(); return [x.top + x.height / 2 - top, x.height]; }), cells: [...tr.cells].map((c) => [c.getBoundingClientRect().top, c.getBoundingClientRect().bottom]) };
+        });
+        assert.equal(Math.round(r.h), row, `${id} is ${r.h}`);
+        for (const [c, h] of r.centres) {
+          assert.ok(Math.abs(c - row / 2) <= 1, `${id}: centred on the first line (${c})`);
+          if (touch) assert.ok(h >= 44 || h === 22, `${id}: the whole 44 target (${h})`);
+        }
+      }
+      await context.close();
+    });
+  }
+});
+
 describe("column types and the one remainder", () => {
   test("each type has its width, the text column takes the rest, and the 56 seat centres its button with no inset", async () => {
     const { page, context } = await openHtml(browser, html);
@@ -129,7 +159,29 @@ describe("column types and the one remainder", () => {
     await context.close();
   });
 
-  test("a table group is one width under one cap; slots of one schema share their edges; under 1024 they stack at the cap", async () => {
+  test("hiding the text column gives the rest to the name and holds every fixed width; showing it takes the rest back", async () => {
+    const { page, context } = await openHtml(browser, html);
+    const widths = () => page.locator("#hidden-text thead th").evaluateAll((ths) => ths.map((th) => Math.round(th.getBoundingClientRect().width)));
+    const before = await widths();
+    await page.evaluate(() => { const t = document.getElementById("hidden-text"); t.querySelectorAll("col")[2].hidden = true; t.querySelectorAll("tr > :nth-child(3)").forEach((c) => { c.hidden = true; }); });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const hidden = (await widths()).filter((w, i) => i !== 2);
+    assert.deepEqual([hidden[1], hidden[2], hidden[3]], [before[1], before[3], before[4]], "128, 112 and 56 hold");
+    assert.ok(hidden[0] > before[0], "the name takes the rest");
+    await page.evaluate(() => { const t = document.getElementById("hidden-text"); t.querySelectorAll("col")[2].hidden = false; t.querySelectorAll("tr > :nth-child(3)").forEach((c) => { c.hidden = false; }); });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    assert.deepEqual(await widths(), before);
+    await context.close();
+  });
+
+  test("a group of small tables stacks under 1024 even where two would fit", async () => {
+    const { page, context } = await openHtml(browser, html, { width: 1000 });
+    const tops = await page.locator("#small > *").evaluateAll((xs) => xs.map((x) => Math.round(x.getBoundingClientRect().top)));
+    assert.notEqual(tops[0], tops[1]);
+    await context.close();
+  });
+
+  test("a table group is one width under one cap; slots of one schema share their edges (the widest a slot needs); under 1024 they stack at the cap", async () => {
     for (const width of [1440, 900]) {
       const { page, context } = await openHtml(browser, html, { width });
       const tables = await page.locator("#group table").evaluateAll((ts) => ts.map((t) => { const x = t.getBoundingClientRect().left; return [t.getBoundingClientRect().width, ...[...t.tHead.rows[0].cells].map((c) => c.getBoundingClientRect().right - x)]; }));

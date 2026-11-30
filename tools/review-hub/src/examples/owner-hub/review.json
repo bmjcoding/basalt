@@ -118,12 +118,12 @@
       "open": true,
       "title": "Where every open piece of work stands",
       "blocks": [
-        { "type": "status-board", "label": "Open work", "columns": [{ "head": "Work", "type": "name" }, { "head": "Where it is", "type": "status", "plus": 5 }, { "head": "Next", "type": "text" }], "rows": [
-          [{ "text": "Palette swapping", "detail": "[#10](pr:10)" }, "Second round of fixes done", "In review again; merges when it passes"],
-          [{ "text": "Calendar", "detail": "[#16](pr:16)" }, "Fourth round of fixes", { "status": "warning", "text": "Your answer", "after": "(question 5)" }],
-          [{ "text": "Composer in one frame", "detail": "[#14](pr:14)" }, "Ready", { "status": "warning", "text": "Needs your thumbs", "after": "(question 3)" }],
+        { "type": "status-board", "label": "Open work", "columns": [{ "head": "Work", "type": "name" }, { "head": "Where it is", "type": "status", "plus": 3 }, { "head": "Next", "type": "text" }], "rows": [
+          ["[Palette swapping](pr:10)", "Fixes, round 2", "In review again; merges when it passes"],
+          ["[Calendar](pr:16)", "Fixes, round 4", { "status": "warning", "text": "Your answer", "after": "(question 5)" }],
+          ["[Composer in one frame](pr:14)", "Ready", { "status": "warning", "text": "Needs your thumbs", "after": "(question 3)" }],
           ["File drop versions", "Five versions built", { "status": "warning", "text": "Your pick", "after": "(question 2)" }],
-          [{ "text": "Press shrink", "detail": "[#11](pr:11)" }, "Merged", { "status": "success", "text": "Done" }]
+          ["[Press shrink](pr:11)", "Merged", { "status": "success", "text": "Done" }]
         ] }
       ]
     }

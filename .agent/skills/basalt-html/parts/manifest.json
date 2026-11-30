@@ -367,10 +367,10 @@
       "tags": [
         "table"
       ],
-      "budget": 5750,
-      "usage": 2280,
-      "budgetReason": "Geometry PR 2 (DECISIONS 511 to 514; the skill's budgets are soft), measured against origin/main 6f7f281b: 4681 to 5729 bytes for the wrap table (the row's padding on every body cell, top alignment, a badge or button centred on the first line, the call and flat cells following the row in a wrap table), with the row height moved here from still-table. Cap 4700 to 5750.",
-      "usageReason": "Geometry PR 2 (DECISIONS 511 to 514; the skill's budgets are soft), measured against origin/main 6f7f281b: 1888 to 2262 bytes for the wrap table's line. Cap 1950 to 2280."
+      "budget": 6450,
+      "usage": 2330,
+      "budgetReason": "Geometry PR 2 (DECISIONS 511 to 514; the skill's budgets are soft), measured against origin/main 6f7f281b: 4681 to 5729 bytes for the wrap table (the row's padding on every body cell, top alignment, a badge or button centred on the first line, the call and flat cells following the row in a wrap table), with the row height moved here from still-table. Cap 4700 to 5750. Fix pass 1 (Neon's and Astra's reviews of #232): 5729 to 6434 bytes for a choice, a bare box and a span or group of controls centred on the first line with their whole target, and the hidden text column. Cap 5750 to 6450.",
+      "usageReason": "Geometry PR 2 (DECISIONS 511 to 514; the skill's budgets are soft), measured against origin/main 6f7f281b: 1888 to 2262 bytes for the wrap table's line. Cap 1950 to 2280. Fix pass 1 (Neon's and Astra's reviews of #232): 2262 to 2313. Cap 2280 to 2330."
     },
     "still-table": {
       "classes": [
@@ -394,13 +394,13 @@
         "arrow-up",
         "arrow-down"
       ],
-      "budget": 16100,
-      "usage": 3640,
-      "usageReason": "micro-details m8, X9 (DECISIONS 405, 409; the skill's budgets are soft): 2600 to 2643 bytes, measured, for the one sentence on long lists (a page renders every row; keep it to a few hundred, or fold as release does). Geometry PR 2 (DECISIONS 511 to 514; the skill's budgets are soft), measured against origin/main 6f7f281b: 2624 to 3618 bytes for the column types and the table group, which a typed table needs to be written at all. Cap 2643 to 3640.",
+      "budget": 17350,
+      "usage": 3800,
+      "usageReason": "micro-details m8, X9 (DECISIONS 405, 409; the skill's budgets are soft): 2600 to 2643 bytes, measured, for the one sentence on long lists (a page renders every row; keep it to a few hundred, or fold as release does). Geometry PR 2 (DECISIONS 511 to 514; the skill's budgets are soft), measured against origin/main 6f7f281b: 2624 to 3618 bytes for the column types and the table group, which a typed table needs to be written at all. Cap 2643 to 3640. Fix pass 1 (Neon's and Astra's reviews of #232): 3618 to 3778. Cap 3640 to 3800.",
       "builds": [
         "glyph"
       ],
-      "budgetReason": "Geometry PR 2 (DECISIONS 511 to 514; the skill's budgets are soft), measured against origin/main 6f7f281b: 13976 to 16077 bytes for the column types (a width per type, the one remainder, --plus, the 56 seat), the cap of a table with no text column, the table group, and the script that sums the fixed columns. Cap 15150 to 16100."
+      "budgetReason": "Geometry PR 2 (DECISIONS 511 to 514; the skill's budgets are soft), measured against origin/main 6f7f281b: 13976 to 16077 bytes for the column types (a width per type, the one remainder, --plus, the 56 seat), the cap of a table with no text column, the table group, and the script that sums the fixed columns. Cap 15150 to 16100. Fix pass 1 (Neon's and Astra's reviews of #232): 16077 to 17309 bytes for slots shared across a group's tables of one schema, the hidden text column (the remainder moves, fixed widths hold) and the group stacking under 1024. Cap 16100 to 17350."
     },
     "explainer": {
       "classes": [

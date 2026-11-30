@@ -142,7 +142,7 @@ Basalt.init();
   var sync = document.getElementById('hub-sync');
   function said(ok) {
     if (sync) sync.textContent = ok ? 'Saved as you go.'
-      : 'Kept in this browser only: the page can’t reach its server, so press Copy my answers and paste them into the chat.';
+      : 'Kept in this browser only: the page can’t reach its server, so press Copy answers and paste them into the chat.';
   }
   var timer = null;
   function send(now) {
