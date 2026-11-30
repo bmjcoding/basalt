@@ -614,7 +614,9 @@ describe("budgets", () => {
     // already past the 44 KiB line after m4) to 48274 bytes, under the same soft-budget rule (budgets.coreReason); the line moves to 48 KiB.
     // The icon lift (DECISIONS 468, PR 3): its two tokens and the head rule take the core from 49865 (origin/main 8aa3476e, already past the 48 KiB line) to 50092 bytes, under the same soft-budget rule
     // (budgets.coreReason); the line moves to 49 KiB.
-    assert.ok(bytes < 49 * 1024, "well under 80 KiB");
+    // Geometry PR 2 (DECISIONS 511 to 514): origin/main 6f7f281b is already 50695 bytes, past the 49 KiB line; .pair takes it to 50924, under the same soft-budget
+    // rule (budgets.coreReason); the line moves to 50 KiB.
+    assert.ok(bytes < 50 * 1024, "well under 80 KiB");
   });
 
   for (const name of modules) {
