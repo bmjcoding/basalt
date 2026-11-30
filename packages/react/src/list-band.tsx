@@ -4,7 +4,7 @@ import { BackToTop } from "./back-to-top";
 import { Select } from "./choice";
 import { DataTableSelectionBar } from "./data-table-selection";
 import { StatusLine } from "./filter-result";
-import { Pagination } from "./navigation";
+import { PagerInBand, Pagination } from "./navigation";
 import { Reserve } from "./reserve";
 import { contentTop, scrollOwnerTo, useMarkScrollOwner, useScrollElement } from "./scroll-owner";
 import type { ScrollOwner } from "./scroll-owner";
@@ -312,6 +312,8 @@ export function ListBand({ total, maxTotal, seatTotal, rangeTotal = true, keepFo
   const bandRow = () => (
         <div className="basalt-list-band-row">
           <p className="basalt-list-band-range">{range}</p>
+          {/* The band's pagers keep the small form (28, icon arrows): a bare Pagination is 36 with its arrows in words (DECISIONS 497). */}
+          <PagerInBand.Provider value>
           <Pagination
             id={pagerId}
             aria-label={pagerLabel}
@@ -326,6 +328,7 @@ export function ListBand({ total, maxTotal, seatTotal, rangeTotal = true, keepFo
             hrefForPage={hrefForPage}
             onNavigate={onNavigate ? (href, next) => { ask(true, next, size); onNavigate(href, next); } : undefined}
           />
+          </PagerInBand.Provider>
           <div className="basalt-list-band-size">
             <Select
               numeric
@@ -367,6 +370,7 @@ export function ListBand({ total, maxTotal, seatTotal, rangeTotal = true, keepFo
       {backToTop ? <BackToTop list={sentinel} band={band} heading={heading} scroller={scroller} /> : null}
       {children}
       <div className="basalt-list-band-foot" hidden={!keepFootRoom && (count === 0 || pages <= 1)}>
+        <PagerInBand.Provider value>
         <Pagination
           compact
           keepRoom={keepFootRoom}
@@ -379,6 +383,7 @@ export function ListBand({ total, maxTotal, seatTotal, rangeTotal = true, keepFo
           hrefForPage={footHref}
           onNavigate={onNavigate ? (href, next) => { ask(next < current ? "previous" : "next", next, size); onNavigate(href, next); } : undefined}
         />
+        </PagerInBand.Provider>
       </div>
     </div>
   );

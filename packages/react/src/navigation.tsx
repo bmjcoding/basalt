@@ -3,9 +3,11 @@ import * as React from "react";
 import { ChevronLeftGlyph } from "./glyphs/chevron-left";
 import { ChevronRightGlyph } from "./glyphs/chevron-right";
 import { MoreGlyph } from "./glyphs/more";
-import { Button } from "./button";
+import { Button, IconButton } from "./button";
 import { GoArrow } from "./go-arrow";
+import type { BreadcrumbsFoldProps } from "./breadcrumbs-fold";
 import { Icon } from "./icon";
+import { ModalDepth, SurfaceLevelContext } from "./layers";
 import { Reserve } from "./reserve";
 import { NewTabGlyph, NewTabWords, hasVisibleText, newTabWords, opensNewTab } from "./new-tab";
 import { safeHref } from "./safe-href";
@@ -66,17 +68,56 @@ export interface BreadcrumbItem {
 }
 export interface BreadcrumbsProps extends React.ComponentProps<"nav"> {
   items: readonly BreadcrumbItem[];
+  /**
+   * The most places the path shows (at least 3). Past it the first item stays, the items after it fold into one ghost `xs` IconButton (the core `more` glyph) that
+   * opens a Menu of them, and the last `maxItems - 2` items follow it, the current page last. Default: every item shows.
+   */
+  maxItems?: number;
+  /** The folded items' button's name, for translation. Default "More pages". */
+  collapsedLabel?: string;
 }
 
-/** A path through the app. The final item identifies the current page. */
-export function Breadcrumbs({ items, className, "aria-label": label = "Breadcrumb", ...props }: BreadcrumbsProps) {
+// The fold's Menu, on demand (breadcrumbs-fold.tsx, built on its own with the Menu inlined): only a path that folds loads it. Until it is there the fold's
+// button stands alone, drawn the same, so nothing moves when the Menu arrives. A lazy component is made on first use, so loading this module does nothing.
+let lazyFold: React.LazyExoticComponent<React.ComponentType<BreadcrumbsFoldProps>> | undefined;
+function Fold({ items, label }: { items: readonly BreadcrumbItem[]; label: string }) {
+  lazyFold ??= React.lazy(() => import("./breadcrumbs-fold"));
+  const FoldMenu = lazyFold;
+  // The lazy module's contexts are its own copies: the opener's depth and level go across as props.
+  const depth = React.useContext(ModalDepth);
+  const level = React.useContext(SurfaceLevelContext);
+  const trigger = <IconButton variant="ghost" size="xs" icon={MoreGlyph} label={label} />;
+  return <React.Suspense fallback={trigger}><FoldMenu items={items} trigger={trigger} depth={depth} level={level} /></React.Suspense>;
+}
+
+/** The separator: the core chevron at 16, tertiary, hidden from assistive technology (the list says the order). It mirrors in right to left. */
+const separator = <span className="basalt-breadcrumbs-separator" aria-hidden="true"><Icon icon={ChevronRightGlyph} size={16} /></span>;
+
+/**
+ * A path through the app. The final item identifies the current page. 14/20 in secondary ink, the current page in primary; a link lifts its ink on hover, with no underline.
+ * Past `maxItems` the middle of the path folds into a menu.
+ */
+export function Breadcrumbs({ items, maxItems, collapsedLabel = "More pages", className, "aria-label": label = "Breadcrumb", ...props }: BreadcrumbsProps) {
+  const limit = maxItems === undefined ? Infinity : Math.max(3, Math.floor(maxItems) || 3);
+  const fold = items.length > limit;
+  // Folded: the first item, the menu of the ones after it, then the last limit − 2.
+  const hidden = fold ? items.slice(1, items.length - (limit - 2)) : [];
+  const shown: Array<{ item: BreadcrumbItem; index: number } | "fold"> = fold
+    ? [{ item: items[0]!, index: 0 }, "fold", ...items.slice(items.length - (limit - 2)).map((item, at) => ({ item, index: items.length - (limit - 2) + at }))]
+    : items.map((item, index) => ({ item, index }));
   return (
     <nav {...props} aria-label={label} className={join("basalt-breadcrumbs", className)}>
       <ol>
-        {items.map((item, index) => (
-          <li key={index}>
-            {index ? <Icon icon={ChevronRightGlyph} size={16} /> : null}
-            {item.href ? <Link href={item.href} aria-current={index === items.length - 1 ? "page" : undefined}>{item.label}</Link> : <span aria-current={index === items.length - 1 ? "page" : undefined}>{item.label}</span>}
+        {shown.map((entry, slot) => (
+          <li key={entry === "fold" ? "fold" : entry.index} data-fold={entry === "fold" ? "" : undefined}>
+            {slot ? separator : null}
+            {entry === "fold" ? (
+              <Fold items={hidden} label={collapsedLabel} />
+            ) : entry.item.href ? (
+              <Link href={entry.item.href} aria-current={entry.index === items.length - 1 ? "page" : undefined}>{entry.item.label}</Link>
+            ) : (
+              <span aria-current={entry.index === items.length - 1 ? "page" : undefined}>{entry.item.label}</span>
+            )}
           </li>
         ))}
       </ol>
@@ -123,6 +164,12 @@ export interface PaginationProps extends Omit<React.ComponentProps<"nav">, "onCh
   keepRoom?: boolean;
 }
 
+/**
+ * Set by `ListBand` around its pagers: a pager in a list's band (and its foot) keeps the small form, 28 with icon arrows. A bare `Pagination` is 36 with
+ * "Previous" and "Next" in words from 640 of its width (DECISIONS 497). Private to the package: no prop chooses the form.
+ */
+export const PagerInBand = /* @__PURE__ */ React.createContext(false);
+
 type PageItem = number | "gap";
 
 /** Seven slots past seven pages: `1 2 3 4 5 … N`, then `1 … p−1 p p+1 … N`, then `1 … N−4 N−3 N−2 N−1 N`. Seven or fewer pages show every number. */
@@ -139,13 +186,17 @@ const eights = (n: number) => String(n).replace(/\d/g, "8");
 /**
  * Bounded pagination, fixed in place: seven slots, each as wide as the widest page number the list can reach, so no page and neither arrow moves when the page
  * changes. Previous and Next are always there and stop at an end without leaving focus (`aria-disabled`). At one page or none it renders nothing, or with `keepRoom` it is
- * hidden and keeps its room. It never wraps: under 640px of its container it is Previous, a summary and Next. The current page is its number at 600 on a plate. A press on a number moves focus to
- * the button that holds the current page.
+ * hidden and keeps its room. It never wraps: under 640px of its container it is Previous, a summary and Next. The current page is its number at 600 on the level's plate with the pill's
+ * hairline; the others are 400. A bare pager is 36 with "Previous" and "Next" in words beside their chevrons from 640; in a `ListBand` it is 28 with the chevrons alone. A press on a number
+ * moves focus to the button that holds the current page.
  */
 export function Pagination({ id, page, pageCount, onPageChange, hrefForPage, onNavigate, maxPages, summary, compact, keepRoom, className, "aria-label": label = "Pagination", ...props }: PaginationProps) {
   const count = Number.isFinite(pageCount) ? Math.max(0, Math.floor(pageCount)) : 0;
   const current = Math.max(1, Math.min(Math.max(count, 1), Math.floor(page) || 1));
   const whole = count <= 1;
+  // A bare pager is 36 (`size-control-lg`, radius 8) with its arrows in words from 640 of its width; in a list's band it stays 28 with icons.
+  const bare = !React.useContext(PagerInBand);
+  const size = bare ? "lg" : "sm";
   const reach = Math.max(count, Math.floor(maxPages || 0), 1);
   const widest = eights(reach);
   const root = React.useRef<HTMLElement>(null);
@@ -190,7 +241,7 @@ export function Pagination({ id, page, pageCount, onPageChange, hrefForPage, onN
     return (
       <Button
         id={arrowId}
-        size="sm"
+        size={size}
         variant="ghost"
         aria-label={name}
         aria-current={selected ? "page" : undefined}
@@ -210,13 +261,17 @@ export function Pagination({ id, page, pageCount, onPageChange, hrefForPage, onN
   // At one page or none: nothing (as before), or its room with no landmark role (an empty `nav` would be read out).
   if (whole && !keepRoom) return null;
   const items = whole ? [] : pageItems(current, count);
+  // A bare pager's arrows carry their word, which the stylesheet shows from 640 of the pager's width (with the numbers) and hides under it (the compact form). The name
+  // stays "Previous page" and "Next page", which holds the word (WCAG 2.5.3).
+  const previous = bare ? <><Icon icon={ChevronLeftGlyph} /><span className="basalt-pagination-word">Previous</span></> : <Icon icon={ChevronLeftGlyph} />;
+  const next = bare ? <><span className="basalt-pagination-word">Next</span><Icon icon={ChevronRightGlyph} /></> : <Icon icon={ChevronRightGlyph} />;
   return (
-    <nav {...props} id={id} ref={root} role={whole ? "none" : undefined} aria-label={whole ? undefined : label} data-whole={whole ? "" : undefined} data-compact={compact ? "" : undefined} className={join("basalt-pagination", className)}>
-      {control(current - 1, "Previous page", <Icon icon={ChevronLeftGlyph} />, current <= 1, id ? `${id}-previous` : undefined)}
+    <nav {...props} id={id} ref={root} role={whole ? "none" : undefined} aria-label={whole ? undefined : label} data-whole={whole ? "" : undefined} data-compact={compact ? "" : undefined} data-bare={bare ? "" : undefined} className={join("basalt-pagination", className)}>
+      {control(current - 1, "Previous page", previous, current <= 1, id ? `${id}-previous` : undefined)}
       {compact ? null : (
         <div className="basalt-pagination-pages">
           <div className="basalt-pagination-reserve" aria-hidden="true">
-            {Array.from({ length: Math.min(7, reach) }, (_, i) => <span key={i} className="basalt-button" data-variant="ghost" data-size="sm"><span data-label={widest}>{widest}</span></span>)}
+            {Array.from({ length: Math.min(7, reach) }, (_, i) => <span key={i} className="basalt-button" data-variant="ghost" data-size={size}><span data-label={widest}>{widest}</span></span>)}
           </div>
           <div className="basalt-pagination-live">
             {items.map((item, slot) => (
@@ -228,7 +283,7 @@ export function Pagination({ id, page, pageCount, onPageChange, hrefForPage, onN
         </div>
       )}
       <span className="basalt-pagination-summary" data-default={summary === undefined ? "" : undefined}>{summary ?? <Reserve show="now" alternatives={{ now: `Page ${current} of ${Math.max(count, 1)}`, seat: `Page ${widest} of ${widest}` }} />}</span>
-      {control(current + 1, "Next page", <Icon icon={ChevronRightGlyph} />, current >= count, id ? `${id}-next` : undefined)}
+      {control(current + 1, "Next page", next, current >= count, id ? `${id}-next` : undefined)}
     </nav>
   );
 }

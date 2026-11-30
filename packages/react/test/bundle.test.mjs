@@ -296,7 +296,19 @@ test("Breadcrumbs, Link and Pagination do not pull in the navigation, its pill o
   for (const name of ["Breadcrumbs", "Link", "Pagination"]) {
     const { inputs } = await bundle(name);
     assert.deepEqual(inputs.filter((f) => /\/dist\/(nav|plate|display)\.js$|@base-ui\/react\/tooltip\//.test(f)), [], `${name} loads the navigation`);
+    // The look port, M3 (DECISIONS 497): a folded path's Menu is its own lazy module, never in Breadcrumbs' static graph.
+    assert.deepEqual(inputs.filter((f) => /\/dist\/(menu|breadcrumbs-fold)\.js$|@base-ui\/react\/menu\//.test(f)), [], `${name} loads the Menu up front`);
   }
+});
+
+// The look port, M3 (DECISIONS 497): NavigationMenu is a module of its own, so SiteNav, SiteHeader and a site's footer never carry Base UI's navigation menu.
+test("SiteNav, SiteNavList and SiteHeader do not pull in the navigation menu; NavigationMenu does", async () => {
+  for (const name of ["SiteNav", "SiteNavList", "SiteHeader"]) {
+    const { inputs } = await bundle(name);
+    assert.deepEqual(inputs.filter((f) => /\/dist\/navigation-menu\.js$|@base-ui\/react\/navigation-menu\//.test(f)), [], `${name} loads the navigation menu`);
+  }
+  const { inputs } = await bundle("NavigationMenu");
+  assert.ok(inputs.some((f) => /@base-ui\/react\/navigation-menu\//.test(f)), "NavigationMenu carries Base UI's navigation menu");
 });
 
 test("Menu does not pull in Shiki", async () => {
@@ -462,7 +474,9 @@ test("no module in dist builds a registry or reads a primitive's part when it lo
     // A failed message's corner tooltip and popover (chat round, PR 1) are the fifth: their tables load only when a failed message is drawn.
     // The composer's tray (chat round, PR 2) is the sixth, built on its own with Phosphor inlined: its Maps are the icons' weight tables, allocated only
     // when a composer with a queue first loads it.
-    if (["release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js", "composer-tray.js"].includes(path.basename(file))) continue;
+    // The folded middle of a long Breadcrumbs path (the look port's M3, DECISIONS 497) is the seventh, built on its own with Base UI's menu inlined: its tables
+    // load only when a path that folds is drawn.
+    if (["release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js", "composer-tray.js", "breadcrumbs-fold.js"].includes(path.basename(file))) continue;
     const source = fs.readFileSync(file, "utf8");
     // `var x = /* @__PURE__ */ new Set()` is still an allocation at load
     for (const match of source.matchAll(/^(?:var|let|const) \w+ = (?:\/\*.*?\*\/ )?(?:new (?:Map|Set|WeakMap|WeakSet|Intl\.\w+|RegExp)\(|Base\w+\.\w+;)/gm)) offenders.push(`${path.relative(dist, file)}: ${match[0]}`);
@@ -840,7 +854,7 @@ test("the whole package up front, tracked subpaths, and styles.css, minified and
 test("importing every file in dist allocates no registry or formatter, reads no browser global, and throws nothing", async () => {
   const { execFileSync } = await import("node:child_process");
   const dist = path.join(pkg, "dist");
-  const files = nodeFs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !["command-panel.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js", "composer-tray.js"].includes(path.basename(f)) && !["head/theme.js", "head/loops.js"].includes(f.split(path.sep).join("/"))).sort((a, b) => Number(path.basename(b).startsWith("chunk-")) - Number(path.basename(a).startsWith("chunk-")) || a.localeCompare(b));
+  const files = nodeFs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !["command-panel.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js", "composer-tray.js", "breadcrumbs-fold.js"].includes(path.basename(f)) && !["head/theme.js", "head/loops.js"].includes(f.split(path.sep).join("/"))).sort((a, b) => Number(path.basename(b).startsWith("chunk-")) - Number(path.basename(a).startsWith("chunk-")) || a.localeCompare(b));
   assert.ok(files.length > 200, `${files.length} files in dist`);
   const script = `
     import { pathToFileURL } from "node:url";
