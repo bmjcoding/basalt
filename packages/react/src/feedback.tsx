@@ -558,6 +558,9 @@ function trimCopy(box: HTMLPreElement, event: ClipboardEvent): void {
   if (event.defaultPrevented || !event.clipboardData || !selection || selection.rangeCount !== 1 || !code) return;
   const range = selection.getRangeAt(0);
   if (!box.contains(range.startContainer)) return;
+  // A selection that crosses a shadow root is the browser's own: its light-DOM range stops at the host and would lose the words selected inside.
+  const composed = (selection as Selection & { getComposedRanges?: () => readonly AbstractRange[] }).getComposedRanges?.()[0];
+  if (composed && (composed.startContainer !== range.startContainer || composed.startOffset !== range.startOffset || composed.endContainer !== range.endContainer || composed.endOffset !== range.endOffset)) return;
   // The code's own text, line by line: each line's text (no number, no prompt), each row of a wrapped block, or the whole code.
   const found = [...code.querySelectorAll(":scope > * > .basalt-code-text, :scope > .basalt-code-row")];
   const parts = found.length ? found : [code];
@@ -573,7 +576,8 @@ function trimCopy(box: HTMLPreElement, event: ClipboardEvent): void {
   for (let i = 0; i < parts.length; i++) {
     part.selectNodeContents(parts[i]!);
     // END_TO_START: this range's start against the line's end.
-    if (range.compareBoundaryPoints(Range.END_TO_START, part) >= 0) continue;
+    // A selection that starts at a line's end (an empty line's too) starts on that line: the break after it is selected.
+    if (range.compareBoundaryPoints(Range.END_TO_START, part) > 0) continue;
     let offset = 0;
     if (range.compareBoundaryPoints(Range.START_TO_START, part) > 0) {
       part.setEnd(range.startContainer, range.startOffset);
@@ -587,20 +591,32 @@ function trimCopy(box: HTMLPreElement, event: ClipboardEvent): void {
   }
 }
 
-/** Whether a range holds words a reader sees and may select: text that is drawn, visible and not `user-select: none`. */
+/**
+ * Whether a range holds words a reader sees and may select: text whose selected part is drawn (its own boxes, so text in a `display: contents` element
+ * counts), visible and not `user-select: none`; or any element with a shadow root, whose words a light-DOM walk cannot see.
+ */
 function holdsWords(range: Range): boolean {
   const root = range.commonAncestorContainer;
-  const walker = (root.ownerDocument ?? (root as Document)).createTreeWalker(root.nodeType === Node.TEXT_NODE ? root.parentNode! : root, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+  const doc = root.ownerDocument ?? (root as Document);
+  const walker = doc.createTreeWalker(root.nodeType === Node.TEXT_NODE ? root.parentNode! : root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const slice = doc.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (range.comparePoint(node, 0) > 0) break;
     if (!range.intersectsNode(node)) continue;
-    const from = node === range.startContainer ? range.startOffset : 0;
-    const to = node === range.endContainer ? range.endOffset : node.length;
-    const element = node.parentElement;
-    if (!element || !node.data.slice(from, to).trim()) continue;
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if ((node as Element).shadowRoot) return true;
+      continue;
+    }
+    const text = node as Text;
+    const from = text === range.startContainer ? range.startOffset : 0;
+    const to = text === range.endContainer ? range.endOffset : text.length;
+    const element = text.parentElement;
+    if (!element || !text.data.slice(from, to).trim()) continue;
+    slice.setStart(text, from);
+    slice.setEnd(text, to);
     const style = getComputedStyle(element);
     const select = style.getPropertyValue("user-select") || style.getPropertyValue("-webkit-user-select");
-    if (element.getClientRects().length && style.visibility === "visible" && select !== "none") return true;
+    if (slice.getClientRects().length && style.visibility === "visible" && select !== "none") return true;
   }
   return false;
 }

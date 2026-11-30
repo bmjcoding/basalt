@@ -115,6 +115,49 @@ describe("4: a hand copy of a CodeBlock ends on the code's last character", () =
     });
   }
 
+  // Neon's review of #238, blocking 1 and 2: a drag on into a shadow host's words or a `display: contents` wrapper's is the browser's own copy, and a
+  // selection that starts on an empty line keeps the break that line ends with.
+  const AFTER = (tail) => render(`<div style={{ padding: 24, width: 640 }}>
+    <B.CodeBlock language="bash" lineNumbers code={${JSON.stringify("ovenctl start\n\novenctl status")}} />
+    ${tail}
+  </div>`);
+  const SHADOW = AFTER(`<div id="host" ref={(el) => { if (el && !el.shadowRoot) { const note = document.createElement("p"); note.textContent = "Shadow proofing note"; el.attachShadow({ mode: "open" }).append(note); } }} />`);
+  const CONTENTS = AFTER(`<div style={{ display: "contents" }} id="contents">Contents proofing note</div>`);
+  for (const engine of ENGINES) {
+    for (const [what, body, target] of [["a shadow host", SHADOW, (page) => page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById("host").shadowRoot.querySelector("p").firstChild); const b = r.getClientRects()[0]; return { x: b.left + 40, y: b.top + b.height / 2 }; })], ["a display: contents wrapper", CONTENTS, (page) => page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById("contents").firstChild); const b = r.getClientRects()[0]; return { x: b.left + 40, y: b.top + b.height / 2 }; })]]) {
+      test(`${engine}: a drag from the code into ${what}'s words keeps those words, as the browser copies them`, async () => {
+        const { page } = await open(engine, body);
+        try {
+          await page.evaluate(RECORD);
+          const start = await page.evaluate(() => { const b = document.querySelector(".basalt-code-text").getBoundingClientRect(); return { x: b.left + 1, y: b.top + b.height / 2 }; });
+          const end = await target(page);
+          await page.mouse.move(start.x, start.y);
+          await page.mouse.down();
+          await page.mouse.move(end.x, end.y, { steps: 10 });
+          await page.mouse.up();
+          const copy = await copied(page);
+          assert.match(copy, /^ovenctl start\s+ovenctl status\s+(Shad|Cont)/, `the code and the words after it: ${JSON.stringify(copy)}`);
+        } finally { await page.close(); }
+      });
+    }
+
+    test(`${engine}: a selection that starts on an empty line keeps the break it ends with`, async () => {
+      const { page } = await open(engine, AFTER(""));
+      try {
+        await page.evaluate(RECORD);
+        await page.evaluate(() => {
+          const lines = document.querySelectorAll(".basalt-code-text");
+          const range = document.createRange();
+          range.setStart(lines[1], 0);
+          range.setEnd(document.querySelector(".basalt-code-pre > code"), document.querySelector(".basalt-code-pre > code").childNodes.length);
+          getSelection().removeAllRanges();
+          getSelection().addRange(range);
+        });
+        assert.equal(await copied(page), "\novenctl status");
+      } finally { await page.close(); }
+    });
+  }
+
   test("webkit, CodeBlock wrap: the last row is inline-level, so even the selection's own text ends on the code's last character; the rows draw where they did", async () => {
     const { page } = await open("webkit", BLOCK("wrap"), { viewport: { width: 420, height: 700 } });
     try {
@@ -166,6 +209,18 @@ describe("5: an entry's own count of what is for the reader", () => {
       assert.equal(await bell.page.locator(".basalt-notifications-trigger").getAttribute("aria-label"), "Alerts, 6 unread, 5 for you", "the bell's name says one number for the mentions");
       assert.equal(await bell.page.locator(".basalt-notifications-trigger").getAttribute("data-direct"), "", "and its dot is ringed");
     } finally { await bell.page.close(); }
+  });
+
+  test("a group rings while a child counts itself for the reader, with no direct flag (Neon's review of #238, blocking 3)", async () => {
+    const { page } = await open("chromium", render(`<div style={{ width: 420, padding: 16 }}><B.NotificationList label="Alerts" entries={[
+      { id: "g", title: "Ana and Lee mentioned you", time: "4:41 AM", entries: [{ id: "g1", title: "Lee mentioned you twice", time: "4:41 AM", unread: true, directCount: 2 }] },
+    ]} /></div>`));
+    try {
+      assert.equal(await head(page), "2 unread, 2 for you");
+      const seen = await rows(page);
+      assert.deepEqual(seen.map((r) => r.direct), [true, true], "the group's row and its child ring together");
+      assert.match(seen[0].name, /^Unread, for you: Ana and Lee mentioned you/);
+    } finally { await page.close(); }
   });
 
   test("read, it counts nothing; a number that is not a whole number above 0 is ignored; unused, the list draws exactly as before", async () => {

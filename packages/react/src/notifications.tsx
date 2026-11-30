@@ -209,9 +209,9 @@ const directCount = (entries: readonly NotificationEntry[]): number =>
     if (own !== undefined) return count + (isUnread(entry) ? own : 0);
     return count + (isGroup(entry) ? directCount(entry.entries!) : entry.unread && entry.direct ? 1 : 0);
   }, 0);
-/** Whether a row shows the ringed dot: unread and for the reader (a group, while any unread entry in it is; an entry with its own `directCount`, while it is unread). */
+/** Whether a row shows the ringed dot: unread and for the reader (a group, while any entry in it is; an entry with its own `directCount`, while it is unread). */
 const isDirect = (entry: NotificationEntry): boolean =>
-  ownDirect(entry) !== undefined ? isUnread(entry) : isGroup(entry) ? entry.entries!.some((inner) => Boolean(inner.unread && inner.direct)) : Boolean(entry.unread && entry.direct);
+  ownDirect(entry) !== undefined ? isUnread(entry) : isGroup(entry) ? entry.entries!.some(isDirect) : Boolean(entry.unread && entry.direct);
 /** A count on an entry that is not a group: a whole number above 1, else none. */
 const repeatOf = (entry: NotificationEntry): number | undefined => (!isGroup(entry) && Number.isInteger(entry.count) && entry.count! > 1 ? entry.count : undefined);
 /** The stand-in entries a first load draws as bones: even rows have a second line (58, 40, 58), in the entry's own grid. */

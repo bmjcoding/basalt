@@ -2,7 +2,7 @@
  "exports": {
   "AMBIENT_MAX": 25,
   "Accordion": 25353,
-  "AccordionItem": 29549,
+  "AccordionItem": 29551,
   "ActionShortcut": 11734,
   "ActivityList": 261,
   "ActivityStep": 28290,
@@ -70,7 +70,7 @@
   "Clock": 2922,
   "CloseGlyph": 2864,
   "Cluster": 280,
-  "CodeBlock": 44478,
+  "CodeBlock": 44799,
   "Columns": 265,
   "ColumnsItem": 257,
   "Combobox": 183645,
@@ -232,9 +232,9 @@
   "NavItem": 113362,
   "NavigationMenu": 121713,
   "NoticeBar": 788,
-  "NotificationCenter": 171203,
-  "NotificationCentre": 171213,
-  "NotificationList": 39496,
+  "NotificationCenter": 171180,
+  "NotificationCentre": 171190,
+  "NotificationList": 39473,
   "NotificationsGlyph": 3102,
   "NumberField": 51950,
   "NumberTicker": 2956,
@@ -263,7 +263,7 @@
   "PlayGlyph": 2866,
   "PlusGlyph": 2853,
   "PolicyGlyph": 3023,
-  "Popover": 120581,
+  "Popover": 120587,
   "PopoverClose": 118738,
   "PopoverContent": 128922,
   "PopoverDescription": 118926,
@@ -562,8 +562,8 @@
  },
  "subpaths": {
   "ai-sdk": {
-   "bytes": 135919,
-   "gzip": 44483
+   "bytes": 136240,
+   "gzip": 44590
   },
   "diagram-interop": {
    "bytes": 141767,
@@ -611,8 +611,8 @@
   }
  },
  "package": {
-  "bytes": 1416534,
-  "gzip": 471791
+  "bytes": 1416833,
+  "gzip": 471898
  },
  "styles": {
   "bytes": 833783,
