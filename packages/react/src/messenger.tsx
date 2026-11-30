@@ -254,12 +254,13 @@ function FailedCorner({ failure, word }: { failure: MessageFailure; word: string
 export interface MessageBlockProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** What it holds is already a panel (a `Card`, a `Callout`): the block draws nothing round it. */
   panel?: boolean;
-  /** Anything a bubble holds that is not words, a quote, code, a file or an image: a `DisclosureRow`, an `ActivityList`, a badge, the app's own. */
+  /** Anything a bubble holds that is not words, a quote, code, a file or an image: a `DisclosureRow`, an `ActivityList`, a `Trace` (theirs only), a badge, the app's own. */
   children: React.ReactNode;
 }
 
 /**
- * A part of a bubble that paints Basalt's own inks (a `DisclosureRow`, an `ActivityList`, a badge, the app's own). On the neutral fill and a quiet tint it
+ * A part of a bubble that paints Basalt's own inks (a `DisclosureRow`, an `ActivityList`, an agent's `Trace` in theirs, a badge, the app's own). A bubble
+ * holding a trace is its full measure from the trace's first frame. On the neutral fill and a quiet tint it
  * draws nothing; in your bubble on a filled tint it is a neutral inset (the bubble's level plus one, radius 8, `space-2` by `space-3`, no rim), since those
  * parts paint Basalt's inks. What it holds reads Basalt's public inks, never the bubble's private ones; an inset restates the standard selected-text pair.
  */

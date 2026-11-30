@@ -143,6 +143,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   selection that touches it or an overlay opened from it. Depth is indent only, two levels below the turn, with no guide line. The mark seat, the end seat
   and the timer's seat are there from a row's first frame. Under 340 of its own width the result and time go under the sentence, and 44 is a row's
   minimum, not its height. A link row's new-tab cue comes from `target="_blank"`. One `RunAnnouncer` a thread; a `Terminal` inside a trace is never a log.
+  In a chat bubble a trace is in theirs, in a `MessageBlock`, and the bubble is its full measure from the trace's first frame; never in the reader's own.
 - **Danger is text plus a hairline in the danger colour,** never a red fill, except a lit danger row in a popup (a menu, context menu, menubar menu or command row):
   its red word and glyph on the danger colour at 12% mixed over the popup's level (the owner's Option B, DECISIONS 498). A message that was not sent keeps its fill and takes the hairline, "Not sent" and XCircle.
 - **Dialogs:** titles are `text-md` 600 (Dialog, Alert Dialog, Sheet); a sheet's Close is 28 on a fine pointer from 720 and 44 on touch or
