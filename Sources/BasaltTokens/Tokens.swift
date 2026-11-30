@@ -1187,6 +1187,10 @@ extension Basalt {
     public static let indicator: Double = 2
     /// The label column of a DescriptionList: fixed, never sized to its longest label, so every list on a page shares one value edge and a long label wraps inside it.
     public static let descriptionLabel: Double = 160
+    /// A still table's number column: the default width of a `number` column, end-aligned and tabular. A default, not a law: a column widens in whole space-4 steps until its longest form and its header fit under WCAG 1.4.12 spacing. DECISIONS 511 and 514.
+    public static let columnNumber: Double = 112
+    /// A still table's fixed-form column (a status, a date, a time): the default width, start-aligned and never cut. A default, not a law: a column widens in whole space-4 steps until its longest form and its header fit under WCAG 1.4.12 spacing. DECISIONS 511 and 514.
+    public static let columnFixed: Double = 128
     /// The label column of an inline-label form row (InlineField): a short word in 14px mono ("subject", "message") fits it, and every row of one form shares one field edge. DECISIONS 162 V10 and R12.
     public static let fieldLabelInline: Double = 80
     /// The track of Progress and Slider.

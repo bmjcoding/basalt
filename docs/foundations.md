@@ -382,7 +382,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   move the text; under reduced motion it still only fades. In forced colours it is `Canvas` with a `CanvasText` border.
   **Status:** decided by the council (DECISIONS 138) and approved by the owner (DECISIONS 139); the implementation has not been
   reviewed. **A column is hidden only by the reader's choice** (the Columns menu, `DataTableColumns`; the look port, batch O4, and the owner's answer to
-  question 2, DECISIONS 498), never by width: its width goes to the one remainder column, every other column keeps its width and alignment, the pinned
+  question 2, DECISIONS 498), never by width: its width goes to the one remainder column (the text column while it shows, else the pinned name, so
+  hiding the text column makes the name the remainder; see [Table column types](#table-column-types-and-the-one-remainder)), every other column keeps its width and alignment, the pinned
   name, the select column and the action seat (`size-control-5xl`, 56) cannot be hidden, and sort, filter, paging and loading still move nothing. The
   headers after a hidden column move, by the reader's own choice. **The sort control is the whole header cell** (decision 84): a
   press anywhere in it sorts, and the cell is the button, so it takes the flush-field −2 inset focus ring and has no wash.
@@ -442,10 +443,12 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   column, and every header after it moves; reserving the gutter prevents it. Fixed layout alone cannot (an overlay
   scrollbar never shows the problem, which is why a test on a Mac cannot either).
   **A cell that wraps** (`TableCell wrap`, `TableRowHead wrap`; the HTML skill's `data-wrap`; cimip-gaps-3 T3): every other cell is one
-  cut line; a wrap cell says nothing cut. The row height is a floor, as it already is for a row holding a `TableCall`: the wrap cell
-  has the block padding a one-line row has round its line, `(row − 18) / 2` (11 at 40, 7 compact, 13 comfortable and on touch), so one
-  line is exactly the row and two are 58 / 50 / 62. Only the wrap cell is padded, so a neighbour's badge cannot grow a one-line row;
-  every cell keeps `vertical-align: middle`, so a grown row centres its short cells. Widths still come from the `colgroup`, so no column,
+  cut line; a wrap cell says nothing cut. The row height is a floor, as it already is for a row holding a `TableCall`. A table with a wrap
+  column is a wrap table, and in it every body cell (a `TableCall` cell and a flat table's cells included) has the block padding a one-line
+  row has round its line, `(row − 18) / 2` (11 at 40, 7 compact, 13 comfortable and on touch), so one line is exactly the row and two are
+  58 / 50 / 62. Its cells align to the top: every cell's first line is centred on the row's floor, and a box taller than a line (a badge, a
+  control) is centred on that line and overhangs it, so a neighbour's badge cannot grow a one-line row and a grown row keeps its short cells
+  on its first line (see [Multi-line rows](#multi-line-rows); DECISIONS 511, 514). Widths still come from the `colgroup`, so no column,
   header or alignment moves. A wrap cell is never cut: it is no focus stop and opens no plate. `numeric` wins (a number is one line; with
   both, development warns). Use it on every cell of a column or none, for a column of sentences, rules or paths, and give that column the
   remainder or at least `size-select-min` (160). A fixed-form column (a number, a date, a time, a status) never wraps: it is sized for its
@@ -482,9 +485,11 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   column is numeric, because an end-aligned column shows only its empty start.
 - **The flat table and the two-line cell** (DECISIONS 162, D18b). A `TableContainer` with `flat` draws no border, radius, fill or shadow and adds no level, so a
   panel that holds the table (a `Card`) has one box and not two: what it holds keeps the card's level, and the card's own `space-5` (20) inset is the table's
-  inset (the slab's 20 to 32px went with the slab, D18a). The header band keeps its fill (`surface-sunken-strong`); how a square band reads inside a rounded
+  inset (the slab's 20 to 32px went with the slab, D18a): its bands, dividers and washes run to the card's rim, and its first and last cells are padded by
+  the card's 20, so its first words stand under the card's title (DECISIONS 511, 514). The header band keeps its fill (`surface-sunken-strong`); how a square band reads inside a rounded
   card the owner has seen and approved (DECISIONS 163: "yep these are fine"). A flat table's cells are padded `space-2` above and below, and a cell holding a
-  `TableCall` is padded `space-2` above and below in every table, flat or rimmed, so a two-line call row is 54 in every density (cimip-gaps-3 T3). `TableCall` is a two-line cell's content: a call in primary at
+  `TableCall` is padded `space-2` above and below in every table, flat or rimmed, so a two-line call row is 54 in every density (cimip-gaps-3 T3). In a wrap
+  table both take the row's padding instead, `(row − 18) / 2`, so a call row there is 60, 52 compact and 64 comfortable and on touch. `TableCall` is a two-line cell's content: a call in primary at
   500 over what it changes in secondary at 400, `space-0-5` (2px) apart, wrapping inside its column, so the row grows and no column moves. The panel's head
   (a title and a count on one line, `gap` `space-1` by `space-4`, `space-5` below) and its note (`text-sm` tertiary, `space-4` above) are the app's markup; the
   count's dot is the accent `Badge` dot, `size-dot`, never an 8px brass fill (consent row 4). Line heights are each size's token (consent row 3). Status: the
@@ -1715,6 +1720,142 @@ approval is the PR that builds it; the implementation has not been reviewed.
   The two named additions (FileInput and SearchField, and the skill's `.panel-head` at 20 on every panel) are the decider's answers on PR 2, ruled alone.
 - **Position is a context.** `Card` gives what it holds the card context, as it gives its level; a modal or a popup resets it wherever it resets the level, so
   a dialog or a menu opened from a card holds no card form.
+
+## Geometry and placement
+
+Where things sit relative to each other: the composition scale, density, the still table's column types, wrapping rows, shared edges, label and
+value, and the order of a review page. **Status:** decided by the council (DECISIONS 511, objections answered in 512) and approved by the owner with
+his three answers, capped, side by side and closed (DECISIONS 513, 514). Not built yet: the HTML skill and the review hub, then React, build it, and
+`checkGeometry` is written beside them and runs once tests resume. The implementation has not been reviewed.
+
+### The composition scale
+
+| Relation | Value | Owner |
+|---|---|---|
+| **Atom:** a mark and its own word inside one component | The component's shipped value (`space-1-5` in Badge, Button and a status; `space-0-5` in a two-line lockup), never used between components | The component |
+| **Pair:** two things read as one fact, side by side (title and badge, link and status, label and control, badge and badge) | `space-2` (8), a `gap` on the parent; never a space character, never a margin on the child. Words share a baseline; a box centres on the line | The parent (`Cluster`, `BadgePair`, the skill's `.pair`, the hub's generator) |
+| **Track:** pairs in rows whose second members line up | A fixed label column plus at least `space-4` (16); the column sets the start | The list's grid |
+| **Group:** blocks about one topic | `space-4` (16); a card's parts keep their 20 | The stack (`Stack`, `Form`, `.stack`) |
+| **Sub-section** | `space-8` (32), as nested app sections ship | `AppSections` |
+| **Section** | `space-12` (48), `space-8` (32) under 720, on app and review pages; site pages keep `--basalt-section-gap` | `AppSections`, `.section`, `PageSections` |
+
+A component sets no outer margin for composition. Margins that ship for another reason stay: a `Link`'s hit-box margin, a card part's collapsed 20,
+`FilterToolbar`'s 20.
+
+### Density
+
+- **Density is per region and changes block size only** (`data-density`, `data-row-density` on the region's root). Rows are 40, 32 compact and 44
+  comfortable; a cell's block padding is `(row − 18) / 2`, 11, 7 and 13. Controls step down one in compact, with their shipped 13/18 text and 12/16
+  descriptions. There is no comfortable step for controls, and a popup opened from a compact region keeps the page's density.
+- **What never changes with density:** atom, pair, track and group gaps; insets; start edges; column widths; section gaps; body, table and label type. A
+  control's own box and text do change (a compact icon button is 28, not 32), so what follows it in a row starts earlier while the gap stays 8.
+- **Touch and narrow windows beat density:** on a coarse pointer at any width, and in any window under 720 whatever the pointer, rows and targets are 44.
+- **A toolbar and the table under it** are set to the same step by the author. Nothing couples them automatically.
+
+### Table column types and the one remainder
+
+Every data table is fixed layout from a `colgroup`, and every column has a type (React `columns[].type`, the skill's `<col data-type>`, the hub's
+`columns: [{ head, type }]`). Exactly one visible column has no width and takes the rest: the text column while it shows, else the name. When the reader
+hides the text column (the Columns menu), the pinned name takes the rest and every other column keeps its width.
+
+| Type | Width | Align | Lines |
+|---|---|---|---|
+| `select` | 32, 44 on touch | centre | none |
+| `name` (the row header, pinned at 390) | `size-description-label` (160); the remainder when the table has no text column | start | one, cut with the plate |
+| `number` | `size-column-number` (112) | end, tabular | one |
+| `status`, `date`, `time` | `size-column-fixed` (128) | start | one, never cut |
+| `text` | the remainder, never under `size-select-min` (160) | start | wraps; the only column that does |
+| `action` (header words hidden) | One icon button: the 56 seat (`size-control-5xl`) with no cell inset, its button centred (28 in 56, 44 on touch), as `.basalt-row-actions` ships. A text button or several controls: their rendered width under WCAG 1.4.12 plus both cell insets, end-aligned | see width | one |
+
+- **A width is a default; the fit is the law.** A fixed column holds its longest form and its header label under WCAG 1.4.12 spacing, inside both cell
+  insets (the 56 seat has none), with the 16px sort seat and its `space-1` gap when it sorts. It widens in whole `space-4` steps until it does.
+- **The pinned column is the row's identity,** never a rank or a step number.
+- **A table with no text column is capped** (the owner's answer 1, DECISIONS 513). The name is still the remainder, but the table is at most its fixed
+  columns plus `size-list-width` (320) for the name, on the start edge, so the numbers sit next to their names. Two such tables may sit side by side from
+  1024 when both fit the row; otherwise they stack. The cap goes by the columns a table declares: a table that declares a text column keeps the full row
+  when the reader hides it.
+- **A table group** (`TableGroup`, `.table-group`; the parent owns it). Every table in a group is one width, under one cap: the largest among its tables,
+  never wider than its container. Tables with the same ordered column types after the name share each slot's width, so every edge lines up. Tables whose
+  types differ share the width and the name's start only, unless the parent names the slots they share.
+
+### Multi-line rows
+
+- **One column wraps:** the text column, or the name carrying its detail line (`TableCall`), never both.
+- **A wrap table** is a typed table with a wrap column, or the skill's untyped plain table, where every cell can wrap. In one, every body cell (a `TableCall`
+  cell and a flat table's cells included) is padded `(row − 18) / 2` above and below (11, 7 and 13): the least room from a text line box to a divider.
+- **The first line.** In a wrap table cells align to the top, and every cell's first line is centred on the row's floor (20 from the top at 40). A box
+  taller than a line (a 22px badge, a control) is centred on that line and overhangs it by half the difference, as `PanelRow`'s actions do. It never grows a
+  one-line row; at 44 a 44px control fills the floor with no clearance, by design.
+- **Rows of known shape stay centred.** In a typed table with no wrap column, one-line rows, a `TableCall` row (54) and a flat table's `space-2` cells are
+  unchanged.
+- **Two prose fields in a row** are fact rows: the text column holds label and value pairs, an 80 label (`size-field-label-inline`) plus `space-4`. Never
+  a second wrapping column, and never hidden behind a click.
+- **A value and its note** are a `TableCall`, the value over the note, never joined by a space.
+- **A table on a review page is always typed.** The untyped plain table is for a small table nobody compares down.
+
+### Shared edges
+
+- **The frame edge** is the page row's content start, measured from the row, never the viewport. Headings, leads, toolbars, unboxed lists, description
+  lists and every panel's rim stand on it.
+- **The content edge** is the rim plus the container's inset: `space-4` (16) in a `TableContainer`, `PanelList`, `Callout` and `CodeBlock`; `space-5` (20) in
+  a `Card`. The container publishes it as `--basalt-content-inset`.
+- **A flat table in a card:** its bands, dividers and washes run to the card's rim, and its first and last cells are padded by the card's inset, so its first
+  words stand under the card's title.
+- **A lone table is never wrapped in a card:** one box, not two.
+- **A leading seat** (a check, an avatar, a mark, a list number) stands on the edge and the words follow at the seat plus its gap. A numbered index is a
+  `space-5` seat, then `space-2`.
+- **What may hang past an edge:** ghost controls with `edge`, focus rings, washes, dividers and header bands. Text and list markers never enter the gutter.
+
+### Label and value
+
+- **One value edge:** a label column of `size-description-label` (160) plus `space-4`, so values start at 176 in a description list, a status board and
+  adjacent lists alike.
+- **A long label wraps inside its column.** A status label keeps its mark, the shipped status mark, on the first line.
+- **Narrow:** under 480 of the list's own width it stacks, `space-0-5` apart, as shipped, or keeps one row with `narrow="line"` at 80.
+- **A status in front of a value** is its own typed column in a table, or the label of a description list, never a run of words joined by a space.
+
+### Review and data pages
+
+The page owns the order (the hub's `page.mjs`, the skill's guidance):
+
+1. The title and a one-line lead.
+2. The summary: the questions as an index (a number seat, the link, the state in one shared column) beside at most four headline figures. Copy answers sits
+   in this head.
+3. The questions, each with its ask and choices, side by side from 1024 (the owner's answer 2, DECISIONS 513). A note is behind "Add note", and open once
+   it holds text.
+4. The one table the decision rests on, open.
+5. Every other section, a closed disclosure band whose head says what it holds, a count and its headline (the owner's answer 3, DECISIONS 513).
+6. The copied answer text, closed, with Copy repeated after the last question. No sticky bar.
+
+**Never collapsed:** the summary, the questions, the decision's table. **Collapsed by default:** every other section, the notes, the copied text.
+
+| | 1440×900 | 390×844 |
+|---|---|---|
+| **On the first screen** at default text (a failing check) | Title, lead, the whole index with its states, the figures, the first question's ask and choices | Title, lead, the whole index with its states |
+| **Closed height** (reported, not failed, until measured on three hubs) | 3 screens, 2,700 | 5 screens, 4,220 |
+
+The budget yields to enlarged text and is never met by shrinking type, clipping or fixing a height.
+
+### The geometry check
+
+`checkGeometry` in `@srasyndicate/basalt/testing`, beside `checkHeadroom`, used by `packages/react/test/geometry.test.mjs` and the skill's own tests. It is
+the contract for this section: it checks the declared relations, never every gap on the page, and it is written from this table, not from the built CSS.
+
+| # | Measures | Passes at |
+|---|---|---|
+| C1 | **Pair:** between the two members' facing border boxes on one line, in a declared pair; where the first member is bare text (no border, fill or inline padding), from the end of its last glyph's advance. No whitespace-only text node between two inline boxes | 8 ± 0.5; none |
+| C2 | **Track:** value starts in one list; label end to value start; the stacked gap | Equal ± 0.5; at least 16; 2 ± 0.5 |
+| C3 | **Text clearance,** in wrap tables only: a cell's first and last text line box to its edges (controls are not measured here); ink clearance on one named prose cell, a controlled 2× raster per density. A typed table with no wrap column is checked against its shipped floor (`space-2` round a `TableCall` and in a flat table) | At least `(row − 18) / 2` − 0.5; ink at least 10, 8 compact, 12 at 44 |
+| C4 | **First line,** in wrap tables: the centre of each cell's first text line, or of its control's hit box, across a row | Within 1 |
+| C5 | **Columns,** in typed tables: fixed layout; `col` spans equal leaf headers; one visible column with no width; at most one that wraps; numeric cells end-aligned and tabular. Hiding and restoring the text column leaves one remainder (the name) and every fixed width as it was | Exact |
+| C6 | **Fit:** each fixed form and header label under WCAG 1.4.12 spacing inside its cell's insets; each control's hit box inside its cell's border box (the 56 seat has no inset) | No overflow |
+| C7 | **Group:** table widths, and each shared slot's start and end measured from its own table's start. One schema shares every slot; unlike schemas share only the slots the parent names | Equal ± 0.5 |
+| C8 | **Content edge:** the first word or named seat of a head, a field and a flat table's first cell, from the container's rim | The inset ± 0.5 |
+| C9 | **Density,** compact against default: start edges, insets, table column edges, value edges, and pair, track and group gaps (not the x of what follows a control that shrank). Rows and targets under compact at 390 coarse, 390 with a fine pointer, and 1440 with a coarse pointer | Δ 0 ± 0.5; at least 44 in each case |
+| C10 | **Review page:** first-screen membership; every question's note and Copy reachable by keyboard; no sideways page scroll | Exact; closed height is reported |
+
+It runs in both themes, at 1440 fine and 390 coarse, at 200% text (nothing clipped; budgets yield), and in forced colours (every status mark has a visible
+edge).
 
 ## Elevation
 
@@ -5618,6 +5759,10 @@ read this from compatibility data and did not check it in Safari with the settin
 transparency, more contrast gives the opaque bar; it claims no more than that.
 
 ## How these were decided
+
+Geometry and placement was decided by the council in a heavy round (DECISIONS 511: Grok scouted, Sol measured, Neon and Opus drafted, Astra checked,
+Fable decided), revised on Neon's and Astra's final objections (512), and approved by the owner with his three answers, capped, side by side and closed
+(513, 514). Its implementation has not been reviewed.
 
 The conversation stream (messages, notes, quotes, the entry you came to, the disclosure row, the activity list and presence) was decided and built by Opus on the
 no-council path (DECISIONS 226 and 265), with no council vote; its implementation is reviewed by Astra, and the owner sees round 56's pictures before merge.
