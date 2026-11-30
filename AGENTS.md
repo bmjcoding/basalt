@@ -176,7 +176,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   (DECISIONS 497): a 32px plate (`size-menu-row`, 28 compact, 44 on touch), its text `space-2` in, a rounded plate
   (radius 8, one solid fill per level) plus a lift from secondary ink to primary, with no
   weight change: it is the row the keyboard is on, and it changes with every arrow key (WCAG 1.4.1). A selected table row is the wash band, and its checked box
-  carries the state. A wash over an opaque fill (a pinned cell) is one colour from `color-mix`, never a gradient, an image or a
+  carries the state. A calendar's range is its two ends on the chosen day's inverse fill at 600 and the days between on a flush band of the level's plate, each
+  named "in range"; in forced colours one `Highlight` band (the look port, M5). A wash over an opaque fill (a pinned cell) is one colour from `color-mix`, never a gradient, an image or a
   pseudo-element layer, and a hovered or selected row's wash is on every cell of the row, pinned or not, in React and the skill. Horizontal tabs keep their underline: it is horizontal. It is as wide as the tab's content, and the row hangs its first label on the line (DECISIONS 358). In a segmented
   control and in vertical tabs one pill slides to the chosen item (`duration-slow`, `ease-out`);
   under reduced motion and in forced colours each item paints its own.

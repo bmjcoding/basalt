@@ -9040,6 +9040,36 @@
     :where([data-palette]:not([data-palette="basalt"])) .basalt-calendar-day[data-chosen]:focus-visible::before { box-shadow: inset 0 0 0 var(--basalt-size-focus-width) var(--_surface, var(--basalt-surface-page)); }
   }
 
+  /* A range (the look port, M5): its two ends take the chosen day's inverse fill at 600; the days between lie on a flush band of the level's plate, the
+     plate's height and the cell's whole width, so it runs unbroken across a week. An end's band runs from its plate's inner edge to the range's side
+     (meeting it, never under it, so a system colour never doubles), and the plate's two inner corners are square. A pending first day is an end alone, with no band. The band is its own element under the plate (the day isolates
+     its paint, so the band never falls behind a surface). In the day list a day between is a row on the plate with no hairline. */
+  .basalt-calendar-day[data-range] { isolation: isolate; }
+  .basalt-calendar-band {
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    inset-inline: 0;
+    height: var(--_plate);
+    transform: translateY(-50%);
+    background-color: var(--basalt-plate);
+  }
+  .basalt-calendar-day[data-range="start"] > .basalt-calendar-band { inset-inline-start: calc(50% + var(--_plate) / 2); }
+  .basalt-calendar-day[data-range="end"] > .basalt-calendar-band { inset-inline-end: calc(50% + var(--_plate) / 2); }
+  .basalt-calendar-day[data-range="start"]::before { border-start-end-radius: 0; border-end-end-radius: 0; }
+  .basalt-calendar-day[data-range="end"]::before { border-start-start-radius: 0; border-end-start-radius: 0; }
+  .basalt-calendar-row[data-range="between"] { background-color: var(--basalt-plate); }
+
+  /* The month and year selects (M5): in the caption's place on the start edge, drawn as NativeSelect at sm (its fill, edge, chevron and styled list),
+     space-1-5 apart; each is as wide as its widest option, held by unseen copies in the same type, so a new month moves nothing. */
+  .basalt-calendar-selects { display: flex; flex: none; gap: var(--basalt-space-1-5); min-width: 0; }
+  .basalt-calendar-select { display: inline-grid; min-width: 0; }
+  .basalt-calendar-select-widths { display: flex; flex-direction: column; height: 0; overflow: hidden; visibility: hidden; }
+  .basalt-calendar-select-widths > .basalt-input { width: max-content; height: 0; padding-block: 0; box-shadow: none; overflow: visible; }
+
+  /* Presets (M5): a wrapping row of ghost xs Buttons on the start edge, under the day line. None shows as selected: a preset is an action. */
+  .basalt-calendar-presets { display: flex; flex-wrap: wrap; gap: var(--basalt-space-1); box-sizing: border-box; width: min(100%, var(--_width)); }
+
   /* The foot: the day line (only when a day can carry words), then the Today key. The line's room is the tallest of its unseen copies, in one cell; it never
      sets a popover's width (it takes the grid's). */
   .basalt-calendar-line {
@@ -9125,6 +9155,25 @@
     .basalt-date-field .basalt-date-field-open::before { content: ""; position: absolute; inset: calc((var(--basalt-size-control-xs) - var(--basalt-size-tap-min)) / 2 - var(--basalt-size-hairline)); }
   }
 
+  /* The date picker (M5): one button drawn as Input (its fill, edge, height, radius, ring, invalid and disabled paints, 44 and 16px text on touch), the core
+     calendar glyph at 16 in secondary ink at the start, space-2 before the value; the words cut with an ellipsis, tertiary while it holds nothing. */
+  .basalt-date-picker { position: relative; display: block; min-width: 0; }
+  .basalt-input.basalt-date-picker-button {
+    display: flex;
+    align-items: center;
+    gap: var(--basalt-space-2);
+    line-height: var(--basalt-text-base-line-height);
+    font-weight: var(--basalt-font-weight-regular);
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+    cursor: pointer;
+  }
+  .basalt-input.basalt-date-picker-button:disabled { cursor: not-allowed; }
+  .basalt-date-picker-glyph { flex: none; color: var(--basalt-text-secondary); }
+  .basalt-date-picker-button:disabled > .basalt-date-picker-glyph { color: var(--basalt-text-disabled); }
+  .basalt-date-picker-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .basalt-date-picker-button[data-empty]:not(:disabled) > .basalt-date-picker-text { color: var(--basalt-text-tertiary); }
+
   @media (forced-colors: active) {
     /* Every day that can be pressed is CanvasText, neighbouring days included; unavailable days are GrayText and keep the line through; the chosen day is
        Highlight with HighlightText (an unavailable chosen day too, line kept), so GrayText is never painted on Highlight. The bar and the dot are borders. */
@@ -9145,6 +9194,16 @@
     .basalt-calendar-row:focus-visible { outline-color: Highlight; }
     .basalt-calendar-day[data-chosen]:focus-visible::before,
     .basalt-calendar-row[data-chosen]:focus-visible { outline-color: CanvasText; }
+    /* A range is one Highlight band (M5): its ends as the chosen day, the band and the days between Highlight with HighlightText (an unavailable day
+       between too, its line kept), the ring round a day between CanvasText. */
+    .basalt-calendar-band { forced-color-adjust: none; background-color: Highlight; }
+    .basalt-calendar-day[data-range="between"], .basalt-calendar-day[data-range="between"][data-unavailable] { forced-color-adjust: none; color: HighlightText; }
+    .basalt-calendar-row[data-range="between"], .basalt-calendar-row[data-range="between"][data-unavailable] { forced-color-adjust: none; background-color: Highlight; color: HighlightText; }
+    .basalt-calendar-row[data-range="between"] .basalt-calendar-row-words { color: HighlightText; }
+    [data-range="between"] :is(.basalt-calendar-bar-seat, .basalt-calendar-row-day)::after, [data-range="between"] .basalt-calendar-dot[data-on] { border-color: HighlightText; }
+    .basalt-calendar-day[data-range="between"]:focus-visible::before,
+    .basalt-calendar-row[data-range="between"]:focus-visible { outline-color: CanvasText; }
+    .basalt-date-picker-glyph { color: inherit; }
   }
 
   /* ---- FileDrop and FileRows (blocks H3, Fable's decision; the owner's picks, 29 Nov): the file field's box drawn tall as a drop surface, and one band a

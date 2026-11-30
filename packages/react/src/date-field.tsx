@@ -7,8 +7,8 @@ import { flushSync } from "react-dom";
 import { IconButton } from "./button";
 import type { ControlSize } from "./button";
 import type { CalendarProps } from "./calendar";
-import { CALENDAR_WORDS, changeDetails, holdMonth, settingOf, useToday } from "./calendar-parts";
-import type { CalendarWords } from "./calendar-parts";
+import { CALENDAR_WORDS, changeDetails, formatRangeWith, holdMonth, orderedRange, rangeFormat, settingOf, useToday } from "./calendar-parts";
+import type { CalendarPreset, CalendarWords, CivilDateRange } from "./calendar-parts";
 import {
   civilDateToISO,
   compareCivilDates,
@@ -29,6 +29,7 @@ import { useEarlyInput, restoreSelection } from "./early-text";
 import { useFieldDraft, useFormReset } from "./field";
 import { FieldGroupContext } from "./field-group";
 import { CalendarGlyph } from "./glyphs/calendar";
+import { Icon } from "./icon";
 import { ModalDepth, ModalHost, useControlSize, useFloatingLayer, usePopupLevel } from "./layers";
 import { lazyDatePopup } from "./lazy-date-popup";
 import { isComposingKey } from "./platform";
@@ -104,6 +105,10 @@ export interface DateFieldProps {
   weekStart?: Weekday;
   /** The box's height, as `Input`'s: 32 at `md`; 44 on a coarse pointer and under 720. */
   controlSize?: ControlSize;
+  /** Days a press in the calendar chooses at once ("Today", "In a week"): a row under its day line (the look port, M5). */
+  presets?: readonly CalendarPreset<CivilDate>[];
+  /** The calendar's caption is a month select and a year select (the look port, M5). */
+  monthSelect?: boolean;
   "aria-label"?: string;
   /** The text box. */
   inputRef?: React.Ref<HTMLInputElement>;
@@ -158,6 +163,8 @@ function DateFieldBody({
   locale,
   weekStart,
   controlSize = "md",
+  presets,
+  monthSelect = false,
   "aria-label": ariaLabel,
   inputRef,
   inputProps = {},
@@ -595,7 +602,7 @@ function DateFieldBody({
             view={{
               label: title,
               value,
-              onChoose: (date, event) => {
+              onChoose: (date, event, reason) => {
                 setCause(causeOf(event));
                 // A field disabled or made read-only while its picker was open takes no day from it (the picker is closing).
                 if (stopped.current || box.current?.matches(":disabled")) {
@@ -604,11 +611,13 @@ function DateFieldBody({
                 }
                 // The box is not written ahead of the owner: the choice is offered, and once it has been committed (or cancelled, or kept out by a controlled
                 // value) the box shows the date actually accepted, which is what a submit sends.
-                commit(date, event, "day-press");
+                commit(date, event, reason);
                 reconcileAfter.current = true;
                 bump((n) => n + 1);
                 setOpen(false);
               },
+              presets,
+              monthSelect,
               month,
               onMonth: setMonth,
               locale,
@@ -619,6 +628,277 @@ function DateFieldBody({
               day,
               marks: false,
               // The columns stretch with the popup (up to 56): the popover is as wide as the field (the owner, 29 Nov), the sheet as its body.
+              fill: true,
+              words,
+            }}
+          />
+        </React.Suspense>
+      ) : null}
+    </>
+  );
+}
+
+/** The date picker's words, for translation: the calendar's and its own. */
+export interface DatePickerWords extends CalendarWords {
+  /** "Pick a date": the button's words while it holds no day. */
+  pick: string;
+  /** "Pick dates": the button's words while it holds no range. */
+  pickRange: string;
+}
+
+const DATE_PICKER_WORDS: DatePickerWords = { ...CALENDAR_WORDS, pick: "Pick a date", pickRange: "Pick dates" };
+
+interface DatePickerBaseProps {
+  /** The name the value is submitted under (a surrounding `Field`'s `name` wins, as Base UI orders them). */
+  name?: string;
+  /** The form the picker belongs to, by its id. */
+  form?: string;
+  /** The button's. */
+  id?: string;
+  required?: boolean;
+  disabled?: boolean;
+  /** The first day that can be chosen, inclusive. */
+  min?: CivilDate;
+  /** The last day that can be chosen, inclusive. */
+  max?: CivilDate;
+  day?: CalendarProps["day"];
+  /** The app's today. Default: the device's date, read after mount. */
+  today?: CivilDate;
+  /** Default "en-US", never the runtime's. */
+  locale?: string | string[];
+  weekStart?: Weekday;
+  /** The button's height, as `Input`'s: 32 at `md`; 44 on a coarse pointer and under 720. */
+  controlSize?: ControlSize;
+  /** The calendar's caption is a month select and a year select. */
+  monthSelect?: boolean;
+  "aria-label"?: string;
+  buttonRef?: React.Ref<HTMLButtonElement>;
+  className?: string;
+  words?: Partial<DatePickerWords>;
+}
+
+/** A date picker that holds one day (the default). */
+export interface DatePickerSingleProps extends DatePickerBaseProps {
+  mode?: "single";
+  value?: CivilDate | null;
+  defaultValue?: CivilDate | null;
+  onValueChange?: (date: CivilDate, details: ChangeDetails) => void;
+  presets?: readonly CalendarPreset<CivilDate>[];
+}
+
+/** A date picker that holds a range: its form entry is the ISO interval, `YYYY-MM-DD/YYYY-MM-DD`. */
+export interface DatePickerRangeProps extends DatePickerBaseProps {
+  mode: "range";
+  value?: CivilDateRange | null;
+  defaultValue?: CivilDateRange | null;
+  /** Called with the whole range, once its last day is picked (or a preset is pressed). */
+  onValueChange?: (range: CivilDateRange, details: ChangeDetails) => void;
+  presets?: readonly CalendarPreset<CivilDateRange>[];
+}
+
+export type DatePickerProps = DatePickerSingleProps | DatePickerRangeProps;
+
+type LooseDatePickerProps = DatePickerBaseProps & {
+  mode?: "single" | "range";
+  value?: CivilDate | CivilDateRange | null;
+  defaultValue?: CivilDate | CivilDateRange | null;
+  onValueChange?: (value: CivilDate & CivilDateRange, details: ChangeDetails) => void;
+  presets?: readonly CalendarPreset<CivilDate | CivilDateRange>[];
+};
+
+/**
+ * A day, or with `mode="range"` a range, chosen from a calendar that a button opens (the look port, M5, DECISIONS 492, 497; decided by the council, the
+ * implementation hasn't been reviewed). The button is drawn as `Input`: the core calendar glyph at 16, then the value in the medium form ("Thu, Dec 3, 2026",
+ * "Nov 12 – 18, 2026") or "Pick a date" in tertiary. From 720 the calendar opens in a popover as wide as the button, under 720 in a bottom sheet; focus returns to
+ * the button. A form receives one entry under its name: `YYYY-MM-DD`, the range as `YYYY-MM-DD/YYYY-MM-DD`, or "" when empty. Label it with `Field`; outside
+ * one it draws its own field root. For a date a person types, use `DateField`.
+ */
+export function DatePicker(props: DatePickerProps) {
+  const field = useFieldDraft();
+  const wrapper = React.useRef<HTMLDivElement | null>(null);
+  const className = join("basalt-date-picker", props.className);
+  const size = useControlSize(props.controlSize);
+  if (field) return <div ref={wrapper} className={className}><DatePickerBody {...(props as LooseDatePickerProps)} controlSize={size} wrapper={wrapper} /></div>;
+  return (
+    <BaseField.Root ref={wrapper} className={className}>
+      <DatePickerBody {...(props as LooseDatePickerProps)} controlSize={size} wrapper={wrapper} />
+    </BaseField.Root>
+  );
+}
+
+function DatePickerBody({
+  mode,
+  value: valueProp,
+  defaultValue = null,
+  onValueChange,
+  name,
+  form,
+  id,
+  required: requiredProp,
+  disabled = false,
+  min,
+  max,
+  day,
+  today: todayProp,
+  locale,
+  weekStart,
+  controlSize = "md",
+  monthSelect = false,
+  presets,
+  "aria-label": ariaLabel,
+  buttonRef,
+  words: wordsProp,
+  wrapper,
+}: LooseDatePickerProps & { wrapper: React.RefObject<HTMLDivElement | null> }) {
+  const ranged = mode === "range";
+  const group = React.useContext(FieldGroupContext);
+  const root = useFieldRootContext();
+  const words: DatePickerWords = { ...DATE_PICKER_WORDS, ...wordsProp };
+  const required = requiredProp ?? (group?.required || undefined);
+  const today = useToday(todayProp);
+  const [own, setOwn] = React.useState<CivilDate | CivilDateRange | null>(defaultValue);
+  const value = valueProp !== undefined ? valueProp : own;
+  const span = value ? ("start" in value ? orderedRange(value.start, value.end) : { start: value, end: value }) : null;
+  // What a form receives: the day, the range as an ISO interval, or "".
+  const iso = !span ? "" : ranged ? `${civilDateToISO(span.start)}/${civilDateToISO(span.end)}` : civilDateToISO(span.start);
+  const shown = !span ? (ranged ? words.pickRange : words.pick) : ranged ? formatRangeWith(rangeFormat(locale, "medium"), span) : formatCivilDate(span.start, { locale, form: "medium" });
+  const off = disabled || Boolean(root.disabled);
+
+  const button = React.useRef<HTMLButtonElement | null>(null);
+  const twin = React.useRef<HTMLInputElement | null>(null);
+  const defaultRef = React.useRef(defaultValue);
+  useFormReset(twin, () => { if (valueProp === undefined) setOwn(defaultRef.current); });
+
+  const commit = (next: CivilDate | CivilDateRange, event: Event, reason: string) => {
+    const details = changeDetails(reason, event);
+    (onValueChange as ((value: CivilDate | CivilDateRange, details: ChangeDetails) => void) | undefined)?.(next, details);
+    if (!details.isCanceled && valueProp === undefined) setOwn(next);
+  };
+
+  // The popup (as DateField's): the button, or Alt+Down on it.
+  const [open, setOpen] = React.useState(false);
+  const [ever, setEver] = React.useState(false);
+  if (open && !ever) setEver(true);
+  const [popupMode, setPopupMode] = React.useState<"popover" | "sheet">("popover");
+  const [cause, setCause] = React.useState<PopupCause | undefined>(undefined);
+  const [setting, setSetting] = React.useState<{ dir: "ltr" | "rtl"; lang: string | undefined }>({ dir: "ltr", lang: undefined });
+  const [month, setMonth] = React.useState<CivilMonth>(() => holdMonth(span ? monthOf(span.start) : monthOf(todayProp ?? deviceToday()), min, max));
+  const [title, setTitle] = React.useState("");
+  const level = usePopupLevel();
+  const layer = useFloatingLayer();
+  const depth = React.useContext(ModalDepth);
+  const host = React.useContext(ModalHost);
+  const Popup = ever ? lazyDatePopup() : null;
+  const labelText = () => {
+    const label = group ? button.current?.ownerDocument.getElementById(group.labelId) : button.current?.labels?.[0] ?? null;
+    if (label) {
+      const copy = label.cloneNode(true) as HTMLElement;
+      for (const necessity of copy.querySelectorAll(".basalt-field-necessity")) necessity.remove();
+      const text = copy.textContent?.trim();
+      if (text) return text;
+    }
+    return ariaLabel ?? (ranged ? words.pickRange : words.pick);
+  };
+  const openFrom = (event: Event) => {
+    const from = button.current;
+    if (off || !from) return;
+    setCause(causeOf(event));
+    setSetting(settingOf(from));
+    setPopupMode(window.matchMedia("(width >= 720px)").matches ? "popover" : "sheet");
+    setTitle(labelText());
+    setMonth(holdMonth(span ? monthOf(span.start) : today ? monthOf(today) : min ? monthOf(min) : monthOf(deviceToday()), min, max));
+    setOpen(true);
+  };
+  const close = (event: Event) => {
+    setCause(causeOf(event));
+    setOpen(false);
+  };
+
+  const ids = React.useId();
+  const textId = `${ids}t`;
+  const invalid = root.state.valid === false || root.invalid === true;
+  return (
+    <>
+      <button
+        ref={useJoinedRef(buttonRef, button)}
+        type="button"
+        id={id}
+        className="basalt-input basalt-date-picker-button"
+        data-size={controlSize}
+        data-empty={span ? undefined : ""}
+        data-invalid={invalid ? "" : undefined}
+        data-disabled={off ? "" : undefined}
+        disabled={off}
+        aria-label={group ? undefined : ariaLabel ? `${ariaLabel}, ${shown}` : undefined}
+        aria-labelledby={group ? `${group.labelId} ${textId}` : undefined}
+        aria-describedby={group ? (group.errorId ?? group.descriptionId) : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={(event) => {
+          // The button toggles: a press while the popup is open closes it.
+          if (open) close(event.nativeEvent);
+          else openFrom(event.nativeEvent);
+        }}
+        onKeyDown={(event) => {
+          if (isComposingKey(event.nativeEvent) || event.defaultPrevented) return;
+          if (event.altKey && event.key === "ArrowDown" && !open) {
+            event.preventDefault();
+            openFrom(event.nativeEvent);
+          }
+        }}
+        onBlur={() => root.setTouched(true)}
+      >
+        <Icon icon={CalendarGlyph} size={16} className="basalt-date-picker-glyph" />
+        <span id={textId} className="basalt-date-picker-text">{shown}</span>
+      </button>
+      {/* The twin: the one named input. Focus that reaches it (a refused submit, the Field's label) goes to the button. */}
+      <BaseField.Control
+        ref={twin}
+        aria-hidden="true"
+        tabIndex={-1}
+        className="basalt-visually-hidden"
+        value={iso}
+        onValueChange={() => {}}
+        name={name}
+        form={form}
+        required={required}
+        disabled={off}
+        onFocus={() => button.current?.focus()}
+      />
+      {Popup ? (
+        <React.Suspense fallback={null}>
+          <Popup
+            open={open}
+            onOpenChange={setOpen}
+            cause={cause}
+            dir={setting.dir}
+            lang={setting.lang}
+            mode={popupMode}
+            anchor={wrapper}
+            trigger={button}
+            opener={button}
+            label={title}
+            closeLabel={words.close}
+            level={level}
+            layer={layer}
+            depth={depth}
+            host={host}
+            view={{
+              label: title,
+              value: ranged || !span ? null : span.start,
+              onChoose: (date, event, reason) => { commit(date, event, reason); close(event); },
+              range: ranged ? { value: span, onChoose: (next, event, reason) => { commit(next, event, reason); close(event); } } : undefined,
+              presets,
+              monthSelect,
+              month,
+              onMonth: setMonth,
+              locale,
+              weekStart: weekStart ?? weekStartOf(locale),
+              today,
+              min,
+              max,
+              day,
+              marks: false,
               fill: true,
               words,
             }}

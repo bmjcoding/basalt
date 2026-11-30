@@ -25,9 +25,9 @@ export type { FormGridItemProps, FormGridPlacement, FormGridProps } from "./form
 export { FileInput } from "./file-input";
 export type { FileInputProps } from "./file-input";
 export { Calendar } from "./calendar";
-export type { CalendarDay, CalendarProps, CalendarWords } from "./calendar";
-export { DateField } from "./date-field";
-export type { DateFieldProps, DateFieldWords } from "./date-field";
+export type { CalendarDay, CalendarPreset, CalendarProps, CalendarRangeProps, CalendarSingleProps, CalendarWords, CivilDateRange } from "./calendar";
+export { DateField, DatePicker } from "./date-field";
+export type { DateFieldProps, DateFieldWords, DatePickerProps, DatePickerRangeProps, DatePickerSingleProps, DatePickerWords } from "./date-field";
 export { civilDate, civilDateFromISO, civilDateToISO, compareCivilDates, datePattern, formatCivilDate } from "./civil-date";
 export type { CivilDate, CivilMonth, Weekday } from "./civil-date";
 // The file drop and file rows (blocks H3): one queue owns the set, FileDrop writes it into its input, FileRows draws it.
