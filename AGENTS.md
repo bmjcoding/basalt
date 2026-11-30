@@ -27,8 +27,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
 - **The council.** When the owner asks for the council, read `.agent/skills/council/SKILL.md`: it names the seats
   (drafters, a checker and a decider), the light and heavy tiers, and how a round runs. On a council round the council replaces the two-reviewer
   panel above. When the owner hands a question or a stream of work to the council, its decision stands in for his approval
-  before building; he sees only objections the council couldn't settle and failures, and sees each built PR before it
-  merges. When he only asks what the council thinks, its result is a proposal he approves before anything is built.
+  before building; he sees only objections the council couldn't settle and failures, and gives each new component or
+  new look a thumbs up before it merges (a fix, or a build of what he already decided, merges without one). When he only asks what the council thinks, its result is a proposal he approves before anything is built.
 - **The owner's word is in the conversation or on the PR.** A merge of a PR means
   approval to go ahead with what it described, nothing more.
 - **Where the line falls.** A change that alters any rendered pixel is visual, even inside
@@ -103,7 +103,8 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   distinct object, at most one deeper inside any panel; bands (a table header) are not boxes. A message bubble in a card may hold one object (a file, an image, code, a quote's well): three surfaces, the cap, and nothing
   inside that object is a panel.
 - **The still table:** header positions, column widths and alignment never move (the owner's rule). Fixed layout from a
-  `colgroup`, one remainder column, a minimum width; every sortable header reserves the indicator's 16px seat after its label, in every column; a
+  `colgroup`, one remainder column, a minimum width; a column is hidden only by the reader's Columns choice, never by width, and its width goes to
+  the remainder column (the pinned name, the select column and the 56 action seat cannot be hidden; DECISIONS 498); every sortable header reserves the indicator's 16px seat after its label, in every column; a
   start-aligned label never moves, and a numeric one rests on the numbers' edge and moves aside by a transform while the indicator
   shows (`duration-base`, `ease-out`; still under reduced motion and on touch); the whole header cell is the sort button (−2 inset
   focus, hover lifts the label and shows the caret, no wash, no weight change); the first direction, the reverse, then the table's
@@ -170,7 +171,7 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   a sortable header cell (a header band that is itself a button), a phone tab bar cell, a ghost control hung at an edge with less than 4 of room left, a segment of a track while it scrolls (a track that fits keeps +2), a cut cell of a still table (a focus stop, which shows its own ring after Esc has closed its plate), a calendar's day (the cells abut: the ring is drawn round the day's plate, on the cell's edge), and a joined member. These structural
   vertical lines are allowed, each named and never a selection, sort, active or status mark: the 1px divider at a pinned table
   column's edge while the table is scrolled, the app sidebar's 1px edge, a meter's labelled target tick, a time scale's tick lines and its labelled today line, the vertical
-  `Separator` between groups of controls, the edges between a `NumberField`'s value and its steppers, the seam between joined members (1px `border-divider` or `action-primary-text`, or two outline edges overlapped by `size-hairline`), a diagram's connector, a sequence diagram's lifeline with its activation bar, a frame's sides, and a stage list's or run timeline's connector (1px between two marks, never
+  `Separator` between groups of controls, the edges between a `NumberField`'s value and its steppers, a resizable pane's handle (1px `border-divider`), the seam between joined members (1px `border-divider` or `action-primary-text`, or two outline edges overlapped by `size-hairline`), a diagram's connector, a sequence diagram's lifeline with its activation bar, a frame's sides, and a stage list's or run timeline's connector (1px between two marks, never
   filled and never a state). The active row in a menu, context menu, menubar menu, select, combobox or command menu or list is the one popup row
   (DECISIONS 497): a 32px plate (`size-menu-row`, 28 compact, 44 on touch), its text `space-2` in, a rounded plate
   (radius 8, one solid fill per level) plus a lift from secondary ink to primary, with no
@@ -466,10 +467,11 @@ Never skip, weaken or delete a test to get green. Fix the cause.
 1. A branch and a draft PR. The description says what the panel and the owner decided,
    with links, and anything that skipped review.
 2. Tests for new behaviour, and `npm run check` passing.
-3. A walkthrough and screenshots for the owner: `npm run review -- <round>` writes
-   `basalt-round-<n>-walkthrough.html` and the screenshots zip under `.review/`. Look at
-   your own screenshots first, at 2x in both themes and at 390px wide. Make sure the review
-   page's own CSS can't override `@layer basalt`: a stray unlayered rule there once made
-   correct breadcrumbs look broken.
+3. Pictures for the owner. A new component or a new look gets a walkthrough and screenshots:
+   `npm run review -- <round>` writes `basalt-round-<n>-walkthrough.html` and the screenshots
+   zip under `.review/`. A fix or engineering gets no walkthrough; when it changes a pixel, the
+   PR carries before and after pictures. Look at your own screenshots first, at 2x in both
+   themes and at 390px wide. Make sure the review page's own CSS can't override
+   `@layer basalt`: a stray unlayered rule there once made correct breadcrumbs look broken.
 4. After merge: republish the hosted reference (`tools/artifact/README.md`), unless the owner has paused it. He paused it on
    9 Nov 2026 ("dont need the hosted reference I don't think").
