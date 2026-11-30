@@ -23,7 +23,7 @@ import { join } from "./utils";
 
 declare const process: { env: { NODE_ENV?: string } };
 
-// ---- The agent trace (the agent-trace council, `.review/council/agent-trace/decision.md`; DECISIONS 478, 482, 486): the rows (PR 1), the turn and streaming (PR 2) ----
+// ---- The agent trace (the agent-trace council, `.review/council/agent-trace/decision.md`; DECISIONS 478, 482, 486): the rows (PR 1), the turn and streaming (PR 2), the bubble (PR 3) ----
 // An agent's work as a list of sentence rows on `DisclosureRow`'s grid and the run family's marks, words and timer: no second status system. A row is
 // the mark's 16px seat, space-2, the sentence (text-sm, 400), the meta (a result in tertiary at text-xs, then the time in `RunTimer`'s seat, space-3
 // apart) and the 16px end seat, on every row, so the times end at one x from the first row. Four forms: a fold (a button that opens its detail: output, a
@@ -49,7 +49,13 @@ declare const process: { env: { NODE_ENV?: string } };
 // word, the result and the announcer never wait. A panel that holds a `TraceList` stays mounted while closed (`hidden="until-found"`), so a nested choice
 // survives a parent's fold; one holding output or a thought is unmounted. Focus moves only when a part goes from open to closed with focus inside its
 // detail, and then to its own row. A row that arrives fades in (`duration-base`, `ease-out`, opacity only; 100ms under reduced motion; at once under the
-// hold). A `Terminal` inside a trace is never a `log` (trace-context.ts). Nothing here runs at import.
+// hold). A `Terminal` inside a trace is never a `log` (trace-context.ts).
+//
+// In a `Message` bubble (PR 3) a trace is in theirs, in a `MessageBlock`, above the answer: the bubble's track takes its full measure from the trace's first
+// frame (the trace is an inline-size container, so a `fit-content` bubble would give it no width), and what it draws reads Basalt's public inks on their fill,
+// which every tint keeps (the tokens' tests sweep it). At 390 it is the narrow form. Never in the reader's own bubble; development warns there, and outside a `MessageBlock`. The reader's
+// rules read the thread's port as they read any scroller: `useFollowEnd` brings a following reader to the end, and that scroll is what lands a part that
+// waited. Nothing here runs at import.
 
 /**
  * The word said, visually hidden, before a passed step's sentence: "Done" (the owner, DECISIONS 494, from the words review), since "Passed: Thought about…"
@@ -450,8 +456,12 @@ export function TraceList({ label, timeScale = "seconds", className, children, .
   }
   React.useEffect(() => {
     if (process.env.NODE_ENV === "production" || !root) return;
-    // A trace in a bubble is PR 3 (the bubble's track gives a fit-content bubble no width yet).
-    if (ref.current?.closest(".basalt-message-bubble")) warnRun("TraceList", "a trace in a Message bubble is not supported yet: put it in a StreamMessage, above the answer.");
+    // In a bubble (PR 3): theirs only, in a MessageBlock (the trace paints Basalt's own inks, as a DisclosureRow does).
+    const bubble = ref.current?.closest(".basalt-message-bubble");
+    if (!bubble) return;
+    const block = ref.current?.closest(".basalt-message-block");
+    if (bubble.closest(".basalt-message[data-own]")) warnRun("TraceList", "a trace is never in the reader's own bubble: it is the agent's work, in the agent's message.");
+    else if (!block || !bubble.contains(block)) warnRun("TraceList", "in a Message bubble a trace goes in a MessageBlock (it paints Basalt's own inks, as a DisclosureRow does).");
   }, [root]);
   const list = (
     // An explicit list role: WebKit exposes a list drawn with no markers, outside a navigation landmark, as a group, so list navigation would miss the
