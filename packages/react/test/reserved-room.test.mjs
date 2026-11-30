@@ -613,6 +613,7 @@ const DRAWING = `window.__drawing = (b) => {
 };`;
 
 describe("The copy's motion", () => {
+  const FRAME = 16;
   test("after a copy that succeeds the words form's drawing changes over more than one frame and stops by duration-slow plus a frame; under reduced motion it changes once", async () => {
     for (const reduced of [false, true]) {
       const page = await open(`<div style={{ padding: 24 }}><B.Terminal title="Deploy" lines={[{ kind: "command", text: "ls" }]} /></div>`, { ...DESKTOP, reducedMotion: reduced ? "reduce" : "no-preference" }, "dark");
@@ -620,24 +621,83 @@ describe("The copy's motion", () => {
       // The test origin is not secure, so there is no clipboard: a write that succeeds is stubbed.
       await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.resolve() }, configurable: true }));
       const slow = ms(await token(page, "duration-slow"));
-      const seen = await page.evaluate(async () => {
+      // The morph is the glyph engine's (glyph-flight.tsx), not a Web Animation: it reads its start from performance.now() and its progress from each
+      // requestAnimationFrame's time. So it is timed on its own clock: the page's two are swapped for a virtual one the test steps a frame at a time, and
+      // a busy machine, which only spaces real frames further apart, cannot stretch what is measured. Under reduced motion there is no morph, only the
+      // seat's stylesheet crossfade, sampled every real frame until the button's animations have finished (their own timeline, not a fixed window).
+      const seen = await page.evaluate(async ({ reduced, FRAME }) => {
         const b = window.__visible(document, ".basalt-terminal-copy");
         const key = () => { const d = window.__drawing(b); return d.glyph + "|" + d.paths; };
-        let last = key();
-        const rest = last;
+        const realRaf = window.requestAnimationFrame.bind(window);
+        const realCaf = window.cancelAnimationFrame.bind(window);
+        const nextFrame = () => new Promise((resolve) => realRaf(resolve));
+        const finished = () => Promise.all(b.getAnimations({ subtree: true }).filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {})));
+        const waitFor = async (ok, what) => { const deadline = Date.now() + 5000; while (!ok()) { if (Date.now() > deadline) throw new Error(`no ${what} in 5s`); await before(); await nextFrame(); } };
+        let before = async () => {};
+        const rest = key();
+        let last = rest;
         const changes = [];
-        const t0 = performance.now();
-        b.click();
-        await new Promise((done) => { const tick = (now) => { const k = key(); if (k !== last) { changes.push({ at: now - t0, k }); last = k; } if (now - t0 > 600) done(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+        if (reduced) {
+          const t0 = performance.now();
+          let sampling = true;
+          const tick = (now) => { const k = key(); if (k !== last) { changes.push({ at: now - t0, k }); last = k; } if (sampling) realRaf(tick); };
+          realRaf(tick);
+          b.click();
+          await waitFor(() => b.hasAttribute("data-done"), "done state");
+          await finished();
+          await nextFrame();
+          await nextFrame();
+          sampling = false;
+        } else {
+          // The virtual clock: whole milliseconds, so every sum is exact. Callbacks wait in a queue until a step runs them at its time.
+          let vt = Math.ceil(performance.now());
+          const start = vt;
+          const queued = new Map();
+          let id = 0;
+          performance.now = () => vt;
+          window.requestAnimationFrame = (fn) => { queued.set(++id, fn); return id; };
+          window.cancelAnimationFrame = (n) => { queued.delete(n); };
+          const run = () => { const due = [...queued.values()]; queued.clear(); for (const fn of due) fn(vt); };
+          // React commits an update made outside an event in a posted-message task: a message posted after a step is handled after that commit.
+          const channel = new MessageChannel();
+          const commit = () => new Promise((resolve) => { channel.port1.onmessage = () => resolve(); channel.port2.postMessage(0); });
+          const look = () => { const k = key(); if (k !== last) { changes.push({ at: vt - start, k }); last = k; } };
+          // The write settles, React draws the done state and the engine (loaded on demand) shows its first frame, all on the frozen clock: the morph's
+          // start is `start`. Anything else that asks for a frame meanwhile is given one, at the same time.
+          before = async () => { run(); look(); };
+          b.click();
+          await waitFor(() => key().startsWith("frame:"), "morph");
+          look();
+          // The seat's own glyphs crossfade under the frame (hidden while it is drawn) in real time; let that end, so the glyph the morph lands on is at the front.
+          await finished();
+          look();
+          for (let i = 0; i < 200 && key().startsWith("frame:"); i++) {
+            vt += FRAME;
+            run();
+            await commit();
+            await commit();
+            look();
+          }
+          delete performance.now;
+          window.requestAnimationFrame = realRaf;
+          window.cancelAnimationFrame = realCaf;
+        }
         return { rest, changes, words: b.textContent, done: b.hasAttribute("data-done") };
-      });
+      }, { reduced, FRAME });
       assert.match(seen.words, /Copy commands/);
       assert.ok(seen.rest.startsWith("copy|"), `the copy glyph at rest: ${seen.rest.slice(0, 20)}`);
       assert.ok(seen.changes.at(-1).k.startsWith("check|"), "it ends on the check");
       if (reduced) assert.equal(seen.changes.length, 1, `${seen.changes.length} changes`);
-      // The morph begins when the write's promise settles and React draws the done state, a frame or more after the click: its duration is read from its
-      // own first changed frame to its last, against duration-slow plus a frame (the clock starts where the animation does, not at the press).
-      else { assert.ok(seen.changes.length > 1, `${seen.changes.length} changes`); const span = seen.changes.at(-1).at - seen.changes[0].at; assert.ok(span <= slow + 17, `the morph ran ${span} (first ${seen.changes[0].at}, last ${seen.changes.at(-1).at})`); }
+      // On the morph's own clock: it starts at 0, changes over more than one frame, is still moving before duration-slow, and has landed by the first frame
+      // at or after it (duration-slow plus a frame).
+      else {
+        assert.ok(seen.changes.length > 1, `${seen.changes.length} changes`);
+        const first = seen.changes[0].at;
+        const end = seen.changes.at(-1).at;
+        assert.equal(first, 0, "the morph's first frame is drawn at its start");
+        assert.ok(end >= slow && end <= slow + FRAME, `the morph landed at ${end}ms of its own clock (duration-slow ${slow}ms, a frame ${FRAME}ms)`);
+        assert.ok(seen.changes.at(-2).at < slow, `its last frame in flight was at ${seen.changes.at(-2).at}ms`);
+      }
       await page.close();
     }
   });
