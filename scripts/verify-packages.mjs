@@ -48,7 +48,7 @@ try {
   fs.writeFileSync(path.join(consumer, "package-lock.json"), JSON.stringify({ name: manifest.name, version: manifest.version, lockfileVersion: 3, requires: true, packages }));
   run("npm", ["ci", "--offline", "--ignore-scripts", "--no-audit", "--no-fund"], consumer);
   fs.writeFileSync(path.join(consumer, "index.tsx"), `import { Form, Field, Input, Combobox, Slider, Button, Sheet, Text, MorphIcon, CloseGlyph, Stage, PairedArt, FramedArt, type TableDensity } from '@srasyndicate/basalt';
-import { checkGeometry, checkHeadroom, type GeometryResult, type HeadroomResult } from '@srasyndicate/basalt/testing';
+import { checkGeometry, checkHeadroom, type GeometryBrowser, type GeometryResult, type HeadroomResult } from '@srasyndicate/basalt/testing';
 import { diagramToDrawio, diagramToVsdx, diagramToLucid, diagramToLucidJson, exportMeasuredDiagram, type InteropOptions } from '@srasyndicate/basalt/diagram-interop';
 import { BASALT_PHOSPHOR_WEIGHTS, phosphorWeightsEsbuild, phosphorWeightsRollup, type PhosphorWeight } from '@srasyndicate/basalt/phosphor';
 import { AiSdkTrace, aiSdkTrace, type AiSdkUIMessage } from '@srasyndicate/basalt/ai-sdk';
@@ -62,6 +62,8 @@ const size: string = tokens.primitives['size-control-md'].css;
 // @ts-expect-error semantic token names are checked
 tokens.light['missing-token'];
 const density: TableDensity = 'compact';
+const runGeometryCheck = (browser: GeometryBrowser): Promise<GeometryResult> =>
+  checkGeometry(browser, { load: async (page) => { await page.goto?.('https://example.test/'); } });
 // A glyph is passed by reference; the by-name prop is gone.
 const morph = <MorphIcon glyph={CloseGlyph} />;
 // A stage declares its headroom passed; framed art always has an alt (empty when decorative); the headroom check is a test helper.

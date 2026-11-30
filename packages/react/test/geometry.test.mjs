@@ -1,4 +1,4 @@
-// Basalt geometry and placement contract for React (geometry council decision §1 & §7; DECISIONS 513 and 514; owner answers 1(a) capped,
+// Basalt geometry and placement contract for React (geometry council decision §1 & §7; DECISIONS 511–514; owner answers 1(a) capped,
 // 2(a) side by side, 3(a) closed). Written from the rules table and C1–C9 checks before PR 3 merges; NOT run while tests are paused
 // (DECISIONS 359).
 //
@@ -47,8 +47,10 @@ async function getBrowser() {
 }
 after(async () => { await browser?.close(); });
 
-/** Route the built stylesheets and Geist font files on a local test origin so 2x raster and WCAG 1.4.12 use real Geist metrics. */
+/** Route built stylesheets and Geist font files on a local test origin; asserts zero pageerrors and a non-empty React root. */
 async function loadReactFixture(page, body, { theme = "dark" } = {}) {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
   const script = await bundleFixture(body);
   const html = `<!doctype html><html lang="en" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://basalt.test/fonts.css"><link rel="stylesheet" href="https://basalt.test/styles.css"><style>body{margin:0;background:var(--basalt-surface-page);color:var(--basalt-text-primary);font-family:var(--basalt-font-family-sans)}</style></head><body><div id="root"></div></body></html>`;
   await page.route("https://basalt.test/**", async (route) => {
@@ -68,6 +70,9 @@ async function loadReactFixture(page, body, { theme = "dark" } = {}) {
     await document.fonts.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   });
+  assert.deepEqual(errors, [], `React fixture threw pageerror(s): ${errors.join("; ")}`);
+  const rootChildren = await page.evaluate(() => document.getElementById("root")?.childElementCount ?? 0);
+  assert.ok(rootChildren > 0, "React fixture must render non-empty content into #root");
 }
 
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
@@ -147,7 +152,7 @@ function Specimen() {
                   {shown.shows("notes") ? <B.TableHead>Notes</B.TableHead> : null}
                   {shown.shows("runs") ? <B.TableHead numeric sort={sort} onSortChange={setSort}>Runs</B.TableHead> : null}
                   <B.TableHead>State</B.TableHead>
-                  <B.TableHead><B.VisuallyHidden>Actions</B.VisuallyHidden></B.TableHead>
+                  <B.TableHead className="basalt-row-actions"><B.VisuallyHidden>Actions</B.VisuallyHidden></B.TableHead>
                 </B.TableRow>
               </B.TableHeader>
               <B.TableBody>
@@ -268,32 +273,40 @@ function Specimen() {
             </B.TableContainer>
           </B.TableGroup>
 
-          <B.TableGroup id="unlike-schema-group" sharedSlots={[0]}>
-            <B.TableContainer aria-label="Counts A">
-              <B.Table columns={[{ type: "name" }, { type: "number" }, { type: "number" }]}>
+          <B.TableGroup id="select-leading-group">
+            <B.TableContainer aria-label="Selectable A">
+              <B.Table columns={[{ type: "select" }, { type: "name" }, { type: "number" }]}>
                 <B.TableHeader>
                   <B.TableRow>
+                    <B.TableHead><B.VisuallyHidden>Select</B.VisuallyHidden></B.TableHead>
                     <B.TableHead>Cluster</B.TableHead>
                     <B.TableHead numeric>Nodes</B.TableHead>
-                    <B.TableHead numeric>Active</B.TableHead>
                   </B.TableRow>
                 </B.TableHeader>
                 <B.TableBody>
-                  <B.TableRow><B.TableRowHead>East</B.TableRowHead><B.TableCell numeric>12</B.TableCell><B.TableCell numeric>12</B.TableCell></B.TableRow>
+                  <B.TableRow>
+                    <B.TableCell><B.Checkbox aria-label="Select East" /></B.TableCell>
+                    <B.TableRowHead>East</B.TableRowHead>
+                    <B.TableCell numeric>12</B.TableCell>
+                  </B.TableRow>
                 </B.TableBody>
               </B.Table>
             </B.TableContainer>
-            <B.TableContainer aria-label="Counts B">
-              <B.Table columns={[{ type: "name" }, { type: "status" }, { type: "number" }]}>
+            <B.TableContainer aria-label="Selectable B">
+              <B.Table columns={[{ type: "select" }, { type: "name" }, { type: "status" }]}>
                 <B.TableHeader>
                   <B.TableRow>
+                    <B.TableHead><B.VisuallyHidden>Select</B.VisuallyHidden></B.TableHead>
                     <B.TableHead>Region</B.TableHead>
                     <B.TableHead>State</B.TableHead>
-                    <B.TableHead numeric>Jobs</B.TableHead>
                   </B.TableRow>
                 </B.TableHeader>
                 <B.TableBody>
-                  <B.TableRow><B.TableRowHead>West</B.TableRowHead><B.TableCell><B.Badge variant="plain" status="success">Ready</B.Badge></B.TableCell><B.TableCell numeric>8</B.TableCell></B.TableRow>
+                  <B.TableRow>
+                    <B.TableCell><B.Checkbox aria-label="Select West" /></B.TableCell>
+                    <B.TableRowHead>West</B.TableRowHead>
+                    <B.TableCell><B.Badge variant="plain" status="success">Ready</B.Badge></B.TableCell>
+                  </B.TableRow>
                 </B.TableBody>
               </B.Table>
             </B.TableContainer>
@@ -310,13 +323,14 @@ function Specimen() {
               <B.Input defaultValue="Nightly report" />
             </B.Field>
             <B.TableContainer flat aria-label="Recent runs">
-              <B.Table columns={[{ type: "name" }, { type: "date" }, { type: "status" }, { type: "number" }]}>
+              <B.Table columns={[{ type: "name" }, { type: "date" }, { type: "status" }, { type: "number" }, { type: "action" }]}>
                 <B.TableHeader>
                   <B.TableRow>
                     <B.TableHead>Run</B.TableHead>
                     <B.TableHead>Started</B.TableHead>
                     <B.TableHead>Result</B.TableHead>
                     <B.TableHead numeric>Took</B.TableHead>
+                    <B.TableHead className="basalt-row-actions"><B.VisuallyHidden>Copy</B.VisuallyHidden></B.TableHead>
                   </B.TableRow>
                 </B.TableHeader>
                 <B.TableBody>
@@ -325,6 +339,9 @@ function Specimen() {
                     <B.TableCell>Nov 29, 04:10</B.TableCell>
                     <B.TableCell><B.Badge variant="plain" status="success">Done</B.Badge></B.TableCell>
                     <B.TableCell numeric>5m 12s</B.TableCell>
+                    <B.TableCell className="basalt-row-actions">
+                      <B.IconButton variant="ghost" size="sm" icon={B.CopyGlyph} label="Copy build-0141" />
+                    </B.TableCell>
                   </B.TableRow>
                 </B.TableBody>
               </B.Table>
@@ -361,7 +378,7 @@ describe("geometry helper module (PR 4)", () => {
 });
 
 describe("C1: pairs (waits on PR 3)", () => {
-  test("BadgePair and Cluster measure facing border boxes at 8 ± 0.5 with no whitespace node between inline boxes", waitsOn(3, "React geometry alignment"), async () => {
+  test("BadgePair and Cluster own the 8 ± 0.5 gap via parent flex/grid with no child margin or inline whitespace node", waitsOn(3, "React geometry alignment"), async () => {
     const b = await getBrowser();
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "dark" });
     try {
@@ -374,18 +391,32 @@ describe("C1: pairs (waits on PR 3)", () => {
     }
   });
 
-  test("C1 fails when a whitespace-only text node sits between two inline boxes", waitsOn(3, "React geometry alignment"), async () => {
+  test("C1 negative controls: 8px child-margin pair (zero parent gap) and 8px whitespace-separated inline pair both fail independently", waitsOn(3, "React geometry alignment"), async () => {
     const b = await getBrowser();
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
     try {
       const page = await ctx.newPage();
       await loadReactFixture(
         page,
-        render(`<div data-geometry-pair="" style={{ display: "block", padding: 24 }}><span>Worker</span> <B.Badge status="success">Ready</B.Badge></div>`),
+        render(`
+          <div style={{ padding: 24 }}>
+            <div id="margin-only" data-geometry-pair="" style={{ display: "flex", gap: 0, alignItems: "center" }}>
+              <B.Badge status="success">Healthy</B.Badge>
+              <B.Badge style={{ marginInlineStart: 8 }}>Production</B.Badge>
+            </div>
+            <div id="ws-spaced" data-geometry-pair="" style={{ display: "block", wordSpacing: 5 }}>
+              <span style={{ display: "inline-block" }}>Worker</span> <span style={{ display: "inline-block" }}>Ready</span>
+            </div>
+          </div>
+        `),
       );
-      const res = await measureGeometry(page, { checks: ["C1"], skipRaster: true });
-      assert.equal(res.ok, false, "word-spaced inline pair must fail C1");
-      assert.ok(res.failures.some((f) => f.check === "C1"));
+      const marginRes = await measureGeometry(page, { checks: ["C1"], pairs: ["#margin-only"], skipRaster: true });
+      assert.equal(marginRes.ok, false, "8px margin-only pair must fail C1");
+      assert.ok(marginRes.failures.some((f) => f.message.includes("margin") || f.message.includes("parent")));
+
+      const wsRes = await measureGeometry(page, { checks: ["C1"], pairs: ["#ws-spaced"], skipRaster: true });
+      assert.equal(wsRes.ok, false, "whitespace-only text node between inline boxes must fail C1");
+      assert.ok(wsRes.failures.some((f) => f.message.includes("whitespace-only")));
     } finally {
       await ctx.close();
     }
@@ -393,7 +424,7 @@ describe("C1: pairs (waits on PR 3)", () => {
 });
 
 describe("C2: tracks (waits on PR 3)", () => {
-  test("DescriptionList and status-labelled DescriptionList share one 176px value edge, >= 16 gap, line-1 status mark, and 2 ± 0.5 stacked gap under 480", waitsOn(3, "React status label in DescriptionList"), async () => {
+  test("DescriptionList and status-labelled DescriptionList share 176px value edge (merged over defaults), 16px grid gap, >= 16 text gap, line-1 status mark, and 2 ± 0.5 stacked gap", waitsOn(3, "React status label in DescriptionList"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadReactFixture(page, REACT_SPECIMEN(), { theme: run.theme }),
@@ -410,10 +441,46 @@ describe("C2: tracks (waits on PR 3)", () => {
     });
     assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
   });
+
+  test("C2 negative controls: 144+16 track (value edge 160) and overlapping label/value both fail", waitsOn(3, "React status label in DescriptionList"), async () => {
+    const b = await getBrowser();
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+    try {
+      const page = await ctx.newPage();
+      await loadReactFixture(
+        page,
+        render(`
+          <div style={{ padding: 24 }}>
+            <dl id="bad-edge" className="basalt-description-list">
+              <div style={{ display: "grid", gridTemplateColumns: "144px 1fr", columnGap: 16 }}>
+                <dt>Window</dt><dd style={{ margin: 0 }}>Nov 16</dd>
+              </div>
+            </dl>
+            <dl id="overlap-track" className="basalt-description-list">
+              <div style={{ position: "relative" }}>
+                <dt style={{ position: "absolute", left: 0, width: 120 }}>Label</dt>
+                <dd style={{ margin: 0, marginLeft: 40 }}>Overlapping value</dd>
+              </div>
+            </dl>
+          </div>
+        `),
+      );
+      const res = await measureGeometry(page, {
+        checks: ["C2"],
+        tracks: [{ selector: "#bad-edge", expectedValueEdge: 176 }, { selector: "#overlap-track" }],
+        skipRaster: true,
+      });
+      assert.equal(res.ok, false);
+      assert.ok(res.failures.some((f) => f.target?.includes("bad-edge")));
+      assert.ok(res.failures.some((f) => f.message.includes("overlap")));
+    } finally {
+      await ctx.close();
+    }
+  });
 });
 
-describe("C3 & C4: wrap-table text clearance, 2x raster ink clearance, and first-line alignment (waits on PR 3)", () => {
-  test("wrap tables meet (row - 18)/2 - 0.5 text clearance, 2x raster ink floors (10 / 8 compact / 12 at 44), and <= 1px first-line spread across text, badges and controls", waitsOn(3, "React wrap Table first-line alignment and control rule"), async () => {
+describe("C3 & C4: wrap-table line-box clearance, controlled 2x raster per density, and first-line alignment (waits on PR 3)", () => {
+  test("wrap tables meet CSS line-box clearance, 2x raster ink floors across default (40 -> >=10), compact (32 -> >=8), and touch (44 -> >=12), and C4 spread <= 1 + floor centre", waitsOn(3, "React wrap Table first-line alignment and control rule"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadReactFixture(page, REACT_SPECIMEN(), { theme: run.theme }),
@@ -424,11 +491,10 @@ describe("C3 & C4: wrap-table text clearance, 2x raster ink clearance, and first
       checkDensity: false,
     });
     assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
-    assert.ok(res.report.inkClearance.length > 0, "C3 recorded controlled 2x raster ink readings");
-  });
+    assert.ok(res.report.inkClearance.some((r) => r.density === "default" && r.topInk >= 10 && r.bottomInk >= 10), "default 2x raster verified");
+    assert.ok(res.report.inkClearance.some((r) => r.density === "comfortable" && r.topInk >= 12 && r.bottomInk >= 12), "44px touch 2x raster verified");
 
-  test("compact wrap table meets 6.5px line-box clearance and >= 8px 2x raster ink clearance on desktop fine", waitsOn(3, "React compact wrap Table padding"), async () => {
-    const b = await getBrowser();
+    // Explicitly verify compact density at desktop 1440 fine DPR 2.
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "dark" });
     try {
       const page = await ctx.newPage();
@@ -436,11 +502,41 @@ describe("C3 & C4: wrap-table text clearance, 2x raster ink clearance, and first
       await page.evaluate(() => {
         document.getElementById("wrap-table-wrap")?.setAttribute("data-row-density", "compact");
       });
-      const res = await measureGeometry(page, { checks: ["C3", "C4"], proseCell: "#wrap-table [data-geometry-prose]" });
-      assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
-      const compactReading = res.report.inkClearance.find((r) => r.density === "compact");
-      assert.ok(compactReading, "measured compact 2x raster ink clearance");
-      assert.ok(compactReading.topInk >= 8 && compactReading.bottomInk >= 8);
+      const compact = await measureGeometry(page, { checks: ["C3", "C4"], proseCell: "#wrap-table [data-geometry-prose]" });
+      assert.ok(compact.ok, JSON.stringify(compact.failures, null, 2));
+      const reading = compact.report.inkClearance.find((r) => r.density === "compact");
+      assert.ok(reading && reading.topInk >= 8 && reading.bottomInk >= 8, "compact 2x raster verified");
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test("C3/C4 negative controls: missing prose cell fails C3; whole row shifted down fails C4 floor centre", waitsOn(3, "React wrap Table first-line alignment"), async () => {
+    const b = await getBrowser();
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "dark" });
+    try {
+      const page = await ctx.newPage();
+      await loadReactFixture(
+        page,
+        render(`
+          <table data-wraps="" style={{ width: 600, tableLayout: "fixed" }}>
+            <colgroup><col data-type="name" style={{ width: 160 }} /><col data-type="text" /></colgroup>
+            <thead><tr><th>Name</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row" style={{ paddingTop: 22, paddingBottom: 11, verticalAlign: "top" }}>Row</th>
+                <td data-wrap="" style={{ paddingTop: 22, paddingBottom: 11, verticalAlign: "top" }}>Shifted down together so spread is 0 but floor centre is wrong.</td>
+              </tr>
+            </tbody>
+          </table>
+        `),
+      );
+      const missingProse = await measureGeometry(page, { checks: ["C3"], proseCell: "#does-not-exist" });
+      assert.equal(missingProse.ok, false, "missing designated prose cell must fail C3");
+
+      const shifted = await measureGeometry(page, { checks: ["C4"], skipRaster: true });
+      assert.equal(shifted.ok, false, "shifted first-line floor centre must fail C4 even with 0 spread");
+      assert.ok(shifted.failures.some((f) => f.message.includes("floor centre")));
     } finally {
       await ctx.close();
     }
@@ -448,7 +544,7 @@ describe("C3 & C4: wrap-table text clearance, 2x raster ink clearance, and first
 });
 
 describe("C5 & C6: typed columns, hide/restore text column, 1(a) cap, and WCAG 1.4.12 fit (waits on PR 3)", () => {
-  test("typed tables obey fixed layout, one remainder, <= 1 wrap column, end-aligned tabular numbers, 1(a) cap, and hiding/restoring the text column", waitsOn(3, "React columns[].type, 1(a) cap and visible-remainder fallback"), async () => {
+  test("typed tables obey fixed layout, one visible remainder, <= 1 wrap column, end-aligned tabular numbers, 1(a) cap, and hiding/restoring the text column", waitsOn(3, "React columns[].type, 1(a) cap and visible-remainder fallback"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadReactFixture(page, REACT_SPECIMEN(), { theme: run.theme }),
@@ -479,10 +575,48 @@ describe("C5 & C6: typed columns, hide/restore text column, 1(a) cap, and WCAG 1
     });
     assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
   });
+
+  test("C5 & C6 negative controls: all-fixed table (zero remainders) fails C5; narrow header and text action overflowing into padding fail C6", waitsOn(3, "React columns[].type and WCAG 1.4.12 fit"), async () => {
+    const b = await getBrowser();
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+    try {
+      const page = await ctx.newPage();
+      await loadReactFixture(
+        page,
+        render(`
+          <div style={{ padding: 24 }}>
+            <table id="no-rem" style={{ width: 320, tableLayout: "fixed" }}>
+              <colgroup><col data-type="name" style={{ width: 160 }} /><col data-type="number" style={{ width: 160 }} /></colgroup>
+              <thead><tr><th>Name</th><th data-numeric="">Count</th></tr></thead>
+              <tbody><tr><th scope="row">A</th><td data-numeric="" style={{ textAlign: "end", fontVariantNumeric: "tabular-nums" }}>12</td></tr></tbody>
+            </table>
+            <table id="pad-intrude" style={{ width: 400, tableLayout: "fixed" }}>
+              <colgroup><col data-type="text" /><col data-type="action" style={{ width: 72 }} /></colgroup>
+              <thead><tr><th>Item</th><th style={{ paddingInline: 16, whiteSpace: "nowrap" }}>Actions</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td data-wrap="">Note</td>
+                  <td style={{ paddingInline: 16, textAlign: "end" }}><B.Button variant="ghost" size="sm">Open</B.Button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `),
+      );
+      const c5 = await measureGeometry(page, { checks: ["C5"], skipRaster: true });
+      assert.equal(c5.ok, false, "all-fixed table with zero remainders must fail C5");
+
+      const c6 = await measureGeometry(page, { checks: ["C6"], skipRaster: true });
+      assert.equal(c6.ok, false, "text/button intruding into 16px cell padding under WCAG 1.4.12 must fail C6");
+      assert.ok(c6.failures.some((f) => f.check === "C6"));
+    } finally {
+      await ctx.close();
+    }
+  });
 });
 
 describe("C7: TableGroup (waits on PR 3)", () => {
-  test("same-schema TableGroup shares width and every slot (± 0.5); unlike-schema group shares width and name start (one shared 1(a) cap)", waitsOn(3, "React TableGroup"), async () => {
+  test("same-schema TableGroup shares width and every slot (± 0.5); select-leading unlike group shares actual name start and one shared 1(a) cap", waitsOn(3, "React TableGroup"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadReactFixture(page, REACT_SPECIMEN(), { theme: run.theme }),
@@ -494,10 +628,43 @@ describe("C7: TableGroup (waits on PR 3)", () => {
     });
     assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
   });
+
+  test("C7 negative controls: two equally over-wide full-row totals tables and a drifting repeated number slot both fail C7", waitsOn(3, "React TableGroup"), async () => {
+    const b = await getBrowser();
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+    try {
+      const page = await ctx.newPage();
+      await loadReactFixture(
+        page,
+        render(`
+          <div style={{ padding: 24 }}>
+            <div className="basalt-table-group" id="too-wide-group" style={{ width: 1100 }}>
+              <table style={{ width: 1100, tableLayout: "fixed" }}>
+                <colgroup><col data-type="name" /><col data-type="number" style={{ width: 128 }} /><col data-type="number" style={{ width: 112 }} /></colgroup>
+                <thead><tr><th>Project</th><th>Last 14</th><th>All</th></tr></thead>
+                <tbody><tr><th scope="row">Orchard</th><td>19.4 B</td><td>28.9 B</td></tr></tbody>
+              </table>
+              <table style={{ width: 1100, tableLayout: "fixed" }}>
+                <colgroup><col data-type="name" /><col data-type="number" style={{ width: 112 }} /><col data-type="number" style={{ width: 128 }} /></colgroup>
+                <thead><tr><th>Model</th><th>Tokens</th><th>Share</th></tr></thead>
+                <tbody><tr><th scope="row">Builder</th><td>18.4 B</td><td>67%</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        `),
+      );
+      const res = await measureGeometry(page, { checks: ["C7"], skipRaster: true });
+      assert.equal(res.ok, false, "over-wide group and drifting number slot must fail C7");
+      assert.ok(res.failures.some((f) => f.message.includes("1(a) cap")));
+      assert.ok(res.failures.some((f) => f.message.includes("shared slot")));
+    } finally {
+      await ctx.close();
+    }
+  });
 });
 
-describe("C8: content edges and flat table in Card (waits on PR 3)", () => {
-  test("Card title, Field label and flat TableContainer first cell all sit at 20 ± 0.5 from the card's inner rim while thead reaches the rim", waitsOn(3, "React Card flat-table bleed and --basalt-content-inset"), async () => {
+describe("C8: content edges, scrollable flat table in Card, and trailing zero-inset seat (waits on PR 3)", () => {
+  test("Card title, Field label and flat TableContainer first cell sit at 20 ± 0.5 from inner rim, thead reaches rim (including phone scroll end), and trailing 56px icon seat keeps 0 inset", waitsOn(3, "React Card flat-table bleed and --basalt-content-inset"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadReactFixture(page, REACT_SPECIMEN(), { theme: run.theme }),
@@ -509,10 +676,32 @@ describe("C8: content edges and flat table in Card (waits on PR 3)", () => {
     });
     assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
   });
+
+  test("C8 negative control: card changing both --basalt-content-inset and padding to 16 fails independent 20px expectation", waitsOn(3, "React Card --basalt-content-inset"), async () => {
+    const b = await getBrowser();
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+    try {
+      const page = await ctx.newPage();
+      await loadReactFixture(
+        page,
+        render(`
+          <div style={{ padding: 24 }}>
+            <div className="basalt-card" id="bad-card" style={{ ["--basalt-content-inset"]: "16px", padding: 16, border: "1px solid currentColor" }}>
+              <h3 className="basalt-card-title" style={{ margin: 0 }}>Wrong inset</h3>
+            </div>
+          </div>
+        `),
+      );
+      const res = await measureGeometry(page, { checks: ["C8"], skipRaster: true });
+      assert.equal(res.ok, false, "card at 16px must fail independent 20px C8 contract");
+    } finally {
+      await ctx.close();
+    }
+  });
 });
 
-describe("C9: compact density invariance and three 44px floor cases (waits on PR 3)", () => {
-  test("compact vs default keeps start edges, insets, column edges, value edges, and pair/track/group gaps within Δ 0 ± 0.5, and enforces >= 44px at 390 coarse, 390 fine and 1440 coarse", waitsOn(3, "React coordinated density and 44px floor"), async () => {
+describe("C9: compact density invariance and three 44px floor cases across both themes (waits on PR 3)", () => {
+  test("compact vs default keeps start edges, insets, column edges, value edges, and pair/track/group gaps within Δ 0 ± 0.5, and enforces exact >= 44px at 390 coarse, 390 fine and 1440 coarse", waitsOn(3, "React coordinated density and 44px floor"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadReactFixture(page, REACT_SPECIMEN(), { theme: run.theme }),
@@ -528,10 +717,37 @@ describe("C9: compact density invariance and three 44px floor cases (waits on PR
     });
     assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
   });
+
+  test("C9 negative/positive controls: 43.5px row and 24×44 button fail; valid 44×44 pseudo-element hit area passes; pre-existing density attrs are restored", waitsOn(3, "React coordinated density and 44px floor"), async () => {
+    const b = await getBrowser();
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: false, isMobile: false, colorScheme: "dark" });
+    try {
+      const page = await ctx.newPage();
+      await loadReactFixture(
+        page,
+        render(`
+          <div data-density="comfortable" id="region" style={{ padding: 16 }}>
+            <style>{".small-hit { position: relative; width: 20px; height: 20px; padding: 0; border: 0; } .small-hit::before { content: ''; position: absolute; inset: -12px; width: 44px; height: 44px; }"}</style>
+            <table><tbody><tr style={{ height: 43.5 }}><td>Short row</td></tr></tbody></table>
+            <button type="button" style={{ width: 24, height: 44, padding: 0 }}>x</button>
+            <button type="button" className="small-hit" aria-label="Pseudo hit">•</button>
+          </div>
+        `),
+      );
+      const res = await measureTouchFloor(page, { density: { regions: ["#region"] } });
+      assert.equal(res.ok, false);
+      assert.ok(res.failures.some((f) => f.message.includes("43.5")));
+      assert.ok(res.failures.some((f) => f.message.includes("hit width is 24")));
+      assert.ok(!res.failures.some((f) => f.target?.includes("Pseudo hit")), "44×44 pseudo-element hit area must pass");
+      assert.equal(await page.evaluate(() => document.getElementById("region")?.getAttribute("data-density")), "comfortable", "pre-existing density attr restored");
+    } finally {
+      await ctx.close();
+    }
+  });
 });
 
-describe("full React matrix: dark/light, 1440 fine & 390 coarse, 200% text, forced colours (waits on PR 3)", () => {
-  test("checkGeometry passes across both themes, 200% enlarged text (nothing clipped), and forced colours (every status mark has a visible edge)", waitsOn(3, "React geometry PR 3"), async () => {
+describe("full React matrix: both themes, 200% text (applied once, ancestor clip check), and forced colours (waits on PR 3)", () => {
+  test("checkGeometry passes across dark & light, 1440 fine & 390 coarse, 200% enlarged text, and forced colours", waitsOn(3, "React geometry PR 3"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadReactFixture(page, REACT_SPECIMEN(), { theme: run.theme }),
@@ -543,5 +759,28 @@ describe("full React matrix: dark/light, 1440 fine & 390 coarse, 200% text, forc
       checkDensity: true,
     });
     assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
+  });
+
+  test("forced-colours negative control: absent status mark and unrelated descendant SVG both fail", waitsOn(3, "React geometry PR 3"), async () => {
+    const b = await getBrowser();
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark", forcedColors: "active" });
+    try {
+      const page = await ctx.newPage();
+      await loadReactFixture(
+        page,
+        render(`
+          <div style={{ padding: 24 }}>
+            <span data-geometry-status="" id="no-mark">Done</span>
+            <span data-geometry-status="" id="unrelated-svg"><svg width="12" height="12"><circle cx="6" cy="6" r="5" /></svg>Done</span>
+          </div>
+        `),
+      );
+      const res = await measureGeometry(page, { checks: ["forced-colors"], forcedColors: true, skipRaster: true });
+      assert.equal(res.ok, false);
+      assert.ok(res.failures.some((f) => f.target?.includes("no-mark")));
+      assert.ok(res.failures.some((f) => f.target?.includes("unrelated-svg")));
+    } finally {
+      await ctx.close();
+    }
   });
 });

@@ -1,4 +1,4 @@
-// Basalt geometry and placement contract for the HTML skill and review hub (geometry council decision §1 & §7; DECISIONS 513 and 514;
+// Basalt geometry and placement contract for the HTML skill and review hub (geometry council decision §1 & §7; DECISIONS 511–514;
 // owner answers 1(a) capped, 2(a) side by side, 3(a) closed). Written from the rules table and C1–C10 checks before PR 2 merges; NOT run
 // while tests are paused (DECISIONS 359).
 //
@@ -25,6 +25,7 @@ const {
   GEOMETRY_TOLERANCES,
   checkGeometry,
   measureGeometry,
+  measureTouchFloor,
 } = await import(testingUrl);
 
 const ENABLED = new Set(
@@ -45,8 +46,10 @@ async function getBrowser() {
 }
 after(async () => { await browser?.close(); });
 
-/** Route composed HTML on a fake HTTPS origin so fonts, storage and keyboard flows run as on a real page. */
+/** Route composed HTML on a fake HTTPS origin; asserts zero pageerrors and non-empty rendered content. */
 async function loadHtml(page, html, { theme = "dark" } = {}) {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
   await page.route("https://basalt.test/**", (route) =>
     route.fulfill({ contentType: "text/html; charset=utf-8", body: html }),
   );
@@ -56,6 +59,9 @@ async function loadHtml(page, html, { theme = "dark" } = {}) {
     await document.fonts.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   });
+  assert.deepEqual(errors, [], `HTML fixture threw pageerror(s): ${errors.join("; ")}`);
+  const bodyChildren = await page.evaluate(() => document.body.childElementCount);
+  assert.ok(bodyChildren > 0, "HTML fixture must render non-empty content");
 }
 
 /** Composed HTML-skill specimen exercising C1–C9 across `.pair`, `.dlist`, plain & typed tables, `.table-group`, `.card`, and compact density. */
@@ -224,7 +230,7 @@ function skillSpecimenHtml() {
       </div>
     </section>
 
-    <section class="section" aria-label="Card with flat table">
+    <section class="section" aria-label="Card with flat table and trailing icon seat">
       <div class="card" id="card-with-flat-table" style="max-width: 40rem">
         <div class="stack">
           <h3 class="pair" data-geometry-edge="head">Nightly report <span class="badge" data-status="neutral">Paused</span></h3>
@@ -238,10 +244,17 @@ function skillSpecimenHtml() {
                 <col data-type="date">
                 <col data-type="status">
                 <col data-type="number">
+                <col data-type="action">
               </colgroup>
-              <thead><tr><th scope="col">Run</th><th scope="col">Started</th><th scope="col">Result</th><th scope="col" data-numeric>Took</th></tr></thead>
+              <thead><tr><th scope="col">Run</th><th scope="col">Started</th><th scope="col">Result</th><th scope="col" data-numeric>Took</th><th scope="col" class="row-actions"><span class="visually-hidden">Copy</span></th></tr></thead>
               <tbody>
-                <tr><th scope="row">build-0141</th><td>Nov 29, 04:10</td><td><span class="status" data-status="success">Done</span></td><td data-numeric>5m 12s</td></tr>
+                <tr>
+                  <th scope="row">build-0141</th>
+                  <td>Nov 29, 04:10</td>
+                  <td><span class="status" data-status="success">Done</span></td>
+                  <td data-numeric>5m 12s</td>
+                  <td class="row-actions"><button class="btn" data-variant="ghost" data-size="sm" data-icon-only type="button" aria-label="Copy build-0141"><span data-glyph="copy"></span></button></td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -254,7 +267,12 @@ function skillSpecimenHtml() {
   return compose(body, { fonts: true }).html;
 }
 
-/** Build a 3-question review-hub page through `tools/review-hub/src/page.mjs` and `compose` for C10 verification. */
+/**
+ * Build a valid 3-question review-hub page through `tools/review-hub/src/page.mjs` and `compose`:
+ * - section kinds are strictly `"question"` and `"fyi"`;
+ * - asks live on `section.question`, options use `{ label, recommended?: true }`;
+ * - first `"fyi"` holds the open `status-board` decision table; remaining `"fyi"`s render as closed disclosure bands.
+ */
 function reviewHubHtml() {
   const hubSrc = path.join(repoRoot, "tools", "review-hub", "src");
   const client = fs.readFileSync(path.join(hubSrc, "client.js"), "utf8");
@@ -272,14 +290,13 @@ function reviewHubHtml() {
         id: "home",
         kind: "question",
         title: "Where the nightly report lives",
+        question: "Where should the nightly report code live?",
         ask: [{
-          prompt: "Where should the nightly report code live?",
           type: "radio",
-          recommended: 0,
           options: [
-            "In the tools repository, next to the scheduler.",
-            "In the operations repository.",
-            "In this repository for now.",
+            { label: "In the tools repository, next to the scheduler.", recommended: true },
+            { label: "In the operations repository." },
+            { label: "In this repository for now." },
           ],
         }],
       },
@@ -287,13 +304,12 @@ function reviewHubHtml() {
         id: "scope",
         kind: "question",
         title: "Which folders count",
+        question: "Count only sessions inside the two work folders?",
         ask: [{
-          prompt: "Count only sessions inside the two work folders?",
           type: "radio",
-          recommended: 0,
           options: [
-            "Yes, and check the repository owner.",
-            "Also count older copies.",
+            { label: "Yes, and check the repository owner.", recommended: true },
+            { label: "Also count older copies." },
           ],
         }],
       },
@@ -301,40 +317,40 @@ function reviewHubHtml() {
         id: "first",
         kind: "question",
         title: "Which changes to try first",
+        question: "Tick the rules to enable first.",
         ask: [{
-          prompt: "Tick the rules to enable first.",
           type: "checkbox",
           options: [
-            "A fix pass starts a new thread with one brief.",
-            "A lead lasts one round.",
-            "Enforce the review limit.",
+            { label: "A fix pass starts a new thread with one brief." },
+            { label: "A lead lasts one round." },
+            { label: "Enforce the review limit." },
           ],
         }],
       },
       {
         id: "ranked",
-        kind: "decision-table",
+        kind: "fyi",
         title: "Ranked improvements",
         blocks: [{
-          type: "table",
+          type: "status-board",
           label: "Ranked improvements",
           columns: [
             { head: "Change", type: "text" },
             { head: "Expected saving", type: "status" },
           ],
           rows: [
-            ["A fix pass starts a new thread with one brief that joins every open finding", { tone: "success", text: "Up to 4.1 B" }],
-            ["A lead lasts one round; shell work becomes one script call", { tone: "success", text: "3.6 B" }],
+            ["A fix pass starts a new thread with one brief that joins every open finding", { status: "success", text: "Up to 4.1 B" }],
+            ["A lead lasts one round; shell work becomes one script call", { status: "success", text: "3.6 B" }],
           ],
         }],
       },
       {
         id: "totals",
-        kind: "supporting",
+        kind: "fyi",
         title: "Totals, counted once",
         summary: "2 tables · 27.36 B tokens",
         blocks: [{
-          type: "table",
+          type: "status-board",
           label: "By project",
           columns: [
             { head: "Project", type: "name" },
@@ -357,6 +373,7 @@ describe("shared geometry helper wiring (PR 4)", () => {
   test("HTML skill suite imports the exact shared checkGeometry module from packages/react/dist/testing", () => {
     assert.equal(typeof checkGeometry, "function");
     assert.equal(typeof measureGeometry, "function");
+    assert.equal(typeof measureTouchFloor, "function");
     assert.equal(GEOMETRY_TOLERANCES.pairGap, 8);
     assert.equal(GEOMETRY_TOLERANCES.closedHeightRef.desktop, 2700);
     assert.equal(GEOMETRY_TOLERANCES.closedHeightRef.phone, 4220);
@@ -364,7 +381,7 @@ describe("shared geometry helper wiring (PR 4)", () => {
 });
 
 describe("C1: HTML skill pairs (waits on PR 2)", () => {
-  test("core .pair spaces heading+badge, badge+badge, and control+control at 8 ± 0.5 with no whitespace text node between inline boxes", waitsOn(2, "HTML skill core .pair"), async () => {
+  test("core .pair owns the 8 ± 0.5 gap via flex/grid with no child margin or inline whitespace node", waitsOn(2, "HTML skill core .pair"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadHtml(page, skillSpecimenHtml(), { theme: run.theme }),
@@ -377,15 +394,28 @@ describe("C1: HTML skill pairs (waits on PR 2)", () => {
     assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
   });
 
-  test("C1 fails on word-spaced inline pair markup", waitsOn(2, "HTML skill core .pair"), async () => {
+  test("C1 negative controls: 8px margin-only pair and 8px whitespace-separated inline pair both fail independently", waitsOn(2, "HTML skill core .pair"), async () => {
     const b = await getBrowser();
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
     try {
       const page = await ctx.newPage();
-      const html = compose(`<main class="page"><p data-geometry-pair=""><span>Worker</span> <span class="badge" data-status="success">Ready</span></p></main>`, { fonts: true }).html;
+      const html = compose(`
+        <main class="page">
+          <div id="margin-only" data-geometry-pair="" style="display:flex;gap:0;align-items:center">
+            <span class="badge" data-status="success">Ready</span>
+            <span class="badge" style="margin-inline-start:8px">Prod</span>
+          </div>
+          <p id="ws-only" data-geometry-pair="" style="word-spacing:5px">
+            <span style="display:inline-block">Worker</span> <span style="display:inline-block">Ready</span>
+          </p>
+        </main>
+      `, { fonts: true }).html;
       await loadHtml(page, html, { theme: "dark" });
-      const res = await measureGeometry(page, { checks: ["C1"], skipRaster: true });
-      assert.equal(res.ok, false, "whitespace-separated inline boxes must fail C1");
+      const mRes = await measureGeometry(page, { checks: ["C1"], pairs: ["#margin-only"], skipRaster: true });
+      assert.equal(mRes.ok, false, "8px margin-only pair must fail C1");
+      const wRes = await measureGeometry(page, { checks: ["C1"], pairs: ["#ws-only"], skipRaster: true });
+      assert.equal(wRes.ok, false, "whitespace-only text node must fail C1 independently");
+      assert.ok(wRes.failures.some((f) => f.message.includes("whitespace-only")));
     } finally {
       await ctx.close();
     }
@@ -393,7 +423,7 @@ describe("C1: HTML skill pairs (waits on PR 2)", () => {
 });
 
 describe("C2: HTML skill tracks and status-labelled dlist (waits on PR 2)", () => {
-  test("status-labelled .dlist and plain .dlist share the 176px value edge, >= 16 gap, line-1 status mark, and 2 ± 0.5 stacked gap under 480", waitsOn(2, "HTML skill status as dlist label"), async () => {
+  test("status-labelled .dlist and plain .dlist share 176px value edge (merged over defaults), 16px grid gap, >= 16 text gap, line-1 ::before mark, and 2 ± 0.5 stacked gap", waitsOn(2, "HTML skill status as dlist label"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadHtml(page, skillSpecimenHtml(), { theme: run.theme }),
@@ -411,8 +441,8 @@ describe("C2: HTML skill tracks and status-labelled dlist (waits on PR 2)", () =
   });
 });
 
-describe("C3 & C4: plain table and typed wrap still-table clearance, 2x raster ink, and first-line alignment (waits on PR 2)", () => {
-  test("untyped plain table and typed wrap table pass C3 line-box clearance, 2x raster ink floors (10 / 8 compact / 12 at 44), and C4 <= 1px first-line spread", waitsOn(2, "HTML skill table padding and first-line alignment"), async () => {
+describe("C3 & C4: plain table and typed wrap still-table clearance, controlled 2x raster per density, and first-line alignment (waits on PR 2)", () => {
+  test("untyped plain table and typed wrap table pass C3 line-box clearance, 2x raster ink floors across default (40 -> >=10), compact (32 -> >=8), and touch (44 -> >=12), and C4 spread <= 1 + floor centre", waitsOn(2, "HTML skill table padding and first-line alignment"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadHtml(page, skillSpecimenHtml(), { theme: run.theme }),
@@ -423,11 +453,9 @@ describe("C3 & C4: plain table and typed wrap still-table clearance, 2x raster i
       checkDensity: false,
     });
     assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
-    assert.ok(res.report.inkClearance.length > 0, "C3 recorded controlled 2x raster ink readings");
-  });
+    assert.ok(res.report.inkClearance.some((r) => r.density === "default" && r.topInk >= 10 && r.bottomInk >= 10), "default 2x raster verified");
+    assert.ok(res.report.inkClearance.some((r) => r.density === "comfortable" && r.topInk >= 12 && r.bottomInk >= 12), "44px touch 2x raster verified");
 
-  test("compact wrap table passes 6.5px line-box clearance and >= 8px 2x raster ink clearance on desktop fine", waitsOn(2, "HTML skill compact wrap table padding"), async () => {
-    const b = await getBrowser();
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "dark" });
     try {
       const page = await ctx.newPage();
@@ -435,10 +463,10 @@ describe("C3 & C4: plain table and typed wrap still-table clearance, 2x raster i
       await page.evaluate(() => {
         document.getElementById("wrap-table-wrap")?.setAttribute("data-row-density", "compact");
       });
-      const res = await measureGeometry(page, { checks: ["C3", "C4"], proseCell: "#wrap-table [data-geometry-prose]" });
-      assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
-      const compactReading = res.report.inkClearance.find((r) => r.density === "compact");
-      assert.ok(compactReading && compactReading.topInk >= 8 && compactReading.bottomInk >= 8);
+      const compact = await measureGeometry(page, { checks: ["C3", "C4"], proseCell: "#wrap-table [data-geometry-prose]" });
+      assert.ok(compact.ok, JSON.stringify(compact.failures, null, 2));
+      const reading = compact.report.inkClearance.find((r) => r.density === "compact");
+      assert.ok(reading && reading.topInk >= 8 && reading.bottomInk >= 8, "compact 2x raster verified");
     } finally {
       await ctx.close();
     }
@@ -446,7 +474,7 @@ describe("C3 & C4: plain table and typed wrap still-table clearance, 2x raster i
 });
 
 describe("C5 & C6: typed still-table columns, 1(a) cap, and WCAG 1.4.12 fit (waits on PR 2)", () => {
-  test("typed still-tables pass fixed layout, col spans, 1 remainder, <= 1 wrap column, tabular end-aligned numbers, 1(a) cap, and WCAG 1.4.12 fit including 56px icon seat and text-button insets", waitsOn(2, "HTML skill still-table column types and 1(a) cap"), async () => {
+  test("typed still-tables pass fixed layout, expanded col spans, 1 remainder, <= 1 wrap column, tabular end-aligned numbers, 1(a) cap, and WCAG 1.4.12 fit including 56px icon seat and text-button insets", waitsOn(2, "HTML skill still-table column types and 1(a) cap"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadHtml(page, skillSpecimenHtml(), { theme: run.theme }),
@@ -461,7 +489,7 @@ describe("C5 & C6: typed still-table columns, 1(a) cap, and WCAG 1.4.12 fit (wai
 });
 
 describe("C7: .table-group (waits on PR 2)", () => {
-  test("same-schema .table-group shares width and every slot (± 0.5); unlike-schema group shares width and name start under one 1(a) cap", waitsOn(2, "HTML skill .table-group"), async () => {
+  test("same-schema .table-group shares width and every slot (± 0.5); unlike-schema group shares actual name start under one shared 1(a) cap", waitsOn(2, "HTML skill .table-group"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadHtml(page, skillSpecimenHtml(), { theme: run.theme }),
@@ -475,8 +503,8 @@ describe("C7: .table-group (waits on PR 2)", () => {
   });
 });
 
-describe("C8: content edge and flat table in .card (waits on PR 2)", () => {
-  test(".card heading, .field label and flat table first cell sit at 20 ± 0.5 from the card's inner rim while thead reaches the rim", waitsOn(2, "HTML skill flat table bleed in .card and --basalt-content-inset"), async () => {
+describe("C8: content edge, scrollable flat table in .card, and trailing zero-inset seat (waits on PR 2)", () => {
+  test(".card heading, .field label and flat table first cell sit at 20 ± 0.5 from inner rim, thead reaches rim (including phone scroll end), and trailing 56px icon seat keeps 0 inset", waitsOn(2, "HTML skill flat table bleed in .card and --basalt-content-inset"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadHtml(page, skillSpecimenHtml(), { theme: run.theme }),
@@ -490,8 +518,8 @@ describe("C8: content edge and flat table in .card (waits on PR 2)", () => {
   });
 });
 
-describe("C9: compact density invariance and three 44px floor cases (waits on PR 2)", () => {
-  test("compact vs default keeps start edges, insets, column edges, value edges, and pair/track/group gaps within Δ 0 ± 0.5, and enforces >= 44px at 390 coarse, 390 fine and 1440 coarse", waitsOn(2, "HTML skill coordinated density and 44px floor"), async () => {
+describe("C9: compact density invariance and three 44px floor cases across both themes (waits on PR 2)", () => {
+  test("compact vs default keeps start edges, insets, column edges, value edges, and pair/track/group gaps within Δ 0 ± 0.5, and enforces exact >= 44px at 390 coarse, 390 fine and 1440 coarse", waitsOn(2, "HTML skill coordinated density and 44px floor"), async () => {
     const b = await getBrowser();
     const res = await checkGeometry(b, {
       load: (page, run) => loadHtml(page, skillSpecimenHtml(), { theme: run.theme }),
@@ -510,36 +538,99 @@ describe("C9: compact density invariance and three 44px floor cases (waits on PR
 });
 
 describe("C10 & full review-hub matrix (waits on PR 2)", () => {
-  test("review-hub page passes C1–C10, first-screen membership at 1440 and 390, keyboard-reachable notes and Copy controls, no sideways scroll, closed height report, 200% text, and forced colours", waitsOn(2, "review hub index grid, typed boards, closed bands, notes on demand and Copy in head"), async () => {
+  test("review-hub page satisfies preconditions, passes C1–C10, per-question first-screen membership at 1440 & 390, real Tab+Enter reachability for notes and both Copy controls, closed height report, 200% text, and forced colours", waitsOn(2, "review hub index grid, typed boards, closed bands, notes on demand and Copy in head"), async () => {
     const b = await getBrowser();
     const html = reviewHubHtml();
+    const reviewConfig = {
+      title: "h1",
+      lead: ".lead",
+      indexItems: ".hub-asks li, .g-asks li",
+      indexStates: ".hub-asks .status, .g-asks .status",
+      figures: ".stats .stat",
+      questionSections: 'section[data-kind="question"]',
+      expectedQuestions: 3,
+      questionAsk: ".hub-q",
+      questionChoices: ".choice",
+      decisionTable: 'section[data-kind="fyi"] table',
+      supportingDetails: "details:not([data-hub-answers]):not(#answers)",
+      minSupportingDetails: 1,
+      answerTextDetails: "[data-hub-answers] details, details[data-hub-answers], details#answers",
+      noteTriggers: "[data-note-open]",
+      noteFields: "textarea[data-note]",
+      copyButtons: "[data-copy-answers], #hub-copy",
+    };
+
     const res = await checkGeometry(b, {
-      load: (page, run) => loadHtml(page, html, { theme: run.theme }),
+      load: async (page, run) => {
+        await loadHtml(page, html, { theme: run.theme });
+        // Preconditions: ensure the hub rendered every expected question, choice, note trigger, Copy control, decision table, and disclosure before measuring.
+        const counts = await page.evaluate((cfg) => ({
+          questions: document.querySelectorAll(cfg.questionSections).length,
+          choices: document.querySelectorAll(`${cfg.questionSections} ${cfg.questionChoices}`).length,
+          noteTriggers: document.querySelectorAll(cfg.noteTriggers).length,
+          copyButtons: document.querySelectorAll(cfg.copyButtons).length,
+          decisionTables: document.querySelectorAll(cfg.decisionTable).length,
+          supporting: document.querySelectorAll(cfg.supportingDetails).length,
+          answers: document.querySelectorAll(cfg.answerTextDetails).length,
+        }), reviewConfig);
+        assert.equal(counts.questions, 3, "hub rendered 3 questions");
+        assert.ok(counts.choices >= 8, "hub rendered all question choices");
+        assert.equal(counts.noteTriggers, 3, "hub rendered 3 Add note triggers");
+        assert.ok(counts.copyButtons >= 2, "hub rendered both Copy controls");
+        assert.ok(counts.decisionTables >= 1, "hub rendered open decision table");
+        assert.ok(counts.supporting >= 1, "hub rendered supporting disclosure band");
+        assert.ok(counts.answers >= 1, "hub rendered answer-text disclosure");
+      },
       checks: ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"],
       tracks: [
-        { selector: ".hub-asks, .g-asks", row: ":scope > li", label: "a", value: ".status" },
+        { selector: ".hub-asks, .g-asks", row: ":scope > li", label: "a", value: ".status", checkGridGap: false },
       ],
-      review: {
-        title: "h1",
-        lead: ".lead",
-        indexItems: ".hub-asks li, .g-asks li",
-        indexStates: ".hub-asks .status, .g-asks .status",
-        figures: ".stats .stat",
-        questionAsks: "section[data-kind='question'] .hub-ask, .hub-q .hub-ask, .g-q .g-ask",
-        questionChoices: "section[data-kind='question'] .choice, .hub-q .choice, .g-q .choice",
-        firstQuestionAsk: "section[data-kind='question'] p, .hub-q .hub-ask, .g-q .g-ask",
-        firstQuestionChoices: "section[data-kind='question']:first-of-type .choice, .hub-q:first-of-type .choice, .g-q:first-of-type .choice",
-        supportingDetails: "details[data-kind='supporting'], .hub-details details:not([data-answers])",
-        answerTextDetails: "details[data-answers], details#answers",
-        noteTriggers: "[data-note-toggle], [data-note]",
-        copyButtons: "[data-copy-answers], #hub-copy",
-      },
+      review: reviewConfig,
       check200: true,
       checkForcedColors: true,
       checkDensity: true,
     });
     assert.ok(res.ok, JSON.stringify(res.failures, null, 2));
-    // Closed height is reported (not failed) against the 2,700 / 4,220 references.
-    assert.ok(res.report.closedHeight.length > 0, "C10 reported closed heights");
+    assert.ok(res.report.closedHeight.length > 0, "C10 reported closed heights (informational)");
+  });
+
+  test("C10 negative control: hiding question 3's ask or placing Copy inside an inert ancestor fails C10", waitsOn(2, "review hub generator"), async () => {
+    const b = await getBrowser();
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+    try {
+      const page = await ctx.newPage();
+      const html = compose(`
+        <main class="page">
+          <h1>Audit</h1>
+          <p class="lead">Lead line.</p>
+          <div inert><button id="copy-1" data-copy-answers type="button">Copy answers</button></div>
+          <button id="copy-2" data-copy-answers type="button">Copy answers</button>
+          <section data-kind="question"><p class="hub-q">Ask 1</p><label class="choice"><input type="radio" name="q1"> A</label><label class="choice"><input type="radio" name="q1"> B</label></section>
+          <section data-kind="question"><p class="hub-q">Ask 2</p><label class="choice"><input type="radio" name="q2"> A</label><label class="choice"><input type="radio" name="q2"> B</label></section>
+          <section data-kind="question"><p class="hub-q" hidden>Ask 3</p><label class="choice"><input type="radio" name="q3"> A</label><label class="choice"><input type="radio" name="q3"> B</label></section>
+        </main>
+      `, { fonts: true }).html;
+      await loadHtml(page, html, { theme: "dark" });
+      const res = await measureGeometry(page, {
+        checks: ["C10"],
+        review: {
+          title: "h1",
+          lead: ".lead",
+          questionSections: 'section[data-kind="question"]',
+          expectedQuestions: 3,
+          questionAsk: ".hub-q",
+          questionChoices: ".choice",
+          noteTriggers: "[data-note-open]",
+          copyButtons: "[data-copy-answers]",
+        },
+        skipRaster: true,
+      });
+      assert.equal(res.ok, false);
+      assert.ok(res.failures.some((f) => f.target?.includes("question #3 ask")));
+      assert.ok(res.failures.some((f) => f.message.includes("inert") || f.message.includes("Tab")));
+      assert.ok(res.failures.some((f) => f.target === "noteTriggers"));
+    } finally {
+      await ctx.close();
+    }
   });
 });
