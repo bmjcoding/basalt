@@ -12,7 +12,8 @@ import { pathToFileURL } from "node:url";
 import { fixturePage, launch, pkg, settle } from "./support.mjs";
 
 const { renderToStaticMarkup } = createRequire(import.meta.url)("react-dom/server");
-const { aiSdkTrace, isAiSdkUIMessage } = await import(pathToFileURL(path.join(pkg, "dist", "ai-sdk.js")).href);
+const React = createRequire(import.meta.url)("react");
+const { AiSdkTrace, aiSdkTrace, isAiSdkUIMessage } = await import(pathToFileURL(path.join(pkg, "dist", "ai-sdk.js")).href);
 const kinds = {
   ...(await import(pathToFileURL(path.join(pkg, "dist", "trace-kind-command.js")).href)),
   ...(await import(pathToFileURL(path.join(pkg, "dist", "trace-kind-read.js")).href)),
@@ -62,7 +63,8 @@ describe("the SDK's tool states on the nine", () => {
   ];
   for (const [state, extra, stage, word] of cases) {
     test(`${state}${extra.preliminary ? " (preliminary)" : ""}${extra.approval?.approved === false ? " (denied)" : extra.approval?.approved ? " (approved)" : ""} is ${stage}`, () => {
-      const [step] = aiSdkTrace(msg([tool("deploy", state, extra)])).steps;
+      // While the chat streams: once it has ended, stream-owned work settles (see "the stream ends").
+      const [step] = aiSdkTrace(msg([tool("deploy", state, extra)]), { status: "streaming" }).steps;
       assert.equal(step.props.state, stage);
       assert.equal(step.props.word, word);
       assert.equal(step.call.stage, stage);
@@ -127,7 +129,7 @@ describe("details and results", () => {
       { type: "reasoning", text: "First.\n\nSecond.", state: "done" },
       { type: "reasoning", text: "  ", state: "done" },
       { type: "reasoning", text: "Still", state: "streaming" },
-    ])).steps;
+    ]), { status: "streaming" }).steps;
     assert.equal(html(thought.props.children), '<div class="basalt-trace-thought"><p>First.</p><p>Second.</p></div>');
     assert.equal(thought.props.title, "Thought");
     assert.equal(thought.props.state, "success");
@@ -161,9 +163,26 @@ describe("details and results", () => {
     assert.equal(own[0].props.title, "Edited the runbook");
     assert.equal(own[0].props.icon, kinds.EditGlyph);
     assert.equal(aiSdkTrace(msg([{ type: "data-diff", data: { added: 1, removed: 0 } }])).steps[0].props.title, "Edited files");
-    assert.equal(view.steps.some((s) => s.key === "data:diff:d1"), false, "a diff that names its call draws no row");
+    assert.equal(view.steps.some((s) => s.key === "data:diff:id:d1"), false, "a diff that names its call draws no row");
     // Streamed with the diff before its call: no row comes and goes.
     assert.deepEqual(aiSdkTrace(msg(RUN.slice(0, 7))).steps.map((s) => s.key), ["reasoning:1", "tool:c1", "tool:c2", "tool:c3"]);
+  });
+  test("a data-diff's title is its sentence only when it is a string; the row renders either way", () => {
+    for (const title of [{ en: "Edited the runbook" }, ["a"], 7, "", null]) {
+      const message = msg([{ type: "data-diff", id: "d", data: { added: 3, removed: 1, title } }]);
+      assert.equal(aiSdkTrace(message).steps[0].props.title, "Edited files", JSON.stringify(title));
+      let markup = "";
+      assert.doesNotThrow(() => { markup = renderToStaticMarkup(React.createElement(AiSdkTrace, { label: "Agent’s steps", message })); }, JSON.stringify(title));
+      assert.match(markup, /Edited files/);
+      assert.match(markup, /3 lines added, 1 removed/);
+    }
+    const named = renderToStaticMarkup(React.createElement(AiSdkTrace, { label: "Agent’s steps", message: msg([{ type: "data-diff", data: { added: 1, removed: 0, title: "Edited the runbook" } }]) }));
+    assert.match(named, /Edited the runbook/);
+  });
+  test("a data part's id and its place never make the same key", () => {
+    const view = aiSdkTrace(msg([{ type: "data-status", id: "1", data: { line: "a" } }, { type: "data-status", data: { line: "b" } }, { type: "data-diff", id: "2", data: { added: 1, removed: 0 } }, { type: "data-diff", data: { added: 2, removed: 0 } }]), { data: (part) => ({ title: part.data.line }) });
+    assert.deepEqual(view.steps.map((s) => s.key), ["data:status:id:1", "data:status:at:1", "data:diff:id:2", "data:diff:at:3"]);
+    assert.equal(new Set(view.steps.map((s) => s.key)).size, 4);
   });
   test("the app's callbacks: sentence, result, output (null is none), times and its own data parts", () => {
     const start = Date.UTC(2026, 10, 29, 14, 2, 0);
@@ -180,7 +199,7 @@ describe("details and results", () => {
     assert.equal(searched.props.children, undefined);
     assert.equal(searched.props.start, start);
     assert.equal(searched.props.end, start + 1300);
-    assert.equal(status.key, "data:status:x");
+    assert.equal(status.key, "data:status:id:x");
     assert.equal(status.props.title, "Paged Dana");
     assert.equal(view.steps.length, 2, "a data part the app draws no row for is not drawn");
   });
@@ -189,7 +208,7 @@ describe("details and results", () => {
 describe("a sub-agent", () => {
   const inner = (parts) => ({ id: "sub", role: "assistant", parts });
   test("its steps are a nested, named list that follows its run, and its words follow them", () => {
-    const [step] = aiSdkTrace(msg([tool("research", "output-available", { preliminary: true, output: inner([tool("web_search", "input-available"), { type: "text", text: "Found the incident." }]) })])).steps;
+    const [step] = aiSdkTrace(msg([tool("research", "output-available", { preliminary: true, output: inner([tool("web_search", "input-available"), { type: "text", text: "Found the incident." }]) })]), { status: "streaming" }).steps;
     assert.equal(step.props.state, "running");
     assert.equal(step.props.autoOpen, "running");
     const markup = html(step.props.children);
@@ -218,6 +237,35 @@ describe("a sub-agent", () => {
     assert.equal(isAiSdkUIMessage("text"), false);
     assert.equal(isAiSdkUIMessage(null), false);
   });
+  test("only the parts the SDK names, with their fields' types, make a message: anything else stays output, its JSON kept", () => {
+    const transcript = { id: "t1", role: "assistant", parts: [{ type: "paragraph", text: "Checkout errors rose." }, { type: "heading", text: "Summary" }] };
+    const malformed = [
+      transcript,
+      { id: "t2", role: "assistant", parts: [{ type: "dynamic-tool", toolName: 7, toolCallId: "c", state: "input-available" }] },
+      { id: "t3", role: "assistant", parts: [{ type: "tool-bash", toolCallId: "c", state: "running" }] },
+      { id: "t4", role: "assistant", parts: [{ type: "tool-bash", state: "input-available" }] },
+      { id: "t5", role: "assistant", parts: [{ type: "text", text: { value: "x" } }] },
+      { id: "t6", role: "assistant", parts: [{ type: "reasoning", text: "x", state: "thinking" }] },
+      { id: "t7", role: "assistant", parts: [{ type: "source-url", url: "https://example.com" }] },
+      { id: "t8", role: "assistant", parts: [{ type: "data-status" }] },
+      { id: "t9", role: "assistant", parts: [{ type: "tool-bash", toolCallId: "c", state: "output-error", errorText: { code: 503 } }] },
+    ];
+    for (const output of malformed) {
+      assert.equal(isAiSdkUIMessage(output), false, JSON.stringify(output));
+      const [step] = aiSdkTrace(msg([tool("lookup", "output-available", { output })])).steps;
+      assert.equal(step.kind, "tool");
+      assert.equal(step.props.children.props.code, JSON.stringify(output, null, 2), "the original JSON, whole");
+      assert.doesNotThrow(() => html(step.props.children));
+    }
+    // A real sub-agent result keeps its content: its rows and its words.
+    const real = { id: "s1", role: "assistant", parts: [{ type: "step-start" }, tool("bash", "output-available", { output: "ok" }), { type: "dynamic-tool", toolName: "github__read_file", toolCallId: "r1", state: "input-available", input: {} }, { type: "text", text: "Deploy 42 is the cause.", state: "done" }, { type: "data-note", id: "n", data: 1 }, { type: "source-url", sourceId: "s", url: "https://example.com" }] };
+    assert.equal(isAiSdkUIMessage(real), true);
+    const [sub] = aiSdkTrace(msg([tool("research", "output-available", { output: real })])).steps;
+    const markup = html(sub.props.children);
+    assert.match(markup, /Called <code translate="no">bash<\/code>/);
+    assert.match(markup, /github__read_file/);
+    assert.match(markup, /<p>Deploy 42 is the cause\.<\/p>/);
+  });
   test("a tool output that only looks like a message is output: it never throws and draws in the code block", () => {
     for (const output of [{ role: "user", parts: ["a", "b"] }, { role: "system", parts: [{ sku: "X" }] }, { role: "assistant", parts: [null] }, { role: "user", parts: [] }, { id: "x", role: "user", parts: [{ type: 1 }] }]) {
       const [step] = aiSdkTrace(msg([tool("lookup", "output-available", { output })])).steps;
@@ -243,6 +291,7 @@ describe("the view", () => {
   });
   test("the words can be replaced, for translation", () => {
     const view = aiSdkTrace(msg([{ type: "reasoning", text: "x", state: "streaming" }, tool("deploy", "approval-requested", { approval: { id: "a" } })]), {
+      status: "streaming",
       words: { thinking: "Réflexion", waitingForApproval: "En attente d’approbation", call: "Appeler", steps: (n) => `${n} étapes` },
     });
     assert.equal(view.steps[0].props.title, "Réflexion");
@@ -305,12 +354,73 @@ describe("the turn's state", () => {
   });
 });
 
+describe("the stream ends (a Stop, an error, a message from history)", () => {
+  const sub = { id: "sub", role: "assistant", parts: [
+    { type: "reasoning", text: "Looking", state: "streaming" },
+    tool("bash", "output-available", { output: "ok" }),
+    tool("web_search", "input-available"),
+  ] };
+  // A turn cut off mid-reasoning: the SDK's end chunks never came, so the parts still say they stream.
+  const STOPPED = [
+    { type: "step-start" },
+    { type: "reasoning", text: "Checking the deploys", state: "streaming" },
+    tool("lookup", "input-streaming"),
+    tool("web_search", "input-available", { providerExecuted: true }),
+    tool("research", "output-available", { preliminary: true, output: sub }),
+    tool("searchDeploys", "output-available", { output: [1] }),
+    { type: "text", text: "So far", state: "streaming" },
+  ];
+  const nested = (step) => [...html(step.props.children).matchAll(/<li[^>]*class="basalt-trace-step"[^>]*data-state="([a-z]+)"/g)].map((m) => m[1]);
+
+  test("Stop mid-reasoning: the chat is ready, and the stream's own work, inside the sub-agent too, is canceled; the turn is canceled", () => {
+    const view = aiSdkTrace(msg(STOPPED), { status: "ready" });
+    assert.deepEqual(view.steps.map((s) => s.props.state), ["canceled", "canceled", "canceled", "canceled", "success"]);
+    assert.equal(view.steps[0].props.title, "Thought", "a cut-off thought is not still thinking");
+    assert.deepEqual(nested(view.steps[3]), ["canceled", "success", "canceled"], "inside: the unfinished cancel, the finished keep theirs");
+    assert.doesNotMatch(html(view.steps[3].props.children), /basalt-spinner/);
+    assert.equal(view.state, "canceled");
+    assert.deepEqual(view.answer.map((a) => a.streaming), [false], "no answer part is streaming once the stream has ended");
+    // While it streamed, the same parts were live.
+    const live = aiSdkTrace(msg(STOPPED), { status: "streaming" });
+    assert.deepEqual(live.steps.map((s) => s.props.state), ["running", "running", "running", "running", "success"]);
+    assert.deepEqual(nested(live.steps[3]), ["running", "success", "running"]);
+    assert.deepEqual(live.answer.map((a) => a.streaming), [true]);
+  });
+
+  test("an interrupted message from history (no status) settles the same way; the app's outcome names how it ended", () => {
+    const view = aiSdkTrace(msg(STOPPED));
+    assert.deepEqual(view.steps.map((s) => s.props.state), ["canceled", "canceled", "canceled", "canceled", "success"]);
+    assert.equal(view.state, "canceled");
+    assert.deepEqual(view.answer.map((a) => a.streaming), [false]);
+    const failed = aiSdkTrace(msg([...STOPPED, tool("getLocation", "input-available"), tool("deploy", "approval-requested", { approval: { id: "a" } })]), { outcome: "failed" });
+    assert.equal(failed.state, "failed", "the outcome is the head's");
+    assert.deepEqual(failed.steps.map((s) => s.props.state), ["canceled", "canceled", "canceled", "canceled", "success", "canceled", "canceled"], "and the rows': a client tool and an approval cancel too");
+    assert.deepEqual(failed.approvals, []);
+    assert.equal(aiSdkTrace(msg(STOPPED), { status: "streaming", outcome: "canceled" }).state, "canceled", "the outcome wins over a status");
+  });
+
+  test("a ready chat waiting on a real approval stays queued with its word; a client tool waiting for its output keeps running", () => {
+    const waiting = aiSdkTrace(msg([{ type: "step-start" }, tool("bash", "output-available", { output: "ok" }), tool("deploy", "approval-requested", { approval: { id: "a1" } })]), { status: "ready" });
+    assert.equal(waiting.state, "queued");
+    assert.equal(waiting.word, "Waiting for approval");
+    assert.deepEqual(waiting.steps.map((s) => s.props.state), ["success", "queued"]);
+    assert.equal(waiting.steps[1].props.word, "Waiting for approval");
+    assert.deepEqual(waiting.approvals.map((c) => c.id), ["call-deploy"]);
+    const approved = aiSdkTrace(msg([tool("deploy", "approval-responded", { approval: { id: "a1", approved: true } })]), { status: "ready" });
+    assert.equal(approved.steps[0].props.state, "running", "approved and waiting for the app to send it on");
+    const client = aiSdkTrace(msg([tool("getLocation", "input-available")]), { status: "ready" });
+    assert.equal(client.steps[0].props.state, "running", "the app's addToolOutput can still finish it");
+    assert.equal(client.state, "running");
+    assert.equal(aiSdkTrace(msg([tool("getLocation", "input-available")]), { status: "ready", outcome: "canceled" }).steps[0].props.state, "canceled", "unless the app says the run ended");
+  });
+});
+
 describe("streaming: keys hold as parts arrive", () => {
   test("every row keeps its key from the frame it first appears in", () => {
     const frames = [];
     for (let n = 1; n <= RUN.length; n += 1) frames.push(aiSdkTrace(msg(RUN.slice(0, n)), { status: n < RUN.length ? "streaming" : "ready" }));
     // A tool part is updated in place as its state moves: the same key in each state.
-    const live = ["input-streaming", "input-available", "output-available"].map((state) => aiSdkTrace(msg([...RUN.slice(0, 2), { ...RUN[2], state, output: state === "output-available" ? RUN[2].output : undefined }])));
+    const live = ["input-streaming", "input-available", "output-available"].map((state) => aiSdkTrace(msg([...RUN.slice(0, 2), { ...RUN[2], state, output: state === "output-available" ? RUN[2].output : undefined }]), { status: "streaming" }));
     assert.deepEqual(live.map((v) => v.steps[1].key), ["tool:c1", "tool:c1", "tool:c1"]);
     assert.deepEqual(live.map((v) => v.steps[1].props.state), ["running", "running", "success"]);
     const seen = new Map();

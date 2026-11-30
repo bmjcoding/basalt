@@ -643,8 +643,11 @@ rest) are Basalt's own, written to the SDK's part shapes (matched to `ai` 7.0.18
 `TraceStep` props, the answer, sources and files, and the calls waiting for approval (the Approve control goes under the answer, never only in the trace).
 `AiSdkTrace` draws it as a `Trace` and draws nothing while the message has no step. Keys come from the SDK's ids (`toolCallId`, a data part's `id`) or the
 part's place, so a row keeps its element, its state and the reader's choice as parts stream in. Give `status` from `useChat` for the latest message: the
-turn runs until the answer begins after its last row, then passes and folds; "error" fails it and cancels what was still going. `options` takes `kinds`
-(a tool name to a kind or the app's own glyph), `title`, `result`, `output`, `timing`, `data` (an app's own data parts as rows) and `words`.
+turn runs until the answer begins after its last row, then passes and folds; "error" fails it and cancels what was still going. Once the stream has
+ended ("ready" after a Stop, or a message from history) reasoning and a call's input still streaming, a call the provider runs, a preliminary result and
+a sub-agent's unfinished steps are canceled and the turn reads canceled; an approval asked for and a client tool waiting for its output keep their states,
+and `outcome` ("canceled" or "failed") is the app's word for how a run ended when the parts cannot say. `options` takes `kinds`
+(a tool name to a kind or the app's own glyph), `title`, `result`, `output`, `timing`, `data` (an app's own data parts as rows), `outcome` and `words`.
 
 ```tsx
 import { StreamMessage, StreamBlock } from "@srasyndicate/basalt";

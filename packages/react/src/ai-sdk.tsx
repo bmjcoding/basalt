@@ -254,8 +254,16 @@ export interface AiSdkTraceOptions {
   data?: (part: AiSdkDataPart) => TraceStepProps | null | undefined;
   /** `useChat`'s status, for the latest message: the turn's state follows it (see `aiSdkTrace`). */
   status?: AiSdkChatStatus;
+  /**
+   * How the message's run ended, when the app knows and the parts cannot say (it called `stop()`, or kept the outcome with a message from history): the
+   * turn takes this state, and every row still running or waiting is canceled, a client tool's and an approval's too.
+   */
+  outcome?: AiSdkOutcome;
   words?: Partial<AiSdkWords>;
 }
+
+/** How a message's run ended: stopped by the reader or the app, or failed. */
+export type AiSdkOutcome = "canceled" | "failed";
 
 /** One row of the trace, ready for a `TraceStep`: `<TraceStep key={step.key} {...step.props} />`. */
 export interface AiSdkTraceStep {
@@ -307,20 +315,58 @@ export interface AiSdkTraceView {
 const isTool = (part: AiSdkPart): part is AiSdkToolPart => part.type === "dynamic-tool" || part.type.startsWith("tool-");
 const isData = (part: AiSdkPart): part is AiSdkDataPart => part.type.startsWith("data-");
 
+const TOOL_STATES: ReadonlyArray<string> = ["input-streaming", "input-available", "approval-requested", "approval-responded", "output-available", "output-error", "output-denied"];
+const isString = (v: unknown): v is string => typeof v === "string";
+/** Absent, or of the type the SDK gives it. */
+const maybe = (v: unknown, is: (v: unknown) => boolean) => v === undefined || is(v);
+const isBoolean = (v: unknown) => typeof v === "boolean";
+const isTextState = (v: unknown) => v === "streaming" || v === "done";
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** One part, by the discriminators the SDK names and the types of the fields Basalt reads; anything else is not a part. */
+function isPart(value: unknown): boolean {
+  if (!isObject(value) || !isString(value.type)) return false;
+  const p = value;
+  const type = p.type as string;
+  switch (type) {
+    case "text":
+    case "reasoning":
+      return isString(p.text) && maybe(p.state, isTextState) && maybe(p.id, isString);
+    case "source-url":
+      return isString(p.sourceId) && isString(p.url) && maybe(p.title, isString);
+    case "source-document":
+      return isString(p.sourceId) && isString(p.mediaType) && isString(p.title) && maybe(p.filename, isString);
+    case "file":
+      return isString(p.mediaType) && isString(p.url) && maybe(p.filename, isString);
+    case "reasoning-file":
+      return isString(p.mediaType) && isString(p.url);
+    case "custom":
+      return isString(p.kind);
+    case "step-start":
+      return true;
+    case "steering-message":
+      return isString(p.id) && Array.isArray(p.parts) && p.parts.every((q) => isObject(q) && (q.type === "text" || q.type === "file") && isPart(q));
+  }
+  if (type === "dynamic-tool" || type.startsWith("tool-")) {
+    return (
+      isString(p.toolCallId) && TOOL_STATES.includes(p.state as string) && (type !== "dynamic-tool" || isString(p.toolName)) && maybe(p.title, isString) &&
+      maybe(p.errorText, isString) && maybe(p.preliminary, isBoolean) && maybe(p.providerExecuted, isBoolean) &&
+      maybe(p.approval, (a) => isObject(a) && isString(a.id) && maybe(a.approved, isBoolean) && maybe(a.reason, isString) && maybe(a.requestReason, isString))
+    );
+  }
+  if (type.startsWith("data-")) return "data" in p && maybe(p.id, isString);
+  return false;
+}
+
 /**
- * A value that has a UI message's shape: what a sub-agent's preliminary results yield. A string `id`, one of the three roles, and `parts` an array whose
- * every element is an object with a string `type`: a tool's own JSON that only looks like a message (`{ role: "user", parts: ["a"] }`) is output, and is
- * never read as parts.
+ * A value that is a UI message: what a sub-agent's preliminary results yield. A string `id`, one of the three roles, and `parts` an array whose every
+ * element is a part the SDK names (text, reasoning, a tool, a source, a file, data, custom, steering or a step boundary) with the fields Basalt reads
+ * of the types the SDK gives them. A tool's own JSON that only looks like a message (a transcript of typed paragraphs, `{ role: "user", parts: ["a"] }`)
+ * is output, drawn as it came, and is never read as parts.
  */
 export function isAiSdkUIMessage(value: unknown): value is AiSdkUIMessage {
-  if (!value || typeof value !== "object") return false;
-  const v = value as { id?: unknown; parts?: unknown; role?: unknown };
-  return (
-    typeof v.id === "string" &&
-    (v.role === "assistant" || v.role === "user" || v.role === "system") &&
-    Array.isArray(v.parts) &&
-    v.parts.every((p) => !!p && typeof p === "object" && typeof (p as { type?: unknown }).type === "string")
-  );
+  if (!isObject(value)) return false;
+  return isString(value.id) && (value.role === "assistant" || value.role === "user" || value.role === "system") && Array.isArray(value.parts) && value.parts.every(isPart);
 }
 
 const asDiff = (value: unknown): { added: number; removed: number } | undefined => {
@@ -364,6 +410,9 @@ const squash = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 /** A part's text, as a string whatever a sub-agent's output held. */
 const wordsOf = (text: unknown) => (typeof text === "string" ? text : "");
 
+/** A data part's key: its own id, else its place, under different prefixes so an id never meets an index. */
+const keyOf = (id: unknown, index: number) => (isString(id) ? `id:${id}` : `at:${index}`);
+
 /** An own entry of a map, never one its prototype holds (a tool named `constructor` is not `Object`). */
 const ownOf = <T,>(map: Readonly<Record<string, T>> | undefined, key: string): T | undefined => (map && Object.hasOwn(map, key) ? map[key] : undefined);
 
@@ -405,10 +454,25 @@ interface Read {
   approvals: AiSdkToolCall[];
   /** The index of the last part that drew a row, -1 for none. */
   lastRow: number;
+  /** A row whose stream had ended was settled (canceled): the run was cut off. */
+  interrupted: boolean;
 }
 
-function read(parts: ReadonlyArray<AiSdkPart>, options: AiSdkTraceOptions, words: AiSdkWords, depth: number): Read {
-  const out: Read = { steps: [], answer: [], sources: [], files: [], approvals: [], lastRow: -1 };
+/**
+ * What is settled because its stream has ended: nothing while the chat streams; work only the stream could finish once it is over (reasoning or a call's
+ * input still streaming, a call the provider runs, a preliminary result), while an approval and a client tool can still complete with the chat idle; and
+ * everything unfinished once the run failed or the app gave its outcome.
+ */
+type Settle = "none" | "stream" | "all";
+
+const unfinished = (stage: StageState) => stage === "running" || stage === "queued" || stage === "retrying";
+
+/** Whether a call's work belonged to the stream (it cannot go on once the stream has ended). */
+const streamOwned = (part: AiSdkToolPart) =>
+  part.state === "input-streaming" || (part.state === "input-available" && part.providerExecuted === true) || (part.state === "output-available" && part.preliminary === true);
+
+function read(parts: ReadonlyArray<AiSdkPart>, options: AiSdkTraceOptions, words: AiSdkWords, depth: number, settle: Settle): Read {
+  const out: Read = { steps: [], answer: [], sources: [], files: [], approvals: [], lastRow: -1, interrupted: false };
   // A diff that names its call is that call's result, wherever it came in the parts, and never a row (so nothing is drawn and then taken away when the
   // call's part arrives after it).
   const diffs = new Map<string, { added: number; removed: number }>();
@@ -425,13 +489,14 @@ function read(parts: ReadonlyArray<AiSdkPart>, options: AiSdkTraceOptions, words
   parts.forEach((part, index) => {
     const at = Math.max(step, 0);
     if (part.type === "step-start") { step += 1; return; }
-    if (part.type === "text") { out.answer.push({ key: `text:${index}`, part: index, text: wordsOf(part.text), streaming: part.state === "streaming" }); return; }
+    if (part.type === "text") { out.answer.push({ key: `text:${index}`, part: index, text: wordsOf(part.text), streaming: part.state === "streaming" && settle === "none" }); return; }
     if (part.type === "source-url" || part.type === "source-document") { out.sources.push(part); return; }
     if (part.type === "file") { out.files.push(part); return; }
     if (part.type === "reasoning") {
-      // A failed turn stops every ring: reasoning still streaming when the chat errored was cut off.
+      // Reasoning still streaming once its stream has ended (a Stop, an error, a message from history) was cut off: no ring is left.
       const streaming = part.state === "streaming";
-      const running = streaming && options.status !== "error";
+      const running = streaming && settle === "none";
+      if (streaming && !running) out.interrupted = true;
       const text = wordsOf(part.text).trim();
       push({
         key: `reasoning:${index}`, part: index, step: at, kind: "thought",
@@ -440,12 +505,12 @@ function read(parts: ReadonlyArray<AiSdkPart>, options: AiSdkTraceOptions, words
       return;
     }
     if (isTool(part)) {
-      const name = part.type === "dynamic-tool" ? part.toolName ?? "" : part.type.slice("tool-".length);
+      const name = part.type === "dynamic-tool" ? wordsOf(part.toolName) : part.type.slice("tool-".length);
       const call: AiSdkToolCall = {
         name, id: part.toolCallId, state: part.state, stage: stageOf(part), title: part.title, input: part.input, output: part.output, errorText: part.errorText,
         preliminary: part.preliminary === true, providerExecuted: part.providerExecuted === true, approval: part.approval, step: at,
       };
-      if (options.status === "error" && (call.stage === "running" || call.stage === "queued")) call.stage = "canceled";
+      if (unfinished(call.stage) && (settle === "all" || (settle === "stream" && streamOwned(part)))) { call.stage = "canceled"; out.interrupted = true; }
       if (part.state === "approval-requested" && call.stage === "queued") out.approvals.push(call);
       const sub = isAiSdkUIMessage(part.output) ? part.output : undefined;
       const kind = sub ? ownOf(options.kinds, name) ?? "subtask" : kindOf(name, options.kinds);
@@ -465,8 +530,11 @@ function read(parts: ReadonlyArray<AiSdkPart>, options: AiSdkTraceOptions, words
       if (detail === undefined) {
         if (part.state === "output-error") detail = paragraphs(part.errorText ?? "");
         else if (sub && depth < MAX_DEPTH) {
-          // An errored chat reaches inside: what the sub-agent still had going is canceled; its finished steps keep their states.
-          const inner = read(sub.parts, { ...options, status: options.status === "error" ? "error" : undefined }, words, depth + 1);
+          // The end reaches inside: a sub-agent still yielding while the chat streams is live. Once the parent's stream has ended, or the sub-agent's own
+          // has (its result is final), everything it left unfinished is canceled: its tools ran on the server inside the call, so none of them is a client
+          // tool or an approval the reader can still answer. Finished steps keep theirs.
+          const own: Settle = settle === "none" && part.preliminary === true ? "none" : "all";
+          const inner = read(sub.parts, options, words, depth + 1, own);
           // Its steps, then its own answer's words, as paragraphs under them (what the parent model read).
           const said = paragraphs(inner.answer.map((a) => a.text).join("\n\n"));
           const nodes = [
@@ -494,11 +562,13 @@ function read(parts: ReadonlyArray<AiSdkPart>, options: AiSdkTraceOptions, words
         const data = part.data as AiSdkDiffData | undefined;
         const diff = asDiff(data);
         if (!diff || owned(data)) return;
-        push({ key: `data:diff:${part.id ?? index}`, part: index, step: at, kind: "edit", props: { title: data?.title ?? words.edited, icon: EditGlyph, result: <TraceDiff added={diff.added} removed={diff.removed} /> } });
+        // Only a string title is the sentence: the data is the app's `unknown`, and an object there would reach React as a child.
+        const title = isString(data?.title) && data.title.trim() !== "" ? data.title : words.edited;
+        push({ key: `data:diff:${keyOf(part.id, index)}`, part: index, step: at, kind: "edit", props: { title, icon: EditGlyph, result: <TraceDiff added={diff.added} removed={diff.removed} /> } });
         return;
       }
       const props = options.data?.(part);
-      if (props) push({ key: `data:${part.type.slice("data-".length)}:${part.id ?? index}`, part: index, step: at, kind: "tool", props });
+      if (props) push({ key: `data:${part.type.slice("data-".length)}:${keyOf(part.id, index)}`, part: index, step: at, kind: "tool", props });
     }
     // custom, reasoning-file and steering-message parts draw nothing.
   });
@@ -509,23 +579,32 @@ function read(parts: ReadonlyArray<AiSdkPart>, options: AiSdkTraceOptions, words
  * Reads an AI SDK UI message for the trace: its rows (`TraceStep` props, keyed), the turn's state, and the answer, sources and files the trace does not
  * draw. Pure: it reads only `message` and `options`, and returns a new view each call.
  *
- * The turn's state: failed when `status` is "error" (a call still going is then canceled); running while a row runs; queued, with "Waiting for
+ * The turn's state: the app's `outcome` when it gives one; failed when `status` is "error"; running while a row runs; queued, with "Waiting for
  * approval", while a call waits for one and nothing runs; running while `status` is "submitted" or "streaming" and the answer has not begun (the model
- * is between steps); else success, so the turn folds when the answer begins (the agent-trace decision, section 8). With no `status` (a message from
- * history) a turn whose rows have all ended has passed.
+ * is between steps); canceled when the stream ended with work cut off; else success, so the turn folds when the answer begins (the agent-trace decision,
+ * section 8). With no `status` (a message from history) the stream has ended.
+ *
+ * What settles when the stream ends ("ready" after a Stop, "error", or no status): reasoning and a call's input still streaming, a call the provider
+ * runs and a preliminary result are canceled, inside a sub-agent's steps too, and no answer part is `streaming`. An approval asked for, and a client
+ * tool waiting for its output, keep their states, since either can complete while the chat is idle; give `outcome` when the app knows the run ended.
+ * Under "error" or an `outcome`, everything still running or waiting is canceled.
  */
 export function aiSdkTrace(message: AiSdkUIMessage, options: AiSdkTraceOptions = {}): AiSdkTraceView {
   const words: AiSdkWords = { ...WORDS, ...options.words };
-  const got = read(message.parts, options, words, 0);
+  const { status, outcome } = options;
+  const live = status === "submitted" || status === "streaming";
+  const settle: Settle = outcome !== undefined || status === "error" ? "all" : live ? "none" : "stream";
+  const got = read(message.parts, options, words, 0, settle);
   const answering = got.answer.some((a) => a.part > got.lastRow && a.text.trim() !== "");
   const states = got.steps.map((s) => s.props.state ?? "success");
-  const { status } = options;
   let state: StageState;
   let word: string | undefined;
-  if (status === "error") state = "failed";
+  if (outcome !== undefined) state = outcome;
+  else if (status === "error") state = "failed";
   else if (states.some((s) => s === "running" || s === "retrying")) state = "running";
   else if (got.approvals.length) { state = "queued"; word = words.waitingForApproval; }
-  else if ((status === "submitted" || status === "streaming") && !answering) state = "running";
+  else if (live && !answering) state = "running";
+  else if (got.interrupted) state = "canceled";
   else state = "success";
   const failed = states.filter((s) => s === "failed").length;
   return {
