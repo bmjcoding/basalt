@@ -179,7 +179,7 @@
     function mark() {
       frame = 0;
       table.querySelectorAll('[data-wrap][data-cut]').forEach(function (cell) { cell.removeAttribute('data-cut'); cell.removeAttribute('tabindex'); plate.close(cell); });
-      table.querySelectorAll('tbody > tr:not([data-empty]) > :is(td, th):not([data-wrap], [data-seat]), thead > tr > th:not([data-sortable], [data-seat])').forEach(function (cell) {
+      table.querySelectorAll('tbody > tr:not([data-empty]) > :is(td, th):not([data-wrap], [data-seat], [hidden]), thead > tr > th:not([data-sortable], [data-seat], [hidden])').forEach(function (cell) {
         var own = (cell.hasAttribute('tabindex') && !cell.hasAttribute('data-cut')) || cell.querySelector(FOCUSABLE);
         if (own) return;
         var cut = isCut(cell);
