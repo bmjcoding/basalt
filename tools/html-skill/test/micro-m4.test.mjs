@@ -50,9 +50,11 @@ describe("m4 in the sources", () => {
     assert.match(src("sheet.css"), /--_bin: var\(--basalt-duration-slower\);/);
     assert.equal((src("sheet.css").match(/--_bin:/g) || []).length, 1);
   });
-  test("the four popup modules require peek", () => {
+  // The popup rows' plate is its own module, peek-rows, which brings peek (m4 fix pass 1, item 10, Astra's review): ordinary cut text does not carry it.
+  test("the four popup modules require peek, through peek-rows", () => {
     const m = JSON.parse(read(repoRoot, "tools", "html-skill", "src", "modules.json")).modules;
-    for (const k of ["menu", "combobox", "filter", "palette"]) assert.ok(m[k].requires.includes("peek"), k);
+    for (const k of ["menu", "combobox", "filter", "palette"]) assert.ok(m[k].requires.includes("peek-rows"), k);
+    assert.ok(m["peek-rows"].requires.includes("peek"), "peek-rows");
   });
 });
 
@@ -104,6 +106,8 @@ for (const scheme of ["dark", "light"]) {
       assert.deepEqual(open, ["0s"]);
       const esc = await durations(p, "#bh-tooltip", () => p.keyboard.press("Escape"));
       assert.deepEqual(esc, ["0s"]);
+      // Keyboard focus holds a tooltip open whatever the pointer does (tooltip.js, leave()): the focus goes before the pointer's turn.
+      await p.evaluate(() => document.activeElement.blur());
       await p.hover("#tip");
       await p.waitForTimeout(800);
       const leave = await durations(p, "#bh-tooltip", () => p.mouse.move(1300, 800));
@@ -137,6 +141,9 @@ for (const scheme of ["dark", "light"]) {
       const { page: p, context } = await openHtml(browser, page(body), { scheme, width: 390 });
       await p.setViewportSize({ width: 390, height: 300 });
       await p.click("#o");
+      // The menu is placed on its toggle event, a task after it shows (aria-expanded is written first), and read at rest after its entrance.
+      await p.waitForFunction(() => document.getElementById("o").getAttribute("aria-expanded") === "true");
+      await p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
       const r = await p.$eval("#t", (el) => el.getBoundingClientRect().toJSON());
       assert.ok(r.top >= 7.5 && r.left >= 7.5 && r.right <= 382.5 && r.bottom <= 292.5, JSON.stringify(r));
       await context.close();
@@ -201,7 +208,8 @@ for (const scheme of ["dark", "light"]) {
       await context.close();
     });
     test("the keys: the lit row opens after 600ms with no further key; typing in a combobox restarts it", async () => {
-      const body = `<div class="combobox"><input class="input" aria-label="Seed" id="c"><ul><li>${LONG}</li><li>${LONG} again</li><li>Kale</li></ul></div>`;
+      // In a column, so its popup is the field's width and the long rows are cut: on a bare page the field, and so the popup, is the window's width.
+      const body = `<div style="width: 320px"><div class="combobox"><input class="input" aria-label="Seed" id="c"><ul><li>${LONG}</li><li>${LONG} again</li><li>Kale</li></ul></div></div>`;
       const { page: p, context } = await openHtml(browser, page(body), { scheme });
       await p.focus("#c");
       await p.keyboard.type("Heir");
@@ -240,6 +248,8 @@ for (const scheme of ["dark", "light"]) {
       await p.emulateMedia({ forcedColors: "active" });
       await p.focus("#opener");
       await p.keyboard.press("Enter");
+      // The menu takes the keys on its toggle event, a task after it shows: the lit first row is the sign.
+      await p.waitForFunction(() => document.getElementById("m").contains(document.activeElement));
       await p.keyboard.press("ArrowDown");
       await p.waitForTimeout(700);
       const c = await p.$eval(".cell-peek[data-open]", (el) => { const probe = (v) => { const d = document.createElement("i"); d.style.color = v; document.body.append(d); const out = getComputedStyle(d).color; d.remove(); return out; }; return { image: getComputedStyle(el).backgroundImage, base: getComputedStyle(el).backgroundColor, rim: getComputedStyle(el).borderLeftColor, hl: probe("Highlight"), ct: probe("CanvasText"), cv: probe("Canvas") }; });
@@ -270,8 +280,11 @@ for (const scheme of ["dark", "light"]) {
       await p.waitForTimeout(800);
       const where = await p.evaluate(() => { const plate = document.querySelector(".cell-peek"); return plate ? Boolean(plate.closest(".palette")) : "none"; });
       assert.ok(where === true || where === "none", "never on the body");
+      // The first Esc closes only an open plate (G4); the next closes the palette.
       await p.keyboard.press("Escape");
+      if (where === true) await p.keyboard.press("Escape");
       await p.waitForTimeout(100);
+      assert.equal(await p.locator(".palette").count(), 0, "the palette is closed");
       assert.equal(await p.$$eval(".cell-peek", (all) => all.length), 0, "no plate outlives the palette");
       await context.close();
     });
@@ -289,7 +302,8 @@ for (const scheme of ["dark", "light"]) {
       await context.close();
     });
     test("typing in the grace waits again: a cut row lit by a filter does not open at once", async () => {
-      const body = `<div class="combobox"><input class="input" aria-label="Seed" id="c"><ul><li>Kale</li><li>${LONG}</li><li>${LONG} again</li></ul></div>`;
+      // In a column, so its popup is the field's width and the long rows are cut: on a bare page the field, and so the popup, is the window's width.
+      const body = `<div style="width: 320px"><div class="combobox"><input class="input" aria-label="Seed" id="c"><ul><li>Kale</li><li>${LONG}</li><li>${LONG} again</li></ul></div></div>`;
       const { page: p, context } = await openHtml(browser, page(body), { scheme });
       await p.focus("#c");
       await p.keyboard.press("ArrowDown");

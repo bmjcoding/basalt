@@ -14,6 +14,7 @@ import { chromium } from "playwright";
 import { launchOptions } from "../../../scripts/chromium-launch.mjs";
 import { compose, loadPalettes, parseDeriveSpec } from "../../../.agent/skills/basalt-html/compose.mjs";
 import { scopeAliasRules, withoutPaletteLines } from "../build.mjs";
+import { samePaint } from "./support.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const parts = path.join(here, "..", "..", "..", ".agent", "skills", "basalt-html", "parts");
@@ -113,7 +114,9 @@ test("a card that is itself a basalt scope keeps the card's paint; two directly 
       await page.evaluate((r) => document.documentElement.setAttribute("data-palette", r), root);
       const css = (id, prop) => page.evaluate(([i, p]) => getComputedStyle(document.getElementById(i))[p], [id, prop]);
       for (const prop of ["backgroundColor", "color"]) assert.equal(await css("scoped", prop), await css("plain", prop), `${scheme}, ${root}: a basalt card-scope keeps the card's ${prop}`);
-      assert.equal(await css("nested", "backgroundColor"), await css("ref", "backgroundColor"), `${scheme}, ${root}: the nested scopes pass the card's plate through`);
+      // One colour, which the two paths may write in two notations (srgb from the scope's mix, oklab from the card's): compared as painted.
+      const [nested, ref] = [await css("nested", "backgroundColor"), await css("ref", "backgroundColor")];
+      assert.ok(nested === ref || samePaint(nested, ref), `${scheme}, ${root}: the nested scopes pass the card's plate through (${nested}, ${ref})`);
       await page.close();
     }
   }

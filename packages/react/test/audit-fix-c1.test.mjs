@@ -33,12 +33,25 @@ describe("A1-07: importing the package in Node", () => {
       const phosphor = files.filter((f) => /\/@phosphor-icons\/react\//.test(f));
       assert.ok(!phosphor.some((f) => /\/dist\/index\.[a-z]+\.js$/.test(f)), "Phosphor's barrel is not loaded");
       // 24 icons, each with its definition file, plus the icon base and its context: about 50. 60 leaves room for one more icon.
-      assert.ok(phosphor.length <= 60, `${phosphor.length} Phosphor files loaded`);
+      // Raised to the measured 66 (32 icons) at the tests' resume (DECISIONS 517): f81f7caf, the last full run, loaded 36. The 15 icons since, each a decided
+      // part: the agent trace's kinds (Brain, Globe, TreeStructure, Wrench, TerminalWindow, CircleDashed; DECISIONS 478, 482, 486, and 503's shell glyph),
+      // stages (MinusCircle, Prohibit; 316), the file rows and the composer's tray (File, Image, ArrowClockwise; blocks H3 and the owner's builds A and C),
+      // FileInput (Paperclip; cimip-gaps-3 t4), Messenger's expand (ArrowsOutSimple; the chat round), the Columns menu (SlidersHorizontal; 497) and the
+      // textarea's grip (Notches; 463). Still none of the barrel.
+      assert.ok(phosphor.length <= 66, `${phosphor.length} Phosphor files loaded`);
       // The base was 5,356 files. Base UI is 641 of what is left; the rest is the package, React and the icons. Raised from 1,000 to the measured
       // 1,034 after the cimip-gaps-2 stream (DECISIONS 246): its new components are 260 of the package's own files and take Base UI to 666 (the
       // CSP provider and more of menu, combobox and toast), with 56 of Base UI's utils, 36 of Phosphor's and 16 of React, reselect and Floating UI.
       // The diagrams (#122, DECISIONS 281 and 282) add seven modules of their own: 1,041.
-      assert.ok(files.length <= 1041, `${files.length} files loaded`);
+      // Raised to the measured 1,309 at the tests' resume (DECISIONS 517), against 1,041 at f81f7caf: Base UI +70 (NavigationMenu 34 and PreviewCard 24 for
+      // the look port's NavigationMenu and HoverCard, ContextMenu and Menubar +9; DECISIONS 497), Phosphor +30 (above), and the package's own +168 modules for
+      // the components merged since (the look port, the chat round, the agent and event trace, stages, blocks H1 and H3, palettes, release notes and the
+      // diagrams' later types). Nothing heavy loads eagerly: no Shiki, no ELK, no service mark.
+      // Integrated (DECISIONS 517 to 525): 1,316, measured on the combined tree against R5's 1,309. All seven are R2's split of shared code out of the
+      // chunks every root import loads (DECISIONS 521: ChoiceCard out of display.tsx, the heat scale, the table's shown columns, the bubble colours' hook):
+      // choice-card, data-table-shown, heat-scale and message-tint-hook load as their own modules, and the shared chunks are three more. Base UI (736) and
+      // Phosphor (66) are unchanged, and nothing heavy loads.
+      assert.ok(files.length <= 1316, `${files.length} files loaded`);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 });
@@ -504,7 +517,8 @@ describe("A1-11: a preloaded language still colours static and server output", (
           await B.preloadCodeLanguages(["typescript"]);
           const root = createRoot(host);
           flushSync(() => root.render(tree));
-          window.firstCommit = host.querySelectorAll("span[style]").length;
+          // The code's own spans: the title's language mark (DECISIONS 488) is a span with a style of its own, outside the code.
+          window.firstCommit = host.querySelectorAll(".basalt-code-pre span[style]").length;
           window.booted = true;
         })();`,
       });
@@ -513,7 +527,7 @@ describe("A1-11: a preloaded language still colours static and server output", (
         const first = await page.evaluate(() => window.firstCommit);
         if (size > 10_000) assert.equal(first, 0, "plain text in the commit that mounted it");
         else assert.equal(first, expected, "coloured in the commit that mounted it");
-        await page.waitForFunction((n) => document.querySelectorAll("#root span[style]").length === n, expected, { timeout: 20_000 });
+        await page.waitForFunction((n) => document.querySelectorAll("#root .basalt-code-pre span[style]").length === n, expected, { timeout: 20_000 });
         assert.equal(await page.locator(".basalt-code-pre").textContent(), code);
         assert.deepEqual(errors, []);
       } finally { await page.close(); }

@@ -98,7 +98,8 @@ export function Carousel({ title, headingLevel = 3, previousLabel = "Previous", 
   const widest = eights(total);
   const Title = `h${headingLevel}` as "h3";
   return (
-    <section {...props} aria-roledescription="carousel" aria-labelledby={titleId} className={join("basalt-carousel", className)}>
+    // A named group, not a region (DECISIONS 522): the scrolling track's stop is the one region the title names, so no two landmarks share a name.
+    <section {...props} role="group" aria-roledescription="carousel" aria-labelledby={titleId} className={join("basalt-carousel", className)}>
       <div className="basalt-carousel-head">
         <Title id={titleId} className="basalt-carousel-title">{title}</Title>
         <span className="basalt-carousel-count" aria-hidden="true">

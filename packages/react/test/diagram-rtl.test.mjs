@@ -131,9 +131,12 @@ describe("right to left, the stacked figure mirrors (1.7)", () => {
 
 describe("right to left, the drawn schema (DECISIONS 322, item 3 of 'Already decided, not built')", () => {
   test("CIMIP's automatic schema draws the same lanes and crossings right to left as left to right, with no tight gutter", async () => {
+    // Each direction in a page of its own: a development warning is said once a page (warnOnce), so the second figure's identical line was never heard.
+    const ltrPage = await rtlPage({ dev: true });
+    await draw(ltrPage.page, [{ key: "ltr", spec: B.autoSchema, dir: "ltr" }]);
+    const ltrWarnings = ltrPage.warnings.splice(0);
+    await ltrPage.page.close();
     const { page, warnings } = await rtlPage({ dev: true });
-    await draw(page, [{ key: "ltr", spec: B.autoSchema, dir: "ltr" }]);
-    const ltrWarnings = warnings.splice(0);
     await draw(page, [{ key: "rtl", spec: B.autoSchema, dir: "rtl" }]);
     const rtlWarnings = warnings.splice(0);
     assert.ok(!rtlWarnings.some((w) => /a gutter holds \d+ lanes side by side/.test(w)), rtlWarnings.join("\n"));

@@ -383,7 +383,7 @@ describe("the site header has no theme control in the skill, and a toggle alread
       assert.doesNotMatch(left, /data-theme-toggle|theme toggle/, `${name}'s text teaches no theme toggle`);
     }
     assert.match(usage("topbar-nav"), /deprecated/);
-    assert.match(usage("loops"), /first in the end cluster, before any tools and the action/);
+    assert.match(usage("loops"), /first in its end cluster, before any tools and the action/); // the wording of the reserved-room sweep (DECISIONS 326)
     assert.doesNotMatch(usage("loops"), /before the theme toggle/);
     assert.doesNotMatch(usage("app-shell"), /data-theme-toggle/);
     assert.match(usage("app-shell"), /data-theme-menu/);

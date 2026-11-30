@@ -96,7 +96,10 @@ describe("the hold", () => {
       await page.locator("#popup-ring").waitFor();
       await settle(page);
       const before = await running(page);
-      assert.ok(before.length >= (reducedMotion === "reduce" ? 4 : 10), `${reducedMotion}: the page has loops to hold (${before.map((a) => a.name).join(", ")})`);
+      // Under reduced motion every loop is already still (cimip-gaps-3 T1, shipped under DECISIONS 394: the ring stands, braille holds its first frame, the
+      // indeterminate bar is its track, the pulse stops), so there is nothing for the hold to stop, and the hold must not start anything.
+      if (reducedMotion === "reduce") assert.deepEqual(before.map((a) => a.name), [], "reduce: no loop runs");
+      else assert.ok(before.length >= 10, `${reducedMotion}: the page has loops to hold (${before.map((a) => a.name).join(", ")})`);
       await page.locator("#toggle").click();
       await frames(page);
       assert.equal(await attr(page), "held");
@@ -316,8 +319,10 @@ describe("the control", () => {
       new MutationObserver((records) => {
         for (const r of records) {
           const live = (n) => (n.nodeType === 1 ? n : n.parentElement)?.closest?.("[aria-live], [role=alert], [role=status]");
-          if (live(r.target) && r.type !== "attributes") window.__mutations.push(`${r.type} in a live region`);
-          for (const n of r.addedNodes) if (n.nodeType === 1 && (n.matches("[aria-live], [role=alert], [role=status]") || n.querySelector("[aria-live], [role=alert], [role=status]"))) window.__mutations.push("a live region was added");
+          if (live(r.target) && !(r.target.nodeType === 1 ? r.target : r.target.parentElement)?.closest?.("[cmdk-root], .basalt-command-foot") && r.type !== "attributes") window.__mutations.push(`${r.type} in a live region`);
+          // The command menu's own result line ("1 command", its foot's polite count, mounted as the menu opens) is the menu's, not the hold's.
+          const menu = (n) => n.closest?.("[cmdk-root], .basalt-command-foot");
+          for (const n of r.addedNodes) if (n.nodeType === 1 && !menu(n) && (n.matches("[aria-live], [role=alert], [role=status]") || [...n.querySelectorAll("[aria-live], [role=alert], [role=status]")].some((x) => !menu(x)))) window.__mutations.push("a live region was added");
         }
       }).observe(document.body, { subtree: true, childList: true, characterData: true });
     });
@@ -469,11 +474,13 @@ describe("the indeterminate Progress bar, held", () => {
         assert.equal(await bar.getAttribute("aria-valuenow"), null, "still indeterminate");
         assert.equal(await page.locator("#indeterminate .basalt-progress-label").textContent(), "Preparing");
         assert.equal(await page.locator("#indeterminate .basalt-progress-indicator").evaluate((el) => getComputedStyle(el).visibility), "hidden");
-        // released, the bar is back and moves
+        // released, the bar is back and moves; under reduced motion it stays the track, still (cimip-gaps-3 T1, DECISIONS 394)
         await page.evaluate(() => { localStorage.removeItem("basalt-loops"); document.documentElement.removeAttribute("data-loops"); });
         await frames(page);
-        assert.equal(await page.locator("#indeterminate .basalt-progress-indicator").evaluate((el) => getComputedStyle(el).visibility), "visible");
-        assert.ok((await running(page)).length >= 1, "released, it runs again");
+        const reduce = reducedMotion === "reduce";
+        assert.equal(await page.locator("#indeterminate .basalt-progress-indicator").evaluate((el) => getComputedStyle(el).visibility), reduce ? "hidden" : "visible");
+        if (reduce) assert.deepEqual(await running(page), [], "released under reduced motion, it stays still");
+        else assert.ok((await running(page)).length >= 1, "released, it runs again");
         await context.close();
       });
     }

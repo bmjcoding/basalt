@@ -144,7 +144,8 @@ function fixture(edit = () => {}) {
 test("the repository's own dependencies pass, the two React peers being the listed ranges", () => {
   assert.deepEqual(fixture(), []);
   assert.deepEqual(checkDependencies(repo), []);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(repo, "dependencies.allowed.json"), "utf8")).$ranges, { "packages/react": { react: ">=19", "react-dom": ">=19" } }, "the peers' ranges are listed");
+  // With the optional Playwright peer the diagram export measures with (DECISIONS 348, bounded below 2).
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(repo, "dependencies.allowed.json"), "utf8")).$ranges, { "packages/react": { playwright: ">=1.40.0 <2", react: ">=19", "react-dom": ">=19" } }, "the peers' ranges are listed");
 });
 
 test("an approved name pointed at another package is refused: an alias, a git URL, a tarball, a file path, a range, a tag", () => {

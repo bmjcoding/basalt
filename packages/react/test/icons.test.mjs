@@ -267,7 +267,17 @@ describe("the bytes, with the plugin and without it", () => {
   // Micro-details m5 (DECISIONS 405, 409, L4; measured with the plugin on origin/main 79453efb and the m5 head): the toast's action is a Basalt Button, so it
   // waits on a promise as every Button does: ToastProvider 90,684 on main, 97,858 with m5 (+7,174, Button's own graph), so 90,700 to 97,900. Fix 1, on the
   // merged tree (origin/main d67696d1, 90,684 as before): 97,956 (+98), so 97,900 to 98,000.
-  for (const [name, limit, saving] of [["Kbd", 7_300, 2_000], ["Terminal", 36_650, 3_000], ["Callout", 6_950, 4_500], ["ToastProvider", 98_000, 3_000], ["NotificationCentre", 148_750, 3_500]]) {
+  // The tests resume (DECISIONS 517; see bundle.test.mjs's note above its first limits for the method): these limits were last met on 22 Nov, and the raises
+  // made since in bundle.test.mjs did not reach this table. Measured with the plugin on the R2 head, each limit rounded up to the next 50, the growth by merge
+  // (the parts' own graphs, measured at every merge of main from #124): Kbd 8,579 (#173 m2 +56, #178 m3's bound keys +1,180, #219 the look port's plain keys
+  // +52; 7,300 to 8,600). Terminal 48,410 (#137 the reserved room +843, #149 E1 +315, #157 t6 +118, #158 T2 +973, #162 t7's fades +6,062, #163 E6 +130,
+  // #173 +344, #177 T9 +835, #184 +172, #200 +880, #204 +226, #209 +328, #212 +21, #220 +80, #229 +27; 36,650 to 48,450). Callout 7,737 (#161 T5's
+  // heading +174, #177 T9's icon set +383, #204 +120, #224 the look port's M4 +225; 6,950 to 7,750). ToastProvider 100,258 (#151 E3 +571, #177 T9, #184,
+  // #200, #201, #204, #211 the toast's state edges, #220, and DECISIONS 521's collapsed Close
+  // out of the tab order +54; 98,000 to 100,350). NotificationCentre 166,989 (#158 T2's grouped list and its anchored popover's
+  // opener, #162 t7's fades, #176 m1, #177 T9, #180 m4's row plates, #184, #186, #188, #200, #201, #204, #205 the notification shape, #208, #220, and the glide's travel restored on
+  // this head, plate.tsx +174; 148,750 to 167,200). Each was measured as the static graph under splitting, the lazy files (the popups, the shape, the plates) left out as before.
+  for (const [name, limit, saving] of [["Kbd", 8_600, 2_000], ["Terminal", 48_450, 3_000], ["Callout", 7_750, 4_500], ["ToastProvider", 100_350, 3_000], ["NotificationCentre", 167_200, 3_500]]) {
     test(`${name} with the plugin is under ${limit} bytes and at least ${saving} smaller than without, alone and beside the app's own icons`, async () => {
       const icons = CASES.find(([n]) => n === name)[1];
       // the static graph under splitting: a control's glyph engine loads on demand, so it is not part of what an app loads first
@@ -298,9 +308,11 @@ describe("the bytes, with the plugin and without it", () => {
   });
 
   // Pagination's absolute limit (it had 21,750 while it drew DotsThree; DECISIONS 222 took the Phosphor icon out and the list band's pieces in): the static graph under splitting, measured 20,2xx, rounded up to the next 50.
-  test("Pagination alone stays under its absolute limit (21,850 bytes, the static graph under splitting)", async () => {
+  // Tests resume (DECISIONS 517): 25,913 on the R2 head (#137 +601, #141 +924, #158 +128, #163 +25, #175 m7 +598, #177 T9 +693, #184 +196, #200 +1,001, #201
+  // +128, #208 +159, #204 +506, #220 +193, #227 the look port's M3 +307; 21,850 to 25,950).
+  test("Pagination alone stays under its absolute limit (25,950 bytes, the static graph under splitting)", async () => {
     const plain = await bundle(alone("Pagination"), { split: true });
-    assert.ok(plain.bytes < 21_850, `Pagination: ${plain.bytes} bytes (limit 21850)`);
+    assert.ok(plain.bytes < 25_950, `Pagination: ${plain.bytes} bytes (limit 25950)`);
   });
 });
 
@@ -363,6 +375,24 @@ const ENTRIES = [
   { id: "5", title: "In review", time: "4h", status: "pending" },
 ];
 const options = [{ value: "a", label: "Alpha" }, { value: "b", label: "Beta" }];
+// A failed file row draws Retry (Phosphor's ArrowClockwise, the file drop's R1, DECISIONS 460) an image its Image glyph and another file its File glyph: a file is put
+// in the drop's input as a pick would, and the app marks its send failed.
+function FailedFile() {
+  const queue = B.useFileQueue({ noun: ["photo", "photos"] });
+  const drop = React.useRef(null);
+  React.useEffect(() => {
+    const input = drop.current?.querySelector('input[type="file"]');
+    if (!input || input.files.length) return;
+    const files = new DataTransfer();
+    files.items.add(new File(["x"], "label.jpg", { type: "image/jpeg" }));
+    files.items.add(new File(["x"], "label.txt", { type: "text/plain" }));
+    input.files = files.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }, []);
+  const first = queue.entries[0];
+  React.useEffect(() => { if (first && first.state !== "failed") queue.update(first.id, { state: "failed", error: "the connection dropped" }); }, [first, queue]);
+  return <div ref={drop}><B.FileDrop queue={queue} name="labels" multiple /><B.FileRows queue={queue} label="Label photos" onRetry={() => {}} /></div>;
+}
 const many = Array.from({ length: 8 }, (_, i) => ({ value: "v" + i, label: "Value " + i }));
 function App() {
   const [commands, setCommands] = React.useState(true);
@@ -377,8 +407,20 @@ function App() {
       <Site name="breadcrumbs"><B.Breadcrumbs items={[{ label: "Home", href: "#" }, { label: "Runs", href: "#" }, { label: "Run 1" }]} /></Site>
       <Site name="kbd"><B.Kbd>⌘K</B.Kbd><B.Kbd>⌥⌃⇧↵</B.Kbd></Site>
       <Site name="terminal"><B.Terminal title="Deploy" lines={LINES} /><B.Terminal title="Done" lines={LINES} status="done" /><B.Terminal title="Failed" lines={LINES} status="failed" /></Site>
-      <Site name="runs">{["queued", "running", "success", "failed", "skipped", "canceled"].map((s) => <B.StageMark key={s} state={s} />)}<B.Terminal title="Stages" stages lines={[{ kind: "stage", state: "done", text: "Cloned" }, { kind: "stage", state: "failed", text: "Build failed" }, { kind: "stage", state: "skipped", text: "cache" }, { kind: "stage", state: "canceled", text: "upload" }]} /></Site>
+      <Site name="runs">{["idle", "queued", "running", "success", "failed", "skipped", "canceled"].map((s) => <B.StageMark key={s} state={s} />)}<B.Terminal title="Stages" stages lines={[{ kind: "stage", state: "done", text: "Cloned" }, { kind: "stage", state: "failed", text: "Build failed" }, { kind: "stage", state: "skipped", text: "cache" }, { kind: "stage", state: "canceled", text: "upload" }]} /></Site>
       <Site name="code-block"><B.CodeBlock title="x" code="npm i" language="sh" /></Site>
+      <Site name="file-rows"><FailedFile /><B.FileInput aria-label="Attachment" /></Site>
+      <Site name="textarea"><B.Textarea aria-label="Notes" rows={2} maxRows={6} /></Site>
+      <Site name="trace"><B.TraceList label="Run">
+        <B.TraceStep id="k1" icon={B.TraceKindCommand} title="Ran the tests" />
+        <B.TraceStep id="k2" icon={B.TraceKindRead} title="Read the log" />
+        <B.TraceStep id="k3" icon={B.TraceKindWeb} title="Searched the docs" />
+        <B.TraceStep id="k4" icon={B.TraceKindThought} title="Thought it over" />
+        <B.TraceStep id="k5" icon={B.TraceKindSubtask} title="Started a subtask" />
+        <B.TraceStep id="k6" icon={B.TraceKindTool} title="Called a tool" />
+        <B.TraceStep id="k7" title="Opened the diff" onPress={() => {}} />
+      </B.TraceList></Site>
+      <Site name="data-table-columns"><B.DataTableColumns columns={[{ id: "name", type: "name" }, { id: "size", label: "Size", type: "number", hideable: true }]} hidden={[]} onHiddenChange={() => {}} /></Site>
       <Site name="social"><B.SocialLinks>{["github", "x", "linkedin", "instagram", "youtube", "email"].map((s) => <B.SocialLink key={s} service={s} href="#">{s}</B.SocialLink>)}</B.SocialLinks><B.ProfileLinks><B.ProfileLink service="github" handle="basalt" href="#">GitHub</B.ProfileLink></B.ProfileLinks></Site>
       <Site name="table-sort"><B.Table><B.TableHeader><tr><B.TableHead sort="ascending" onSortChange={() => {}}>Name</B.TableHead><B.TableHead numeric sort="descending" onSortChange={() => {}}>Cost</B.TableHead></tr></B.TableHeader><B.TableBody><tr><td>a</td><td>1</td></tr></B.TableBody></B.Table></Site>
       <Site name="multi-select-chips"><B.MultiSelect label="Status" options={options} defaultValue={["a"]} /></Site>
@@ -460,7 +502,7 @@ describe("every icon's markup is byte-identical to before, in every component an
       assert.ok(markup.includes(d), `${name} is drawn in the fixture`);
     }
     const sites = new Set(reference.icons.map(([site]) => site));
-    for (const site of ["callouts", "accordion", "checkbox", "select-closed", "number-field", "pagination", "breadcrumbs", "kbd", "terminal", "runs", "code-block", "social", "table-sort", "multi-select-chips", "multi-select-list", "app-icons", "theme-menu", "notifications", "portal"]) {
+    for (const site of ["callouts", "accordion", "checkbox", "select-closed", "number-field", "pagination", "breadcrumbs", "kbd", "terminal", "runs", "code-block", "file-rows", "textarea", "trace", "data-table-columns", "social", "table-sort", "multi-select-chips", "multi-select-list", "app-icons", "theme-menu", "notifications", "portal"]) {
       assert.ok(sites.has(site), `${site} draws an icon`);
     }
     // the toasts, the open Menu, its submenu, the open Select and Combobox and the command menu are portalled, outside any site

@@ -228,7 +228,8 @@ describe("EmptyState: the icon's tile", () => {
       const paint = await css(tile, "borderTopLeftRadius", "backgroundColor", "boxShadow", "color");
       assert.equal(paint.borderTopLeftRadius, "8px");
       assert.equal(paint.backgroundColor, await fill(page, "--basalt-plate", ".basalt-card"));
-      assert.match(paint.boxShadow, /inset 0px 0px 0px 1px/);
+      // Chromium serialises the inset keyword last ("<colour> 0px 0px 0px 1px inset").
+      assert.match(paint.boxShadow, /(^|\s)0px 0px 0px 1px inset$|^inset 0px 0px 0px 1px/);
       const glyph = tile.locator("svg");
       const g = await box(glyph);
       assert.deepEqual([g.width, g.height], [20, 20]);

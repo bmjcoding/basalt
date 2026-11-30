@@ -12,7 +12,8 @@ after(async () => { await browser?.close(); });
 
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
 const DESKTOP = { viewport: { width: 1280, height: 800 } };
-const PHONE = { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true };
+// A device-width viewport tag, so a phone lays out at 390 and not at 980 scaled down.
+const PHONE = { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true, viewportMeta: true };
 
 /** What the browser resolves a CSS colour expression to, on a probe inside `host`. */
 const resolve = (page, host, css) => page.evaluate(([host, css]) => {
@@ -84,7 +85,8 @@ describe("contained tabs (rule 7)", () => {
       await settle(page);
       const read = (label) => page.evaluate((label) => { const el = document.querySelector(`[aria-label="${label}"] .basalt-tab[data-active]`); const s = getComputedStyle(el); return { height: el.getBoundingClientRect().height, bottom: s.borderBottomLeftRadius, fill: s.backgroundColor }; }, label);
       const line = await read("Inner line");
-      assert.deepEqual({ height: line.height, bottom: line.bottom, fill: line.fill }, { height: 36, bottom: "0px", fill: "rgba(0, 0, 0, 0)" }, `the nested line bar (${forcedColors})`);
+      // No fill: forced colours keep a transparent fill's alpha and swap its colour (rgba(255, 255, 255, 0)), so the fill is read by its alpha.
+      assert.deepEqual({ height: line.height, bottom: line.bottom, clear: /^rgba\(.*,\s*0\)$/.test(line.fill) }, { height: 36, bottom: "0px", clear: true }, `the nested line bar (${forcedColors}): ${line.fill}`);
       assert.equal(await page.locator('[aria-label="Inner line"] .basalt-tabs-indicator').count(), 1);
       const vertical = await read("Inner vertical");
       assert.deepEqual({ height: vertical.height, bottom: vertical.bottom }, { height: 36, bottom: "8px" }, `the nested vertical list (${forcedColors})`);
@@ -200,6 +202,8 @@ describe("Breadcrumbs (DECISIONS 497)", () => {
     assert.deepEqual(places, ["Cedar", "fold", "Runs", "Release checklist"]);
     const fold = page.getByRole("button", { name: "More pages" });
     assert.deepEqual(await fold.evaluate((el) => [el.dataset.variant, el.dataset.size, el.getBoundingClientRect().height]), ["ghost", "xs", 24]);
+    // The fold's menu loads on demand: until it lands the button is its stand-in, so it is pressed once it is the menu's trigger.
+    await page.locator('.basalt-breadcrumbs [data-fold] button[aria-haspopup]').waitFor();
     await fold.click();
     await page.waitForSelector(".basalt-menu .basalt-breadcrumbs-fold-item");
     const rows = await page.$$eval(".basalt-menu .basalt-breadcrumbs-fold-item", (els) => els.map((el) => [el.tagName, el.getAttribute("href"), el.textContent, getComputedStyle(el).textDecorationLine]));
@@ -285,7 +289,8 @@ describe("NavigationMenu (DECISIONS 497)", () => {
     await page.getByRole("button", { name: "Platform" }).click();
     await page.waitForSelector(".basalt-navigation-menu-link");
     await settle(page);
-    const parts = await page.$$eval(".basalt-navigation-menu-link:first-of-type > :is(.basalt-menu-item-label, .basalt-menu-item-description)", (els) => els.map((el) => { const s = getComputedStyle(el); return { cut: el.scrollWidth > el.clientWidth + 1, overflow: s.textOverflow, wrap: s.whiteSpace, lines: Math.round(el.getBoundingClientRect().height / parseFloat(s.lineHeight)) }; }));
+    // The first link alone (each link is the first of its type in its own item, so :first-of-type would take "Policies" too).
+    const parts = await page.locator(".basalt-navigation-menu-link").first().evaluate((link) => [...link.querySelectorAll(":scope > :is(.basalt-menu-item-label, .basalt-menu-item-description)")].map((el) => { const s = getComputedStyle(el); return { cut: el.scrollWidth > el.clientWidth + 1, overflow: s.textOverflow, wrap: s.whiteSpace, lines: Math.round(el.getBoundingClientRect().height / parseFloat(s.lineHeight)) }; }));
     for (const part of parts) {
       assert.equal(part.cut, false);
       assert.deepEqual([part.overflow, part.wrap], ["clip", "normal"]);

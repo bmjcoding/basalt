@@ -91,7 +91,7 @@ test("reading the walkthrough: the motion round does not claim to be reviewed", 
 test("loading the core set builds nothing: a glyph module is one annotated call, and the shared modules hold no registry (MorphIcon carries none: it takes the glyph itself)", () => {
   const src = path.join(dist, "..", "src");
   const glyphs = fs.readdirSync(path.join(src, "glyphs"));
-  assert.equal(glyphs.length, 38);
+  assert.equal(glyphs.length, 40, "the drawn set with send and keyboard (cimip-gaps-3 t6, shipped in DECISIONS 394)");
   for (const file of glyphs) {
     const text = fs.readFileSync(path.join(src, "glyphs", file), "utf8");
     const statements = text.replace(/\/\/.*\n|\/\*\*[\s\S]*?\*\//g, "").trim();

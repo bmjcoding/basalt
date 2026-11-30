@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import { after, before, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 
-import { fixturePage, launch, pkg, settle, tick } from "./support.mjs";
+import { distModule, fixturePage, launch, pkg, settle, tick } from "./support.mjs";
 
 const { formatRunTime } = await import(pathToFileURL(path.join(pkg, "dist", "run-format.js")).href);
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -392,6 +392,8 @@ createRoot(document.getElementById("root")).render(<Both />);`, { forcedColors: 
   for (const theme of ["dark", "light"]) {
     test(`axe finds nothing (${theme})`, async () => {
       const page = await open(SPECIMEN(480), { theme });
+      // The page's own ground and ink, as an app's: the stylesheet paints no page, and dark ink on the browser's white is not the pair to check.
+      await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); }" });
       await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
       await page.addScriptTag({ content: axeSource });
       const violations = await page.evaluate(async () => {
@@ -406,7 +408,7 @@ createRoot(document.getElementById("root")).render(<Both />);`, { forcedColors: 
 describe("development warnings", () => {
   // Fixtures are bundled for production, where every warning is dropped; the built module keeps them behind its NODE_ENV test.
   test("a list with no name, a third nested list, a refused href, a step of two forms and a trace in a bubble warn", () => {
-    const source = fs.readFileSync(path.join(pkg, "dist", "trace.js"), "utf8");
+    const source = distModule("trace.js");
     for (const words of ["name the list with", "two levels below its turn at most", "is not a safe link", "a step is one form", "in a Message bubble"]) assert.ok(source.includes(words), words);
   });
 });

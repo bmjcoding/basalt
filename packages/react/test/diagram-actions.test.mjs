@@ -104,12 +104,16 @@ describe("1. the order", () => {
 
 describe("2. nothing moves", () => {
   test("at a 760px figure, a first touch tap mounts Clear highlight last and every other button's box is unchanged", async () => {
-    // A laptop with a touch screen: a mouse page (no Clear at rest) that takes a touch tap.
-    const { page } = await actionsPage([fig("kit", THREE, "kit")], { width: 792, hasTouch: true });
+    // A laptop with a touch screen: a mouse page (no Clear at rest) that takes a touch tap. Playwright's hasTouch also makes the page match
+    // (hover: none) and (pointer: coarse), which is a phone and mounts Clear at rest, so the page keeps a mouse's media and the tap is a touch sent
+    // through Chromium's input domain (a pointerdown whose pointerType is "touch").
+    const { page } = await actionsPage([fig("kit", THREE, "kit")], { width: 792 });
     assert.equal(await page.locator(`#fig-kit .${P}-clear`).count(), 0, "no Clear highlight before a touch tap");
     const before = await boxes(page, `#fig-kit .${P}-foot button`);
     const card = await page.locator(`#fig-kit .${P}-node`).first().boundingBox();
-    await page.touchscreen.tap(card.x + card.width / 2, card.y + card.height / 2);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: card.x + card.width / 2, y: card.y + card.height / 2 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await page.waitForSelector(`#fig-kit .${P}-clear`);
     await frames(page, 2);
     const after = await boxes(page, `#fig-kit .${P}-foot button`);
@@ -196,7 +200,9 @@ describe("5. the viewer's drawing writes a whole file (2.2)", () => {
     assert.equal(typeof closed, "string");
     assert.equal(typeof opened, "string");
     const viewBox = (svg) => /viewBox="([^"]+)"/.exec(svg)?.[1];
-    assert.ok(source && source.trim().split(/\s+/).every((w) => closed.includes(w.replace(/&/g, "&amp;"))), "the viewer's file holds the source's words");
+    // The file escapes its text as XML: an ampersand, and a quote as &quot; ("The shape" in the fixture's source).
+    const xml = (w) => w.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    assert.ok(source && source.trim().split(/\s+/).every((w) => closed.includes(w.replace(/&/g, "&amp;")) || closed.includes(xml(w))), "the viewer's file holds the source's words");
     assert.match(viewBox(closed), /^0 0 \d+ \d+$/);
     assert.equal(viewBox(opened), viewBox(closed), "the list open writes the same drawing");
     assert.equal(await page.locator(`dialog.${P}-viewer .${P}-sizer`).evaluate((el) => el.hidden), true, "the sizer is hidden again after the read");
@@ -240,7 +246,8 @@ describe("7. busy", () => {
     const quick = page.locator(`#fig-a .${P}-action`, { hasText: "Copy link" });
     await slow.click();
     assert.equal(await slow.getAttribute("aria-busy"), "true");
-    await slow.click();
+    // A busy Button is aria-disabled, which Playwright's click waits out: the press is forced, since its doing nothing is what is checked.
+    await slow.click({ force: true });
     await quick.click();
     assert.equal(await quick.getAttribute("aria-busy"), null);
     const labels = (await page.evaluate(() => window.__log)).map((l) => l.label);
@@ -330,10 +337,14 @@ describe("10. before script, and development", () => {
 });
 
 describe("11. sizes (2.1)", () => {
-  // Each diagram on main ecd547e7, before actions (test/export-sizes.json there), plus the one-column ruling's own engine cost, built on the same branch
-  // after the actions (+173 B on each, measured): the bound is the actions' alone.
-  const ONE_COLUMN = 173;
-  const MAIN = Object.fromEntries(Object.entries({ ArchitectureDiagram: 104061, DataFlowDiagram: 104002, FlowchartDiagram: 104023, SchemaDiagram: 103971, SequenceDiagram: 103999 }).map(([k, v]) => [k, v + ONE_COLUMN]));
+  // The bound was the actions' alone: 512 B over each diagram on the main before them, ecd547e7 (104,061 B for
+  // ArchitectureDiagram) plus the one-column ruling's 173 B; the actions landed within it (ebd9abff, 104,560 B). Decided diagram work has landed since,
+  // each PR recording its growth in test/export-sizes.json: among them the d1 types' shared engine (+5,629 B, bc08d585), the stacked line's replanning
+  // and the turn-back's clearance (868aef0f, b32df29c), G18's held card (DECISIONS 392, +1,468 B, 5459b3d0), G146's stable ids, "Draw again" and a
+  // card's count (G149, G151; DECISIONS 405), the replay and replicas, and m3's bound keys. So the base is now main 440ea5a8's size table, which holds
+  // all of them (ArchitectureDiagram 118,868 B: 14,634 B over the first base, none of it the actions'), and the 512 B are what the actions' path may
+  // still grow past it.
+  const MAIN = { ArchitectureDiagram: 118868, DataFlowDiagram: 118785, FlowchartDiagram: 118806, SchemaDiagram: 118754, SequenceDiagram: 118782 };
   test("each of the five diagrams with no actions is at most 512 B over main", async () => {
     for (const [name, bytes] of Object.entries(MAIN)) {
       const now = (await measureExport(name)).bytes;
@@ -347,7 +358,9 @@ describe("11. sizes (2.1)", () => {
         bundle: true, write: false, metafile: true, format: "esm", logLevel: "silent", external: ["react", "react-dom", "react/jsx-runtime"],
         plugins: [{ name: "on-demand", setup(build) { build.onResolve({ filter: /.*/ }, (args) => (args.kind === "dynamic-import" ? { path: args.path, external: true } : undefined)); } }],
       });
-      const baseUi = Object.keys(result.metafile.inputs).filter((file) => file.includes("@base-ui"));
+      // The files that put bytes in the output: the metafile's inputs also list every module the package index re-exports, parsed and then shaken away.
+      const used = Object.values(result.metafile.outputs)[0].inputs;
+      const baseUi = Object.keys(used).filter((file) => used[file].bytesInOutput > 0 && file.includes("@base-ui"));
       assert.deepEqual(baseUi, [], `${name} reaches Base UI statically`);
     }
     const viewer = fs.readFileSync(path.join(pkg, "dist", "diagram-viewer.js"), "utf8");

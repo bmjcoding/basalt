@@ -233,6 +233,8 @@ describe("The edge rule is one rule", () => {
       // The classes a component puts on a Button count too (the open items' ruling: the drawer's Back and a release's Copy link were written on their own classes).
       if (!/basalt-button|basalt-terminal-copy|basalt-code-copy|basalt-sheet-close|basalt-search-close|basalt-drawer-back|basalt-release-copy/.test(named) || /\[data-edge/.test(r.selector)) continue;
       if (NOT_RULED.has(r.selector)) continue;
+      // A joined control (ButtonGroup, DECISIONS 498) laps its neighbour by a hairline so the two share one edge: a join, not a hang into a head's room.
+      if (/^\.basalt-button-group[\s:>\[]/.test(r.selector)) continue;
       for (const p of ["margin-inline", "margin-inline-end", "margin-inline-start", "margin"]) {
         const v = decl(r.body, p);
         if (v && /calc\(\s*-1|\/\s*-2|-var\(/.test(v)) found.push(`${r.selector} { ${p}: ${v} }`);
@@ -255,7 +257,8 @@ describe("The edge rule is one rule", () => {
     assert.equal(reads(SKILL_ALL, "--bh-inset-right"), 2);
     assert.equal(reads(SKILL_ALL, "--bh-pad-left") + reads(SKILL_ALL, "--bh-pad-right"), 0);
     assert.ok(/:root:dir\(rtl\)\s*\{\s*--_inset-start:\s*var\(--_inset-right\);\s*--_inset-end:\s*var\(--_inset-left\);/.test(REACT));
-    assert.ok(!/env\(safe-area-inset-(?:left|right)/.test(REACT.replace(/--_inset-(?:left|right):\s*env\(safe-area-inset-(?:left|right)[^;]*;/g, "").replace(/\.basalt-toast-viewport\s*\{[^}]*\}/, "")), "every other read of a side inset goes through start and end");
+    assert.ok(!/env\(safe-area-inset-(?:left|right)/.test(REACT.replace(/--_inset-(?:left|right):\s*env\(safe-area-inset-(?:left|right)[^;]*;/g, "").replace(/\.basalt-toast-viewport\s*\{[^}]*\}/g, "")), "every other read of a side inset goes through start and end");
+    // (Every toast-viewport rule: the stack is placed on the window's sides, and since DECISIONS 274 it has a second rule under 720 that reads the right inset.)
   });
 });
 
@@ -313,8 +316,9 @@ describe("Markup", () => {
     const src = (file) => read(`packages/react/src/${file}`);
     assert.match(src("search.tsx"), /label=\{closeLabel\} edge="end" className="basalt-search-close"/);
     const notifications = src("notifications.tsx");
-    assert.match(notifications, /<MarkAllRead unread=\{unread\} onMarkAllRead=\{onMarkAllRead\} edge="end" \/>/);
-    assert.match(notifications, /<ClearAll count=\{entries.length\} onClearAll=\{onClearAll\} edge="start" \/>/);
+    // The two head actions took a held reason later (`reason`, `reasonId`), written after the edge.
+    assert.match(notifications, /<MarkAllRead unread=\{unread\} onMarkAllRead=\{onMarkAllRead\} edge="end"[ />]/);
+    assert.match(notifications, /<ClearAll count=\{entries.length\} onClearAll=\{onClearAll\} edge="start"[ />]/);
     assert.match(notifications, /data-size="sm" data-edge="end" href=\{viewAllHref\}/);
     assert.match(src("filter.tsx"), /clear: clearAt\("end"\)/);
     assert.match(src("tab-bar.tsx"), /label=\{`Close \$\{label.toLowerCase\(\)\}`\} edge="end"/);
@@ -425,7 +429,8 @@ describe("The open items' ruling (DECISIONS 336): parts with no padding of their
     for (const file of ["terminal.tsx", "feedback.tsx"]) assert.match(read(`packages/react/src/${file}`), /useCopyResult\(\)/);
     const terminal = read("packages/react/src/terminal.tsx");
     assert.equal((terminal.match(/done=\{copyResult\.done\} doneIcon=\{copyResult\.doneIcon\}/g) ?? []).length, 2, "both of Terminal's copies");
-    assert.match(read("packages/react/src/feedback.tsx"), /done=\{copyResult\.done\} doneIcon=\{copyResult\.doneIcon\} label="Copy code"/);
+    // Since CodeBlock's lines (DECISIONS 488, 2df4ec00) a block drawn as a change is "Copy updated code", one that is not "Copy code".
+    assert.match(read("packages/react/src/feedback.tsx"), /done=\{copyResult\.done\} doneIcon=\{copyResult\.doneIcon\} label=\{parsed \? "Copy updated code" : "Copy code"\}/);
     assert.match(renderToStaticMarkup(h(B.CodeBlock, { code: "x", title: "t" })), /class="basalt-button-swap"/);
   });
   test("the skill: the compact copy shows the close after a refused write and every copy says Copy failed", () => {

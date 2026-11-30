@@ -22,7 +22,11 @@ describe("peek: the plate's surface", () => {
       await page.locator("#open").click();
       await page.waitForTimeout(300);
       assert.equal(await page.locator("#cut").getAttribute("tabindex"), "0", "the cut text is a stop");
+      // Reached by the keys, so it is :focus-visible (a script's focus after the pointer opened the dialog is not, and opens no plate): Tab to Close, then back.
       await page.locator("#cut").focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Shift+Tab");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "cut");
       await page.waitForTimeout(100);
       const plate = page.locator(".cell-peek[data-open]");
       assert.equal(await plate.count(), 1, "keyboard focus opens it");

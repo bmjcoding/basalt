@@ -22,6 +22,7 @@ after(async () => { await browser?.close(); });
 const frames = (page, n = 4) => page.evaluate((n) => new Promise((resolve) => { let k = 0; const step = () => (++k >= n ? resolve() : requestAnimationFrame(step)); requestAnimationFrame(step); }), n);
 // Every type, from the two fixture files, each in a figure of its own (`fig-<key>`). The automatic ones place on load (elkjs, on demand).
 const KEYS = { architecture: "a", flowchart: "a", dataFlow: "a", sequence: "a", schema: "a", textSequence: "a", gantt: "d", kanban: "d", journey: "d", blueprint: "d", storyMap: "d", schedule: "d", timeline: "d", state: "d", deployment: "d" };
+// The main is at most the width asked for, so narrowing the viewport narrows the figures (a fixed width never let a resize stack them).
 const EVERY = `
 import a from "./test/fixtures/cimip-diagrams-b.json";
 import d from "./test/fixtures/diagrams-d1.json";
@@ -30,7 +31,7 @@ const C = { architecture: B.ArchitectureDiagram, flowchart: B.FlowchartDiagram, 
   gantt: B.GanttDiagram, kanban: B.KanbanDiagram, journey: B.JourneyDiagram, "service-blueprint": B.ServiceBlueprintDiagram, "story-map": B.StoryMapDiagram,
   schedule: B.ScheduleDiagram, timeline: B.TimelineDiagram, state: B.StateDiagram, deployment: B.DeploymentDiagram };
 const ALL = { a, d };
-createRoot(document.getElementById("root")).render(<main style={{ width: window.__width }}>
+createRoot(document.getElementById("root")).render(<main style={{ maxWidth: window.__width }}>
   <button id="before">Before</button>
   {Object.entries(KEYS).map(([k, from]) => { const { type, ...props } = ALL[from][k]; const X = C[type]; return <X key={k} id={"fig-" + k} {...props} />; })}
   <button id="after">After</button>
@@ -363,7 +364,8 @@ describe("the words: the keys sentence and the hints (DECISIONS 392, 1, and the 
     assert.match(keys, /; Home and End go to the ends; Enter or Space keeps the highlight on a part, and again releases it; Escape clears the highlight\./);
     assert.match(keys, /Enter opens a part that is a link\.$/);
     assert.match(await page.locator(`${fig("schedule")} > [id$="-keys"]`).textContent(), /keeps the highlight on a task, and again/);
-    const hint = await page.locator(`${fig("architecture")} > .${P}-hint > span`).allInnerTexts();
+    // The drawn words: each Kbd chip also holds its key's spoken name, visually hidden (the hint itself is aria-hidden), which is not part of what the hint shows.
+    const hint = await page.locator(`${fig("architecture")} > .${P}-hint > span`).evaluateAll((spans) => spans.map((s) => { const c = s.cloneNode(true); c.querySelectorAll(".basalt-visually-hidden").forEach((n) => n.remove()); return c.textContent; }));
     const words = hint.map((t) => t.replace(/\s+/g, " ").trim());
     assert.ok(words.indexOf("Space keep the highlight") >= 0 && words.indexOf("Space keep the highlight") === words.indexOf("Esc clear") - 1, JSON.stringify(words));
     await page.close();
@@ -397,7 +399,7 @@ describe("data-touch and Clear highlight (DECISIONS 392, 4 and 5)", () => {
     await page.close();
   });
   test("on touch: a tap holds and marks data-touch; Clear highlight is last, aria-disabled until a card is held; with focus as the layout stops tracing it stays until focus leaves", async () => {
-    const { page } = await every({ hasTouch: true, isMobile: true });
+    const { page } = await every({ hasTouch: true, isMobile: true, viewportMeta: true });
     const clear = page.locator(`${fig("schema")} .${P}-clear`);
     assert.equal(await page.locator(fig("schema")).getAttribute("data-layout"), "drawn");
     assert.equal(await clear.getAttribute("aria-disabled"), "true");
@@ -492,45 +494,47 @@ const markOf = (page, sel) => page.locator(sel).evaluate((el, P) => {
     highlight: sys("Highlight"), canvas: sys("Canvas"), focal: el.hasAttribute("data-focal"),
   };
 }, P);
-async function holdEach(page) {
-  const out = [];
+// At most one card is held in a figure (DECISIONS 392; g18-decision.md, "At most one card is held"): pressing another card moves the hold there. Three of
+// the shapes are in the flowchart, so each card's mark is read while that card is the held one, before the next press.
+async function holdEach(page, read) {
   for (const [shape, key, id] of SHAPES) {
     const sel = id ? card(key, id) : `${fig(key)} .${P}-node[aria-pressed]`;
     const el = page.locator(sel).first();
     assert.equal(await el.getAttribute("aria-pressed"), "false", `${shape}: a toggle card at 1104`);
     await el.click();
-    out.push([shape, el]);
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(400);
+    await read(shape, el);
   }
-  await page.mouse.move(2, 2);
-  await page.waitForTimeout(400);
-  return out;
 }
 describe("the held mark", () => {
   for (const theme of ["dark", "light"]) {
     test(`${theme}: on each shape it is 2px, the content's width, and primary ink (the focal card's own ink on the focal card)`, async () => {
       const { page } = await every({ theme });
-      for (const [shape, el] of await holdEach(page)) {
+      await holdEach(page, async (shape, el) => {
         const m = await markOf(page, await el.evaluate((n) => `#${n.closest("figure").id} [data-node="${CSS.escape(n.dataset.node)}"]`));
         assert.equal(m.height, 2, `${shape}: size-indicator`);
         assert.ok(Math.abs(m.width - m.want) < 0.5, `${shape}: ${m.width} wide, its content ${m.want}`);
         assert.equal(m.opacity, "1", `${shape}: shown`);
         assert.equal(m.bg, m.ink, `${shape}: its ink`);
-      }
+      });
       await page.close();
     });
   }
   test("forced colours: Highlight, Canvas on the focal card", async () => {
     const { page } = await every({ forcedColors: "active" });
-    for (const [shape, el] of await holdEach(page)) {
+    await holdEach(page, async (shape, el) => {
       const m = await markOf(page, await el.evaluate((n) => `#${n.closest("figure").id} [data-node="${CSS.escape(n.dataset.node)}"]`));
       assert.equal(m.bg, m.focal ? m.canvas : m.highlight, shape);
-    }
+    });
     await page.close();
   });
   test("a card not held draws no mark, and holding moves nothing: the card's box and every route stay", async () => {
     const { page } = await every();
-    const boxes = () => page.locator(`${fig("flowchart")} .${P}-node`).evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
-    const routes = () => page.locator(`${fig("flowchart")} .${P}-line`).evaluateAll((els) => els.map((el) => el.getAttribute("d")));
+    // In page coordinates: the press scrolls the card into view, which is not the card moving.
+    const boxes = () => page.locator(`${fig("flowchart")} .${P}-node`).evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.x + scrollX, r.y + scrollY, r.width, r.height]; }));
+    // As a set: a traced line is raised over the rest in the drawing's order, which moves no route.
+    const routes = () => page.locator(`${fig("flowchart")} .${P}-line`).evaluateAll((els) => els.map((el) => el.getAttribute("d")).sort());
     const [b0, r0] = [await boxes(), await routes()];
     assert.equal((await markOf(page, card("flowchart", "req"))).opacity, "0");
     await page.locator(card("flowchart", "req")).click();

@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, pkg, settle } from "./support.mjs";
+import { bundleFixture, fixturePage, launch, pkg, settle } from "./support.mjs";
 
 const tokensDist = path.join(pkg, "..", "tokens", "dist");
 
@@ -15,12 +15,22 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const WIDE = { viewport: { width: 1440, height: 900 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// `viewportMeta`: a phone lays out at its own width only with an app's device-width viewport tag (without it the layout viewport is 980).
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const open = async (body, options = WIDE, theme = "dark") => {
   const { page, errors } = await fixturePage(browser, body, { theme, standards: true, ...options });
   await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); margin: 0; } button, input { font: inherit; }" });
   await settle(page);
   page.errors = errors;
+  return page;
+};
+// A page served at an origin of its own, so it has storage and a reload loads the same fixture again (a page written into `about:blank` has neither).
+const served = async (body, theme = "dark") => {
+  const page = await browser.newPage(WIDE);
+  const html = `<!doctype html><html data-theme="${theme}"><head><style>${fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8")}</style></head><body><div id="root"></div><script>${await bundleFixture(body)}</script></body></html>`;
+  await page.route("https://bakery.test/", (route) => route.fulfill({ contentType: "text/html", body: html }));
+  await page.goto("https://bakery.test/");
+  await settle(page);
   return page;
 };
 const render = (jsx, wrapper = "") => `import { messageTint } from "@srasyndicate/basalt-tokens/message-tint";
@@ -113,12 +123,15 @@ describe("Messenger's tint", () => {
         white18: probe("rgb(255 255 255 / 0.18)"), black60: probe("rgb(0 0 0 / 0.6)"), standard: probe("var(--basalt-selection-fill)"),
       };
     });
-    assert.equal(r.neutralYours, r.white18);
-    assert.equal(r.neutralTheirs, r.white18);
-    assert.equal(r.cobaltYours, r.black60);
-    assert.equal(r.cobaltTheirs, r.white18);
-    assert.equal(r.cobaltCode, r.standard, "code is a panel");
-    assert.equal(r.cobaltBlock, r.standard, "an inset is a panel");
+    // Compared as painted: a band mixed from a token serializes in the space it was mixed in (`color(srgb 0.999871 1.00005 1.00007 / 0.18)` is white
+    // at 18%), so its text is not the probe's `rgba(...)`.
+    const painted = async (c) => (await rgba(page, c)).join(",");
+    assert.equal(await painted(r.neutralYours), await painted(r.white18));
+    assert.equal(await painted(r.neutralTheirs), await painted(r.white18));
+    assert.equal(await painted(r.cobaltYours), await painted(r.black60));
+    assert.equal(await painted(r.cobaltTheirs), await painted(r.white18));
+    assert.equal(await painted(r.cobaltCode), await painted(r.standard), "code is a panel");
+    assert.equal(await painted(r.cobaltBlock), await painted(r.standard), "an inset is a panel");
     await page.close();
   });
 
@@ -167,14 +180,14 @@ describe("Messenger's tint", () => {
 describe("useMessageTint", () => {
   test("a stored value that is not a choice falls back to Neutral; a stored choice paints after the engine loads; a new choice is kept", async () => {
     for (const stored of ["not json", JSON.stringify({ preset: "teal" }), JSON.stringify({ hue: 400, strength: 50 }), JSON.stringify([1, 2]), JSON.stringify({ preset: "cobalt", hue: 1 })]) {
-      const page = await open(render(`<B.Messenger tint={bubble.tint}><B.Message own author="Rosa" time="6:00 AM">Loaf one is out.</B.Message></B.Messenger>`, `const bubble = B.useMessageTint({ storageKey: "t" }); window.choice = bubble.choice;`));
+      const page = await served(render(`<B.Messenger tint={bubble.tint}><B.Message own author="Rosa" time="6:00 AM">Loaf one is out.</B.Message></B.Messenger>`, `const bubble = B.useMessageTint({ storageKey: "t" }); window.choice = bubble.choice;`));
       await page.evaluate((v) => { localStorage.setItem("t", v); }, stored);
       await page.reload();
       await page.waitForTimeout(300);
       assert.equal(await page.evaluate(() => document.querySelector(".basalt-messenger").getAttribute("data-tint")), null, stored);
       await page.close();
     }
-    const page = await open(render(`<div><B.Messenger tint={bubble.tint}><B.Message own author="Rosa" time="6:00 AM">Loaf one is out.</B.Message></B.Messenger><button id="go" onClick={() => bubble.setChoice({ hue: 30, strength: 70 })}>Go</button></div>`, `const bubble = B.useMessageTint({ storageKey: "t2" });`));
+    const page = await served(render(`<div><B.Messenger tint={bubble.tint}><B.Message own author="Rosa" time="6:00 AM">Loaf one is out.</B.Message></B.Messenger><button id="go" onClick={() => bubble.setChoice({ hue: 30, strength: 70 })}>Go</button></div>`, `const bubble = B.useMessageTint({ storageKey: "t2" });`));
     await page.click("#go");
     await page.waitForSelector(".basalt-messenger[data-tint=filled]");
     assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("t2"))), { hue: 30, strength: 70 });
@@ -199,6 +212,7 @@ describe("MessageTintPicker", () => {
     assert.equal(await trigger.getAttribute("data-variant"), "ghost");
     await trigger.click();
     await page.waitForSelector(".basalt-tint-popover");
+    await settle(page); // read at rest, not during the popup's entrance (it enters from .98)
     const r = await page.evaluate(() => { const p = document.querySelector(".basalt-tint-popover"); return { width: p.getBoundingClientRect().width, level: p.getAttribute("data-level"), title: p.querySelector(".basalt-tint-title").textContent, focus: document.activeElement.getAttribute("role"), checked: document.activeElement.getAttribute("aria-checked") }; });
     assert.equal(r.width, 360);
     assert.equal(r.level, "1");
@@ -220,6 +234,7 @@ describe("MessageTintPicker", () => {
     const page = await open(render(PICKER, STATE()));
     await page.getByRole("button", { name: "Bubble colors" }).click();
     await page.waitForSelector(".basalt-tint-presets");
+    await settle(page); // read at rest, not during the popup's entrance (it enters from .98)
     const stops = await page.evaluate(() => [...document.querySelectorAll(".basalt-tint-preset")].map((b) => b.tabIndex));
     assert.deepEqual(stops.filter((t) => t === 0).length, 1);
     await page.keyboard.press("ArrowRight");
@@ -288,6 +303,7 @@ describe("MessageTintPicker", () => {
     const page = await open(render(PICKER, STATE(`{ preset: "plum" }`)));
     await page.getByRole("button", { name: "Bubble colors" }).click();
     await page.waitForSelector(".basalt-tint-thread");
+    await settle(page); // read at rest, not during the popup's entrance (it enters from .98)
     const r = await page.evaluate(() => ({
       size: document.querySelector(".basalt-tint-thread").getAttribute("data-size"),
       bubbles: [...document.querySelectorAll(".basalt-tint-thread .basalt-message-bubble")].map((b) => ({ radius: getComputedStyle(b).borderTopLeftRadius, h: b.getBoundingClientRect().height })),
@@ -360,10 +376,11 @@ describe("Neon's review of #206", () => {
   test("your bubble: Link's hover lifts its underline to its ink, on the neutral fill and a tint; a panel in a filled-tint bubble hands back Basalt's inks, line, ring and well", async () => {
     const page = await open(render(`<div>
       <div id="n"><B.Messenger label="x"><B.Message own author="Theo Vance" time="8:16 AM"><B.Link id="nl" href="#a">berth log</B.Link></B.Message></B.Messenger></div>
-      <div id="c"><B.Messenger label="y" tint={messageTint({ preset: "cobalt" })}><B.Message own author="Theo Vance" time="8:17 AM"><B.Link id="cl" href="#b">checklist</B.Link><B.MessageBlock><B.DisclosureRow title="Pre-haul check" meta="3 steps"><p><B.Link id="il" href="#c">tide sheet</B.Link> <a id="ia" href="#d">bare</a> <B.Mention id="im" you>Theo Vance</B.Mention></p></B.DisclosureRow></B.MessageBlock><B.MessageImage id="img" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="x" width={4} height={3} onOpen={() => {}} /></B.Message></B.Messenger></div>
+      <div id="c"><B.Messenger label="y" tint={messageTint({ preset: "cobalt" })}><B.Message own author="Theo Vance" time="8:17 AM"><B.Link id="cl" href="#b">checklist</B.Link><B.MessageBlock><B.DisclosureRow title="Pre-haul check" meta="3 steps" defaultOpen><p><B.Link id="il" href="#c">tide sheet</B.Link> <a id="ia" href="#d">bare</a> <B.Mention id="im" you>Theo Vance</B.Mention></p></B.DisclosureRow></B.MessageBlock><B.MessageImage id="img" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="x" width={4} height={3} onOpen={() => {}} /></B.Message></B.Messenger></div>
     </div>`), WIDE, "light");
     for (const id of ["#nl", "#cl"]) {
       await page.hover(id);
+      await settle(page); // the hover step is a transition: read where it lands
       const r = await page.evaluate((s) => { const cs = getComputedStyle(document.querySelector(s)); return { line: cs.textDecorationColor, ink: cs.color }; }, id);
       assert.equal(r.line, r.ink, `${id}: the hover step`);
     }
@@ -407,6 +424,7 @@ describe("Astra's red team of #206", () => {
       const page = await open(PICKER(`{ hue: 90, strength: 50 }`, `dir="rtl"`), options, "light");
       await page.getByRole("button", { name: "Bubble colors" }).click();
       await page.waitForSelector(".basalt-tint-presets");
+      await settle(page); // the press is aimed at the slider's box: read it at rest, not while the popup or sheet enters
       await page.getByRole("slider", { name: "Hue" }).focus();
       await page.keyboard.press("ArrowLeft");
       assert.deepEqual(await page.evaluate(() => window.last), { hue: 91, strength: 50 });

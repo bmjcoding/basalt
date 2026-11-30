@@ -219,12 +219,13 @@ describe("forced colours: the header's pressed ghost ink, and a checked chip tha
       const { page } = await open(JSX, theme);
       const gray = await system(page, "GrayText");
       const canvas = await page.evaluate(() => { const i = document.createElement("i"); i.style.cssText = "forced-color-adjust: none; background-color: Canvas"; document.body.append(i); const v = getComputedStyle(i).backgroundColor; i.remove(); return v; });
+      // Forced colours keep a transparent fill's alpha but swap its colour (rgba(255, 255, 255, 0)): any fill at alpha 0 is see-through.
       for (const [box, parts] of [
         [".basalt-chip[data-checked][data-disabled]", [".basalt-chip-label", ".basalt-chip-seat", ".basalt-icon"]],
         [".basalt-option-chip[data-checked][data-disabled]", [".basalt-option-chip-label", ".basalt-option-chip-seat", ".basalt-icon"]],
         [".basalt-switch-row[data-checked][data-disabled]", [".basalt-switch-row-name", ".basalt-switch-row-seat", ".basalt-icon"]],
       ]) {
-        const fill = await page.locator(box).first().evaluate((n) => { let e = n; while (e && getComputedStyle(e).backgroundColor === "rgba(0, 0, 0, 0)") e = e.parentElement; return e ? getComputedStyle(e).backgroundColor : ""; });
+        const fill = await page.locator(box).first().evaluate((n) => { const clear = (c) => /^rgba\(.*,\s*0\)$/.test(c); let e = n; while (e && clear(getComputedStyle(e).backgroundColor)) e = e.parentElement; return e ? getComputedStyle(e).backgroundColor : ""; });
         assert.equal(fill, canvas, `${theme} ${box}: on Canvas, no Highlight fill`);
         for (const part of parts) {
           const colours = await page.locator(`${box} ${part}`).evaluateAll((all) => all.map((n) => getComputedStyle(n).color));
@@ -249,7 +250,7 @@ describe("forced colours: a checked option that becomes unavailable is GrayText 
       const chip = ".basalt-option-chip[data-checked][data-unavailable]";
       assert.equal(await page.locator(chip).count(), 1, "the chosen value is the unavailable one");
       const canvas = await page.evaluate(() => { const i = document.createElement("i"); i.style.cssText = "forced-color-adjust: none; background-color: Canvas"; document.body.append(i); const v = getComputedStyle(i).backgroundColor; i.remove(); return v; });
-      const fill = await page.locator(chip).evaluate((n) => { let e = n; while (e && getComputedStyle(e).backgroundColor === "rgba(0, 0, 0, 0)") e = e.parentElement; return e ? getComputedStyle(e).backgroundColor : ""; });
+      const fill = await page.locator(chip).evaluate((n) => { const clear = (c) => /^rgba\(.*,\s*0\)$/.test(c); let e = n; while (e && clear(getComputedStyle(e).backgroundColor)) e = e.parentElement; return e ? getComputedStyle(e).backgroundColor : ""; });
       assert.equal(fill, canvas, `${theme}: on Canvas, no Highlight fill`);
       const p = await paint(page, chip);
       assert.equal(p.border, gray, `${theme}: a GrayText border`);

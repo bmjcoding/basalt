@@ -63,6 +63,7 @@ const ALLOWED = {
   "hanging-punctuation": "Safari hangs an opening quote into the quote's own padding; other browsers set it flush, as before.",
   "field-sizing": "The Composer's field grows with its text (cimip-gaps-2, B3). Where CSS.supports(\"field-sizing\", \"content\") is false (Safari before 26.2, Firefox), composer.tsx measures the field's scrollHeight and sets its height within the same rows, so it grows there too (foundations, Writing to someone).",
   "the round(), mod() and rem() functions": "The plain badge's dot margin (components.css, .basalt-badge[data-variant=\"plain\"] > .basalt-badge-dot). Chrome 123 and 124 drop the declaration, so the dot sits in its seat to the half pixel and not on whole pixels. A fix changes a pixel, so it is the council's: found by this check, reported on the pull request that added it.",
+  "the popover pseudo-class": "The native select's open list (NativeSelect's Form B, the look port's O1, DECISIONS 498): `::picker(select):popover-open` sits inside `@supports (appearance: base-select)`, and a browser without `:popover-open` (Firefox before 125) has no customizable select either, so the rule never applies there and the list is the browser's own.",
   "@starting-style": "The diagram viewer's opening motion (components.css, dialog.basalt-dialog.basalt-diagram-viewer, a native modal dialog: DECISIONS 310). Firefox before 129 opens it with no animation, and it still opens.",
   "transition-behavior (allow-discrete)": "The diagram viewer's closing motion, which transitions the dialog's and its backdrop's `display` and `overlay` (Firefox before 129). Without it the viewer closes at once, with no animation, and it still closes.",
 };
@@ -124,8 +125,9 @@ test("the skill's floor is the package's with Firefox 125, and foundations names
   assert.ok(foundations.includes(`Chrome ${SKILL_FLOOR.chrome}, Safari ${SKILL_FLOOR.safari} and **Firefox ${SKILL_FLOOR.firefox}**`));
   const modules = path.join(pkg, "..", "..", "tools", "html-skill", "src", "modules");
   const callers = fs.readdirSync(modules).filter((file) => file.endsWith(".js") && /showPopover|hidePopover|togglePopover|popover-open|\[popover\]/.test(fs.readFileSync(path.join(modules, file), "utf8"))).map((file) => file.replace(/\.js$/, "")).sort();
-  assert.deepEqual(callers, ["combobox", "explainer", "menu", "palette", "popover", "theme", "tooltip"], "a skill script calls the Popover API that foundations does not name (or one no longer does): update foundations' list and this one");
-  for (const words of ["its menu, tooltip, combobox, command palette, theme menu, column explainer and `popover` module"]) assert.ok(foundations.includes(words), `foundations lacks "${words}"`);
+  // peek and peek-rows (the cut-text plates, cimip-gaps-3 T3 and micro-details m4) find their popup by `[popover]` and `:popover-open`.
+  assert.deepEqual(callers, ["combobox", "explainer", "menu", "palette", "peek", "peek-rows", "popover", "theme", "tooltip"], "a skill script calls the Popover API that foundations does not name (or one no longer does): update foundations' list and this one");
+  for (const words of ["its menu, tooltip, combobox, command palette, theme menu, column explainer, cut-text plates (`peek` and `peek-rows`) and `popover` module"]) assert.ok(foundations.includes(words), `foundations lacks "${words}"`);
 });
 
 test("the check itself catches a feature above the floor and passes one at it", () => {

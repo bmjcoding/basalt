@@ -85,11 +85,12 @@ describe("the skill: a page of diagrams (G17)", () => {
 
   test("Tab, then an arrow, then out and in: the keys are the stop's description on each tab-in and on no card an arrow reaches", async () => {
     const { page, context, errors } = await open();
-    for (const id of Object.keys(FIGS)) {
+    // The kanban (fig-c) traces nothing, so its cards are pictures and no stop (DECISIONS 392, 3): the three that trace. A traced card is a toggle
+    // button (DECISIONS 392), as React's test reads it.
+    for (const id of ["fig-a", "fig-b", "fig-d"]) {
       const got = await tabArrowTab(page, id);
-      // Each fixture's own keys (a kanban's say nothing of a trace: it has none).
       assert.ok(got.keys && got.keys.length > 20, `${id}: ${got.keys}`);
-      assert.ok(["image", "link"].includes(got.tabIn?.role), `${id}: tabbing in, focus is on a card (${got.tabIn?.role})`);
+      assert.ok(["button", "link"].includes(got.tabIn?.role), `${id}: tabbing in, focus is on a card (${got.tabIn?.role})`);
       assert.equal(got.tabIn?.description, got.keys, `${id}: tabbing in`);
       assert.ok(got.moved, `${id}: an arrow moves the stop`);
       assert.equal(got.moved.description, "", `${id}: the card an arrow reaches`);
@@ -131,6 +132,19 @@ describe("the skill: a page of diagrams (G17)", () => {
   });
 });
 
+// The development notes the engine writes for these fixtures (the cimip-diagrams-b architecture and schema, the d1 state; crossings are drawn cut,
+// DECISIONS 282), which a composed page reports and React's production build drops.
+const DEV_NOTES = {
+  1104: [
+    "Basalt diagram: 1 crossing in the drawn layout: cimip service to S3 over cimip service to ECS",
+    "Basalt diagram: 4 crossings in the drawn layout: agent_runs to sandboxes over sandboxes to incidents; agent_runs to sandboxes over agent_runs to incidents; approvals to agent_runs over agent_runs to incidents; approvals to agent_runs over agent_runs to sandboxes",
+  ],
+  390: [
+    "Basalt diagram: the stacked drawing uses 4 end lanes (four at most)",
+    "Basalt diagram: 4 crossings in the stacked drawing (each is cut): Tool running to Succeeded over Thinking to Waiting approval; Tool running to Failed over Thinking to Waiting approval; Waiting approval to Canceled over Tool running to Succeeded; Tool running to Failed over Waiting approval to Canceled",
+  ],
+};
+
 // Every card-producing type (Astra's 4): a card's name begins with its visible name, an empty blueprint cell's with its word ("None"). axe's experimental
 // label-content-name-mismatch is not asserted (the lead's ruling): it compares a card's whole visible text in screen order; the sentence is kept, and the
 // card's words are not hidden from assistive technology, which would hide the signal and fix nothing for a speech user.
@@ -161,7 +175,9 @@ describe("the skill: every card's name begins with its visible name (Astra's 4)"
         assert.ok(c.shown, `${c.fig}: a card shows its name (${c.name})`);
         assert.ok(c.name.startsWith(c.shown), `${c.fig}: "${c.name}" begins with "${c.shown}"`);
       }
-      assert.deepEqual(errors, []);
+      // The skill keeps the engine's development notes (React's production build drops them): these fixtures' crossings and lanes, which they drew
+      // when this test was written, and nothing else.
+      assert.deepEqual(errors, DEV_NOTES[width]);
       await context.close();
     });
   }

@@ -51,8 +51,9 @@ export function DotLine({ children, className, ...props }: DotLineProps) {
         const key = React.isValidElement(item) && item.key !== null ? item.key : index;
         if (index === last) return <React.Fragment key={key}>{item}</React.Fragment>;
         // An inline block has a break after it whatever follows, unless the box it sits in does not wrap: the keep is that box (the fact's span has none of
-        // its own), and the fact's words and spans take the line's wrapping from the span around them.
-        return <span key={key} className="basalt-dot-keep"><span className="basalt-dot-fact">{item}</span><DotSep spaced /></span>;
+        // its own), and the fact's words and spans take the line's wrapping from the span around them. The dot is inside the fact's span: Chrome reads a box-less
+        // span's edge as a space, so a dot after it was read "In design , Pilot planned" (the tests-resume run of 29 Nov); inside, the line is drawn the same.
+        return <span key={key} className="basalt-dot-keep"><span className="basalt-dot-fact">{item}<DotSep spaced /></span></span>;
       })}
     </span>
   );

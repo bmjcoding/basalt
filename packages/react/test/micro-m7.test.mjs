@@ -47,7 +47,7 @@ async function served(body, { at = "/", mode = "production", width = 1440, heigh
   page.on("console", (m) => { if (m.type() === "warning" || m.type() === "error") warnings.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.message));
   const script = await bundle(body, mode);
-  await context.route(`${ORIGIN}/**`, (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><style>${css()}</style>${head}</head><body><div id="root"></div><script>${script}</script></body></html>` }));
+  await context.route(`${ORIGIN}/**`, (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><html data-theme="light"><head><meta charset="utf-8">${touch ? '<meta name="viewport" content="width=device-width,initial-scale=1">' : ""}<style>${css()}</style>${head}</head><body><div id="root"></div><script>${script}</script></body></html>` }));
   await page.goto(`${ORIGIN}${at}`);
   await frames(page);
   return { page, context, warnings, errors };
@@ -102,7 +102,8 @@ describe("useRouteFocus: navigation", () => {
     await page.evaluate(() => window.go("seeds", "pop", { row: true }));
     await frames(page);
     assert.equal(await active(page), "row", "the row the app returned focus to keeps it");
-    await page.evaluate(() => { document.activeElement.blur(); window.go("tides", "pop"); });
+    // row: false, or the app's effect (which kept row: true from the first pop) put focus back on the row on this key too.
+    await page.evaluate(() => { document.activeElement.blur(); window.go("tides", "pop", { row: false }); });
     await frames(page);
     assert.equal(await active(page), "title", "nothing had focus, so the page names itself");
     await context.close();
@@ -290,10 +291,12 @@ describe("useScrollRestore", () => {
     const body = `
 let counter = 0;
 const keyOf = () => (history.state && history.state.key) || "boot";
-window.__wheel = 0;
+// The wheel listeners on the document that are live: removing one that was never added is allowed and changes nothing, so it is not counted.
+const live = new Set();
+Object.defineProperty(window, "__wheel", { get: () => live.size });
 const add = Document.prototype.addEventListener, remove = Document.prototype.removeEventListener;
-Document.prototype.addEventListener = function (type, ...rest) { if (type === "wheel") window.__wheel += 1; return add.call(this, type, ...rest); };
-Document.prototype.removeEventListener = function (type, ...rest) { if (type === "wheel") window.__wheel -= 1; return remove.call(this, type, ...rest); };
+Document.prototype.addEventListener = function (type, ...rest) { if (type === "wheel") live.add(rest[0]); return add.call(this, type, ...rest); };
+Document.prototype.removeEventListener = function (type, ...rest) { if (type === "wheel") live.delete(rest[0]); return remove.call(this, type, ...rest); };
 function Keeper({ at, pane, loading }) {
   B.useScrollRestore({ entry: at.entry, navigation: at.navigation, scroller: pane, id: "details", ready: !loading });
   return null;
@@ -396,6 +399,9 @@ window.__ignore = ${width};
 
   test("under 920px nothing is recorded under the pane's id and the window is never scrolled; an empty ref never falls to the window", async () => {
     const { page, context } = await served(PANE(800), { at: "/a", width: 800 });
+    // The browser's own restoration is off, as an app's router sets it (Basalt never does): otherwise Chromium puts the window back at 500 by itself on
+    // Back, and the test could not tell that from a restore the pane's hook made.
+    await page.evaluate(() => { history.scrollRestoration = "manual"; });
     await page.evaluate(() => window.scrollTo(0, 500));
     await page.evaluate(() => window.push("/b"));
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -581,7 +587,8 @@ describe("ListBand: pages as links", () => {
   test("onPageSizeChange gets the size and the page of the first row", async () => {
     const { page, context } = await served(BAND({ props: `id="lots" hrefForPage={(p) => "/seeds?page=" + p}` }));
     await page.click(".basalt-list-band-size [role='combobox'], .basalt-list-band-size button");
-    await page.getByRole("option", { name: "10" }).click();
+    // Exact: "10" is also the start of "100", another size the band offers.
+    await page.getByRole("option", { name: "10", exact: true }).click();
     assert.deepEqual(await page.evaluate(() => window.__sizes), [[10, 3]], "page 2 at 25 (row 26) is page 3 at 10");
     await context.close();
   });

@@ -49,7 +49,8 @@ describe("the skill files", () => {
 
   test("every part is the minified source: no comment but a legal one, and the module list is complete", () => {
     assert.deepEqual(moduleNames().sort(), Object.keys(JSON.parse(files["parts/manifest.json"]).modules).sort());
-    for (const name of Object.keys(files).filter((f) => /^parts\/.*\.(css|js)$/.test(f) && !/geist-(?:sans|mono)\.css$/.test(f))) {
+    // The palette kit (cimip-gaps-3 T9) is compose's own code for --palettes, copied from the tokens package as built, never put in a page.
+    for (const name of Object.keys(files).filter((f) => /^parts\/.*\.(css|js)$/.test(f) && !/geist-(?:sans|mono)\.css$/.test(f) && !f.startsWith("parts/palette-kit/"))) {
       const stripped = files[name].replace(/\/\*![\s\S]*?\*\//g, "");
       assert.doesNotMatch(stripped, /\/\*|^\s*\/\//m, `${name} carries a comment`);
       assert.ok(!/\n\s/.test(files[name].replace(/\/\*![\s\S]*?\*\//g, "")), `${name} is not minified`);
@@ -81,8 +82,14 @@ describe("the skill files", () => {
       // The cut-content fade's three mask layers (DECISIONS 395 to 399, cimip-gaps-3 t7) are gradients of alpha that paint no colour. In the fade module's
       // stylesheet alone, and only as those three declarations, a gradient is allowed: each is removed by name, and the rest of that file, like every
       // other file, is held to the whole rule.
-      const checked = name === "parts/fade.css" ? primitives.replace(/--_(?:mask-x|mask-y|strip):linear-gradient\([^;}]*\)(?=[;}])/g, "") : primitives;
-      if (name === "parts/fade.css") assert.equal(primitives.match(/--_(?:mask-x|mask-y|strip):linear-gradient\(/g)?.length, 3, "the fade's three approved mask layers, and no other");
+      // The minifier keeps a custom property's value as written, its leading space included.
+      // The popup rows' plate in forced colours (micro-details m4, DECISIONS 405, 409; React's .basalt-peek[data-lit] the same) lays the system Highlight over an
+      // opaque Canvas, because a system Highlight may be translucent and the plate covers rows: one image of one system colour, no authored colour. That
+      // declaration alone is taken out of peek-rows.css before the check.
+      const forcedLayer = /background:linear-gradient\(Highlight,Highlight\),Canvas(?=[;}])/g;
+      const checked = name === "parts/fade.css" ? primitives.replace(/--_(?:mask-x|mask-y|strip):\s*linear-gradient\([^;}]*\)(?=[;}])/g, "") : name === "parts/peek-rows.css" ? primitives.replace(forcedLayer, "") : primitives;
+      if (name === "parts/peek-rows.css") assert.equal(primitives.match(forcedLayer)?.length, 1, "the plate's one forced-colours layer, and no other");
+      if (name === "parts/fade.css") assert.equal(primitives.match(/--_(?:mask-x|mask-y|strip):\s*linear-gradient\(/g)?.length, 3, "the fade's three approved mask layers, and no other");
       assert.doesNotMatch(checked, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|gradient\(/i, `${name}: no raw colour or gradient in the primitives`);
     }
   });
@@ -225,11 +232,14 @@ describe("the interactive template, from the keyboard", () => {
     await page.locator("#tab-json").click();
     const button = page.locator("[data-copy]");
     await button.focus();
+    // A copy with a glyph and words keeps its words and changes its glyph, and the live region says "Copied" (DECISIONS 336, Q5; the seat, DECISIONS 468).
+    const seatShows = () => [...document.querySelector("[data-copy] .copy-seat").children].findIndex((g) => !g.hasAttribute("data-off"));
     await page.keyboard.press("Enter");
-    await page.waitForFunction(() => document.querySelector("[data-copy]").textContent.includes("Copied"));
+    await page.waitForFunction(`(${seatShows})() === 1`);
+    assert.equal(await page.locator("[data-copy]").textContent(), "Copy", "the words stay");
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.locator("#json").textContent());
-    await page.waitForFunction(() => document.querySelector("#basalt-live")?.textContent === "Copied to clipboard");
-    await page.waitForFunction(() => document.querySelector("[data-copy]").textContent.includes("Copy") && !document.querySelector("[data-copy]").textContent.includes("Copied"), null, { timeout: 4000 });
+    await page.waitForFunction(() => document.querySelector("#basalt-live")?.textContent === "Copied");
+    await page.waitForFunction(`(${seatShows})() === 0`, null, { timeout: 4000 });
     await context.close();
   });
 
@@ -516,7 +526,8 @@ describe("the copy button", () => {
     await page.evaluate(() => { const p = document.querySelector(".lead"); const r = document.createRange(); r.selectNodeContents(p); getSelection().removeAllRanges(); getSelection().addRange(r); window.__selected = getSelection().toString(); });
     await page.locator("[data-copy]").focus();
     await page.keyboard.press("Enter");
-    await page.waitForFunction(() => document.querySelector("[data-copy]").textContent.includes("Copied"));
+    // the copy landed: its seat shows the check (DECISIONS 336, Q5: the words stay)
+    await page.waitForFunction(() => !document.querySelector("[data-copy] .copy-seat").children[1].hasAttribute("data-off"));
     const out = await page.evaluate(() => ({ active: document.activeElement.hasAttribute("data-copy"), selection: getSelection().toString() === window.__selected && window.__selected.length > 0 }));
     assert.deepEqual(out, { active: true, selection: true });
     // a focused field and its selection
@@ -542,10 +553,11 @@ describe("the copy button", () => {
     const rest = await page.evaluate(() => [document.querySelector("[data-copy]").innerHTML, document.querySelector("#icon-copy").innerHTML]);
     for (const selector of ["[data-copy]", "#icon-copy"]) {
       await page.locator(selector).click();
-      await page.waitForFunction((sel) => /Copied/.test(document.querySelector(sel).textContent) || document.querySelector(sel).getAttribute("aria-label") === "Copied", selector); // the feedback is showing: the second press is inside its window
+      // the feedback is showing (the words form's check, DECISIONS 336, Q5; the icon alone's name): the second press is inside its window
+      await page.waitForFunction((sel) => document.querySelector(sel).getAttribute("aria-label") === "Copied" || !!document.querySelector(sel).querySelector(".copy-seat > :nth-child(2):not([data-off])"), selector);
       await page.locator(selector).click();
     }
-    assert.match(await page.locator("[data-copy]").textContent(), /Copied/);
+    assert.ok(await page.locator("[data-copy] .copy-seat > :nth-child(2):not([data-off])").count(), "the check still shows");
     assert.equal(await page.locator("#icon-copy").getAttribute("aria-label"), "Copied");
     // It ends on the original label once the feedback window has passed: wait for that state, not for a time.
     await page.waitForFunction((original) => document.querySelector("[data-copy]").innerHTML === original[0] && document.querySelector("#icon-copy").innerHTML === original[1], rest, { timeout: 10000 });
@@ -562,7 +574,8 @@ describe("the layers", () => {
     assert.ok(css.indexOf("@layer reset,basalt;") < css.indexOf("@layer basalt{"));
     for (const name of Object.keys(files).filter((f) => /^parts\/.*\.css$/.test(f) && !/geist-(?:sans|mono)\.css$/.test(f))) {
       assert.doesNotMatch(files[name], /@layer basalt-html/, "no second layer name");
-      if (name !== "parts/core.css") assert.doesNotMatch(files[name], /@layer [\w-]+,/, `${name} leaves the layer order to the core`);
+      // parts/palettes/core.css is the core itself, with the palette hooks kept, for a page composed with --palettes (cimip-gaps-3 T9)
+      if (name !== "parts/core.css" && name !== "parts/palettes/core.css") assert.doesNotMatch(files[name], /@layer [\w-]+,/, `${name} leaves the layer order to the core`);
     }
   });
 
@@ -1092,10 +1105,11 @@ describe("icons", () => {
 });
 
 describe("touch and anchors", () => {
+  // m1 P4 (DECISIONS 409): the highlight is off on the pressable set, one rule; a row is pressable as a listbox option (a bare div.row is not pressed).
   test("the tap highlight is off on links, buttons, summaries, tabs, rows, disclosures and segments", async () => {
     const { page, context } = await open("template-static.html");
     const out = await page.evaluate(() => {
-      document.body.insertAdjacentHTML("beforeend", '<div id="taps"><a href="#top">a</a><button>b</button><details><summary>s</summary></details><button role="tab">t</button><div class="row">r</div><button class="disclosure">d</button><div class="segment"><button>g</button></div></div>');
+      document.body.insertAdjacentHTML("beforeend", '<div id="taps"><a href="#top">a</a><button>b</button><details><summary>s</summary></details><button role="tab">t</button><div class="row" role="option">r</div><button class="disclosure">d</button><div class="segment"><button>g</button></div></div>');
       return [...document.querySelectorAll("#taps a, #taps button, #taps summary, #taps .row")].map((el) => getComputedStyle(el).webkitTapHighlightColor);
     });
     assert.equal(out.length, 7);
@@ -1467,7 +1481,8 @@ describe("the active row in forced colours", () => {
     assert.deepEqual(lit.row, ["rgba(0, 0, 0, 0)", text, "none"], "the row paints no backplate of its own: the plate is its ::before");
     assert.deepEqual(lit.plate[0], highlight);
     assert.deepEqual(lit.parts, [text, text, text, text]);
-    assert.deepEqual(lit.chip, [highlight, text]);
+    // A popup row's keys are plain (DECISIONS 497, rule 1): no fill, no edge, HighlightText on the lit row.
+    assert.deepEqual(lit.chip, ["rgba(0, 0, 0, 0)", text]);
     assert.equal(await page.locator(".palette .plate").evaluate((el) => getComputedStyle(el).display), "none", "no shared plate in forced colours: each row lights on its own");
     // the danger row, lit
     await page.keyboard.press("ArrowDown");

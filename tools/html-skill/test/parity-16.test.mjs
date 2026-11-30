@@ -8,7 +8,7 @@ import { compose } from "../../../.agent/skills/basalt-html/compose.mjs";
 import { fixturePage, launch as launchReact } from "../../../packages/react/test/support.mjs";
 import { HARBOR, RUNNING_BUILD, SLATE } from "../../../packages/react/test/release-fixture.mjs";
 import { releaseNotesHtml, versionLink } from "../../changelog/skill-body.mjs";
-import { launch, openHtml } from "./support.mjs";
+import { asPainted, launch, openHtml } from "./support.mjs";
 
 let browser;
 let reactBrowser;
@@ -36,7 +36,8 @@ async function compare(react, skill, [r, s], props, label) {
   const a = await measure(react, r, props);
   const b = await measure(skill, s, props);
   assert.ok(a && b, `${label}: both exist (${r} / ${s})`);
-  assert.deepEqual(b, a, label);
+  // a token's oklch and the skill's color-mix are the same colour when they paint the same pixel (asPainted)
+  assert.deepEqual(asPainted(a, b), a, label);
 }
 
 const DATA = `const SLATE = ${JSON.stringify(SLATE)}; const HARBOR = ${JSON.stringify(HARBOR)}; const RUNNING_BUILD = ${JSON.stringify(RUNNING_BUILD)};`;
@@ -109,7 +110,9 @@ describe("a release and its parts: the skill's, against React's", () => {
     await react.locator(".basalt-release-sources").waitFor();
     await skill.locator(".release-sources:popover-open").waitFor();
     for (const [label, r, s, props] of [
-      ["the panel", ".basalt-release-sources", ".release-sources:popover-open", ["width", "paddingTop", "paddingLeft", "borderTopLeftRadius", "backgroundColor"]],
+      ["the panel", ".basalt-release-sources", ".release-sources:popover-open", ["width", "borderTopLeftRadius", "backgroundColor"]],
+      // The skill's popover holds its content in the fade's port, which carries the popover's space-4 inset (cimip-gaps-3 T7, DECISIONS 399): the inset is read there.
+      ["the panel's inset", ".basalt-release-sources", ".release-sources:popover-open > .popover-scroll", ["paddingTop", "paddingLeft"]],
       ["its title", ".basalt-release-sources .basalt-popover-title", ".release-sources:popover-open .popover-title", TYPE],
       ["a label", ".basalt-release-sources dt", ".release-sources:popover-open dt", TYPE],
       ["a value", ".basalt-release-sources dd", ".release-sources:popover-open dd", TYPE],

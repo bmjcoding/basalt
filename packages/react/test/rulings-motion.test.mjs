@@ -272,7 +272,9 @@ const frames = async (page, total, sample) => {
 describe("Sparkline", () => {
   const fixture = `function App(){const [d,sd]=React.useState([10,20,50]);window.set=sd;return <B.Sparkline label="Runs" data={d} />}
     createRoot(document.getElementById("root")).render(<App/>);`;
-  const axis = (page) => page.locator(".basalt-sparkline-axis span[aria-hidden]").textContent();
+  // The scale is a side gutter since cimip-gaps-3 T2 item 5 (8fa06367): its top end is the peak it eases to, and the whole gutter is aria-hidden (the
+  // sparkline's words are its label and latest value), so there is no spoken axis value to read any more.
+  const axis = (page) => page.locator(".basalt-sparkline-scale .basalt-sparkline-scale-top").textContent();
   const shownPoints = (page) => page.locator(".basalt-sparkline-line").getAttribute("points");
 
   test("the scale eases over slow on ease-out, never in 8% steps, and lands on the target", async () => {
@@ -280,7 +282,7 @@ describe("Sparkline", () => {
     assert.equal(await axis(page), "50");
     // a smaller peak: the scale eases in; the readable label is the target at once
     await page.evaluate(() => window.set([10, 20, 20]));
-    assert.equal(await page.locator(".basalt-sparkline-axis .basalt-visually-hidden").textContent(), "20", "the accessible value is the target");
+    assert.equal(await page.locator(".basalt-sparkline-scale").getAttribute("aria-hidden"), "true", "the easing scale is never spoken");
     const samples = [];
     await frames(page, 320, async (ms) => { samples.push([ms, Number(await axis(page))]); });
     assert.ok(samples.some(([, v]) => v > 20 && v < 50), "it passes through in-between values");
@@ -453,7 +455,8 @@ describe("MorphIcon", () => {
       await page.locator(`.basalt-morph[data-icon="${name}"]`).waitFor();
     }
     assert.equal(await page.locator(".basalt-morph g[stroke='currentColor']").first().getAttribute("stroke-width"), "2.25");
-    assert.equal(actions.length, 21, "MorphIcon draws each of the 21 core actions, passed by reference");
+    // 22 since send joined the core set as the fifth richer action (cimip-gaps-3 t6, item 3; 3a22127f).
+    assert.equal(actions.length, 22, "MorphIcon draws each of the 22 core actions, passed by reference");
     const timing = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return [s.getPropertyValue("--basalt-duration-slow").trim(), s.getPropertyValue("--basalt-ease-out").trim()]; });
     assert.deepEqual(timing, ["200ms", "cubic-bezier(0.16, 1, 0.3, 1)"], "the morph reads these tokens (glideTiming)");
     await page.close();

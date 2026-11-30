@@ -194,17 +194,18 @@ async function svgText(fig: HTMLElement, options: DiagramExportOptions, embed: b
   // The viewer's figure (the skill's 9.11): its head and key, which the stage hides, are in the file, and it is read at 100% whatever the zoom.
   const viewer = fig.getAttribute("data-viewer");
   if (viewer !== null) fig.removeAttribute("data-viewer");
+  // The viewer's drawing with its list open (the foot decision, 2.2): its sizer is hidden, so it is shown for the read and hidden again before anything
+  // waits, with no paint between. It is shown before the zoom is read below: inside a hidden box a transform is not resolved to a matrix, so the layer's
+  // scale went unread and the file came out at the zoom's size.
+  const sizer = fig.closest<HTMLElement>(".basalt-diagram-sizer, .diagram-sizer");
+  const unhid = sizer?.hidden ? sizer : null;
+  if (unhid) unhid.hidden = false;
   const scaled: Array<[HTMLElement, string]> = [];
   for (let el = fig.parentElement; el; el = el.parentElement) {
     const t = getComputedStyle(el).transform;
     const m = /^matrix\(([^,]+),[^,]+,[^,]+,([^,]+),/.exec(t);
     if (m && (Math.abs(Number(m[1]) - 1) > 1e-6 || Math.abs(Number(m[2]) - 1) > 1e-6)) { scaled.push([el, el.style.transform]); el.style.transform = "none"; }
   }
-  // The viewer's drawing with its list open (the foot decision, 2.2): its sizer is hidden, so it is shown for the read and hidden again before anything
-  // waits, with no paint between.
-  const sizer = fig.closest<HTMLElement>(".basalt-diagram-sizer, .diagram-sizer");
-  const unhid = sizer?.hidden ? sizer : null;
-  if (unhid) unhid.hidden = false;
   if (theme !== "page") fig.setAttribute("data-theme", theme);
   fig.classList.add("basalt-exporting");
   let read: { body: string[]; w: number; h: number; ground: string };

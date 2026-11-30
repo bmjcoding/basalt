@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { isApplePlatform, isComposingKey } from "./platform";
+import { isApplePlatform, isComposingKey, isHardwareKey } from "./platform";
 
 // On a touch device with no keyboard, a shortcut chip is noise: nothing there can press it. The CSS hides
 // the chips (`data-shortcut`) and their hint legends (`data-kbd-hint`) on `(hover: none) and (pointer:
@@ -15,17 +15,9 @@ let subscribers: Set<() => void> | undefined;
 let installed = false;
 let hardware = false;
 
-/**
- * Tab and Escape, or any key with Command, Control or Alt held. Never Shift alone, an arrow, or a key a soft keyboard
- * or an input method sends: "Unidentified", "Process" and "Dead", or anything while composing, even with a modifier held.
- */
-export function isHardwareKey(event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey"> & { isComposing?: boolean; keyCode?: number }): boolean {
-  if (isComposingKey(event) || event.key === "Unidentified" || event.key === "Dead") return false;
-  return event.key === "Tab" || event.key === "Escape" || event.metaKey || event.ctrlKey || event.altKey;
-}
-
-// The composition test (m3 X1) is plain, so the shortcut matcher can read it without React: it lives beside the platform test.
-export { isComposingKey };
+// The composition test (m3 X1) and the hardware key test are plain, so the shortcut matcher and a Server Component can read them without React: they live
+// beside the platform test (platform.ts), and are still exported here.
+export { isComposingKey, isHardwareKey };
 
 /**
  * Not exported from the package. A popup's dismissal by an Escape an input method is composing with (m3 X1): Base UI's dismiss reads only `isComposing`

@@ -54,8 +54,15 @@ describe("the file", () => {
 
   test("styles.css and components.css style no bare ::selection: importing a component never repaints a page's selection (DECISIONS 420)", () => {
     for (const css of [read(pkg, "dist", "styles.css"), read(pkg, "dist", "components.css"), read(pkg, "src", "styles", "components.css").replace(/\/\*[\s\S]*?\*\//g, "")]) {
-      // A selection rule is allowed only scoped to a Basalt part (the ticker's number): never at the start of a selector, nor after a combinator alone.
-      assert.doesNotMatch(css, /(^|[{};,]|[\s>+~])::selection/);
+      // A selection rule is allowed only scoped to a Basalt part: never at the start of a selector, and never after a combinator unless a Basalt part
+      // comes before it. The ticker's number styles its own (`.basalt-ticker-text::selection`); a bubble's text paints the selection of what it holds
+      // (`.basalt-message-text ::selection`, the chat round's PR 4 selection band, DECISIONS 485), which is still inside a Basalt part.
+      assert.doesNotMatch(css, /(^|[{};,])\s*::selection/);
+      for (const match of css.matchAll(/::selection/g)) {
+        const before = css.slice(0, match.index);
+        const selector = before.slice(Math.max(before.lastIndexOf("{"), before.lastIndexOf("}"), before.lastIndexOf(";"), before.lastIndexOf(",")) + 1);
+        assert.match(selector, /\.basalt-[\w-]+/, `a ::selection outside a Basalt part: "${selector.trim()}::selection"`);
+      }
     }
   });
 });

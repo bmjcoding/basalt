@@ -140,9 +140,12 @@ describe("painted against predicted (test 4)", () => {
     const { page } = await palettePage(`<B.SearchField label="Search" value="tides" onValueChange={() => {}} />`, { palette: "ochre" });
     const host = ".basalt-search-box";
     assert.match(await style(page, host, "box-shadow"), /143, 122, 88/, "rest: the field edge");
+    // The host's box-shadow eases over duration-fast (Input's transition), so each state is read once it has run out.
     await page.hover(host);
+    await settle(page);
     assert.match(await style(page, host, "box-shadow"), /154, 116, 54/, "hover: the hover edge");
     await page.focus(".basalt-search-box-input");
+    await settle(page);
     assert.match(await style(page, host, "box-shadow"), /110, 70, 19/, "focus: the active edge");
     await page.close();
   });
@@ -172,6 +175,8 @@ describe("scopes (test 5)", () => {
   test("print is the light value", async () => {
     const { page } = await palettePage(`<B.Button variant="primary" id="p">Save</B.Button>`, { palette: "beryl", theme: "dark" });
     await page.emulateMedia({ media: "print" });
+    // The fill eases over duration-fast when the scheme flips, so it is read once the transition has run out.
+    await settle(page);
     assert.equal(await style(page, "#p", "background-color"), rgb(beryl.button.primary.fill.light));
     await page.close();
   });
@@ -204,7 +209,8 @@ describe("more contrast and forced colours (tests 6 and 7)", () => {
 
   test("the palette choice's chosen word is Highlight with HighlightText in forced colours, before hydration and after", async () => {
     const config = `B.definePalettes({ palettes: [{ id: "basalt", label: "Basalt" }, { id: "beryl", label: "Beryl" }] })`;
-    const { page } = await palettePage(`<B.PaletteProvider config={${config}}><B.PaletteChoiceControl /></B.PaletteProvider>`, { palette: "beryl", forcedColors: "active" });
+    // The saved choice is Beryl, so the provider's chosen word and the root's attribute (the before-hydration rule) name the same palette.
+    const { page } = await palettePage(`<B.PaletteProvider config={${config}}><B.PaletteChoiceControl /></B.PaletteProvider>`, { palette: "beryl", forcedColors: "active", before: `localStorage.setItem("basalt-palette", "beryl");` });
     const word = '[data-value="beryl"]';
     assert.equal(await style(page, word, "forced-color-adjust"), "none");
     assert.notEqual(await style(page, '[data-value="basalt"]', "forced-color-adjust"), "none");
@@ -316,6 +322,9 @@ describe("the controls (test 9)", () => {
       const describedBy = await trigger.getAttribute("aria-describedby");
       assert.match(await page.locator(`#${describedBy}`).textContent(), /From the link you opened/);
       await trigger.click();
+      // The list opens a moment after the press (its popup loads on demand), and Enter goes to the highlighted row, so the row is waited for first.
+      await page.getByRole("option", { name: "beryl" }).waitFor();
+      await settle(page);
       if (how === "pointer") await page.getByRole("option", { name: "beryl" }).click();
       else { await page.keyboard.press("Enter"); }
       await settle(page);
@@ -329,6 +338,8 @@ describe("the controls (test 9)", () => {
   test("five or more is a Select named Palette, by count", async () => {
     const many = `B.definePalettes({ palettes: ["basalt", "beryl", "ochre", "dune", "slate"].map((id) => ({ id, label: id })) })`;
     const { page } = await palettePage(`<B.PaletteProvider config={${many}}><B.PaletteChoiceControl /></B.PaletteProvider>`);
+    // The five-or-more form loads on demand (its room is held until then), so it is waited for before it is counted.
+    await page.locator(".basalt-palette-choice-pending").waitFor({ state: "detached" });
     assert.equal(await page.getByRole("combobox", { name: "Palette" }).count(), 1);
     await page.close();
   });

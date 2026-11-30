@@ -215,8 +215,10 @@ for (const scheme of THEMES) {
         assert.deepEqual([b.w, b.h], [44, 44], `${selector} is 44 by 44`);
         assert.equal(await css(p, selector, "borderTopLeftRadius"), "8px");
       }
-      const trigger = await box(p, ".topbar-menu-trigger");
-      assert.equal(390 - trigger.right, 16, "on the narrow gutter");
+      // A ghost control with an edge hangs past it, so what it shows (its glyph) stands on the bar's line, the narrow gutter (DECISIONS 336, R-6;
+      // the geometry decision's "what hangs past an edge", DECISIONS 511 to 514)
+      const glyph = await box(p, ".topbar-menu-trigger svg");
+      assert.equal(Math.round(390 - glyph.right), 16, "its glyph on the narrow gutter");
       assert.equal(await p.locator(".topbar-menu-trigger").getAttribute("aria-label"), "Menu");
       assert.equal(await p.locator(".topbar-menu-trigger").getAttribute("aria-expanded"), "false");
       await context.close();

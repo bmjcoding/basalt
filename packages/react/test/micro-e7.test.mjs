@@ -141,7 +141,8 @@ createRoot(document.getElementById("root")).render(<B.ToastProvider><Probe/></B.
 describe("Toast under reduced motion: a swipe only fades (C2, fix pass 2)", () => {
   for (const [name, options, delta, direction] of [
     ["a window at 1440, by mouse", { viewport: { width: 1440, height: 900 } }, [60, 0], "right"],
-    ["a phone at 390, by touch", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, [0, -60], "up"],
+    // With an app's device-width viewport tag: without it a mobile page lays out at 980, and the toast is in its window place, where up is no swipe.
+    ["a phone at 390, by touch", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true }, [0, -60], "up"],
   ]) {
     test(`${name}: a swipe ${direction} leaves it where it was let go, and only its opacity moves`, async () => {
       const { page, errors } = await fixturePage(browser, TOASTS, { theme: "dark", reducedMotion: "reduce", ...options });
@@ -185,7 +186,8 @@ describe("Toast under reduced motion: a swipe only fades (C2, fix pass 2)", () =
     const { page } = await fixturePage(browser, TOASTS, { theme: "dark" });
     const rules = await page.evaluate(() => {
       const found = [];
-      const walk = (list, media) => { for (const r of list) { if (r.cssRules && r.media) walk(r.cssRules, r.media.mediaText); else if (r.cssRules) walk(r.cssRules, media); else if (/basalt-toast\[data-ending-style\]\[data-swipe-direction/.test(r.selectorText ?? "")) found.push([r.selectorText, media]); } };
+      // A style rule has a cssRules list of its own (CSS nesting), empty here: a rule with a selector is read before a list is walked.
+      const walk = (list, media) => { for (const r of list) { if (/basalt-toast\[data-ending-style\]\[data-swipe-direction/.test(r.selectorText ?? "")) found.push([r.selectorText, media]); else if (r.cssRules && r.media) walk(r.cssRules, r.media.mediaText); else if (r.cssRules) walk(r.cssRules, media); } };
       for (const sheet of document.styleSheets) walk(sheet.cssRules, "");
       return found;
     });

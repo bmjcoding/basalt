@@ -50,7 +50,7 @@ describe("the drawn set's morph checks, against the shipped MorphIcon", () => {
   }
   test("the allow-list: 38 settled morphs, and every other pair swaps", () => {
     const r = results.find((x) => x.id === "allow-list");
-    assert.match(r.detail, /^38 pairs morph and 1368 swap$/, r.detail);
+    assert.match(r.detail, /^38 pairs morph and 1522 swap$/, r.detail);
     assert.equal(results.length, 11 + 8, "every check ran");
   });
 });

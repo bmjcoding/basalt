@@ -18,8 +18,8 @@ import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger }
 
 // The bubble colors setting's popup (chat round, PR 4): the trigger's tooltip, the popover from 720 and the bottom sheet under it, and what they hold, loaded
 // when a `MessageTintPicker` mounts (message-tint-picker.tsx), so a page that places the trigger carries no popup, no slider and no positioning up front.
-// Built on its own (build.mjs, as the date popup is) with Basalt's own code inlined and Base UI left external: the sheet must be the app's one copy of Base
-// UI's dialog. Basalt's contexts it needs from the page (the opener's level, the modal depth and host) are read by the picker and handed in; the palette
+// Built on its own (build.mjs, as the date popup is) with Basalt's own code and Base UI inlined (since the tests-resume run of 29 Nov: left external, its Base UI
+// was shared into every root import's chunks). Basalt's contexts it needs from the page (the opener's level, the modal depth and host) are read by the picker and handed in; the palette
 // scope, the icon set and the tooltip host are global already. Nothing runs when this module loads.
 
 export interface TintPopupProps {

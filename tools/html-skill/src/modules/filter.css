@@ -96,7 +96,7 @@
   /* stylelint-disable-next-line unit-disallowed-list -- the fallback when the popup's available room is not known: the window itself (a viewport unit) */
   .filter-popup { min-width: min(var(--basalt-size-select-min), var(--available-width, var(--basalt-size-select-min))); max-width: min(var(--basalt-size-popover-max), var(--available-width, var(--basalt-size-popover-max))); max-height: var(--available-height, 100vh); overflow-y: auto; overscroll-behavior: contain; padding: var(--basalt-space-0-5) var(--basalt-space-1); }
   .filter-row {
-    /* 36, the skill's shipped row: size-menu-row went to 32 for React's one popup row (DECISIONS 497), and the skill keeps its rows until its own port */
+    /* 36: the checklist keeps its shipped row, as React's filter rows do (the one popup row of DECISIONS 497 names Menu, Select, Combobox and the command rows) */
     --_h: var(--basalt-size-control-lg);
     --_inset: var(--basalt-space-0-5);
     box-sizing: border-box;
@@ -128,7 +128,12 @@
   .filter-row-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .filter-row > :is(svg, .choice-box, .checkbox, input) { flex: none; align-self: start; margin-block: calc((var(--_line) - var(--basalt-size-icon-sm)) / 2); }
   /* Cut only where a plate can answer (micro-details m4, G4): the peek script's mark, hover, a row the keys reach (a disabled one they pass over is whole). */
-  @media (hover: hover) { :root[data-peek-rows] .filter-row:not(:has(> input:disabled), [data-whole]) > .filter-row-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+  @media (hover: hover) {
+    :root[data-peek-rows] .filter-row:not(:has(> input:disabled), [data-whole]) > .filter-row-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* A cut row is one line, centred on its plate, as React's. */
+    :root[data-peek-rows] .filter-row:not(:has(> input:disabled), [data-whole]) { align-items: center; padding-block: 0; }
+    :root[data-peek-rows] .filter-row:not(:has(> input:disabled), [data-whole]) > :is(svg, .choice-box, .checkbox, input) { align-self: auto; margin-block: 0; }
+  }
   .filter-row[data-highlighted] { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
   .filter-row[data-highlighted]::before { background-color: var(--panel-plate); transition-duration: var(--basalt-duration-instant); }
   .filter-row:has(> input:disabled) { color: var(--basalt-text-disabled); }

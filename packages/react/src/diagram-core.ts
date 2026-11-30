@@ -691,7 +691,7 @@ export function buildModel(spec: DiagramSpec, options: BuildOptions = {}): Model
       const box = { c1: Math.min(...m.map((n) => n.col)), c2: Math.max(...m.map((n) => n.col)), r1: Math.min(...m.map((n) => n.row)), r2: Math.max(...m.map((n) => n.row2)) };
       for (const n of nodes) if (!g.all.includes(n.id) && n.col >= box.c1 && n.col <= box.c2 && n.row >= box.r1 && n.row <= box.r2) warn(`${n.id} is inside the box of the group "${g.label}" but not a member`);
       const idx = m.map((n) => n.i);
-      if (Math.max(...idx) - Math.min(...idx) + 1 !== idx.length) warn(`the members of the group "${g.label}" are not next to each other in the author's order, so the stacked drawing cannot wrap them in one box`);
+      if (Math.max(...idx) - Math.min(...idx) + 1 !== idx.length) warn(`the members of the group "${g.label}" are not next to each other in the author’s order, so the stacked drawing cannot wrap them in one box`);
     }
     for (const n of nodes) if (n.group && !groups.some((g) => g.id === n.group)) warn(`${n.id} names the group "${n.group}", which is not in groups`);
     if (nodes.filter((n) => n.focal).length > 1) warn("more than one node is focal: a diagram has one at most");
@@ -1586,7 +1586,7 @@ function drawingChildren(ctx: TreeContext, m: Model, dyn: Dyn): VNode[] {
     out.push(sequenceSteps(ctx, m));
     return out;
   }
-  // Nodes in the author's order; a group's members are wrapped once, so the stacked drawing can draw its box around them. A nested group is a wrapper
+  // Nodes in the author’s order; a group's members are wrapped once, so the stacked drawing can draw its box around them. A nested group is a wrapper
   // inside its parent's (1.3).
   const outerOf = (n: MNode) => { const g = n.group ? m.groups.find((x) => x.id === n.group) : undefined; return g?.parent ? m.groups.find((x) => x.id === g.parent) : g; };
   const wrap = (g: Model["groups"][number], run: MNode[], kids: VNode[]) => {
@@ -2342,7 +2342,7 @@ function assignSlots(m: Model, sides: Array<[DiagramSide, DiagramSide]>, warn: (
       continue;
     }
     // Two or more straight lines to one node (one each way) cannot all keep the middle: they would lie on one another. They take the side's slots by
-    // their count, in the author's order; the far end does the same, so each stays straight.
+    // their count, in the author’s order; the far end does the same, so each stays straight.
     const byFar = new Map<string, Port[]>();
     for (const p of straight) { if (!byFar.has(p.far.id)) byFar.set(p.far.id, []); byFar.get(p.far.id)!.push(p); }
     for (const same of byFar.values()) if (same.length > 1) same.sort((x, y) => x.edge - y.edge).forEach((p, j) => { p.f = same.length === 2 ? (j === 0 ? 0.25 : 0.75) : (j + 1) / (same.length + 1); });
@@ -2695,7 +2695,7 @@ function drawnGeometry(input: DrawnInput, measure: ReturnType<typeof ruler>): Ge
     const t1 = grid.cols[ti - 1], t2 = grid.cols[ti];
     far.set(k, { corridor: chosen, first: t1 && t2 ? { key: `c${ti}`, span: [t1[1], t2[0]] } : null, y: 0 });
   });
-  // A corridor's lanes (1.1): two at most, space-3 apart, lines to one key sharing one; a third line is not drawn, the later in the author's order.
+  // A corridor's lanes (1.1): two at most, space-3 apart, lines to one key sharing one; a third line is not drawn, the later in the author’s order.
   // An interior gap's lanes are centred in it (space-3-5 clear of the tables in its space-10); a margin's are space-4 and space-4 plus space-3 out.
   const corridorGroups = new Map<string, number[][]>();
   for (const [k, f] of far) {
@@ -3257,7 +3257,7 @@ function stackedGeometry(input: DrawnInput, measure: ReturnType<typeof ruler>, p
     if (r === "down" || r === "up") {
       const lo = Math.max(a.rect.l, b.rect.l), hi = Math.min(a.rect.r, b.rect.r);
       // One stem between two cards keeps the middle. Two or more (one each way, say) would lie on one another there, so they take the side's
-      // slots as 1.6 gives them: the quarter points for two, quarter, middle, quarter for three, in the author's order.
+      // slots as 1.6 gives them: the quarter points for two, quarter, middle, quarter for three, in the author’s order.
       const pair = m.edges.map((o, j) => ({ o, j })).filter(({ o, j }) => (plan.routes[j] === "down" || plan.routes[j] === "up") && ((o.from === e.from && o.to === e.to) || (o.from === e.to && o.to === e.from)));
       const at = pair.findIndex((p) => p.j === k);
       const slot = pair.length < 2 ? 0.5 : pair.length === 2 ? (at === 0 ? 0.25 : 0.75) : (at + 1) / (pair.length + 1);
@@ -3736,7 +3736,7 @@ export function settleEntrance(fig: HTMLElement): void {
   fig.dispatchEvent(new Event("basalt-diagram-settle"));
 }
 
-/** The node a key moves to (1.14): → ↓ the next, ← ↑ the one before, in the author's order, stopping at the ends; Home and End the ends. */
+/** The node a key moves to (1.14): → ↓ the next, ← ↑ the one before, in the author’s order, stopping at the ends; Home and End the ends. */
 export function keyTarget(m: Model, from: string, key: string, drawn = false, rtl = false): string | null {
   if (m.ext?.keyTarget) return m.ext.keyTarget(m, from, key, drawn, rtl);
   // Drawn, the arrows are spatial and physical: in a right-to-left figure column 1 is at the right (1.5).

@@ -45,6 +45,8 @@ const boxes = (page, selector) => page.evaluate((s) => [...document.querySelecto
 const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y));
 const style = (page, selector, property, pseudo = null) => page.evaluate(([s, p, ps]) => getComputedStyle(document.querySelector(s), ps).getPropertyValue(p), [selector, property, pseudo]);
 const axe = async (page) => {
+  // The fixture is a bare page: give it an app's title and language, so axe reads the thread and not the harness.
+  await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
   await page.addScriptTag({ content: axeSource });
   return page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"], resultTypes: ["violations"] })).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`));
 };
@@ -320,7 +322,9 @@ describe("a message that was not sent", () => {
   // The decider's answer on #193: every line the control's box reaches wraps short of it. One line in md on a fine pointer; two in sm and at touch size.
   for (const [name, size, options, short] of [["md, a fine pointer", "md", WIDE, 1], ["sm, a fine pointer", "sm", WIDE, 2], ["md at touch size", "md", PHONE, 2], ["sm at touch size", "sm", PHONE, 2]]) {
     test(`${name}: the first ${short === 1 ? "line" : "two lines"} wrap short of the control, and the next runs the full width`, async () => {
-      const words = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five twenty-six twenty-seven twenty-eight twenty-nine thirty";
+      // Short words only, so every line ends within a word of the room it has: with long words ("twenty-seven") a full-width line can end short of the
+      // seat because its next word did not fit, and the test would read a word's width as the control's.
+      const words = Array.from({ length: 160 }, () => "ok").join(" ");
       const page = await open(render(FAILED(words).replace('<B.Messenger label="x">', `<B.Messenger label="x" size="${size}">`)), options);
       const rows = new Map();
       for (const r of await textRects(page, "#f .basalt-message-text")) { const key = Math.round(r.top); rows.set(key, Math.max(rows.get(key) ?? 0, r.right)); }
@@ -368,7 +372,10 @@ describe("a message that was not sent", () => {
     await page.hover("#f .basalt-message-failed-control");
     await page.waitForSelector(".basalt-tooltip:has-text('Not sent · The relay timed out.')");
     assert.match(await page.getAttribute("#f .basalt-message-failed-control", "aria-label"), /^Not sent: The relay timed out\.$/);
-    await page.click("#f .basalt-message-failed-control");
+    // Pressed from the keyboard, with the pointer still on it: a pointer press anywhere on the page is an outside press to every other open tooltip, and
+    // Base UI closes those itself, so only a key press shows whether this control closes anything but its own.
+    await page.focus("#f .basalt-message-failed-control");
+    await page.keyboard.press("Enter");
     await page.waitForSelector(".basalt-message-failed-popover");
     await settle(page);
     assert.equal(await page.getAttribute(".basalt-message-failed-popover", "data-level"), "3");
@@ -902,14 +909,25 @@ describe("the recovery popups load on demand", () => {
     await page.close();
   });
 
-  test("a load that fails lets the next press ask again", async () => {
+  // DECISIONS 519 (a): Chromium never fetches a refused module URL again (it stays in the document's module map), so a refused recovery module needs a
+  // reload. What the test holds is that the press after a failure is harmless: no error, the control keeps focus and its name, and no broken popover.
+  test("a load that fails leaves the next press harmless: no error, focus stays on the control (a refused module needs a reload, DECISIONS 519)", async () => {
     const { page, gate } = await splitPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
     gate.mode = "refuse";
     await page.goto("https://basalt.test/");
     await page.waitForSelector("#f .basalt-message-failed-control");
     await page.waitForTimeout(300);
     await page.click("#f .basalt-message-failed-control");
-    await page.waitForSelector(".basalt-message-failed-popover");
+    await page.waitForTimeout(300);
+    await page.focus("#f .basalt-message-failed-control");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+    assert.deepEqual(errors, [], "a refused load and the press after it throw nothing");
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("basalt-message-failed-control")), true, "focus stays on the control");
+    assert.equal(await page.getAttribute("#f .basalt-message-failed-control", "aria-label"), "Not sent: The relay timed out.", "the control keeps its name");
+    assert.equal(await page.locator(".basalt-message-failed-popover").count(), 0, "no popover is drawn without its module");
     await page.close();
   });
 });
@@ -942,11 +960,12 @@ describe("fix pass 3", () => {
 
   test("follow.ref: a port that unmounts lets go (null), and a new port with an arrived entry starts with nothing unread", async () => {
     const page = await open(render(`<Swap follow={follow} />`, `const follow = B.useFollowEnd(); window.follow = follow;`).replace("function App()", `function Swap({ follow }) {
+        // Each port has its own key: two unkeyed divs in one place are one element to React, and the port would never unmount.
         const [which, setWhich] = React.useState("a"); const [items, setItems] = React.useState([1, 2, 3, 4, 5, 6]);
         window.swap = () => setWhich("b"); window.add = () => setItems((now) => [...now, now.length + 1]);
         return which === "a"
-          ? <div ref={follow.ref} id="port-a" style={{ height: 160, overflowY: "auto" }}><B.Messenger label="a">{items.map((n) => <B.Message key={n} id={"a" + n} author="Rosa" time="6:00 AM">Loaf {n} is out of oven two and cooling on the rack by the door.</B.Message>)}</B.Messenger><B.JumpToLatest follow={follow} /></div>
-          : <div ref={follow.ref} id="port-b" style={{ height: 160, overflowY: "auto" }}><B.Messenger label="b">{[1, 2, 3, 4, 5, 6].map((n) => <B.Message key={n} id={"b" + n} author="Rosa" time="6:00 AM" arrived={n === 2}>Order {n} is packed and waiting at the counter for pickup.</B.Message>)}</B.Messenger><B.JumpToLatest follow={follow} /></div>;
+          ? <div key="a" ref={follow.ref} id="port-a" style={{ height: 160, overflowY: "auto" }}><B.Messenger label="a">{items.map((n) => <B.Message key={n} id={"a" + n} author="Rosa" time="6:00 AM">Loaf {n} is out of oven two and cooling on the rack by the door.</B.Message>)}</B.Messenger><B.JumpToLatest follow={follow} /></div>
+          : <div key="b" ref={follow.ref} id="port-b" style={{ height: 160, overflowY: "auto" }}><B.Messenger label="b">{[1, 2, 3, 4, 5, 6].map((n) => <B.Message key={n} id={"b" + n} author="Rosa" time="6:00 AM" arrived={n === 2}>Order {n} is packed and waiting at the counter for pickup.</B.Message>)}</B.Messenger><B.JumpToLatest follow={follow} /></div>;
       }
       function App()`));
     await page.evaluate(() => { document.querySelector("#port-a").scrollTop = 0; });

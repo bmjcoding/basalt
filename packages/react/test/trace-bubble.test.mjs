@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, pkg, settle } from "./support.mjs";
+import { distModule, fixturePage, launch, pkg, settle } from "./support.mjs";
 
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -317,6 +317,8 @@ describe("the reader's rules inside a Messenger's follow", () => {
   test("axe finds nothing in a thread holding a trace, in both themes and on a tint", async () => {
     for (const [theme, tint] of [["light", null], ["dark", null], ["light", "plum"], ["dark", "cobalt"]]) {
       const page = await open(THREAD({ tint }), { theme });
+      // The page's own ground and ink, as an app's: the stylesheet paints no page, and dark ink on the browser's white is not the pair to check.
+      await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); }" });
       await page.evaluate(() => window.set({ steps: 5, query: "failed" }));
       await land(page);
       await page.addScriptTag({ content: axeSource });
@@ -330,7 +332,7 @@ describe("the reader's rules inside a Messenger's follow", () => {
 describe("development warnings", () => {
   // Fixtures are bundled for production, where every warning is dropped; the built module keeps them behind its NODE_ENV test.
   test("a trace in the reader's own bubble, or bare in a bubble, warns; the PR 1 warning that a bubble was not supported is gone", () => {
-    const source = fs.readFileSync(path.join(pkg, "dist", "trace.js"), "utf8");
+    const source = distModule("trace.js");
     assert.ok(source.includes("never in the reader's own bubble"));
     assert.ok(source.includes("a trace goes in a MessageBlock"));
     assert.ok(!source.includes("is not supported yet"));

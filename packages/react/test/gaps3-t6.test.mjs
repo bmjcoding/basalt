@@ -15,7 +15,8 @@ after(async () => { await browser?.close(); });
 
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const DESKTOP = { viewport: { width: 1000, height: 800 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// With an app's device-width viewport tag (fixturePage's viewportMeta): without it a mobile page lays out at 980, wider than the 720 rules these tests are about.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
 const open = async (body, options = DESKTOP, theme = "dark") => {
   const { page, errors } = await fixturePage(browser, body, { theme, ...options });
@@ -227,7 +228,8 @@ ${render("<App />")}`);
     await page.waitForSelector("[cmdk-item]");
     const count = () => page.locator(".basalt-dialog .basalt-command-count > span[aria-hidden='true']").textContent();
     assert.equal(await count(), "3 recipes");
-    await page.fill("[cmdk-input]", "pie");
+    // "apple" is in one row alone: cmdk's scorer is fuzzy, and "pie" also matched "Share recipe" (p, i and e in order, at 0.099).
+    await page.fill("[cmdk-input]", "apple");
     await settle(page);
     assert.equal(await count(), "1 of 3");
     // "s" is in every row (Apple pie by its description, a keyword).
@@ -263,7 +265,8 @@ ${render(`<B.CommandMenu open onOpenChange={() => {}} groups={RECIPES} />`)}`);
     await page.waitForTimeout(700);
     assert.deepEqual(await page.evaluate(() => window.spoken.filter(Boolean)), ["1 of 3"]);
     // A search every row matches ("s": Apple pie by its description) changes the line to "3 of 3", so it is spoken too.
-    await page.keyboard.press("Control+a");
+    // Select the field's text on this platform's key (Control+A on a Mac moves to the line's start, so "s" made "ssoup", still one row and nothing new to say).
+    await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("s");
     await page.waitForTimeout(700);
     assert.deepEqual(await page.evaluate(() => window.spoken.filter(Boolean)), ["1 of 3", "3 of 3"]);
@@ -276,7 +279,9 @@ ${render(`<B.CommandMenu open onOpenChange={() => {}} groups={RECIPES} />`)}`);
     const legend = await page.evaluate(() => {
       const hints = document.querySelector(".basalt-dialog .basalt-command-foot .basalt-command-hints");
       const input = document.querySelector("[cmdk-input]");
-      return { words: [...hints.children].map((el) => el.textContent.trim()), hidden: hints.getAttribute("aria-hidden"), hint: hints.hasAttribute("data-kbd-hint"), described: input.getAttribute("aria-describedby") === hints.id };
+      // The drawn words: each chip also holds its key's spoken name, unseen (Kbd's own words for a screen reader), which this legend's aria-hidden silences.
+      const drawn = (el) => { const copy = el.cloneNode(true); copy.querySelectorAll(".basalt-visually-hidden").forEach((n) => n.remove()); return copy.textContent.trim(); };
+      return { words: [...hints.children].map(drawn), hidden: hints.getAttribute("aria-hidden"), hint: hints.hasAttribute("data-kbd-hint"), described: input.getAttribute("aria-describedby") === hints.id };
     });
     assert.deepEqual(legend, { words: ["↵ Run", "Esc Close"], hidden: "true", hint: true, described: true });
     await page.close();
@@ -375,7 +380,10 @@ window.writes = [];
 const set = Storage.prototype.setItem, remove = Storage.prototype.removeItem;
 Storage.prototype.setItem = function (k, v) { window.writes.push(k + "=" + v); return set.call(this, k, v); };
 Storage.prototype.removeItem = function (k) { window.writes.push(k + "-"); return remove.call(this, k); };
-${render(`<><B.LoopsToggle form="switch" /><B.SingleKeysSwitch /><B.Menu><B.MenuTrigger render={<B.Button>Options</B.Button>} /><B.MenuContent><B.LoopsToggleMenuItem /><B.SingleKeysMenuItem /></B.MenuContent></B.Menu></>`)}`);
+${render(`<><B.LoopsToggle form="switch" /><B.SingleKeysSwitch /><B.Menu><B.MenuTrigger render={<B.Button>Options</B.Button>} /><B.MenuContent><B.LoopsToggleMenuItem /><B.SingleKeysMenuItem /></B.MenuContent></B.Menu></>`)}`,
+        // A page with an origin, so it has storage: the about:blank a fixture is written into has none, and every write failed unseen. fixturePage serves a
+        // page given a clipboard permission from https://basalt.test/ (support.mjs), the one origin it has.
+        { ...DESKTOP, permissions: ["clipboard-read"] });
       await page.getByRole("button", { name: "Options" }).click();
       await page.waitForSelector("[role='menuitemcheckbox']");
       const row = page.getByRole("menuitemcheckbox", { name: /Pause animations/ });
@@ -527,12 +535,14 @@ ${render("<App />")}`);
 });
 
 describe("RichText", () => {
-  const BODY = `<div style={{ width: 358 }}><B.Prose><B.RichText>
+  // A page as an app's is (a main and its h1, so axe's best-practice rules read a page and not a fragment). The raw pre scrolls sideways, so it is a stop
+  // (tabIndex 0), as RichText's note asks of an app that keeps a raw pre instead of mapping it to CodeBlock (whose pre is one).
+  const BODY = `<main><h1>Recipe box</h1><div style={{ width: 358 }}><B.Prose><B.RichText>
     <p>Run <code>buildServerPipelineTriggerForTheMainBranchWithEveryCheckAndEveryArtifactKept</code> after the bake.</p>
     <p>Send it to <a href="mailto:someone-with-a-very-long-address-for-a-recipe-box@example-kitchen-domain.example">the kitchen</a> or https://builds.example.com/api/v2/pipelines/main/trigger/with/a/very/long/path</p>
     <ul><li>Two loaves</li><li>One jar<ul><li>Plum</li></ul></li></ul>
-    <h2>Notes</h2><blockquote><p>Rest the dough.</p></blockquote><hr /><pre><code>make bread --long-flag-that-runs-past-the-column-edge</code></pre>
-  </B.RichText></B.Prose></div>`;
+    <h2>Notes</h2><blockquote><p>Rest the dough.</p></blockquote><hr /><pre tabIndex={0} aria-label="Command"><code>make bread --long-flag-that-runs-past-the-column-edge</code></pre>
+  </B.RichText></B.Prose></div></main>`;
   for (const theme of ["dark", "light"]) {
     test(`${theme}: an 80-character identifier and a long address keep the column's width at 390; a pre scrolls; axe finds nothing`, async () => {
       const { page } = await open(render(BODY), PHONE, theme);

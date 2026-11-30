@@ -341,7 +341,8 @@ for (const theme of THEMES) {
     const { page } = await fixturePage(browser, render(`<><B.CodeBlock title="Install" language="bash" code="npm install basalt" /><B.Terminal title="Replay" lines={[{ kind: "command", text: "npm test" }, { kind: "done", text: "12 passed" }]} /><B.Terminal title="Empty" lines={[]} /></>`), { theme });
     await frames(page);
     const roles = await page.evaluate(() => [...document.querySelectorAll("pre[tabindex='0']")].map((el) => `${el.getAttribute("aria-label")}|${el.getAttribute("role")}`));
-    assert.ok(roles.includes("Install code|region"), roles.join(", "));
+    // A titled block with a language mark names the language too since the marks (DECISIONS 488, PR 2): "Install, Shell code".
+    assert.ok(roles.includes("Install, Shell code|region"), roles.join(", "));
     for (const entry of roles) assert.ok(!entry.endsWith("|null"), `a focusable named region has a role: ${entry}`);
     await page.close();
   });

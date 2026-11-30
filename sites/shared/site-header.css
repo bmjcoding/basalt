@@ -92,6 +92,9 @@
     padding-inline: var(--_pad-left) var(--_pad-right);
   }
   .basalt-bar-spacer { flex: 1 1 auto; }
+  /* The bar and the menu's band say their end room (foundations, "A ghost control at an edge"; React's own rule): the padding at the end less the
+     safe-area inset there, so Menu and Close (data-edge="end") hang their box into it and put the glyph on the bar's line. */
+  :is(.basalt-site-header, .basalt-site-menu-band) { --basalt-edge-room-end: calc(var(--_pad-right) - var(--_inset-right)); --basalt-edge-room: initial; --basalt-edge-room-start: initial; }
   .basalt-bar-actions { display: flex; align-items: center; flex: none; gap: var(--basalt-space-2); }
   .basalt-site-action { display: inline-flex; }
 
@@ -267,8 +270,8 @@
   .basalt-nav-label {
     display: inline-flex;
     flex-direction: column;
-    font: var(--basalt-font-weight-regular) var(--basalt-text-xl-size) / var(--basalt-text-xl-line-height) var(--basalt-font-family-sans);
-    letter-spacing: var(--basalt-text-xl-tracking);
+    font: var(--basalt-font-weight-regular) var(--basalt-text-lg-size) / var(--basalt-text-lg-line-height) var(--basalt-font-family-sans);
+    letter-spacing: var(--basalt-text-lg-tracking);
     white-space: nowrap;
   }
   /* The label reserves its 600 width, so becoming current never moves the pill's far edge. */

@@ -8,7 +8,9 @@
 (function (B) {
   'use strict';
   var _ = B._;
-  var noHover = window.matchMedia('(hover: none)');
+  // Read on first use, not when the script loads: a module does no work at import beyond defining its part of window.Basalt.
+  var noHover = null;
+  function hoverless() { return (noHover = noHover || window.matchMedia('(hover: none)')).matches; }
   var range = null;
   function wide(el) {
     if (!el) return false;
@@ -89,7 +91,7 @@
     if (host.__bhRows) return host.__bhRows;
     var byKeys = !!(o.keys || (_.lastKey && _.lastKey())), keyRow = null, armT = 0, last = null, api;
     function rowOf(t) { var r = t instanceof Element ? t.closest(o.row) : null; return r && host.contains(r) && !r.matches(o.skip) && !r.hasAttribute('data-whole') ? r : null; }
-    function cut(r) { return !noHover.matches && !!r && (wide(r.querySelector(o.label)) || (!!o.desc && wide(r.querySelector(o.desc)))); }
+    function cut(r) { return !hoverless() && !!r && (wide(r.querySelector(o.label)) || (!!o.desc && wide(r.querySelector(o.desc)))); }
     function lit() { return rowOf(host.querySelector(o.lit)); }
     function popup() { return host.closest('[popover], dialog'); }
     api = _.peek({

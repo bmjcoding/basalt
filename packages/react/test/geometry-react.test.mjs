@@ -18,7 +18,8 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const THEMES = ["dark", "light"];
-const COARSE = { hasTouch: true, isMobile: true };
+// A phone lays out at 980 until the page carries a device-width viewport tag: the fixture writes one, so 390 is 390.
+const COARSE = { hasTouch: true, isMobile: true, viewportMeta: true };
 const open = async (body, { width = 1440, height = 900, theme = "dark", ...options } = {}) => {
   const { page, errors } = await fixturePage(browser, body, { theme, standards: true, viewport: { width, height }, ...options });
   await settle(page);
@@ -163,6 +164,8 @@ function Loans() {
 createRoot(document.getElementById("root")).render(<div style={{ padding: 24 }}><Loans /></div>);`;
     const { page, warnings } = await devPage(body);
     await page.getByRole("button", { name: "Columns" }).click();
+    // The menu opens a frame or more after the press: its rows are read once they are there.
+    await page.getByRole("menuitemcheckbox").first().waitFor();
     assert.deepEqual(await page.getByRole("menuitemcheckbox").allTextContents(), ["Note", "State", "Due", "Renewals"]);
     const at = await cols(page, "loans");
     await page.getByRole("menuitemcheckbox", { name: "Due" }).click();
@@ -288,7 +291,8 @@ window.hydrate = () => hydrateRoot(document.getElementById("root"), app);`;
 
 // ---- The wrap table: the first line and the control rule ----
 
-const LONG = "Water every second evening until the seedlings show four leaves, then twice a week, more in a dry spell, never on the leaves.";
+// Long enough to wrap in the text column at 1440 too (about 900px wide there), whatever font is drawn.
+const LONG = "Water every second evening until the seedlings show four leaves, then twice a week, more in a dry spell, never on the leaves. Thin the rows to a hand's width once the second leaves open, and keep the netting on until the frosts have passed.";
 const WRAPPED = (density) => render(`<B.TableContainer id="beds" density="${density}" label="Beds"><B.Table columns={[{ type: "name" }, { type: "text" }, { type: "status" }, { type: "action", width: 176 }]}>
   <B.TableHeader><B.TableRow><B.TableHead>Bed</B.TableHead><B.TableHead>Care</B.TableHead><B.TableHead>State</B.TableHead><B.TableHead><B.VisuallyHidden>Actions</B.VisuallyHidden></B.TableHead></B.TableRow></B.TableHeader>
   <B.TableBody>

@@ -22,8 +22,8 @@ import type { CodeHighlight, CodeLineMark } from "./code-lines";
 import { loadFlight } from "./control-icon";
 import { Icon } from "./icon";
 import { codeLanguageStatus, highlightCode, loadCodeLanguage, MAX_CODE_LENGTH } from "./syntax";
-import { blockLanguageMark, isLanguageMarkId, languageMarkName, languageMarkUrl, useLanguageMark } from "./language-marks";
-import type { LanguageMarkId } from "./language-marks";
+import { blockLanguageMark, isLanguageMarkId, languageMarkName, languageMarkNow, languageMarkUrl, loadLanguageMark } from "./language-marks";
+import type { LanguageMark, LanguageMarkId } from "./language-marks";
 import type { CodeToken } from "./syntax";
 import { inLevel, inPopupLevel, useControlSize, useFloatingLayer, usePanelLevel, usePopupLevel } from "./layers";
 import { EDGE_PADDING, KEEP_AXIS, PopupInputContext, usePopupInput } from "./popup-input";
@@ -37,6 +37,19 @@ import { useJoinedRef, useWriting } from "./wait";
 import type { WritingEmpty } from "./wait";
 import { usePortalScope } from "./palette-scope";
 import { warnRun } from "./run-warn";
+
+/** A block's mark once it has loaded (null until then, and for none), loading it after the first paint if it has not. */
+function useLanguageMark(id: LanguageMarkId | undefined): LanguageMark | null {
+  const [, setTick] = React.useState(0);
+  const now = id ? languageMarkNow(id) : null;
+  React.useEffect(() => {
+    if (!id || id === "shell" || now) return;
+    let live = true;
+    loadLanguageMark(id).then((mark) => { if (mark && live) setTick((n) => n + 1); });
+    return () => { live = false; };
+  }, [id, now]);
+  return now;
+}
 
 declare const process: { env: { NODE_ENV?: string } };
 

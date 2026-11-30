@@ -21,7 +21,8 @@ before(async () => {
 after(async () => { await browser?.close(); await classic?.close(); });
 
 const DESKTOP = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
+// With an app's device-width viewport tag (fixturePage's viewportMeta): without it a mobile page lays out at 980, not the phone these tests are about.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, viewportMeta: true };
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
 const open = async (body, options = DESKTOP, theme = "dark", on = browser) => {
   const { page, errors } = await fixturePage(on, body, { theme, ...options });
@@ -404,7 +405,8 @@ describe("the untitled CodeBlock's Copy rows", () => {
         await page.evaluate(() => { document.querySelector(".basalt-code-copy").style.visibility = "hidden"; });
         const under = await pixels(page, button);
         const well = await page.evaluate(() => getComputedStyle(document.querySelector(".basalt-code")).backgroundColor);
-        assert.ok(under.every((px) => px === under[0]), `${dir}: one colour under the button (the well ${well}), no glyph`);
+        // Each pixel is an [r, g, b] array: compared by value (an array is never === another).
+        assert.ok(under.every((px) => px.join() === under[0].join()), `${dir}: one colour under the button (the well ${well}), no glyph`);
       }
     });
   }

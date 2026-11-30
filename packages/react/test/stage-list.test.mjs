@@ -127,8 +127,11 @@ describe("the connector", () => {
       const a = getComputedStyle(li, "::after");
       const mark = li.querySelector(".basalt-run-mark").getBoundingClientRect();
       const next = li.nextElementSibling?.querySelector(".basalt-run-mark").getBoundingClientRect();
-      const top = li.getBoundingClientRect().top + parseFloat(a.top);
-      const bottom = li.getBoundingClientRect().bottom - parseFloat(a.bottom);
+      // The connector is lifted with the marks (the icon lift, DECISIONS 468 and 470: one translate on the mark and on its connector), and a pseudo
+      // element's inset is read before its translate: add it, as the marks' rects already have it.
+      const lift = parseFloat((a.translate.split(" ")[1] ?? "0")) || 0;
+      const top = li.getBoundingClientRect().top + parseFloat(a.top) + lift;
+      const bottom = li.getBoundingClientRect().bottom - parseFloat(a.bottom) + lift;
       return { content: a.content, color: a.borderInlineStartColor, width: a.borderInlineStartWidth, gapAbove: next ? top - mark.bottom : null, gapBelow: next ? next.top - bottom : null, transition: a.transitionProperty, animation: a.animationName };
     }));
     const lines = r.slice(0, -1);
@@ -286,6 +289,8 @@ describe("modes and the page", () => {
     test(`axe: no WCAG 2.2 AA violations, mid-failure (${theme})`, async () => {
       const page = await open(DEPLOY(), { theme });
       await page.evaluate(() => window.fail());
+      // The page's own ground and ink, as an app's: the stylesheet paints no page, and dark ink on the browser's white is not the pair to check.
+      await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); }" });
       await settle(page);
       await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
       await page.addScriptTag({ content: axeSource });
@@ -324,7 +329,8 @@ describe("modes and the page", () => {
     const css = fs.readFileSync(path.join(pkg, "src", "styles", "components.css"), "utf8");
     const block = css.slice(css.indexOf("/* ---- Stages and runs (DECISIONS 316)"), css.indexOf("/* A prose page's column"));
     assert.ok(block.length > 1000);
-    assert.deepEqual([...block.matchAll(/\.basalt-stage[\w-]*/g)].map((m) => m[0]), []);
+    // StagePlace (cimip-gaps-3 T2, DECISIONS 385) is a run part whose own block is `basalt-stage-place`: it never names the art Stage.
+    assert.deepEqual([...block.matchAll(/\.basalt-stage(?!-place\b|-place-)[\w-]*/g)].map((m) => m[0]), []);
     const React = await import("react");
     const { renderToString } = await import("react-dom/server");
     const { StageList } = await import(path.join(pkg, "dist", "stage-list.js"));

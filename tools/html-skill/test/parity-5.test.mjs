@@ -137,10 +137,11 @@ describe("the chart", () => {
       const { page, context } = await open({ scheme: theme });
       await page.locator("#lines .chart-day[tabindex='0']").focus();
       assert.equal(await activeIndex(page), 9);
-      assert.equal(await readoutDate(page, "lines"), "Tue, Nov 10", "focus reads the focused day, not 'Latest'");
+      // DECISIONS 336, Q2: the date line says why a day was not observed
+      assert.equal(await readoutDate(page, "lines"), "Tue, Nov 10 · not worn, travel", "focus reads the focused day, not 'Latest'");
       await page.keyboard.press("ArrowLeft");
       assert.equal(await activeIndex(page), 8);
-      assert.equal(await readoutDate(page, "lines"), "Mon, Nov 9");
+      assert.equal(await readoutDate(page, "lines"), "Mon, Nov 9 · not worn, travel");
       // DECISIONS 336, Q2: the legend says "Not observed" alone; the date line says why (the pixel review's finding 1).
       assert.deepEqual(await readoutValues(page, "lines"), ["455 min".replace("455 min", "7 h 35 m"), "Not observed", "7 h–9 h"], "the legend says Not observed alone");
       await page.keyboard.press("PageUp");
@@ -160,7 +161,7 @@ describe("the chart", () => {
       // the pointer elsewhere changes nothing while focus is inside
       const days = await dayBoxes(page, "lines");
       await page.mouse.move(days[2].x + days[2].width / 2, days[2].y + 30);
-      assert.equal(await readoutDate(page, "lines"), "Tue, Nov 10");
+      assert.equal(await readoutDate(page, "lines"), "Tue, Nov 10 · not worn, travel");
       assert.equal(await page.locator("#lines .chart-plate").count(), 1, "the picked day is a plate");
       await page.keyboard.press("Tab");
       assert.notEqual(await page.evaluate(() => document.activeElement.className), "chart-day", "Tab leaves; nothing is trapped");
@@ -171,8 +172,8 @@ describe("the chart", () => {
       const { page, context } = await open({ scheme: theme });
       const days = await dayBoxes(page, "bars");
       await page.mouse.move(days[2].x + days[2].width / 2, days[2].y + 30);
-      assert.equal(await readoutDate(page, "bars"), "Tue, Nov 3");
-      assert.deepEqual(await readoutValues(page, "bars"), ["Not observed · not worn", "45 min"]);
+      assert.equal(await readoutDate(page, "bars"), "Tue, Nov 3 · not worn", "the date line says why (DECISIONS 336, Q2)");
+      assert.deepEqual(await readoutValues(page, "bars"), ["Not observed", "45 min"], "the legend says Not observed alone (DECISIONS 336, Q2)");
       assert.equal(await page.locator("#bars [data-part=value][data-missing]").first().evaluate((el) => getComputedStyle(el).color), await token(page, "text-tertiary"));
       const plate = await page.locator("#bars .chart-plate").evaluate((el) => ({ x: +el.getAttribute("x"), w: +el.getAttribute("width"), fill: getComputedStyle(el).fill }));
       assert.ok(Math.abs(plate.w - days[2].width) < 0.5, "the plate is the day's whole slot");

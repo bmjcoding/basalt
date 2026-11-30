@@ -473,7 +473,8 @@ describe("the skill's narrow menu has the pause row when the bar has a loops tog
   test("at 390 it is the first row after the band, before the links; a keyboard reaches it; pressing it holds the loops and the bar's toggle follows", async () => {
     const { page } = await open(BAR(true), { width: 390 });
     await openMenu(page);
-    const order = await page.evaluate(() => [...document.querySelector("dialog.topbar-menu").children].map((c) => ["sheet-band", "topbar-menu-loops", "nav", "topbar-menu-foot"].find((k) => c.classList.contains(k))).filter(Boolean));
+    // A sheet's content scrolls in its port, .sheet-scroll (cimip-gaps-3 T7, DECISIONS 399): the rows are the port's children.
+    const order = await page.evaluate(() => { const d = document.querySelector("dialog.topbar-menu"); return [...(d.querySelector(":scope > .sheet-scroll") ?? d).children].map((c) => ["sheet-band", "topbar-menu-loops", "nav", "topbar-menu-foot"].find((k) => c.classList.contains(k))).filter(Boolean); });
     assert.deepEqual(order, ["sheet-band", "topbar-menu-loops", "nav", "topbar-menu-foot"]);
     const row = await page.evaluate(() => { const b = document.querySelector(".topbar-menu-loops .btn"); const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), pressed: b.getAttribute("aria-pressed"), h: r.height, x: r.x }; });
     assert.deepEqual([row.text, row.pressed], ["Pause animations", "false"]);

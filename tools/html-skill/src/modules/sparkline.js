@@ -94,10 +94,12 @@
       }
     }
     paint();
-    if (!root.__bhSparkObserved && typeof ResizeObserver !== 'undefined') {
-      root.__bhSparkObserved = true;
-      var w = 0;
-      new ResizeObserver(function () { var now = root.getBoundingClientRect().width; if (Math.abs(now - w) < 0.5) return; w = now; if (root.__bhSpark) draw(root, root.__bhSpark); }).observe(root);
+    // The plot's own width is watched, as React's is: the scale's gutter can widen after the drawing (Geist arriving), which narrows the plot and not the root.
+    var seen = plot.getBoundingClientRect().width;
+    if (root.__bhSparkObserver) root.__bhSparkObserver.disconnect();
+    if (typeof ResizeObserver !== 'undefined') {
+      root.__bhSparkObserver = new ResizeObserver(function () { var now = plot.getBoundingClientRect().width; if (Math.abs(now - seen) < 0.5) return; seen = now; paint(); });
+      root.__bhSparkObserver.observe(plot);
     }
   }
 

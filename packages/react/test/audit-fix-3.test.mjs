@@ -46,7 +46,8 @@ describe("item 6: a command row is known by its id, not by its words", () => {
     assert.deepEqual(await named(), { lit: "Open", names: true, lits: 1 });
     await page.keyboard.press("Enter");
     assert.equal(await page.evaluate(() => window.ran), "project today", "the second row runs itself");
-    assert.equal(await page.locator(".basalt-command-count").textContent(), "2 commands", "the count is every row, not every distinct set of words");
+    // The count is a FilterResult: its written line (aria-hidden) and, after its delay, the same words on its status line. Read the written one.
+    assert.equal(await page.locator(".basalt-command-count > [aria-hidden]").textContent(), "2 commands", "the count is every row, not every distinct set of words");
     assert.deepEqual(errors, []);
     await page.close();
   });
@@ -91,7 +92,7 @@ describe("item 6, again: ids that differ only by a space are two rows (Astra's r
       assert.equal(await page.evaluate(() => window.ran), id, `Enter on “${label}” runs its own command`);
       await page.keyboard.press("ArrowDown");
     }
-    assert.equal(await page.locator(".basalt-command-count").textContent(), "3 commands");
+    assert.equal(await page.locator(".basalt-command-count > [aria-hidden]").textContent(), "3 commands");
     assert.deepEqual(errors, []);
     await page.close();
   });

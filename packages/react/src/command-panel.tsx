@@ -39,7 +39,9 @@ export function commandFilter(value: string, search: string, keywords?: string[]
 export function orderGroups(groups: CommandGroup[], search: string): CommandGroup[] {
   // A query of only spaces is no query (m3 F10, as the skill's palette reads it); the field keeps what was typed.
   if (!search.trim()) return groups;
-  return rank(groups, (command) => commandFilter(commandValue(command), search, keywordsOf(command)), true);
+  // The label is scored alone as well as with the id after it: "Deploy deploy" is no exact match for "deploy", so an exact label tied with a longer one
+  // and lost to the order given (t6 fix pass 1: the best match is first).
+  return rank(groups, (command) => Math.max(commandFilter(command.label, search, keywordsOf(command)), commandFilter(commandValue(command), search, keywordsOf(command))), true);
 }
 
 /** Rows by score, highest first, groups by their best row, ties in the order given; with `drop`, the rows that score 0 and the groups left empty go. */
@@ -733,6 +735,7 @@ export function CommandListPanel({ groups, label, placeholder, noun, count, empt
           label={label}
           tabIndex={-1}
           data-idle={idle ? "" : undefined}
+          data-none={shown === 0 ? "" : undefined}
           onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(true); }}
           onPointerLeave={() => setHovered(false)}
           {...lit.listProps}

@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, pixels, pkg } from "./support.mjs";
+import { fixturePage, launch, pixels, pkg, settle } from "./support.mjs";
 
 const require = createRequire(import.meta.url);
 const { renderToString } = require("react-dom/server");
@@ -55,7 +55,8 @@ async function open(page, key, { tap = false } = {}) {
   const button = page.locator(`#fig-${key} .${P}-expand`);
   await button.scrollIntoViewIfNeeded();
   if (tap) await button.tap(); else await button.click();
-  await page.waitForSelector(`dialog.${P}-viewer[open] .${P}[data-layout]`);
+  // Attached, not visible: a bare stack opens with its list and its figure hidden (the sizer's), and is laid out all the same.
+  await page.waitForSelector(`dialog.${P}-viewer[open] .${P}[data-layout]`, { state: "attached" });
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
   await frames(page, 3);
 }
@@ -494,10 +495,15 @@ describe("speech, focus and the trace", () => {
       assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Zoom out");
       await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
       await page.addScriptTag({ content: axeSource });
-      const audit = () => page.evaluate(() => window.axe.run(document.querySelector("dialog"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join("; ")}`)));
+      // axe's experimental label-content-name-mismatch is left out (DECISIONS 524, as the lead's ruling at 38537513): a card is named by its sentence, which
+      // begins with its own visible name (DECISIONS 391), what a speech user says and voice control matches; the rule compares the card's whole visible text in
+      // screen order (the kind drawn above the name) and flags the order. The spoken order is kept.
+      const audit = () => page.evaluate(() => window.axe.run(document.querySelector("dialog"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, rules: { "label-content-name-mismatch": { enabled: false } }, resultTypes: ["violations"] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join("; ")}`)));
       assert.deepEqual(await audit(), [], "at Fit");
       await page.locator(`dialog.${P}-viewer .${P}-stage`).focus();
       for (let i = 0; i < 10; i++) await page.keyboard.press("=");
+      // Fit has just become pressable, and its words ease from the disabled ink to their own over duration-fast: the audit reads them at rest.
+      await settle(page);
       assert.deepEqual(await audit(), [], "at 400%");
       await page.close();
     });

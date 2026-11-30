@@ -246,6 +246,8 @@ describe("chat PR 2: the composer's tray", () => {
       await page.waitForSelector(".basalt-tooltip");
       assert.equal(await page.locator(".basalt-tooltip").first().textContent(), word, `${name}'s tooltip`);
       await page.keyboard.press("Escape");
+      // Its exit runs before it leaves the page: wait it out, or the next read can find this tooltip still leaving.
+      await page.waitForFunction(() => !document.querySelector(".basalt-tooltip"));
     }
     await chip.getByRole("button", { name: "Retry checklist.pdf" }).click();
     await settle(page);
@@ -542,12 +544,19 @@ createRoot(document.getElementById("root")).render(<Demo />);`;
     const body = `
 function Demo() {
   const queue = B.useFileQueue({ initialState: "waiting" });
+  // FileDrop's input is the drop's own element (its id), and it is not in the page at this first effect: pick once it is.
   React.useEffect(() => {
-    const input = document.querySelector("#drop input[type=file]");
-    const transfer = new DataTransfer();
-    transfer.items.add(new File(["x"], "plan.pdf", { type: "application/pdf" }));
-    input.files = transfer.files;
-    input.dispatchEvent(new Event("change", { bubbles: true }));
+    let frame = 0;
+    const pick = () => {
+      const input = document.querySelector("input#drop[type=file]");
+      if (!input) { frame = requestAnimationFrame(pick); return; }
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(["x"], "plan.pdf", { type: "application/pdf" }));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    pick();
+    return () => cancelAnimationFrame(frame);
   }, []);
   React.useEffect(() => { const e = queue.entries[0]; if (e && e.state === "waiting") queue.update(e.id, { state: "failed", error: "the connection dropped" }); }, [queue]);
   return (

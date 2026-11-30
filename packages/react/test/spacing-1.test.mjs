@@ -209,10 +209,13 @@ describe("S1: the popover's title line and the body column's gaps", () => {
     // The band or the list follows the divided title with margin 0 on main; the S1 rule would give it 8.
     assert.equal(await page.$eval(".basalt-count-names-panel > .basalt-count-names-title + *", (el) => getComputedStyle(el).marginTop), "0px", "the part under CountNames' divided title");
     await page.close();
-    const ex = await open(`<B.TableContainer><B.Table aria-label="Lots"><B.TableHeader><B.TableRow><B.TableHead sort="none" onSortChange={() => {}} explainer={<B.TableHeadExplainer title="Yield"><p id="e1">Grams a tray.</p><p id="e2">Weighed dry.</p></B.TableHeadExplainer>}>Yield</B.TableHead></B.TableRow></B.TableHeader><B.TableBody><B.TableRow><B.TableCell>12</B.TableCell></B.TableRow></B.TableBody></B.Table></B.TableContainer>`);
+    // Room above the header: an explainer opens above its header or beside it and never over its column, so at the page's top edge with the table across the
+    // window it opened nothing and the gaps below were read off a hidden card (0).
+    const ex = await open(`<main style={{ padding: "200px 48px 48px" }}><B.TableContainer><B.Table aria-label="Lots"><B.TableHeader><B.TableRow><B.TableHead sort="none" onSortChange={() => {}} explainer={<B.TableHeadExplainer title="Yield"><p id="e1">Grams a tray.</p><p id="e2">Weighed dry.</p></B.TableHeadExplainer>}>Yield</B.TableHead></B.TableRow></B.TableHeader><B.TableBody><B.TableRow><B.TableCell>12</B.TableCell></B.TableRow></B.TableBody></B.Table></B.TableContainer></main>`);
     await ex.page.focus("th button, th [tabindex]");
-    await ex.page.waitForSelector(".basalt-explainer:not([hidden])", { timeout: 3000 }).catch(() => {});
-    if (await ex.page.$("#e2")) {
+    await ex.page.waitForSelector(".basalt-explainer:not([hidden])", { timeout: 3000 });
+    await settle(ex.page);
+    {
       near((await box(ex.page, "#e2")).top - (await box(ex.page, "#e1")).bottom, 8, "the explainer body's 8, unchanged");
       const title = await ex.page.$(".basalt-explainer-title");
       if (title) near((await box(ex.page, ".basalt-explainer-body")).top - (await box(ex.page, ".basalt-explainer-title")).bottom, 4, "explainer title to body, unchanged");

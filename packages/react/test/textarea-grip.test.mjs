@@ -20,7 +20,8 @@ after(async () => { await browser?.close(); });
 
 const DESKTOP = { viewport: { width: 1440, height: 1000 } };
 const LAPTOP = { viewport: { width: 1024, height: 1000 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// A device-width viewport tag, so a phone lays out at 390 and not at 980 scaled down.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const render = (jsx) => `createRoot(document.getElementById("root")).render(<>${jsx}</>);`;
 const open = async (body, options = DESKTOP, theme = "dark") => {
   const { page, errors } = await fixturePage(browser, body, { theme, ...options });
@@ -132,7 +133,8 @@ describe("2. no room, no resize: resize none and no grip", () => {
       <div style={{ display: "flex", gap: 8 }} id="row-a"><B.Textarea id="c" aria-label="C" autosize /><span>x</span></div>
       <div style={{ display: "flex", gap: 8 }} id="row-b"><textarea id="d" aria-label="D" rows={4} className="basalt-input basalt-textarea" data-autosize="" style={{ "--_rows": 4, "--_max-rows": 8 }} /><span>x</span></div>
     </div>`));
-    const r = (id) => page.locator(`#${id}`).evaluate((el) => { const b = el.getBoundingClientRect(); return [b.left - el.parentElement.getBoundingClientRect().left, b.width, b.height, el.parentElement.getBoundingClientRect().height]; });
+    // Measured against the block it sits in: a field with no grip keeps its box as display: contents, which draws no box of its own to measure against.
+    const r = (id) => page.locator(`#${id}`).evaluate((el) => { let parent = el.parentElement; while (parent && getComputedStyle(parent).display === "contents") parent = parent.parentElement; const b = el.getBoundingClientRect(), p = parent.getBoundingClientRect(); return [b.left - p.left, b.width, b.height, p.height]; });
     assert.deepEqual(await r("a"), await r("b"), "in a block: the line it sits on included");
     assert.deepEqual(await page.locator("#c").evaluate((el) => { const b = el.getBoundingClientRect(); return [b.width, b.height]; }), await page.locator("#d").evaluate((el) => { const b = el.getBoundingClientRect(); return [b.width, b.height]; }), "in a flex row");
     await page.close();
@@ -406,7 +408,8 @@ describe("5. a cell that spans rows in a FormGrid (block 8's \"What happened\")"
 describe("6. the wrapper adds no name, role or stop", () => {
   for (const theme of ["dark", "light"]) {
     test(`axe finds nothing, and Tab goes from the field to the next control (${theme})`, async () => {
-      const { page } = await open(render(`<B.Field label="What happened"><B.Textarea id="t" /></B.Field><B.Textarea id="d" aria-label="Disabled" disabled /><button id="next">Next</button>`), DESKTOP, theme);
+      // In a page's main with its heading, so axe's page-level rules (one main, a first-level heading, content in a landmark) are met as an app's page meets them.
+      const { page } = await open(render(`<main><h1>Report</h1><B.Field label="What happened"><B.Textarea id="t" /></B.Field><B.Textarea id="d" aria-label="Disabled" disabled /><button id="next">Next</button></main>`), DESKTOP, theme);
       await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
       await page.addScriptTag({ content: axeSource });
       const violations = await page.evaluate(async () => (await globalThis.axe.run({ runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] }, resultTypes: ["violations"] })).violations.map((v) => v.id));

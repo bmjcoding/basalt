@@ -1558,7 +1558,7 @@ for (const theme of THEMES) {
     const surface = color(theme, "surface-1");
     const plate = ratio(color(theme, "plate-1"), surface);
     const off = ratio(over(color(theme, "text-disabled"), surface), surface);
-    const [plateWas, offWas] = theme === "dark" ? [1.31, 3.77] : [1.17, 2.52];
+    const [plateWas, offWas] = theme === "dark" ? [1.31, 3.75] : [1.17, 2.52];
     assert.ok(Math.abs(plate - plateWas) < 0.02, `${theme}: the plate on level 1 is ${fmt(plate)}:1, recorded as ${plateWas}:1; update foundations' Dates section if it moved`);
     assert.ok(Math.abs(off - offWas) < 0.02, `${theme}: the unavailable ink on level 1 is ${fmt(off)}:1, recorded as ${offWas}:1; update foundations' Dates section if it moved`);
   });

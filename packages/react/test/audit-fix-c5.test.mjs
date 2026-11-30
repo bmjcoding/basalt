@@ -66,7 +66,8 @@ describe("the steps of a check all run, and the summary names the ones that fail
     const { CHECK } = await import(script("check.mjs"));
     assert.deepEqual(CHECK, ["npm run lint", "npm test", "npm run artifact", "npm run typecheck:review", "npm run test:packages"]);
     const { SUITES } = await import(script("test-all.mjs"));
-    assert.deepEqual(SUITES.map((s) => s.label), ["tokens", "react", "html skill", "brand", "sites"]);
+    // The changelog tool's tests joined with the tool (DECISIONS 320, 3) and the review hub's with its skill (f0e32b3f); each runs after the sites, as npm test lists them.
+    assert.deepEqual(SUITES.map((s) => s.label), ["tokens", "react", "html skill", "brand", "sites", "changelog tool", "review hub"]);
     const { WEB } = await import(script("ci-local.mjs"));
     assert.deepEqual(CHECK, WEB.slice(0, 5), "ci:local runs the same steps, then the generated-Swift check");
   });

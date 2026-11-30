@@ -30,3 +30,12 @@ export function isModKey(event: { metaKey: boolean; ctrlKey: boolean }): boolean
 export function isComposingKey(event: { isComposing?: boolean; keyCode?: number; key?: string }): boolean {
   return Boolean(event.isComposing) || event.keyCode === 229 || event.key === "Process";
 }
+
+/**
+ * Tab and Escape, or any key with Command, Control or Alt held. Never Shift alone, an arrow, or a key a soft keyboard
+ * or an input method sends: "Unidentified", "Process" and "Dead", or anything while composing, even with a modifier held.
+ */
+export function isHardwareKey(event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey"> & { isComposing?: boolean; keyCode?: number }): boolean {
+  if (isComposingKey(event) || event.key === "Unidentified" || event.key === "Dead") return false;
+  return event.key === "Tab" || event.key === "Escape" || event.metaKey || event.ctrlKey || event.altKey;
+}

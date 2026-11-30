@@ -12,7 +12,10 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// A device-width viewport tag, so a phone lays out at 390 and not at 980 scaled down.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
+/** A name exactly as written, but for the one space Chromium may put before each comma that opens a visually hidden part. */
+const named = (words) => new RegExp(`^${words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/,/g, "\\s?,")}$`);
 const open = async (body, options, theme = "dark") => {
   const { page, errors } = await fixturePage(browser, body, { theme, ...options });
   await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); margin: 0; padding: 24px; }" });
@@ -23,7 +26,8 @@ const open = async (body, options, theme = "dark") => {
 const BLOCK = `import { BookARepair } from "../../blocks/book-a-repair/book-a-repair"; createRoot(document.getElementById("root")).render(<BookARepair />);`;
 const typeDay = async (page, text) => { const input = page.locator("input.basalt-date-field-input").first(); await input.fill(text); await input.blur(); await settle(page); };
 /** Every chip's box, in the order drawn. */
-const boxes = (page, scope = ".basalt-option-chips") => page.locator(`${scope} .basalt-option-chip`).evaluateAll((chips) => chips.map((chip) => { const r = chip.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+// In the page's coordinates, so a press that scrolls the page (Book the repair, below the chips on a phone) is not read as a chip that moved.
+const boxes = (page, scope = ".basalt-option-chips") => page.locator(`${scope} .basalt-option-chip`).evaluateAll((chips) => chips.map((chip) => { const r = chip.getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height }; }));
 
 // A group whose options a test can change: window.take(value, reason) makes a value unavailable.
 const GROUP = `
@@ -101,7 +105,8 @@ describe("OptionChips equalWidth on block 17 (section 6, Block 17)", () => {
   test("a taken chip's name ends with its reason, and the line under the group names it and describes the group", async () => {
     const { page, errors } = await open(BLOCK, DESKTOP);
     await typeDay(page, "12/08/2026");
-    for (const time of ["8:00 AM", "9:00 AM", "10:00 AM"]) assert.equal(await page.getByRole("radio", { name: `${time}, Taken`, exact: true }).count(), 1, `${time}'s name`);
+    // Chromium puts a space before a visually hidden part (it is out of flow, so a block of its own in the name): "8:00 AM , Taken" is the same words.
+    for (const time of ["8:00 AM", "9:00 AM", "10:00 AM"]) assert.equal(await page.getByRole("radio", { name: named(`${time}, Taken`) }).count(), 1, `${time}'s name`);
     assert.equal(await page.getByRole("radio", { name: "11:00 AM", exact: true }).count(), 1, "an open time's name is its label alone");
     assert.equal(await page.locator(".basalt-option-chip-note").count(), 0, "no reason is drawn in a chip");
     const reasons = page.locator(".basalt-option-chips-reasons");
@@ -120,7 +125,7 @@ describe("OptionChips equalWidth on block 17 (section 6, Block 17)", () => {
     await page.getByRole("button", { name: "Book the repair" }).click();
     await page.getByText("10:00 AM was taken while you were choosing.").waitFor();
     assert.deepEqual(await reasons.locator("p").allTextContents(), ["Taken: 8:00 AM, 1:00 PM.", "Taken while you were choosing: 10:00 AM."]);
-    assert.equal(await page.getByRole("radio", { name: "10:00 AM, Taken while you were choosing", exact: true }).count(), 1);
+    assert.equal(await page.getByRole("radio", { name: named("10:00 AM, Taken while you were choosing") }).count(), 1);
     // A day with nothing taken has no line and no description.
     await typeDay(page, "12/09/2026");
     assert.equal(await reasons.count(), 0);
@@ -137,7 +142,7 @@ describe("OptionChips equalWidth on block 17 (section 6, Block 17)", () => {
       const all = await boxes(page);
       assert.equal(all.length, 3);
       for (const box of all) assert.equal(box.w, all[0].w, `every chip ${all[0].w} wide, one is ${box.w}`);
-      assert.equal(await page.getByRole("radio", { name: "S, 0", exact: true }).count(), 1, "a counted chip says its figure, zero included");
+      assert.equal(await page.getByRole("radio", { name: named("S, 0") }).count(), 1, "a counted chip says its figure, zero included");
       assert.equal(await page.getByRole("radio", { name: "M", exact: true }).count(), 1, "an uncounted chip says its label alone");
       // The uncounted chip's seat is drawn empty: its figure cell holds no text that is seen or read.
       const empty = await page.getByRole("radio", { name: "M", exact: true }).locator(".basalt-option-chip-figure").evaluate((el) => [el.getAttribute("aria-hidden"), el.firstElementChild.textContent, getComputedStyle(el.lastElementChild).visibility]);

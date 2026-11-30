@@ -399,10 +399,11 @@ describe("F3: a draft in a Basalt Form, a native form, and controlled", () => {
   });
 
   test("fix pass 2, item 1: in an open shadow root a real scrub ends the draft (and commits), and a new controlled value leaves a focused draft", async () => {
+    // The app's own handler and the log in one onValueChange (LOG's would replace setV, and a controlled field would never take the step).
     const SHADOW = `function Shadowed() { const host = React.useRef(null); const [root, setRoot] = React.useState(null);
       React.useEffect(() => { const r = host.current.attachShadow({ mode: "open" }); const style = document.createElement("style"); style.textContent = document.querySelector("style").textContent; r.append(style); const mount = document.createElement("div"); r.append(mount); setRoot(mount); }, []);
       const [v, setV] = React.useState(65); window.setV = setV;
-      return <div ref={host}>{root ? ReactDOM.createPortal(<B.NumberField id="nf" value={v} onValueChange={setV} min={20} max={120} step={5} allowWheelScrub locale="en-US" ${LOG} />, root) : null}</div>; }`;
+      return <div ref={host}>{root ? ReactDOM.createPortal(<B.NumberField id="nf" value={v} onValueChange={(n) => { setV(n); window.log.push("change:" + n); }} onValueCommitted={(n) => window.log.push("commit:" + n)} min={20} max={120} step={5} allowWheelScrub locale="en-US" />, root) : null}</div>; }`;
     // Playwright's locators pierce an open shadow root, so open() finds the field there.
     const { page, context } = await open(`import * as ReactDOM from "react-dom"; ${SHADOW} ${render("<Shadowed />")}`);
     const field = page.locator(".basalt-number-input");
@@ -411,7 +412,10 @@ describe("F3: a draft in a Basalt Form, a native form, and controlled", () => {
     await page.keyboard.type("oops");
     await page.evaluate(() => window.setV(90));
     assert.equal(await field.inputValue(), "oops", "focused inside the shadow root: the draft stays");
-    await field.dispatchEvent("wheel", { deltaY: 100 });
+    // A real wheel over the field (a dispatched one is untrusted, and no scrub at all).
+    await field.hover();
+    await page.mouse.wheel(0, 100);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(await field.inputValue(), "85", "a real scrub ends it, stepping from the number the field holds (the app's 90)");
     assert.ok((await page.evaluate(() => window.log.splice(0))).includes("commit:85"));
     await context.close();

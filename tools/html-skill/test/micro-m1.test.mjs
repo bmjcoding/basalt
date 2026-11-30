@@ -30,10 +30,13 @@ async function forcedActive(p, selector, read) {
   await p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
   try { return await read(); } finally { await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] }); await cdp.detach(); }
 }
+/** Held under a real pointer: the hover's colour step, started by the move, runs on through the press (the press only shortens a new step), so the read
+ *  waits for every finite transition to end. */
 async function pressed(p, selector, read) {
   const { x, y } = await centre(p, selector);
   await p.mouse.move(x, y); await p.mouse.down();
   await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
   try { return await read(); } finally { await p.mouse.up(); }
 }
 
@@ -133,6 +136,8 @@ for (const scheme of ["dark", "light"]) {
       assert.equal(await resolve(p, (await pressed(p, "#disc", () => style(p, "#disc", ["background-color"], "::after")))["background-color"]), primary);
       assert.equal(await resolve(p, (await style(p, "#prose", ["background-color"], "::after"))["background-color"]), secondary, "the prose form rests as before");
       await p.emulateMedia({ forcedColors: "active" });
+      // The chevron's colour step from the press runs on into the mode: read it once it has ended.
+      await p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
       const canvasText = await p.evaluate(() => { const d = document.createElement("div"); d.style.color = "CanvasText"; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
       assert.equal((await style(p, "#disc", ["background-color"], "::after"))["background-color"], canvasText);
       assert.equal((await pressed(p, "#disc", () => style(p, "#disc", ["background-color"], "::after")))["background-color"], canvasText);
@@ -170,6 +175,8 @@ describe("a still touch on a skill menu row", () => {
     const { page: p, context } = await openHtml(browser, html(MENU), { touch: true, width: 390 });
     await p.locator("#open").tap();
     await p.waitForSelector("#m:popover-open");
+    // The rows' press is wired with the glide on the menu's toggle event, a task after it shows: the menu taking focus is the sign.
+    await p.waitForFunction(() => document.getElementById("m").contains(document.activeElement));
     const cdp = await context.newCDPSession(p);
     const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" || type === "touchCancel" ? [] : [{ x, y }] });
     const row = await centre(p, ".menu-item");
@@ -198,6 +205,8 @@ describe("a still touch on a skill menu row", () => {
     const cdp = await context.newCDPSession(p);
     const a = await centre(p, ".menu-item");
     const b = await p.locator(".menu-item").nth(1).evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    // A menu opened by a tap takes the focus on its toggle event, a task after it shows: the finger's test starts from there.
+    await p.waitForFunction(() => document.getElementById("m").contains(document.activeElement));
     const focused = await p.evaluate(() => document.activeElement?.textContent ?? "");
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: a.x, y: a.y }] });
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: b.x, y: b.y }] });

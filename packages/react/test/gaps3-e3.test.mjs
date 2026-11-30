@@ -12,7 +12,8 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const DESKTOP = { viewport: { width: 1000, height: 800 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+// With an app's device-width viewport tag: without it a mobile page lays out at 980, and the tray (which opens a sheet under 720) draws its wide form.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
 const open = async (body, options = DESKTOP, theme = "dark") => {
   const { page, errors } = await fixturePage(browser, body, { theme, ...options });
@@ -240,11 +241,12 @@ ${render("<App />")}`);
 
 describe("Tray open and onOpenChange", () => {
   test("on a phone the app opens the sheet; Esc closes it and says so; the last waiting row leaving closes it by itself", async () => {
+    // The log is kept outside the component: written in App's body, every render (the one onOpenChange itself causes) emptied it.
     const { page } = await open(`
+window.said = [];
 function App() {
   const [open, setOpen] = React.useState(false);
   const [rows, setRows] = React.useState(["Sam asks to join the kitchen", "Lee asks to join the kitchen"]);
-  window.said = [];
   window.openTray = () => setOpen(true);
   window.answerAll = () => setRows([]);
   return <B.Tray label="Waiting on you" summary={(n) => n + " waiting"} open={open} onOpenChange={(next) => { window.said.push(next); setOpen(next); }}>
@@ -314,7 +316,8 @@ function App() {
 }
 document.documentElement.style.cssText = ${JSON.stringify(rootStyle)};
 ${render("<App />")}`;
-  const right = (page) => page.evaluate(() => ({ stack: document.querySelector(".basalt-toast-viewport").getBoundingClientRect().right, column: document.getElementById("column").getBoundingClientRect().right, window: document.documentElement.clientWidth }));
+  // `column` is null while there is none (a column mounted late is not there yet).
+  const right = (page) => page.evaluate(() => ({ stack: document.querySelector(".basalt-toast-viewport").getBoundingClientRect().right, column: document.getElementById("column")?.getBoundingClientRect().right ?? null, window: document.documentElement.clientWidth }));
   test("without a column the stack keeps space-4 from the window's right edge, as before", async () => {
     const { page } = await open(fixture(""));
     await page.waitForSelector(".basalt-toast");

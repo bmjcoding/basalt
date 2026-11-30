@@ -250,16 +250,17 @@ createRoot(document.getElementById("root")).render(<App />);`, DESKTOP);
 
   // A primary press on a disabled frame's padding does nothing, not even cancel the browser's default (the text's `disabled` property is false under a
   // native fieldset; it matches :disabled). Read on the bubbling mousedown at the document, after the frame's handler: checking only which element is
-  // focused would pass with the faulty guard too.
+  // focused would pass with the faulty guard too. The browser's default for a press on a box that takes no focus is to blur what had it, so the press
+  // that is left alone leaves focus on the page, never on the text.
   for (const [name, wrap] of [["a native disabled fieldset", (c) => `<fieldset disabled style={{ border: 0, padding: 0, margin: 0 }}>${c}</fieldset>`], ["a disabled Field", (c) => `<B.Field label="Reply" disabled>${c}</B.Field>`], ["its own disabled", (c) => c.replace("<B.Composer ", "<B.Composer disabled ")]]) {
-    test(`disabled by ${name}: a primary press on the frame's padding leaves the browser's default alone and focus where it was`, async () => {
+    test(`disabled by ${name}: a primary press on the frame's padding leaves the browser's default alone and never focuses the text`, async () => {
       const { page } = await open(`<button id="away">Away</button>${wrap(`<B.Composer id="c" label="Reply" defaultValue="Draft words" onSend={() => {}} />`)}`);
       await page.evaluate(() => { window.cancelled = []; document.addEventListener("mousedown", (e) => { window.cancelled.push(e.defaultPrevented); }); });
       await page.locator("#away").focus();
       const r = await read(page);
       await page.mouse.click(r.frame.left + 4, r.frame.top + 4);
       assert.deepEqual(await page.evaluate(() => window.cancelled), [false], "the press was not cancelled");
-      assert.equal(await page.evaluate(() => document.activeElement?.id), "away", "focus where it was");
+      assert.equal(await page.evaluate(() => document.activeElement === document.body), true, "the browser's default: the press blurs Away, and focus lands on the page, not the text");
       await page.close();
     });
   }

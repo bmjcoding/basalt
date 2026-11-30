@@ -428,7 +428,18 @@ describe("no vertical bar, anywhere", () => {
     // The one other use is a meter's target tick and its legend line in the foot: a labelled scale tick, structure and never a mark of
     // state (decision 94; foundations names it beside the pinned column's edge). Any other use is still a bar.
     // DECISIONS 154 (A13): a link tab's underline is the same horizontal 2px element, static: a second use of the horizontal underline.
-    assert.deepEqual(rules, [".basalt-tabs-indicator", ".basalt-link-tab-line", ".basalt-meter-tick", ".basalt-meter-target::before"], `the indicator token draws something other than the horizontal underline and a meter's tick: ${rules}`);
+    // Later decided uses, every one horizontal or a boundary's width, none a side bar: a held diagram card's underline and its lift over a decision's words
+    // (DECISIONS 392, 2), a ShareBar legend part's underline (cimip-gaps-3 T2), a file input's and a file drop's dashed boundary while a file is dragged
+    // over (blocks H3), and today's bar under its numeral in the calendar and its day list (blocks H1; the owner, 29 Nov).
+    const LATER = [
+      ".basalt-diagram-node[aria-pressed]::after,.basalt-diagram-node[data-shape=decision][aria-pressed] .basalt-diagram-words::after,.basalt-diagram-node[data-shape=terminal][aria-pressed]>.basalt-diagram-cap::after",
+      ".basalt-diagram-node[data-shape=decision] .basalt-diagram-words",
+      ".basalt-share[data-form=legend] .basalt-share-bar::after",
+      ".basalt-input.basalt-file-input:not(.basalt-file-drop)[data-drag]",
+      ".basalt-calendar-bar-seat::after,.basalt-calendar-row-day::after",
+      ".basalt-input.basalt-file-input.basalt-file-drop[data-drag]",
+    ];
+    assert.deepEqual(rules, [".basalt-tabs-indicator", ".basalt-link-tab-line", ".basalt-meter-tick", ".basalt-meter-target::before", ...LATER], `the indicator token draws something other than the horizontal underline and a meter's tick: ${rules}`);
     assert.ok(!/inset\s+var\(--basalt-size-indicator\)\s+0/.test(css), "an inset side bar is back");
     assert.ok(!/border-inline-start:[^;]*size-indicator/.test(css), "a border-inline-start bar is back");
   });

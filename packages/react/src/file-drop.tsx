@@ -169,6 +169,16 @@ export function FileDrop({
         if (blocked && carriesFiles(event)) {
           event.preventDefault();
           event.dataTransfer.dropEffect = "none";
+        } else if (!blocked && carriesFiles(event) && !event.defaultPrevented) {
+          // Chromium does a file input's own drop only in the document's tree: inside a shadow root the drop reaches the input and no file joins. There
+          // the surface does what the browser does in the document: the batch is put in the input, then `input` and `change`, which the binding reads.
+          const element = input.current;
+          if (element && element.getRootNode() instanceof ShadowRoot && event.dataTransfer.files.length > 0) {
+            event.preventDefault();
+            element.files = event.dataTransfer.files;
+            element.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+            element.dispatchEvent(new Event("change", { bubbles: true }));
+          }
         }
         setDrag(false);
       }}

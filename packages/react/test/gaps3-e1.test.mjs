@@ -44,7 +44,8 @@ describe("format and spoken through RunStage and RunStep", () => {
     </B.StageList>`));
     assert.deepEqual(await timers(page), [
       { drawn: "3m 4s", said: "3 minutes 4 seconds", hidden: "true", iso: "PT3M4S" },
-      { drawn: "7s", said: "7 seconds", hidden: "true", iso: "PT7S" },
+      // Under a minute the machine-readable length stays to the tenth whatever is drawn (E1 review fixes, 23c5e165; formatRunTime's `whole` form).
+      { drawn: "7s", said: "7 seconds", hidden: "true", iso: "PT7.0S" },
     ]);
   });
 
@@ -165,8 +166,8 @@ describe("Sparkline format", () => {
     </>`), { clock: false });
     const read = (id) => page.evaluate((id) => {
       const root = document.querySelector(`#${id}`);
-      const axis = [...root.querySelectorAll(".basalt-sparkline-axis > span")];
-      return { name: root.querySelector("svg").getAttribute("aria-label"), low: axis[0].textContent, peak: axis[1].querySelector(".basalt-visually-hidden").textContent };
+      // The scale is the side scale from the data's own range since cimip-gaps-3 t2 (item 5): its two ends drawn beside the plot, the image's name saying the rest.
+      return { name: root.querySelector("svg[role=img]").getAttribute("aria-label"), low: root.querySelector(".basalt-sparkline-scale-bottom").textContent, peak: root.querySelector(".basalt-sparkline-scale-top").textContent };
     }, id);
     assert.deepEqual(await read("rate"), { name: "Error rate, 2.75%", low: "0.00%", peak: "2.75%" });
     assert.deepEqual(await read("count"), { name: "Visits, 800", low: "0", peak: "2,440" });

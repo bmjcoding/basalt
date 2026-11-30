@@ -7,7 +7,9 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, settle } from "./support.mjs";
+import * as esbuild from "esbuild";
+
+import { fixturePage, launch, pkg, settle } from "./support.mjs";
 
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 let browser;
@@ -22,14 +24,35 @@ const open = async (body, { width = 1440, height = 900, theme = "dark", ...optio
   page.errors = errors;
   return page;
 };
+// The fixture's own bare buttons are given a 24px target (an app's own control, not Basalt's), and the page the ground an app has (the page base's), so contrast
+// is read on the real ground in the dark theme too.
 const axe = async (page, rules) => {
-  await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; });
+  await page.evaluate(() => { document.title = "Basalt"; document.documentElement.lang = "en"; document.body.style.background = "var(--basalt-surface-page)"; document.body.style.color = "var(--basalt-text-primary)"; });
   await page.addScriptTag({ content: axeSource });
   return page.evaluate(async (only) => {
     const options = only ? { runOnly: { type: "rule", values: only }, resultTypes: ["violations"] } : { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] };
     const result = await globalThis.axe.run({ exclude: [["[data-base-ui-focus-guard]"]] }, options);
     return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
   }, rules);
+};
+/**
+ * The plate's module has measured the page's cut texts: it loads when the page is idle (at most 2s after a Text mounts, later on a loaded machine), so a fixed
+ * wait raced it. A Text the fixture knows is cut is marked `data-cut` once measured; every Text's idle start was asked for at the same mount.
+ */
+const peeked = async (page, selector) => {
+  await page.waitForFunction((s) => document.querySelector(s)?.hasAttribute("data-cut"), selector, { timeout: 15_000 });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+};
+/** The same page from an app's development build: the fixtures are production builds, which drop a development warning. */
+const openDev = async (body, options) => {
+  const page = await open("", options);
+  const built = await esbuild.build({
+    stdin: { contents: `import * as React from "react"; import { createRoot } from "react-dom/client"; import { flushSync } from "react-dom"; import * as B from "./dist/index.js"; ${body}`, resolveDir: pkg, loader: "tsx" },
+    bundle: true, format: "iife", write: false, jsx: "automatic", platform: "browser", logLevel: "silent", define: { "process.env.NODE_ENV": '"development"' },
+  });
+  await page.addScriptTag({ content: built.outputFiles[0].text });
+  await settle(page);
+  return page;
 };
 const box = (locator) => locator.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
 const heads = (page, id) => page.evaluate((id) => [...document.querySelectorAll(`#${id} thead th`)].map((th) => { const r = th.getBoundingClientRect(); return [r.x, r.width, getComputedStyle(th).textAlign]; }), id);
@@ -49,7 +72,7 @@ function Rules() {
   const [on, setOn] = React.useState(${wrap});
   const sorted = order ? [...rows].sort((a, b) => (order === "ascending" ? 1 : -1) * a.name.localeCompare(b.name)) : rows;
   return <>
-    <button type="button" id="toggle" onClick={() => setOn((v) => !v)}>Toggle wrap</button>
+    <button type="button" id="toggle" style={{ minHeight: 24 }} onClick={() => setOn((v) => !v)}>Toggle wrap</button>
     <B.TableContainer id="rules" density="${density}" label="Checkout rules">
       <B.Table columns={[{ width: 180 }, {}, { width: 120 }, { width: 96 }]} minWidth={640}>
         <B.TableHeader><B.TableRow><B.TableHead sort={order} onSortChange={setOrder}>Rule</B.TableHead><B.TableHead>What it does</B.TableHead><B.TableHead>Status</B.TableHead><B.TableHead numeric>Uses</B.TableHead></B.TableRow></B.TableHeader>
@@ -82,7 +105,7 @@ describe("TableCell wrap (T3, 1)", () => {
     });
   }
   test("a wrap cell is never cut: no data-cut, no tabindex, no plate; numeric with wrap writes no data-wrap and warns once", async () => {
-    const page = await open(WRAP("default"));
+    const page = await openDev(WRAP("default"));
     assert.equal(await page.locator("#rules td[data-wrap][data-cut], #rules td[data-wrap][tabindex]").count(), 0);
     assert.equal(await page.locator("#rules td[data-numeric][data-wrap]").count(), 0);
     assert.equal((await page.evaluate(() => window.warnings)).filter((w) => w.includes("TableCell") && w.includes("wrap")).length, 1);
@@ -142,7 +165,7 @@ function Loans() {
       <B.TableCell><B.Checkbox aria-label={"Select " + id} /></B.TableCell>
       <B.TableRowHead><a href={"#" + id} onClick={(e) => { e.preventDefault(); window.opened.push(id); }}>{id}</a></B.TableRowHead>
       <B.TableCell>{title}</B.TableCell>
-      <B.TableCell>{i === 2 ? <><a href="#other" data-row-opener onClick={(e) => { e.preventDefault(); window.opened.push("opener-" + id); }}>Details</a> <button type="button" id={"renew-" + id}>Renew</button></> : "Synthetic note"}</B.TableCell>
+      <B.TableCell>{i === 2 ? <><a href="#other" data-row-opener onClick={(e) => { e.preventDefault(); window.opened.push("opener-" + id); }}>Details</a> <button type="button" id={"renew-" + id} style={{ minHeight: 24 }}>Renew</button></> : "Synthetic note"}</B.TableCell>
       <B.TableCell>{due}</B.TableCell>
     </B.TableRow>)}</B.TableBody>
   </B.Table></B.TableContainer>;
@@ -185,6 +208,8 @@ describe("TableRow linked (T3, 5)", () => {
     await cell("L-103", 4).click();
     assert.deepEqual(await opened(), ["opener-L-103"], "data-row-opener wins over the row head's link");
     assert.equal(await page.locator("#loans tr[tabindex], #loans tr[role]").count(), 0, "no stop and no role on the row");
+    // The cut cell's plate leaves as focus moves on: audit the page once it has gone, not a plate halfway through its fade.
+    await settle(page);
     assert.deepEqual(await axe(page), []);
     await page.close();
   });
@@ -194,7 +219,9 @@ describe("TableRow linked (T3, 5)", () => {
 
 const TEXT = `
 const long = "The quarterly results for every region, with the returns and the refunds that came after the books had closed, read whole here.";
-createRoot(document.getElementById("root")).render(<div style={{ padding: 24, display: "grid", gap: 16, width: 360 }}>
+// The column is minmax(0, 1fr): an implicit grid track is auto, and the link's and the label's one-line words (their min-content) widened it to 814, so no
+// Text in the column was ever cut.
+createRoot(document.getElementById("root")).render(<div style={{ padding: 24, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16, width: 360 }}>
   <div id="grid" style={{ display: "grid", gridTemplateColumns: "1fr", alignItems: "stretch", height: 200 }}><B.Text id="clamp" lines={2}>{long}</B.Text></div>
   <B.Text id="short" lines={1}>Short</B.Text>
   <B.Text id="one" lines={1}>{long}</B.Text>
@@ -222,14 +249,15 @@ describe("Text lines and peek (T3, 3)", () => {
   });
   test("short text adds no stop; a cut one is a stop whose focus opens the plate, Esc closes it and the text keeps its ring; a still pointer does not flicker it", async () => {
     const page = await open(TEXT);
-    await page.waitForTimeout(2200);
+    await peeked(page, "#one");
     assert.equal(await page.locator("#short").getAttribute("tabindex"), null);
     assert.equal(await page.locator("#one").getAttribute("tabindex"), "0");
     assert.equal(await page.locator("#off").getAttribute("tabindex"), null, "peek={false} adds no stop");
     await page.locator("#one").focus();
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
-    await page.waitForTimeout(100);
+    // The stop Shift+Tab reached may open its own plate, which closes after the leave bridge: wait for that state (one text plate open, #one's), not a time.
+    await page.waitForFunction(() => document.querySelectorAll(".basalt-peek[data-open][data-kind=text]").length === 1 && document.activeElement?.id === "one", null, { polling: "raf" });
     assert.equal(await page.locator(".basalt-peek[data-open][data-kind=text]").count(), 1, "keyboard focus opens it");
     assert.equal(await page.locator(".basalt-peek[data-open]").getAttribute("data-focus"), "");
     await page.keyboard.press("Escape");
@@ -245,7 +273,7 @@ describe("Text lines and peek (T3, 3)", () => {
   });
   test("inside a control the control is the stop: focus opens it, Esc keeps focus and presses nothing, a press on the plate presses once; a label's press checks its box", async () => {
     const page = await open(TEXT);
-    await page.waitForTimeout(2200);
+    await peeked(page, "#button .basalt-text");
     assert.equal(await page.locator("#link [tabindex], #button [tabindex], #label [tabindex]").count(), 0, "no stop inside a control");
     await page.locator("#button").focus();
     await page.keyboard.press("Shift+Tab");
@@ -255,6 +283,9 @@ describe("Text lines and peek (T3, 3)", () => {
     await page.keyboard.press("Escape");
     assert.equal(await page.evaluate(() => document.activeElement.id), "button");
     assert.equal(await page.evaluate(() => window.pressed || 0), 0, "Esc presses nothing");
+    // The plate Esc dismissed stays dismissed while focus is still on its control (peek-plate's `suppressed`, WCAG 1.4.13): focus leaves first, then the
+    // pointer opens it.
+    await page.evaluate(() => document.activeElement.blur());
     await page.locator("#button").hover();
     await page.waitForTimeout(800);
     await page.locator(".basalt-peek[data-open]").click();
@@ -265,11 +296,11 @@ describe("Text lines and peek (T3, 3)", () => {
   });
   test("inside main tabindex=-1 and inside a dialog a cut Text is its own stop with its own plate", async () => {
     const main = await open(TEXT);
-    await main.waitForTimeout(2200);
+    await peeked(main, "#inmain");
     assert.equal(await main.locator("#inmain").getAttribute("tabindex"), "0", "inside main tabindex=-1");
     await main.close();
     const page = await open(TEXT_DIALOG);
-    await page.waitForTimeout(2200);
+    await peeked(page, "#indialog");
     assert.equal(await page.locator("#indialog").getAttribute("tabindex"), "0", "inside a dialog");
     await page.locator("#indialog").focus();
     await page.keyboard.press("Shift+Tab");
@@ -336,9 +367,13 @@ describe("PanelRow wrap, actions and the static form (T3, 4)", () => {
     await page.locator("#childlink").focus();
     await page.keyboard.press("Enter");
     assert.deepEqual(await page.evaluate(() => [window.childFollowed, window.rowPressed]), [2, 1], "Enter on it does the same");
-    await page.locator("#badge").click();
+    // A press where the badge is drawn: the row's cover is over the badge (only the link and the actions are above it), so the press lands on the row's link.
+    // (A plain click would wait for the badge itself to take the press, which by design it never does.)
+    await page.locator("#badge").click({ force: true });
     assert.equal(await page.evaluate(() => window.rowPressed), 2, "a press on the badge beside it presses the row");
     await page.locator("#childlink").hover();
+    // The wash the badge's press left eases out over its transition: read the band once it has landed.
+    await settle(page);
     const wash = await page.locator(".basalt-panel-row[data-split]").evaluate((el) => getComputedStyle(el).backgroundColor);
     assert.match(wash, /rgba\(0, 0, 0, 0\)|transparent/, "no hover wash while the pointer is on the link");
     await page.close();
@@ -355,13 +390,16 @@ describe("PanelRow wrap, actions and the static form (T3, 4)", () => {
   test("a list without actions is pixel-identical to main (the one-target row's geometry)", async () => {
     const page = await open(`createRoot(document.getElementById("root")).render(<B.PanelList aria-label="Orders" style={{ width: 600 }}><B.PanelRow href="#a" title="Order 1041" description="Two items" trailing="$42.00" /><B.PanelRow href="#b" title="Order 1042" trailing="$18.50" /></B.PanelList>);`);
     const rows = await page.locator(".basalt-panel-row").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [el.tagName, r.width, r.height]; }));
-    assert.deepEqual(rows, [["A", 600, 72], ["A", 600, 48]], "the shipped geometry: 12 + 24 + 2 + 18 + 12, and 12 + 24 + 12");
+    // As main drew it before T3 (measured on f81f7caf): inside the list's 1px rim, 12 + 20 + 2 + 18 + 12, and 12 + 20 + 12 (the title's line is 20).
+    assert.deepEqual(rows, [["A", 598, 64], ["A", 598, 44]], "the shipped geometry: 12 + 20 + 2 + 18 + 12, and 12 + 20 + 12");
     await page.close();
   });
 });
 
 // ---- 6: the sort over a list ----
 
+// The rows keep their nodes by their stable keys. (The fixture wrapped them in a bare <B.Reflow> with no \`order\` and no ReflowItem, which threw on its first render:
+// Reflow animates items it is given as ReflowItems, and a DisclosureList's rows are its own list items.)
 const SORTED = `
 const books = [{ id: "a", t: "Kindred" }, { id: "b", t: "Beloved" }, { id: "c", t: "Lilith's Brood" }];
 function Books() {
@@ -370,7 +408,7 @@ function Books() {
   const rows = order === "title" ? [...books].sort((x, y) => x.t.localeCompare(y.t)) : books;
   return <>
     <B.FilterToolbar label="Sort books" sortLabel={false} sort={<B.Select toolbar aria-label="Sort" valuePrefix="Sort" value={order} onValueChange={(v) => { setOrder(v); setSaid(v === "title" ? "Sorted by title, A to Z." : "Sorted as added."); }} options={[{ value: "own", label: "As added" }, { value: "title", label: "Title A to Z" }]} />} />
-    <B.Reflow><B.DisclosureList aria-label="Books">{rows.map((b) => <B.DisclosureRow key={b.id} data-id={b.id} title={b.t}>Synthetic notes on {b.t}</B.DisclosureRow>)}</B.DisclosureList></B.Reflow>
+    <B.DisclosureList aria-label="Books">{rows.map((b) => <B.DisclosureRow key={b.id} data-id={b.id} title={b.t}>Synthetic notes on {b.t}</B.DisclosureRow>)}</B.DisclosureList>
     <B.StatusLine>{said}</B.StatusLine>
   </>;
 }
@@ -388,6 +426,8 @@ describe("Sort over a list (T3, 6)", () => {
     await settle(page);
     assert.equal(await page.evaluate(() => window.nodes.every((n) => n.isConnected)), true, "every node kept");
     assert.equal(await page.locator('[data-id="c"] .basalt-disclosure-row').getAttribute("aria-expanded"), "true", "the open row stays open");
+    // StatusLine says it after its 400ms hold (settle does not wait for a timer): then it is said once, by one line.
+    await page.waitForFunction(() => [...document.querySelectorAll("[role=status]")].some((n) => n.textContent === "Sorted by title, A to Z."));
     assert.equal(await page.locator(".basalt-status-line, [role=status]").filter({ hasText: "Sorted by title, A to Z." }).count(), 1);
     await page.close();
   });
@@ -412,8 +452,9 @@ describe("Disclosure and DisclosureList (T3, 7)", () => {
     assert.ok((await box(trigger)).height >= 44);
     assert.equal(await trigger.getAttribute("aria-expanded"), "false");
     assert.ok(await trigger.getAttribute("aria-controls"));
-    const tree = await page.accessibility.snapshot({ root: await page.locator("#why").elementHandle() });
-    assert.doesNotMatch(JSON.stringify(tree), /slow, cold proof/, "the closed detail is out of the tree");
+    // The accessibility tree as Playwright reads it now (page.accessibility is gone from this Playwright).
+    const tree = await page.locator("#why").ariaSnapshot();
+    assert.doesNotMatch(tree, /slow, cold proof/, "the closed detail is out of the tree");
     await page.close();
   });
   test("rows are li; a one-line row is 40 (44 on touch); a wrap row is whole while closed; an opened row is not clipped; the list fits 358", async () => {
@@ -588,7 +629,9 @@ describe("ListBand at one page (T3, 9 and 11)", () => {
     const narrow = await open(BAND("keepFootRoom"), { width: 390, height: 844, ...COARSE });
     const foot = await narrow.locator(".basalt-list-band-foot").evaluate((el) => [...el.querySelectorAll("*")].filter((n) => getComputedStyle(n).visibility === "visible" && n.childNodes.length && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())).length);
     assert.equal(foot, 0, "the held foot draws no text");
-    assert.equal(await narrow.locator(".basalt-list-band-foot [aria-label]").count(), 0, "no landmark name");
+    // A named landmark: the held pager is role="none" with no name. (Its two arrows keep their own names, "Previous page" and "Next page", as buttons do.)
+    assert.equal(await narrow.locator(".basalt-list-band-foot :is(nav, [role=navigation], [role=region])[aria-label]:not([role=none])").count(), 0, "no landmark name");
+    assert.equal(await narrow.locator(".basalt-list-band-foot .basalt-pagination").getAttribute("role"), "none");
     await narrow.close();
   });
 });

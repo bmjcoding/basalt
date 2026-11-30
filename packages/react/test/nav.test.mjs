@@ -76,7 +76,8 @@ const resolve = (page, css, property = "backgroundColor") => page.evaluate(({ cs
 
 describe("navigation: the item", () => {
   for (const theme of ["dark", "light"]) {
-    test(`geometry: a 48px pill, 12 before the glyph and 20 after the label, a 24 glyph, a 20/28 label (${theme})`, async () => {
+    // The md label is 18/26 (text-lg), never larger than the app title beside it (cimip-gaps-3 t6, item 4), where it was 20/28.
+    test(`geometry: a 48px pill, 12 before the glyph and 20 after the label, a 24 glyph, an 18/26 label (${theme})`, async () => {
       const page = await open(side, { theme });
       const facts = await page.locator(ITEM).nth(1).evaluate((link) => {
         const pill = link.querySelector(".basalt-nav-pill");
@@ -91,8 +92,8 @@ describe("navigation: the item", () => {
       near(facts.after, 20, "20 after the label", 0.05);
       assert.equal(facts.gap, 16);
       assert.deepEqual([facts.glyphW, facts.glyphH], [24, 24]);
-      assert.equal(facts.font, "20px");
-      assert.equal(facts.line, "28px");
+      assert.equal(facts.font, "18px");
+      assert.equal(facts.line, "26px");
       assert.equal(facts.weight, "400");
       assert.ok(Number.parseFloat(facts.radius) >= 24, `fully round: ${facts.radius}`);
       assert.equal(facts.rowH, 52, "the row is the pill plus 2px above and below");

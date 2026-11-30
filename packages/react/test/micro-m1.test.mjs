@@ -63,8 +63,10 @@ describe("the sources", () => {
   const css = strip(read(pkg, "src", "styles", "components.css"));
   const skill = [path.join(repo, "tools", "html-skill", "src", "core.css"), ...fs.readdirSync(path.join(repo, "tools", "html-skill", "src", "modules")).filter((f) => f.endsWith(".css")).map((f) => path.join(repo, "tools", "html-skill", "src", "modules", f))].map((f) => strip(read(f))).join("\n");
   test("no -webkit-touch-callout is added: main's three stay (the open row, the explained header's two rules, the diagram layer) and the skill has none", () => {
-    assert.equal((css.match(/-webkit-touch-callout:\s*none/g) ?? []).length, 4, "open-row, th[data-explained] .sort, th[data-explained]:not([data-sortable]), diagram-layer");
-    assert.doesNotMatch(skill, /-webkit-touch-callout/);
+    // And the ContextMenu's area (the look port, M1; DECISIONS 497): a long press there opens the menu, so the system's own callout is off.
+    assert.equal((css.match(/-webkit-touch-callout:\s*none/g) ?? []).length, 5, "open-row, th[data-explained] .sort, th[data-explained]:not([data-sortable]), diagram-layer, context-menu-trigger");
+    // The skill's one is the explained header's sort, React's own rule too (column explainers, DECISIONS 257 and 261); it adds none of its own.
+    assert.deepEqual(skill.match(/[^{}]*\{[^}]*-webkit-touch-callout[^}]*\}/g)?.map((rule) => rule.trim().split("{")[0].trim()), ["th[data-explained] .sort"]);
   });
   test("React writes the pressable set's rules on its classes, never on a bare button or a", () => {
     const group = css.match(/:where\(\.basalt-button,[^{]*\)\s*\{[^}]*\}/);
@@ -103,7 +105,8 @@ const style = (page, selector, props, pseudo = null) => page.evaluate(([s, p, ps
 /** A colour as the browser resolves it, through a canvas, so a token and a literal compare. */
 const resolve = (page, css) => page.evaluate((c) => { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = "#000"; x.fillStyle = c; return x.fillStyle; }, css);
 const token = (page, name) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
-const centre = (page, selector) => page.locator(selector).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+// A choice's id is on its hidden mirror input (src/mirror.ts: a 1px box fixed at the window's corner), so a press on "#id" is aimed at the control it mirrors.
+const centre = (page, selector) => page.locator(selector).first().evaluate((el) => { const at = el.matches("input[data-basalt-mirror]") ? el.closest(".basalt-choice")?.querySelector(":scope > :is(.basalt-checkbox, .basalt-radio, .basalt-switch)") ?? el : el; const r = at.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
 /** Forces :active (and :hover when asked) on a closed element through CDP, reads, and clears it: a pointer-down opener cannot race the read (DECISIONS 476). */
 async function forced(page, selector, classes, read) {
   const cdp = await page.context().newCDPSession(page);
@@ -118,6 +121,9 @@ async function forced(page, selector, classes, read) {
 async function pressed(page, selector, read) {
   const { x, y } = await centre(page, selector);
   await page.mouse.move(x, y);
+  // The hover's own transition runs out first: where the hover already lifts to the press's colour, a press made inside it leaves that transition running
+  // (the CSS transitions rule for an unchanged end value), and what is read is the press, not the hover's last frames.
+  await settle(page);
   await page.mouse.down();
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   try { return await read(); } finally { await page.mouse.up(); }
@@ -172,7 +178,8 @@ describe("cursors (P6)", () => {
     assert.equal((await style(page, "#opt", ["cursor"])).cursor, "default");
     assert.equal((await style(page, "#opt-off", ["cursor"])).cursor, "default");
     assert.equal((await style(page, "#seg-off", ["cursor"])).cursor, "not-allowed");
-    assert.equal((await style(page, "#cb-off", ["cursor"])).cursor, "not-allowed");
+    // The id lands on Base UI's hidden mirror input (data-basalt-mirror); the control is the checkbox role it names.
+    assert.equal((await style(page, '[role="checkbox"][aria-label="Off"]', ["cursor"])).cursor, "not-allowed");
     assert.equal((await style(page, ".basalt-accordion-trigger", ["cursor"])).cursor, "not-allowed");
     const plate = await page.evaluate(() => {
       const p = document.createElement("div"); p.className = "basalt-peek"; p.dataset.kind = "row"; document.body.append(p);
@@ -260,7 +267,7 @@ for (const theme of ["dark", "light"]) {
         <B.TextButton quiet id="quiet">Show fares</B.TextButton>
         <B.Link href="#x" id="link">Sowing guide</B.Link>
         <B.Select aria-label="Pier" placeholder="Choose a pier" id="sel" options={[{ value: "n", label: "North pier" }]} />
-        <span id="bad"><B.Select aria-label="Berth" invalid placeholder="Choose a berth" options={[{ value: "b", label: "Berth 2" }]} /></span>
+        <span id="bad"><B.Select aria-label="Berth" aria-invalid placeholder="Choose a berth" options={[{ value: "b", label: "Berth 2" }]} /></span>
         <B.SearchTrigger />
         <B.Accordion><B.AccordionItem value="a" title="Timetable">Body</B.AccordionItem></B.Accordion>
         <B.Pagination aria-label="Pages" page={2} pageCount={5} hrefForPage={(n) => "#p" + n} />
@@ -287,7 +294,7 @@ for (const theme of ["dark", "light"]) {
       }
       const danger = await resolve(page, await token(page, "--basalt-status-danger"));
       const badEdge = (await forced(page, "#bad .basalt-select-trigger", ["active"], () => style(page, "#bad .basalt-select-trigger", ["box-shadow"])))["box-shadow"];
-      assert.equal(await resolve(page, badEdge.match(/^(rgba?\([^)]*\)|color\([^)]*\))/)[1]), danger, `an invalid trigger keeps its danger edge: ${badEdge}`);
+      assert.equal(await resolve(page, badEdge.match(/^((?:rgba?|color|oklch|oklab)\([^)]*\))/)[1]), danger, `an invalid trigger keeps its danger edge: ${badEdge}`);
       const placeholder = await forced(page, ".basalt-select-trigger", ["active"], () => style(page, ".basalt-select-value[data-placeholder]", ["color"]));
       assert.equal(await resolve(page, placeholder.color), tertiary, "the placeholder stays tertiary");
       const caret = await pressed(page, ".basalt-accordion-trigger", () => style(page, ".basalt-accordion-caret", ["color"]));
@@ -493,7 +500,8 @@ describe("a wrapped choice's mark sits on its first line (T4)", () => {
   const measure = (page, id) => page.evaluate((i) => {
     const label = document.querySelector(`.basalt-choice:has(#${i}), #${i}.basalt-choice`) ?? document.getElementById(i).closest(".basalt-choice");
     const mark = label.querySelector(":scope > :is(.basalt-checkbox, .basalt-radio, .basalt-switch)");
-    const words = label.querySelector(":scope > :not(.basalt-checkbox, .basalt-radio, .basalt-switch)");
+    // The words' own span: the label also holds the control's hidden mirror input (src/mirror.ts), which has no line to measure.
+    const words = label.querySelector(":scope > .basalt-choice-label");
     const range = document.createRange(); range.selectNodeContents(words ?? label);
     const first = range.getClientRects()[0];
     const m = mark.getBoundingClientRect();

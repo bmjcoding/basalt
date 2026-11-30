@@ -153,7 +153,8 @@
   .release-action-link { white-space: nowrap; }
   .release-sources { width: var(--basalt-size-popover-max); }
   .release-sources-list { margin-block: var(--basalt-space-2) var(--basalt-space-4); }
-  .release-mono { font-family: var(--basalt-font-family-mono); font-variant-ligatures: none; font-size: var(--basalt-text-sm-size); }
+  /* The 13px id keeps its own line's height inside the 14px value line, so a ticket's line stays 20 (recheck-pixels 4, DECISIONS 331; React's the same, DECISIONS 520). */
+  .release-mono { font-family: var(--basalt-font-family-mono); font-variant-ligatures: none; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); }
   /* Narrow (under 640 of the release's own width): the source line is its own line under the words, space-0-5 below, wrapping between ids. */
   /* size-breakpoint-container-lg: a container query cannot read a token, so the build writes its value here */
   @container (width < %bp-container-lg%) {

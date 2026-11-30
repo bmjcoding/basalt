@@ -12,7 +12,8 @@ after(async () => { await browser?.close(); });
 
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
 const DESKTOP = { viewport: { width: 1024, height: 720 } };
-const PHONE = { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true };
+// A device-width viewport tag, so a phone lays out at 390 and not at 980 scaled down.
+const PHONE = { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true, viewportMeta: true };
 
 /** What the browser resolves a CSS colour expression to, on a probe inside `host` (so it reads the host's own custom properties). */
 const resolve = (page, host, css) => page.evaluate(([host, css]) => {
@@ -238,6 +239,8 @@ describe("Menubar", () => {
     await page.getByRole("menuitem", { name: "New" }).waitFor();
     await page.keyboard.press("ArrowRight");
     await page.getByRole("menuitem", { name: "Undo" }).waitFor();
+    // The menu it left is gone once Base UI unmounts it, which it does after its close completes (a frame or more later): waited for, not counted at once.
+    await page.getByRole("menuitem", { name: "New" }).waitFor({ state: "detached" });
     assert.equal(await page.getByRole("menuitem", { name: "New" }).count(), 0);
     await page.close();
   });
@@ -403,10 +406,14 @@ describe("review: ContextMenu waits for an item's answer and opens from the keys
       const { page } = await fixturePage(browser, `window.opens = 0; ${AREA(`<B.MenuItem>Copy commit SHA</B.MenuItem>`)}
         document.addEventListener("contextmenu", () => { window.opens += 1; }, true);`, { theme: "dark", ...DESKTOP });
       await page.focus("#area");
+      // data-input="key" is on the shell for the transition in flight and is cleared once it is done (popup-input.ts), which for a key's opening is at
+      // once: it is read as it is written, not after the popup has settled.
+      await page.evaluate(() => { window.inputs = []; new MutationObserver((records) => { for (const r of records) if (r.target.classList?.contains("basalt-context-menu") || r.type === "childList") for (const el of document.querySelectorAll(".basalt-context-menu")) window.inputs.push(el.getAttribute("data-input")); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-input"] }); });
       await page.keyboard.press(key);
       const popup = page.locator(".basalt-context-menu");
       await popup.waitFor();
-      assert.equal(await popup.getAttribute("data-input"), "key", "a key's opening runs no transition");
+      const inputs = await page.evaluate(() => window.inputs);
+      assert.equal(inputs.find((v) => v !== null), "key", `a key's opening runs no transition (${JSON.stringify(inputs)})`);
       assert.equal(await page.evaluate(() => window.opens), 1, "one contextmenu: the browser's own for the key is held off");
       const [menu, area] = [await popup.boundingBox(), await page.locator("#area").boundingBox()];
       assert.ok(Math.abs(menu.y - (area.y + area.height)) <= 1 && Math.abs(menu.x - area.x) <= 1, "at the focused element's bottom start corner");

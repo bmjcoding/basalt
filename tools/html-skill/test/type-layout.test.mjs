@@ -86,7 +86,9 @@ describe("the roles, the lead and the sections in the skill", () => {
     const { page, context } = await open(PAGE());
     const s = await page.locator("#k").evaluate((el) => { const c = getComputedStyle(el); return { wrap: c.textWrapStyle, max: parseFloat(c.maxWidth), size: parseFloat(c.fontSize), overflowWrap: c.overflowWrap }; });
     assert.deepEqual([s.wrap, s.max, s.overflowWrap], ["balance", s.size * 13, "break-word"]);
-    const part = read(skillDir, "parts", "type-layout.css");
+    // The message page (a 404 or an offline page: one message centred in the window) moved here from the core in cimip-gaps-3 T5 (DECISIONS 400); it is not
+    // a section, and its own rule is the one that may fill the window's height. Every other rule is held to "nothing is fluid".
+    const part = read(skillDir, "parts", "type-layout.css").replace(/\.message-page\{[^}]*\}/g, "");
     assert.doesNotMatch(part, /clamp\(|\d(?:vw|vh|svh|dvh|cqw|cqi)\b|min-height/);
     await context.close();
   });

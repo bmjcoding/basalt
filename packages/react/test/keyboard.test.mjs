@@ -103,7 +103,7 @@ describe("touch without a keyboard", () => {
     const id = await input.getAttribute("aria-describedby");
     assert.ok(id, "described while the chips show");
     assert.equal(await page.locator(".basalt-dialog .basalt-command-hints").getAttribute("id"), id);
-    assert.equal(await display(page.locator(".basalt-dialog .basalt-command-hints")), "inline-flex");
+    assert.match(await display(page.locator(".basalt-dialog .basalt-command-hints")), /^(inline-)?flex$/, "shown (an inline-flex item of the flex foot computes to flex)");
     await context.close();
   });
 
@@ -116,7 +116,7 @@ describe("touch without a keyboard", () => {
     await page.keyboard.press("Tab");
     await page.waitForFunction(() => document.documentElement.dataset.keyboard === "hardware");
     assert.ok(await input.getAttribute("aria-describedby"), "described again");
-    assert.equal(await display(page.locator(".basalt-dialog .basalt-command-hints")), "inline-flex");
+    assert.match(await display(page.locator(".basalt-dialog .basalt-command-hints")), /^(inline-)?flex$/, "shown (an inline-flex item of the flex foot computes to flex)");
     for (const el of await page.locator(".basalt-kbd[data-shortcut]").all()) assert.notEqual(await display(el), "none");
     await context.close();
   });

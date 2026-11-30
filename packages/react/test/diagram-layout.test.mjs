@@ -364,7 +364,9 @@ createRoot(document.getElementById("root")).render(<Host />);`;
   before(async () => {
     const built = await esbuild.build({ stdin: { contents: APP, resolveDir: pkg, loader: "tsx" }, bundle: true, splitting: true, format: "esm", outdir: "/out", write: false, metafile: true, jsx: "automatic", platform: "browser", logLevel: "silent", define: { "process.env.NODE_ENV": '"production"' } });
     files = new Map(built.outputFiles.map((f) => [f.path.replace(/^\/out/, ""), f.text]));
-    elkChunk = Object.entries(built.metafile.outputs).find(([, o]) => Object.keys(o.inputs).some((i) => i.endsWith("dist/diagram-elk.js")))?.[0].replace(/^\/?out/, "");
+    // The metafile names outputs relative to the working directory ("../../…/out/…"), so the name is resolved before /out is taken off.
+    const named = Object.entries(built.metafile.outputs).find(([, o]) => Object.keys(o.inputs).some((i) => i.endsWith("dist/diagram-elk.js")))?.[0];
+    elkChunk = named && path.resolve(named).replace(/^\/out/, "");
   });
   async function appPage(width) {
     const page = await browser.newPage({ viewport: { width, height: 1000 } });

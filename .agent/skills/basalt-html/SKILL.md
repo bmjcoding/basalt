@@ -34,17 +34,16 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **toggle** `aria-pressed`: secondary or ghost `.btn` only; your script flips it; its glyph's `.btn-check` seat comes first.
 - **rows** `.rows`, `.row`: `.input-row` is a panel's first child; `data-active` is the lit row's fill, never a bar.
 - **glide** `.plate`: the palette's, a menu's and the combobox's shared plate; never write one.
-- **fade** `data-fades`: a scrolling part fades at an edge that hides more; never draw a fade; `data-fades="off"` on `<html>` stops all.
+- **fade** `data-fades`: a scrolling part fades at an edge hiding more; never draw one; `data-fades="off"` on `<html>` stops all.
 - **links** `.links`, `target="_blank"`: a glyph then the name, none for a service without a mark; never write the arrow.
 - **link-rows** `.dir`: a named `ul`; no wash.
 - **tabs** `data-tabs`, `role="tablist"`: every tab has `aria-controls`; the page sets the panel's top space (`--basalt-space-4`).
 - **link-tabs** `.link-tabs`: a `nav` of links, `aria-current="page"` on one; not a tablist.
 - **disclosure** `data-disclosure`, `<details>`: the controlled element starts `hidden`.
-- **peek** `data-lines`: cut text is read whole on hover or focus; `data-peek="off"` only where a press shows it all.
 - **table** `.table-wrap`, `<table>`: a labelled region; never name it like its section.
-- **still-table** `data-fixed`, `data-sortable`, `.table-group`: a `<col data-type>` for each column, one remainder; never size a column from content.
+- **still-table** `data-fixed`, `data-sortable`, `.table-group`: a `<col data-type>` each, one remainder; never size by content.
 - **explainer** `.explainer`: inside a sortable `th`, after its words; only for a column a reader could misread.
-- **filter** `.filter`: write only labelled checkboxes, the script builds the control; one `.filter-result` for each list; a cut row reads on its plate.
+- **filter** `.filter`: write labelled checkboxes only; one `.filter-result` per list; cut rows read on a plate.
 - **code** `.code`: `tabindex="0"` goes on `pre.code-body` (it scrolls), with `<code>` inside; `.tok-k` and kin only in it.
 - **rich-text** `.rich-text`: round a renderer's elements; no width of its own; never a pasted string of markup.
 - **callout** `.callout`: the icon, then one `<div>` holding `.callout-title` and `.callout-body`.
@@ -62,14 +61,14 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **terminal** `.terminal`: with `.code`; lines are `span[data-kind]`; the script draws the gutter.
 - **runs** `.run-stages`, `.run-rail`, `.run-steps`, `.run-mark`: write every state's word; no counter.
 - **chart** `.chart`: JSON in `script[data-chart]`; `null` is a day not observed, never zero; needs a `summary`.
-- **diagram** `.diagram`: JSON in `script[data-diagram]`; sides only to change a default; needs a `summary`; a line's state is label text, never a kind or colour.
+- **diagram** `.diagram`: JSON in `script[data-diagram]`, a `summary`; sides only to change a default; line states in words.
 - **diagram-motion** `"motion": "animated"`: added for you, with `loops`; a flow line needs a label; one mover a figure.
 - **diagram-zoom** `.diagram`: added for you, with `dialog`; `"zoom": false` drops Expand.
 - **diagram-export** `"export": true`: added for you; SVG and PNG downloads in the foot.
 - **diagram-text** `"variant": "text"`: added for you; a sequence in box-drawing art, else its transcript.
 - **diagram-scale** `"type": "gantt"`: added for you with a gantt or a timeline; arithmetic only.
 - **diagram-gantt** `"type": "gantt"`: added for you; no dependency lines (`after` is written in the row), a bar never widened.
-- **diagram-matrix** `"type": "kanban"`: added for you (and journey, service-blueprint, story-map); read-only, an empty cell in words.
+- **diagram-matrix** `"type": "kanban"`: added for you (and journey, service-blueprint, story-map); read-only; say empty cells.
 - **diagram-timeline** `"type": "timeline"`: added for you; `at` is an instant with its offset, breaks are yours alone.
 - **diagram-schedule** `"type": "schedule"`: added for you; write durations and `after`, never a number.
 - **diagram-state** `"type": "state"`: added for you; `event`, `guard`, `action`, never a `label`.
@@ -82,9 +81,9 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **ambient** `data-ambient`: one loop a page, in art only, opacity only; the page then needs the `loops` toggle.
 - **copy** `data-copy`: a button with an icon and a `<span>` label.
 - **theme** `.theme-choice`, `data-theme-menu`: the footer's three words, or an icon and a menu.
-- **palettes** `.palette-choice`, `data-palette-group`: `--palettes ./own.mjs` or `--derive-palette id=,hue=,strength=`; a scope: `.palette-scope` with a named palette; never danger.
+- **palettes** `.palette-choice`: `--palettes ./own.mjs` or `--derive-palette`; a scope is `.palette-scope`; never danger.
 - **popover** `popovertarget`: the popup goes right after its opener, titled; never for a decision; a key opens it with no motion.
-- **menu** `.menu`: rows are `button.menu-item` with a role; a radio sits in a `role="group"`; labels in `.menu-item-label` (a cut one reads on its plate).
+- **menu** `.menu`: `button.menu-item` rows with roles; radios in a `role="group"`; labels in `.menu-item-label` (cut: a plate).
 - **combobox** `.combobox`: an `input.input` and a `ul` of `li`; the script builds the popup, caret, value and row plates.
 - **dialog** `data-dialog-open`: a `<dialog>` with a `.dialog-title`; an alert dialog marks its safe button `data-cancel`.
 - **sheet** `.sheet`: a dialog with `data-side`; the top one opens with a `.sheet-band`.
@@ -96,6 +95,8 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **pane** `.pane-layout`: page first, pane after.
 - **release** `.release`: only from `tools/changelog/skill-body.mjs`; never `hidden` on a fold.
 - **tab-bar** `.tab-bar`: three to five links, glyph over label; with more, four and a More sheet.
+- **peek** `data-lines`: cut text is read whole on hover or focus; `data-peek="off"` only where a press shows it all.
+- **peek-rows** `.menu`: added for you with the popup rows; never write it.
 
 Your CSS goes in a body `<style>` (moved after Basalt's), with `--basalt-*` tokens only. Element selectors (`a`, `button`, `h1`) go in `@layer reset { }`, under any Basalt class; class rules can sit unlayered. Basalt's classes are in `@layer basalt`: any unlayered rule of yours wins without `!important`. Never restyle a Basalt class from an element rule.
 
@@ -115,4 +116,4 @@ Your CSS goes in a body `<style>` (moved after Basalt's), with `--basalt-*` toke
 - **Brand SVG file** (from `brand/`): paste it with `data-brand` on its `<svg>`; compose hides it and drops its title; its link needs `aria-label`.
 - **A dot between words** is `.dot-sep`, never an `aria-hidden` dot with a hidden comma; a value and its unit need a space (`--usage core`).
 - **Diagram files** (`.drawio`, `.vsdx`, `.lucid`): never by hand; run diagram JSON through `basalt-diagram-export` (here `node packages/react/bin/basalt-diagram-export.mjs`).
-- Icons: Phosphor Bold via `<i data-icon="Name"></i>`, 16px (`data-size="20"` beside 18 to 24px text). Available: Command, Option, Control, Sun, Moon, Info, Warning, ArrowRight, ArrowLeft, ArrowUp, ArrowDown, CaretUpDown, Trash, Download, ArrowClockwise, CheckCircle, XCircle, MinusCircle, Prohibit, GithubLogo, XLogo, LinkedinLogo, InstagramLogo, YoutubeLogo, EnvelopeSimple, TerminalWindow. Check, close, chevrons, copy, plus, minus, search are core glyphs (`data-glyph`), not icons. A script naming one writes it quoted (`icon: 'Trash'`). Need another icon? Add its name to tools/html-skill/src/icons.json and rebuild. Never draw one, never use an emoji.
+- Icons: Phosphor Bold via `<i data-icon="Name"></i>`, 16px (`data-size="20"` beside 18 to 24px text). Available: Command, Option, Control, Sun, Moon, Info, Warning, ArrowRight, ArrowLeft, ArrowUp, ArrowDown, CaretUpDown, Trash, Download, ArrowClockwise, CheckCircle, XCircle, Circle, CircleDashed, MinusCircle, Prohibit, GithubLogo, XLogo, LinkedinLogo, InstagramLogo, YoutubeLogo, EnvelopeSimple, TerminalWindow, Paperclip. Check, close, chevrons, copy, plus, minus, search are core glyphs (`data-glyph`), not icons. A script naming one writes it quoted (`icon: 'Trash'`). Need another icon? Add its name to tools/html-skill/src/icons.json and rebuild. Never draw one, never use an emoji.

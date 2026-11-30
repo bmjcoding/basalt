@@ -68,7 +68,9 @@ describe("Q1.2: the link tabs' Select keeps its cut at rest under 720", () => {
     test(`${theme}, 390: the value is one line cut by an ellipsis`, async () => {
       const page = await open(LINKS, NARROW, theme);
       const value = page.locator(".basalt-select-lead > .basalt-select-value").first();
-      assert.deepEqual([await css(value, "textOverflow"), await css(value, "whiteSpace"), await css(value, "overflow")], ["ellipsis", "nowrap", "hidden"]);
+      // A plain Select's value is a one-line clamp since micro-details m4 (DECISIONS 431, Fable's build answer 1): the clamp draws the ellipsis on one line.
+      assert.deepEqual([await css(value, "webkitLineClamp"), await css(value, "overflow")], ["1", "hidden"]);
+      assert.ok(await value.evaluate((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth), "the long value is cut");
       await page.close();
     });
   }

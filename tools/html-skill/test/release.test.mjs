@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { after, before, describe, test } from "node:test";
 
 import { compose } from "../../../.agent/skills/basalt-html/compose.mjs";
-import { ENDS, HARBOR, SLATE, SOURCE_LINES, SOURCES, SWEEP } from "../../../packages/react/test/release-fixture.mjs";
+import { ENDS, HARBOR, RUNNING_BUILD, SLATE, SOURCE_LINES, SOURCES, SWEEP } from "../../../packages/react/test/release-fixture.mjs";
 import { pageBody, releaseNotesHtml, versionLink } from "../../changelog/skill-body.mjs";
 import { launch } from "./support.mjs";
 
@@ -16,7 +16,8 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 const SLATE_BODY = pageBody(SLATE, { form: "reference", product: "Slate" });
-const HARBOR_BODY = pageBody(HARBOR, { form: "notes", product: "Harbor", running: "1.4.0" });
+// The running build says what it is, as React's fixture gives it (harborShell): without it the page has no Build details to fold.
+const HARBOR_BODY = pageBody(HARBOR, { form: "notes", product: "Harbor", running: "1.4.0", runningBuild: RUNNING_BUILD });
 
 /** A composed page at a real address with a fragment, so arriving is a real fragment navigation. */
 async function open(body, { fragment = "", width = 1440, javaScriptEnabled = true, scheme = "light", ...options } = {}) {
@@ -48,7 +49,7 @@ describe("the markup and compose", () => {
     assert.match(SLATE_BODY, /<button type="button" class="disclosure release-fold" aria-expanded="true" aria-controls="v0\.2\.0__fixed"><span>/);
     assert.match(HARBOR_BODY, /aria-controls="v1\.4\.0__all"><span>All changes<span class="release-count">/);
     // The version's name is its visible words, then where it goes.
-    assert.match(versionLink({ version: "2.0.0-rc.2", date: "2026-12-03", href: "#v2.0.0-rc.2" }), /aria-label="Version 2\.0\.0-rc\.2, Dec 3, 2026, release notes"/);
+    assert.match(versionLink({ version: "2.0.0-rc.2", date: "2026-12-03", href: "#v2.0.0-rc.2" }), /aria-label="Version 2\.0\.0-rc\.2, Dec\u00a03, 2026, release notes"/); // month and day glued (m2, DECISIONS 419)
     assert.match(versionLink({ version: "2.0.0-rc.2", date: "2026-12-03", href: "#" }), /2\.0\.0<wbr><span class="version-link-pre">-rc\.2<\/span>/);
   });
 
@@ -143,7 +144,7 @@ describe("copied addresses and the version link", () => {
       <div class="app-column"><header class="app-header"><div class="app-bar"><h1 class="app-title">Release notes</h1></div></header><main class="app-main" id="main">${releaseNotesHtml(HARBOR, { form: "notes", product: "Harbor", running: "1.4.0" })}</main></div></div>`;
     const { page, context, errors } = await open(shell, { width: 820 });
     const link = page.locator(".app-version .version-link");
-    assert.equal(await link.getAttribute("data-tooltip"), "Version 1.4.0 · Nov 23, 2026");
+    assert.equal(await link.getAttribute("data-tooltip"), "Version 1.4.0 · Nov\u00a023, 2026"); // month and day glued (m2, DECISIONS 419), as React's
     assert.equal(await page.locator(".app-version .version-link-date").evaluate((el) => el.getBoundingClientRect().width), 1);
     await page.setViewportSize({ width: 1440, height: 800 });
     await page.waitForTimeout(50);
@@ -240,6 +241,8 @@ describe("the Sources panel: Safari's keyboard and touch", () => {
     const { page, context } = await open(SLATE_BODY, { width: 390, hasTouch: true });
     await page.locator('[id="pr46-1"] .release-source').click();
     await page.locator(".release-sources:popover-open a").first().waitFor();
+    // Read at rest: the panel enters from a .98 scale, and boxes read part-way through it are 2% short
+    await page.evaluate(() => Promise.all(document.querySelector(".release-sources:popover-open").getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
     const rows = await page.evaluate(() => {
       const owner = (x, y) => document.elementFromPoint(x, y)?.closest("a, button") ?? null;
       return [...document.querySelectorAll(".release-sources:popover-open a, .release-sources:popover-open button")].map((el) => {

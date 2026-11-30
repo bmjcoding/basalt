@@ -58,8 +58,9 @@ const focusByKeys = async (page, selector) => {
   await settle(page);
 };
 const canvasOf = (page) => page.evaluate(() => { const i = document.createElement("i"); i.style.cssText = "forced-color-adjust: none; background-color: Canvas"; document.body.append(i); const v = getComputedStyle(i).backgroundColor; i.remove(); return v; });
-/** The first opaque background at or above the element: what it is seen on. */
-const ground = (page, selector) => page.locator(selector).first().evaluate((n) => { let e = n; while (e && getComputedStyle(e).backgroundColor === "rgba(0, 0, 0, 0)") e = e.parentElement; return e ? getComputedStyle(e).backgroundColor : ""; });
+/** The first opaque background at or above the element: what it is seen on. Any alpha-0 colour is see-through: under forced colours a light page's
+ *  transparent computes as rgba(255, 255, 255, 0), Canvas with no alpha. */
+const ground = (page, selector) => page.locator(selector).first().evaluate((n) => { const clear = (c) => /^rgba\(.*,\s*0\)$/.test(c) || c === "transparent"; let e = n; while (e && clear(getComputedStyle(e).backgroundColor)) e = e.parentElement; return e ? getComputedStyle(e).backgroundColor : ""; });
 
 describe("skill, forced colours: a checked chip rings in Highlight and keeps Highlight through a press", () => {
   for (const theme of THEMES) {

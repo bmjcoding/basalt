@@ -248,7 +248,7 @@ const EVENTS = (extra = "") => `<div style={{ width: 480, overflow: "hidden" }}>
     <B.EventLine id="e2" href="#two" verb="read" object="the notes" time="17 Nov 09:38" dateTime="2026-11-17T09:38" />
     <B.EventLogRule>16 Nov</B.EventLogRule>
     <B.EventLine id="e3" href="#three" verb="followed" object="a link" time="09:12:40" />
-    <B.EventLine id="e4" verb="copied" object="the address" time="09:11:03" />
+    <B.EventLine id="e4" verb="copied" object="the address" time="09:11:03" onClick={() => {}} />
   </B.EventLog>
 </div>`;
 
@@ -887,7 +887,8 @@ createRoot(document.getElementById("root")).render(<main><B.Clock id="clock" tim
     await page.clock.runFor(3000);
     const later = await page.locator("#count").innerText();
     assert.notEqual(later, first, "the countdown moved");
-    assert.match(later, /^\d+d \d\d:\d\d:\d\d$/);
+    // The day and the clock are glued by a no-break space (micro-details m2, DECISIONS 419: glued value and unit pairs).
+    assert.match(later, /^\d+d\u00a0\d\d:\d\d:\d\d$/);
     near((await box(page, "#count")).w, width, "the countdown's width", 0.01);
     assert.equal(await page.locator("#count").getAttribute("aria-live"), null);
     assert.equal(await page.locator("#count[role]").count(), 0, "no live region");

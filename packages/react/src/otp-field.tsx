@@ -46,6 +46,15 @@ export function OtpField({ length = 6, groups, value, defaultValue, onValueChang
     const end = field.value.length;
     if (field.selectionStart === field.selectionEnd && field.selectionEnd !== end) field.setSelectionRange(end, end);
   };
+  // Chromium fires `selectionchange` at the input itself, which React's onSelect does not hear, so a caret a script or an assistive technology puts in
+  // the middle would stay there: the input's own event takes it back to the end too.
+  React.useEffect(() => {
+    const field = input.current;
+    if (!field) return undefined;
+    const back = () => toEnd(field);
+    field.addEventListener("selectionchange", back);
+    return () => field.removeEventListener("selectionchange", back);
+  }, []);
   // A pasted whole code replaces what is there, whatever was selected: it is written as the input's own value and announced as an input, so the field,
   // its form and the app hear one change, as they do for a key.
   const pasteCode = (event: React.ClipboardEvent<HTMLInputElement>) => {

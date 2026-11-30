@@ -109,7 +109,9 @@ for (const scheme of ["dark", "light"]) {
       assert.equal(facts.backgroundColor, await resolve(page, "var(--basalt-surface-1)"));
       assert.equal((await style(page, "#inner", ["backgroundColor"])).backgroundColor, await resolve(page, "var(--basalt-surface-2)"), "what it holds starts at level 2");
       assert.equal(facts.boxShadow, await resolve(page, "var(--basalt-shadow-modal)", "box-shadow"));
-      assert.deepEqual([facts.borderTopLeftRadius, facts.borderTopWidth, facts.paddingTop, facts.width, facts.position], ["12px", "1px", "24px", "480px", "fixed"]);
+      // the dialog's space-6 inset is on the fade's port, which holds its body (cimip-gaps-3 T7, DECISIONS 399); the box itself is unpadded
+      const inset = (await style(page, "#dlg > .dialog-scroll", ["paddingTop"])).paddingTop;
+      assert.deepEqual([facts.borderTopLeftRadius, facts.borderTopWidth, inset, facts.width, facts.position], ["12px", "1px", "24px", "480px", "fixed"]);
       assert.equal((await style(page, "#dlg", ["backgroundColor"], "::backdrop")).backgroundColor, await resolve(page, "var(--basalt-scrim)"), "the scrim is the backdrop");
       await page.keyboard.press("Escape");
       await frames(page, 4);
@@ -258,13 +260,14 @@ for (const scheme of ["dark", "light"]) {
       await context.close();
     });
 
-    test("a popup keeps Base UI's default collision padding from the window's edge, 5px (React's popups don't override it), and takes the other alignment before it is pushed back", async () => {
+    // micro-details m4 (M3; DECISIONS 405, 409): a popup keeps 8px from the visual viewport's edge, in React and the skill
+    test("a popup keeps 8px from the window's edge, as React's, and takes the other alignment before it is pushed back", async () => {
       const { page, context } = await open({ scheme });
       await page.evaluate(() => { const b = document.getElementById("open-pop"); b.style.cssText = "position: fixed; right: 0; top: 200px"; });
       await page.click("#open-pop");
       await settle(page);
       const r = await rect(page, "#pop");
-      assert.ok(Math.abs(1440 - r.right - 5) < 1, `5px from the right edge: ${1440 - r.right}`);
+      assert.ok(Math.abs(1440 - r.right - 8) < 1, `8px from the right edge: ${1440 - r.right}`);
       await page.keyboard.press("Escape");
       await page.evaluate(() => { const b = document.getElementById("open-pop"); b.style.cssText = "position: fixed; left: 40px; top: 200px"; document.getElementById("pop").dataset.align = "end"; });
       await page.click("#open-pop");
@@ -380,7 +383,7 @@ for (const scheme of ["dark", "light"]) {
       await context.close();
     });
 
-    test("the rows: a 40px hit area with a 36px plate at radius 8, secondary ink lifting to primary on the lit row; a two-line row is 58; a checked radio has its dot; danger keeps its colour", async () => {
+    test("the rows: the one popup row (DECISIONS 497), a 36px hit area with a 32px plate at radius 8, secondary ink lifting to primary on the lit row; a two-line row is 54; a checked radio has its dot; danger keeps its colour", async () => {
       const { page, context } = await open({ scheme, reducedMotion: "reduce" });
       await page.focus("#open-menu");
       await page.keyboard.press("ArrowDown");
@@ -389,14 +392,14 @@ for (const scheme of ["dark", "light"]) {
       const row = (id) => page.evaluate((i) => { const e = document.getElementById(i); const c = getComputedStyle(e); const p = getComputedStyle(e, "::before"); return { h: e.getBoundingClientRect().height, color: c.color, weight: c.fontWeight, plate: [p.top, p.height, p.borderTopLeftRadius, p.backgroundColor] }; }, id);
       const litRow = await row("m-name");
       const rest = await row("m-hidden");
-      assert.equal(rest.h, 40);
-      assert.deepEqual(rest.plate, ["2px", "36px", "8px", "rgba(0, 0, 0, 0)"]);
+      assert.equal(rest.h, 36);
+      assert.deepEqual(rest.plate, ["2px", "32px", "8px", "rgba(0, 0, 0, 0)"]);
       assert.equal(rest.color, await resolve(page, "var(--basalt-text-secondary)", "color"));
       assert.equal(litRow.color, await resolve(page, "var(--basalt-text-primary)", "color"));
       assert.equal(litRow.weight, rest.weight, "no weight change");
       const plate = scheme === "dark" ? "color-mix(in srgb, var(--basalt-neutral-100) 9%, var(--basalt-surface-2))" : "var(--basalt-state-selected)";
       assert.equal(litRow.plate[3], await resolve(page, plate), "one solid fill: the next level plus the wash in dark, the wash in light");
-      assert.equal((await row("m-date")).h, 58, "a two-line row: the title line, the description line");
+      assert.equal((await row("m-date")).h, 54, "a two-line row: the title line, the description line");
       assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#m-date .menu-item-description")).color), await resolve(page, "var(--basalt-text-tertiary)", "color"), "the description is tertiary at rest");
       assert.equal(await page.evaluate(() => document.querySelector("#m-name .menu-check > *").getBoundingClientRect().width > 0), true, "a checked radio shows its dot");
       assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#m-date .menu-check > *")).visibility), "hidden", "and an unchecked one does not");
@@ -415,7 +418,7 @@ for (const scheme of ["dark", "light"]) {
       await frames(page, 3);
       await settle(page);
       const at = await plate();
-      const own = await page.evaluate(() => { const r = document.getElementById("m-name").getBoundingClientRect(); return { top: r.top + 2, height: 36, width: r.width }; });
+      const own = await page.evaluate(() => { const r = document.getElementById("m-name").getBoundingClientRect(); return { top: r.top + 2, height: 32, width: r.width }; });
       assert.deepEqual([at.display, at.state], ["block", "on"]);
       assert.ok(Math.abs(at.top - own.top) < 0.5 && at.height === own.height && Math.abs(at.width - own.width) < 0.5, `${JSON.stringify(at)} vs ${JSON.stringify(own)}`);
       assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("m-name"), "::before").backgroundColor), "rgba(0, 0, 0, 0)", "the row's own plate steps aside while the shared one is live");
@@ -473,14 +476,14 @@ for (const scheme of ["dark", "light"]) {
       await context.close();
     });
 
-    test("it is level 3 with a 6px radius and the rim, grows from .98 over duration-base, and never shows on touch", async () => {
+    test("it is the inverse fill (DECISIONS 497, rule 3) with a 6px radius and a transparent hairline, grows from .98 over duration-base, and never shows on touch", async () => {
       const { page, context } = await open({ scheme });
       await page.focus("#plain");
       await page.keyboard.press("Shift+Tab");
       await settle(page);
       const c = await style(page, "#bh-tooltip", ["backgroundColor", "borderTopLeftRadius", "borderTopWidth", "paddingTop", "paddingLeft", "fontSize", "lineHeight", "maxWidth"]);
-      assert.equal(c.backgroundColor, await resolve(page, "var(--basalt-surface-3)"), "always level 3");
-      assert.deepEqual([c.borderTopLeftRadius, c.borderTopWidth, c.paddingTop, c.paddingLeft, c.fontSize, c.lineHeight, c.maxWidth], ["6px", "1px", "4px", "8px", "12px", "16px", "280px"]);
+      assert.equal(c.backgroundColor, await resolve(page, "var(--basalt-action-primary)"), "the inverse fill, no level");
+      assert.deepEqual([c.borderTopLeftRadius, c.borderTopWidth, c.paddingTop, c.paddingLeft, c.fontSize, c.lineHeight, c.maxWidth], ["6px", "1px", "6px", "10px", "12px", "16px", "280px"]);
       await context.close();
       const touch = await open({ scheme, touch: true, width: 390 });
       const clock = await freezeAnimations(touch.page);
@@ -533,7 +536,7 @@ describe("forced colours, reduced motion and touch", () => {
     await page.keyboard.press("ArrowDown");
     await frames(page, 3);
     const row = await page.evaluate(() => { const r = document.getElementById("m-dup"); return { color: getComputedStyle(r).color, plate: getComputedStyle(r, "::before").backgroundColor, kbd: getComputedStyle(r.querySelector(".kbd")).color, chip: getComputedStyle(r.querySelector(".kbd")).backgroundColor, glide: getComputedStyle(document.querySelector("#menu > .menu-scroll > .plate")).display }; });
-    assert.deepEqual([row.color, row.plate, row.kbd, row.chip, row.glide], [sys.HighlightText, sys.Highlight, sys.HighlightText, sys.Highlight, "none"], "each row paints its own: no shared plate");
+    assert.deepEqual([row.color, row.plate, row.kbd, row.chip, row.glide], [sys.HighlightText, sys.Highlight, sys.HighlightText, "rgba(0, 0, 0, 0)", "none"], "each row paints its own: no shared plate; its keys are plain (DECISIONS 497, rule 1), no fill");
     await page.keyboard.press("Escape");
     await page.click("#open-dlg", { force: true }).catch(() => {});
     await page.evaluate(() => Basalt.openDialog("#dlg"));

@@ -3,8 +3,8 @@
   /* ---- Select: a native <select class="input"> drawn as React's Select ----
      The closed trigger is the input's box with the value and a secondary CaretUpDown at the end, in every browser. Where the browser
      has `appearance: base-select` (Chromium) the open list is styled too: a popup at its opener's level plus one (a floor of 1) with the
-     rim, the overlay shadow and the menu's 12 radius, 4 inline and 2 block of padding, rows with a 36px plate in a 40px hit area (44 on
-     touch), secondary ink lifting to primary on the lit row, a 16px check seat at the row's start on every row, and a second line (13/18,
+     rim, the overlay shadow and the menu's 12 radius, 4 inline and 2 block of padding, the one popup row (DECISIONS 497): a 32px plate in a 36px hit
+     area (44 on touch), text space-2 in, secondary ink lifting to primary on the lit row, a 16px check seat at the row's start on every row, and a second line (13/18,
      tertiary) for an option that has a .option-description. It grows from .98 over duration-base on ease-out and leaves at 0.75 on
      ease-in; under reduced motion it only fades. Elsewhere the browser's own list opens (its trigger still matches). The native select keeps
      its own keyboard, typeahead, form value and touch behaviour. Not carried from React: the shared plate that glides between rows (each
@@ -70,24 +70,22 @@
     select.input::picker(select):not(:popover-open) { opacity: 0; transform: scale(0.98); transition-duration: calc(var(--basalt-duration-base) * 0.75); transition-timing-function: var(--basalt-ease-in); }
     @starting-style { select.input::picker(select):popover-open { opacity: 0; transform: scale(0.98); } }
     /* A key that opens or closes the picker runs no transition (micro-details m4, K8): select.js's data-input="key", which a press anywhere turns back. */
-    /* stylelint-disable-next-line unit-disallowed-list -- a zero duration that duration-instant would write, in fewer bytes against the module's budget (modules.json) */
-    select.input[data-input="key"]::picker(select), select.input[data-input="key"]::picker(select):not(:popover-open) { transition-duration: 0ms; }
+    select.input[data-input="key"]::picker(select), select.input[data-input="key"]::picker(select):not(:popover-open) { transition-duration: var(--basalt-duration-instant); }
     @starting-style { select.input[data-input="key"]::picker(select):popover-open { opacity: 1; transform: none; } }
 
-    /* A row: a 40px hit area with a 36px plate inside it, secondary ink; the lit row takes the plate and lifts to primary. */
+    /* A row: a 36px hit area with a 32px plate inside it (size-menu-row), secondary ink; the lit row takes the plate and lifts to primary. */
     select.input option {
-      /* 36, the skill's shipped row: size-menu-row went to 32 for React's one popup row (DECISIONS 497), and the skill keeps its rows until its own port */
-      --_h: var(--basalt-size-control-lg);
+      --_h: var(--basalt-size-menu-row);
       --_inset: var(--basalt-space-0-5);
       position: relative;
       isolation: isolate;
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
       align-items: center;
-      gap: 0 var(--basalt-space-2-5);
+      gap: 0 var(--basalt-space-2);
       box-sizing: border-box;
       min-height: calc(var(--_h) + 2 * var(--_inset));
-      padding: 0 var(--basalt-space-3);
+      padding: 0 var(--basalt-space-2);
       background: transparent;
       color: var(--basalt-text-secondary);
       font: var(--basalt-font-weight-regular) var(--bh-base);
@@ -119,19 +117,27 @@
     /* The chosen value's check sits in a 16px slot at the row's start, reserved on every row so labels align. */
     select.input option::checkmark { content: ""; grid-area: 1 / 1; width: var(--basalt-size-icon-sm); height: var(--basalt-size-icon-sm); background: var(--basalt-text-primary); mask: url("%glyph-mask:check%") center / contain no-repeat; }
     select.input option:not(:checked)::checkmark { visibility: hidden; }
-    /* A second line: the description runs from the text's edge to the row's end, 13/18 in tertiary (secondary on the lit row), cut with an ellipsis. */
+    /* A second line: the description runs from the text's edge to the row's end, 13/18 in tertiary (secondary on the lit row), wrapping (below). */
     select.input option:has(> .option-description) {
-      grid-template-rows: var(--basalt-text-base-line-height) var(--basalt-text-sm-line-height);
+      /* Each line's track is at least its line and grows with what wraps in it: a short described row keeps its pixels and its 54. */
+      grid-template-rows: minmax(var(--basalt-text-base-line-height), auto) minmax(var(--basalt-text-sm-line-height), auto);
       align-content: center;
       min-height: calc(var(--_h) + var(--basalt-text-sm-line-height) + 2 * var(--_inset));
       padding-block: calc(var(--_inset) + (var(--_h) - var(--basalt-text-base-line-height)) / 2);
     }
-    /* No plate can be mounted on a native option: in the styled picker an option's label and description wrap at rest and are never cut (micro-details m4, G4). */
+    /* No plate can be mounted on a native option: in the styled picker an option's label and its description wrap at rest and are never cut (micro-details
+       m4, G4; foundations: text is cut only where a plate can answer). The picker has no width cap, so a description is one line until the window's edge. */
     select.input option { white-space: normal; overflow-wrap: anywhere; }
-    select.input option .option-description { display: block; grid-column: 2; grid-row: 2; min-width: 0; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-tertiary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
+    select.input option .option-description { display: block; grid-column: 2; grid-row: 2; min-width: 0; overflow-wrap: anywhere; white-space: normal; font-size: var(--basalt-text-sm-size); line-height: var(--basalt-text-sm-line-height); color: var(--basalt-text-tertiary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
     select.input option:is(:focus-visible, :active:not(:disabled)) .option-description { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
     @media (hover: hover) { select.input option:hover .option-description { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); } }
     select.input option:disabled .option-description { color: var(--basalt-text-disabled); }
+    /* A group's heading starts on its options' words, past the check's seat, as React's native Select's does (DECISIONS 500). Chromium pads the label it
+       draws for an optgroup (its own part, out of an author's reach) by half its font size on each side; that is taken back, and the options inside are
+       pulled back to the picker's edge, so only the heading moves. Logical sides, so right to left is the same. */
+    /* stylelint-disable-next-line unit-disallowed-list -- 0.5em is Chromium's own pad on the label it draws (half the group's font size, 14 fine or 16 coarse), taken back exactly */
+    select.input optgroup { --_group-pad: calc(var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--basalt-space-2) - 0.5em); padding-inline-start: var(--_group-pad); }
+    select.input optgroup option { margin-inline-start: calc(-1 * var(--_group-pad)); }
     @media (pointer: coarse), (width < %bp-md%) {
       select.input option { min-height: max(calc(var(--_h) + 2 * var(--_inset)), var(--basalt-size-menu-row-touch)); }
       select.input option:has(> .option-description) { min-height: max(calc(var(--_h) + var(--basalt-text-sm-line-height) + 2 * var(--_inset)), var(--basalt-size-menu-row-touch)); }

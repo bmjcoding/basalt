@@ -226,6 +226,13 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
     const onScrim = (e: MouseEvent) => { if (down && e.target === d && outside(e)) close(); down = false; };
     // m3 X1: no composition guard: the viewer holds no text field.
     const onTab = (e: KeyboardEvent) => {
+      // Esc closes the viewer from any stop. A control that is off but keeps focus (Actual size at 100%, the first image's Previous) is Base UI's
+      // focusable-when-disabled button, which cancels every key but Tab, so the browser's own cancel never comes: the viewer closes itself.
+      if (e.key === "Escape" && !e.defaultPrevented && e.target instanceof Element && e.target.closest('[aria-disabled="true"]') && d.contains(e.target)) {
+        e.preventDefault();
+        close();
+        return;
+      }
       if (e.key !== "Tab" || e.defaultPrevented) return;
       const all = Array.from(d.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter((n) => n.getClientRects().length && !n.closest("[hidden]"));
       if (!all.length) return;

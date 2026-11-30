@@ -79,7 +79,9 @@ describe("painted against predicted (test 7)", () => {
 
   for (const theme of ["light", "dark"]) {
     test(`Ochre, ${theme}: a selected primary Button's band at rest, hover and press (the ordinary band in light, the inverse in dark)`, async () => {
-      const { page } = await palettePage(`<B.Button variant="primary" id="p">Save</B.Button>`, { palette: "ochre", theme });
+      // The band is painted by the page base's ::selection rule (base.css, opt-in since cimip-gaps-3 T1 and never part of styles.css), so this page loads it.
+      const base = fs.readFileSync(path.join(pkg, "dist", "base.css"), "utf8");
+      const { page } = await palettePage(`<B.Button variant="primary" id="p">Save</B.Button>`, { palette: "ochre", theme, head: `<style>${base}</style>` });
       const want = await painted(page, theme === "light" ? "black-24" : "black-24");
       for (const state of ["rest", "hover", "press"]) {
         if (state !== "rest") await page.hover("#p");
@@ -422,7 +424,9 @@ describe("a scope's paint is never drawn in forced colours (fix pass 2)", () => 
   test("a tinted scope and a basalt scope under a tint paint no fill of their own in forced colours, so a card's rim beside them is untouched", async () => {
     const jsx = `<B.Card><B.PaletteScope palette="${haze.id}" theme="dark" id="b"><B.Button variant="secondary">Save</B.Button></B.PaletteScope></B.Card><B.PaletteScope palette="${haze.id}" id="h"><p>Words</p></B.PaletteScope>`;
     const { page } = await palettePage(jsx, { palette: accented.id, theme: "light", forcedColors: "active" });
-    for (const sel of ["#b", "#h"]) assert.equal(await style(page, sel, "background-color"), "rgba(0, 0, 0, 0)", `${sel} paints nothing in forced colours`);
+    // Nothing painted is a fill at alpha 0. Chromium reports a forced transparent fill in the system Canvas's channels (rgba(255, 255, 255, 0) where the
+    // scope sets a theme), which paints exactly as transparent black, so the alpha is what is held.
+    for (const sel of ["#b", "#h"]) assert.match(await style(page, sel, "background-color"), /^rgba\(\d+, \d+, \d+, 0\)$/, `${sel} paints nothing in forced colours`);
     await page.close();
   });
 });
@@ -432,7 +436,8 @@ describe("the fieldset-disabled primary inside a basalt scope (the decider's bui
     const button = `<fieldset disabled><B.Button variant="primary" id="d">Held</B.Button></fieldset>`;
     const { page } = await palettePage(`<B.PaletteScope palette="basalt">${button}</B.PaletteScope>`, { palette: "ochre" });
     const { page: plain } = await palettePage(button);
-    for (const p of [page, plain]) await p.hover("#d", { force: true });
+    // The fill eases over duration-fast on hover, so both are read once their transitions have run out.
+    for (const p of [page, plain]) { await p.hover("#d", { force: true }); await settle(p); }
     assert.equal(await style(page, "#d", "background-color"), await style(plain, "#d", "background-color"));
     const { page: under } = await palettePage(`<B.PaletteScope palette="ochre">${button}</B.PaletteScope>`, { palette: "basalt" });
     assert.equal(await style(under, "#d", "background-color"), rgb(ochre.button.primary.fillDisabled.light), "a tint under a basalt root still takes the rule");

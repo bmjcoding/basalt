@@ -8,11 +8,16 @@
   .cell-peek .peek-text { display: block; }
   .cell-peek .peek-seat { float: inline-end; }
   .cell-peek .peek-detail { display: block; clear: both; }
+  /* A popup row's keys are plain (DECISIONS 497, rule 1), on its plate too: tertiary, secondary over the lit row. */
+  .cell-peek[data-kind="row"] .kbd-group { color: var(--basalt-text-tertiary); }
+  .cell-peek[data-kind="row"][data-lit] .kbd-group { color: var(--basalt-text-secondary); }
+  .cell-peek[data-kind="row"] .kbd { height: auto; min-width: 0; padding-inline: 0; border-radius: 0; background: none; color: inherit; }
   @media (forced-colors: active) {
     /* Over the lit row (the only mark of where the keys are) the plate is the lit row's pairing, grown: Highlight with HighlightText for every part, laid over an
        opaque Canvas (a system Highlight may be translucent, and the plate covers rows). */
     .cell-peek[data-lit] { forced-color-adjust: none; background: linear-gradient(Highlight, Highlight), Canvas; border-color: CanvasText; color: HighlightText; }
     .cell-peek[data-lit] * { color: HighlightText !important; }
     .cell-peek[data-lit] .kbd { background: Highlight; border-color: HighlightText; }
+    .cell-peek[data-kind="row"] .kbd { border: 0; background: none; }
   }
 }

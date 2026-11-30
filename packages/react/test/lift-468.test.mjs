@@ -156,7 +156,8 @@ describe("a tall glyph on a text block's line, and a link's logo, move alone", (
     assert.equal(await lift(page, ".basalt-run-rail .basalt-run-mark"), "none", "the horizontal rail's mark sits above its name");
     assert.equal(await lift(page, ".basalt-panel-row-lead > .basalt-icon"), LIFT);
     assert.equal(await lift(page, ".basalt-social-links:not(#large *) .basalt-social-link > .basalt-icon"), LIFT);
-    assert.equal(await lift(page, "#large .basalt-social-link > .basalt-icon"), "none", "a 16 glyph beside 18px text: the capitals are as tall, no lift");
+    // The lift's step gives 0 there, so the translate computes to 0px rather than none: either is no lift.
+    assert.match(await lift(page, "#large .basalt-social-link > .basalt-icon"), /^(none|0px( 0px)?)$/, "a 16 glyph beside 18px text: the capitals are as tall, no lift");
     assert.equal(await lift(page, "[data-swap]"), LIFT, "a replaced glyph keeps the flag of the one it replaces");
     // Astra's red team of #204, item 1: a link that is only a glyph is an icon alone; its ring would stay where the glyph left.
     assert.equal(await page.locator("#glyph-link").getAttribute("data-icon-only"), "");

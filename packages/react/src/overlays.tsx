@@ -98,7 +98,7 @@ export interface SheetContentProps extends Omit<DialogContentProps, "size" | "cl
   step?: string | number;
   /**
    * A side sheet's width. `wide` (`size-sheet-width-wide`, 720px; at most the window less `space-12` from 720, so a strip of scrim stays to press; the
-   * window's width under 720) holds a record the reader reads while the list stays behind it: its body (680) clears `size-breakpoint-container-lg`, so
+   * window's width under 720) holds a record the reader reads while the list stays behind it: its body (679, the 720 counting its 1px rim) clears `size-breakpoint-container-lg`, so
    * the parts inside draw their wide forms. Its title is the page's step, 18/26 (the standard sheet is 16/24; the form dialog keeps 20/28), and its first focus
    * is the title, as a wide dialog's is; `initialFocus` wins. A form stays a form dialog; a whole workspace stays a page. Ignored on `top` and `bottom`.
    */

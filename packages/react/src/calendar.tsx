@@ -168,11 +168,14 @@ function useForm(root: React.RefObject<HTMLDivElement | null>, probe: React.RefO
       const target = media.matches ? 44 : 36;
       const need = 7 * target;
       const box = element.getBoundingClientRect();
-      const width = box.width;
+      // A popup measures while its entry scales it (0.98): every length is read at layout scale, so the room is the one it will have at rest.
+      const laid = parseFloat(getComputedStyle(element).width);
+      const scale = laid > 0 && box.width > 0 ? box.width / laid : 1;
+      const width = box.width / scale;
       let next: { form: Form; room: Room | null };
       if (width >= need) next = { form: "grid", room: null };
       else {
-        const room = roomOf(element, probe.current, box);
+        const room = roomOf(element, probe.current, box, scale);
         if (room && width + room.start + room.end >= need) next = { form: "inset", room };
         else if (place === "sheet") next = { form: "list", room: null };
         else if (place === "inline") next = { form: "fold", room: null };
@@ -192,19 +195,21 @@ function useForm(root: React.RefObject<HTMLDivElement | null>, probe: React.RefO
   return { ...state, had };
 }
 
-/** The inset a calendar may take back: its publisher's, when the calendar sits flush on the publisher's content box. */
-function roomOf(element: HTMLElement, probe: HTMLElement | null, box: DOMRect): Room | null {
+/** The inset a calendar may take back: its publisher's, when the calendar sits flush on the publisher's content box. `scale` is the transform it is
+ * drawn under (a popup's entry), which the publisher's own border and padding are read through for the flush check. */
+function roomOf(element: HTMLElement, probe: HTMLElement | null, box: DOMRect, scale = 1): Room | null {
   const publisher = element.parentElement?.closest<HTMLElement>(PUBLISHERS);
   if (!publisher || !probe) return null;
   const style = getComputedStyle(publisher);
   const outer = publisher.getBoundingClientRect();
-  const left = outer.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-  const right = outer.left + parseFloat(style.borderLeftWidth) + publisher.clientWidth - parseFloat(style.paddingRight);
+  const left = outer.left + (parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft)) * scale;
+  const right = outer.left + (parseFloat(style.borderLeftWidth) + publisher.clientWidth - parseFloat(style.paddingRight)) * scale;
   if (Math.abs(box.left - left) > 0.5 || Math.abs(box.right - right) > 0.5) return null;
-  const reach = probe.getBoundingClientRect();
-  const rtl = getComputedStyle(element).direction === "rtl";
-  const start = Math.max(0, rtl ? reach.right - box.right : box.left - reach.left);
-  const end = Math.max(0, rtl ? box.left - reach.left : reach.right - box.right);
+  // The probe reaches past each side by the inset the panel publishes: read as its own logical insets, so a transform (a popup's entry) and the
+  // reading direction change nothing.
+  const reach = getComputedStyle(probe);
+  const start = Math.max(0, -parseFloat(reach.insetInlineStart) || 0);
+  const end = Math.max(0, -parseFloat(reach.insetInlineEnd) || 0);
   return start + end > 0 ? { start, end } : null;
 }
 

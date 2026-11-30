@@ -36,7 +36,7 @@ describe("what a body gets", () => {
     assert.deepEqual(used('<button data-disclosure aria-controls="a">x</button>'), ["disclosure"]);
     assert.deepEqual(used('<span class="status">x</span> <span class="badge">y</span>'), ["status"]);
     assert.deepEqual(used('<span class="x"><braille-spinner></braille-spinner></span>'), ["braille"]);
-    assert.deepEqual(used('<div role="tablist"></div>'), ["tabs"]);
+    assert.deepEqual(used('<div role="tablist"></div>'), ["fade", "tabs"]);
     assert.deepEqual(used("<input>"), ["forms"]);
     assert.deepEqual(used('<input type="range">'), ["forms", "range"]);
     assert.deepEqual(used("<input type='range'>"), ["forms", "range"]);
@@ -49,14 +49,14 @@ describe("what a body gets", () => {
   });
 
   test("the overlay layer comes in as modules, each by its own markup, attribute or call, with what it needs, and prose that merely names one gets none", () => {
-    assert.deepEqual(used('<button popovertarget="p">x</button>'), ["popover"]);
-    assert.deepEqual(used('<div class="menu" popover></div>'), ["glide", "popover", "menu"], "a menu brings the popup rules and the shared plate");
-    assert.deepEqual(used('<button data-dialog-open="#d">x</button>'), ["dialog"]);
-    assert.deepEqual(used("<dialog>x</dialog>"), ["dialog"], "a native dialog is drawn as the dialog");
-    assert.deepEqual(used('<dialog class="sheet" data-side="top"></dialog>'), ["dialog", "sheet"], "a sheet brings the dialog it is");
-    assert.deepEqual(used('<script>Basalt.openDialog("#d"); Basalt.init();</script>'), ["dialog"]);
-    assert.deepEqual(used('<button data-tooltip="Save">x</button>'), ["popover", "tooltip"]);
-    assert.deepEqual(used('<button data-tooltip="Save" data-tooltip-keys="⌘ S">x</button>'), ["kbd", "popover", "tooltip"], "a tooltip's shortcut brings the chips");
+    assert.deepEqual(used('<button popovertarget="p">x</button>'), ["fade", "popover"]);
+    assert.deepEqual(used('<div class="menu" popover></div>'), ["glide", "fade", "popover", "menu", "peek", "peek-rows"], "a menu brings the popup rules and the shared plate");
+    assert.deepEqual(used('<button data-dialog-open="#d">x</button>'), ["fade", "dialog"]);
+    assert.deepEqual(used("<dialog>x</dialog>"), ["fade", "dialog"], "a native dialog is drawn as the dialog");
+    assert.deepEqual(used('<dialog class="sheet" data-side="top"></dialog>'), ["fade", "dialog", "sheet"], "a sheet brings the dialog it is");
+    assert.deepEqual(used('<script>Basalt.openDialog("#d"); Basalt.init();</script>'), ["fade", "dialog"]);
+    assert.deepEqual(used('<button data-tooltip="Save">x</button>'), ["fade", "popover", "tooltip"]);
+    assert.deepEqual(used('<button data-tooltip="Save" data-tooltip-keys="⌘ S">x</button>'), ["kbd", "fade", "popover", "tooltip"], "a tooltip's shortcut brings the chips");
     assert.deepEqual(used('<span class="plate"></span>'), ["glide"]);
     assert.deepEqual(used("<p>A popover, a menu, a dialog and a toast are words here.</p>"), []);
   });
@@ -70,7 +70,7 @@ describe("what a body gets", () => {
     assert.deepEqual(used('<input type="text" class="input">'), ["forms"]);
     assert.deepEqual(used('<button class="btn" aria-pressed="false">x</button>'), ["toggle"]);
     assert.deepEqual(used('<button aria-pressed="true" class="btn" data-variant="ghost">x</button>'), ["toggle"], "the attribute may come first");
-    assert.deepEqual(used('<div class="segment"><button aria-pressed="true">x</button></div>'), ["segment"], "a segment's buttons are not toggles");
+    assert.deepEqual(used('<div class="segment"><button aria-pressed="true">x</button></div>'), ["segment", "fade"], "a segment's buttons are not toggles");
     assert.deepEqual(used('<span class="btn-check"></span>'), ["toggle"]);
     assert.deepEqual(used('<button class="btn" data-loops-toggle aria-pressed="false">x</button>'), ["toggle", "loops"]);
     assert.deepEqual(used("<script>Basalt.loops.set(true); Basalt.init();</script>"), ["loops"]);
@@ -80,12 +80,12 @@ describe("what a body gets", () => {
   test("tables and filters come in as modules, each by its own markup: a plain table brings the table alone, and prose that merely names one gets none", () => {
     assert.deepEqual(used("<table><tr><td>x</td></tr></table>"), ["table"], "a plain table is the table module only");
     assert.deepEqual(used('<p class="table-hint" hidden></p>'), ["table"], "the scroll hint is the table module's");
-    assert.deepEqual(used("<table data-fixed><tr><td>x</td></tr></table>"), ["glyph", "peek", "table", "still-table"], "a fixed table brings the still table, with the glyphs its sort seat draws and the plate its cut cells open (peek)");
-    assert.deepEqual(used("<table><thead><tr><th data-sortable>x</th></tr></thead></table>"), ["glyph", "peek", "table", "still-table"], "a sortable header does too");
-    assert.deepEqual(used('<table data-pinned="1"><tr><td>x</td></tr></table>'), ["glyph", "peek", "table", "still-table"]);
-    assert.deepEqual(used('<div class="table-empty">x</div>'), ["glyph", "peek", "table", "still-table"], "the empty row's block names the still table");
-    assert.deepEqual(used('<div class="filter" data-label="Status"><label><input type="checkbox" value="a"> A</label></div>'), ["glyph", "forms", "choice", "glide", "filter", "popover"], "a filter brings the checklist's popup, its plate, the glyphs and the boxes, whichever form the count picks");
-    assert.deepEqual(used('<p class="filter-result">Showing 3 of 24 runs</p>'), ["glyph", "choice", "glide", "filter", "popover"], "so does the result line, which the filter writes");
+    assert.deepEqual(used("<table data-fixed><tr><td>x</td></tr></table>"), ["glyph", "table", "still-table", "peek"], "a fixed table brings the still table, with the glyphs its sort seat draws and the plate its cut cells open (peek)");
+    assert.deepEqual(used("<table><thead><tr><th data-sortable>x</th></tr></thead></table>"), ["glyph", "table", "still-table", "peek"], "a sortable header does too");
+    assert.deepEqual(used('<table data-pinned="1"><tr><td>x</td></tr></table>'), ["glyph", "table", "still-table", "peek"]);
+    assert.deepEqual(used('<div class="table-empty">x</div>'), ["glyph", "table", "still-table", "peek"], "the empty row's block names the still table");
+    assert.deepEqual(used('<div class="filter" data-label="Status"><label><input type="checkbox" value="a"> A</label></div>'), ["glyph", "forms", "choice", "glide", "fade", "filter", "popover", "peek", "peek-rows"], "a filter brings the checklist's popup, its plate, the glyphs and the boxes, whichever form the count picks");
+    assert.deepEqual(used('<p class="filter-result">Showing 3 of 24 runs</p>'), ["glyph", "choice", "glide", "fade", "filter", "popover", "peek", "peek-rows"], "so does the result line, which the filter writes");
     assert.deepEqual(used("<p>A sortable table, a still table, a filter, a chip and a result line are words here.</p>"), []);
     // cimip-gaps-3 T3: cut text is read on the peek module's plate, which a page that clamps text gets without the table.
     assert.deepEqual(used('<p data-lines="2">A long description</p>'), ["peek"], "bare data-lines brings peek and no table");
@@ -146,8 +146,8 @@ describe("what a body gets", () => {
   });
 
   test("the palette brings the rows and the kbd it needs, in the manifest's order", () => {
-    assert.deepEqual(used("<button data-open-palette>Commands</button>"), ["kbd", "rows", "glide", "palette"]);
-    assert.deepEqual(used('<script>Basalt.init({ palette: { groups: [] } })</script>'), ["kbd", "rows", "glide", "palette"]);
+    assert.deepEqual(used("<button data-open-palette>Commands</button>"), ["kbd", "rows", "glide", "fade", "palette", "peek", "peek-rows"]);
+    assert.deepEqual(used('<script>Basalt.init({ palette: { groups: [] } })</script>'), ["kbd", "rows", "glide", "fade", "palette", "peek", "peek-rows"]);
   });
 
   test("an icon is drawn when its name is quoted in the body or a module in use draws it, and not for a word in prose", () => {
@@ -172,8 +172,8 @@ describe("what a body gets", () => {
   });
 
   test("the example bodies get the modules their markup needs", () => {
-    assert.deepEqual(used(EXAMPLES.static), ["glyph", "topbar", "kbd", "disclosure", "table", "code", "status", "stats", "progress", "copy", "theme"]);
-    assert.deepEqual(used(EXAMPLES.interactive), ["glyph", "topbar", "kbd", "forms", "select", "rows", "glide", "tabs", "disclosure", "table", "code", "stats", "palette", "copy", "theme"]);
+    assert.deepEqual(used(EXAMPLES.static), ["glyph", "topbar", "kbd", "fade", "disclosure", "table", "code", "status", "stats", "progress", "copy", "theme"]);
+    assert.deepEqual(used(EXAMPLES.interactive), ["glyph", "topbar", "kbd", "forms", "select", "rows", "glide", "fade", "tabs", "disclosure", "table", "code", "stats", "palette", "copy", "theme", "peek", "peek-rows"]);
   });
 });
 
@@ -236,7 +236,7 @@ describe("the body's own parts", () => {
     assert.deepEqual(used('<!-- <span data-glyph="home"></span> <dialog class="sheet"></dialog> -->\n<p>x</p>'), []);
     assert.deepEqual(used('<p>x</p>\n<script>\n// Basalt.sparkline("x"); a data-glyph="close" on a .sheet\n/* <span data-dialog-open="#d"></span> */\nvar a = 1;\n</script>'), []);
     assert.deepEqual(used('<style>/* .sheet { } [data-glyph] */ .x { color: red }</style><p>x</p>'), []);
-    assert.deepEqual(used('<p>x</p><script>var url = "http://a.test/data-glyph"; var re = /\\/\\/ data-dialog-open/;</script>'), ["glyph", "dialog"], "a // inside a string or a regular expression is not a comment");
+    assert.deepEqual(used('<p>x</p><script>var url = "http://a.test/data-glyph"; var re = /\\/\\/ data-dialog-open/;</script>'), ["glyph", "fade", "dialog"], "a // inside a string or a regular expression is not a comment");
     assert.deepEqual(used("<!-- basalt:use glyph -->\n<!-- data-glyph in prose -->"), ["glyph"]);
     // A real use beside a comment still counts, in markup and in code; the init call is not made for one written in a comment.
     assert.deepEqual(used('<!-- one -->\n<span data-glyph="home"></span>\n<script>// Basalt.sparkline\nBasalt.sparkline("x");</script>'), ["glyph", "sparkline"]);
@@ -251,7 +251,7 @@ describe("the body's own parts", () => {
     assert.ok(!glyph.html.includes("dialog.sheet") && !glyph.html.includes("showModal"), "no sheet or dialog in the page");
     assert.ok(glyph.html.includes("addGlyphs") && !glyph.html.includes('"close":['), "the table holds the glyph it names and no other");
     // The sheet alone draws none.
-    assert.deepEqual(used('<dialog class="panel float modal sheet" data-side="right"><h2 class="dialog-title">x</h2></dialog>'), ["dialog", "sheet"]);
+    assert.deepEqual(used('<dialog class="panel float modal sheet" data-side="right"><h2 class="dialog-title">x</h2></dialog>'), ["fade", "dialog", "sheet"]);
     // The modules that draw a glyph themselves bring the part and the glyphs they draw (the menu's pause row draws pause, DECISIONS 326).
     const bar = compose('<header class="topbar"><div class="topbar-inner"><a class="brand" href="#">x</a><nav class="topbar-links" aria-label="Primary"><a href="#">a</a></nav></div></header>', { fonts: false });
     assert.ok(["glyph", "sheet", "dialog", "nav", "glide", "topbar", "topbar-nav"].every((n) => bar.modules.includes(n)), bar.modules.join(", "));
@@ -356,9 +356,10 @@ describe("the command line", () => {
       assert.equal(r.status, 0, r.stderr);
       assert.equal(r.stderr, "");
       assert.equal(r.stdout.trim(), usageText(["palette"], { parts: path.join(skillDir, "parts") }).trim());
-      // the palette alone: it builds its own rows and key chips, so their usage is not printed, only a line that says so
-      const heads = [...r.stdout.matchAll(/^# (\w+)/gm)].map((m) => m[1]);
-      assert.deepEqual(heads, ["palette"]);
+      // the palette: it builds its own rows and key chips, so their usage is not printed, only a line that says so; the modules it requires and
+      // does not build print whole: the fade (cimip-gaps-3 T7, DECISIONS 395 to 400) and the popup rows' plate with the peek it sits on (m4, DECISIONS 405, 409)
+      const heads = [...r.stdout.matchAll(/^# ([\w-]+)/gm)].map((m) => m[1]);
+      assert.deepEqual(heads, ["palette", "fade", "peek", "peek-rows"]);
       assert.ok(r.stdout.includes(usageOf("palette").trim()), "the palette's usage is printed whole");
       assert.match(r.stdout, /Its script builds the markup of kbd, rows and glide: nothing to add\. If your page uses one itself, print its usage by name\./);
       for (const name of ["kbd", "rows", "glide"]) assert.ok(!r.stdout.includes(usageOf(name).trim()), `${name}'s usage is not printed with the palette`);
@@ -374,7 +375,7 @@ describe("the command line", () => {
       assert.ok(range.stdout.includes(usageOf("forms").trim()));
       // named, the built modules print too, each with what brings it in
       const named = run(["--usage", "palette", "kbd", "rows"], dir);
-      assert.deepEqual([...named.stdout.matchAll(/^# (\w+)/gm)].map((m) => m[1]), ["palette", "kbd", "rows"]);
+      assert.deepEqual([...named.stdout.matchAll(/^# ([\w-]+)/gm)].map((m) => m[1]), ["palette", "fade", "peek", "peek-rows", "kbd", "rows"]);
       for (const name of ["kbd", "rows"]) {
         for (const cls of manifest.modules[name].classes ?? []) assert.ok(named.stdout.includes(`.${cls}`), `${name}: .${cls} is listed`);
         for (const attr of manifest.modules[name].attrs ?? []) assert.ok(named.stdout.includes(attr), `${name}: ${attr} is listed`);
@@ -456,17 +457,22 @@ describe("modules map to the index and the usage texts", () => {
   // What the old cheat sheet was: now SKILL.md's index of modules and the usage text of the core and each module. A class or attribute in
   // any of them is held to the same rules the cheat sheet was, so a fact that moved out of SKILL.md is still checked.
   const sheet = [indexSection, ...usageNames.map(usageOf)].join("\n");
-  const owner = (cls) => (manifest.core.classes.includes(cls) ? "core" : modules.find((m) => (manifest.modules[m].classes ?? []).includes(cls)));
+  // A class no module owns, styled by a sheet compose adds for it: a palette scope is drawn by parts/palette-rules.css (cimip-gaps-3 T9, T10; DECISIONS 403, 422).
+  const sheets = { "palette-scope": "palette-rules" };
+  const owner = (cls) => (manifest.core.classes.includes(cls) ? "core" : (sheets[cls] ?? modules.find((m) => (manifest.modules[m].classes ?? []).includes(cls))));
   const cssOf = (name) => part(name, "css");
-  // classes and attributes in code spans
-  const classesOf = (text) => [...new Set([...text.matchAll(/`([^`]+)`/g)].flatMap((m) => [...m[1].matchAll(/(?<![\w\d.-])\.([a-z][\w-]*)/g)].map((c) => c[1])))];
+  // classes and attributes in code spans. A fenced block is not an inline span: it is skipped (its markup's classes are read from class="…"), or its
+  // three backticks would pair with the next inline span and read the prose between as code. A path (`node .agent/skills/…`), a call (`.set(true)`) and
+  // the file types the diagram usage names are not classes.
+  const fileTypes = new Set(["drawio", "vsdx", "lucid"]);
+  const classesOf = (text) => [...new Set([...text.replace(/```[^\n]*\n[\s\S]*?```/g, "").matchAll(/`([^`]+)`/g)].flatMap((m) => [...m[1].matchAll(/(?<![\w\d.-])\.([a-z][\w-]*)(?![\w/(-])/g)].map((c) => c[1]).filter((c) => !fileTypes.has(c))))];
   const classes = classesOf(sheet);
   const attrs = [...new Set([...sheet.matchAll(/(?<![\w-])(data-[a-z-]+)/g)].map((m) => m[1]))];
 
   test("every class in the index and the usage texts belongs to the core or to exactly one module, and that part's CSS styles it", () => {
     assert.ok(classes.length > 60, `found ${classes.length} classes in the index and the usage texts`);
     for (const cls of classes) {
-      const owners = [...(manifest.core.classes.includes(cls) ? ["core"] : []), ...modules.filter((m) => (manifest.modules[m].classes ?? []).includes(cls))];
+      const owners = [...(manifest.core.classes.includes(cls) ? ["core"] : []), ...(sheets[cls] ? [sheets[cls]] : []), ...modules.filter((m) => (manifest.modules[m].classes ?? []).includes(cls))];
       assert.equal(owners.length, 1, `.${cls} is claimed by ${owners.join(", ") || "nothing"}`);
       assert.ok(new RegExp(`\\.${cls}(?![\\w-])`).test(cssOf(owners[0])), `.${cls} is not in ${owners[0]}'s CSS`);
     }
@@ -477,6 +483,7 @@ describe("modules map to the index and the usage texts", () => {
       const own = owner(cls);
       const got = used(`<div class="${cls}">x</div>`);
       if (own === "core") assert.ok(!got.length || cls === "tap", `.${cls} is core but pulled in ${got.join(", ")}`);
+      else if (Object.values(sheets).includes(own)) assert.deepEqual(got, [], `.${cls} is drawn by ${own}, which a page composed with palettes gets (the palettes tests), and brings no module`);
       else assert.ok(got.includes(own), `.${cls} should bring ${own}, got ${got.join(", ") || "nothing"}`);
     }
   });
@@ -497,13 +504,18 @@ describe("modules map to the index and the usage texts", () => {
     const wires = { "data-tabs": "tabs", "data-disclosure": "disclosure", "data-copy": "copy", "data-copy-text": "copy", "data-open-palette": "palette", "data-theme-toggle": "theme", "data-kbd": "kbd", "data-kbd-hint": "kbd", "data-palette": "palette", "data-doc": "kbd", "data-dialog-open": "dialog", "data-dialog-close": "dialog", "data-tooltip": "tooltip", "data-tooltip-keys": "kbd", "data-glyph": "glyph" };
     const behaviour = attrs.filter((a) => a in wires);
     assert.ok(behaviour.length >= 6);
-    for (const attr of behaviour) assert.ok(used(`<div ${attr}></div>`).includes(wires[attr]), `${attr} should bring ${wires[attr]}`);
+    // data-palette on a script is the palette's items; on any other element it names a palette scope (cimip-gaps-3 T9, DECISIONS 403)
+    const markup = (attr) => (attr === "data-palette" ? `<script type="application/json" ${attr}>{}</script>` : `<div ${attr}></div>`);
+    for (const attr of behaviour) assert.ok(used(markup(attr)).includes(wires[attr]), `${attr} should bring ${wires[attr]}`);
   });
 
   test("every usage text names only classes of its own module, the modules it requires, the core, or a mention listed here, and each brings its module", () => {
-    // A usage may point at one class of another module, said here so it is on purpose (the theme choice is a .segment radio group and its icon form opens a .menu; the core's `.hint` is a forms class; a braille spinner sits in a `.status`).
+    // A usage may point at one class of another module, said here so it is on purpose (the theme choice is a .segment radio group and its icon form opens a .menu; the core's `.hint` is a forms class; a braille spinner sits in a `.status`; the core's figures rule names `.badge` and `.status` as tabular, m2; a dlist's label may be a `.status`, Geometry PR 2).
+    // Read with the fences skipped (above), the texts also point at: the bar's skip link finding an .app-header, a meter that is not a .progress, a stat's
+    // .popover-title, the filter's .table-wrap, a dialog holding a .code, the release page's .pane-layout, the app shell's account .menu, the tab bar's
+    // .app-shell and .version-link, the stage's .ambient-mark and the type layout's .stage.
     // The loop hold names the menu row it can be (a .menu-item). The app shell names the phone tab bar that goes in it; the tab bar names the sheet and the nav rows of its More cell (a page that uses them brings them by their own markup).
-    const mentions = { core: ["hint", "text-lead"], braille: ["status"], loops: ["btn-check", "menu-item", "menu-item-label"], "app-shell": ["tab-bar"], "tab-bar": ["sheet", "nav", "dialog-title"], stage: ["topbar"], ambient: ["stage-art", "framed-frame"], theme: ["segment", "menu", "menu-item", "menu-item-label"], palettes: ["segment", "menu-item", "menu-text"] };
+    const mentions = { core: ["hint", "text-lead", "badge", "status"], topbar: ["app-header"], braille: ["status"], dlist: ["status"], meter: ["progress"], stats: ["popover-title"], filter: ["table-wrap"], dialog: ["code"], release: ["pane-layout"], loops: ["btn-check", "menu-item", "menu-item-label"], "app-shell": ["tab-bar", "menu"], "tab-bar": ["sheet", "nav", "dialog-title", "app-shell", "version-link"], stage: ["topbar", "ambient-mark"], "type-layout": ["stage"], ambient: ["stage-art", "framed-frame"], theme: ["segment", "menu", "menu-item", "menu-item-label"], palettes: ["segment", "menu-item", "menu-text", "palette-scope"] };
     const needed = (name) => {
       const set = new Set([name]);
       for (let grew = true; grew;) { grew = false; for (const n of [...set]) for (const r of manifest.modules[n]?.requires ?? []) if (!set.has(r)) { set.add(r); grew = true; } }
@@ -516,7 +528,7 @@ describe("modules map to the index and the usage texts", () => {
         const own = owner(cls);
         assert.ok(own, `${name}'s usage names .${cls}, which no module or the core owns`);
         assert.ok(own === "core" || needed(name).has(own) || (mentions[name] ?? []).includes(cls), `${name}'s usage names .${cls}, which belongs to ${own}, a module ${name} does not need`);
-        if (own !== "core") assert.ok(used(`<div class="${cls}">x</div>`).includes(own), `.${cls} in ${name}'s usage should bring ${own}`);
+        if (own !== "core" && !Object.values(sheets).includes(own)) assert.ok(used(`<div class="${cls}">x</div>`).includes(own), `.${cls} in ${name}'s usage should bring ${own}`);
       }
       for (const cls of mentions[name] ?? []) assert.ok(named.has(cls), `${name}'s listed mention .${cls} is no longer in its usage`);
     }

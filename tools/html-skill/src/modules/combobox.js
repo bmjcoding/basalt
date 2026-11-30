@@ -42,7 +42,8 @@
       if (description) described = true;
       var value = li.hasAttribute('data-value') ? li.getAttribute('data-value') : label;
       var node = el('div', 'combobox-option', { role: 'option', id: id + '-' + i, 'aria-selected': 'false', 'tabindex': '-1' },
-        '<span class="combobox-check" aria-hidden="true"></span><span class="combobox-option-label"></span>' + (description ? '<span class="combobox-option-description"></span>' : ''));
+        // The check's seat is at the row's end (DECISIONS 497), kept on every row, so a label never moves when its row is chosen.
+        '<span class="combobox-option-label"></span>' + (description ? '<span class="combobox-option-description"></span>' : '') + '<span class="combobox-check" aria-hidden="true"></span>');
       node.querySelector('.combobox-option-label').textContent = label;
       if (description) { node.setAttribute('data-described', ''); node.querySelector('.combobox-option-description').textContent = description; }
       var disabled = li.getAttribute('aria-disabled') === 'true' || li.hasAttribute('disabled');
@@ -83,7 +84,7 @@
       selected = opt;
       opts.forEach(function (o) {
         o.node.setAttribute('aria-selected', o === opt ? 'true' : 'false');
-        o.node.firstChild.innerHTML = o === opt ? '%glyph-svg:check%' : '';
+        o.node.lastChild.innerHTML = o === opt ? '%glyph-svg:check%' : '';
       });
       if (hidden) hidden.value = opt ? opt.value : '';
       if (!keepText) input.value = opt ? opt.label : '';
@@ -92,7 +93,9 @@
       root.dispatchEvent(new CustomEvent('comboboxchange', { bubbles: true, detail: { value: selected ? selected.value : '', label: selected ? selected.label : '' } }));
     }
     // The popup's port: its rows and the plate, scrolling and fading (cimip-gaps-3 t7). Made the first time it is asked for.
-    function portOf() { return _.port(pop, 'combobox-scroll', { axis: 'block' }); }
+    // Never a tab stop: the field keeps focus and Tab leaves (a browser makes a scroller with nothing focusable in it a stop of its own, as a list that
+    // matched nothing is).
+    function portOf() { var box = _.port(pop, 'combobox-scroll', { axis: 'block' }); if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1'); return box; }
     function visible() { return opts.filter(function (o) { return !o.node.hidden; }); }
     function light(opt, byPointer) {
       if (lit) lit.node.removeAttribute('data-highlighted');
@@ -138,8 +141,9 @@
       nameList();
       place();
       unglide = _.glide(portOf(), plate, { active: '[data-highlighted]', attr: 'data-highlighted', press: '.combobox-option' });
-      // A cut option opens whole on the row plate (the peek module; micro-details m4, G4). A disabled option the keys pass over is whole at rest (combobox.css).
-      _.peekRows({ host: portOf(), row: '.combobox-option', lit: '.combobox-option[data-highlighted]', label: '.combobox-option-label', desc: '.combobox-option-description', skip: '[aria-disabled="true"]', port: '.combobox-scroll', again: place });
+      // A cut option opens whole on the row plate (the peek module; micro-details m4, G4). The keys reach a disabled option too, as React's, so it is cut and answered
+      // the same way.
+      _.peekRows({ host: portOf(), row: '.combobox-option', lit: '.combobox-option[data-highlighted]', label: '.combobox-option-label', desc: '.combobox-option-description', skip: ':not(*)', port: '.combobox-scroll', again: place });
       // Placed again as what is seen changes (an on-screen keyboard, a pinch) and when a row grows whole, as popover.js's own popups are.
       pop.__again = place;
       window.addEventListener('resize', place);
@@ -205,7 +209,8 @@
     });
     input.addEventListener('input', function () {
       if (input.value === '' && selected) clear();
-      if (isOpen) { filter(); light(null); place(); } else if (input.value !== '') open('typing');
+      // The lit row stays while it still matches, as React's does; filter() clears one the filter hides (DECISIONS 523).
+      if (isOpen) { filter(); place(); } else if (input.value !== '') open('typing');
     });
     input.addEventListener('click', function () { if (!isOpen) open('click'); });
     root.addEventListener('focusout', function (e) {

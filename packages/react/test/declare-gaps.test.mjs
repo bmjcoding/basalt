@@ -273,7 +273,8 @@ describe("SegmentedControl: fullWidth, a Field's control, one tab stop on the ch
     const group = page.locator("#sev");
     const widths = await group.locator(".basalt-segment").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
     for (const w of widths) near(w, widths[0], "equal segments", 0.05);
-    const box = await group.evaluate((el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return { w: r.width, pad: parseFloat(s.paddingLeft), gap: parseFloat(s.columnGap) }; });
+    // The track's padding and gap are the scroll port's since cimip-gaps-3 t7 (DECISIONS 399: the port holds the segments and the pill).
+    const box = await group.evaluate((el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el.querySelector(".basalt-segmented-scroll")); return { w: r.width, pad: parseFloat(s.paddingLeft), gap: parseFloat(s.columnGap) }; });
     near(widths.reduce((a, b) => a + b, 0) + 3 * box.gap + 2 * box.pad, box.w, "the segments fill the control");
     const column = await page.evaluate(() => document.querySelector("#sev").closest(".basalt-field").getBoundingClientRect().width);
     near(box.w, column, "the control fills the column");

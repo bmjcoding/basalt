@@ -42,7 +42,8 @@
   .explainer > * { margin: 0; color: var(--basalt-text-secondary); }
   .explainer > * + * { margin-block-start: var(--basalt-space-2); }
   .explainer > .explainer-title + * { margin-block-start: var(--basalt-space-1); }
-  .explainer > .explainer-title { color: var(--basalt-text-primary); font-size: var(--basalt-text-base-size); font-weight: var(--basalt-font-weight-semibold); }
+  /* The title is the popover's, its own size's line, 14 on 20. */
+  .explainer > .explainer-title { color: var(--basalt-text-primary); font-size: var(--basalt-text-base-size); line-height: var(--basalt-text-base-line-height); font-weight: var(--basalt-font-weight-semibold); }
   /* A long press opens it on touch: the header raises no text selection or callout. */
   th[data-explained] .sort { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 

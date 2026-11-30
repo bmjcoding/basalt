@@ -150,7 +150,10 @@ describe("Carousel", () => {
     const { page, errors } = await open(`<div style={{ width: 1180 }}>${SLIDES}</div>`);
     const region = page.locator("section.basalt-carousel");
     assert.equal(await region.getAttribute("aria-roledescription"), "carousel");
-    assert.equal(await page.getByRole("region", { name: "Workshops" }).count(), 1, "a named section is a region");
+    // The section is a named group and the scrolling track the one region the title names (DECISIONS 522), so no two landmarks share a name.
+    assert.equal(await region.getAttribute("role"), "group");
+    assert.equal(await page.getByRole("group", { name: "Workshops" }).count(), 1, "the carousel is a group named by its title");
+    assert.equal(await page.getByRole("region", { name: "Workshops" }).count(), 1, "one region, the track, is named by the title");
     const slides = page.locator('[aria-roledescription="slide"]');
     assert.equal(await slides.count(), 6);
     assert.equal(await slides.nth(2).getAttribute("aria-label"), "3 of 6");
@@ -316,6 +319,8 @@ function Probe() {
     const { page } = await open(`<Jobs hiddenAtFirst={["quote"]} />`, {}, TABLE);
     await page.getByRole("button", { name: "Columns" }).click();
     const items = page.getByRole("menuitemcheckbox");
+    // The menu opens a frame or more after the press: its rows are read once they are there.
+    await items.first().waitFor();
     assert.deepEqual(await items.allTextContents(), ["Owner", "Quote"]);
     assert.equal(await items.nth(0).getAttribute("aria-checked"), "true");
     assert.equal(await items.nth(1).getAttribute("aria-checked"), "false");
@@ -328,6 +333,7 @@ function Probe() {
     const [cell, button] = [await box(page.getByTestId("h-actions")), await box(more)];
     assert.ok(Math.abs(button.x - cell.x - (cell.width - button.width) / 2) <= 1);
     await more.click();
+    await page.getByRole("menuitem").first().waitFor();
     assert.equal(await page.getByRole("menuitem", { name: "Delete…" }).count(), 1);
   });
 

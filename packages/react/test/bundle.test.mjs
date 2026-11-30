@@ -150,7 +150,22 @@ async function lazyGraph(names, extra = "") {
 // increase alone. Button 19,959 to 20,286 (+327); Drawer 21,210 to 21,537 (+327); LoopsToggleIcon 20,499 to 20,830 (+331); SheetHeader 82,499 to 82,829 (+330); SearchDialog 101,204 to 101,536 (+332); ToastProvider 102,424 to 102,750 (+326); NotificationCentre 169,601 to 169,933 (+332); Toolbar set 60,824 to 61,154 (+330); ReleaseNotes 70,453 to 70,781 (+328). (LoopsToggle, +330, stays under its 40,000.)
 // The look port, M1 (DECISIONS 497, rule 1), measured with this file's own graph() on origin/main 6d487238 and on the head (not by running this file,
 // DECISIONS 359): `Kbd plain` adds 52 to Kbd's static graph, 11,784 to 11,836; main was already over its 11,000, so the limit rises by the increase alone, to 11,052.
-for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_736], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 20_286], ["Kbd", 11_052], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_830], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 21_537]]) {
+// The tests resume (DECISIONS 517; the R2 group). This file ran last on 22 Nov ("Full run, part 1"); from then until 29 Nov limits were raised from copies of
+// graph() and bundle() run while tests were paused, and some were kept under main's own figure ("main's overrun, not absorbed"). On the R2 head each failing
+// limit was measured with this file's own functions, and its growth was traced merge by merge: the package built at every first-parent merge of main from
+// #124 (23 Nov) to #233, each part measured with the same function (all lazy files left out of the static graph, so the lazy popups' sharing, fixed on this
+// head in build.mjs, does not hide a module's own growth). Every byte of growth below came from a merged, decided feature, named by its PR and DECISIONS
+// entry; nothing was an eager import or a lost split once build.mjs's lazy popups (the date popup, the bubble colours' popup and the composer's tray) were
+// built with Base UI inlined and ChoiceCard left display.tsx. Each limit below is the head's measure rounded up to the next 50. The merges: #141 a pressed
+// toggle's held Pause and crossfade (361); #158 and #161 T2 and T5 (394, 396); #162 t7, cut content fades (399); #172 to #181 micro-details m1 to m7
+// (405, 409, 419); #177 T9 palettes and icon sets (403); #184 Take A' cards; #186, #197 the file drop (460, 466); #188 the calendar (464); #193, #196, #206
+// the chat round's messenger, composer and bubble colours (462, 465, 485, 493); #200 the confirmation colour (468, 473); #201 the morphs (468, 477); #203 the
+// scroll-fade fix (479); #204 the icon lift (468, 470, 489); #205, #208, #209, #211 the logic audit's fixes (480); #210, #220 the agent trace (486, 501,
+// 505); #212 code block lines (488, 501); #216 to #227 the look port (497 to 500); #229 the event trace (507, 508); #233 geometry (511 to 516). The lazy
+// notification shape (#205) reads Base UI's form context, which a Button's chunk also reaches, so a Button-based graph carries one more shared chunk (+86).
+// Tests resume: Sparkline 9,831 (#209 +134, #222 +1; 9,736 to 9,850); Button 20,623 and Drawer 21,863 (#204 +216, #205's shared chunk +86; 20,286 to
+// 20,650 and 21,537 to 21,900).
+for (const [name, limit] of [["Spinner", 2_500], ["Sparkline", 9_850], ["Skeleton", 2_500], ["Badge", 3_000], ["NumberTicker", 7_000], ["Button", 20_650], ["Kbd", 11_052], ["AmbientMark", 1_500], ["LoopsToggle", 40_000], ["LoopsToggleIcon", 20_830], ["Reflow", 8_000], ["createTravellers", 1_000], ["entranceVerdict", 2_000], ["Listbox", 10_215], ["OpenList", 2_500], ["NoticeBar", 2_000], ["SearchTrigger", 5_500], ["SearchResult", 2_000], ["Drawer", 21_900]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -199,7 +214,8 @@ test("the image viewer's dialog is its own lazy module: imported only by import(
 // micro-details m3 PR 3, forms (F5; DECISIONS 405, 409), measured with this file's own graph() on origin/main e77b083e and on the m3 head merged with it: SearchDialog
 // takes inputProps (a search over code or ids turns the browser's correction off), 99,456 on main and 99,491 on the head (+35), so 99,467 to 99,492 (the head's figure
 // plus one byte, the test being strict).
-for (const [name, limit] of [["SheetHeader", 82_829], ["SearchDialog", 101_536]]) {
+// Tests resume: SearchDialog 102,542 (#208 +231, #204 +226, #217 the look port's dialogs +458, #222 +9; 101,536 to 102,550).
+for (const [name, limit] of [["SheetHeader", 82_829], ["SearchDialog", 102_550]]) {
   test(`${name} alone, with splitting, loads Base UI's dialog and the close button and no command panel (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes (limit ${limit})`);
@@ -223,7 +239,11 @@ for (const [name, limit] of [["SheetHeader", 82_829], ["SearchDialog", 101_536]]
 // Icon details PR 2 (DECISIONS 468): SwitchRow's seat morphs (check-seat.tsx, the control's glyph slot, and Base UI's Checkbox.Indicator, which reads the
 // checked state). Measured with this file's graph() on origin/main c939fdc7 and on the PR 2 head merged with it: 28,785 to 29,716 (+931), so the limit rises by
 // that alone, 25,500 to 26,431. Main was already over its limit, by 3,285 (main's own overrun, recorded here and not absorbed).
-for (const [name, limit, baseUi] of [["TextButton", 11_981, true], ["SwitchRow", 26_431, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 39_702, true], ["LinkTabs", 147_431, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 804, false], ["CONFIRM_MS", 404, false]]) {
+// Tests resume: TextButton 12,231 (#204 +158, #205's shared chunk +86; 11,981 to 12,250); SwitchRow 26,686 (#201 the morphs, #204 +156; 26,431 to
+// 26,700); OptionChips 40,197 (#188's chips, option-chips.js +925, #204 +148; 39,702 to 40,200); LinkTabs 154,996, main's overrun absorbed at last (T9
+// recorded main at 153,687 against 146,522): #162 t7's fades +7,200, #176 m1 +1,082, #180 m4 +3,272, then #177 T9 +748, #184 +159, #204 +148, #219 the
+// look port's M1 +52, and the glide's travel restored on this head (plate.tsx, +174: a row's first resize report no longer snaps the plate) (147,431 to 155,200).
+for (const [name, limit, baseUi] of [["TextButton", 12_250, true], ["SwitchRow", 26_700, true], ["SwitchRowGroup", 11_600, true], ["OptionChips", 40_200, true], ["LinkTabs", 155_200, true], ["LinkTab", 3_900, false], ["TabsPanels", 900, false], ["useConfirm", 804, false], ["CONFIRM_MS", 404, false]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -272,7 +292,9 @@ test("the theme's hook adds nothing to a bundle that does not import it, and is 
 
 test("Button alone stays small and pulls in neither Shiki nor other Base UI parts", async () => {
   const { bytes, inputs } = await bundle("Button");
-  assert.ok(bytes < 30_000, `Button bundle is ${bytes} bytes`);
+  // Tests resume (DECISIONS 517, see the note above the first limits): 30,663 on the R2 head (#201 the morphs +128, #204 the icon lift +432, #220 the agent
+  // trace's glyph stillness +188; 30,000 to 30,700).
+  assert.ok(bytes < 30_700, `Button bundle is ${bytes} bytes`);
   assert.ok(!inputs.some((f) => f.includes("shiki")), "Shiki is in a Button-only bundle");
   assert.ok(!inputs.some((f) => /@base-ui\/react\/esm\/(menu|dialog|select)\//.test(f)), "unrelated Base UI parts are in a Button-only bundle");
 });
@@ -287,7 +309,9 @@ test("Nav, NavGroup and NavItem carry the shared pill and the rail's tooltip, an
   // in the shared module Nav uses, though Nav's kind marks nothing. 125,241 to 126,323 (+1,082; 125,000 to 126,082, by the increase alone: main was already 241 over).
   // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main 091bbd19 (m1, m5, m7) and on the m3 head merged with it. A limit main was under becomes the head's figure plus one byte (the test is strict), with no rounding; a limit main was already over rises by this branch's increase alone, so main's own overrun stays its own: the rail's tooltip draws its shortcut as a bound chip (shortcut.ts's table). Nav 126,323 on main (241 over before m1, kept by m1's
   // rule), 127,519 on the head (+1,196), so 126,082 to 127,278.
-  assert.ok(bytes < 127_278, `Nav bundle is ${bytes} bytes`);
+  // Tests resume: 129,833 on the R2 head (#200 +194, #201 +128, #204 +368, #219 the look port's M1 +52, #220 +186, #224 -6, and the lazy popups' Base UI,
+  // which bundle() inlines, now built on their own, and the glide's travel restored (plate.tsx +174); 127,278 to 130,050).
+  assert.ok(bytes < 130_050, `Nav bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(menu|dialog|select|popover|combobox)\//.test(f)), "an unrelated Base UI part is in a Nav-only bundle");
 });
@@ -359,7 +383,10 @@ test("Text loads the cut-text plate only on demand: none in its static graph, on
 // the closed face's clamp. The popup rows and the notification entries are their own lazy file (peek-popup.ts, fix pass 1), which a Text never references.
 // 23,841 to 27,448 (+3,607), so 23,842 to 27,449. Fix pass 2: a Text inside a notification entry leaves it to the list's controller (one plate). 27,470 on
 // the head, so 27,449 to 27,471.
-for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 27_742], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_586]]) {
+// Tests resume: Text 27,940 (#186 the file drop's cut name +184, #221 the look port's O3 +15; 27,742 to 27,950); Sparkline 9,697 (#209 +134, #222 +1; 9,586
+// to 9,700). Integrated (DECISIONS 517 to 525): Text 28,063, the +123 being two fixes in the plate's controller (peek-plate.ts) that restore documented
+// behaviour: a plate dismissed by Esc opens again once the pointer has left its row, and leaving a row that was shown whole ends its hover (m4); 27,950 to 28,100.
+for (const [name, limit] of [["Spinner", 4_000], ["Skeleton", 2_000], ["Badge", 2_000], ["Text", 28_100], ["Icon", 2_000], ["NumberTicker", 6_000], ["MorphIcon", 8_000], ["TextMorph", 8_000], ["Sparkline", 9_700]]) {
   test(`${name} alone is small and loads no Base UI`, async () => {
     const { bytes, inputs } = await bundle(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -476,7 +503,10 @@ test("no module in dist builds a registry or reads a primitive's part when it lo
     // when a composer with a queue first loads it.
     // The folded middle of a long Breadcrumbs path (the look port's M3, DECISIONS 497) is the seventh, built on its own with Base UI's menu inlined: its tables
     // load only when a path that folds is drawn.
-    if (["release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js", "composer-tray.js", "breadcrumbs-fold.js"].includes(path.basename(file))) continue;
+    // The palette choice's five-or-more form (cimip-gaps-3 T9, DECISIONS 403), the date popup (blocks H1) and the bubble colours' popup (chat round, PR 4)
+    // are built on their own with Base UI inlined (build.mjs; for the date and colours popups since the tests-resume run, DECISIONS 517): their tables are Base
+    // UI's own and Phosphor's, allocated only when a footer with five palettes, a DateField's popup or a MessageTintPicker first loads them.
+    if (["release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js", "composer-tray.js", "breadcrumbs-fold.js", "palette-select.js", "date-popup.js", "message-tint-popup.js"].includes(path.basename(file))) continue;
     const source = fs.readFileSync(file, "utf8");
     // `var x = /* @__PURE__ */ new Set()` is still an allocation at load
     for (const match of source.matchAll(/^(?:var|let|const) \w+ = (?:\/\*.*?\*\/ )?(?:new (?:Map|Set|WeakMap|WeakSet|Intl\.\w+|RegExp)\(|Base\w+\.\w+;)/gm)) offenders.push(`${path.relative(dist, file)}: ${match[0]}`);
@@ -574,7 +604,10 @@ test("command-panel.js keeps Phosphor's full MIT notice as a preserved legal com
 // open as the entry itself raised (use-peek-rows.ts loads the lazy plate) and its Popover marks a key's open (popup-input.ts). NotificationCentre 166,180 to
 // 168,506 (+2,326), so 166,208 to 168,534. Fix pass 2: the bell's controller is seeded from a Tab that landed while it loaded, an entry wraps in place on its
 // pixels when its plate has no room below it, and an entry drawn again with other words is measured afresh. 168,661 on the head, so 168,534 to 168,662.
-for (const [name, limit] of [["ToastProvider", 102_750], ["useToast", 5_921], ["NotificationCentre", 169_933]]) {
+// Tests resume: ToastProvider 104,098 (#204 +426, #211 +112, #220 +188, #205 +21, and DECISIONS 521's collapsed Close out of the tab order +54; 102,750 to 104,100); useToast 5,980 (#211 the toast's state edges +60;
+// 5,921 to 6,000); NotificationCentre 171,506 (#205 the notification shape's stand-ins +2,099, of which its lazy file is most, #208 +313, #204 +434, #206
+// +18, #219 +52, #220 +188, #222 +9, the glide's travel restored (plate.tsx +174), less the lazy popups now built on their own; 169,933 to 171,700).
+for (const [name, limit] of [["ToastProvider", 104_100], ["useToast", 6_000], ["NotificationCentre", 171_700]]) {
   test(`${name} alone stays lean and loads no Shiki, cmdk or grammar`, async () => {
     // The static graph under splitting: what loads first. A control's glyph engine loads on demand and is not in it (and has a limit of its own, below).
     const { bytes, inputs } = await graph(name);
@@ -591,7 +624,9 @@ for (const [name, limit] of [["ToastProvider", 102_750], ["useToast", 5_921], ["
 // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // the whole toolbar set 59,340 on main, 59,470 with E6 (+130), so 59,343 to 59,473.
-for (const [name, limit] of [["Toolbar", 25_000], ["Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator", 61_154]]) {
+// Tests resume: the toolbar set 61,708 (#206 the bubble colours' tooltip and popover changes +1,096, #220 +188, #227 +15, less the lazy popups now built on
+// their own; 61,154 to 61,750).
+for (const [name, limit] of [["Toolbar", 25_000], ["Toolbar, ToolbarButton, ToolbarIconButton, ToolbarLink, ToolbarInput, ToolbarGroup, ToolbarSeparator", 61_750]]) {
   test(`${name.length > 10 ? "Every toolbar part" : name} stays small and loads no Shiki, cmdk or grammar (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -612,9 +647,10 @@ for (const [name, limit] of [["DescriptionList, DescriptionItem", 1_500]]) {
 // (anchored-popover.js). The unsplit bundle() inlines that dynamic import, so the stat is measured as an app that splits loads it, with graph(): its static
 // graph loads no Base UI and no Shiki, and of Phosphor only Info. 2,533 on origin/main 6a78d57c, 10,999 on the combined head (+8,466), so 3,500 to 11,966
 // (the stat measured with bundle() before, at 2,399 against 3,500; the lazy popover is checked on its own, at the end of this file).
-test("Stats with Stat loads no Base UI and no Shiki up front, and of Phosphor only the hint's Info (11,966 bytes at most)", async () => {
+// Tests resume: 12,684 on the R2 head (#184 the cards' control size +269, #204 +148, #219 +52; 12,235 to 12,700).
+test("Stats with Stat loads no Base UI and no Shiki up front, and of Phosphor only the hint's Info (12,700 bytes at most)", async () => {
   const { bytes, inputs } = await graph("Stats, Stat");
-  assert.ok(bytes < 12_235, `Stats, Stat is ${bytes} bytes (limit 12,235)`);
+  assert.ok(bytes < 12_700, `Stats, Stat is ${bytes} bytes (limit 12,700)`);
   assert.deepEqual(inputs.filter((f) => /@base-ui|cmdk|@radix-ui|shiki/.test(f)), []);
   const marks = inputs.filter((f) => /@phosphor-icons/.test(f)).map((f) => path.basename(f).replace(/\.es\.js$|\.mjs$|\.js$/, ""));
   assert.deepEqual([...new Set(marks)].filter((m) => !/^(IconBase|context|SSRBase)$/.test(m)), ["Info"]);
@@ -629,7 +665,9 @@ test("Stats with Stat loads no Base UI and no Shiki up front, and of Phosphor on
 // cimip-gaps-3 E6 (G161, IconButton's `icon` as an element, told apart by React.isValidElement (a runtime React import in button.js, +25 in every graph that holds a
 // Button) and drawn inert in the glyph's place; this file's graph() on origin/main 1b4749df, again on d8c9ac79 with the same figures, and on the E6 head):
 // PeriodStepper 18,284 on main, 18,414 with E6 (+130), so 18,300 to 18,430.
-for (const [name, limit, plain] of [["AppTile", 1_500, true], ["CaptionedColumns, CaptionedColumn", 1_000, true], ["TableCall", 800, true], ["PeriodStepper", 19_137, false]]) {
+// Tests resume: PeriodStepper 20,284 (#204 +422, #201 +128, #220 +191, #205's shared chunk, and #200's +1,023 of which 19,137 had absorbed most; 19,137 to
+// 20,300).
+for (const [name, limit, plain] of [["AppTile", 1_500, true], ["CaptionedColumns, CaptionedColumn", 1_000, true], ["TableCall", 800, true], ["PeriodStepper", 20_300, false]]) {
   test(`${name} alone is small and loads no Shiki or cmdk${plain ? ", no Base UI and no Phosphor" : ""} (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -673,7 +711,9 @@ test("the short bar plot's `compact` prop, the wording audit's word boundaries, 
   // micro-details m3 PR 1, keys (X1, K5, X2; DECISIONS 405, 409), measured with this file's own graph() and bundle() on origin/main 091bbd19 (m1, m5, m7) and on the m3 head merged with it. A limit main was under becomes the head's figure plus one byte (the test is strict), with no rounding; a limit main was already over rises by this branch's increase alone, so main's own overrun stays its own: the chart's key hints are Kbd chips, which carry the bound table. TimeChart 48,637 on main (464 over the 1,200 allowance before
   // this branch), 49,829 on the head (+1,192), so the allowance rises by the increase alone, 1,200 to 2,392.
   // The look port, M1 (DECISIONS 497, rule 1): the chart's key hints draw Kbd, whose `plain` form adds 52, so the allowance rises by that alone, 2,392 to 2,444.
-  assert.ok(bytes < 46_973 + 2_444, `TimeChart bundle is ${bytes} bytes; the prop, the boundaries, the platform rule, the legend's forms, the date line's reason, the bound keys and Kbd's plain form may add 2,444`);
+  // Tests resume (DECISIONS 517): 49,881 on the R2 head. The m3 keys' +1,192 and M1's +52 are counted above; main's overrun, now absorbed, is #137 the
+  // reserved room's legend seats (+161) and #173 micro-details m2's tabular figures and glued units (DECISIONS 419, +484), less #158's -45 (2,444 to 2,950).
+  assert.ok(bytes < 46_973 + 2_950, `TimeChart bundle is ${bytes} bytes; the prop, the boundaries, the platform rule, the legend's forms, the date line's reason, the bound keys and Kbd's plain form may add 2,950`);
 });
 
 test("RangeMeter carries Base UI's Meter and no other part, no Phosphor and no Shiki; TimeChart and PhaseChart load no Shiki or cmdk", async () => {
@@ -715,7 +755,8 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
   // 56,246 on that head, main's overrun, not this branch's, tests being paused under DECISIONS 359), so the limit rises by the increase alone: 50,581 to 50,602.
   // The agent trace, PR 2 (agent-trace decision.md, section 9): Terminal reads the trace's context (trace-context.ts), so inside a trace its window is never
   // a log. This file's graph() on origin/main 6d487238 (56,246) and on the PR 2 head (56,326, +80): the limit rises by the increase alone, 50,602 to 50,682.
-  assert.ok(bytes < 50_682, `Terminal bundle is ${bytes} bytes`);
+  // Tests resume: 53,225 on the R2 head (#177 T9 +835, #184 +172, #193 +13, #200 +880, #204 +226, #209 +328, #212 +21, #220 +80, #229 +27; 50,682 to 53,250).
+  assert.ok(bytes < 53_250, `Terminal bundle is ${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /cmdk|@radix-ui|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|tooltip)\//.test(f)));
 });
@@ -731,7 +772,9 @@ test("Terminal does not pull in Shiki, cmdk or an unrelated Base UI part", async
 // The agent trace, PR 2, after the reviews of #220: a seat the run moved under the hold swaps at once (glyph-still.ts, one context on a registered symbol so
 // the engine's own copy finds the trace's). lazyGraph() on origin/main 94417942, 9,117, and on the PR 2 head, 9,310 (+193): 7,938 to 8,131. Main's overrun
 // (9,117 against 7,938) is main's, not absorbed.
-const ENGINE_LIMIT = 8_131;
+// Tests resume: main's overrun, now absorbed, was #141 a pressed toggle's held Pause and its crossfade (DECISIONS 361, +919), #177 T9 (+101) and #200 (+191);
+// with PR 2's, the icon lift's and the agent trace's rows above, the engine is 9,310 on the R2 head (8,131 to 9,350).
+const ENGINE_LIMIT = 9_350;
 for (const [label, names] of [["a toggle", "Button"], ["a done seat", "IconButton"], ["navigation", "NavItem, TabBarItem"], ["the copy buttons", "CodeBlock, Terminal"], ["an app that already uses MorphIcon", "Button, IconButton, CopyGlyph, CheckGlyph, MorphIcon"]]) {
   test(`the glyph engine is one lazy file of at most ${ENGINE_LIMIT} bytes that an eager control fetches: ${label}`, async () => {
     const { bytes, files } = await lazyGraph(names);
@@ -749,7 +792,9 @@ test("Lead, PageRow, PageSections, PageSection, SectionIntro, SectionActions, Co
     assert.ok(bytes < 600, `${name} alone: ${bytes} bytes`);
     assert.deepEqual(inputs.filter((f) => /@base-ui|@phosphor-icons|cmdk|shiki|\/dist\/(keyboard|kbd|icon|display|composition)\.js$/.test(f)), [], `${name} loads more than it is`);
   }
-  for (const [name, before] of [["Heading", 805], ["Text", 904]]) {
+  // Text was 904 here (DECISIONS 137); cimip-gaps-3 T2 drew its cut lines (+1,491), m4 (+26) and the look port's O3 (+15) since, and it shares the Shiki
+  // runtime chunk every root import carries: 2,597 on the R2 head (tests resume, DECISIONS 517), so its base is 2,450 and the 200 stays the display roles'.
+  for (const [name, before] of [["Heading", 805], ["Text", 2_450]]) {
     const { bytes } = await graph(name);
     assert.ok(bytes < before + 200, `${name} alone: ${bytes} bytes, was ${before}`);
   }
@@ -758,7 +803,8 @@ test("Lead, PageRow, PageSections, PageSection, SectionIntro, SectionActions, Co
 // The icon form of LoopsToggle is what a site's header draws on every page: it must not load the settings row's Switch (DECISIONS 143, defect F).
 test("LoopsToggleIcon alone loads the icon button and the hold, and not Switch", async () => {
   const { bytes, inputs } = await graph("LoopsToggleIcon");
-  assert.ok(bytes < 20_000, `${bytes} bytes`);
+  // Tests resume: 20,754 on the R2 head (#200 the confirmation colour, recorded in the first limits' loop, and #204 +209; 20,000 to 20,850).
+  assert.ok(bytes < 20_850, `${bytes} bytes`);
   assert.deepEqual(inputs.filter((f) => /@base-ui\/react\/switch\//.test(f)), [], "Base UI's switch");
   const all = await graph("LoopsToggle");
   assert.ok(all.inputs.some((f) => /@base-ui\/react\/switch\//.test(f)), "LoopsToggle, which draws every form, does load Base UI's switch");
@@ -781,7 +827,9 @@ test("LoopsToggleIcon alone loads the icon button and the hold, and not Switch",
 // The icon lift (DECISIONS 468, PR 3; Astra's red team of #204): Icon's data-tall (worked out from the glyph as given) and Link's glyph-only mark, measured with
 // graph() on origin/main 8aa3476e and on the lift head merged with it. Main was under each of these, so each limit is the head's figure plus one: LinkCard
 // 6,418 to 6,566 (+148; 6,500 to 6,567), BigLinkRow 5,989 to 6,137 (+148; 6,000 to 6,138), DirectoryRow 6,371 to 6,519 (+148; 6,500 to 6,520).
-for (const [name, limit, base] of [["LinkCard", 6_567, false], ["LinkTile", 6_000, false], ["BackLink", 5_500, false], ["BigLinkList", 1_000, false], ["BigLinkRow", 6_138, false], ["DirectoryRow", 6_520, false], ["DirectoryList", 21_875, true], ["Reveal", 21_450, true], ["CopyButton", 20_428, true]]) {
+// Tests resume: DirectoryList 23,317, Reveal 22,913 and CopyButton 21,563 (#184 the cards' control size +193, #200 +813, #208 the audit's fixes +315 (not
+// CopyButton), #204 +218, #205's shared chunk; 21,875 to 23,350, 21,450 to 22,950, 20,428 to 21,600).
+for (const [name, limit, base] of [["LinkCard", 6_567, false], ["LinkTile", 6_000, false], ["BackLink", 5_500, false], ["BigLinkList", 1_000, false], ["BigLinkRow", 6_138, false], ["DirectoryRow", 6_520, false], ["DirectoryList", 23_350, true], ["Reveal", 22_950, true], ["CopyButton", 21_600, true]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -848,13 +896,13 @@ test("the whole package up front, tracked subpaths, and styles.css, minified and
 });
 
 // Loading a module does nothing, for every file in dist (the lazy command panel apart: it loads on first open, and the Maps it builds are Phosphor's icon
-// tables, bundled in; and the two head scripts, dist/head/theme.js and dist/head/loops.js, by name, which are not modules: each is a classic script that runs in a document's head, and reads the page's
+// tables, bundled in, and the other lazy modules built with Base UI inlined, listed in the test above; and the three head scripts, dist/head/theme.js, dist/head/loops.js and dist/head/palette.js (cimip-gaps-3 T9), by name, which are not modules: each is a classic script that runs in a document's head, and reads the page's
 // storage as it loads, which is what it is for; test/content-policy.test.mjs runs them in a page). Each file is imported in turn in one process, chunks first, with React loaded beforehand; a Set, Map, WeakMap, WeakSet or Intl
 // formatter that the file itself allocates while it loads (the frame that called `new` is in this package's dist) is counted against it, and so is any throw.
 test("importing every file in dist allocates no registry or formatter, reads no browser global, and throws nothing", async () => {
   const { execFileSync } = await import("node:child_process");
   const dist = path.join(pkg, "dist");
-  const files = nodeFs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !["command-panel.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js", "composer-tray.js", "breadcrumbs-fold.js"].includes(path.basename(f)) && !["head/theme.js", "head/loops.js"].includes(f.split(path.sep).join("/"))).sort((a, b) => Number(path.basename(b).startsWith("chunk-")) - Number(path.basename(a).startsWith("chunk-")) || a.localeCompare(b));
+  const files = nodeFs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".js") && !["command-panel.js", "release-sources.js", "rail-tooltip.js", "anchored-popover.js", "stream-more.js", "message-failed.js", "composer-tray.js", "breadcrumbs-fold.js", "palette-select.js", "date-popup.js", "message-tint-popup.js"].includes(path.basename(f)) && !["head/theme.js", "head/loops.js", "head/palette.js"].includes(f.split(path.sep).join("/"))).sort((a, b) => Number(path.basename(b).startsWith("chunk-")) - Number(path.basename(a).startsWith("chunk-")) || a.localeCompare(b));
   assert.ok(files.length > 200, `${files.length} files in dist`);
   const script = `
     import { pathToFileURL } from "node:url";
@@ -909,7 +957,10 @@ test("a split app's first screen, through the imports plugin, loads what it woul
   // bytes, and what is pinned, pinned-edges.ts, 2,107) and B4's facts under the title (DotLine, 532) and capped shell (app-shell.js 1,340 to 1,812), with
   // Nav's sm size (135). Measured 166,056 bytes through the plugin (160,165 to 165,860 for the same files named directly); the limit is that rounded
   // up to the next 1,000, from 161,000.
-  assert.ok(through.bytes < 167_000, `first screen ${through.bytes} bytes (limit 167,000)`);
+  // Tests resume (DECISIONS 517): 166,066 on main #124 (23 Nov), 174,530 on the R2 head (+8,464, all Basalt's own code: app-shell.js +2,172 with T5's
+  // phone title and page head and the composer's shell seat, and the shared chunks +6,132, the shell's Nav and plate among them: #141 +916, #176 m1's touch
+  // mark +1,082, #178 m3's keys +1,196, #177 T9's icon set +801, #200, #201, #204 and #220's seats); the limit rounded up to the next 1,000, to 175,000.
+  assert.ok(through.bytes < 175_000, `first screen ${through.bytes} bytes (limit 175,000)`);
 });
 
 test("the imports plugin changes where code lands, not what the route gets: the route still loads every part it draws", async () => {
@@ -992,7 +1043,9 @@ test("the imports plugin never rewrites a file that resolves another copy of Bas
 // the head row a callout draws only when it is given one), so the limit goes up by that increase, 68,578 to 68,753.
 // micro-details m2 (DECISIONS 419), measured with this file's own graph() and bundle() on origin/main 79453efb and on the m2 head; each limit rises by the increase alone: the release date's month and day glued through formatToParts (release-date.ts). VersionLink 2,111 to 2,300 (+189; 2,150 to 2,339), ReleaseIndex 31,035 to
 // 31,224 (+189; 31,050 to 31,239), ReleaseNotes 68,629 to 68,875 (+246; 68,753 to 68,999).
-for (const [name, limit] of [["VersionLink", 2_339], ["ReleaseIndex", 31_614], ["ReleaseNotes", 70_781]]) {
+// Tests resume: ReleaseIndex 31,863 (#204 +148, #212 +2, #224 the look port's M4 +35, T9's remainder; 31,614 to 31,900); ReleaseNotes 71,596 (#204 +298,
+// #224 +257, #227 +15, #233 geometry's status label +266; 70,781 to 71,600).
+for (const [name, limit] of [["VersionLink", 2_339], ["ReleaseIndex", 31_900], ["ReleaseNotes", 71_600]]) {
   test(`${name} alone, with splitting, loads only its own static graph (${limit} bytes at most)`, async () => {
     const { bytes, chunks } = await graph(name);
     assert.ok(bytes < limit, `${name}: ${bytes} bytes in ${chunks} chunks (limit ${limit})`);
@@ -1016,7 +1069,8 @@ test("ReleaseNotes loads no popup up front: no popover, no positioning, no Float
 test("AppShell loads the rail's tooltip for the version on demand", async () => {
   const { inputs, bytes } = await graph("AppShell");
   assert.deepEqual(inputs.filter((input) => /rail-tooltip/.test(input)), []);
-  assert.ok(bytes < 105_315, `AppShell: ${bytes} bytes (limit 105,315)`);
+  // Tests resume: 105,353 on the R2 head (#196 the composer's shell seat +146; 105,315 to 105,400).
+  assert.ok(bytes < 105_400, `AppShell: ${bytes} bytes (limit 105,400)`);
 });
 
 // cimip-gaps-3 T5: a stream message's More popover (the quiet actions' touch form) loads the first time a reader reaches for More, from stream-more.js,
@@ -1034,7 +1088,9 @@ test("StreamMessage loads no popup up front: no popover, no positioning, no Floa
 test("Message loads no tooltip and no popover up front: no Base UI popup, no positioning, no Floating UI until a message fails", async () => {
   const { inputs, bytes } = await graph("Message");
   assert.deepEqual(inputs.filter((input) => /@floating-ui\/(dom|core|react-dom)|floating-ui-react|@base-ui\/react\/(popover|tooltip)|message-failed|stream-more|useAnchorPositioning/.test(input)), []);
-  assert.ok(bytes < 34_850, `Message: ${bytes} bytes (limit 34,850)`);
+  // Tests resume: 37,491 on the R2 head (#200 +829, #204 +217, #206 the bubble colours +72, #221 the look port's O3 +332, and the chat round's later PRs;
+  // 34,850 to 37,500). Integrated: 37,525, the +34 being the avatar's initials drawn as generated content (DECISIONS 525, WCAG 2.5.3); 37,500 to 37,550.
+  assert.ok(bytes < 37_550, `Message: ${bytes} bytes (limit 37,550)`);
 });
 
 // DECISIONS 316, ruling 3: TextButton draws its end icon through ControlIcon, so a chevron that opens something in place morphs; measured 11,412 (10,600 to 11,450).
@@ -1070,7 +1126,10 @@ test("Message loads no tooltip and no popover up front: no Base UI popup, no pos
 // 41,672 to 41,895), StageList, RunStage 43,969 to 44,192 (+223; 42,927 to 43,150), StageRail, RunStage 44,314 to 44,535 (+221; 43,272 to 43,495, one
 // measure earlier); RunTimer 8,134 to 8,133. Main already measures over these limits (StageMark 24,231 against 23,372; tests paused since 24 Nov, DECISIONS
 // 359): this PR does not settle that drift.
-for (const [name, limit, phosphor] of [["StageMark", 23_596, true], ["StageBadge", 5_877, false], ["RunTimer", 7_295, false], ["RunAnnouncer", 600, false], ["formatRunTime", 958, false], ["RunStage", 41_895, true], ["StageList, RunStage", 43_150, true], ["StageRail, RunStage", 43_495, true]]) {
+// Tests resume: StageMark 23,667 (#210 the agent trace's faces +224; 23,596 to 23,700); RunTimer 7,372 (#209 +60, #229 the event trace's clock +27; 7,295
+// to 7,400); RunStage 42,235, StageList with RunStage 43,483, StageRail with RunStage 43,826 (#209 +61, #210 +223, #219 +52, #229 +27; 41,895 to 42,250,
+// 43,150 to 43,500, 43,495 to 43,850).
+for (const [name, limit, phosphor] of [["StageMark", 23_700, true], ["StageBadge", 5_877, false], ["RunTimer", 7_400, false], ["RunAnnouncer", 600, false], ["formatRunTime", 958, false], ["RunStage", 42_250, true], ["StageList, RunStage", 43_500, true], ["StageRail, RunStage", 43_850, true]]) {
   test(`${name} alone loads no Base UI${phosphor ? "" : " and no Phosphor"} (${limit} bytes at most)`, async () => {
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
@@ -1093,7 +1152,10 @@ for (const [name, limit, phosphor] of [["StageMark", 23_596, true], ["StageBadge
 // The agent trace, PR 1: StageMark's shared faces, 57,002 on origin/main 3a307999 to 57,226 (+224), so 52,524 to 52,748 (main is already over it).
 test("RunTimeline with RunStep loads Base UI's button and nothing else of Base UI (52,748 bytes at most)", async () => {
   const { bytes, inputs } = await graph("RunTimeline, RunStep");
-  assert.ok(bytes < 52_748, `RunTimeline bundle is ${bytes} bytes (limit 52,748)`);
+  // Tests resume: 54,125 on the R2 head (#173 m2 +272, #174 m5 +12, #177 T9 +641, #203 the scroll-fade fix +78, #204 +194, #209 +55, #210 the agent trace's
+  // faces +228, #229 +27; 52,748 to 54,150). Integrated with R1 (DECISIONS 519): 54,233, the +108 being R1's run-timeline fix that restores documented
+  // behaviour (a window that comes back after keep={false} starts at its end again), so 54,150 to 54,250.
+  assert.ok(bytes < 54_250, `RunTimeline bundle is ${bytes} bytes (limit 54,250)`);
   assert.deepEqual(inputs.filter((f) => /cmdk|shiki/.test(f)), []);
   assert.ok(!inputs.some((f) => /@base-ui\/react\/(esm\/)?(menu|dialog|select|popover|progress|meter|tooltip)\//.test(f)), "an unrelated Base UI part");
 });
@@ -1119,7 +1181,8 @@ for (const [name, limit, marks] of [
     const { bytes, inputs } = await graph(name);
     assert.ok(bytes < limit, `${name} bundle is ${bytes} bytes (limit ${limit})`);
     assert.deepEqual(inputs.filter((f) => /cmdk|shiki|run-timeline/.test(f)), [], `${name} loads cmdk, Shiki or RunTimeline's counter`);
-    assert.ok(!inputs.some((f) => /\bfunction planRows\b/.test(nodeFs.readFileSync(path.resolve(pkg, f), "utf8"))), `${name} loads the newest-first feed up front`);
+    // The fixture's own entry ("<stdin>") is an input too, and no file: only the package's files and its dependencies are read.
+    assert.ok(!inputs.filter((f) => f !== "<stdin>").some((f) => /\bfunction planRows\b/.test(nodeFs.readFileSync(path.resolve(pkg, f), "utf8"))), `${name} loads the newest-first feed up front`);
     const glyphs = [...new Set(inputs.filter((f) => /@phosphor-icons/.test(f)).map((f) => path.basename(f).replace(/\.es\.js$|\.mjs$|\.js$/, "")))].filter((m) => !/^(IconBase|context|SSRBase)$/.test(m)).sort();
     if (marks) {
       assert.deepEqual(inputs.filter((f) => /@base-ui/.test(f)), [], `${name} loads Base UI`);
@@ -1183,7 +1246,8 @@ test("PaletteChoiceControl alone, with splitting, carries no Base UI select up f
 // is still reachable as a lazy file (the positive control). Written and not run (DECISIONS 359).
 test("FileRows loads its tooltips only on demand: its static graph stays near 40 KB with no Base UI tooltip, and the tooltip is one lazy file away", async () => {
   const { bytes, inputs } = await graph("FileRows");
-  assert.ok(bytes < 41_000, `FileRows: ${bytes} bytes up front (limit 41,000; it was 143,343 with the tooltip loaded up front)`);
+  // Tests resume: 41,272 on the R2 head (#200's done seat +1,092 and #204 +219, less #197's -354, which the 41,000 had not seen; 41,000 to 41,300).
+  assert.ok(bytes < 41_300, `FileRows: ${bytes} bytes up front (limit 41,300; it was 143,343 with the tooltip loaded up front)`);
   assert.deepEqual(inputs.filter((f) => /@base-ui\/react\/tooltip\/|\/dist\/rail-tooltip\.js$/.test(f)), [], "no tooltip in what loads up front");
   const result = await esbuild.build({
     stdin: { contents: `import { FileRows } from "./dist/index.js"; console.log(FileRows);`, resolveDir: pkg, loader: "js" },

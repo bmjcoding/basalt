@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, pkg } from "./support.mjs";
+import { bundleFixture, fixturePage, launch, pkg } from "./support.mjs";
 
 const P = "basalt-diagram";
 const font = (file) => fs.readFileSync(path.join(pkg, "dist", "fonts", file)).toString("base64");
@@ -75,6 +75,21 @@ async function replayPage({ theme = "dark", viewport = { width: 1440, height: 10
   await page.evaluate(() => document.fonts.ready);
   return { page, errors, said };
 }
+/**
+ * The host on a real (routed) origin, for a test that reads the page's storage: `fixturePage` writes its page into `about:blank`, where reading
+ * `localStorage` throws, so the first-visit mark could not be read there. The same document as `replayPage` draws (standards mode, the stylesheet, PAGE).
+ */
+async function originPage({ theme = "dark", viewport = { width: 1440, height: 1000 } } = {}) {
+  const page = await browser.newPage({ viewport });
+  page.setDefaultTimeout(5000);
+  const sheet = fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8");
+  await page.route("https://basalt.test/", (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><html data-theme="${theme}"><head><style>${sheet}</style></head><body><div id="root"></div></body></html>` }));
+  await page.goto("https://basalt.test/");
+  await page.addStyleTag({ content: PAGE });
+  await page.addScriptTag({ content: await bundleFixture(HOST) });
+  await page.evaluate(() => document.fonts.ready);
+  return { page };
+}
 /** Draws figures: each item is { key, spec (an expression evaluated in the page over S), actions, gap }. */
 async function draw(page, items) {
   await page.evaluate((items) => window.__set(items.map(({ key, spec, actions, gap }) => ({ key, gap, actions, spec: new Function("S", `return ${spec}`)(window.SPECS) }))), items);
@@ -109,7 +124,7 @@ describe("1. the foot and the button", () => {
     assert.match(named.id, /-replay$/);
     assert.equal(named.labelledby, `${named.id} ${named.title}`, "its words, then the figure's title");
     assert.deepEqual([named.variant, named.size], ["secondary", "sm"]);
-    assert.equal(await page.getByRole("button", { name: /^Draw again How the/ }).count(), 1);
+    assert.equal(await page.getByRole("button", { name: /^Draw again How a change reaches production/ }).count(), 1);
     assert.deepEqual(errors, []);
     await page.close();
   });
@@ -234,7 +249,7 @@ describe("2. what a press does", () => {
   });
 
   test("it stores nothing: a first-visit figure's mark is written by its first entrance, and a replay that finishes or gives way writes none", async () => {
-    const { page } = await replayPage();
+    const { page } = await originPage();
     await draw(page, [{ key: "kit", spec: `S.kit({ replay: true, entrance: "first-visit" })` }]);
     await atRest(page, "kit");
     await page.evaluate(() => localStorage.clear());
@@ -447,13 +462,16 @@ describe("6. focus when a motion button leaves (the decider's answer 2)", () => 
 
   test("Pause animations focused, then the layout narrowed to no lines: focus is on the control before it that stays", async () => {
     // No shipped looping fixture loses its lines at 390 (the third render run's probe: the kit, the CIMIP architecture with its pulse or a packet, the data
-    // flow and a two-card figure all stack with their lines). This fan is built to: drawn at 1440 (the hub in the middle, one or two lines a side), and at
-    // 390 its five lines from the hub each skip the next card, so the stack would need a fifth end lane, and a stack that would is drawn with no lines (bare).
+    // flow and a two-card figure all stack with their lines). This fan is built to: drawn at 1440 (the hub in the middle, East and West beside it, a part
+    // in each corner reached from the hub's top or bottom), and at 390 its lines from the hub each skip the next card, so the stack would need a fifth end
+    // lane, and a stack that would is drawn with no lines (bare). The fan first written here (North and South beside the hub too) was never drawn: each
+    // line to a corner passed through a neighbour, so it stacked at 1440 as well (checked at e5f1c5b5, where the test was written).
     const fan = `{ type: "architecture", title: "A fan", summary: "One hub calls six parts.", legend: { plain: "Call" }, motion: "animated", replay: true,
       nodes: [{ id: "a", kind: "hub", name: "Hub", col: 2, row: 2 }, { id: "b", kind: "part", name: "East", col: 3, row: 2 }, { id: "c", kind: "part", name: "West", col: 1, row: 2 },
-        { id: "d", kind: "part", name: "North", col: 2, row: 1 }, { id: "e", kind: "part", name: "South", col: 2, row: 3 }, { id: "f", kind: "part", name: "North east", col: 3, row: 1 },
-        { id: "g", kind: "part", name: "South west", col: 1, row: 3 }],
-      edges: [{ from: "a", to: "b", label: "stream", flow: true }, { from: "a", to: "c" }, { from: "a", to: "d" }, { from: "a", to: "e" }, { from: "a", to: "f" }, { from: "a", to: "g" }] }`;
+        { id: "d", kind: "part", name: "North east", col: 3, row: 1 }, { id: "e", kind: "part", name: "South west", col: 1, row: 3 }, { id: "f", kind: "part", name: "North west", col: 1, row: 1 },
+        { id: "g", kind: "part", name: "South east", col: 3, row: 3 }],
+      edges: [{ from: "a", to: "b", label: "stream", flow: true }, { from: "a", to: "c" }, { from: "a", to: "d", fromSide: "top", toSide: "bottom" }, { from: "a", to: "e", fromSide: "bottom", toSide: "top" },
+        { from: "a", to: "f", fromSide: "top", toSide: "bottom" }, { from: "a", to: "g", fromSide: "bottom", toSide: "top" }] }`;
     const { page } = await replayPage();
     await draw(page, [{ key: "fan", spec: fan }]);
     await atRest(page, "fan");

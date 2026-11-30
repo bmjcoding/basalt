@@ -18,6 +18,9 @@ const example = () => JSON.parse(fs.readFileSync(exampleFile, "utf8"));
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "review-hub-"));
 const page = (m, baseDir = exampleDir) => buildPage(m, { baseDir, client: "/* client */", css: "/* css */" });
 const one = (section) => ({ title: "T", sections: [section] });
+// A section that is not a question is a closed band, which always says a count and a headline (Geometry PR 2 fix pass, the reviews of #232): a test of
+// what a band holds gives it a headline, so it is not stopped at the band's head.
+const band = (section) => one({ headline: "H", ...section });
 
 test("the example manifest makes a page with its summary, answers and switches", () => {
   const { body, copies, sections, warnings } = page(example());
@@ -101,11 +104,11 @@ test("an app or page that loads from the server's root is warned about, and an e
   fs.writeFileSync(path.join(dir, "app", "index.html"), "<script src='/assets/a.js'></script>");
   fs.writeFileSync(path.join(dir, "page.html"), '<link rel="stylesheet" href=/x.css>');
   fs.writeFileSync(path.join(dir, "outside.html"), "<p>x</p>");
-  const { warnings } = page(one({ title: "a", blocks: [{ type: "app", dir: "app", title: "App" }, { type: "page", file: "page.html", title: "Page" }] }), dir);
+  const { warnings } = page(band({ title: "a", blocks: [{ type: "app", dir: "app", title: "App" }, { type: "page", file: "page.html", title: "Page" }] }), dir);
   assert.equal(warnings.length, 2);
   assert.match(warnings[0], /relative base/);
   assert.match(warnings[1], /page\.html loads files from the server's root/);
-  assert.throws(() => page(one({ title: "a", blocks: [{ type: "app", dir: "app", entry: "../outside.html", title: "App" }] }), dir), /is outside/);
+  assert.throws(() => page(band({ title: "a", blocks: [{ type: "app", dir: "app", entry: "../outside.html", title: "App" }] }), dir), /is outside/);
 });
 
 test("image sizes are read from the file's header", () => {
@@ -240,7 +243,7 @@ test("the page runs title, summary, questions, the open section, then closed ban
   assert.match(body, /<div class="table-group"><div class="hub-table"><p class="hub-caption" id="totals-b1-c">A<\/p>/);
   // The open table: typed, the text column wrapping, the rank a seat in the name, a status's note under it.
   assert.match(body, /<colgroup><col data-type="text"><col data-type="status" style="--plus: 2"><\/colgroup>/);
-  assert.match(body, /<th scope="row" data-wrap><span class="hub-seat-row"><span class="hub-n">1<\/span><span class="table-call"><span class="table-call-main">Do it<\/span><span class="table-call-detail">Why<\/span><\/span><\/span><\/th>/);
+  assert.match(body, /<th scope="row" data-wrap><span class="hub-seat-row"><span class="hub-n">1<\/span><span class="table-call"><span class="table-call-main">Do it<\/span><span class="table-call-detail">Why\. 15% of all tokens<\/span><\/span><\/span><\/th>/);
   assert.match(body, /<td><span class="status" data-status="success">1 B<\/span><\/td>/);
   assert.match(body, /<table data-fixed data-pinned="1">/);
 });
@@ -283,7 +286,7 @@ test("a page of FYI sections keeps its choices, Copy, the readable text and Clea
 });
 
 test("a typed board's mistakes are named; an untyped one builds with a warning", () => {
-  const sec = (columns, rows = [["a", "b"]]) => one({ title: "S", blocks: [board("B", columns, rows)] });
+  const sec = (columns, rows = [["a", "b"]]) => band({ title: "S", blocks: [board("B", columns, rows)] });
   assert.throws(() => page(sec([{ head: "A", type: "number" }, N("B")])), /the first column is the row's name/);
   assert.throws(() => page(sec([{ head: "A", type: "text" }, { head: "B", type: "text" }])), /one column wraps at most/);
   assert.throws(() => page(sec([{ head: "A", type: "name" }, "B"])), /type every column or none/);
@@ -299,12 +302,12 @@ test("a typed board's mistakes are named; an untyped one builds with a warning",
 });
 
 test("fact rows: two prose fields of one thing as label and value in the text column", () => {
-  const { body } = page(one({ title: "S", blocks: [board("B", [{ head: "Model", type: "name" }, { head: "Strength and weakness", type: "text" }], [["Opus", { facts: [["Strength", "Builds"], ["Weakness", "Heavy"]] }]])] }));
+  const { body } = page(band({ title: "S", blocks: [board("B", [{ head: "Model", type: "name" }, { head: "Strength and weakness", type: "text" }], [["Opus", { facts: [["Strength", "Builds"], ["Weakness", "Heavy"]] }]])] }));
   assert.match(body, /<td data-wrap><div class="hub-fact-host"><dl class="hub-fact-rows"><div><dt>Strength<\/dt><dd>Builds<\/dd><\/div><div><dt>Weakness<\/dt><dd>Heavy<\/dd><\/div><\/dl><\/div><\/td>/);
 });
 
 test("boards of one ordered schema are one group whatever their plus", () => {
-  const { body } = page(one({ title: "S", blocks: [board("A", [{ head: "P", type: "name" }, N("Tokens", 1)], [["x", "1"]]), board("B", [{ head: "M", type: "name" }, N("Tokens")], [["y", "2"]])] }));
+  const { body } = page(band({ title: "S", blocks: [board("A", [{ head: "P", type: "name" }, N("Tokens", 1)], [["x", "1"]]), board("B", [{ head: "M", type: "name" }, N("Tokens")], [["y", "2"]])] }));
   assert.equal(body.match(/<div class="table-group">/g).length, 1);
 });
 

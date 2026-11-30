@@ -51,7 +51,8 @@ describe("O3a: the tab panel's top", () => {
     const { page: p, context } = await page(`<div data-tabs><div class="tabs-scroll"><div class="tabs" role="tablist" aria-label="Readings" id="row">
       <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">Today</button><button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false">This week</button>
     </div></div><div class="tabpanel" id="p1" role="tabpanel" aria-labelledby="t1"><p id="first">Reading 1: steady.</p></div><div class="tabpanel" id="p2" role="tabpanel" aria-labelledby="t2" hidden><p>Day 1.</p></div></div>`);
-    near((await box(p, "#first")).top - (await box(p, ".tabs-scroll")).bottom, 16, "tab row to the first line");
+    // the tab row is the tablist and its divider; the scroll port round it reaches 4px past it on each side for the ring's room (a negative margin), so it is not the row's edge
+    near((await box(p, "#first")).top - (await box(p, "#row")).bottom, 16, "tab row to the first line");
     await context.close();
   });
 });

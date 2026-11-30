@@ -378,7 +378,9 @@ describe("the header, the lazy panel and long sources", () => {
 });
 
 /** Slate's changelog on a site page with its footer: the page's own room under the last release is half the section gap, the footer's the other half. */
-const SLATE_SITE_PAGE = (more = "") => `return <B.SitePage><main style={{ boxSizing: "border-box", width: "100%", maxWidth: 1200, margin: "0 auto", padding: "48px 16px calc(var(--basalt-section-gap) / 2)" }}>
+// The main says its room (DECISIONS 336: a ghost control hangs only into room its head declares; PaneLayout's page column passes the page's on), as round
+// 68's Slate page does: its 16px padding.
+const SLATE_SITE_PAGE = (more = "") => `return <B.SitePage><main style={{ boxSizing: "border-box", width: "100%", maxWidth: 1200, margin: "0 auto", padding: "48px 16px calc(var(--basalt-section-gap) / 2)", "--basalt-edge-room": "var(--basalt-space-4)" }}>
   <B.PaneLayout pane={<B.ReleaseIndex releases={SLATE} />} paneLabel="Versions"><B.ReleaseIndex releases={SLATE} form="fold" /><B.ReleaseNotes releases={SLATE} form="reference" product="Slate" ${more} /></B.PaneLayout></main><B.SiteFooter id="slate-footer" brand="Slate" legal="© 2026 Example" /></B.SitePage>;`;
 describe("the spacing sweep (DECISIONS 326, round 68)", () => {
   const SLATE_SITE = SLATE_SITE_PAGE();
@@ -455,8 +457,11 @@ describe("where a release ends (DECISIONS 331)", () => {
         const last = m.taps.filter((t) => t.last);
         assert.ok(last.length >= 3, name);
         assert.deepEqual(last.filter((t) => t.lowestRow !== "itself").map((t) => `${t.name}: ${t.lowestRow}`), [], name);
-        // The last change in Action needed reaches the rim's inner edge and no further (space-3, all of it).
-        assert.ok(m.taps.some((t) => t.last && t.insideRim !== undefined && Math.abs(t.insideRim) <= 0.5), `${name}: ${m.taps.filter((t) => t.insideRim !== undefined).map((t) => t.insideRim)}`);
+        // The last change in Action needed reaches the rim's inner edge and no further (space-3, all of it). DECISIONS 519 (release-notes, option a): only in the narrow form (a
+        // release under 640 of its own width), where the source line is the change's lowest part; from 640 it stands beside the words' first line
+        // (recheck-pixels 2), so a change of two lines ends below its box.
+        const narrow = await page.evaluate(() => document.querySelector(".basalt-release").getBoundingClientRect().width < 640);
+        if (narrow) assert.ok(m.taps.some((t) => t.last && t.insideRim !== undefined && Math.abs(t.insideRim) <= 0.5), `${name}: ${m.taps.filter((t) => t.insideRim !== undefined).map((t) => t.insideRim)}`);
       }
     });
   }

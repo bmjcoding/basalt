@@ -78,7 +78,8 @@ const ASPECTS = { "aspect-square": ["1", 1, "square"], "aspect-photo": ["1.5", 1
 
 test("every art colour is emitted to CSS, in both themes of the JS tokens, and to Swift as a themed colour", () => {
   for (const [name, id] of Object.entries(ART_COLORS)) {
-    assert.match(css, new RegExp(`--basalt-${name}: var\\(--basalt-[a-z0-9-]+\\);`), `${name} in CSS`);
+    // Since T10 (DECISIONS 469) a hooked art colour is wrapped in its palette hook, with Basalt's own value as the fallback.
+    assert.match(css, new RegExp(`--basalt-${name}: var\\(--basalt-(?:palette-[a-z0-9-]+, var\\(--basalt-[a-z0-9-]+\\)|[a-z0-9-]+)\\);`), `${name} in CSS`);
     for (const theme of ["light", "dark"]) assert.equal(json[theme][name]?.type, "color", `${theme}: ${name}`);
     assert.match(swift, new RegExp(`public static let ${id} = ThemedColor`), id);
   }

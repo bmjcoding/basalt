@@ -9,7 +9,7 @@ import { after, before, describe, test } from "node:test";
 
 import { compose } from "../../../.agent/skills/basalt-html/compose.mjs";
 import { fixturePage, launch as launchReact, settle } from "../../../packages/react/test/support.mjs";
-import { launch, openHtml } from "./support.mjs";
+import { asPainted, launch, openHtml } from "./support.mjs";
 
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 let browser;
@@ -33,7 +33,8 @@ const measure = (page, selector, props) => page.evaluate(({ selector, props }) =
 const compare = async (react, skill, rs, ss, props, label) => {
   const a = await measure(react, rs, props), b = await measure(skill, ss, props);
   assert.ok(a && b, `${label}: both exist (${rs} / ${ss})`);
-  assert.deepEqual(b, a, label);
+  // a token's oklch and the skill's color-mix are the same colour when they paint the same pixel (asPainted)
+  assert.deepEqual(asPainted(a, b), a, label);
 };
 const box = (page, selector) => page.locator(selector).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
 const css = (page, selector, property) => page.locator(selector).first().evaluate((el, p) => getComputedStyle(el)[p], property);

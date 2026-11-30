@@ -159,7 +159,7 @@ describe("Q5 (W9): a clock a person reads follows the locale; a stamp to the sec
     assert.equal(dist.formatStamp(AT, { timeZone: "UTC", locale: "en-GB" }).text, "18:42:07");
     assert.deepEqual(dist.formatStatTime(MORNING, { now: MORNING, timeZone: "UTC" }), { text: `8:02${NBSP}AM`, dateTime: "2026-11-07T08:02" });
     assert.deepEqual(dist.formatStatTime(MORNING, { now: AT, timeZone: "UTC" }), { text: `Nov\u00a07, 8:02${NBSP}AM`, dateTime: "2026-11-07T08:02" });
-    assert.equal(dist.formatStatTime(MORNING, { now: AT, timeZone: "UTC", locale: "en-GB" }).text, "7 Nov, 08:02");
+    assert.equal(dist.formatStatTime(MORNING, { now: AT, timeZone: "UTC", locale: "en-GB" }).text, "7\u00a0Nov, 08:02", "the day and month are glued in every locale (DECISIONS 419)");
   });
 
   const PARTS = `document.body.style.margin = "0"; document.body.style.background = "var(--basalt-surface-page)"; document.body.style.color = "var(--basalt-text-primary)";

@@ -8,7 +8,15 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import { after, before, describe, test } from "node:test";
 
-import { fixturePage, launch, settle } from "./support.mjs";
+import * as esbuild from "esbuild";
+
+import { fixturePage, launch, pkg, settle } from "./support.mjs";
+
+/** The fixture as an app's development build bundles it: the fixtures are production builds, which drop a development warning. */
+const devBundle = async (body) => (await esbuild.build({
+  stdin: { contents: `import * as React from "react"; import { createRoot } from "react-dom/client"; import { flushSync } from "react-dom"; import * as B from "./dist/index.js"; ${body}`, resolveDir: pkg, loader: "tsx" },
+  bundle: true, format: "iife", write: false, jsx: "automatic", platform: "browser", logLevel: "silent", define: { "process.env.NODE_ENV": '"development"' },
+})).outputFiles[0].text;
 
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -18,11 +26,13 @@ after(async () => { await browser?.close(); });
 
 const WIDE = { viewport: { width: 1440, height: 900 } };
 const DESKTOP = { viewport: { width: 1000, height: 800 } };
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const NARROW = { viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true };
+// With an app's device-width viewport tag (fixturePage's viewportMeta): without it a mobile page lays out at 980, wider than the 720 rules these tests are about.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, viewportMeta: true };
+const NARROW = { viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true, viewportMeta: true };
 const render = (jsx) => `createRoot(document.getElementById("root")).render(${jsx});`;
-const open = async (body, options = DESKTOP, theme = "dark") => {
-  const { page, errors } = await fixturePage(browser, body, { theme, standards: true, ...options });
+const open = async (body, { dev = false, ...options } = DESKTOP, theme = "dark") => {
+  const { page, errors } = await fixturePage(browser, dev ? "" : body, { theme, standards: true, ...options });
+  if (dev) await page.addScriptTag({ content: await devBundle(body) });
   await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); margin: 0; } button, input { font: inherit; }" });
   await settle(page);
   return { page, errors };
@@ -31,12 +41,15 @@ const rect = (page, selector) => page.evaluate((s) => { const r = document.query
 const rects = (page, selector) => page.evaluate((s) => [...document.querySelectorAll(s)].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; }), selector);
 const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y));
 const axe = async (page) => {
+  // A page an app serves has a title and a language; the fixture page has neither until it is given them.
+  await page.evaluate(() => { if (!document.title) document.title = "Basalt"; document.documentElement.lang ||= "en"; });
   await page.addScriptTag({ content: axeSource });
   return page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] })).violations.map((v) => v.id));
 };
 /** The element a press at a point reaches (the hit test), as a selector check. */
 const hits = (page, x, y, selector) => page.evaluate(([px, py, s]) => !!document.elementFromPoint(px, py)?.closest(s), [x, y, selector]);
 
+// SHELL starts on a new line: a function returning it writes return (${SHELL(...)}), or the newline after return ends the statement.
 const SHELL = (main, { header = `<B.AppHeader title="Harbour gauge" />`, extra = "" } = {}) => `
 <B.AppShell brand={<span>Gauge</span>} brandLabel="Gauge home" sidebar={<B.Nav aria-label="Primary"><B.NavGroup><B.NavItem href="#a" icon={B.HomeGlyph} current>Readings</B.NavItem></B.NavGroup></B.Nav>} header={${header}} ${extra}>
   ${main}
@@ -143,7 +156,8 @@ describe("the app page's rhythm", () => {
 
 // ---- 2. The phone title
 describe("AppHeader's title on a phone", () => {
-  const PAGE = (wrap = false) => SHELL(`${wrap ? "<div id=\"route\">" : ""}<B.AppPageHead phoneOnly title="Outer harbour gauge, north breakwater" facts={["Gauge 14", "Updated 2 min ago"]} /><B.AppSections><B.AppSection><B.AppSectionHead title="Tides" /><p id="content">Readings</p></B.AppSection></B.AppSections>${wrap ? "</div>" : ""}`, { header: `<B.AppHeader title="Outer harbour gauge, north breakwater" phoneTitle="page" facts={["Gauge 14", "Updated 2 min ago"]} />`, extra: `mainProps={{ id: "main" }}` });
+  // `tall`: a page long enough to scroll its title under the bar (one screen of readings is not).
+  const PAGE = (wrap = false, tall = false) => SHELL(`${wrap ? "<div id=\"route\">" : ""}<B.AppPageHead phoneOnly title="Outer harbour gauge, north breakwater" facts={["Gauge 14", "Updated 2 min ago"]} /><B.AppSections><B.AppSection><B.AppSectionHead title="Tides" /><p id="content">Readings</p></B.AppSection></B.AppSections>${tall ? "<div style={{ height: 2000 }} />" : ""}${wrap ? "</div>" : ""}`, { header: `<B.AppHeader title="Outer harbour gauge, north breakwater" phoneTitle="page" facts={["Gauge 14", "Updated 2 min ago"]} />`, extra: `mainProps={{ id: "main" }}` });
 
   test("exactly one h1 is exposed at 1440 and at 390, inside main and after the banner at 390, never cut", async () => {
     for (const options of [WIDE, PHONE]) {
@@ -179,7 +193,7 @@ describe("AppHeader's title on a phone", () => {
   });
 
   test("the echo is hidden while the page's title is below the bar's edge and shown once it has passed under it, with a top safe area", async () => {
-    const { page } = await open(`${render(PAGE())} document.documentElement.style.setProperty("--_inset-top", "20px");`, PHONE);
+    const { page } = await open(`${render(PAGE(false, true))} document.documentElement.style.setProperty("--_inset-top", "20px");`, PHONE);
     assert.equal(await page.$eval(".basalt-app-echo", (el) => getComputedStyle(el).opacity), "0");
     await page.evaluate(() => window.scrollTo(0, 400));
     await settle(page);
@@ -192,7 +206,7 @@ describe("AppHeader's title on a phone", () => {
   test("a head that mounts after the bar, and one a page change replaced, is found", async () => {
     const { page } = await open(`
 function App() { const [step, setStep] = React.useState(0); window.next = () => setStep((n) => n + 1);
-  return ${SHELL(`{step === 0 ? null : <B.AppPageHead key={step} phoneOnly title={"Page " + step} />}<div style={{ height: 2000 }} />`, { header: `<B.AppHeader title={"Page " + step} phoneTitle="page" />` })}; }
+  return (${SHELL(`{step === 0 ? null : <B.AppPageHead key={step} phoneOnly title={"Page " + step} />}<div style={{ height: 2000 }} />`, { header: `<B.AppHeader title={"Page " + step} phoneTitle="page" />` })}); }
 ${render("<App />")}`, PHONE);
     for (const step of [1, 2]) {
       await page.evaluate(() => window.next());
@@ -208,7 +222,7 @@ ${render("<App />")}`, PHONE);
   test("shownHeading returns the shown heading at both widths, and focus follows across 720", async () => {
     const { page } = await open(`
 function App() { const bar = React.useRef(null); const own = React.useRef(null); window.pick = B.shownHeading(bar, own);
-  return ${SHELL(`<B.AppPageHead phoneOnly titleRef={own} title="Bakery orders" />`, { header: `<B.AppHeader titleRef={bar} title="Bakery orders" phoneTitle="page" />` })}; }
+  return (${SHELL(`<B.AppPageHead phoneOnly titleRef={own} title="Bakery orders" />`, { header: `<B.AppHeader titleRef={bar} title="Bakery orders" phoneTitle="page" />` })}); }
 ${render("<App />")}`, WIDE);
     assert.equal(await page.evaluate(() => !!window.pick()?.closest("header")), true);
     await page.evaluate(() => window.pick().focus());
@@ -222,7 +236,7 @@ ${render("<App />")}`, WIDE);
   test("after a page change replaced the phone head, focus on either title follows across 720 both ways (fix pass 1, item 2)", async () => {
     const { page } = await open(`
 function App() { const [step, setStep] = React.useState(1); window.next = () => setStep((n) => n + 1); const bar = React.useRef(null); const own = React.useRef(null); window.pick = B.shownHeading(bar, own);
-  return ${SHELL(`<B.AppPageHead key={step} phoneOnly titleRef={own} title={"Order " + step} />`, { header: `<B.AppHeader titleRef={bar} title={"Order " + step} phoneTitle="page" />` })}; }
+  return (${SHELL(`<B.AppPageHead key={step} phoneOnly titleRef={own} title={"Order " + step} />`, { header: `<B.AppHeader titleRef={bar} title={"Order " + step} phoneTitle="page" />` })}); }
 ${render("<App />")}`, WIDE);
     await page.evaluate(() => window.next());
     await settle(page);
@@ -239,7 +253,7 @@ ${render("<App />")}`, WIDE);
     const { page } = await open(`
 const warnings = []; window.warnings = warnings; const warn = console.warn; console.warn = (...a) => { warnings.push(a.join(" ")); warn(...a); };
 function MyHeader(props) { return <B.AppHeader {...props} />; }
-${render(SHELL("<p>Nothing</p>", { header: `<MyHeader title="Bakery orders" phoneTitle="page" />` }))}`, PHONE);
+${render(SHELL("<p>Nothing</p>", { header: `<MyHeader title="Bakery orders" phoneTitle="page" />` }))}`, { ...PHONE, dev: true });
     await settle(page);
     assert.ok((await page.evaluate(() => window.warnings)).some((w) => /phoneTitle="page"/.test(w)));
     await page.close();
@@ -306,11 +320,11 @@ describe("AppShell rail", () => {
 describe("SheetContent size=\"wide\"", () => {
   const SHEET = (size, form = false) => `<B.Sheet defaultOpen><B.SheetTrigger id="opener">Open</B.SheetTrigger><B.SheetContent size="${size}"><B.SheetHeader closeLabel="Close"><B.SheetTitle>Order 1042</B.SheetTitle></B.SheetHeader><B.SheetBody id="body"><p>Rye, two loaves</p></B.SheetBody></B.SheetContent></B.Sheet>${form ? `<B.Dialog defaultOpen><B.DialogContent form><B.SheetHeader><B.DialogTitle id="formtitle">New order</B.DialogTitle></B.SheetHeader></B.DialogContent></B.Dialog>` : ""}`;
 
-  test("720 at 1440 with a 680 body; 100vw less 48 at 740; the window's width at 390", async () => {
+  test("720 at 1440 with a 679 body (the 720 counts the sheet's 1px rim, DECISIONS 525); 100vw less 48 at 740; the window's width at 390", async () => {
     for (const [width, expected] of [[1440, 720], [740, 740 - 48], [390, 390]]) {
       const { page } = await open(render(SHEET("wide")), { viewport: { width, height: 800 } });
       assert.equal(Math.round((await rect(page, ".basalt-sheet")).width), expected);
-      if (width === 1440) assert.equal(Math.round(await page.$eval("#body", (el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight))), 680);
+      if (width === 1440) assert.equal(Math.round(await page.$eval("#body", (el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight))), 679);
       await page.close();
     }
   });
@@ -323,7 +337,8 @@ describe("SheetContent size=\"wide\"", () => {
     await settle(page);
     assert.equal(await page.evaluate(() => document.activeElement?.id), "opener");
     await page.close();
-    const standard = await open(render(SHEET("default", true)), WIDE);
+    // Two siblings (the sheet and the form dialog) are one fragment: as two bare elements the fixture did not parse.
+    const standard = await open(render(`<>${SHEET("default", true)}</>`), WIDE);
     const size = (selector) => standard.page.$eval(selector, (el) => [getComputedStyle(el).fontSize, getComputedStyle(el).lineHeight]);
     assert.deepEqual(await size(".basalt-sheet .basalt-dialog-title"), ["16px", "24px"]);
     assert.deepEqual(await size("#formtitle"), ["20px", "28px"]);
@@ -403,7 +418,11 @@ describe("MessagePage", () => {
     const body = await rect(page, ".basalt-message-page-body");
     assert.ok(Math.abs(body.x + body.width / 2 - 720) <= 1 && Math.abs(body.y + body.height / 2 - 450) <= 1, "centred both ways");
     await page.close();
-    ({ page } = await open(render(PAGE), { viewport: { width: 320, height: 225 } }));
+    // At 320 by 225 the short message above fits (182 tall), so the window is given one that does not: what is held is that a body taller than the
+    // window starts at its top and the page scrolls, never a body pushed above the window by the centring.
+    const TALL = `<B.MessagePage title="This link has expired" description="Ask the bakery for a new one. Links to an order last a day from when they are sent, and an order that has been collected or cancelled has no link at all." actions={<B.Button>Back to orders</B.Button>}><B.Callout title="Links last a day" /></B.MessagePage>`;
+    ({ page } = await open(render(TALL), { viewport: { width: 320, height: 225 } }));
+    assert.ok((await rect(page, ".basalt-message-page-body")).height > 225, "the body is taller than the window");
     assert.ok((await rect(page, ".basalt-message-page-body")).y >= 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight));
     await page.close();
@@ -473,6 +492,8 @@ describe("the stream's quiet actions and time link", () => {
     const words = await rect(page, "#m3 p");
     assert.ok(await hits(page, words.x + 2, words.y + words.height / 2, "#m3 p"));
     await page.emulateMedia({ forcedColors: "active" });
+    // The quiet actions fade in over duration-fast when the mode changes under them: read at rest.
+    await settle(page);
     assert.equal(await page.$eval("#m1 .basalt-stream-quiet", (el) => getComputedStyle(el).opacity), "1");
     await page.close();
   });
@@ -490,7 +511,7 @@ describe("the stream's quiet actions and time link", () => {
   test("a joined entry that begins with a StreamQuote keeps the quote's width and starts it under the seat, with a development warning", async () => {
     const { page } = await open(`
 const warnings = []; window.warnings = warnings; const warn = console.warn; console.warn = (...a) => { warnings.push(a.join(" ")); warn(...a); };
-${render(`<B.Stream><B.StreamMessage author="Ana" time="08:00"><p>Order in.</p></B.StreamMessage><B.StreamMessage id="j" joined author="Ana" time="08:01" quietActions={${QUIET}}><B.StreamQuote cite="Front desk asked">Two rye?</B.StreamQuote></B.StreamMessage></B.Stream>`)}`, WIDE);
+${render(`<B.Stream><B.StreamMessage author="Ana" time="08:00"><p>Order in.</p></B.StreamMessage><B.StreamMessage id="j" joined author="Ana" time="08:01" quietActions={${QUIET}}><B.StreamQuote cite="Front desk asked">Two rye?</B.StreamQuote></B.StreamMessage></B.Stream>`)}`, { ...WIDE, dev: true });
     const quote = await rect(page, "#j .basalt-stream-quote");
     const text = await rect(page, "#j .basalt-stream-text");
     const seat = await rect(page, "#j .basalt-stream-seat");
@@ -546,10 +567,11 @@ ${render(`<B.Stream><B.StreamMessage author="Ana" time="08:00"><p>Order in.</p><
 });
 
 describe("ConnectionBar", () => {
+  // The ListBand holds its list as its children (DECISIONS 227, 228), and sticks over them.
   const APP = `
 function App() { const [status, setStatus] = React.useState("connected"); window.set = setStatus;
   return <><B.AppShell brand={<span>Gauge</span>} brandLabel="Gauge home" sidebar={<B.Nav aria-label="Primary"><B.NavGroup><B.NavItem href="#a" icon={B.HomeGlyph} current>Readings</B.NavItem></B.NavGroup></B.Nav>} header={<B.AppHeader title="Harbour gauge" />} banner={<B.ConnectionBar status={status} />}>
-    <B.ListBand range={{ start: 1, end: 25, total: 200 }} page={1} pageCount={8} onPageChange={() => {}} /><div style={{ height: 3000 }} />
+    <B.ListBand total={200} page={1} pageSize={25} onPageChange={() => {}}><div style={{ height: 3000 }} /></B.ListBand>
   </B.AppShell></>; }
 ${render("<App />")}`;
 
@@ -584,6 +606,9 @@ ${render("<App />")}`;
     assert.equal(await page.$(".basalt-connection-bar"), null);
     await page.clock.runFor(2);
     assert.equal(await page.$eval(".basalt-connection-bar-word", (el) => el.textContent), "Reconnecting");
+    // The polite line says a drawn state on a 0ms timer, which a paused clock runs only when it moves: a millisecond passes before the next state, as any
+    // real time does.
+    await page.clock.runFor(1);
     await page.evaluate(() => window.set("disconnected"));
     await page.clock.runFor(60);
     assert.equal(await page.$eval('[role="alert"][aria-live="assertive"]', (el) => el.textContent), "Disconnected");
@@ -675,15 +700,19 @@ ${render("<App />")}`;
   }
 
   test("a row that wrapped after a resize leaves under the pointer in a foot at its cap: the button under the pointer moves 0px (fix pass 1, item 1)", async () => {
-    const { page } = await open(TRAY("foot"), { viewport: { width: 1440, height: 420 } });
-    await page.evaluate(() => window.set(["a", "b", "c", "d", "e", "f"]));
+    // A window 480 or more tall, where the foot is pinned (under 480 nothing is: foundations, "A short window"), with rows enough to hold the foot at its cap
+    // (the window less the bar and one 44px row).
+    const ROWS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"];
+    const { page } = await open(TRAY("foot"), { viewport: { width: 1440, height: 560 } });
+    await page.evaluate((rows) => window.set(rows), ROWS);
     await settle(page);
+    assert.ok(await page.$eval(".basalt-tray-scroll", (el) => el.scrollHeight > el.clientHeight + 0.5), "the foot is at its cap: the tray scrolls inside it");
     // The first row wraps to more lines after its last measure: the window narrows, and its words grow.
-    await page.setViewportSize({ width: 900, height: 420 });
+    await page.setViewportSize({ width: 900, height: 560 });
     await page.evaluate(() => { document.querySelector('[data-tray-key="a"] .basalt-tray-words').textContent += " and a long note that wraps onto more lines at this width"; });
     const box = await rect(page, ".act-b");
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.evaluate(() => window.set(["b", "c", "d", "e", "f"]));
+    await page.evaluate((rows) => window.set(rows.slice(1)), ROWS);
     await settle(page);
     assert.deepEqual(await rect(page, ".act-b"), box, "a departure alone moved nothing");
     await page.close();
@@ -739,10 +768,12 @@ ${render("<App />")}`;
   test("rows of words alone and with actions keep main's heights at one, two and three lines, fine and touch", async () => {
     const expected = { fine: { words: [40, 48, 66], actions: [40, 53, 71] }, touch: { words: [44, 48, 66], actions: [56, 61, 79] } };
     const TEXT = ["Proof 1042", "Proof for order 1042 is ready for a check by the head baker", "Proof for order 1042 is ready for a check by the head baker before the ovens are lit for the morning run of rye"];
+    // With an action beside them the words have 217 of the row's 300, so three lines there is a shorter sentence (the long one runs to four).
+    const ACTION_TEXT = [TEXT[0], TEXT[1], "Proof for order 1042 is ready for a check by the head baker before the ovens are lit"];
     for (const [kind, options] of [["fine", WIDE], ["touch", PHONE]]) {
       for (const [form, actions] of [["words", ""], ["actions", `actions={<B.Button size="sm">Open</B.Button>}`]]) {
         for (let lines = 0; lines < 3; lines += 1) {
-          const { page } = await open(render(`<div style={{ width: 300 }}><B.Tray label="Waiting" summary={(n) => n + ""}><B.TrayRow stay ${actions}>${TEXT[lines]}</B.TrayRow></B.Tray></div>`), options);
+          const { page } = await open(render(`<div style={{ width: 300 }}><B.Tray label="Waiting" summary={(n) => n + ""}><B.TrayRow stay ${actions}>${(actions ? ACTION_TEXT : TEXT)[lines]}</B.TrayRow></B.Tray></div>`), options);
           const height = (await rect(page, ".basalt-tray-row")).height;
           assert.ok(Math.abs(height - expected[kind][form][lines]) <= 1, `${kind} ${form} ${lines + 1} lines: ${height}`);
           await page.close();

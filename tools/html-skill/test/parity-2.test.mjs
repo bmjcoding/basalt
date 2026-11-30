@@ -54,7 +54,7 @@ const rowFacts = (page, selector) => page.locator(selector).first().evaluate((ro
 
 for (const scheme of ["dark", "light"]) {
   describe(`the palette's levels and rows (${scheme})`, () => {
-    test("the dialog is level 1 and its input band level 2; the footer is a hairline and the hints; the list is padded 2 and 4", async () => {
+    test("the dialog is level 1 and its search a well (surface-sunken-strong, DECISIONS 497); the footer is a hairline and the hints; the list is padded 2 and 4", async () => {
       const { page, context } = await palette({ scheme });
       const out = await page.evaluate(() => {
         const bg = (s) => getComputedStyle(document.querySelector(s)).backgroundColor;
@@ -62,22 +62,22 @@ for (const scheme of ["dark", "light"]) {
         return { dialog: bg(".palette"), band: bg(".palette .input-row"), list: [list.paddingTop, list.paddingRight, list.paddingBottom, list.paddingLeft], position: getComputedStyle(document.querySelector(".palette-list")).position };
       });
       assert.equal(out.dialog, await resolve(page, "var(--basalt-surface-1)"));
-      assert.equal(out.band, await resolve(page, "var(--basalt-surface-2)"));
+      assert.equal(out.band, await resolve(page, "var(--basalt-surface-sunken-strong)"));
       assert.deepEqual(out.list, ["2px", "4px", "2px", "4px"]);
       assert.equal(out.position, "relative", "the glide's plate is placed against the list");
       await context.close();
     });
 
-    test("a row is a 44px hit area: a 40px plate at radius 8 with 2px above and below, 14/20 type in secondary ink at rest, lifting to primary on the lit row with no weight change", async () => {
+    test("a row is the one popup row (DECISIONS 497), a 36px hit area: a 32px plate at radius 8 with 2px above and below, 14/20 type in secondary ink at rest, lifting to primary on the lit row with no weight change", async () => {
       // The row's own plate is the fallback: look at it with the glide off (the shared plate hides it where it is drawn).
       const off = await palette({ scheme, reducedMotion: "reduce" });
       const rest = await rowFacts(off.page, ".palette .row:not([data-active])");
       const lit = await rowFacts(off.page, ".palette .row[data-active]");
-      assert.deepEqual([rest.height, rest.size, rest.line, rest.weight, rest.radius, rest.bg], [44, "14px", "20px", "400", "0px", "rgba(0, 0, 0, 0)"]);
+      assert.deepEqual([rest.height, rest.size, rest.line, rest.weight, rest.radius, rest.bg], [36, "14px", "20px", "400", "0px", "rgba(0, 0, 0, 0)"]);
       assert.equal(rest.color, await resolve(off.page, "var(--basalt-text-secondary)", "color"));
       assert.equal(lit.color, await resolve(off.page, "var(--basalt-text-primary)", "color"));
       assert.equal(lit.weight, rest.weight, "no weight change");
-      assert.deepEqual([lit.plate.top, lit.plate.left, lit.plate.height, lit.plate.radius], ["2px", "0px", "40px", "8px"]);
+      assert.deepEqual([lit.plate.top, lit.plate.left, lit.plate.height, lit.plate.radius], ["2px", "0px", "32px", "8px"]);
       assert.equal(lit.plate.bg, await resolve(off.page, PLATE[scheme]("2")), "one solid fill: the next level plus the selected wash in dark, the wash in light");
       assert.equal(rest.plate.bg, "rgba(0, 0, 0, 0)");
       assert.equal(lit.bg, "rgba(0, 0, 0, 0)", "the row itself paints nothing");
@@ -85,7 +85,7 @@ for (const scheme of ["dark", "light"]) {
       await off.context.close();
     });
 
-    test("the hint is tertiary at rest and secondary on the plate, the group label is tertiary 12/16 at 500, and a lit danger row keeps its colour", async () => {
+    test("the hint is tertiary at rest and secondary on the plate, the group label is tertiary 12/16 at 500, and a lit danger row keeps its colour on the 12% danger plate (DECISIONS 498)", async () => {
       const { page, context } = await palette({ scheme, reducedMotion: "reduce" });
       const out = await page.evaluate(() => {
         const c = (s) => getComputedStyle(document.querySelector(s));
@@ -96,7 +96,7 @@ for (const scheme of ["dark", "light"]) {
       for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
       const danger = await rowFacts(page, ".palette .row[data-danger]");
       assert.equal(danger.color, await resolve(page, "var(--basalt-status-danger)", "color"));
-      assert.equal(danger.plate.bg, await resolve(page, PLATE[scheme]("2")));
+      assert.equal(danger.plate.bg, await resolve(page, "color-mix(in srgb, var(--basalt-status-danger) 12%, var(--basalt-surface-1))"));
       await context.close();
     });
 
@@ -105,8 +105,11 @@ for (const scheme of ["dark", "light"]) {
       const lit = await rowFacts(page, ".palette .row[data-active]");
       assert.deepEqual([lit.plate.content, lit.plate.width, lit.after], ['""', `${lit.width}px`, "none"]);
       await context.close();
+      // The file field's drag boundary is 2px dashed round the whole box (the owner's pick, the quiet dash, DECISIONS 460): a boundary, not a bar.
+      const dragEdge = /\.file-field\[data-ready\]\[data-drag\]\{border-style:dashed;border-width:var\(--basalt-size-indicator\)/;
+      assert.match(read(skillDir, "parts", "forms.css"), dragEdge);
       for (const part of ["rows", "palette", "table", "segment", "kbd", "forms"]) {
-        assert.ok(!read(skillDir, "parts", `${part}.css`).includes("--basalt-size-indicator"), `${part}.css has no 2px bar`);
+        assert.ok(!read(skillDir, "parts", `${part}.css`).replace(dragEdge, "").includes("--basalt-size-indicator"), `${part}.css has no 2px bar`);
       }
       assert.ok(read(skillDir, "parts", "tabs.css").includes("--basalt-size-indicator"), "a horizontal tab keeps its underline");
       const words = [read(skillDir, "SKILL.md"), ...fs.readdirSync(path.join(skillDir, "parts", "usage")).map((f) => read(skillDir, "parts", "usage", f))].join("\n");
@@ -291,7 +294,8 @@ describe("the segment's pill", () => {
       assert.equal(pill.shadow, await resolve(page, "0 0 0 1px var(--basalt-border-hairline)", "box-shadow"));
       const own = await page.locator("#b1").evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).boxShadow]);
       assert.deepEqual(own, ["rgba(0, 0, 0, 0)", "none"], "the pressed button paints no pill of its own while the shared one is drawn");
-      assert.equal(await page.locator("#g > :first-child").evaluate((el) => el.className), "pill");
+      // the pill is first in the segment's port, which the fade wraps its buttons in (cimip-gaps-3 T7, DECISIONS 399)
+      assert.equal(await page.locator("#g > .segment-scroll > :first-child").evaluate((el) => el.className), "pill");
       await context.close();
     });
   }

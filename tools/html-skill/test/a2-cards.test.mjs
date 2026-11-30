@@ -31,7 +31,7 @@ const BODY = `<main class="page stack">
     <form role="search" class="cluster" id="search-form"><input class="input" type="search" aria-label="Search the shelf" id="search"><button class="btn" id="search-go">Search</button></form>
   </div>
   <div class="field"><label for="out" id="out-label">Outside</label><input class="input" id="out"></div>
-  <div style="display: flex; width: 120px"><span>A long line of words that has to wrap</span><button class="btn" data-icon-only aria-label="Copy" id="icon"><i data-icon="Copy"></i></button></div>
+  <div style="display: flex; width: 120px"><span>A long line of words that has to wrap</span><button class="btn" data-icon-only aria-label="Copy" id="icon"><span data-glyph="copy"></span></button></div>
   <dialog open id="dlg" style="position: static"><div class="card" id="card-in-dialog"><div class="field"><label for="in-dlg" id="in-dlg-label">In a card in a dialog</label><input class="input" id="in-dlg"></div></div></dialog>
   <div class="card"><div class="field"><label for="d-open">Opens a dialog</label><input class="input" id="d-open"><dialog open style="position: static"><div class="field"><label for="dlg-in-card" id="dlg-in-card-label">In a dialog in a card's field</label><input class="input" id="dlg-in-card"></div></dialog></div></div>
   <dialog open id="dlg2" style="position: static"><div class="card"><div class="field"><label for="o2">Outer</label><input class="input" id="o2">
@@ -103,6 +103,8 @@ describe("A′ PR 2 in the skill: a form in a card", () => {
     const { page: p, context } = await page();
     await p.locator("#opener").click();
     await p.locator("#pop").waitFor({ state: "visible" });
+    // The popover enters from .98 (docs/motion.md): read it at rest.
+    await p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
     const close = await box(p, "#pop-close");
     assert.deepEqual([close.height, close.radius], [32, "6px"]);
     assert.equal((await box(p, "#opener")).height, 36, "the opener is in the form");

@@ -44,6 +44,9 @@ const COARSE = { hasTouch: true, isMobile: true };
 
 // A page on a fake-host origin, so localStorage works and a stored choice survives a reload (about:blank cannot hold one).
 const ORIGIN = "https://basalt.test";
+// A page Chromium can restore a scroll position on: it restores one only into content laid out by the load, and createRoot's render lands in a later
+// task (a race the reload lost), so the root renders synchronously (flushSync) as the script runs.
+const synchronous = (body) => body.replace('createRoot(document.getElementById("root")).render(', 'flushSync(() => createRoot(document.getElementById("root")).render(').replace(/\);\s*$/, "));");
 const open2 = async (fixture, { width = 1440, height = 900, theme = "dark", stored, head = "", ...options } = {}) => {
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, ...options });
   const script = await bundleFixture(fixture);
@@ -705,7 +708,7 @@ describe("D. a bar that arrives, or leaves and returns", () => {
   });
 
   test("D1: a page restored below the line opens pinned at once, with no travel", async () => {
-    const p = await open2(phasePage(), { height: 800 });
+    const p = await open2(synchronous(phasePage()), { height: 800 });
     await to(p, 5000, "pinned");
     assert.equal(await head(p, "data-motion"), "none", "a jump past the line switches at once");
     await p.reload();
@@ -1027,7 +1030,10 @@ describe("E. the smoke", () => {
     assert.equal(await css(p, ".basalt-site-header", "backdropFilter"), "none");
     await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "no-preference" }] });
     await p.emulateMedia({ media: "print" });
-    assert.equal(await css(p, ".basalt-site-header", "backgroundColor"), page);
+    // Print takes the light tokens whatever the screen shows (DECISIONS 306, 1.7): the bar is the page colour the page prints in.
+    const printed = await p.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--basalt-surface-page)"; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; });
+    assert.notEqual(printed, page, "the page prints light");
+    assert.equal(await css(p, ".basalt-site-header", "backgroundColor"), printed);
     await p.emulateMedia({ media: "screen", forcedColors: "active" });
     assert.equal(await css(p, ".basalt-site-header", "backdropFilter"), "none");
     await p.close();

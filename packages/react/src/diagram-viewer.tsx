@@ -196,6 +196,9 @@ export function DiagramViewer({ kit, actions, Actions, spec, component, base, so
     const onClick = (e: MouseEvent) => { if (down && e.target === d && outside(e)) close(); down = false; };
     // m3 X1: no composition guard: the viewer holds no text field.
     const onKey = (e: KeyboardEvent) => {
+      // Esc always closes the viewer (DECISIONS 392). A control at its limit (Zoom out at the least, Zoom in at 400%, Fit at Fit) stays focusable while
+      // disabled, and Base UI cancels every key on it but Tab, which takes the browser's cancel away: such a key closes the viewer here.
+      if (e.key === "Escape" && (e.target as Element | null)?.closest?.('[aria-disabled="true"]')) { close(); return; }
       if (e.key !== "Tab" || e.defaultPrevented) return;
       const all = Array.from(d.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter((n) => n.getClientRects().length && !n.closest("[hidden]"));
       if (!all.length) return;

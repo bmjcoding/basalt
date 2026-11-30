@@ -4,7 +4,9 @@
 // font's width.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { after, before, describe, test } from "node:test";
 
 import * as esbuild from "esbuild";
@@ -32,12 +34,29 @@ function Host() {
 createRoot(document.getElementById("root")).render(<Host />);`;
 const frames = (page, n = 6) => page.evaluate((n) => new Promise((resolve) => { let k = 0; const step = () => (++k >= n ? resolve() : requestAnimationFrame(step)); requestAnimationFrame(step); }), n);
 
+/**
+ * With scripting off a React page is what the server rendered: the host's figures through renderToString, written into the page, which runs no script.
+ * (The fixture's bundle never runs there, and no animation frame comes, so the page is not waited on by frames.)
+ */
+async function serverHtml(width) {
+  const require = createRequire(import.meta.url);
+  const React = require("react");
+  const { renderToString } = require("react-dom/server");
+  const B = await import(pathToFileURL(path.join(pkg, "dist", "index.js")).href);
+  const C = { gantt: B.GanttDiagram, kanban: B.KanbanDiagram, journey: B.JourneyDiagram, "service-blueprint": B.ServiceBlueprintDiagram, "story-map": B.StoryMapDiagram,
+    schedule: B.ScheduleDiagram, timeline: B.TimelineDiagram, state: B.StateDiagram, deployment: B.DeploymentDiagram, architecture: B.ArchitectureDiagram, "data-flow": B.DataFlowDiagram };
+  return renderToString(React.createElement("div", { style: { display: "grid", gap: 64, maxWidth: width, margin: "0 auto" } }, KEYS.map((key) => { const { type, ...props } = DATA[key]; return React.createElement(C[type], { key, id: `fig-${key}`, ...props }); })));
+}
 async function reactPage({ width = 1104, theme = "dark", dir, js = true } = {}) {
   const { page, errors } = await fixturePage(browser, `window.__width = ${width};${HOST}`, { theme, standards: true, viewport: { width: width + 32, height: 900 }, javaScriptEnabled: js });
+  if (!js) await page.evaluate((html) => { document.getElementById("root").innerHTML = html; }, await serverHtml(width));
   if (dir) await page.evaluate((d) => { document.documentElement.dir = d; }, dir);
-  await page.addStyleTag({ content: `${FONTS} body{background:var(--basalt-surface-page);margin:0;padding:16px;box-sizing:border-box}` });
+  const sheet = `${FONTS} body{background:var(--basalt-surface-page);margin:0;padding:16px;box-sizing:border-box}`;
+  // addStyleTag waits for the element's load event, which never reaches it with scripting off: there the sheet is written directly.
+  if (js) await page.addStyleTag({ content: sheet });
+  else await page.evaluate((css) => { const el = document.createElement("style"); el.textContent = css; document.head.append(el); }, sheet);
   await page.evaluate(() => document.fonts.ready);
-  await frames(page);
+  if (js) await frames(page);
   return { page, errors };
 }
 /** The skill's page: right to left is the page's own direction before script, as a right-to-left page is. */
@@ -50,7 +69,8 @@ async function skillPage({ width = 1104, theme = "dark", dir, js = true } = {}) 
   await context.route("https://basalt.test/**", (route) => route.fulfill({ contentType: "text/html", body: html }));
   await page.goto("https://basalt.test/");
   await page.evaluate(() => document.fonts.ready);
-  await frames(page);
+  // With scripting off no animation frame comes.
+  if (js) await frames(page);
   return { page, context };
 }
 const ENGINES = [["React", reactPage, "basalt-diagram"], ["the skill", skillPage, "diagram"]];
@@ -137,7 +157,8 @@ for (const [name, open, P] of ENGINES) {
   describe(`${name}: the journey, the blueprint and the story map (Planning tests 6 to 8)`, () => {
     test("the journey's line is one stroke colour through the columns' centres, and nothing answers a tap under 44px", async () => {
       const { page } = await open({ width: 1104 });
-      const got = await page.evaluate((P) => { const f = document.querySelector("#fig-journey"); const line = f.querySelector(`.${P}-journey-line`); return { stroke: getComputedStyle(line).stroke, lines: f.querySelectorAll(`.${P}-journey-line`).length, small: [...f.querySelectorAll("a[data-node]")].filter((a) => a.getBoundingClientRect().height < 44).length }; }, P);
+      // The drawing's line: the key draws a swatch of it with the same class.
+      const got = await page.evaluate((P) => { const f = document.querySelector("#fig-journey"); const line = f.querySelector(`.${P}-drawing .${P}-journey-line`); return { stroke: getComputedStyle(line).stroke, lines: f.querySelectorAll(`.${P}-drawing .${P}-journey-line`).length, small: [...f.querySelectorAll("a[data-node]")].filter((a) => a.getBoundingClientRect().height < 44).length }; }, P);
       assert.equal(got.lines, 1);
       assert.equal(got.small, 0);
     });
@@ -246,7 +267,12 @@ const startRead = (page, key) => page.evaluate((key) => {
   const cards = [...f.querySelectorAll(".diagram-node")].map((n) => ({ id: n.dataset.node, ...rel(n.getBoundingClientRect()) }));
   const boxes = [...f.querySelectorAll(".diagram-gbox")].map((g) => ({ id: g.dataset.group, ...rel(g.getBoundingClientRect()) }));
   const marks = [...f.querySelectorAll(".diagram-start")].map((g) => rel(g.getBoundingClientRect()));
-  const strokes = [...f.querySelectorAll(".diagram-edge .diagram-line")].map((p) => rel(p.getBoundingClientRect()));
+  // Each line as the points along its stroke, 1px apart: a routed line's bounding box spans the corner it turns, which its stroke does not cross.
+  const strokes = [...f.querySelectorAll(".diagram-edge .diagram-line")].map((p) => {
+    const m = p.getScreenCTM(), len = p.getTotalLength(), pts = [];
+    for (let at = 0; at <= len; at += 1) { const q = p.getPointAtLength(at); pts.push({ x: m.a * q.x + m.c * q.y + m.e - o.left, y: m.b * q.x + m.d * q.y + m.f - o.top }); }
+    return pts;
+  });
   return { layout: f.dataset.layout, cards, boxes, marks, strokes };
 }, key);
 
@@ -263,8 +289,8 @@ describe("the skill: a composite's start mark and its room", () => {
         if (above.length) assert.ok(b.t - Math.max(...above.map((c) => c.b)) >= 32 - 0.5, `${key} ${b.id}: ${b.t - Math.max(...above.map((c) => c.b))} from the card above`);
         if (b.id === "active" && key !== "nested") assert.ok(Math.abs(firstRow - b.t - 72) <= 0.5, `${key}: ${firstRow - b.t}`);
       }
-      // Only the mark's own stroke meets its state; no mark's box crosses another line's bounds by more than the stroke it ends on.
-      for (const mk of got.marks) assert.ok(got.strokes.every((s) => !(mk.l < s.r - 1 && mk.r > s.l + 1 && mk.t < s.b - 1 && mk.b > s.t + 1)), `${key}: a mark on a line`);
+      // Only the mark's own stroke meets its state; no other line's stroke passes through a mark's box (1px in from its edges).
+      for (const mk of got.marks) assert.ok(got.strokes.every((s) => !s.some((q) => q.x > mk.l + 1 && q.x < mk.r - 1 && q.y > mk.t + 1 && q.y < mk.b - 1)), `${key}: a mark on a line`);
     });
   }
   test("laid down (the fixture): the box is space-8 clear of Idle above it", async () => {

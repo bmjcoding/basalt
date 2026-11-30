@@ -125,10 +125,11 @@ describe("the viewer (Fable B1 to B4, Neon B1 to B3)", () => {
     await page.waitForSelector(`dialog.${P}-viewer .${P}-text[data-art]`);
     const got = await page.evaluate((P) => {
       const pre = document.querySelector(`dialog.${P}-viewer .${P}-text`);
-      return { art: pre.hasAttribute("data-art"), scrolls: pre.scrollWidth > pre.clientWidth + 1, tx: pre.querySelectorAll(`.${P}-tx-line`).length, width: pre.getBoundingClientRect().width };
+      return { art: pre.hasAttribute("data-art"), scrolls: pre.scrollWidth > pre.clientWidth + 1, tx: pre.querySelectorAll(`.${P}-tx-line`).length, width: pre.offsetWidth };
     }, P);
     assert.ok(got.art && !got.scrolls && got.tx === 0, JSON.stringify(got));
-    assert.ok(got.width > 480, "wider than the stack's 480");
+    // Its own width, not its box on screen: the viewer opens at Fit, which scales the layer, and the art's box with it.
+    assert.ok(got.width > 480, `wider than the stack's 480 (${JSON.stringify(got)})`);
     // The art's width at 100% does not change with the zoom (both reviews' B3/B2: the glyph was measured under the layer's scale): zoom in twice, Fit,
     // zoom out; at each the art is whole, and the layer's own width, which no transform scales, is the same.
     const at100 = await page.evaluate((P) => { const pre = document.querySelector(`dialog.${P}-viewer .${P}-text`); return { w: pre.offsetWidth, scroll: pre.scrollWidth, client: pre.clientWidth }; }, P);
@@ -285,17 +286,23 @@ describe("stacked (Fable P2, P3, answer 1; the sweep's 66-1 to 66-3)", () => {
 describe("the text sequence (Fable B6, P4, P7; Neon B6)", () => {
   for (const theme of ["dark", "light"]) test(`${theme}: ruling 3, at 390 a transcript route that wraps breaks before its arrow, and its second line starts with the arrow under the sender`, async () => {
     const { page } = await reviewPage({ theme, width: 390, height: 900 });
-    await draw(page, [{ key: "text", spec: B.textSequence }]);
+    // The fixture's routes all fit a line at 390 in Chromium here (none wrapped when this test was first run, at e8626576 too), so two receivers are given
+    // longer names: their routes must wrap, and the rule is read on them.
+    const spec = structuredClone(B.textSequence);
+    for (const p of spec.participants) if (p.id === "agent") p.name = "Agent sandbox on a private subnet";
+    for (const p of spec.participants) if (p.id === "ecs") p.name = "ECS control plane of the cluster";
+    await draw(page, [{ key: "text", spec }]);
     await page.waitForFunction((P) => document.querySelector(`#fig-text .${P}-tx-line`), P);
     const routes = await page.evaluate((P) => [...document.querySelectorAll(`#fig-text .${P}-tx-line[data-n]`)].filter((l) => l.querySelector(`.${P}-tx-to`)).map((l) => {
       const name = l.querySelector(`.${P}-tx-name`).getBoundingClientRect();
       const to = l.querySelector(`.${P}-tx-to`);
       const arrow = to.firstElementChild.getBoundingClientRect();
-      return { n: l.dataset.n, runs: to.getClientRects().length, wrapped: arrow.top > name.top + 1, arrowLeft: arrow.left, nameLeft: name.left, arrowTop: arrow.top, nameTop: name.top, lines: Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)) };
+      return { n: l.dataset.n, runs: new Set([...to.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size, wrapped: arrow.top > name.top + 1, arrowLeft: arrow.left, nameLeft: name.left, arrowTop: arrow.top, nameTop: name.top, lines: Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)) };
     }), P);
     assert.ok(routes.length > 3);
     assert.ok(routes.some((r) => r.wrapped), `at 390 some route wraps (Fable measured 1, 8 and 10) ${JSON.stringify(routes)}`);
     for (const r of routes) {
+      // On one line: the route's boxes (one for each inline part, its arrow and its name) share one top.
       assert.equal(r.runs, 1, `message ${r.n}: the arrow and the receiver never part`);
       if (r.wrapped) assert.ok(Math.abs(r.arrowLeft - r.nameLeft) <= 0.5, `message ${r.n}: the arrow under the sender ${JSON.stringify(r)}`);
       else assert.ok(Math.abs(r.arrowTop - r.nameTop) <= 0.5, `message ${r.n}: one line`);
@@ -504,9 +511,16 @@ describe("motion (Neon B12: the quiet run and the first visit)", () => {
   test("entrance: first-visit stores a mark when the entrance finishes, and the next visit is at rest", async () => {
     const { page } = await reviewPage();
     // On a real (fake-host) origin, so localStorage works: the fixture's own page, served there.
-    const html = await page.evaluate(() => { document.getElementById("root").replaceChildren(); return `<!doctype html>${document.documentElement.outerHTML}`; });
+    // The page's scripts are taken out of the copy and added again once it has loaded: left in the copy they sit in its head and run before the body
+    // is parsed, so the host finds no #root, throws, and never defines window.__set.
+    const { html, scripts } = await page.evaluate(() => {
+      document.getElementById("root").replaceChildren();
+      const scripts = [...document.querySelectorAll("script")].map((el) => { el.remove(); return el.textContent; });
+      return { html: `<!doctype html>${document.documentElement.outerHTML}`, scripts };
+    });
     await page.route("https://basalt.test/**", (route) => route.fulfill({ contentType: "text/html", body: html }));
     await page.goto("https://basalt.test/");
+    for (const content of scripts) await page.addScriptTag({ content });
     await page.evaluate(() => document.fonts.ready);
     const spec = { ...B.architecture, motion: "animated", entrance: "first-visit" };
     await draw(page, [{ key: "arch", spec }]);

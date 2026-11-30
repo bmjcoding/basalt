@@ -94,6 +94,9 @@ for (const theme of THEMES) {
     });
   });
 
+  // [20, 10] at rest on a scale from 0: 20 at the top inset (2), 10 halfway down, from x 0 to the plot's end. The plot is drawn in real CSS pixels at its
+  // measured width since cimip-gaps-3 t2 (item 5), so the end and the height are read from the drawn box, no longer the old fixed 100 by 20.
+  const drawn = (page) => page.locator(".basalt-sparkline svg[role=img]").evaluate((svg) => { const [, , w, h] = svg.getAttribute("viewBox").split(" ").map(Number); return `0.00,2.00 ${w.toFixed(2)},${(h / 2).toFixed(2)}`; });
   describe(`A2-12: Sparkline (${theme})`, () => {
     test("a paused sparkline holds still when its samples change, and resuming glides on from there", async () => {
       const { page } = await fixturePage(browser, `const root=createRoot(document.getElementById('root'));window.spark=(data,paused=false)=>flushSync(()=>root.render(<B.Sparkline label="Usage" data={data} paused={paused}/>));window.spark([10,20]);`, { theme, clock: true });
@@ -110,11 +113,12 @@ for (const theme of THEMES) {
         const gliding = await points();
         assert.notEqual(gliding, before, "resumed: it moves");
         await page.clock.runFor(1000);
-        assert.equal(await points(), "0.00,2.00 100.00,18.00", "and settles on the new samples");
+        const settled = await drawn(page);
+        assert.equal(await points(), settled, "and settles on the new samples");
         // The same data in a fresh array changes nothing and restarts nothing.
         await page.evaluate(() => window.spark([20, 10], false));
         await page.clock.runFor(500);
-        assert.equal(await points(), "0.00,2.00 100.00,18.00");
+        assert.equal(await points(), settled);
       } finally { await page.close(); }
     });
   });
@@ -126,7 +130,7 @@ for (const theme of THEMES) {
         await page.clock.runFor(32);
         await page.evaluate(() => window.spark([20, 10], true));
         await page.clock.runFor(100);
-        assert.equal(await page.locator("polyline").getAttribute("points"), "0.00,2.00 100.00,18.00");
+        assert.equal(await page.locator("polyline").getAttribute("points"), await drawn(page));
         assert.equal(await page.locator(".basalt-ticker-text").textContent(), "10");
       } finally { await page.close(); }
     });

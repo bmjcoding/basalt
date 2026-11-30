@@ -3,9 +3,10 @@
   /* ---- Menu (React's Menu, MenuItem, MenuCheckboxItem, MenuRadioItem) ----
      A native popup (popover.css) at its opener's level plus one. Padded 4 inline and 2 block: each row carries 2px above and below its plate,
      so a plate sits 4px from the rim on every side and 4px from the next plate, and the corners stay concentric (12 minus 4 is 8). A row is a
-     hit area with a plate inside it: 36px (40 with the 2 either side), secondary ink at rest; the lit row (data-highlighted, the one the
-     keys or the pointer are on) lifts its ink to primary and takes the plate, one solid fill per level. No weight change, no bar, no outline.
-     Where hover is real one shared plate glides between rows (glide.css); each row's own plate is the fallback. */
+     hit area with a plate inside it: React's one popup row (DECISIONS 497), a 32px plate (size-menu-row; 36 with the 2 either side), text and glyph
+     space-2 in and space-2 apart, secondary ink at rest; the lit row (data-highlighted, the one the keys or the pointer are on) lifts its ink to primary
+     and takes the plate, one solid fill per level. No weight change, no bar, no outline. Where hover is real one shared plate glides between rows
+     (glide.css); each row's own plate is the fallback. A lit danger row's own plate is the danger colour at 12% over the menu's level (DECISIONS 498). */
 
   /* Content-sized, at least its minimum and at most size-popover-max, never wider than the room popover.js gives it (micro-details m4, X5). */
   /* stylelint-disable-next-line unit-disallowed-list -- the fallback when the popup's available room is not known: the window itself (a viewport unit) */
@@ -15,10 +16,9 @@
   .menu:popover-open:has(> .menu-scroll) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
   .menu-scroll { position: relative; box-sizing: border-box; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--basalt-space-0-5) var(--basalt-space-1); scroll-padding-block: calc(var(--basalt-size-scroll-fade-block) + var(--basalt-space-0-5)); }
   .menu-item {
-    /* 36, the skill's shipped row: size-menu-row went to 32 for React's one popup row (DECISIONS 497), and the skill keeps its rows until its own port */
-    --_h: var(--basalt-size-control-lg);
+    --_h: var(--basalt-size-menu-row);
     --_inset: var(--basalt-space-0-5);
-    --_gap: var(--basalt-space-2-5);
+    --_gap: var(--basalt-space-2);
     box-sizing: border-box;
     position: relative;
     isolation: isolate;
@@ -31,7 +31,7 @@
     --_line: var(--basalt-text-base-line-height);
     min-height: var(--_row);
     margin: 0;
-    padding: 0 var(--basalt-space-3);
+    padding: 0 var(--basalt-space-2);
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -53,11 +53,23 @@
   .menu-item:not(:has(> .menu-item-description)) { align-items: flex-start; padding-block: calc((var(--_row) - var(--_line)) / 2); }
   .menu-item > :is(svg, .menu-check, [data-icon], [data-glyph]) { align-self: start; margin-block: calc((var(--_line) - var(--basalt-size-icon-sm)) / 2); }
   .menu-item > .kbd-group { flex: none; align-self: start; margin-block: calc((var(--_line) - var(--basalt-size-kbd)) / 2); }
-  @media (hover: hover) { :root[data-peek-rows] .menu-item:not([disabled], [aria-disabled="true"], [data-whole]) > .menu-item-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+  @media (hover: hover) {
+    :root[data-peek-rows] .menu-item:not([disabled], [aria-disabled="true"], [data-whole]) > .menu-item-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* A cut row is one line, centred on its plate, as React's. */
+    :root[data-peek-rows] .menu-item:not([disabled], [aria-disabled="true"], [data-whole]):not(:has(> .menu-item-description)) { align-items: center; padding-block: 0; }
+    :root[data-peek-rows] .menu-item:not([disabled], [aria-disabled="true"], [data-whole]):not(:has(> .menu-item-description)) > :is(svg, .menu-check, [data-icon], [data-glyph], .kbd-group) { align-self: auto; margin-block: 0; }
+  }
   .menu-item .kbd-group { margin-inline-start: var(--basalt-space-4); }
+  /* Plain keys (DECISIONS 497, rule 1): in a popup row a shortcut is the keys without the fill, Geist Mono 400 at 12/16, space-0-5 apart, tertiary at rest
+     and secondary on a lit or pressed row; the keys' box is the label's line, so they sit on it. A key on its own (in text, a legend) stays a chip. */
+  .menu-item > .kbd-group { --basalt-size-kbd: var(--_line); min-height: var(--_line); color: var(--basalt-text-tertiary); transition: color var(--basalt-duration-fast) var(--basalt-ease-out); }
+  .menu-item > .kbd-group > .kbd { height: auto; min-width: 0; padding-inline: 0; border-radius: 0; background: none; color: inherit; }
+  .menu-item:is([data-highlighted], :active, [data-pressing]):not([disabled], [aria-disabled="true"]) > .kbd-group { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
   .menu-item[data-highlighted] { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
   .menu-item[data-highlighted]::before { background-color: var(--panel-plate); transition-duration: var(--basalt-duration-instant); }
-  /* Danger keeps its colour, on the plate too. */
+  /* Danger keeps its colour, its word and its glyph, at rest and lit. Its plate is the danger colour at 12% mixed in sRGB over the menu's own level (the owner's
+     Option B, DECISIONS 498: a lit danger row only; 5.19:1 or better for the words on it). The row's own plate draws it, over the shared glide plate. */
+  .menu-item[data-danger] { --panel-plate: color-mix(in srgb, var(--basalt-status-danger) 12%, var(--panel-bg)); }
   .menu-item[data-danger], .menu-item[data-danger][data-highlighted] { color: var(--basalt-status-danger); }
   .menu-item:is([disabled], [aria-disabled="true"]) { color: var(--basalt-text-disabled); }
   /* A press (m1, P8): everything the lit row has. On :active (a mouse, a pen, a browser that sets it under a finger) and on data-pressing, which
@@ -68,7 +80,7 @@
   /* The check and the radio's dot sit in a 16px seat, shown only while the row is checked; the seat is always there, so a choice moves nothing. */
   .menu-check { display: inline-flex; align-items: center; justify-content: center; width: var(--basalt-size-icon-sm); flex: none; color: var(--basalt-text-primary); }
   /* The menu's column (DECISIONS 336): when any row has a check or a glyph, every row keeps their 16px column, so labels align. */
-  .menu:has(.menu-item > :is(svg, .menu-check, [data-glyph], [data-icon]):first-child) .menu-item:not(:has(> :is(svg, .menu-check, [data-glyph], [data-icon]):first-child)) { padding-inline-start: calc(var(--basalt-space-3) + var(--basalt-size-icon-sm) + var(--_gap)); }
+  .menu:has(.menu-item > :is(svg, .menu-check, [data-glyph], [data-icon]):first-child) .menu-item:not(:has(> :is(svg, .menu-check, [data-glyph], [data-icon]):first-child)) { padding-inline-start: calc(var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--_gap)); }
   .menu-check > * { visibility: hidden; }
   [aria-checked="true"] > .menu-check > * { visibility: visible; }
   .menu-radio-dot { display: block; width: var(--basalt-space-1-5); height: var(--basalt-space-1-5); border-radius: var(--basalt-radius-full); background: currentColor; }
@@ -106,17 +118,17 @@
 
   /* A separator runs rim to rim and sits 2px from the rows, so it is 4px from a plate. A group label is tertiary 12/16 at 500, aligned with the rows' text. */
   .menu-separator { height: var(--basalt-size-hairline); margin: var(--basalt-space-0-5) calc(-1 * var(--basalt-space-1)); background: var(--basalt-border-divider); }
-  .menu-group-label { overflow-wrap: break-word; padding: var(--basalt-space-2) var(--basalt-space-3) var(--basalt-space-0-5); font: var(--basalt-font-weight-medium) var(--bh-xs); color: var(--basalt-text-tertiary); }
+  .menu-group-label { overflow-wrap: break-word; padding: var(--basalt-space-2) var(--basalt-space-2) var(--basalt-space-0-5); font: var(--basalt-font-weight-medium) var(--bh-xs); color: var(--basalt-text-tertiary); }
   /* A line of words that is not a row (React's MenuText): 13/18 at 400 in tertiary, the label's edge, space-1 below, wrapping inside the menu's 320. Never lit, no plate,
      no stop; the script ties it to its group (or the menu) with aria-describedby. */
   :is(.menu, .menu-scroll) > :is(.plate:first-child + .menu-text, .menu-text:first-child) { padding-top: var(--basalt-space-2); }
-  .menu-text { margin: 0; padding: 0 var(--basalt-space-3) var(--basalt-space-1); font: var(--basalt-font-weight-regular) var(--bh-sm); color: var(--basalt-text-tertiary); overflow-wrap: break-word; text-wrap: pretty; }
+  .menu-text { margin: 0; padding: 0 var(--basalt-space-2) var(--basalt-space-1); font: var(--basalt-font-weight-regular) var(--bh-sm); color: var(--basalt-text-tertiary); overflow-wrap: break-word; text-wrap: pretty; }
   /* A group's label and a line of words start where the option text does (the owner, DECISIONS 500): past the column when the menu has one, never at the plate's edge. */
-  .menu:has(.menu-item > :is(svg, .menu-check, [data-glyph], [data-icon]):first-child) :is(.menu-group-label, .menu-text) { padding-inline-start: calc(var(--basalt-space-3) + var(--basalt-size-icon-sm) + var(--basalt-space-2-5)); }
+  .menu:has(.menu-item > :is(svg, .menu-check, [data-glyph], [data-icon]):first-child) :is(.menu-group-label, .menu-text) { padding-inline-start: calc(var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--basalt-space-2)); }
 
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (hover: hover) and (pointer: fine) {
     /* The glide lives on the menu's port since cimip-gaps-3 t7 (fix 1): its data-glide is what turns the row's own plate off. */
-    :is(.menu, .menu-scroll)[data-glide] .menu-item[data-highlighted]::before { background-color: transparent; }
+    :is(.menu, .menu-scroll)[data-glide] .menu-item[data-highlighted]:not([data-danger])::before { background-color: transparent; }
   }
   @media (forced-colors: active) {
     /* The lit row opts out of colour adjustment (Chromium paints a Canvas backplate behind forced text) and names a system colour for every part. */
@@ -125,12 +137,12 @@
     .menu-item[data-highlighted] { forced-color-adjust: none; color: HighlightText; }
     .menu-item[data-highlighted]::before { background-color: Highlight; }
     .menu-item[data-highlighted] :is(svg, .menu-item-label, .menu-item-description, .menu-check) { color: HighlightText; }
-    .menu-item[data-highlighted] .kbd { background: Highlight; border-color: HighlightText; color: HighlightText; }
+    .menu-item > .kbd-group > .kbd { border: 0; }
+    .menu-item:is([data-highlighted], :active, [data-pressing]):not([disabled], [aria-disabled="true"]) > .kbd-group { color: HighlightText; }
     .menu-item[data-danger][data-highlighted] { color: HighlightText; }
     .menu-item:is(:active, [data-pressing]):not([disabled], [aria-disabled="true"]) { forced-color-adjust: none; color: HighlightText; }
     .menu-item:is(:active, [data-pressing]):not([disabled], [aria-disabled="true"])::before { background-color: Highlight; }
     .menu-item:is(:active, [data-pressing]):not([disabled], [aria-disabled="true"]) :is(svg, .menu-item-label, .menu-item-description, .menu-check) { color: HighlightText; }
-    .menu-item:is(:active, [data-pressing]):not([disabled], [aria-disabled="true"]) .kbd { background: Highlight; border-color: HighlightText; color: HighlightText; }
     .menu-radio-dot { box-sizing: border-box; border: calc(var(--basalt-size-dot) / 2) solid; background: none; }
   }
 }

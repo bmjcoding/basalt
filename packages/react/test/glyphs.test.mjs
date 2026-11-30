@@ -27,7 +27,7 @@ const close = (a, b, tolerance = 0.0015) => a.length === b.length && a.every((v,
 
 test("the drawn set is the council's, and passes its own lint", () => {
   assert.deepEqual(lint(), []);
-  assert.equal(set.length, 38, "38 glyphs: 16 line actions, 5 rich actions, 12 navigation, 5 Blacksand");
+  assert.equal(set.length, 40, "40 glyphs: 16 line actions, 6 rich actions (send), 13 navigation (keyboard), 5 Blacksand (cimip-gaps-3 t6, DECISIONS 394)");
 });
 
 test("the glyph modules are what the drawn set generates (no drift)", () => {
@@ -42,7 +42,8 @@ test("every glyph is a named export and its own module", () => {
     assert.equal(exported.glyph.name, name);
     assert.ok(fs.existsSync(path.join(dist, "glyphs", `${name}.js`)), `dist/glyphs/${name}.js is missing`);
   }
-  assert.equal(Object.keys(B).filter((key) => /Glyph$/.test(key)).length, 38);
+  // defineGlyph (an app's own glyph for an icon set, DECISIONS 403) ends in "Glyph" and is not one: count the exports that carry a drawn glyph.
+  assert.equal(Object.keys(B).filter((key) => /Glyph$/.test(key) && B[key]?.glyph).length, 40);
 });
 
 /** What the page draws for a glyph, read back from markup: stroke paths, the fill path, and the holes. */
@@ -125,7 +126,7 @@ test("selected closes the opening: the seam's slot is trimmed at rest and whole 
     assert.ok(drawn(render(Glyph, { weight: "bold" })).strokes.some((p) => close(p.d, atRest)), `${name}: the seam is not open at rest`);
     assert.ok(drawn(render(Glyph, { weight: "fill" })).strokes.some((p) => close(p.d, closed)), `${name}: the seam is not closed when selected`);
   }
-  assert.equal(seams, 14, "fourteen glyphs have a seam; profile, sources and history have none");
+  assert.equal(seams, 15, "fifteen glyphs have a seam (keyboard's is the case's top right corner); profile, sources and history have none");
 });
 
 test("the arrow is centred, and the static arrow and MorphIcon's are the same data", async () => {
@@ -144,7 +145,7 @@ test("the arrow is centred, and the static arrow and MorphIcon's are the same da
 
 test("MorphIcon draws every glyph, at rest and selected, as the glyph does, each passed by reference", async () => {
   const actions = set.filter((name) => !GLYPHS[name].nav);
-  assert.equal(actions.length, 21);
+  assert.equal(actions.length, 22, "the actions, send among them (cimip-gaps-3 t6)");
   const inside = (html) => html.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").replace(/basalt-glyph-[\w-]+/g, "x");
   for (const name of set) {
     for (const selected of [false, true]) {
@@ -236,5 +237,5 @@ test("settle gives every glyph the slots it always had, to the bit, and the same
       assert.equal(settle(data, selected), drawing, `${name}: expanded once, not on every render`);
     }
   }
-  assert.equal(checked, 38 * 2 * 8 * 9);
+  assert.equal(checked, 40 * 2 * 8 * 9);
 });

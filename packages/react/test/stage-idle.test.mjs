@@ -27,10 +27,11 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 describe("the eighth state, in the source", () => {
-  test("STAGE_WORDS.idle is \"Not started\", and every Record<StageState, …> in the package has eight keys", () => {
+  // Nine since cimip-gaps-3 T2 (DECISIONS 385) added warning, an ending that is not a pass (foundations, the run's states).
+  test("STAGE_WORDS.idle is \"Not started\", and every Record<StageState, …> in the package has nine keys, warning included", () => {
     assert.equal(STAGE_WORDS.idle, "Not started");
-    assert.equal(Object.keys(STAGE_WORDS).length, 8);
-    const states = ["idle", "queued", "running", "success", "failed", "skipped", "canceled", "retrying"];
+    assert.equal(Object.keys(STAGE_WORDS).length, 9);
+    const states = ["idle", "queued", "running", "success", "failed", "skipped", "canceled", "retrying", "warning"];
     const src = path.join(pkg, "src");
     let found = 0;
     for (const file of fs.readdirSync(src).filter((f) => /\.tsx?$/.test(f))) {
@@ -129,6 +130,8 @@ describe("idle in each part", () => {
   test("axe finds nothing in the idle parts, in both themes", async () => {
     for (const theme of ["dark", "light"]) {
       const { page } = await fixturePage(browser, IDLE, { viewport: { width: 800, height: 900 }, theme });
+      // The page's own ground and ink, as an app's: the stylesheet paints no page, and dark ink on the browser's white is not the pair to check.
+      await page.addStyleTag({ content: "body { background: var(--basalt-surface-page); color: var(--basalt-text-primary); }" });
       await settle(page);
       assert.deepEqual(await axe(page), [], theme);
       await page.close();

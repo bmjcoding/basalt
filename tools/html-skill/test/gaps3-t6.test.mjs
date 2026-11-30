@@ -86,14 +86,14 @@ describe("the palette", () => {
     await context.close();
   });
 
-  test("the empty block: the sentence and Clear search (Enter on it clears and focuses the field), Tab cycles to it, and the band takes the −2 ring", async () => {
+  test("the empty block: the sentence and Clear search (Enter on it clears and focuses the field), Tab cycles to it, and the search well takes the control ring at +2 (DECISIONS 497)", async () => {
     const { page, context } = await open(PALETTE());
     await page.locator("[data-open-palette]").click();
     await page.locator(".palette input").waitFor();
     await page.keyboard.type("zzq");
     assert.equal(await page.locator(".palette .command-none p").textContent(), "Nothing matches “zzq”.");
     assert.equal(await page.evaluate(() => !!document.querySelector(".palette [role=listbox] .command-none")), false, "outside the listbox");
-    assert.equal(await page.locator(".palette .input-row").evaluate((el) => getComputedStyle(el).outlineOffset), "-2px");
+    assert.equal(await page.locator(".palette .input-row").evaluate((el) => getComputedStyle(el).outlineOffset), "2px");
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Clear search");
     await page.keyboard.press("Enter");
@@ -136,6 +136,8 @@ describe(".menu-text", () => {
     const { page, context } = await open(`<button class="btn" popovertarget="m">Sort</button><div class="panel float menu" popover id="m"><div role="group" aria-labelledby="g"><div class="menu-group-label" id="g">Order</div><p class="menu-text">Pinned recipes stay at the top whatever the order.</p><button class="menu-item" role="menuitemradio" aria-checked="true"><span class="menu-item-label">Newest first</span></button><button class="menu-item" role="menuitemradio" aria-checked="false"><span class="menu-item-label">Oldest first</span></button></div></div>`);
     await page.locator("[popovertarget=m]").focus();
     await page.keyboard.press("ArrowDown");
+    // The menu is made ready on its toggle event, a task after it shows: the focus on a row is the sign.
+    await page.waitForFunction(() => document.getElementById("m").contains(document.activeElement));
     const tree = await page.evaluate(() => { const t = document.querySelector(".menu-text"); return { described: t.closest("[role=group]").getAttribute("aria-describedby") === t.id, size: getComputedStyle(t).fontSize, line: getComputedStyle(t).lineHeight }; });
     assert.deepEqual(tree, { described: true, size: "13px", line: "18px" });
     await page.keyboard.press("ArrowUp");
@@ -167,10 +169,12 @@ describe("code", () => {
   });
 });
 
+// A pre that scrolls sideways is a keyboard stop the author writes (tabindex="0"), as a .code body is: the fixture left it out, and axe's
+// scrollable-region-focusable named it.
 describe("rich-text", () => {
   for (const scheme of ["dark", "light"]) {
     test(`${scheme}: an 80-character identifier and a long address keep the column at 390; axe finds nothing`, async () => {
-      const { page, context } = await open(`<main class="page"><div class="prose"><div class="rich-text"><p>Run <code>buildServerPipelineTriggerForTheMainBranchWithEveryCheckAndEveryArtifactKept</code> after the bake.</p><p>See https://builds.example.com/api/v2/pipelines/main/trigger/with/a/very/long/path and <a href="#n">the notes</a>.</p><h2>Notes</h2><pre><code>make bread --long-flag-that-runs-past-the-column-edge</code></pre></div></div></main>`, { scheme, width: 390, touch: true });
+      const { page, context } = await open(`<main class="page"><div class="prose"><div class="rich-text"><p>Run <code>buildServerPipelineTriggerForTheMainBranchWithEveryCheckAndEveryArtifactKept</code> after the bake.</p><p>See https://builds.example.com/api/v2/pipelines/main/trigger/with/a/very/long/path and <a href="#n">the notes</a>.</p><h2>Notes</h2><pre tabindex="0"><code>make bread --long-flag-that-runs-past-the-column-edge</code></pre></div></div></main>`, { scheme, width: 390, touch: true });
       const widths = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, view: document.documentElement.clientWidth, h2: getComputedStyle(document.querySelector(".rich-text h2")).fontSize }));
       assert.equal(widths.page, widths.view);
       assert.equal(widths.h2, "14px");

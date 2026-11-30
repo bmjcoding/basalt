@@ -8,7 +8,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
+import * as esbuild from "esbuild";
+
 import { bundleFixture, launch, pkg } from "./support.mjs";
+
+/** The fixture as an app's development build bundles it: `bundleFixture` writes a production build, which drops a development warning. */
+const devBundle = async (body) => (await esbuild.build({
+  stdin: { contents: `import * as React from "react"; import { createRoot } from "react-dom/client"; import { flushSync } from "react-dom"; import * as B from "./dist/index.js"; ${body}`, resolveDir: pkg, loader: "tsx" },
+  bundle: true, format: "iife", write: false, jsx: "automatic", platform: "browser", logLevel: "silent", define: { "process.env.NODE_ENV": '"development"' },
+})).outputFiles[0].text;
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -18,10 +26,10 @@ const css = () => fs.readFileSync(path.join(pkg, "dist", "styles.css"), "utf8");
 const ORIGIN = "https://basalt.test";
 const WINDOWS = `Object.defineProperty(navigator, "userAgentData", { value: { platform: "Windows" }, configurable: true }); Object.defineProperty(navigator, "platform", { value: "Win32", configurable: true });`;
 
-async function open(body, { width = 1280, touch = false, hash = "" } = {}) {
+async function open(body, { width = 1280, touch = false, hash = "", dev = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
   await context.addInitScript(WINDOWS);
-  const script = await bundleFixture(body);
+  const script = dev ? await devBundle(body) : await bundleFixture(body);
   await context.route(`${ORIGIN}/**`, (route) => route.fulfill({
     contentType: "text/html",
     body: `<!doctype html><html lang="en" data-theme="light"><head><style>${css()}</style></head><body><div id="root"></div><script>${script}</script></body></html>`,
@@ -103,7 +111,8 @@ describe("F1: Mod+Enter in an opted-in textarea presses the form's action", () =
     await settled(page);
     assert.deepEqual(await log(page), ["submit:publish"]);
     await context.close();
-    ({ page, errors, context } = await open(render(NOTE(`<button id="a" type="submit">A</button><input type="image" id="img" alt="Go" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />`))));
+    // A development build: the warning is development's alone.
+    ({ page, errors, context } = await open(render(NOTE(`<button id="a" type="submit">A</button><input type="image" id="img" alt="Go" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />`)), { dev: true }));
     await page.locator("#note").press("Control+Enter");
     await page.locator("#note").press("Control+Enter");
     assert.deepEqual(await log(page), [], "the image button is a second submitter, and neither is named");
@@ -197,7 +206,8 @@ describe("F10: unsaved work, the mention's trim and the whitespace query", () =>
     await page.locator(".basalt-command-input").fill("   ");
     await settled(page);
     assert.equal(await page.locator("[cmdk-item]").count(), 2);
-    assert.match(await page.locator(".basalt-command-count").textContent(), /^2 commands$/);
+    // The count's written line (its status line says the same words after its delay).
+    assert.match(await page.locator(".basalt-command-count > [aria-hidden]").textContent(), /^2 commands$/);
     await context.close();
   });
 });
