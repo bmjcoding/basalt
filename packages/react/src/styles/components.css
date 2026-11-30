@@ -113,6 +113,7 @@
   .basalt-callout,
   .basalt-preview-card,
   .basalt-menu,
+  .basalt-navigation-menu-popup,
   .basalt-popover,
   .basalt-dialog,
   .basalt-toast,
@@ -1500,6 +1501,36 @@
     .basalt-tabs-list[data-orientation="vertical"] .basalt-tab[data-active][data-disabled] { color: var(--basalt-text-disabled); }
   }
 
+  /* Contained tabs (DECISIONS 497, rule 7): the horizontal bar as the segmented control's track and sliding pill, with tab semantics. The port is the track
+     (surface-sunken-strong, radius 8, space-1 of padding), as wide as its tabs and never wider than its column, never hung past the content line; the
+     list inside it has no divider and no underline. Tabs are 28 at radius 6 (8 less the 4); the chosen one is its label at 600 on the raised pill, its width
+     reserved, and one pill slides to it (the vertical list's rules below). On touch and under 720 a tab is drawn at 44 and keeps its 6, as a segment does in
+     its track. A row wider than the column scrolls inside the track, as the line bar's does; the ring at +2 ends on the track's edge, inside its padding box. */
+  .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll {
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    padding: var(--basalt-space-1);
+    border-radius: var(--basalt-radius-md);
+    background: var(--basalt-surface-sunken-strong);
+  }
+  .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list { min-width: 0; }
+  .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list::before { content: none; }
+  .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list > .basalt-tab {
+    height: var(--_basalt-control-sm, var(--basalt-size-control-sm));
+    border-radius: var(--basalt-radius-sm);
+    transition-property: background-color, color, box-shadow;
+  }
+  .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list > .basalt-tab[data-active] {
+    background: var(--basalt-chosen-fill, var(--_pill));
+    color: var(--basalt-chosen-ink, var(--basalt-text-primary));
+    box-shadow: var(--_pill-edge);
+  }
+  @media (forced-colors: none) {
+    .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list > .basalt-tab[data-active][data-disabled] { color: var(--basalt-text-disabled); }
+  }
+
   /* Tabs at 48 or 56 (DECISIONS 154, D12): 16px text, 10px of padding either side (24px between two labels, 4px of gap), radius 8 on the top
      corners (the drawn box is 44 or more). The 56 bar steps to 48 in a container narrower than size-breakpoint-container-lg (640px). The
      underline is the same 2px element as at 36. */
@@ -1714,9 +1745,11 @@
     [data-slide] > .basalt-pill { display: block; }
     /* The pill is the shared one: the chosen item paints no pill of its own, and only its ink changes. */
     :is(.basalt-segmented, .basalt-segmented-scroll)[data-slide] .basalt-segment,
-    .basalt-tabs-list[data-slide][data-orientation="vertical"] .basalt-tab { transition-property: color; }
+    .basalt-tabs-list[data-slide][data-orientation="vertical"] .basalt-tab,
+    .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list[data-slide] > .basalt-tab { transition-property: color; }
     :is(.basalt-segmented, .basalt-segmented-scroll)[data-slide] .basalt-segment[data-pressed],
-    .basalt-tabs-list[data-slide][data-orientation="vertical"] .basalt-tab[data-active] { background: transparent; box-shadow: none; }
+    .basalt-tabs-list[data-slide][data-orientation="vertical"] .basalt-tab[data-active],
+    .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list[data-slide] > .basalt-tab[data-active] { background: transparent; box-shadow: none; }
   }
 
   /* A theme switch is instant (DECISIONS 420): for the one style change that applies a theme, every transition's duration and delay is zero and nothing else is
@@ -10170,17 +10203,23 @@
   .basalt-table[data-fixed] :is(td, th) > a[data-new-tab] { display: flex; align-items: center; }
   .basalt-table[data-fixed] :is(td, th) > a[data-new-tab] > .basalt-link-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .basalt-table[data-fixed] :is(td, th) > a[data-new-tab] > .basalt-external { flex: none; }
-  .basalt-breadcrumbs { font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); color: var(--basalt-text-secondary); }
-  .basalt-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-2); margin: 0; padding: 0; list-style: none; }
-  .basalt-breadcrumbs li { display: inline-flex; align-items: center; gap: var(--basalt-space-2); min-width: 0; overflow-wrap: anywhere; }
+  /* Breadcrumbs (DECISIONS 497): 14/20 in secondary ink, the current page in primary, space-1-5 between a place and its separator. The separator is the core
+     chevron at 16 in tertiary, aria-hidden; it mirrors in right to left. A link lifts its ink on hover and press, with no underline. The folded middle of a long
+     path is a ghost xs IconButton with the `more` glyph that opens a Menu of the places it holds. */
+  .basalt-breadcrumbs { font: var(--basalt-font-weight-regular) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); letter-spacing: var(--basalt-text-base-tracking); color: var(--basalt-text-secondary); }
+  .basalt-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--basalt-space-1-5); margin: 0; padding: 0; list-style: none; }
+  .basalt-breadcrumbs li { display: inline-flex; align-items: center; gap: var(--basalt-space-1-5); min-width: 0; overflow-wrap: anywhere; }
+  .basalt-breadcrumbs-separator { display: inline-flex; flex: none; color: var(--basalt-text-tertiary); }
   .basalt-breadcrumbs .basalt-link { color: var(--basalt-text-secondary); text-decoration: none; }
   @media (hover: hover) {
-    .basalt-breadcrumbs .basalt-link:hover { color: var(--basalt-text-primary); text-decoration: underline; }
+    .basalt-breadcrumbs .basalt-link:hover { color: var(--basalt-text-primary); }
   }
   /* A press is the hover step (m1, P8): this part has no :active rule of its own. */
-  .basalt-breadcrumbs .basalt-link:active { color: var(--basalt-text-primary); text-decoration: underline; }
+  .basalt-breadcrumbs .basalt-link:active { color: var(--basalt-text-primary); }
   .basalt-breadcrumbs [aria-current="page"] { color: var(--basalt-text-primary); }
-  .basalt-breadcrumbs:dir(rtl) .basalt-icon { transform: rotate(180deg); }
+  .basalt-breadcrumbs:dir(rtl) .basalt-breadcrumbs-separator .basalt-icon { transform: rotate(180deg); }
+  /* A folded place is a popup row that is a link: the row's own ink, no underline. */
+  .basalt-breadcrumbs-fold-item { text-decoration: none; }
 
   /* ---- Link cards, directory rows, big link rows, the arrow link and the back link (DECISIONS 152) ----
      The arrow is the core right or left glyph (the new-tab arrow is the external glyph and nothing else): secondary ink at rest, primary on
@@ -10595,8 +10634,10 @@
   .basalt-pagination { display: flex; align-items: center; gap: var(--basalt-space-1); container-type: inline-size; }
   .basalt-pagination .basalt-button { min-width: var(--_basalt-control-sm, var(--basalt-size-control-sm)); font-variant-numeric: tabular-nums; }
   .basalt-page-link { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: var(--_basalt-control-sm, var(--basalt-size-control-sm)); min-width: var(--_basalt-control-sm, var(--basalt-size-control-sm)); padding-inline: var(--basalt-space-2-5); border-radius: var(--basalt-button-radius, var(--basalt-radius-sm)); color: var(--basalt-text-secondary); text-decoration: none; font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / 1 var(--basalt-font-family-sans); font-variant-numeric: tabular-nums; }
-  /* The current page is its number at 600 in primary ink on a plate (decisions 138 and 139), whether the pages are links or buttons; a page that is not current is 400 in secondary. Each number reserves its 600 width (ChosenLabel). The plate and the ink step support the weight. */
-  .basalt-page-link[aria-current="page"], .basalt-pagination .basalt-button[aria-current="page"] { color: var(--basalt-chosen-ink, var(--basalt-text-primary)); background: var(--basalt-chosen-fill, var(--basalt-surface-raised)); box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-chosen-edge, transparent), var(--basalt-shadow-hairline); }
+  /* The current page is its number at 600 in primary ink on the level's plate with the pill's hairline (DECISIONS 497: no stroke of its own, no outline; 12.68:1 in dark and
+     14.70:1 in light at worst over levels 0 to 3), whether the pages are links or buttons; a page that is not current is 400 in secondary. Each number reserves its 600 width
+     (ChosenLabel). The weight is the cue; the plate and the ink step support it. The hairline is the line token, so it steps to the input boundary under more contrast. */
+  .basalt-page-link[aria-current="page"], .basalt-pagination .basalt-button[aria-current="page"] { color: var(--basalt-chosen-ink, var(--basalt-text-primary)); background: var(--basalt-chosen-fill, var(--basalt-plate)); box-shadow: 0 0 0 var(--basalt-size-hairline) var(--basalt-chosen-edge, var(--basalt-border-hairline)); }
   @media (hover: hover) {
     .basalt-page-link:hover:not([aria-disabled="true"]) { color: var(--basalt-text-primary); background: var(--basalt-state-hover); }
   }
@@ -10614,6 +10655,17 @@
   .basalt-page-link[aria-disabled="true"] { color: var(--basalt-text-disabled); cursor: not-allowed; }
   /* A page button's number is 400 at rest: the Button's own weight is 500. */
   .basalt-pagination .basalt-button { font-weight: var(--basalt-font-weight-regular); }
+  /* The bare pager (DECISIONS 497): 36 (size-control-lg; 32 under compact) at radius 8 (6 under compact), as a large Button is, with space-2-5 inside, so a one-figure page is
+     square; a link and a button are the same box. Its arrows carry "Previous" and "Next" beside their chevrons from 640 of its width, where the numbers show; under it (and in
+     the compact form) the words go and an arrow is square. A pager in a list's band keeps the 28 form with chevrons alone. On touch and under 720 every target is 44 (below). */
+  .basalt-pagination[data-bare] .basalt-button { --_px: var(--basalt-space-2-5); min-width: var(--_basalt-control-lg, var(--basalt-size-control-lg)); }
+  .basalt-pagination[data-bare] :is(.basalt-page-link, .basalt-pagination-gap) { height: var(--_basalt-control-lg, var(--basalt-size-control-lg)); min-width: var(--_basalt-control-lg, var(--basalt-size-control-lg)); }
+  .basalt-pagination[data-bare] .basalt-page-link { gap: var(--basalt-space-1-5); border-radius: calc(var(--basalt-button-radius, var(--basalt-radius-sm)) * var(--_basalt-compact, 0) + var(--basalt-button-radius-lg, var(--basalt-radius-md)) * (1 - var(--_basalt-compact, 0))); }
+  /* A link page holds its content in Link's label: one row, the chevron and its word space-1-5 apart, never wrapped. */
+  .basalt-pagination[data-bare] .basalt-page-link > .basalt-link-label { display: inline-flex; align-items: center; gap: var(--basalt-space-1-5); white-space: nowrap; }
+  /* A large Button's text (text-base; the control font under compact), for a link and a gap as for a button. */
+  .basalt-pagination[data-bare] :is(.basalt-page-link, .basalt-pagination-gap) { font-size: var(--_basalt-control-font, var(--basalt-text-base-size)); }
+  .basalt-pagination[data-compact] .basalt-pagination-word { display: none; }
   /* The two rows share one grid cell: the reserve (unseen) sets the size, the live row is centred in it, so fewer pages sit between the arrows and nothing moves. */
   .basalt-pagination-pages { display: grid; }
   .basalt-pagination-pages > * { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: var(--basalt-space-1); }
@@ -10636,6 +10688,7 @@
   @container (width < 640px) {
     .basalt-pagination-pages { display: none; }
     .basalt-pagination-summary { display: inline-block; }
+    .basalt-pagination-word { display: none; }
   }
 
   /* The list's band (DECISIONS 222): the count at the start, the pager in the centre, the page size at the end, above the list. Not a box: the page's own fill, no rim.
@@ -10985,6 +11038,7 @@
     .basalt-page-link, .basalt-breadcrumbs .basalt-link { min-width: var(--basalt-size-tap-min); min-height: var(--basalt-size-tap-min); display: inline-flex; align-items: center; }
     .basalt-page-link { border-radius: var(--basalt-button-radius-lg, var(--basalt-radius-md)); }
     .basalt-pagination .basalt-button, .basalt-pagination-gap { min-width: var(--basalt-size-tap-min); }
+    .basalt-pagination[data-bare] :is(.basalt-button, .basalt-page-link, .basalt-pagination-gap) { min-width: var(--basalt-size-tap-min); }
   }
   /* A link on a line of its own is a touch target (44px) with no change to layout and no change to its look: inline-flex so the box can be
      44 tall, and a negative block margin that takes back what the box adds, so its margin box is one line and the line it sits on does not
@@ -11042,7 +11096,8 @@
     /* A segment's status dot is Badge's disc in forced colours: a border of half the dot, no fill and no named colour, so it follows the item (HighlightText when chosen, GrayText when disabled). */
     .basalt-segment[data-status]:not([data-status="pending"]) > .basalt-segment-dot { border: calc(var(--basalt-size-dot) / 2) solid; background: none; }
     .basalt-segment[data-status="pending"] > .basalt-segment-dot { border-color: currentColor; }
-    .basalt-tabs-list[data-orientation="vertical"] .basalt-tab[data-active] { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
+    .basalt-tabs-list[data-orientation="vertical"] .basalt-tab[data-active],
+    .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list > .basalt-tab[data-active] { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
     /* The current page is Highlight with HighlightText, as a chosen segment is, with no box shadow (the plate's hairline); a page that is
        a link keeps its real border, now in Highlight. All three keep the 600, which forced colours never takes away. */
     .basalt-pagination :is(.basalt-page-link, .basalt-button)[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
@@ -11121,12 +11176,13 @@
        the palette disagree): the ring is the system's, as an ordinary control's is (decision 145). */
     .basalt-segment[data-pressed]:focus-visible,
     .basalt-tabs-list[data-orientation="vertical"] .basalt-tab[data-active]:focus-visible,
+    .basalt-tabs[data-variant="contained"] > .basalt-tabs-scroll > .basalt-tabs-list > .basalt-tab[data-active]:focus-visible,
     .basalt-pagination :is(.basalt-page-link, .basalt-button)[aria-current="page"]:focus-visible { outline-color: Highlight; }
     /* No state is marked by an outline here (decision 138): the chosen item is Highlight and HighlightText above, or the horizontal
        tab's Highlight underline, and keeps its 600. Keyboard focus is the standard ring (2px, offset 2) on the chosen item as on every
        other control, which an outline of its own on the chosen item used to hide. */
     /* Panels: the rim is a real border already, so forced colours keep an edge; it just takes the system colour. */
-    .basalt-card, .basalt-panel-list, .basalt-table-container, .basalt-code, .basalt-callout, .basalt-preview-card, .basalt-dialog, .basalt-menu, .basalt-popover, .basalt-tooltip, .basalt-skip-link, .basalt-cell-peek, .basalt-peek, .basalt-toast, .basalt-command-page, .basalt-command-pane, .basalt-framed-frame { border-color: CanvasText; }
+    .basalt-card, .basalt-panel-list, .basalt-table-container, .basalt-code, .basalt-callout, .basalt-preview-card, .basalt-dialog, .basalt-menu, .basalt-navigation-menu-popup, .basalt-popover, .basalt-tooltip, .basalt-skip-link, .basalt-cell-peek, .basalt-peek, .basalt-toast, .basalt-command-page, .basalt-command-pane, .basalt-framed-frame { border-color: CanvasText; }
     /* A callout's status is the icon's shape and the words. An SVG keeps its own authored colour in forced colours, so the
        green, amber or red would survive: the icon takes the system foreground like the text beside it. */
     .basalt-callout[data-status] .basalt-callout-icon { color: CanvasText; }
@@ -14237,5 +14293,107 @@
      shadow-overlay, at most size-popover-max, space-4 inside). A bare trigger is drawn as Basalt's Link (`.basalt-link` and its label, so the link's ink,
      underline, ring and touch box are the link's own); a rendered trigger that is not a Link takes the control ring at +2. */
   .basalt-hover-card-trigger:not(.basalt-link):focus-visible { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+
+  /* ---- NavigationMenu (DECISIONS 497, the look port's M3) ----
+     SiteNav's row (.basalt-site-links) with groups. A group's trigger is a pill link drawn as a button: the same 32px pill in a 44px hit area, the same hover
+     and glide, with the core chevron at 16 after the words, space-1 from them, in the link's own ink. While its panel is open the trigger keeps its pill (the
+     selected wash) and primary ink, and the chevron has turned half a turn (duration-fast, ease-out; at once under reduced motion). */
+  .basalt-navigation-menu-trigger { border: 0; background: none; font: inherit; }
+  .basalt-navigation-menu-trigger > .basalt-site-pill { gap: var(--basalt-space-1); }
+  .basalt-navigation-menu-chevron { display: inline-flex; flex: none; transition: transform var(--basalt-duration-fast) var(--basalt-ease-out); }
+  .basalt-navigation-menu-trigger[data-popup-open] .basalt-navigation-menu-chevron { transform: rotate(180deg); }
+  /* Above the glide's and the keys' rules, which clear a link's own pill: the open trigger is latched, not hovered. */
+  .basalt-site-links.basalt-navigation-menu .basalt-site-link.basalt-navigation-menu-trigger[data-popup-open] { color: var(--basalt-text-primary); }
+  .basalt-site-links.basalt-navigation-menu .basalt-site-link.basalt-navigation-menu-trigger[data-popup-open] .basalt-site-pill { background-color: var(--basalt-state-selected); }
+  /* The selected wash is translucent: while the shared glide sits behind the open trigger it is hidden at once, so the latched pill is the one wash, never two. */
+  .basalt-site-links.basalt-navigation-menu:has(> .basalt-site-links-list .basalt-navigation-menu-trigger[data-popup-open][data-hovered]) > .basalt-plate { opacity: 0; transition-duration: var(--basalt-duration-instant); }
+  @media (prefers-reduced-motion: reduce) {
+    .basalt-navigation-menu-chevron { transition: none; }
+  }
+
+  /* The panel: a popup at its opener's level plus one (floor 1, cap 3), radius 12, the rim (with the panels above), shadow-overlay, space-1 of padding. As wide as
+     what it holds and never wider than the room its positioner gives it. It scales from .98 at its trigger's side and fades, and leaves at 0.75 easing in; under
+     reduced motion it only fades. */
+  .basalt-navigation-menu-popup {
+    box-sizing: border-box;
+    width: max-content;
+    max-width: var(--available-width);
+    padding: var(--basalt-space-1);
+    border-radius: var(--basalt-radius-lg);
+    background: var(--_surface, var(--basalt-surface-overlay));
+    box-shadow: var(--basalt-shadow-overlay);
+    color: var(--basalt-text-primary);
+    outline: none;
+    transform-origin: var(--transform-origin);
+    transition-property: opacity, transform;
+    transition-duration: var(--basalt-duration-base);
+    transition-timing-function: var(--basalt-ease-out);
+  }
+  .basalt-navigation-menu-popup:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: scale(0.98); }
+  .basalt-navigation-menu-popup[data-ending-style] { transition-duration: calc(var(--basalt-duration-base) * 0.75); transition-timing-function: var(--basalt-ease-in); }
+  @media (prefers-reduced-motion: reduce) {
+    .basalt-navigation-menu-popup:is([data-starting-style], [data-ending-style]) { transform: none; }
+  }
+  .basalt-navigation-menu-content { display: flex; align-items: stretch; gap: var(--basalt-space-1); outline: none; }
+  .basalt-navigation-menu-content[data-ending-style] { display: none; }
+
+  /* The featured tile: a link at the panel's start, surface-sunken-strong at radius 8 (12 less the 4), size-menu-min wide, its glyph at 20 in secondary above its
+     words: the label 14/20 at 500 in primary, the description 13/18 in secondary. Hover lifts the glyph and the description to primary; focus is the ring at +2. */
+  .basalt-navigation-menu-feature {
+    box-sizing: border-box;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--basalt-space-1);
+    width: var(--basalt-size-menu-min);
+    padding: var(--basalt-space-3);
+    border-radius: var(--basalt-radius-md);
+    background: var(--basalt-surface-sunken-strong);
+    color: var(--basalt-text-secondary);
+    text-decoration: none;
+    outline: none;
+    transition: color var(--basalt-duration-fast) var(--basalt-ease-out);
+  }
+  .basalt-navigation-menu-feature > .basalt-icon { margin-bottom: var(--basalt-space-2); }
+  .basalt-navigation-menu-feature-label { color: var(--basalt-text-primary); font: var(--basalt-font-weight-medium) var(--basalt-text-base-size) / var(--basalt-text-base-line-height) var(--basalt-font-family-sans); letter-spacing: var(--basalt-text-base-tracking); }
+  .basalt-navigation-menu-feature-description { font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); letter-spacing: var(--basalt-text-sm-tracking); text-wrap: pretty; }
+  @media (hover: hover) {
+    .basalt-navigation-menu-feature:hover { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
+  }
+  .basalt-navigation-menu-feature:active { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
+  .basalt-navigation-menu-feature:focus-visible { color: var(--basalt-text-primary); outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+
+  /* The links: two columns of the popup's rows (the one popup row, DECISIONS 497), each at most size-popover-max wide. A row here is its plate (no inset: the rows
+     are space-1 apart by the grid's gap, as plates are in a menu), so the ring at +2 sits round the plate and ends on the next row's edge. Lit on hover: the
+     plate and the ink step; the press is the row's own. A focused row lifts its ink and takes the control ring at +2. The current page is primary at 600 with no
+     plate. */
+  .basalt-navigation-menu-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--basalt-space-1); min-width: 0; margin: 0; padding: 0; list-style: none; }
+  .basalt-navigation-menu-links > li { display: flex; min-width: 0; margin: 0; padding: 0; }
+  .basalt-navigation-menu-link { --_plate-inset: var(--basalt-space-0); flex: 1 1 auto; max-width: var(--basalt-size-popover-max); cursor: pointer; text-decoration: none; }
+  /* Nothing here is cut: the panel has no plate that would show a cut row whole, so a title and its description wrap and the row grows, as a menu's action rows do. */
+  .basalt-navigation-menu-link[data-described] { grid-template-rows: minmax(var(--_line), auto) auto; }
+  .basalt-navigation-menu-link.basalt-menu-item > :is(.basalt-menu-item-label, .basalt-menu-item-description) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; text-wrap: pretty; }
+  @media (hover: hover) {
+    .basalt-navigation-menu-link:hover { color: var(--basalt-text-primary); transition-duration: var(--basalt-duration-instant); }
+    .basalt-navigation-menu-link:hover::before { background-color: var(--_plate); transition-duration: var(--basalt-duration-instant); }
+    .basalt-navigation-menu-link:hover .basalt-menu-item-description { color: var(--basalt-text-secondary); transition-duration: var(--basalt-duration-instant); }
+  }
+  .basalt-navigation-menu-link:focus-visible { color: var(--basalt-text-primary); outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
+  .basalt-navigation-menu-link:focus-visible .basalt-menu-item-description { color: var(--basalt-text-secondary); }
+  .basalt-navigation-menu-link[aria-current="page"] { color: var(--basalt-text-primary); }
+  .basalt-navigation-menu-link[aria-current="page"] > .basalt-menu-item-label { font-weight: var(--basalt-font-weight-semibold); }
+
+  @media (forced-colors: active) {
+    .basalt-site-links.basalt-navigation-menu .basalt-site-link.basalt-navigation-menu-trigger[data-popup-open] .basalt-site-pill { forced-color-adjust: none; background-color: Highlight; color: HighlightText; }
+    .basalt-navigation-menu-feature { border: var(--basalt-size-hairline) solid CanvasText; }
+    /* The open trigger's pill and a hovered link take forced-color-adjust: none, which would leave the ring the author's grey: it is the system's Highlight. */
+    .basalt-site-links.basalt-navigation-menu .basalt-site-link.basalt-navigation-menu-trigger[data-popup-open]:focus-visible .basalt-site-pill,
+    .basalt-navigation-menu-link:focus-visible { outline-color: Highlight; }
+    @media (hover: hover) {
+      .basalt-navigation-menu-link:hover { forced-color-adjust: none; color: HighlightText; }
+      .basalt-navigation-menu-link:hover::before { background-color: Highlight; }
+      .basalt-navigation-menu-link:hover :is(.basalt-menu-item-label, .basalt-menu-item-description) { color: HighlightText; }
+    }
+  }
 
 }

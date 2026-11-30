@@ -255,8 +255,8 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   `surface-top` plus the selected wash, as one solid fill (`#2c2c2c` on a `#111111` track), so a 36px pill in a vertical
   track reads as a pill and not as a wash; in light it is white on the track. **The pill's edge is its hairline and
   nothing else** (`border-hairline`, 1px, no offset and no blur): it sits in the flow, so it casts no shadow. Pagination
-  is the weak case of the cue: a numeral at 600 against 400, and in dark the hover wash (`#0f0f0f`) is lighter than the
-  current page's plate (`#0a0a0a` on `#000`). A calendar's chosen day is not the weak case: it is the inverse fill (DECISIONS 497, rule 4), a
+  is the weak case of the cue: a numeral at 600 against 400 on the level's plate with the pill's hairline (DECISIONS 497: no stroke of its own; the plate is
+  1.28 to 1.35:1 on its ground in dark and 1.17:1 in light, the numeral on it at least 12.68:1 and 14.70:1). A calendar's chosen day is not the weak case: it is the inverse fill (DECISIONS 497, rule 4), a
   checked box's, and the 600, `aria-selected`, the field's text and the agenda's heading carry it with the fill. **In forced colours** the chosen segment, the chosen vertical tab and the
   current page are `Highlight` with `HighlightText`, the horizontal tab keeps its `Highlight` underline, and each keeps
   its 600; none draws an outline, so the focus ring shows on the chosen item as on any other, and the current page's box
@@ -297,7 +297,9 @@ kept as a rule so both themes behave alike (DECISIONS 166). Four text levels wer
   a real `CanvasText` border. With a fine pointer the plate is one shared element that glides between rows (see
   [Motion](#motion)); each row's own plate is the fallback.
 - **Tabs and segments.** Horizontal tabs keep a 2px underline that slides under the active tab: it is horizontal, not the
-  vertical line the owner ruled out. The chosen underline is as wide as the tab's content (label, icon, count), never
+  vertical line the owner ruled out, unless `variant="contained"`: the segmented control's track and sliding pill, with tab semantics (DECISIONS 497, rule 7;
+  a `surface-sunken-strong` track at radius 8 with `space-1` of padding, 28px tabs at radius 6, drawn at 44 on touch and under 720 and keeping their 6 as a segment
+  does, no divider, one size; in forced colours the chosen tab is `Highlight` with `HighlightText`). The chosen underline is as wide as the tab's content (label, icon, count), never
   its padding, and still slides. The row hangs as the edge rule says, and a row that scrolls keeps the ring's 4 clear on every side,
   bringing a focused tab fully into view, so the ring is always at +2 (DECISIONS 358). A horizontal tab (and a link tab) is radius 8 on its top corners from 36px, as a 36px control is; compact (32) keeps 6 (DECISIONS 167). Vertical tabs are a column of 36px pills (radius 8) in a track (padding 4, radius
   12, `surface-sunken-strong`), the chosen one raised as the segmented control's pill is; there is no divider. The
@@ -1151,7 +1153,7 @@ blue, warm tint and haze with an accent) that are never exported.
 | Role | Hooks (`--basalt-…`) | Reads | Falls back to |
 |---|---|---|---|
 | Link | `link-ink`, `link-underline` | `Link`, a rich-text link, a `TextButton` that is not quiet | `text-primary`, `border-input` |
-| Chosen | `chosen-line`, `-fill`, `-ink`, `-edge` | the horizontal tab's line, the pill, a chosen segment, vertical tab and current page | `text-primary`, the pill (`surface-raised` for the page), `text-primary`, the hairline |
+| Chosen | `chosen-line`, `-fill`, `-ink`, `-edge` | the horizontal tab's line, the pill, a chosen segment, vertical tab and current page | `text-primary`, the pill (the level's plate for the page), `text-primary`, the hairline |
 | Checked | `checked-fill`, `-ink`, `-edge` | Checkbox, Radio, Switch on, an option chip's seat, a choice card's box | `action-primary`, `action-primary-text`, none |
 | Mark | `brand-mark` | `BrandSvg tone="brand"`, `.basalt-brand-mark` (opt-in only) | the text colour |
 | Buttons | `button-primary-…` (fill and its hover and press, ink, edge, the disabled pair), `button-secondary-…` (fill, hover fill, press, ink, edge, hover edge), `button-outline-…` (ink, edge, hover edge), `button-ghost-…` (ink, hover ink) | each variant's own paints | today's tokens; danger has no hook |
@@ -2313,6 +2315,12 @@ The one smoked bar of a marketing or docs site: the shipped `basalt-chrome`, wit
 - **The current page** is primary ink at 600 with its 600 width reserved, no background, no underline, no bar, and
   `aria-current="page"`. **Focus** is the control ring, 2 at +2, round the pill. **Forced colours** are `Nav`'s rule: the current
   page keeps its 600, and hover is `Highlight` with `HighlightText`.
+- **A navigation menu** (`NavigationMenu`, DECISIONS 497) is this row with groups. A group's trigger is one of these pills, a button, with the core chevron at 16
+  `space-1` after its words in the link's ink; while its panel is open the trigger keeps its pill and primary ink and the chevron has turned half a turn. The panel is
+  a popup at its opener's level plus one, `radius-lg`, the rim, `shadow-overlay`, `space-1` of padding: an optional featured tile (`surface-sunken-strong` at radius 8,
+  `size-menu-min` wide) and the links in two columns as the popup's two-line rows (the one popup row, each at most `size-popover-max`), lit on hover by the plate and
+  the ink step, focused by the control ring at +2; the current page is primary at 600 with no plate. It opens on hover, a press, Enter, Space or the down arrow, and Esc
+  closes it. It is a module of its own, so `SiteNav` and the header never carry Base UI's navigation menu. Under 720 its links leave the bar as `SiteNav`'s do.
 - **The end cluster** is, in order: `LoopsToggle`'s icon form (only on a page with an ambient loop or a loop that can run past five seconds), up to two tools (ghost icon controls that stay at every width: a search trigger, a basket; `SiteHeader`'s `tools` slot), and at most one primary Button. Never a danger Button. The loops toggle is first and stays in the bar at every width; the narrow menu has its own row for it (below). The theme choice is in [the site footer](#the-site-footer), not the bar: the header has no theme control (`themeToggle` is deprecated and kept for one release). A count beside a tool is not decided here (D11d, in the Controls batch). **Status:** decided by the council (DECISIONS 146, 3 to 0, the loops toggle's place 2 to 1); the implementation hasn't been reviewed.
 - **How many links:** they must fit at 720 beside the brand and the actions, five at most; the rest go in the footer. This is a rule
   for the site, not something the component measures.
@@ -4037,9 +4045,12 @@ an end without leaving focus (`aria-disabled`, as the period stepper's arrows do
 the count stays. It never wraps. The gap glyph is the core `more` (a component never draws Phosphor's version of a core glyph; engineering). A press on a number moves focus to the
 button that holds the current page; Previous and Next keep focus. A bare `Pagination` is its own container and goes to Previous, "Page 3 of 22" and Next under 640 of its width. With `hrefForPage` the pages are
 links, followed by the browser; `onNavigate` takes a plain press of one (the primary button, no modifier key) for an app's router, with an href that passed `safeHref`, while a
-modified press, a middle click and the link's own menu stay the browser's (m7). A pager with an `id` names its arrows `id-previous` and `id-next`, in both forms, at an end or not. It
-keeps the shipped look: ghost `sm` buttons, the numeral at 600 against 400 on the raised plate with its hairline, the hover wash of DECISIONS 145 item 3; the figures are tabular, and
-a link-mode page takes the same 10px of inline padding as a button's. The shipped pager moved Next by 51.5px across 22 pages and 57.3px across 49 at 1440, and wrapped in a 292px card at 390.
+modified press, a middle click and the link's own menu stay the browser's (m7). A pager with an `id` names its arrows `id-previous` and `id-next`, in both forms, at an end or not. The look
+port (DECISIONS 497): the current page is the numeral at 600 against 400 on the level's plate (`--basalt-plate`) with the pill's hairline, no stroke of its own; the hover wash of
+DECISIONS 145 item 3 stays. A bare pager is 36 (`size-control-lg`, radius 8; 32 and 6 under compact) with `space-2-5` inside, so a one-figure page is square, and "Previous" and
+"Next" in words beside their chevrons from 640 of its width (the name stays "Previous page" and "Next page"); under 640 the words go and each arrow is square. In a `ListBand`
+(the band and its foot) it stays ghost `sm`, 28, with the chevrons alone. Every target is 44 on touch and under 720. The figures are tabular, and a link-mode page is the same
+box as a button's. The shipped pager moved Next by 51.5px across 22 pages and 57.3px across 49 at 1440, and wrapped in a 292px card at 390.
 
 ### A number's select and a trigger that holds its width
 
@@ -5487,7 +5498,9 @@ TimeChart draws a series over time (see [Charts](#charts)), ChartGroup stacks ch
 Stage and PairedArt put full-bleed art under a clear site header (a stage may also close a page), and FramedArt frames a picture in the flow (see [Art](#art)). CaptionedColumns, AppTile and PeriodStepper are in [Parts of DECISIONS 162](#parts-of-decisions-162).
 
 Text and Heading consume the shared type scale; structural heading level is independent
-of visual size. A part's level prop changes no size. `EmptyState`'s title is `text-base` at 500 (`titleSize` `md` or `lg` for a page-level one). Breadcrumbs mark the current location, Pagination renders a bounded page
+of visual size. A part's level prop changes no size. `EmptyState`'s title is `text-base` at 500 (`titleSize` `md` or `lg` for a page-level one). Breadcrumbs mark the current location (DECISIONS 497: `text-base`, `space-1-5` apart, the separator the core chevron at 16 in tertiary and
+`aria-hidden`, a link lifting its ink on hover with no underline; past `maxItems` the middle folds into a ghost `xs` IconButton with the `more` glyph that opens a Menu of
+the folded places, loaded on demand), Pagination renders a bounded page
 window, and Link retains native navigation, underlined in the input-boundary colour (3:1) that brightens to the text on hover, and draws the new-tab arrow when it opens one. Avatar, Separator and EmptyState provide
 neutral composition without replacing meaningful words with imagery.
 
