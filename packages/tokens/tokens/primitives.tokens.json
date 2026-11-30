@@ -722,6 +722,22 @@
       },
       "$description": "The label column of a DescriptionList: fixed, never sized to its longest label, so every list on a page shares one value edge and a long label wraps inside it."
     },
+    "column-number": {
+      "$type": "dimension",
+      "$value": {
+        "value": 112,
+        "unit": "px"
+      },
+      "$description": "A still table's number column: the default width of a `number` column, end-aligned and tabular. A default, not a law: a column widens in whole space-4 steps until its longest form and its header fit under WCAG 1.4.12 spacing. DECISIONS 511 and 514."
+    },
+    "column-fixed": {
+      "$type": "dimension",
+      "$value": {
+        "value": 128,
+        "unit": "px"
+      },
+      "$description": "A still table's fixed-form column (a status, a date, a time): the default width, start-aligned and never cut. A default, not a law: a column widens in whole space-4 steps until its longest form and its header fit under WCAG 1.4.12 spacing. DECISIONS 511 and 514."
+    },
     "field-label-inline": {
       "$type": "dimension",
       "$value": {

@@ -15,6 +15,8 @@ const LENGTHS = {
   "size-gutter": ["var(--basalt-space-6)", 24, "gutter"], "size-gutter-narrow": ["var(--basalt-space-4)", 16, "gutterNarrow"],
   "size-breakpoint-md": ["720px", 720, "breakpointMd"], "size-breakpoint-lg": ["1024px", 1024, "breakpointLg"], "size-breakpoint-container": ["480px", 480, "breakpointContainer"],
   "size-description-label": ["160px", 160, "descriptionLabel"],
+  // DECISIONS 511 and 514: the still table's typed column defaults.
+  "size-column-number": ["112px", 112, "columnNumber"], "size-column-fixed": ["128px", 128, "columnFixed"],
   // DECISIONS 154: the control rungs above 40, and the two container widths a container query cannot read from a token.
   "size-control-2xl": ["44px", 44, "control2xl"], "size-control-3xl": ["48px", 48, "control3xl"], "size-control-4xl": ["52px", 52, "control4xl"],
   "size-control-5xl": ["56px", 56, "control5xl"], "size-control-6xl": ["64px", 64, "control6xl"],
