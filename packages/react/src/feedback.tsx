@@ -543,6 +543,68 @@ const SIGNS = {
 /** `useSyncExternalStore` with nothing to subscribe to: false in the browser, true on the server and in the hydrating render. */
 const noSubscription = () => () => {};
 
+/**
+ * A hand copy of a CodeBlock holds only the code (CIMIP's re-vendor, item 4). No line holds a newline: the browser writes one for each line's box. When a
+ * selection runs past the last line's text (a triple click on it in any browser, or a range that ends on the code element, after which WebKit writes a
+ * newline for the last line's box), the copy would end in a line break, and a command pasted into a terminal would run at once. When the selection starts
+ * in the block and selects nothing a reader sees past the code's last character, the copy is the code from where the selection starts, its lines joined by
+ * line breaks, as plain text. A selection that ends inside the code, or holds words after it, is left to the browser. The text is read from the lines
+ * themselves: WebKit's own reading of the selection, asked during a copy, is not what it copies.
+ */
+function trimCopy(box: HTMLPreElement, event: ClipboardEvent): void {
+  const doc = box.ownerDocument;
+  const selection = doc.getSelection();
+  const code = box.querySelector(":scope > code");
+  if (event.defaultPrevented || !event.clipboardData || !selection || selection.rangeCount !== 1 || !code) return;
+  const range = selection.getRangeAt(0);
+  if (!box.contains(range.startContainer)) return;
+  // The code's own text, line by line: each line's text (no number, no prompt), each row of a wrapped block, or the whole code.
+  const found = [...code.querySelectorAll(":scope > * > .basalt-code-text, :scope > .basalt-code-row")];
+  const parts = found.length ? found : [code];
+  const whole = doc.createRange();
+  whole.selectNodeContents(parts[parts.length - 1]!);
+  whole.collapse(false);
+  if (range.compareBoundaryPoints(Range.END_TO_END, whole) <= 0) return;
+  const after = range.cloneRange();
+  after.setStart(whole.endContainer, whole.endOffset);
+  if (holdsWords(after)) return;
+  // Where the selection starts: the line it starts in (or the next line, from a number or a prompt) and how far into it.
+  const part = doc.createRange();
+  for (let i = 0; i < parts.length; i++) {
+    part.selectNodeContents(parts[i]!);
+    // END_TO_START: this range's start against the line's end.
+    if (range.compareBoundaryPoints(Range.END_TO_START, part) >= 0) continue;
+    let offset = 0;
+    if (range.compareBoundaryPoints(Range.START_TO_START, part) > 0) {
+      part.setEnd(range.startContainer, range.startOffset);
+      offset = part.toString().length;
+    }
+    const text = [parts[i]!.textContent!.slice(offset), ...parts.slice(i + 1).map((line) => line.textContent ?? "")].join("\n");
+    if (!text) return;
+    event.clipboardData.setData("text/plain", text);
+    event.preventDefault();
+    return;
+  }
+}
+
+/** Whether a range holds words a reader sees and may select: text that is drawn, visible and not `user-select: none`. */
+function holdsWords(range: Range): boolean {
+  const root = range.commonAncestorContainer;
+  const walker = (root.ownerDocument ?? (root as Document)).createTreeWalker(root.nodeType === Node.TEXT_NODE ? root.parentNode! : root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    if (range.comparePoint(node, 0) > 0) break;
+    if (!range.intersectsNode(node)) continue;
+    const from = node === range.startContainer ? range.startOffset : 0;
+    const to = node === range.endContainer ? range.endOffset : node.length;
+    const element = node.parentElement;
+    if (!element || !node.data.slice(from, to).trim()) continue;
+    const style = getComputedStyle(element);
+    const select = style.getPropertyValue("user-select") || style.getPropertyValue("-webkit-user-select");
+    if (element.getClientRects().length && style.visibility === "visible" && select !== "none") return true;
+  }
+  return false;
+}
+
 /** Code, commands or logs, in mono on a sunken surface, scrolling sideways rather than wrapping (`wrap` breaks long lines at spaces instead). */
 export function CodeBlock({ code, language, title, mark, copyable = true, prompt, wrap = false, lineNumbers = false, startLine = 1, highlight, diff = false, translate = "no", className }: CodeBlockProps) {
   // A well: level 1 on the page, one deeper inside a card, and so on up to 3.
@@ -700,6 +762,16 @@ export function CodeBlock({ code, language, title, mark, copyable = true, prompt
     if (hasCopy) loadFlight();
   }, [hasCopy]);
   const copy = () => copyResult.copy(copyText);
+  // A hand copy holds only the code (CIMIP's re-vendor, item 4; `trimCopy`). WebKit sends a copy to the focused element, not to the selection, so the
+  // block listens on its document and acts only on a selection that starts inside it.
+  React.useEffect(() => {
+    const box = pre.current;
+    if (!box) return undefined;
+    const onCopy = (event: ClipboardEvent) => trimCopy(box, event);
+    const doc = box.ownerDocument;
+    doc.addEventListener("copy", onCopy);
+    return () => doc.removeEventListener("copy", onCopy);
+  }, []);
   const copyButton = hasCopy ? (
     <span className="basalt-code-copy">
       <IconButton size="sm" edge={title ? "end" : undefined} icon={CopyGlyph} done={copyResult.done} doneIcon={copyResult.doneIcon} label={parsed ? "Copy updated code" : "Copy code"} onClick={copy} />

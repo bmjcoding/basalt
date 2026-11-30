@@ -75,6 +75,13 @@ export interface NotificationEntry {
    * same mark, and the words say it ("Unread, for you: …", "3 unread, 1 for you"). A group's own flag is not read: its entries' are.
    */
   direct?: boolean;
+  /**
+   * How many of what the entry stands for are addressed to the reader, when the app counts them itself: one incident's mentions that the app gives as
+   * one entry or one group with its own `count` ("×3"). A whole number above 0; else unused. Given, the entry is for the reader while it is unread (the
+   * ringed dot, "Unread, for you: …"), it adds this number to "N for you" in place of its entries counted one each, and the unread count takes at least
+   * this many for it, so the two numbers never disagree. Without it nothing changes.
+   */
+  directCount?: number;
 }
 
 /** What the bell, the popover and the in-page list share. */
@@ -184,14 +191,27 @@ const MARKS: Record<Exclude<NotificationStatus, "neutral">, IconComponent> = { s
 const isGroup = (entry: NotificationEntry): boolean => (entry.entries?.length ?? 0) > 0;
 /** One rule everywhere: a group is unread while any of its entries is (its own flag is ignored); any other entry by its own flag. */
 const isUnread = (entry: NotificationEntry): boolean => (isGroup(entry) ? entry.entries!.some((inner) => Boolean(inner.unread)) : Boolean(entry.unread));
-/** What is unread is counted by the entries a reader would open, so a group of three unread mentions is three. */
+/** The app's own count of what an entry stands for that is addressed to the reader (`directCount`): a whole number above 0, else none. */
+const ownDirect = (entry: NotificationEntry): number | undefined => (Number.isInteger(entry.directCount) && entry.directCount! > 0 ? entry.directCount : undefined);
+/**
+ * What is unread is counted by the entries a reader would open, so a group of three unread mentions is three. An unread entry with its own `directCount`
+ * counts at least that many, so "1 unread, 3 for you" is never said.
+ */
 const unreadCount = (entries: readonly NotificationEntry[]): number =>
-  entries.reduce((count, entry) => count + (isGroup(entry) ? unreadCount(entry.entries!) : entry.unread ? 1 : 0), 0);
-/** The unread entries addressed to the reader, counted as unread is: an unread child of a group counts, and a group's own flag is ignored. */
+  entries.reduce((count, entry) => count + Math.max(isGroup(entry) ? unreadCount(entry.entries!) : entry.unread ? 1 : 0, isUnread(entry) ? (ownDirect(entry) ?? 0) : 0), 0);
+/**
+ * The unread entries addressed to the reader, counted as unread is: an unread child of a group counts, and a group's own flag is ignored. An unread entry
+ * with its own `directCount` adds that number instead.
+ */
 const directCount = (entries: readonly NotificationEntry[]): number =>
-  entries.reduce((count, entry) => count + (isGroup(entry) ? directCount(entry.entries!) : entry.unread && entry.direct ? 1 : 0), 0);
-/** Whether a row shows the ringed dot: unread and for the reader (a group, while any unread entry in it is). */
-const isDirect = (entry: NotificationEntry): boolean => (isGroup(entry) ? entry.entries!.some((inner) => Boolean(inner.unread && inner.direct)) : Boolean(entry.unread && entry.direct));
+  entries.reduce((count, entry) => {
+    const own = ownDirect(entry);
+    if (own !== undefined) return count + (isUnread(entry) ? own : 0);
+    return count + (isGroup(entry) ? directCount(entry.entries!) : entry.unread && entry.direct ? 1 : 0);
+  }, 0);
+/** Whether a row shows the ringed dot: unread and for the reader (a group, while any unread entry in it is; an entry with its own `directCount`, while it is unread). */
+const isDirect = (entry: NotificationEntry): boolean =>
+  ownDirect(entry) !== undefined ? isUnread(entry) : isGroup(entry) ? entry.entries!.some((inner) => Boolean(inner.unread && inner.direct)) : Boolean(entry.unread && entry.direct);
 /** A count on an entry that is not a group: a whole number above 1, else none. */
 const repeatOf = (entry: NotificationEntry): number | undefined => (!isGroup(entry) && Number.isInteger(entry.count) && entry.count! > 1 ? entry.count : undefined);
 /** The stand-in entries a first load draws as bones: even rows have a second line (58, 40, 58), in the entry's own grid. */
