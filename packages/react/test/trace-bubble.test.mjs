@@ -37,8 +37,9 @@ const isOpen = async (page, selector) => {
 };
 
 // ---- a thread the test drives: window.set({ ... }) moves the turn; #port is the app's scroller round the Messenger, with useFollowEnd and Jump to latest ----
-// `steps` is how many of the four steps have arrived; `answer` how much of the answer; `tint` a preset for messageTint (or null).
-const THREAD = ({ portHeight = 520, width = "100%", tint = null, history = 0 } = {}) => `import { messageTint } from "@srasyndicate/basalt-tokens/message-tint";
+// `steps` is how many of the five steps have arrived; `answer` how much of the answer; `tint` a preset for messageTint (or null); `thinkOpen` mounts the
+// passed thought open (`defaultOpen`), since a passed thought starts closed and its panel is unmounted while closed.
+const THREAD = ({ portHeight = 520, width = "100%", tint = null, history = 0, thinkOpen = false } = {}) => `import { messageTint } from "@srasyndicate/basalt-tokens/message-tint";
 const T0 = ${T0};
 const ANSWER = "Deploy 4812 at 2:03 PM cut checkout-api's database pool from 50 connections to 10. Requests wait 2 seconds for a connection and then fail with a 503. I recommend rolling back to 4807.";
 function App() {
@@ -56,10 +57,11 @@ function App() {
         <B.Message id="agent" author="Incident agent" time="2:11 PM">
           <B.MessageBlock id="block">
             <B.Trace label="Incident agent's steps" state={s.turn} start={T0} end={s.end} result={s.turn === "success" ? "4 steps" : undefined}>
-              {s.steps > 0 ? <B.TraceStep id="think" title="Thought about where to look" icon={B.TraceKindThought} start={T0} end={T0 + 3600}><B.TraceThought><p id="thought">Two causes fit a sudden start: a deploy just before it, or the database refusing connections.</p></B.TraceThought></B.TraceStep> : null}
+              {s.steps > 0 ? <B.TraceStep id="think" title="Thought about where to look" icon={B.TraceKindThought} start={T0} end={T0 + 3600}${thinkOpen ? " defaultOpen" : ""}><B.TraceThought><p id="thought">Two causes fit a sudden start: a deploy just before it, or the database refusing connections.</p></B.TraceThought></B.TraceStep> : null}
               {s.steps > 1 ? <B.TraceStep id="search" title="Searched deploys for checkout-api" icon={B.SearchGlyph} result="3 deploys" start={T0} end={T0 + 1300} /> : null}
               {s.steps > 2 ? <B.TraceStep id="query" title="Query the error rate" state={s.query} icon={B.TraceKindCommand} result={s.query === "failed" ? "HTTP 503" : undefined} start={T0} end={s.query === "running" ? undefined : T0 + 1700}><p id="reason">metrics-gateway returned 503 Service Unavailable.</p></B.TraceStep> : null}
               {s.steps > 3 ? <B.TraceStep id="skipped" state="skipped" title="Page the on-call engineer" /> : null}
+              {s.steps > 4 ? <B.TraceStep id="warning" state="warning" title="Read the error dashboard" result="Data 4 min old" start={T0} end={T0 + 1100} /> : null}
             </B.Trace>
           </B.MessageBlock>
           {s.answer > 0 ? <p id="answer">{ANSWER.slice(0, s.answer)}</p> : null}
@@ -155,6 +157,10 @@ describe("the bubble's inks", () => {
     const page = await open(THREAD());
     await page.evaluate(() => window.set({ steps: 4 }));
     await land(page);
+    // A passed thought starts closed (its panel unmounted): the reader opens it.
+    await page.click("#think > .basalt-disclosure > .basalt-disclosure-row");
+    await land(page);
+    assert.ok(await isOpen(page, "#think > .basalt-disclosure > .basalt-disclosure-row"));
     const read = await page.evaluate(() => {
       const ink = (el) => getComputedStyle(el).getPropertyValue("--_ink").trim();
       return {
@@ -186,16 +192,19 @@ describe("the bubble's inks", () => {
     for (const tint of ["plum", "cobalt", "stone", "slate", "pine"]) {
       for (const arrived of [false, true]) {
         test(`${theme}, ${tint}${arrived ? ", arrived" : ""}: every ink a trace draws holds its floor on their fill`, async () => {
-          const body = THREAD({ tint }).replace('<B.Message id="agent"', `<B.Message id="agent"${arrived ? " arrived" : ""}`);
+          const body = THREAD({ tint, thinkOpen: true }).replace('<B.Message id="agent"', `<B.Message id="agent"${arrived ? " arrived" : ""}`);
           const page = await open(body, { theme });
-          await page.evaluate(() => window.set({ steps: 4, query: "failed" }));
+          await page.evaluate(() => window.set({ steps: 5, query: "failed" }));
           await land(page);
           const fails = await page.evaluate((ratio) => {
             const contrast = eval(ratio);
             const ground = getComputedStyle(document.querySelector("#agent .basalt-message-bubble")).backgroundColor;
             const out = [];
             const check = (sel, floor, prop = "color") => {
-              for (const el of document.querySelectorAll(sel)) {
+              const found = document.querySelectorAll(sel);
+              // An empty selector is a failure, never a pass: every check must measure something.
+              if (!found.length) out.push(`${sel}: matched nothing`);
+              for (const el of found) {
                 const r = contrast(getComputedStyle(el)[prop], ground);
                 if (r < floor) out.push(`${sel}: ${r.toFixed(2)}`);
               }
@@ -205,6 +214,10 @@ describe("the bubble's inks", () => {
             check("#agent .basalt-disclosure-meta", 4.5);
             check("#agent .basalt-trace-thought", 4.5);
             check("#agent .basalt-disclosure-mark .basalt-icon, #agent .basalt-disclosure-mark svg", 3);
+            // The warning triangle (status-warning) and the failed mark (status-danger), each found and measured on their own.
+            check("#agent #warning .basalt-disclosure-mark svg", 3);
+            check("#agent #query .basalt-disclosure-mark svg", 3);
+            check("#agent #warning .basalt-trace-word", 4.5);
             return out;
           }, RATIO);
           assert.deepEqual(fails, []);
@@ -304,7 +317,7 @@ describe("the reader's rules inside a Messenger's follow", () => {
   test("axe finds nothing in a thread holding a trace, in both themes and on a tint", async () => {
     for (const [theme, tint] of [["light", null], ["dark", null], ["light", "plum"], ["dark", "cobalt"]]) {
       const page = await open(THREAD({ tint }), { theme });
-      await page.evaluate(() => window.set({ steps: 4, query: "failed" }));
+      await page.evaluate(() => window.set({ steps: 5, query: "failed" }));
       await land(page);
       await page.addScriptTag({ content: axeSource });
       const violations = await page.evaluate(async () => (await window.axe.run(document.querySelector("#port"))).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`));
