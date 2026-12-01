@@ -12,7 +12,7 @@
 - **Skip link:** `<a class="skip-link" href="#main">Skip to content</a>`, first in `<body>`: unseen until focus, then floating, 8px under a top bar's real edge.
 - **Print:** the script prints in the light theme and goes back after; the skip link, theme toggle and copy buttons are not printed (the top bar is: static and opaque).
 - **A dot between words:** `In design<span class="dot-sep" data-spaced><span class="visually-hidden">, </span></span>Pilot planned` reads "In design, Pilot planned" and draws the dot; `data-spaced` draws a space each side. Never an `aria-hidden` dot beside a hidden comma.
-- **A brand SVG file** (from `brand/`): `data-brand` on its `<svg>`; compose hides it, drops its `<title>` and the CSS gives it no pointer. The link round it has `aria-label`.
+- **A brand SVG file**: `data-brand` on its `<svg>`; compose hides it, drops its `<title>` and the CSS gives it no pointer. The link round it has `aria-label`.
 - **A value and its unit** in separate elements: a space between them in the markup, or `<span class="visually-hidden"> </span>`.
 - **Words:** “ ” `’`, not in code or URLs; one `…`, only on an item that asks for more ("Rename…"). `&nbsp;` joins value and unit, clock and period or zone, month and day, quarter and year, `⌘&nbsp;K`, a two-word name. `translate="no"` on inline `code`, names, identifiers. Locale `en-US` unless the reader's language says otherwise.
 - **Figures:** `time`, `.badge`, `.status` are tabular; `.num` for amounts.

@@ -1,6 +1,7 @@
 {
   "name": "basalt",
   "private": true,
+  "license": "MIT",
   "description": "Basalt, the SRA Syndicate design system.",
   "type": "module",
   "workspaces": [
@@ -17,11 +18,9 @@
     "typecheck:review": "tsc -p tools/review/tsconfig.json",
     "check": "node scripts/check.mjs",
     "ci:local": "node scripts/ci-local.mjs",
-    "test:brand": "npm run build -w packages/tokens && node --test --test-timeout=120000 brand/test/*.test.mjs",
     "test:html-skill": "node --test --test-timeout=120000 tools/html-skill/test/*.test.mjs",
     "test:review-hub": "node --test --test-timeout=120000 tools/review-hub/test/*.test.mjs",
     "test:changelog": "node --test --test-timeout=120000 tools/changelog/test/*.test.mjs",
-    "test:sites": "node --test --test-timeout=120000 sites/test/*.test.mjs",
     "html-skill:shots": "node tools/html-skill/shoot.mjs"
   },
   "engines": {

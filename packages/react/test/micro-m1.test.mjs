@@ -46,10 +46,10 @@ describe("basalt/hover-gate", () => {
     assert.deepEqual(await lint("/* stylelint-disable-next-line basalt/hover-gate -- removes the wash while the keys are in use */\n.a[data-keys] .b:hover { background: transparent; }"), []);
     assert.ok((await lint("/* stylelint-disable-next-line basalt/hover-gate */\n.a:hover { background: transparent; }")).length > 0);
   });
-  test("it is Basalt's own: an app's config does not carry it, and the sites' sheets are not swept", async () => {
+  test("it is Basalt's own: an app's config and styles outside Basalt's overrides have no hover gate", async () => {
     const app = read(pkg, "lint", "stylelint-config.mjs");
     assert.doesNotMatch(app, /hover-gate|hoverGate/);
-    assert.deepEqual(await lint(".a:hover { color: var(--basalt-text-primary); }", path.join(repo, "sites", "shared", "probe.css")), []);
+    assert.deepEqual(await lint(".a:hover { color: var(--basalt-text-primary); }", path.join(repo, "tools", "review-hub", "src", "probe.css")), []);
   });
   test("every :hover left outside the gate in the two codebases carries a reason (the lint passes on the sources)", async () => {
     const files = [path.join(pkg, "src", "styles", "components.css"), path.join(repo, "tools", "html-skill", "src", "core.css"), ...fs.readdirSync(path.join(repo, "tools", "html-skill", "src", "modules")).filter((f) => f.endsWith(".css")).map((f) => path.join(repo, "tools", "html-skill", "src", "modules", f))];

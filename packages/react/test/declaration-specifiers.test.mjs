@@ -69,6 +69,6 @@ test("the build's resolver: a sibling's declaration, a folder's index, a file th
   const resolve = nodeSpecifier(fs, path, dist, "index.d.ts");
   assert.equal(resolve("./glyph-set"), "./glyph-set.js");
   assert.equal(resolve("./glyphs/check"), "./glyphs/check.js");
-  assert.equal(resolve("../brand/blacksand/mark.svg?raw"), null);
+  assert.equal(resolve("../assets/mark.svg?raw"), null);
   assert.throws(() => resolve("./no-such-module"), /no declaration in dist/);
 });

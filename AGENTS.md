@@ -426,15 +426,12 @@ The skill draws only what a static page needs (a report, explanation, mockup, da
 app (its state, a server, a stream, a session or a live feed) is React's alone, and a prototype of a React component is built in React
 (`.review/director/dev.mjs`), not as a skill page; a React component gets a skill module only when such a page needs it (owner, 29 Nov 2026).
 
-`sites/` holds one Blacksand page built with the HTML skill: `sites/README.md` says how it is laid out and built. The single-file, no-network rule is the HTML skill's own
-(explanations, reports, mockups); how the real sites are built is not decided.
-
 ## Checks
 
 | Command | What it checks | When |
 |---|---|---|
 | `npm run lint` | Token-only CSS (Stylelint), type-aware JS/TS/JSX correctness (Oxlint, the sink rules among it), the dependency allowlist, the sink check (`scripts/check-sinks.mjs`, read from the syntax tree), the public-surface vocabulary, and the colour readers (`scripts/check-colour-readers.mjs`, T10: no script reads a colour token's text outside the named readers). Takes seconds. | Before every commit. The pre-commit hook runs it for you. |
-| `npm test` | The tokens' tests (contrast and the generated outputs), the React package's typecheck, build and browser tests (behaviour, accessibility with axe in both themes, bundle size and the size table, the browser floor), then the HTML skill's, the brand's and the sites' tests | Before every push |
+| `npm test` | The tokens' tests (contrast and the generated outputs), the React package's typecheck, build and browser tests (behaviour, accessibility with axe in both themes, bundle size and the size table, the browser floor), then the HTML skill, changelog tool and review hub tests | Before every push |
 | `npm run check` | Everything CI runs on Linux but the generated-Swift drift check (it compares with the commit, so `ci:local` runs it): lint, tests, reference previews, packed-package consumer | Before opening a PR |
 | `npm run ci:local` | Both CI jobs, from `ci.yml`'s own steps: the Linux job above plus the generated-Swift drift check, then `swift build` and `swift test` | Before every merge while CI can't run (GitHub Actions minutes run out), on the PR's exact head and again after resolving conflicts. Post the result on the PR. |
 | `npm run ci:local -- --fresh` | The same steps, from a new `git worktree` of the head with `npm ci`, removed afterwards | When a stale `node_modules` or an ignored folder in your checkout could be deciding the result. It checks the commit, not uncommitted changes. |
@@ -457,9 +454,7 @@ test step the files that failed), so one failing file does not hide the steps af
 of the log is the first failure, and the summary marks it. `ci.yml`'s own steps are unchanged. Renders and browser tests launch Chromium through
 `scripts/chromium-launch.mjs` (overlay scrollbars and full raster), so a docked laptop and an undocked one draw the same pixels. Six
 tests that look at classic scrollbars (`tools/html-skill/test/parity-4.test.mjs` and `parity-8.test.mjs`, and
-`packages/react/test/table-filter.test.mjs`, `stage-transcript.test.mjs`, `run-timeline.test.mjs` and `image-viewer.test.mjs`) launch with the module's `ignoreDefaultArgs` removed on purpose. The brand test
-(`brand/test/brand.test.mjs`) launches Chromium without the module: nothing in `brand/` is edited alongside the tooling, so it has not been moved
-to the module, and should be the next time `brand/` is changed.
+`packages/react/test/table-filter.test.mjs`, `stage-transcript.test.mjs`, `run-timeline.test.mjs` and `image-viewer.test.mjs`) launch with the module's `ignoreDefaultArgs` removed on purpose.
 
 `npm install` points git at `.githooks/`, so the pre-commit hook runs `npm run lint` on
 every commit. Don't bypass it with `--no-verify`. If a lint rule is wrong, change it in

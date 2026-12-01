@@ -10,7 +10,7 @@ import { basaltStylelintConfig } from "./packages/react/lint/stylelint-policy.mj
 import { basaltRules } from "./packages/react/lint/stylelint-rules.mjs";
 
 // basalt/hover-gate is Basalt's own (not in an app's config): hover paint in React's and the skill's sheets sits under @media (hover: hover)
-// (foundations, "Pointer and touch"). The sites' sheets are their own and are not swept this round.
+// (foundations, "Pointer and touch").
 const policy = basaltStylelintConfig(stylelint);
 export default {
   ...policy,

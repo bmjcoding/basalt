@@ -1,5 +1,4 @@
-// The wording audit's engineering items, the skill's half (BACKLOG, "From the wording audit": W1, W3 and W8; React's half is packages/react/test/words-fix-c12.test.mjs, the sites' is
-// sites/test/words-fix-c12.test.mjs). Driven in Chromium, in both themes at 1440 and 390; each test fails on the commit before the batch.
+// The wording audit's HTML skill fixes (W1, W3 and W8). The browser checks run in Chromium in both themes at 1440 and 390.
 //
 // W1  a brand file inlined with `data-brand` (or through brandSvg) exposes no title element, no tooltip and no name of its own; the link's name is the product's.
 // W3  a value, its unit and its label are words apart in the text and in the accessible name: the chart's legend, and the stat markup the skill writes.
@@ -10,7 +9,8 @@ import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
 import { brandSvg, compose } from "../../../.agent/skills/basalt-html/compose.mjs";
-import { EXAMPLES, launch, openHtml, repoRoot, skillDir } from "./support.mjs";
+import { sampleBrandSvg } from "../../../packages/react/test/fixtures/sample-brand.mjs";
+import { EXAMPLES, launch, openHtml, skillDir } from "./support.mjs";
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -18,7 +18,6 @@ after(async () => { await browser?.close(); });
 
 const SCHEMES = ["dark", "light"];
 const WIDTHS = [1440, 390];
-const brand = (file) => fs.readFileSync(path.join(repoRoot, "brand", "blacksand", file), "utf8");
 
 /** The accessible name Chrome computes for the content of an element, read through a probe that `aria-labelledby` points at it. */
 async function nameOf(page, selector, n = 0) {
@@ -36,7 +35,7 @@ async function nameOf(page, selector, n = 0) {
 describe("W1: a brand file is inlined one way", () => {
   test("brandSvg: the root is aria-hidden, unfocusable and marked, every title is gone and the drawing is as written", () => {
     for (const file of ["lockup-header-1x.svg", "lockup-header-2x.svg", "mark.svg", "mark-16.svg", "lockup.svg"]) {
-      const text = brand(file);
+      const text = sampleBrandSvg(file);
       assert.match(text, /<title>/, `${file} carries a title (so this means something)`);
       const out = brandSvg(text);
       assert.doesNotMatch(out, /<title/i, file);
@@ -48,9 +47,9 @@ describe("W1: a brand file is inlined one way", () => {
   });
 
   test("compose finishes an svg marked data-brand, and leaves any other svg alone", () => {
-    const file = brand("mark.svg");
+    const file = sampleBrandSvg("mark.svg");
     const marked = file.replace("<svg", "<svg data-brand");
-    const page = compose(`<title>T</title><a href="#" aria-label="Blacksand home">${marked}</a>${file.replace(/<title>[^<]*<\/title>/, "<title>Keep</title>")}`, { fonts: false }).html;
+    const page = compose(`<title>T</title><a href="#" aria-label="Sample home">${marked}</a>${file.replace(/<title>[^<]*<\/title>/, "<title>Keep</title>")}`, { fonts: false }).html;
     const body = page.slice(page.indexOf("<body>"));
     assert.doesNotMatch(body.slice(0, body.indexOf("</a>")), /<title/i, "the marked svg lost its title");
     assert.match(body, /<title>Keep<\/title>/, "an unmarked svg keeps its own (it is the page's own picture)");
@@ -58,8 +57,8 @@ describe("W1: a brand file is inlined one way", () => {
 
   for (const scheme of SCHEMES) for (const width of WIDTHS) {
     test(`${scheme}, ${width}: the link round a marked brand svg is named for the product, and the drawing exposes no title and takes no pointer`, async () => {
-      const lockup = brand("lockup-header-1x.svg").replace("<svg", "<svg data-brand");
-      const html = compose(`<title>Page</title><main><h1>Brand</h1><p><a id="home" href="#top" aria-label="Blacksand home" style="display:inline-block">${lockup}</a></p></main>`, { fonts: false }).html;
+      const lockup = sampleBrandSvg("lockup-header-1x.svg").replace("<svg", "<svg data-brand");
+      const html = compose(`<title>Page</title><main><h1>Brand</h1><p><a id="home" href="#top" aria-label="Sample home" style="display:inline-block">${lockup}</a></p></main>`, { fonts: false }).html;
       const { page, context, errors } = await openHtml(browser, html, { scheme, width });
       try {
         const out = await page.evaluate(() => {
@@ -67,19 +66,19 @@ describe("W1: a brand file is inlined one way", () => {
           const svg = link.querySelector("svg");
           return { titles: link.querySelectorAll("title").length, attributes: link.querySelectorAll("[title]").length, ariaHidden: svg.getAttribute("aria-hidden"), focusable: svg.getAttribute("focusable"), pointer: getComputedStyle(svg).pointerEvents, label: link.getAttribute("aria-label"), text: link.textContent.trim() };
         });
-        assert.deepEqual([out.titles, out.attributes, out.ariaHidden, out.focusable, out.pointer, out.label, out.text], [0, 0, "true", "false", "none", "Blacksand home", ""]);
-        assert.equal(await page.getByRole("link", { name: "Blacksand home", exact: true }).count(), 1);
+        assert.deepEqual([out.titles, out.attributes, out.ariaHidden, out.focusable, out.pointer, out.label, out.text], [0, 0, "true", "false", "none", "Sample home", ""]);
+        assert.equal(await page.getByRole("link", { name: "Sample home", exact: true }).count(), 1);
         assert.equal(await page.getByRole("img").count(), 0);
-        assert.equal(await nameOf(page, "#home"), "Blacksand home");
+        assert.equal(await nameOf(page, "#home"), "Sample home");
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
     });
   }
 
-  test("the skill's rules say how: SKILL.md has the rule, and no body or usage shows a brand file without it", () => {
+  test("SKILL.md documents how to inline a named link's decorative brand SVG", () => {
     const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
     assert.match(skill, /data-brand/, "SKILL.md names the attribute");
-    assert.match(skill, /brand\//, "and the folder");
+    assert.match(skill, /Brand SVG file[^\n]+data-brand[^\n]+aria-label/, "the brand rule names the marker and link label");
   });
 });
 

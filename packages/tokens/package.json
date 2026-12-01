@@ -4,7 +4,7 @@
   "private": true,
   "description": "Basalt design tokens: one DTCG source, built for CSS, TypeScript, JSON and Swift.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "exports": {
     "./tokens.css": "./dist/css/tokens.css",
     "./accents.css": "./dist/css/accents.css",
