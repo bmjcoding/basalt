@@ -2200,7 +2200,7 @@
   }
   .basalt-site-brand:focus-visible .basalt-site-brand-mark { outline: var(--basalt-size-focus-width) solid var(--basalt-border-focus); outline-offset: var(--basalt-size-focus-offset); }
   /* The lockup by pixel density (DECISIONS 146 F): each drawing is a `symbol` defined once (the sprite is out of the flow) and drawn with `use`; the 1x drawing shows,
-     and the 2x drawing replaces it from 2dppx (brand/README.md), so only one is rendered. It draws in the text colour, so it stays in forced colours. */
+     and the 2x drawing replaces it from 2dppx, so only one is rendered. It draws in the text colour, so it stays in forced colours. */
   .basalt-lockup-sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
   .basalt-lockup { display: block; flex: none; max-width: none; pointer-events: none; }
   .basalt-lockup-2x { display: none; }

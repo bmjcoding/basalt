@@ -6,8 +6,6 @@ export const SUITES = [
   { label: "tokens", command: "npm test -w packages/tokens" },
   { label: "react", command: "npm test -w packages/react" },
   { label: "html skill", command: "npm run test:html-skill" },
-  { label: "brand", command: "npm run test:brand" },
-  { label: "sites", command: "npm run test:sites" },
   { label: "changelog tool", command: "npm run test:changelog" },
   { label: "review hub", command: "npm run test:review-hub" },
 ];

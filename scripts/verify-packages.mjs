@@ -14,6 +14,7 @@ const consumer = fs.mkdtempSync(path.join(os.tmpdir(), "basalt-consumer-"));
 const run = (cmd, args, cwd = repo) => execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
 try {
+  const license = fs.readFileSync(path.join(repo, "LICENSE"), "utf8");
   const archives = [];
   const packedPackages = [];
   for (const workspace of ["packages/tokens", "packages/react"]) {
@@ -21,6 +22,7 @@ try {
     archives.push(path.join(out, packed.filename));
     packedPackages.push({ packed, manifest: JSON.parse(fs.readFileSync(path.join(repo, workspace, "package.json"), "utf8")) });
     const files = new Set(packed.files.map((file) => file.path));
+    assert.ok(files.has("LICENSE"), `${packed.name} is missing LICENSE`);
     for (const required of workspace.endsWith("react") ? ["dist/index.js", "dist/index.d.ts", "dist/testing/headroom.js", "dist/testing/headroom.d.ts", "dist/tooling/phosphor.js", "dist/tooling/phosphor.d.ts", "dist/tooling/imports.js", "dist/tooling/imports.d.ts", "dist/diagram-interop.js", "dist/diagram-interop.d.ts", "dist/ai-sdk.js", "dist/ai-sdk.d.ts", "bin/basalt-diagram-export.mjs", "bin/basalt-lint.mjs", "lint/run.mjs", "lint/stylelint-config.mjs", "dist/lint-manifest.json", "dist/head/theme.js", "dist/head/loops.js", "dist/styles.css", "dist/fonts.css", "dist/base.css", "dist/fonts/OFL.txt", "dist/fonts/Geist-Variable.woff2", "dist/fonts/GeistMono-Variable.woff2", "dist/marks/aws-ecs-service.js", "dist/marks/aws-ecs-service.d.ts", "THIRD-PARTY-MARKS.md"] : ["dist/css/tokens.css", "dist/css/accents.css", "dist/css/shadcn.css", "dist/css/base.css", "dist/js/tokens.js", "dist/js/tokens.d.ts", "dist/js/breakpoints.js", "dist/js/durations.js", "dist/js/durations.d.ts", "dist/json/tokens.json"]) assert.ok(files.has(required), `${packed.name} is missing ${required}`);
   }
   // Next.js is in the lockfile (geist's peer), so the server-component check below installs the version the repository already resolves, offline.
@@ -47,6 +49,11 @@ try {
   }
   fs.writeFileSync(path.join(consumer, "package-lock.json"), JSON.stringify({ name: manifest.name, version: manifest.version, lockfileVersion: 3, requires: true, packages }));
   run("npm", ["ci", "--offline", "--ignore-scripts", "--no-audit", "--no-fund"], consumer);
+  for (const { manifest: pkg } of packedPackages) {
+    const installed = path.join(consumer, "node_modules", pkg.name);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(installed, "package.json"), "utf8")).license, "MIT");
+    assert.equal(fs.readFileSync(path.join(installed, "LICENSE"), "utf8"), license, `${pkg.name} ships the root license`);
+  }
   fs.writeFileSync(path.join(consumer, "index.tsx"), `import { Form, Field, Input, Combobox, Slider, Button, Sheet, Text, MorphIcon, CloseGlyph, Stage, PairedArt, FramedArt, type TableDensity } from '@srasyndicate/basalt';
 import { checkHeadroom, type HeadroomResult } from '@srasyndicate/basalt/testing';
 import { diagramToDrawio, diagramToVsdx, diagramToLucid, diagramToLucidJson, exportMeasuredDiagram, type InteropOptions } from '@srasyndicate/basalt/diagram-interop';

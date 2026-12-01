@@ -4,7 +4,7 @@
   "private": true,
   "description": "Basalt React components: Base UI primitives styled with Basalt tokens.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "sideEffects": [
     "**/*.css"
   ],

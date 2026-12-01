@@ -108,7 +108,7 @@
 
 
   /* The lockup by pixel density (React's SiteBrand `lockup`, DECISIONS 146 F): each drawing is a symbol defined once in .lockup-sprite and drawn with use, in .brand; the 1x
-     drawing shows, and the 2x drawing replaces it from 2dppx (brand/README.md). It draws in the text colour, so it stays in forced colours. */
+     drawing shows, and the 2x drawing replaces it from 2dppx. It draws in the text colour, so it stays in forced colours. */
   .lockup-sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
   .lockup { display: block; flex: none; max-width: none; pointer-events: none; }
   .lockup-2x { display: none; }

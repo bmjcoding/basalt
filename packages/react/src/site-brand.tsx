@@ -3,12 +3,12 @@ import * as React from "react";
 import { join } from "./utils";
 
 // The brand link of a site's bar, its narrow menu and its footer (DECISIONS 146 C and F): the 32px lockup in a link home, a target of at least 44 by 44 with no wash,
-// its ring the control ring at +2, radius 6. The lockup by pixel density is a prop: `lockup={{ x1, x2 }}` takes the two drawings `brand/` ships (the files fitted to
+// its ring the control ring at +2, radius 6. The lockup by pixel density is a prop: `lockup={{ x1, x2 }}` takes the app's two brand drawings (the files fitted to
 // whole pixels for a 1x and a 2x screen), each defined once as a `symbol` and drawn with `use`, so no file and no `id` repeats; the stylesheet shows the 1x drawing
-// and swaps to the 2x drawing from `min-resolution: 2dppx`, as `brand/README.md` says. It draws in the text colour (`currentColor`), so it stays in forced colours.
+// and swaps to the 2x drawing from `min-resolution: 2dppx`. It draws in the text colour (`currentColor`), so it stays in forced colours.
 // A drawing is `{ viewBox, d }`: `lockupDrawing(file)` reads it from the text of the brand file, whose `title` build note is never read into the page (`brand-svg.tsx`).
 
-/** One drawing from `brand/`: the `viewBox` of its `svg` and the `d` of its one outlined `path` (every brand drawing is a single path, filled with `currentColor`). */
+/** One brand drawing: the `viewBox` of its `svg` and the `d` of its one outlined `path` (every brand drawing is a single path, filled with `currentColor`). */
 export interface LockupDrawing {
   viewBox: string;
   d: string;

@@ -1,6 +1,6 @@
 // The wording audit's Basalt items that change no design (BACKLOG, "From the wording audit": W1, W3, W5 and W8), as one batch.
-// Driven in Chromium against the built package with the real stylesheet; each test fails on the commit before the batch. Synthetic data only, except the two
-// header lockup files of brand/blacksand, which are read (never written) so the test proves the real files' `title` build notes are not exposed.
+// Driven in Chromium against the built package with the real stylesheet; each test fails on the commit before the batch. The synthetic brand SVGs
+// include `title` build notes to verify Basalt strips them.
 //
 // W1  a brand file is inlined one way (BrandSvg, and a lockup given as the file's text): no title element, aria-hidden, not focusable, no pointer; the link's name is the product's.
 // W3  a value and its unit (or its label) are two words to assistive technology: every pairing Basalt draws has a real word boundary in its text and its accessible name.
@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 
+import { sampleBrandSvg } from "./fixtures/sample-brand.mjs";
 import { fixturePage, launch, pkg } from "./support.mjs";
 
 let browser;
@@ -20,7 +21,6 @@ after(async () => { await browser?.close(); });
 const THEMES = ["dark", "light"];
 const WIDTHS = [1440, 390];
 const render = (jsx, before = "") => `${before}\ncreateRoot(document.getElementById("root")).render(${jsx});`;
-const brand = (file) => fs.readFileSync(path.join(pkg, "..", "..", "brand", "blacksand", file), "utf8");
 const text = (page, selector, n = 0) => page.locator(selector).nth(n).evaluate((el) => el.textContent);
 const snapshot = (page, selector, n = 0) => page.locator(selector).nth(n).ariaSnapshot();
 const words = (value) => value.replace(/\s+/g, " ").trim();
@@ -40,15 +40,15 @@ async function nameOf(page, selector, n = 0) {
 
 // ---- W1: one way to inline a brand file ----
 
-const ONE = JSON.stringify(brand("lockup-header-1x.svg"));
-const TWO = JSON.stringify(brand("lockup-header-2x.svg"));
-const MARK = JSON.stringify(brand("mark.svg"));
-const HEADER = render(`<B.SitePage><B.SiteHeader brandLabel="Blacksand home" lockup={{ x1: B.lockupDrawing(${ONE}), x2: B.lockupDrawing(${TWO}) }} links={[{ href: "#a", label: "Docs" }]} /><main>Body</main></B.SitePage>`);
-const BRAND_SVG = render(`<main style={{ padding: 16 }}><B.SiteBrand label="Blacksand home" href="#top"><B.BrandSvg source={${MARK}} /></B.SiteBrand></main>`);
+const ONE = JSON.stringify(sampleBrandSvg("lockup-header-1x.svg"));
+const TWO = JSON.stringify(sampleBrandSvg("lockup-header-2x.svg"));
+const MARK = JSON.stringify(sampleBrandSvg("mark.svg"));
+const HEADER = render(`<B.SitePage><B.SiteHeader brandLabel="Sample home" lockup={{ x1: B.lockupDrawing(${ONE}), x2: B.lockupDrawing(${TWO}) }} links={[{ href: "#a", label: "Docs" }]} /><main>Body</main></B.SitePage>`);
+const BRAND_SVG = render(`<main style={{ padding: 16 }}><B.SiteBrand label="Sample home" href="#top"><B.BrandSvg source={${MARK}} /></B.SiteBrand></main>`);
 
 describe("W1: the brand files' titles are not exposed", () => {
   test("the files really carry a title (so the tests below mean something)", () => {
-    for (const file of ["lockup-header-1x.svg", "lockup-header-2x.svg", "mark.svg"]) assert.match(brand(file), /<title>[^<]+<\/title>/, file);
+    for (const file of ["lockup-header-1x.svg", "lockup-header-2x.svg", "mark.svg"]) assert.match(sampleBrandSvg(file), /<title>[^<]+<\/title>/, file);
   });
   for (const theme of THEMES) for (const width of WIDTHS) for (const [name, fixture] of [["the header's lockup, read from the files' text", HEADER], ["BrandSvg inside SiteBrand", BRAND_SVG]]) {
     test(`${theme}, ${width}: ${name} exposes no title, no tooltip and no name of its own; the link is named for the product`, async () => {
@@ -77,10 +77,10 @@ describe("W1: the brand files' titles are not exposed", () => {
         assert.ok(out.svgs >= 1);
         assert.ok(out.hidden, "every svg is aria-hidden and focusable=false");
         assert.ok(out.pointer.length >= 1 && out.pointer.every((value) => value === "none"), `no pointer: ${out.pointer}`);
-        assert.equal(out.label, "Blacksand home");
+        assert.equal(out.label, "Sample home");
         assert.equal(out.text.trim(), "", "nothing in the link is text");
-        assert.equal(await page.getByRole("link", { name: "Blacksand home", exact: true }).count(), 1, "the accessible name is the product name, once");
-        assert.match(await snapshot(page, "a.basalt-site-brand"), /link "Blacksand home"/);
+        assert.equal(await page.getByRole("link", { name: "Sample home", exact: true }).count(), 1, "the accessible name is the product name, once");
+        assert.match(await snapshot(page, "a.basalt-site-brand"), /link "Sample home"/);
         assert.equal(await page.getByRole("img").count(), 0, "the drawing is not an image to a screen reader");
         assert.deepEqual(errors, []);
       } finally { await page.close(); }
@@ -91,7 +91,7 @@ describe("W1: the brand files' titles are not exposed", () => {
     const { page } = await fixturePage(browser, BRAND_SVG, { theme: "dark" });
     try {
       const out = await page.evaluate(() => { const svg = document.querySelector(".basalt-brand-svg"); return { viewBox: svg.getAttribute("viewBox"), width: svg.getAttribute("width"), height: svg.getAttribute("height"), paths: svg.querySelectorAll("path").length }; });
-      const file = brand("mark.svg");
+      const file = sampleBrandSvg("mark.svg");
       assert.equal(out.viewBox, /viewBox="([^"]+)"/.exec(file)[1]);
       assert.equal(out.paths, (file.match(/<path\b/g) ?? []).length);
       assert.equal(Number(out.width) > 0 && Number(out.height) > 0, true);

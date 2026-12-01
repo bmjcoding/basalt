@@ -638,9 +638,9 @@ function externalReferences(held, markup) {
   return [...found];
 }
 
-// A brand file (`brand/**/*.svg`) is never edited, and every one carries a `<title>` build note that shows as a tooltip and can be announced. `brandSvg` is the one way to inline one: the
+// A brand SVG can carry a `<title>` build note that shows as a tooltip and can be announced. `brandSvg` is the one way to inline one: the
 // root takes `aria-hidden="true"`, `focusable="false"` and `data-brand` (core.css gives it `pointer-events: none`), and every `title` is dropped from the copy in the page, so the link or
-// the element round it carries the name. A body marks a pasted file with `data-brand` on its `svg`; compose finishes it. sites/build.mjs calls it for every `brand/` svg it includes.
+// the element round it carries the name. A body marks a pasted file with `data-brand` on its `svg`; compose finishes it.
 const BRAND_ROOT = /^(\s*(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*)<svg((?:"[^"]*"|'[^']*'|[^>"'])*)>/i;
 const BRAND_TITLE = /<title\b[^>]*>[\s\S]*?<\/title\s*>|<title\b[^>]*\/>/gi;
 /**

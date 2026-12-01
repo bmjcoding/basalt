@@ -34,7 +34,6 @@ export const SCOPE = [
   { dir: "tools/review", ext: [".ts", ".tsx", ".mjs"] },
   { dir: "tools/review-hub", ext: [".js", ".mjs"], skip: ["examples"] },
   { dir: "tools/artifact", ext: [".mjs"] },
-  { dir: "sites", ext: [".js", ".mjs"], skip: ["test", "dist", "node_modules"] },
   { dir: "scripts", ext: [".mjs"] },
 ];
 

@@ -140,12 +140,11 @@ test("every pixel width in a media or container query of React's sheet is a brea
   for (const { query, number } of found) assert.ok(WIDTHS.has(number), `${query}: ${number}px is not a token`);
 });
 
-test("a media query (the viewport) changes layout at 720 and 1024 only, in React's sheet, the skill and the sites: the other widths are a container's", () => {
+test("a media query (the viewport) changes layout at 720 and 1024 only, in React's sheet and the skill: the other widths are a container's", () => {
   const sheets = [
     read("packages", "react", "src", "styles", "components.css"),
     read("tools", "html-skill", "src", "core.css"),
     ...fs.readdirSync(path.join(repo, "tools", "html-skill", "src", "modules")).filter((file) => file.endsWith(".css")).map((file) => read("tools", "html-skill", "src", "modules", file)),
-    ...fs.readdirSync(path.join(repo, "sites"), { recursive: true }).filter((file) => String(file).endsWith(".css") && !/(^|\/)(dist|node_modules)\//.test(String(file))).map((file) => read("sites", String(file))),
   ];
   // Each number is read with the feature its condition tests: a width is a layout change, at 720 or 1024 only; a height is the short window (cimip-gaps-3
   // T5, foundations "A short window"), size-breakpoint-short, under which nothing is pinned to the window's top or bottom. No other feature may name a length.
