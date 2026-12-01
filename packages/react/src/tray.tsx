@@ -23,6 +23,8 @@ import { join } from "./utils";
 // tops of every drawn row and seat, read before the commit and again in a layout effect before paint), never assumed from where the tray is docked.
 // When the pointer leaves (or the window, or the page is hidden) seats close and every row takes its place in order, at once. Rows are keyed by the
 // app's keys and never remounted. Keyboard and touch hold nothing. Reports (`stay`) stand above the rows that wait; inside each kind the app's order holds.
+// One departure is the reader's own: a row of the phone's sheet the reader pressed (a review decided, its answer a network round trip later) closes its
+// seat when it leaves, however late, and what arrives with it waits for the pointer to leave.
 
 type FocusTarget = React.RefObject<HTMLElement | null> | (() => HTMLElement | null | undefined);
 
@@ -168,7 +170,7 @@ export function Tray({ label: labelProp, sheetLabel, summary, showLabel = "Show"
   const keyOf = (row: React.ReactElement<TrayRowProps>) => String(row.key ?? given.indexOf(row));
   const keys = rows.map(keyOf).join("\u0000");
   const live = new Map(rows.map((row) => [keyOf(row), row] as const));
-  const hold = useHold(panel, sheet, live, keyOf, rows);
+  const hold = useHold(panel, sheet, live, keyOf, rows, open && phone && count > 0);
   const drawn = hold.items.map((item) => item.seat !== undefined
     ? <div key={`seat:${item.key}`} className="basalt-tray-row basalt-tray-seat" data-tray-seat={item.key} data-stay={item.stay ? "" : undefined} inert aria-hidden="true" style={{ height: item.seat }} />
     : React.cloneElement(live.get(item.key)! as React.ReactElement<TrayRowProps & { [ROW_KEY]?: string }>, { key: item.key, [ROW_KEY]: item.key }));
@@ -216,8 +218,8 @@ export function Tray({ label: labelProp, sheetLabel, summary, showLabel = "Show"
       onPointerEnter={(event) => { onPointerEnter?.(event); enter(event); }}
       onPointerLeave={(event) => { onPointerLeave?.(event); leave(event); }}
       // A press inside the tray, the sheet's rows included (React's events pass through the portal): what arrives from it is the reader's own.
-      onPointerDownCapture={(event) => { hold.pressed(event.target); onPointerDownCapture?.(event); }}
-      onClickCapture={(event) => { hold.pressed(event.target); onClickCapture?.(event); }}
+      onPointerDownCapture={(event) => { hold.pressed(event.target, true); onPointerDownCapture?.(event); }}
+      onClickCapture={(event) => { hold.pressed(event.target, true); onClickCapture?.(event); }}
       onKeyDownCapture={(event) => { hold.pressed(event.target); onKeyDownCapture?.(event); }}
     >
       {/* The port (cimip-gaps-3 t7): docked in an app's foot at its cap, the rows scroll here and fade at each edge that hides more; the rim stays the tray's. */}
@@ -319,7 +321,7 @@ function besidePressed(natural: Place[], incoming: Place[], pressedKey: string |
  * The hold (11a): what the tray draws, in order, while a pointer is over it, and the rows in their own order when none is. Departures keep their seat,
  * arrivals are placed by measuring, and nothing is ever remounted: every live row keeps its key.
  */
-function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObject<HTMLElement | null>, live: Map<string, React.ReactElement<TrayRowProps>>, keyOf: (row: React.ReactElement<TrayRowProps>) => string, rows: React.ReactElement<TrayRowProps>[]) {
+function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObject<HTMLElement | null>, live: Map<string, React.ReactElement<TrayRowProps>>, keyOf: (row: React.ReactElement<TrayRowProps>) => string, rows: React.ReactElement<TrayRowProps>[], sheetShown: boolean) {
   const [held, setHeldState] = React.useState(false);
   const heldRef = React.useRef(false);
   const setHeld = React.useCallback((on: boolean) => { heldRef.current = on; setHeldState(on); }, []);
@@ -340,13 +342,18 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
   const asking = React.useRef(false);
   const askTimer = React.useRef(0);
   const askedRow = React.useRef<string | null>(null);
-  const pressed = React.useCallback((target: EventTarget | null) => {
+  // The rows of the phone's sheet the reader pressed (a pointer's press or a click, a key's activation included): a row that leaves after one is the
+  // answer to it, however long the answer took (a decision that waits on the network), and its seat closes as it leaves (cimip-revendor-gaps-3,
+  // case 3). A row that leaves with no press of its own keeps its seat. Kept while the sheet is shown and the row is live, across the hold's release.
+  const answered = React.useRef(new Set<string>());
+  const pressed = React.useCallback((target: EventTarget | null, answer = false) => {
     asking.current = true;
     const row = target instanceof Element ? target.closest(`[${ROW_KEY}]`) : null;
     askedRow.current = row?.getAttribute(ROW_KEY) ?? null;
+    if (answer && row && askedRow.current !== null && sheet.current?.contains(row)) answered.current.add(askedRow.current);
     window.clearTimeout(askTimer.current);
     askTimer.current = window.setTimeout(() => { askTimer.current = window.setTimeout(() => { asking.current = false; }, 0); }, 0);
-  }, []);
+  }, [sheet]);
   React.useEffect(() => () => window.clearTimeout(askTimer.current), []);
   const asked = asking.current;
   const natural: Place[] = rows.map((row) => ({ key: keyOf(row), stay: Boolean(row.props.stay) }));
@@ -355,6 +362,8 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
   // Arrivals the reader's press asked for, drawn where they belong at once; and the others of that change, which wait for the pointer to leave.
   let granted = false;
   let deferred: string[] = [];
+  // A row the reader pressed in the sheet left: its seat closes, and the change is the reader's (what else arrives with it waits).
+  let answeredLeft = false;
   if (held && live.size > 0) {
     const kept: Place[] = [];
     const seated = new Set<string>();
@@ -367,6 +376,7 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
         if (live.has(place.key) && !waiting.current.has(place.key)) returning.add(place.key);
         kept.push(place);
       } else if (live.has(place.key)) kept.push({ key: place.key, stay: Boolean(live.get(place.key)!.props.stay) });
+      else if (answered.current.has(place.key)) answeredLeft = true;
       else {
         // The row that leaves is measured now, in render, while the DOM is still the one it is drawn in (it may have wrapped or grown since the
         // last commit); the height from the last commit is only the fallback.
@@ -381,7 +391,7 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
     const requested = asked ? incoming : besidePressed(natural, incoming, askedRow.current);
     // A returning row the press did not ask for takes its own seat back, where it was.
     const back = (place: Place) => (place.seat !== undefined && returning.has(place.key) && !requested.some((r) => r.key === place.key) ? { key: place.key, stay: Boolean(live.get(place.key)!.props.stay) } : place);
-    if (requested.length > 0) {
+    if (requested.length > 0 || answeredLeft) {
       granted = true;
       const asks = new Set(requested.map((place) => place.key));
       // The reader asked for these: where they belong, whatever that moves (their old seats close). The rest of this change waits.
@@ -404,6 +414,9 @@ function useHold(panel: React.RefObject<HTMLElement | null>, sheet: React.RefObj
     }
   }
   React.useLayoutEffect(() => {
+    // A pressed row that has left was answered; with the sheet gone, its presses are over.
+    if (!sheetShown) answered.current.clear();
+    else for (const key of answered.current) if (!live.has(key)) answered.current.delete(key);
     // Every drawn row's height, for the seat it keeps if it leaves under the pointer.
     for (const box of [panel.current, sheet.current]) for (const element of box?.querySelectorAll<HTMLElement>(`[${ROW_KEY}]`) ?? []) {
       if (element.offsetHeight) heights.current.set(element.getAttribute(ROW_KEY) ?? "", element.offsetHeight);

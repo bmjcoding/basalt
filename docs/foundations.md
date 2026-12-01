@@ -2080,7 +2080,9 @@ M3; DECISIONS 405 and 409).
   (`size-popup-max-height`, the command list's half window) is a second limit under it, never a height over it. A sideways popup takes its width from the room on its side
   and its height from the whole vertical room.
 - **Page chrome is not a wall.** A popup may cover the sticky header and the tab bar; the portal and the layer order keep it from sliding under them. An
-  app's own wall is `collisionBoundary`. The mention picker keeps its own ceiling: it opens above a caret only into the room under what is pinned at the top.
+  app's own wall is `collisionBoundary`. The mention picker keeps its own ceiling and floor: it opens above a caret only into the room under what is pinned at
+  the top, and below it only into the room over what is pinned at the bottom (the tab bar, a docked foot and the field's own composer in it, a status bar,
+  `data-pinned-edge="bottom"`, and any bar held fixed or sticky on the window's bottom edge), so on a phone it turns above the field (cimip-revendor-gaps-3).
 
 ### Two-line rows
 
@@ -2729,7 +2731,9 @@ cimip-gaps-2 batch B5); not yet reviewed. Found by CIMIP and CoachStakk.
   never replaced: a row that leaves keeps its seat (an empty box of its measured height, inert, its dividers kept) unless no live row remains; a row
   that arrives is drawn where it belongs if that moves no drawn row, else at whichever end moves none, else it waits; measured on every change, never
   assumed from where the tray is docked. A row the reader's own press inside the tray brought (Show opening a list, in the press's task or the next) is
-  drawn where it belongs at once: the reader asked for it. When the pointer leaves (or the window, or the page is hidden) seats close and every row takes its place,
+  drawn where it belongs at once: the reader asked for it. A row of the phone's sheet the reader pressed (a press or a click, a key's activation
+  included) that then leaves is the answer to that press, however long it took (a decision that waits on the network): its seat closes as it leaves, and
+  what arrives with it waits; a row that leaves with no press of its own keeps its seat (cimip-revendor-gaps-3). When the pointer leaves (or the window, or the page is hidden) seats close and every row takes its place,
   at once. Rows are never remounted; keyboard and touch hold nothing. `label` may be a function of what the tray holds (`{ waiting, reporting }`), and
   `sheetLabel` names the phone's sheet. Under 720 the rows that wait are one band, the panel's whole width: a
   button (`aria-haspopup="dialog"`) that says how many in the app's words at 500 and "Show" in secondary, with the hover wash and the flush −2 ring,
@@ -5716,7 +5720,7 @@ the lead; the owner sees the pictures before merge). Every part serves any app w
   does not. ↑ and ↓ move the plate, passing over a row that cannot be picked; Enter or Tab writes the trigger, the name and a space (the browser's own undo takes it back); a press on a row picks
   it; Esc closes it until another trigger is typed, and a dialog round the field stays open. A name may hold a space while something matches it; once nothing does, the picker closes, so a
   sentence is never held, and a query that matches nothing opens nothing (the app still hears it, `onQueryChange`, to look names up). The default match is each word typed starting a word of
-  the label or the description. It sits 6px under the trigger's line, or above it when there is more room there, inside what can be seen, 8px from its edges, at every width: the room is the visual viewport's where there is one, so a phone's keyboard (which shrinks it and not WebKit's `innerHeight`) counts. It never writes into a field that is read-only or disabled (it does not open there, and checks again as it writes), nor into a mention the field no longer holds: a value the app set while it was open closes it, and an Enter or Tab meant for its rows then writes and sends nothing. The field's own `aria-controls`, `aria-activedescendant`, `aria-autocomplete` and `aria-haspopup` are kept and put back when it closes or lets go. Rows are cut and never
+  the label or the description. It sits 6px under the trigger's line, or above it when there is more room there, inside what can be seen and clear of what is pinned at either edge ([placing a popup](#placing-a-popup)), 8px from its edges, at every width: the room is the visual viewport's where there is one, so a phone's keyboard (which shrinks it and not WebKit's `innerHeight`) counts. It never writes into a field that is read-only or disabled (it does not open there, and checks again as it writes), nor into a mention the field no longer holds: a value the app set while it was open closes it, and an Enter or Tab meant for its rows then writes and sends nothing. The field's own `aria-controls`, `aria-activedescendant`, `aria-autocomplete` and `aria-haspopup` are kept and put back when it closes or lets go. Rows are cut and never
   wrap, as every popup row is (whether a described row may wrap is open). It enters and leaves as a popup does.
 - **The plate is public.** The lit row's plate as one opaque colour per level is the tokens `plate-0` to `plate-3` (the selected wash composited over the level, or in dark over the next
   level; a test holds each to that recipe), in both themes and in Swift, and `--basalt-plate`, which follows the level a part sits in (`data-level`; the page and a nested theme root start

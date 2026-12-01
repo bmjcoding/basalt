@@ -194,7 +194,7 @@
   "LoopsToggleMenuItem": 186920,
   "MarksRow": 886,
   "Mention": 342,
-  "MentionPicker": 22220,
+  "MentionPicker": 22926,
   "Menu": 183414,
   "MenuCheckboxItem": 185441,
   "MenuContent": 196461,
@@ -445,7 +445,7 @@
   "TraceThought": 248,
   "TrashGlyph": 2942,
   "TravelSpinner": 2100,
-  "Tray": 108750,
+  "Tray": 109003,
   "TrayRow": 502,
   "TrendsGlyph": 2960,
   "VersionLink": 2166,
@@ -611,8 +611,8 @@
   }
  },
  "package": {
-  "bytes": 1416833,
-  "gzip": 471898
+  "bytes": 1417788,
+  "gzip": 472239
  },
  "styles": {
   "bytes": 833783,
