@@ -179,7 +179,7 @@ function Consumers({ state }: { state: string }) {
         <TimeChart title="Parcels sent" kind="bar" days={DAYS} series={[{ id: "p", name: "Parcels", values: [14, 9, 17, 12, 20, 6, 11] }]} summary="Parcels sent over seven days, ending at 11." format={String} fromZero />
       </CardContent></Card>
       <Card><CardHeader><CardTitle>A diagram's controls</CardTitle></CardHeader><CardContent>
-        <FlowchartDiagram {...(FLOW as unknown as React.ComponentProps<typeof FlowchartDiagram>)} />
+        <FlowchartDiagram chrome zoom {...(FLOW as unknown as React.ComponentProps<typeof FlowchartDiagram>)} />
       </CardContent></Card>
     </div>
   );

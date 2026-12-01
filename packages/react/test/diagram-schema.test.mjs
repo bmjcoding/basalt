@@ -78,7 +78,7 @@ const readLines = (page, key) => page.evaluate(({ P, key }) => {
 const col = (name, extra = {}) => ({ name, type: "text", ...extra });
 const fk = (name, references, from, to) => ({ name, key: "FK", references, ...(from ? { cardinality: { from, ...(to ? { to } : {}) } } : {}) });
 const table = (name, c, r, columns) => ({ name, col: c, row: r, columns });
-const schema = (tables, extra = {}) => ({ type: "schema", title: "A schema", summary: "Tables and their keys.", legend: { plain: "A foreign key" }, tables, ...extra });
+const schema = (tables, extra = {}) => ({ type: "schema", title: "A schema", chrome: { key: true }, summary: "Tables and their keys.", legend: { plain: "A foreign key" }, tables, ...extra });
 
 // Four forms on straight lines, each from its own row to the row level with it.
 const FORMS = [["one", "one"], ["zero-or-one", "zero-or-one"], ["one-or-many", "one"], ["zero-or-many", "zero-or-one"]];

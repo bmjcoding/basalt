@@ -14,6 +14,8 @@
  },
  "kit": {
   "type": "architecture",
+  "chrome": true,
+  "zoom": true,
   "motion": "animated",
   "title": "How a change reaches production",
   "source": "A sample to show the service marks; not a real system",

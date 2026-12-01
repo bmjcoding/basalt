@@ -30,7 +30,7 @@ import { attachMotion, motionErrors } from "../../../../packages/react/src/diagr
     checked.errors.forEach(function (e) { console.error('Basalt diagram: ' + e); });
     checked.warnings.forEach(function (w) { console.warn('Basalt diagram: ' + w); });
     var controller = attachMotion(host);
-    var foot = figure.querySelector('.diagram-foot');
+    var foot = host.foot;
     var run = null, replay = null, pause = null;
     if (foot) {
       run = button('diagram-play', 'Play the run');
@@ -56,6 +56,7 @@ import { attachMotion, motionErrors } from "../../../../packages/react/src/diagr
       if (run) { run.hidden = !s.runShown; run.lastChild.textContent = s.running ? 'Stop the run' : 'Play the run'; }
       if (replay) replay.hidden = !s.replayShown;
       if (pause) { pause.hidden = !s.canLoop; pause.setAttribute('aria-pressed', String(Boolean(B.loops && B.loops.held()))); }
+      host.syncFoot();
     }
     var unsubscribe = controller.subscribe(show);
     show();

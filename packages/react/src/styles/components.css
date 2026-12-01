@@ -7614,7 +7614,7 @@
   .basalt-diagram-foot { order: 2; display: flex; flex-wrap: wrap; gap: var(--basalt-space-2); }
   /* "View as list": real lists, no box round them. */
   .basalt-diagram-list { order: 3; max-width: var(--basalt-size-prose-width); color: var(--basalt-text-secondary); font: var(--basalt-font-weight-regular) var(--basalt-text-sm-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-sans); }
-  .basalt-diagram-list[hidden] { display: none; }
+  .basalt-diagram-list[hidden], .basalt-diagram-no-script { display: none; }
   .basalt-diagram-list strong { color: var(--basalt-text-primary); font-weight: var(--basalt-font-weight-semibold); }
   /* Plain text-xs Mono: no box, whatever a page's own code element carries. */
   .basalt-diagram-code { padding: 0; border-radius: 0; background: none; color: var(--basalt-text-primary); font: var(--basalt-font-weight-regular) var(--basalt-text-xs-size) / var(--basalt-text-sm-line-height) var(--basalt-font-family-mono); font-variant-ligatures: none; }
@@ -7701,7 +7701,9 @@
     /* An id's weight in a :not(), so this outweighs every least-width rule above. */
     .basalt-diagram:not(#basalt-diagram-no-id) > .basalt-diagram-drawing { --_drawn: initial; }
     /* Important, so it also beats a page's own [hidden] rule (the HTML skill's core hides [hidden] with one). */
-    .basalt-diagram-list[hidden] { display: block !important; }
+    .basalt-diagram-list[hidden], .basalt-diagram-bare-note[hidden] { display: block !important; }
+    .basalt-diagram-list[data-quiet] { display: none; }
+    .basalt-diagram-no-script { display: block; order: 3; }
     .basalt-diagram-foot, .basalt-diagram-entry[data-line], .basalt-diagram-hint { display: none; }
   }
 
@@ -7921,7 +7923,7 @@
   :is(.basalt-diagram-layer, .basalt-image-viewer-layer):dir(rtl) { transform-origin: 100% 0; }
   /* The viewer's figure shows its drawing alone: the dialog holds its title, its key, its hint and its controls. */
   .basalt-diagram[data-viewer] { gap: 0; }
-  .basalt-diagram[data-viewer] > :is(.basalt-diagram-head, .basalt-diagram-key, .basalt-diagram-hint, .basalt-diagram-tap-hint, .basalt-diagram-foot, .basalt-diagram-list, .basalt-diagram-summary) { display: none; }
+  .basalt-diagram[data-viewer] > :is(.basalt-diagram-head, .basalt-diagram-key, .basalt-diagram-hint, .basalt-diagram-tap-hint, .basalt-diagram-foot, .basalt-diagram-list, .basalt-diagram-summary, .basalt-diagram-bare-note) { display: none; }
   .basalt-diagram-viewer-list { box-sizing: border-box; max-width: calc(var(--basalt-size-page-width) - 2 * var(--basalt-size-gutter) + 2 * var(--_pad)); padding: var(--_pad); }
   /* The zoom row's first control (Zoom out) is hung at the foot's start, its glyph on the line the key starts on (DECISIONS 336); the room is the foot's start padding less the inset. */
   :is(.basalt-diagram-viewer-foot, .basalt-image-viewer-foot) { display: flex; flex-direction: column; gap: var(--basalt-space-3); padding-block-start: var(--basalt-space-3); --basalt-edge-room-start: calc(max(var(--basalt-space-5), var(--_inset-start)) - var(--_inset-start)); --basalt-edge-room: initial; --basalt-edge-room-end: initial; }

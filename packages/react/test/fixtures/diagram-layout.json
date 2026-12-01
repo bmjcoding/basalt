@@ -3,6 +3,8 @@
   "figures": {
     "nestedArchitecture": {
       "type": "architecture",
+      "chrome": true,
+      "zoom": true,
       "title": "How a request reaches the agent (nested groups, placed automatically)",
       "source": "docs/architecture.md, \"The shape\"",
       "summary": "Requests travel from the browser over HTTPS through the ALB to the cimip service. The service writes to Aurora PostgreSQL, puts sealed segments in S3, calls Bedrock for the scribe and has ECS start one agent sandbox per incident. It streams HTTP + SSE to the sandbox, which calls Bedrock for inference, sends its logs to CloudWatch and runs approved tools against production.",
@@ -172,6 +174,8 @@
     },
     "nestedOneLine": {
       "type": "architecture",
+      "chrome": true,
+      "zoom": true,
       "title": "How a request reaches the agent (nested groups, one-line labels, placed automatically)",
       "source": "docs/architecture.md, \"The shape\"",
       "summary": "Requests travel from the browser over HTTPS through the ALB to the cimip service. The service writes to Aurora PostgreSQL, puts sealed segments in S3, calls Bedrock for the scribe and has ECS start one agent sandbox per incident. It streams HTTP + SSE to the sandbox, which calls Bedrock for inference, sends its logs to CloudWatch and runs approved tools against production.",
@@ -341,6 +345,8 @@
     },
     "loopBack": {
       "type": "flowchart",
+      "chrome": true,
+      "zoom": true,
       "layout": "auto",
       "title": "A retry loop",
       "legend": {
@@ -404,6 +410,8 @@
     },
     "threePlain": {
       "type": "flowchart",
+      "chrome": true,
+      "zoom": true,
       "layout": "auto",
       "title": "Three ways out, none usual",
       "legend": {
@@ -479,6 +487,8 @@
     },
     "longWay": {
       "type": "flowchart",
+      "chrome": true,
+      "zoom": true,
       "layout": "auto",
       "title": "A main line past two steps",
       "legend": {
@@ -541,6 +551,8 @@
     },
     "twoMains": {
       "type": "architecture",
+      "chrome": true,
+      "zoom": true,
       "layout": "auto",
       "title": "Two request paths",
       "legend": {
@@ -640,6 +652,8 @@
   "fixed": {
     "twoToOneSide": {
       "type": "flowchart",
+      "chrome": true,
+      "zoom": true,
       "layout": "auto",
       "direction": "down",
       "title": "Two ways out, both to the end side",
@@ -694,6 +708,8 @@
     },
     "fourWaysOut": {
       "type": "flowchart",
+      "chrome": true,
+      "zoom": true,
       "layout": "auto",
       "direction": "down",
       "title": "Four ways out of one decision",

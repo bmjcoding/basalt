@@ -7,6 +7,8 @@
 /** The theme of the file: the page's (the default), or light or dark. */
 export interface DiagramExportOptions {
   theme?: "page" | "light" | "dark";
+  /** "surface" (default) paints the page ground. "transparent" cuts ground plates out of the strokes beneath them. */
+  background?: "surface" | "transparent";
   /** SVG only: "embed" (the default) writes the faces into the file, so it measures the same anywhere; "name" writes the font stack, for design tools. */
   fonts?: "embed" | "name";
   /** PNG only: device pixels per CSS pixel (default 2). */
@@ -72,7 +74,7 @@ function textOf(root: Element, origin: DOMRect, out: string[]) {
 }
 
 /** A rule drawn by a ::before or ::after (a lane's rule, a band's, a frame's else rule): its box from its own computed place, as a line or a rect. */
-function pseudoOf(el: Element, origin: DOMRect, out: string[]) {
+function pseudoOf(el: Element, origin: DOMRect, out: string[], cutBand: boolean) {
   // The structural rules only: a linked card's arrow (its name's ::after) is not drawn in a file (1.7, the decider's text edit).
   if (!/-(lane|band|felse)(\s|$)/.test(` ${el.getAttribute("class") ?? ""}`)) return;
   for (const which of ["::before", "::after"] as const) {
@@ -87,12 +89,93 @@ function pseudoOf(el: Element, origin: DOMRect, out: string[]) {
     // A dashed rule is drawn as its mask draws it: on and off at the rule's own height times its dash.
     const dashed = cs.maskImage && cs.maskImage !== "none" ? ` stroke-dasharray="${Number.parseFloat(cs.maskSize) / 2 || 4} ${Number.parseFloat(cs.maskSize) / 2 || 4}"` : "";
     if (visible(cs.backgroundColor) && w && h) out.push(`<line x1="${r2(x)}" y1="${r2(y + h / 2)}" x2="${r2(x + w)}" y2="${r2(y + h / 2)}" stroke="${cs.backgroundColor}" stroke-width="${r2(h)}"${dashed}/>`);
-    else if (bt && visible(cs.borderTopColor)) out.push(`<line x1="${r2(x)}" y1="${r2(y + bt / 2)}" x2="${r2(x + w + (Number.parseFloat(cs.borderLeftWidth) || 0) + (Number.parseFloat(cs.borderRightWidth) || 0))}" y2="${r2(y + bt / 2)}" stroke="${cs.borderTopColor}" stroke-width="${bt}"${cs.borderTopStyle === "dashed" ? ' stroke-dasharray="4 4"' : ""}/>`);
+    else if (bt && visible(cs.borderTopColor)) {
+      const right = x + w + (Number.parseFloat(cs.borderLeftWidth) || 0) + (Number.parseFloat(cs.borderRightWidth) || 0);
+      const yy = r2(y + bt / 2);
+      const line = (start: number, end: number) => {
+        if (end > start) out.push(`<line x1="${r2(start)}" y1="${yy}" x2="${r2(end)}" y2="${yy}" stroke="${cs.borderTopColor}" stroke-width="${bt}"${cs.borderTopStyle === "dashed" ? ' stroke-dasharray="4 4"' : ""}/>`);
+      };
+      const plate = cutBand ? el.querySelector(":scope > span")?.getBoundingClientRect() : undefined;
+      if (plate?.width) {
+        line(x, Math.min(right, plate.left - origin.left));
+        line(Math.max(x, plate.right - origin.left), right);
+      } else line(x, right);
+    }
+  }
+}
+
+type TransparentPaint = {
+  select: (suffix: string) => string;
+  nextMaskId: () => string;
+};
+
+function boxHole(rect: DOMRect, origin: DOMRect): string {
+  return `<rect x="${r2(rect.left - origin.left)}" y="${r2(rect.top - origin.top)}" width="${r2(rect.width)}" height="${r2(rect.height)}" fill="black"/>`;
+}
+
+function circleHole(el: Element): string {
+  return `<circle cx="${Number(el.getAttribute("cx"))}" cy="${Number(el.getAttribute("cy"))}" r="${Number(el.getAttribute("r"))}" fill="black"/>`;
+}
+
+function maskMarkup(id: string, w: number, h: number, holes: string): string {
+  return `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="white"/>${holes}</mask>`;
+}
+
+/** Cut the paint underneath each plate. Coordinates are local to the drawing SVG or swatch. */
+function cutSvg(el: SVGSVGElement, clone: SVGSVGElement, rect: DOMRect, root: Element, copies: Map<Element, Element>, paint: TransparentPaint) {
+  const { select, nextMaskId } = paint;
+  const source = (suffix: string) => [...el.querySelectorAll(select(suffix))];
+  const plateBoxes = (selector: string) => [...root.querySelectorAll(selector)].map((plate) => plate.getBoundingClientRect()).filter((r) => r.width && r.height);
+  const groupLabels = `${select("group")} > ${select("glabel")}`;
+  const defs = () => {
+    const existing = clone.querySelector(":scope > defs");
+    if (existing) return existing;
+    const made = document.createElementNS(NS, "defs");
+    clone.prepend(made);
+    return made;
+  };
+  const cut = (targets: Element[], holes: string) => {
+    if (!holes || !targets.length) return;
+    const id = nextMaskId();
+    const vb = el.viewBox.baseVal;
+    // sink: generated mask and plate geometry; ids are generated and geometry is numeric; diagram-quiet-export.test.mjs
+    defs().insertAdjacentHTML("beforeend", maskMarkup(id, vb.width || rect.width, vb.height || rect.height, holes));
+    for (const target of targets) target.setAttribute("mask", `url(#${id})`);
+  };
+  if (el.matches(select("lifes"))) {
+    const plates = ["said", "note", "ftab", "flabel", "fword"].map(select).concat(`${select("band")} > span`);
+    cut(source("life").map((path) => copies.get(path)!), plateBoxes(plates.join(", ")).map((plate) => boxHole(plate, rect)).join(""));
+  }
+  const groupHoles = el.matches(select("svg")) ? plateBoxes(groupLabels).map((plate) => boxHole(plate, rect)).join("") : "";
+  const labels = new Map<string | null, DOMRect>();
+  if (el.matches(select("svg"))) {
+    for (const label of root.querySelectorAll(`${select("label")}[data-on]`)) labels.set(label.getAttribute("data-edge"), label.getBoundingClientRect());
+  }
+  for (const path of source("line")) {
+    const edge = path.closest(select("edge"));
+    const label = edge && labels.get(edge.getAttribute("data-edge"));
+    const rings = [...(edge ?? el).querySelectorAll(select("ring"))];
+    const holes = groupHoles + (label?.width && label.height ? boxHole(label, rect) : "") + rings.map(circleHole).join("");
+    if (!holes) continue;
+    const shaft = copies.get(path)!;
+    const id = /^url\(#(.+)\)$/.exec(shaft.getAttribute("mask") ?? "")?.[1];
+    const crossing = id ? clone.querySelector(`mask#${CSS.escape(id)}`) : null;
+    if (crossing) {
+      // sink: generated plate geometry; the markup contains only fixed tags and numeric attributes; diagram-quiet-export.test.mjs
+      crossing.insertAdjacentHTML("beforeend", holes);
+    } else cut([shaft], holes);
+  }
+  for (const ring of source("ring")) copies.get(ring)!.setAttribute("fill", "none");
+  const halos = source("journey-cut");
+  cut([...source("journey-line"), ...source("journey-grid")].map((path) => copies.get(path)!), halos.map(circleHole).join(""));
+  for (const halo of halos) copies.get(halo)!.remove();
+  if (el.matches(`${select("swatch")}:not([data-shape="focal"])`)) {
+    for (const shape of source("swatch-shape")) copies.get(shape)!.setAttribute("fill", "none");
   }
 }
 
 /** An SVG of the figure as it is drawn: every painted part with its computed paint, sized and placed, and no motion's mask left on it. */
-function svgOf(el: SVGSVGElement, origin: DOMRect, out: string[]) {
+function svgOf(el: SVGSVGElement, origin: DOMRect, out: string[], root: Element, paint?: TransparentPaint) {
   const r = el.getBoundingClientRect();
   if (!r.width || !r.height) return;
   if (el.getAttribute("class")?.endsWith("-motion-defs")) return;
@@ -113,6 +196,7 @@ function svgOf(el: SVGSVGElement, origin: DOMRect, out: string[]) {
     if (stretched && k > 0) d.setAttribute("vector-effect", "non-scaling-stroke");
     if (cs.display === "none") d.setAttribute("display", "none");
   });
+  if (paint) cutSvg(el, clone, r, root, new Map(src.map((node, k) => [node, dst[k]!])), paint);
   clone.setAttribute("x", String(r2(r.left - origin.left)));
   clone.setAttribute("y", String(r2(r.top - origin.top)));
   clone.setAttribute("width", String(r2(r.width)));
@@ -125,14 +209,19 @@ function svgOf(el: SVGSVGElement, origin: DOMRect, out: string[]) {
  * Every box with a fill or an edge as a rect, the drawing's SVG as it is, the rules drawn by pseudo-elements, and the marks as images. The drawing's
  * lines go first, under its cards and plates, as the page paints them (the ink is behind the nodes).
  */
-function boxesOf(root: Element, origin: DOMRect, out: string[]) {
+function boxesOf(root: Element, origin: DOMRect, out: string[], width: number, height: number, paint?: TransparentPaint) {
+  const select = paint?.select;
+  const groundPlates = select && [
+    `${select("label")}[data-on]`, `${select("group")} > ${select("glabel")}`,
+    ...["said", "note", "ftab", "flabel", "fword"].map(select), `${select("band")} > span`,
+  ].join(", ");
   const all = [root, ...Array.from(root.querySelectorAll("*"))];
   const inks = all.filter((el): el is SVGSVGElement => el instanceof SVGSVGElement && el.closest("svg") === el && Boolean(el.closest("[class$='-ink']")));
-  for (const svg of inks) svgOf(svg, origin, out);
+  for (const svg of inks) svgOf(svg, origin, out, root, paint);
   for (const el of all) {
     if (el instanceof SVGElement) {
       if (el.tagName.toLowerCase() !== "svg" || el.closest("svg") !== el || inks.includes(el as SVGSVGElement)) continue;
-      svgOf(el as SVGSVGElement, origin, out);
+      svgOf(el as SVGSVGElement, origin, out, root, paint);
       continue;
     }
     const cs = getComputedStyle(el);
@@ -141,7 +230,7 @@ function boxesOf(root: Element, origin: DOMRect, out: string[]) {
     if (!r.width || !r.height) continue;
     const x = r2(r.left - origin.left), y = r2(r.top - origin.top), w = r2(r.width), h = r2(r.height);
     const radius = Number.parseFloat(cs.borderTopLeftRadius) || 0;
-    const fill = visible(cs.backgroundColor) ? cs.backgroundColor : "none";
+    const fill = visible(cs.backgroundColor) && !(groundPlates && el.matches(groundPlates)) ? cs.backgroundColor : "none";
     const sidesW = [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map((v) => Number.parseFloat(v) || 0);
     const uniform = sidesW.every((v) => v === sidesW[0]);
     // An edge on some sides only (the key's divider) is drawn as those lines, not a box.
@@ -159,10 +248,17 @@ function boxesOf(root: Element, origin: DOMRect, out: string[]) {
     const stroke = bw && cs.borderTopStyle !== "none" && visible(sideColor) ? sideColor : "none";
     if (fill !== "none" || stroke !== "none") {
       const dash = cs.borderTopStyle === "dashed" ? ` stroke-dasharray="4 2"` : "";
-      out.push(`<rect x="${x + bw / 2}" y="${y + bw / 2}" width="${Math.max(0, w - bw)}" height="${Math.max(0, h - bw)}" rx="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${bw || 0}"${dash}/>`);
+      const label = select && el.matches(select("group")) ? el.querySelector(`:scope > ${select("glabel")}`)?.getBoundingClientRect() : undefined;
+      let mask = "";
+      if (paint && label?.width && label.height) {
+        const id = paint.nextMaskId();
+        out.push(`<defs>${maskMarkup(id, width, height, boxHole(label, origin))}</defs>`);
+        mask = ` mask="url(#${id})"`;
+      }
+      out.push(`<rect x="${x + bw / 2}" y="${y + bw / 2}" width="${Math.max(0, w - bw)}" height="${Math.max(0, h - bw)}" rx="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${bw || 0}"${dash}${mask}/>`);
       if (stroke !== "none" && !dash && cs.borderTopColor !== sideColor && visible(cs.borderTopColor)) out.push(`<line x1="${r2(x + radius)}" y1="${r2(y + bw / 2)}" x2="${r2(x + w - radius)}" y2="${r2(y + bw / 2)}" stroke="${cs.borderTopColor}" stroke-width="${bw}"/>`);
     }
-    pseudoOf(el, origin, out);
+    pseudoOf(el, origin, out, Boolean(select && el.matches(select("band"))));
     // A mark is its owner's file in the export theme's form.
     const image = /url\(["']?([^"')]+)["']?\)/.exec(cs.backgroundImage)?.[1];
     if (image && /-mark$/.test(String(el.getAttribute("class")))) out.push(`<image href="${esc(image)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`);
@@ -220,14 +316,20 @@ async function svgText(fig: HTMLElement, options: DiagramExportOptions, embed: b
     const right = Math.max(...rects.map((r) => r.right)), bottom = Math.max(...rects.map((r) => r.bottom));
     const origin = new DOMRect(left - pad, top - pad, 0, 0);
     const w = Math.ceil(right - left + 2 * pad), h = Math.ceil(bottom - top + 2 * pad);
-    const ground =
+    const ground = options.background === "transparent" ? "" : (
       // Under a palette the token's text is a light-dark() pair, so it is resolved through a real property (T10); the HTML skill's plain bundle drops this.
       /* basalt:palettes */
       resolvedColor(fig, "--basalt-surface-page") ||
       /* /basalt:palettes */
-      getComputedStyle(fig).getPropertyValue("--basalt-surface-page").trim() || getComputedStyle(document.body).backgroundColor;
+      getComputedStyle(fig).getPropertyValue("--basalt-surface-page").trim() || getComputedStyle(document.body).backgroundColor);
     const body: string[] = [];
-    for (const p of parts) boxesOf(p, origin, body);
+    const prefix = fig.classList.contains("basalt-diagram") ? "basalt-diagram" : "diagram";
+    let mask = 0;
+    const paint = options.background === "transparent" ? {
+      select: (suffix: string) => `.${prefix}-${suffix}`,
+      nextMaskId: () => `basalt-export-cut-${++mask}`,
+    } : undefined;
+    for (const p of parts) boxesOf(p, origin, body, w, h, paint);
     for (const p of parts) textOf(p, origin, body);
     read = { body, w, h, ground };
   } finally {
@@ -252,7 +354,8 @@ async function svgText(fig: HTMLElement, options: DiagramExportOptions, embed: b
     }
     if (faces.length) style = `<style>${faces.join("")}</style>`;
   }
-  const svg = `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><title>${esc(titleOf(fig))}</title><desc>${esc(summaryOf(fig))}</desc>${style}<rect width="${w}" height="${h}" fill="${ground}"/>${body.join("")}</svg>`;
+  const canvas = options.background === "transparent" ? "" : `<rect width="${w}" height="${h}" fill="${ground}"/>`;
+  const svg = `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><title>${esc(titleOf(fig))}</title><desc>${esc(summaryOf(fig))}</desc>${style}${canvas}${body.join("")}</svg>`;
   return { svg, w, h };
 }
 
@@ -308,7 +411,7 @@ export async function diagramToPng(figure: HTMLElement, options: DiagramExportOp
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
-    const ctx = canvas.getContext("2d")!;
+    const ctx = canvas.getContext("2d", { alpha: options.background === "transparent" })!;
     ctx.scale(scale, scale);
     ctx.drawImage(source, 0, 0, w, h);
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Basalt diagramToPng: the PNG could not be made"))), "image/png"));

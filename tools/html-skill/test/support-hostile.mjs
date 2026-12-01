@@ -6,11 +6,11 @@ const chart = { title: "T" + p(1), source: "S" + p(2), kind: "bar", unit: "u" + 
   format: { suffix: " m" + p(8), spoken: " min" + p(9), prefix: p(42) }, partial: 2, partialLabel: "pl" + p(43), partialSuffix: "ps" + p(44), locale: "en-GB" };
 const line = { ...chart, kind: "line", series: [{ id: "x", name: "L1" + p(45), values: [1, 2, 3] }, { id: "y", name: "L2" + p(46), values: [3, null, 1], reasons: [null, "r" + p(47), null] }] };
 const spark = { label: "Req" + p(10), data: [1, 2, 3] }; const sparkEmpty = { label: "E" + p(48), data: [], empty: "none" + p(11) };
-const diagram = { type: "architecture", title: "D" + p(81), summary: "S" + p(82), legend: { main: "M" + p(83), plain: "P" + p(84), dashed: "Dd" + p(85), focal: "F" + p(86) },
+const diagram = { type: "architecture", chrome: true, zoom: true, title: "D" + p(81), summary: "S" + p(82), legend: { main: "M" + p(83), plain: "P" + p(84), dashed: "Dd" + p(85), focal: "F" + p(86) },
   groups: [{ id: "g" + a(87), label: "G" + p(88) }],
   nodes: [{ id: "a", kind: "K" + p(89), name: "A" + p(90), col: 1, row: 1, group: "g" + a(87) }, { id: "b", name: "B" + p(91), detail: "dt" + p(92), focal: true, col: 2, row: 1 }],
   edges: [{ from: "a", to: "b", kind: "main" }] };
-const textSequence = { type: "sequence", variant: "text", export: true, title: "TX" + p(93), source: "So" + p(94), summary: "Su" + p(95), legend: { main: "LM" + p(96) },
+const textSequence = { type: "sequence", variant: "text", chrome: true, zoom: true, export: true, title: "TX" + p(93), source: "So" + p(94), summary: "Su" + p(95), legend: { main: "LM" + p(96) },
   participants: [{ id: "a", name: "PA" + p(97) }, { id: "b", name: "PB" + p(98) }], steps: [{ from: "a", to: "b", label: "Msg" + p(99), note: "Nt" + p(100) }, { frame: "opt", label: "Fr" + p(101), steps: [{ from: "b", to: "a", label: "Back" + p(102) }] }] };
 export const hostileBody = () => `<title>xss probe</title>
 <script>window.__hits=[];window.__x=function(n){window.__hits.push(n)};</script>

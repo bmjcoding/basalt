@@ -2,6 +2,7 @@
  "$comment": "Backlog four, item 1: a stack whose trunk would pass a card (nestedTrunk: A to B passes C when stacked, so it is replanned into the end gutter) and a stack that needs a fifth end lane (fiveLanes: bare, with its one line where the key sits).",
  "nestedTrunk": {
   "type": "architecture",
+  "chrome": true,
   "title": "A trunk out of a nested group",
   "summary": "s",
   "legend": {
@@ -76,6 +77,7 @@
  },
  "fiveLanes": {
   "type": "architecture",
+  "chrome": true,
   "title": "Five overlapping end lines",
   "summary": "s",
   "legend": {

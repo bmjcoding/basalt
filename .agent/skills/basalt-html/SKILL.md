@@ -63,8 +63,8 @@ Markup your script builds (a `.row`) isn't seen: add `<!-- basalt:use rows -->` 
 - **chart** `.chart`: JSON in `script[data-chart]`; `null` is a day not observed, never zero; needs a `summary`.
 - **diagram** `.diagram`: JSON in `script[data-diagram]`, a `summary`; sides only to change a default; line states in words.
 - **diagram-motion** `"motion": "animated"`: added for you, with `loops`; a flow line needs a label; one mover a figure.
-- **diagram-zoom** `.diagram`: added for you, with `dialog`; `"zoom": false` drops Expand.
-- **diagram-export** `"export": true`: added for you; SVG and PNG downloads in the foot.
+- **diagram-zoom** `"zoom": true`: adds Expand and its dialog.
+- **diagram-export** `"export": true`: adds SVG and PNG downloads. An options object can set the ground and theme.
 - **diagram-text** `"variant": "text"`: added for you; a sequence in box-drawing art, else its transcript.
 - **diagram-scale** `"type": "gantt"`: added for you with a gantt or a timeline; arithmetic only.
 - **diagram-gantt** `"type": "gantt"`: added for you; no dependency lines (`after` is written in the row), a bar never widened.

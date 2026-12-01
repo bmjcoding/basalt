@@ -2,6 +2,8 @@
  "$comment": "One-column figures of the four kinds the one-column ruling caps (diagrams-cimip ruling 1), and one whose unbreakable word is wider than 480. The data flow's lines carry no labels (DECISIONS 524): in one column a label on a line between lanes finds no clean seat and the figure stacks, an engine limit on BACKLOG; the cap is what is tested.",
  "architecture": {
   "type": "architecture",
+  "chrome": true,
+  "zoom": true,
   "title": "How a request reaches the database",
   "summary": "The browser calls the load balancer, which sends the request to the api service, which reads and writes Aurora.",
   "legend": {
@@ -64,6 +66,8 @@
  },
  "flowchart": {
   "type": "flowchart",
+  "chrome": true,
+  "zoom": true,
   "title": "How a decision is recorded",
   "summary": "The agent asks, CIMIP sets the risk, and the first decision stands.",
   "legend": {
@@ -109,6 +113,8 @@
  },
  "dataFlow": {
   "type": "data-flow",
+  "chrome": true,
+  "zoom": true,
   "title": "A message, one step in each lane",
   "summary": "The browser sends a message, the task appends it and Aurora stores the row.",
   "legend": {
@@ -166,6 +172,8 @@
  },
  "schema": {
   "type": "schema",
+  "chrome": true,
+  "zoom": true,
   "title": "Incidents and their events",
   "summary": "Each room event belongs to one incident, and each membership joins a user to an incident.",
   "legend": {
@@ -238,6 +246,8 @@
  },
  "wide": {
   "type": "architecture",
+  "chrome": true,
+  "zoom": true,
   "title": "A column with one long word",
   "summary": "The browser calls the load balancer, which sends the request to the api service, which reads and writes Aurora.",
   "legend": {

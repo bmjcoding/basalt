@@ -3071,14 +3071,19 @@ card keeps its owner's colours ([Service marks](#service-marks)). One node may b
 
 ### The figure
 
-- Its order is the chart's: the title and source, the drawing, the key, the key hint, the summary (a required `figcaption`), then
-  "View as list" and the list, with "Expand" beside "View as list".
+- The drawing stands alone by default. `chrome` opts into the header, key, keyboard and touch hints, caption, and list disclosure.
+  Set `chrome` to `true` for all five, or pass an object with `header`, `key`, `hint`, `caption` and `list` flags.
+  Set `zoom` to `true` independently to add "Expand". To restore the full figure, use `chrome zoom` in React or
+  `"chrome": true, "zoom": true` in the HTML skill.
+- When shown, the title and source precede the drawing, followed by the key, hints, summary and controls.
+  The title and summary are required even when visually hidden. A hidden title is a span, and generated header facts remain
+  available to assistive technology. The summary stays in the figure's `figcaption`.
 - **The title** is the figure's name: `text-base` at 600 in primary ink (14/20), at every `heading` level. It is a figure's title, not a card's (`CardTitle` is 16/24 at 500).
   `heading` (2 to 6, 3 by default) places the title in the page's outline and changes no size. The size is what Basalt's own styles give: a page that sizes bare heading elements with unlayered rules resizes the title too, as it would any Basalt part drawn as a heading, so size a page's headings by class or with `Heading`, or keep element rules in a layer ordered before `basalt`. A figure's title is not a section's
   heading and is not sized to match the headings beside it, so on a page with larger headings it is smaller than they are. A chart's
   title is still `text-md` (BACKLOG, the chart title's size). (DECISIONS 386.)
-- **The list's sub-headings** ("Parts", "Connections", "Participants", "Messages", a schema table's name) are one level under the
-  title and never past `h6`, at `text-sm` and 600 in primary ink over the list's items in secondary ink, `space-4` above and `space-2`
+- **The list's sub-headings** ("Parts", "Connections", "Participants", "Messages", a schema table's name) are at `heading` when the title is hidden and one level under a visible
+  title, capped at `h6`, at `text-sm` and 600 in primary ink over the list's items in secondary ink, `space-4` above and `space-2`
   below. A sequence's band or frame is a heading one level further down, at 500; an architecture's group line is a paragraph at 500.
   The list is the drawing in words and keeps the drawing's sizes on any page.
 - The words under the title are `text-xs` or `text-sm`: the drawing's, the key's, the summary's and the list's. Nothing is under 12px.
@@ -3253,10 +3258,13 @@ card keeps its owner's colours ([Service marks](#service-marks)). One node may b
   backbone, and a schedule's two lines, two contours and "ES, EF: earliest start and finish · LS, LF: latest start and finish". A
   journey's line and a story map's cut must have the author's words.
 - The summary is required. "View as list" opens the same facts as real lists in the same figure: the parts and connections, a
-  flowchart's steps with each exit written once, a data flow's steps, a sequence's messages, a schema's tables.
+  flowchart's steps with each exit written once, a data flow's steps, a sequence's messages, a schema's tables. With the
+  disclosure off, this structured list stays in the accessibility tree and its duplicate links leave the tab order.
+  Without script, or when layout drops connections, the list and fallback explanation show and the list's links use native tab order.
 - **The foot** holds the figure's controls in one fixed order, `space-2` apart, wrapping from the start edge: "View as list", "Expand",
   a sequence's run button, "Draw again", "Pause animations", the app's own actions, then "Clear highlight", which is last so that nothing moves when it
-  mounts. Each is a secondary small button with words. **An app's own actions** (`actions`) are the author asking for a control: words
+  mounts. The foot appears only when it has another control. Looping motion keeps its pause button with any chrome setting.
+  Each is a secondary small button with words. **An app's own actions** (`actions`) are the author asking for a control: words
   only, in the order given, one press each and never a menu, three at most by intent (a development build warns past three, and past 24
   characters in a label, and draws them as written). Each is busy on its own until its promise settles. They exist once script runs, as
   "Expand" does, and their code is loaded only by a figure that has some. A press settles a running entrance and hands the action the
@@ -3269,7 +3277,7 @@ card keeps its owner's colours ([Service marks](#service-marks)). One node may b
 
 - Where a layout traces (it draws at least one line that ends on a card) the drawing is one tab stop: a `role="group"` with
   `aria-roledescription="diagram"`, named by the title and described by the summary. Each card is a stop in one roving set, named by a
-  sentence that begins with its visible name and says what it is, where it sits, and what it connects from and to: a toggle button
+  sentence that begins with its visible name and says what it is, where it sits, and what it connects from and to, including line-kind words: a toggle button
   (`role="button"`, `aria-pressed`, no role description) or, with `href`, a native link. The card Tab lands on is described by the
   sentence about the keys, and no other card is (G17 of cimip-gaps-3, DECISIONS 385 and 392). Basalt's foot buttons are named by their words, then the
   figure's title; an app's action keeps its own name and is described by the title. → ↓ ← ↑ move to the nearest part in that direction: first a part in the same row
@@ -3460,7 +3468,10 @@ over its lifeline; a stacked chip draws the mark before the name.
   runs; named sides swap; the arrow keys stay physical; the text art stays left to right. Every string an author writes is a first-strong
   isolate, so a line that starts with digits or ends in a mark keeps its order. A timeline mirrors: the earliest event is at the right.
 - Right to left, planning: the figure mirrors, drawn and stacked, and a gantt's time runs right to left.
-- Export: a linked card's arrow is not drawn in a file. A PNG is drawn through an image, so under a content policy `img-src` must allow
+- SVG and PNG export default to the page surface. Set `background: "transparent"` to omit the canvas fill and cut the ground
+  plates out of the strokes beneath them. Cards, structural contours and focal fills retain their Basalt roles.
+  Set `theme` separately to `"page"` (default), `"light"` or `"dark"`. The painted header and key follow the figure's chrome,
+  and SVG always carries the title and summary as metadata. The title also supplies the filename. A linked card's arrow is omitted. A PNG is drawn through an image, so under a content policy `img-src` must allow
   `blob:` or `data:`; where it allows neither, `diagramToPng` rejects with an error that says so and no file is made (the SVG needs neither).
   The skill's "Download PNG" then says so in a note under the foot's buttons and is switched off; the console names the `img-src` to allow.
   A figure that is not displayed cannot be measured: the promise rejects with an error that says so and no file is made.

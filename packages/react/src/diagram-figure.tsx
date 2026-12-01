@@ -6,7 +6,7 @@ import { inPopupLevel, ModalHost, usePanelLevel } from "./layers";
 import {
   applyTrace, autoType, buildModel, idBase, anonymousBase, placeLabels, pressHold, pressTarget, transcript, entranceDrawn, figureKey, figureList, figureTree, hovers, hintEntries, keyTarget, measureFigure, settleEntrance, syncAttributes, toHtml, traces,
 } from "./diagram-core";
-import type { DiagramLegend, DiagramMotion, DiagramPlacement, DiagramSpec, Dyn, Geo, Measured, Model, VNode } from "./diagram-core";
+import type { DiagramChrome, DiagramLegend, DiagramMotion, DiagramPlacement, DiagramSpec, Dyn, Geo, Measured, Model, VNode } from "./diagram-core";
 import type { MotionController } from "./diagram-motion-core";
 
 type MotionModule = typeof import("./diagram-motion");
@@ -59,6 +59,8 @@ export interface DiagramFigureProps extends Omit<React.ComponentProps<"figure">,
   summary: React.ReactNode;
   /** The words for the marks. The key is built from what is drawn; main, dashed and the focal node must have words when drawn. */
   legend?: DiagramLegend;
+  /** Opt into the header, key, hints, caption and list disclosure. Defaults to the drawing alone. */
+  chrome?: boolean | DiagramChrome;
   /**
    * `"still"` (the default) is the drawing as it is, with no motion code loaded. `"animated"` (DECISIONS 292) draws each line once when the figure
    * comes into view, every word at rest, and runs whichever of flow, a pulse or a packet the data names, with "Pause animations" in the foot. A
@@ -74,7 +76,7 @@ export interface DiagramFigureProps extends Omit<React.ComponentProps<"figure">,
    */
   replay?: boolean;
   /**
-   * `true` (the default) puts "Expand" in the foot, after "View as list" (DECISIONS 310): it opens the viewer, a dialog that holds the drawn layout,
+   * `true` puts "Expand" in the foot, after "View as list" (DECISIONS 310): it opens the viewer, a dialog that holds the drawn layout,
    * where the reader zooms (from Fit or 100% to 400%) and pans it. `false` leaves both out. Before script there is no button: it does nothing without it.
    */
   zoom?: boolean;
@@ -175,6 +177,11 @@ function toReact(v: VNode, slots: Record<string, React.ReactNode>, ink: { __html
     }
     props.key = "nodes";
   }
+  if (v.t === "noscript") {
+    // sink: the engine's list; toHtml escapes every word and attribute; diagram-quiet-export.test.mjs
+    props.dangerouslySetInnerHTML = { __html: v.c.map((c) => toHtml(c)).join("") };
+    return React.createElement(v.t, props);
+  }
   if (root) Object.assign(props, root, { className: [props.className, root.className].filter(Boolean).join(" "), style: { ...(props.style as object), ...(root.style as object) } });
   return React.createElement(v.t, props, ...v.c.map((c) => toReact(c, slots, ink)));
 }
@@ -219,14 +226,14 @@ export interface DiagramFigureInternalProps extends DiagramFigureProps {
  */
 let figureIds: WeakMap<Node, Map<string, number>> | undefined;
 
-export function DiagramFigure({ spec: specIn, component, viewer, baseId, zoom = true, onLayout, actions, replay, entrance: _entrance, title: _title, heading: _heading, legend: _legend, motion: _motion, source, summary, className, style, onKeyDown, onKeyUp, onFocus, onBlur, onPointerOver, onPointerLeave, ref: callerRef, id, ...props }: DiagramFigureInternalProps) {
+export function DiagramFigure({ spec: specIn, component, viewer, baseId, zoom = false, chrome = specIn.chrome, onLayout, actions, replay, entrance: _entrance, title: _title, heading: _heading, legend: _legend, motion: _motion, source, summary, className, style, onKeyDown, onKeyUp, onFocus, onBlur, onPointerOver, onPointerLeave, ref: callerRef, id, ...props }: DiagramFigureInternalProps) {
   // Every id inside is built on the base (G146), in Basalt's namespace: the viewer's, the figure's own id's where it has one (bd-…_dg), else React's useId,
   // which follows the render order, written whole and one to one after bd-u (anonymousBase: no underscore, so never a form an id gives).
   const reactId = React.useId();
   const ownId = !viewer && typeof id === "string" && id !== "" ? id : undefined;
   const base = baseId ?? (ownId !== undefined ? idBase(ownId) : anonymousBase(reactId));
   // `replay` is a figure prop that every diagram passes through untouched: the engine reads it on the spec, as the skill's JSON has it.
-  const spec = React.useMemo<DiagramSpec>(() => (replay === undefined ? specIn : { ...specIn, replay }), [specIn, replay]);
+  const spec = React.useMemo<DiagramSpec>(() => ({ ...specIn, chrome, ...(replay === undefined ? {} : { replay }), zoom }), [specIn, chrome, replay, zoom]);
   const level = usePanelLevel();
   // The key hint is a data-kbd-hint legend, hidden on touch until a hardware key is pressed: this installs the listener that reveals it.
   useShortcutsVisible();
@@ -291,6 +298,12 @@ export function DiagramFigure({ spec: specIn, component, viewer, baseId, zoom = 
     for (const w of warnings) warnOnce(component, w);
   }
   const [controller, setController] = React.useState<MotionController | null>(null);
+  const subscribeToMotion = React.useCallback((change: () => void) => controller?.subscribe(change) ?? (() => {}), [controller]);
+  const hasMotionControls = React.useCallback(() => {
+    const state = controller?.state();
+    return Boolean(state && (state.runShown || state.replayShown || state.canLoop));
+  }, [controller]);
+  const motionControls = React.useSyncExternalStore(subscribeToMotion, hasMotionControls, hasMotionControls);
   const modelRef = React.useRef(model);
   modelRef.current = model;
   const [focusTrace, setFocusTrace] = React.useState<string | null>(null);
@@ -703,7 +716,7 @@ export function DiagramFigure({ spec: specIn, component, viewer, baseId, zoom = 
   // The foot's own buttons name their figure (G17 of the console's log): the words shown, then the title, so a page of figures has one "View as list"
   // for each by name; the words on screen lead the name (WCAG 2.5.3). An app's actions are described by the title, their names their own.
   const titleId = `${base}-title`;
-  const toggle = (
+  const toggle = model.chrome.list ? (
     <button
       type="button"
       className="basalt-button basalt-diagram-toggle"
@@ -716,15 +729,14 @@ export function DiagramFigure({ spec: specIn, component, viewer, baseId, zoom = 
     >
       <span id={`${base}-toggle-words`} className="basalt-button-label">{dyn.open ? "Hide the list" : "View as list"}</span>
     </button>
-  );
-  const hint = hintEntries(model, dyn).map((entry) => (
+  ) : null;
+  const hint = model.chrome.hint && hintEntries(model, dyn).map((entry) => (
     <span key={entry.words}>{entry.keys.map((k, i) => <React.Fragment key={k}>{i ? " " : null}<Kbd>{k}</Kbd></React.Fragment>)} {entry.words}</span>
   ));
-  const tree = figureTree(model, dyn, options);
   // A text sequence's transcript is drawn as the tree's elements; its art, and any drawing's ink, as HTML.
   const inkProp = model.text && !dyn.art ? null : inkHtml;
   // The viewer's figure shows its drawing alone: its head, key, hint and foot are the dialog's.
-  if (viewer) return toReact(tree, { source, summary, hint: null, toggle: null }, inkProp, root) as React.ReactElement;
+  if (viewer) return toReact(figureTree(model, dyn, options), { source, summary, hint: null, toggle: null }, inkProp, root) as React.ReactElement;
   // The foot (1.9, and DECISIONS 310, 9.1): "View as list", "Expand", then the run button and "Pause animations", which the motion module draws when it has loaded,
   // then an app's own actions and "Clear highlight".
   const Foot = motionModule?.MotionFoot;
@@ -757,7 +769,8 @@ export function DiagramFigure({ spec: specIn, component, viewer, baseId, zoom = 
   ) : null;
   // "Clear highlight" (1.5, and DECISIONS 392, 5): last in the foot, on touch alone, mounted while the layout traces, aria-disabled until a card is held. With
   // focus on it as the layout stops tracing it stays, disabled, until focus leaves it.
-  const clear = !viewer && (onTouch || touched) && (stops || clearKept) ? (
+  const hasFoot = Boolean(toggle || expand || motionControls || (Actions && actions?.some((action) => action.label)));
+  const clear = hasFoot && (onTouch || touched) && (stops || clearKept) ? (
     <button ref={clearRef} type="button" className="basalt-button basalt-diagram-clear" data-variant="secondary" data-size="sm" aria-labelledby={`${base}-clear-words ${titleId}`} aria-disabled={held ? undefined : true} data-disabled={held ? undefined : ""} onClick={() => { if (held) press(null); }} onBlur={() => setClearKept(false)}>
       <span id={`${base}-clear-words`} className="basalt-button-label">Clear highlight</span>
     </button>
@@ -765,7 +778,7 @@ export function DiagramFigure({ spec: specIn, component, viewer, baseId, zoom = 
   // An app's actions (the foot decision): after Basalt's own controls and before "Clear highlight". A press settles a running entrance before onSelect.
   // An action's `replay()` (DECISIONS 405, G149) is the controller's, where the figure asks for it; the actions module keeps it to the press.
   const replayOf = model.motion.replay ? () => controller?.replay() ?? false : undefined;
-  const own = Actions && actions ? <Actions actions={actions} viewer={false} component={component} describedBy={titleId} onPress={settle} replay={replayOf} context={() => ({ figure: figRef.current!, viewer: false, layout: layoutInfo() })} /> : null;
-  const foot = <>{toggle}{expand}{Foot && controller ? <Foot controller={controller} base={base} titleId={titleId} /> : null}{own}{clear}</>;
-  return toReact(tree, { source, summary, hint, toggle: foot }, inkProp, root) as React.ReactElement;
+  const own = Actions && actions?.length ? <Actions actions={actions} viewer={false} component={component} describedBy={titleId} onPress={settle} replay={replayOf} context={() => ({ figure: figRef.current!, viewer: false, layout: layoutInfo() })} /> : null;
+  const foot = <>{toggle}{expand}{Foot && controller && motionControls ? <Foot controller={controller} base={base} titleId={titleId} /> : null}{own}{clear}</>;
+  return toReact(figureTree(model, dyn, { ...options, hasFoot }), { source, summary, hint, toggle: foot }, inkProp, root) as React.ReactElement;
 }

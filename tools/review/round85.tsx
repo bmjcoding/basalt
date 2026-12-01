@@ -89,8 +89,8 @@ function Specimen({ selected }: { selected: boolean }) {
           </TableBody>
         </Table>
       </TableContainer>
-      <KanbanDiagram {...BOARD} />
-      <GanttDiagram {...PLAN} />
+      <KanbanDiagram chrome zoom {...BOARD} />
+      <GanttDiagram chrome zoom {...PLAN} />
     </div>
   );
 }

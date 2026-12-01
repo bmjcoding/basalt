@@ -803,9 +803,8 @@ export function compose(body, { fonts = true, lang = "en", all = false, parts = 
   let chosen = detect(code, manifest, Object.keys(iconFile.icons), { all, use, glyphNames: Object.keys(glyphFile) });
   // A module taken out of the skill (HTML skill audit, 29 Nov 2026): its markup is no longer styled or run, so the body is told, by name, what to write instead.
   const removed = removedIn(code, manifest);
-  // The diagram viewer (DECISIONS 310): a page with a figure has "Expand" and its dialog, unless every figure on it says "zoom": false. A figure drawn from
-  // script (Basalt.diagram) may want it, so it counts.
-  if (chosen.modules.includes("diagram") && !chosen.modules.includes("diagram-zoom") && "diagram-zoom" in manifest.modules && zoomWanted(held, code)) {
+  // A figure opts into its viewer with "zoom": true. A script-created figure can request the module with basalt:use.
+  if (chosen.modules.includes("diagram") && !chosen.modules.includes("diagram-zoom") && "diagram-zoom" in manifest.modules && zoomWanted(held)) {
     chosen = detect(code, manifest, Object.keys(iconFile.icons), { all, use: [...use, "diagram-zoom"], glyphNames: Object.keys(glyphFile) });
   }
   // A module the body never triggers, which is in only because another module's script builds its markup (the palette's rows and key chips).
@@ -881,12 +880,10 @@ function placeNow(parts, spec) {
   return got.placement;
 }
 
-/** Whether any figure on the page keeps its viewer: a `data-diagram` JSON without `"zoom": false`, or a figure drawn from script. */
-function zoomWanted(held, code) {
-  if (/Basalt\s*\.\s*diagram\b/.test(code)) return true;
+/** Whether a figure written in the page opts into its viewer. */
+function zoomWanted(held) {
   const specs = held.saved.filter((item) => item.kind === "script" && item.attrs.some(([k]) => k === "data-diagram"));
-  if (!specs.length) return true;
-  return specs.some((item) => { try { return JSON.parse(item.inner).zoom !== false; } catch { return true; } });
+  return specs.some((item) => { try { return JSON.parse(item.inner).zoom === true; } catch { return false; } });
 }
 
 // The numbers a browser reads as another character (HTML's numeric character reference end state): 0x80 to 0x9F as windows-1252 has them.

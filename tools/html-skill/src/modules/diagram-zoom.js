@@ -2,7 +2,7 @@
    (the dialog module's, with the sheet's head, body and foot) whose body is a stage: the figure's drawn layout, laid out once at 100% and zoomed by
    the reader with one transform, from Fit or 100% to 400%; a pan is a scroll. The zoom and pan are React's own (packages/react/src/diagram-zoom-core.ts,
    bundled into this module by build.mjs); the figure is drawn by the diagram module's engine (Basalt._.diagramKit), so this holds no second copy of it.
-   compose.mjs adds this module to a page with a figure unless every figure on it says "zoom": false. The implementation hasn't been reviewed.
+   compose.mjs adds this module to a page with a figure that says "zoom": true. The implementation hasn't been reviewed.
    Source: tools/html-skill/src/modules/diagram-zoom.js (do not edit the copy in the skill folder). */
 import { attachZoom, drawnSize, measureViewerFigure, revealIn, VIEWER_KEYS, viewerHint, viewerTextWidth } from "../../../../packages/react/src/diagram-zoom-core.ts";
 
@@ -20,7 +20,7 @@ import { attachZoom, drawnSize, measureViewerFigure, revealIn, VIEWER_KEYS, view
     var still = Object.assign({}, spec, { motion: 'still', replay: undefined });
     // An automatic figure's key hint is read from a placed model, as React's (unplaced, every card is in one cell).
     // Its list sits under the dialog's h2, whatever the page's heading: h3 sub-headings and h4 group lines, as React's. The model's alone.
-    var model = kit.buildModel(Object.assign({}, still, { heading: 2 }), { placement: Array.isArray(still.placement) ? still.placement[0] : still.placement });
+    var model = kit.buildModel(Object.assign({}, still, { heading: 2, chrome: { header: true } }), { placement: Array.isArray(still.placement) ? still.placement[0] : still.placement });
     // The dialog's ids and its drawing's are built on the page figure's base (G146), so they are as stable as its own; `-v` and `-viewer` meet none of them.
     // A viewer still leaving (opened again during its exit) goes first, so no id is held twice and nothing names the closed one.
     var id = ctx.base + '-viewer';
@@ -127,7 +127,8 @@ import { attachZoom, drawnSize, measureViewerFigure, revealIn, VIEWER_KEYS, view
     });
 
     // The viewer's foot has the downloads too, writing the viewer's drawing (DECISIONS 310, 9.11).
-    if (spec.export === true && typeof _.diagramExport === 'function') _.diagramExport(d.querySelector('.diagram-viewer-end'), fig);
+    var exportOptions = spec.export === true ? {} : spec.export;
+    if (exportOptions && typeof exportOptions === 'object' && typeof _.diagramExport === 'function') _.diagramExport(d.querySelector('.diagram-viewer-end'), fig, exportOptions);
     B.openDialog(d, opener);
     readStage();
     kit.draw(fig, still, false, view);
@@ -157,8 +158,7 @@ import { attachZoom, drawnSize, measureViewerFigure, revealIn, VIEWER_KEYS, view
 
   /** Puts "Expand" after "View as list" in a figure's foot. Returns what the diagram module calls when it draws the figure again. */
   _.diagramZoom = function (page, spec, ctx) {
-    var foot = page.querySelector(':scope > .diagram-foot');
-    if (!foot) return null;
+    var foot = ctx.foot;
     var old = foot.querySelector('.diagram-expand');
     if (old) old.remove();
     var button = document.createElement('button');

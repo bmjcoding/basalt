@@ -550,6 +550,9 @@ describe("modules map to the index and the usage texts", () => {
         else if (/^type="range"$/.test(span)) markup = `<input ${span}>`;
         else if (/^role="tablist"$/.test(span)) markup = `<div ${span}>x</div>`;
         else if (/^popovertarget$/.test(span)) markup = `<button ${span}="p">x</button>`;
+        else if (/^"(?:zoom|export|motion)": (?:true|"animated")$/.test(span)) {
+          markup = `<figure class="diagram"><script type="application/json" data-diagram>{"type":"architecture","title":"Diagram","summary":"One part.","nodes":[{"id":"a","name":"A","col":1,"row":1}],${span}}</script></figure>`;
+        }
         if (markup) assert.ok(used(markup).includes(name), `${name}'s trigger ${span} should bring it in`);
       }
     }

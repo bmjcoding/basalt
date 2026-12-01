@@ -180,7 +180,7 @@ describe("the layout width and Fit", () => {
     // end lane, so it draws no lines (Neon's B12: the earlier fixture was drawn, and the test passed either way).
     // At the re-check this failed (Opus R2, P-R3), and the fault was the engine's: measureFigure returned the bare state without applying it, so the figure
     // kept its last try's attributes and React, seeing a state equal to the one before, wrote nothing.
-    await page.evaluate(() => window.__set([{ key: "bad", type: "architecture", props: { title: "Refused", summary: "A figure with no drawn layout.", legend: { plain: "Call" },
+    await page.evaluate(() => window.__set([{ key: "bad", type: "architecture", props: { title: "Refused", zoom: true, summary: "A figure with no drawn layout.", legend: { plain: "Call" },
       nodes: Array.from({ length: 7 }, (_, k) => ({ id: `n${k}`, name: `N${k}`, col: k + 1, row: 1 })),
       edges: [2, 3, 4, 5, 6].map((k) => ({ from: "n0", to: `n${k}`, kind: "plain" })) } }]));
     await frames(page, 4);

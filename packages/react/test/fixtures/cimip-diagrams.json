@@ -1,6 +1,8 @@
 {
   "architecture": {
     "type": "architecture",
+    "chrome": true,
+    "zoom": true,
     "title": "How a request reaches the agent",
     "source": "docs/architecture.md, \"The shape\"",
     "summary": "Requests travel from the browser over HTTPS through the ALB to the cimip service. The service writes to Aurora PostgreSQL, puts sealed segments in S3, calls Bedrock for the scribe and has ECS start one agent sandbox per incident. It streams HTTP + SSE to the sandbox, which calls Bedrock for inference, sends its logs to CloudWatch and runs approved tools against production.",
@@ -34,6 +36,8 @@
   },
   "flowchart": {
     "type": "flowchart",
+    "chrome": true,
+    "zoom": true,
     "title": "Who may decide what the agent asks to run",
     "source": "docs/agent-contract.md and the approvals section of the architecture",
     "summary": "When the agent asks to run a command, CIMIP sets the higher of the two risk levels, then checks the decider's role: observers cannot decide, commanders and deputies may always decide, responders may decide only at medium risk or lower, and the first recorded decision stands.",
@@ -65,6 +69,8 @@
   },
   "dataFlow": {
     "type": "data-flow",
+    "chrome": true,
+    "zoom": true,
     "title": "How one message reaches everyone in the room",
     "source": "\"The log\"",
     "summary": "Marcus's browser posts a message to cimip task A, which inserts an event row and fires NOTIFY in one Aurora transaction. Every cimip task listens and streams the event over SSE to Priya's browser, while Aurora keeps the newest 300 rows and seals older batches of 200 to S3.",
@@ -97,6 +103,8 @@
   },
   "sequence": {
     "type": "sequence",
+    "chrome": true,
+    "zoom": true,
     "title": "An @agent run, from the mention to the approved action",
     "source": "\"Runs and sandboxes\" and the agent contract",
     "summary": "Marcus mentions @agent in the room. The cimip service records the run, starts and health-checks an ECS sandbox on the incident's first run, posts the run, streams the turn back to Marcus, and relays Marcus's approval until the sandbox says it is done.",
@@ -127,6 +135,8 @@
   },
   "schema": {
     "type": "schema",
+    "chrome": true,
+    "zoom": true,
     "title": "The tables an incident and its runs live in",
     "source": "server/db/schema.ts; each table shows its keys and a few columns",
     "summary": "Eight PostgreSQL tables center on incidents: memberships, room_events, log_segments, sandboxes and agent_runs reference incidents.id; memberships and incidents reference users.id; agent_runs references sandboxes.id; and approvals references agent_runs.id.",

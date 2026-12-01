@@ -291,7 +291,7 @@ function T10Readers() {
       <div id="t10-chart">
         <TimeChart title="Minutes a day" kind="bar" lit days={chartDays} series={[{ id: "m", name: "Minutes", values: chartValues }]} summary="Minutes a day over fourteen days, ending at 63." format={String} fromZero />
       </div>
-      <KanbanDiagram {...BOARD} />
+      <KanbanDiagram chrome zoom {...BOARD} />
       <div style={{ display: "grid", gap: 0 }}>
         {(["light", "dark"] as const).map((theme) => (
           <div key={theme} data-theme={theme} style={{ background: theme === "light" ? "var(--basalt-surface-1)" : "var(--basalt-surface-0)", color: "var(--basalt-text-primary)", padding: "48px 16px 16px", position: "relative" }}>

@@ -118,12 +118,22 @@ export interface SchemaTable { name: string; col: number; row: number | [number,
 export interface DiagramShapeLabels { terminal?: string; step?: string; decision?: string }
 
 /** Everything a figure is drawn from: the React props, or the HTML skill's JSON, key for key. */
+export interface DiagramChrome {
+  header?: boolean;
+  key?: boolean;
+  hint?: boolean;
+  caption?: boolean;
+  list?: boolean;
+}
+
 export interface DiagramSpec {
   type: DiagramType;
   title: string;
   /** The title's heading level in the page outline, 3 by default; its size stays the same at every level. */
   heading?: 2 | 3 | 4 | 5 | 6;
   legend?: DiagramLegend;
+  chrome?: boolean | DiagramChrome;
+  zoom?: boolean;
   nodes?: Array<ArchitectureNode | FlowchartNode | DataFlowNode>;
   edges?: DiagramEdge[];
   groups?: DiagramGroup[];
@@ -250,6 +260,7 @@ export interface Model {
   type: DiagramType;
   title: string;
   heading: 2 | 3 | 4 | 5 | 6;
+  chrome: Readonly<DiagramChrome>;
   legend: DiagramLegend;
   nodes: MNode[];
   byId: Map<string, MNode>;
@@ -766,7 +777,8 @@ export function buildModel(spec: DiagramSpec, options: BuildOptions = {}): Model
     cols = Math.max(1, placed?.cols ?? 1, ...nodes.map((n) => n.col));
   }
   const rows = ownGrid ? Math.max(1, built!.rows) : type === "data-flow" ? Math.max(1, lanes.length) : Math.max(1, placed?.rows ?? 1, ...nodes.map((n) => n.row2));
-  const model: Model = { ext, plan: built?.plan, dir: placed?.direction ?? (spec.direction === "down" ? "down" : undefined), type, title: String(spec.title ?? ""), heading: heading as Model["heading"], legend, nodes, byId, edges, groups, lanes, steps, bars, frameWords, cols, rows, shapeLabels, stepWord, warnings, errors, motion, memo: new Map(), rtl: options.rtl || undefined, unplaced: unplaced || undefined, text: (type === "sequence" && spec.variant === "text") || undefined, marks: edges.some((e) => e.card) || undefined };
+  const chrome = spec.chrome === true ? { header: true, key: true, hint: true, caption: true, list: true } : spec.chrome || {};
+  const model: Model = { chrome, ext, plan: built?.plan, dir: placed?.direction ?? (spec.direction === "down" ? "down" : undefined), type, title: String(spec.title ?? ""), heading: heading as Model["heading"], legend, nodes, byId, edges, groups, lanes, steps, bars, frameWords, cols, rows, shapeLabels, stepWord, warnings, errors, motion, memo: new Map(), rtl: options.rtl || undefined, unplaced: unplaced || undefined, text: (type === "sequence" && spec.variant === "text") || undefined, marks: edges.some((e) => e.card) || undefined };
   ext?.adopt?.(model, spec, kit);
   if (spec.layout === "auto" && !unplaced && type !== "schema") chooseSides(model);
   if (checks) for (const [id, h0] of Object.entries(portFloors(model))) if (h0 >= 48) warn(`${id} grows to ${h0}px to hold the lines on one side: use another side`);
@@ -964,8 +976,12 @@ function writeSentence(m: Model, n: MNode): string {
     if (m.ext?.sentenceMore) parts.push(...m.ext.sentenceMore(m, n));
     // The chain, innermost first: "In Data & logs, in AWS · your account." (1.3)
     if (n.group) { const g = m.groups.find((x) => x.id === n.group); const outer = g?.parent ? m.groups.find((x) => x.id === g.parent) : undefined; if (g) parts.push(outer ? `In ${g.label}, in ${outer.label}.` : `In ${g.label}.`); }
-    const from = m.edges.filter((e) => e.to === n.id).map((e) => `${m.byId.get(e.from)!.name}${e.label ? ` (${said(e.label)})` : ""}`);
-    const to = m.edges.filter((e) => e.from === n.id).map((e) => `${m.byId.get(e.to)!.name}${e.label ? ` (${said(e.label)})` : ""}`);
+    const connection = (e: MEdge, id: string) => {
+      const words = [e.label && said(e.label), kindWord(m, e.kind)].filter(Boolean).join(", ");
+      return m.byId.get(id)!.name + (words ? ` (${words})` : "");
+    };
+    const from = m.edges.filter((e) => e.to === n.id).map((e) => connection(e, e.from));
+    const to = m.edges.filter((e) => e.from === n.id).map((e) => connection(e, e.to));
     if (from.length) parts.push(`From: ${from.join(", ")}.`);
     if (to.length) parts.push(`To: ${to.join(", ")}.`);
   }
@@ -1432,7 +1448,7 @@ export const BARE_NOTE = "Too many connections to draw at this width. Each one i
 function keySeat(P: string, m: Model, bare: boolean): VElement {
   const note = h("p", { class: `${P}-bare-note`, hidden: !bare }, BARE_NOTE);
   const key = keyTree(P, m);
-  return key ? h(key.t, key.a, note, ...key.c) : h("div", { class: `${P}-key`, hidden: !bare }, note);
+  return key ? h(key.t, key.a, note, ...key.c) : note;
 }
 
 /** The swatch drawn inline in the stacked sequence and in its list: a short arrow like its kind. */
@@ -1707,9 +1723,17 @@ function listTree(P: string, m: Model): VNode[] {
 }
 /** The list alone, for the viewer's stage (DECISIONS 310, 9.9): the page's own list, in place of the drawing. */
 export const figureList = listTree;
+/** With the figure title hidden, the list starts at that level. */
+export const listHeading = (m: Model) => Math.min(6, m.heading + (m.chrome.header ? 1 : 0));
+
+function untabLinks(v: VNode): VNode {
+  if (typeof v === "string" || "slot" in v) return v;
+  return { ...v, a: v.t === "a" && v.a.href ? { ...v.a, tabindex: -1 } : v.a, c: v.c.map(untabLinks) };
+}
+
 function buildList(P: string, m: Model): VNode[] {
   if (m.ext?.list) return m.ext.list(P, m);
-  const sub = Math.min(6, m.heading + 1);
+  const sub = listHeading(m);
   // Every string an author writes is a first-strong isolate in the list too (DECISIONS 359, Ops 6).
   const H = (text: string) => h(`h${sub}`, { class: `${P}-list-head` }, text);
   const strong = (s: string) => h("strong", null, iso(s));
@@ -1856,6 +1880,7 @@ export interface FigureOptions {
   /** Extra attributes for the root (React's className, the caller's props stay React's). */
   className?: string;
   hasSource?: boolean;
+  hasFoot?: boolean;
   /** The class of the hidden text. */
   hiddenClass: string;
   /** The figure is the viewer's (DECISIONS 310): only its drawing shows, and its keys sentence ends with these words (the zoom keys). */
@@ -1911,7 +1936,16 @@ export function figureTree(m: Model, dyn: Dyn, o: FigureOptions): VElement {
   const drawn = dyn.layout === "drawn";
   const stops = traces(m, dyn);
   const group = m.type === "sequence" || m.type === "schema" ? drawn : true;
+  const chrome = m.chrome;
+  const quietList = !chrome.list && !dyn.bare;
+  const list = listTree(P, m);
   const Head = `h${m.heading}`;
+  const lead = m.ext?.sourceLead?.(m);
+  const source = chrome.header && o.hasSource;
+  const facts = [
+    lead || source ? h("p", { class: `${P}-source` }, lead ? [iso(lead), source ? " · " : ""] : null, source ? h("bdi", null, { slot: "source" }) : null) : null,
+    m.ext?.meta?.(P, m),
+  ];
   const style: string[] = [`--_cols:${columnCount(m)}`];
   // A state's start mark on the drawing's start column takes space-10 more on that side (DECISIONS 359, Ops 1), whether or not its group does.
   // A type's own marks on the drawing's edge take room there (a state's start mark: space-10 at the start, or above when laid down).
@@ -1963,7 +1997,9 @@ export function figureTree(m: Model, dyn: Dyn, o: FigureOptions): VElement {
     "data-viewer": o.viewer ? "" : undefined,
     style: style.join(";"),
   },
-  h("div", { class: `${P}-head` }, h(Head, { id: ids.title, class: `${P}-title` }, iso(m.title)), (() => { const lead = m.ext?.sourceLead?.(m); return o.hasSource || lead ? h("p", { class: `${P}-source` }, lead ? [h("bdi", null, lead), o.hasSource ? " · " : ""] : null, o.hasSource ? h("bdi", null, { slot: "source" }) : null) : null; })(), m.ext?.meta?.(P, m) ?? null),
+  chrome.header
+    ? h("div", { class: `${P}-head` }, h(Head, { id: ids.title, class: `${P}-title` }, iso(m.title)), facts)
+    : h("div", { class: o.hiddenClass }, h("span", { id: ids.title, class: `${P}-title` }, iso(m.title)), facts),
   h("div", {
     class: `${P}-drawing`,
     // A schema's far keys run in corridors (1.1): its rows are spacer tracks round the author's, and the grid's own row gap is none.
@@ -1975,18 +2011,20 @@ export function figureTree(m: Model, dyn: Dyn, o: FigureOptions): VElement {
     "aria-describedby": group ? ids.summary : undefined,
     "data-stops": stops ? "" : undefined,
   }, stops && !dyn.roved ? describeStop(P, drawingChildren(ctx, m, dyn), ids.keys) : drawingChildren(ctx, m, dyn), m.text ? null : h("div", { class: `${P}-ink`, "aria-hidden": "true" }), h("span", { class: `${P}-ruler`, "aria-hidden": "true" })),
-  keySeat(P, m, Boolean(dyn.bare)),
+  chrome.key ? keySeat(P, m, Boolean(dyn.bare)) : h("p", { class: `${P}-bare-note`, hidden: !dyn.bare }, BARE_NOTE),
   // The key hint and the tap hint are there only where the layout traces (DECISIONS 392): a figure whose cards are pictures has no keys to show.
-  h("p", { class: `${P}-hint`, "data-kbd-hint": "", "aria-hidden": "true", hidden: !hinted(m, dyn) }, { slot: "hint" }),
+  chrome.hint && h("p", { class: `${P}-hint`, "data-kbd-hint": "", "aria-hidden": "true", hidden: !hinted(m, dyn) }, { slot: "hint" }),
   // On touch, a line in the hint's seat and type says how to trace (DECISIONS 306, 1.5); the stylesheet shows it only then.
-  h("p", { class: `${P}-tap-hint`, "aria-hidden": "true", hidden: !stops }, `Tap ${stopNoun(m)[0]} to highlight its lines. Tap it again to clear.`),
-  h("div", { class: `${P}-foot` }, { slot: "toggle" }),
-  h("div", { id: ids.list, class: `${P}-list`, hidden: !dyn.open }, listTree(P, m)),
+  chrome.hint && h("p", { class: `${P}-tap-hint`, "aria-hidden": "true", hidden: !stops }, `Tap ${stopNoun(m)[0]} to highlight its lines. Tap it again to clear.`),
+  !o.viewer && (chrome.list || o.hasFoot) && h("div", { class: `${P}-foot` }, { slot: "toggle" }),
+  h("div", { id: ids.list, class: quietList ? `${P}-list ${o.hiddenClass}` : `${P}-list`, "data-quiet": quietList, hidden: chrome.list && !dyn.open }, quietList ? memo(m, `untab-list:${P}`, () => list.map(untabLinks)) : list),
+  // CSS cannot restore a link's tab order. With scripts disabled the parser exposes this copy with native links.
+  !o.viewer && !chrome.list && h("noscript", { class: `${P}-no-script` }, h("div", { class: `${P}-list` }, list)),
   // The keys sentence (G17 of the console's log) describes the drawing's tab stop (describeStop): hidden, so a page of figures does not read it in its
   // flow once a figure, and said as a reader tabs in (aria-describedby reads a hidden element it names). The key hint on screen is hidden from assistive
   // technology.
   h("span", { id: ids.keys, class: o.hiddenClass, hidden: true }, o.viewer ? `${keysSentence(m, drawn, true)} ${o.viewer}` : keysSentence(m, drawn)),
-  h("figcaption", { id: ids.summary, class: `${P}-summary` }, { slot: "summary" }));
+  h("figcaption", { id: ids.summary, class: chrome.caption ? `${P}-summary` : `${P}-summary ${o.hiddenClass}` }, { slot: "summary" }));
 }
 
 export const figureIds = idsOf;
@@ -3765,7 +3803,7 @@ export function keyTarget(m: Model, from: string, key: string, drawn = false, rt
  * A tree element is paired with the next DOM element of its tag and class, so an element the tree does not hold (the HTML skill's JSON
  * script, first in the figure) is passed over, never mistaken for the heading.
  */
-const MANAGED = ["data-layout", "data-measured", "role", "aria-roledescription", "aria-labelledby", "aria-describedby", "aria-label", "aria-pressed", "data-held", "tabindex", "data-stops", "hidden", "data-art"];
+const MANAGED = ["data-layout", "data-measured", "role", "aria-roledescription", "aria-labelledby", "aria-describedby", "aria-label", "aria-pressed", "data-held", "tabindex", "data-stops", "hidden", "data-art", "data-quiet"];
 // The figure's grid attributes follow the model too: an automatic figure's direction can change its columns after script (Neon's B8 of the code review).
 const ROOT_MANAGED = ["data-layout", "data-measured", "data-bare", "data-form", "data-contour", "data-motion", "data-first-visit", "data-rtl", "data-cols", "data-reach", "data-gutter", "data-marks"];
 // A type of its own (DECISIONS 359) writes its measured places as these: a timeline's card (--_tx, --_ty), its drawing's height (--_th), a gantt's or a
@@ -3795,9 +3833,11 @@ export function syncAttributes(el: Element, v: VNode, root = true): void {
     const s = value === true ? "" : String(value);
     if (el.getAttribute(k) !== s) el.setAttribute(k, s);
   }
+  if (el.classList.contains("diagram-list")) el.classList.toggle("visually-hidden", Boolean(v.a["data-quiet"]));
+  if (el.classList.contains("basalt-diagram-list")) el.classList.toggle("basalt-visually-hidden", Boolean(v.a["data-quiet"]));
   // The ink and the ruler are written apart from the tree, except a text sequence's transcript (its `-text-ink`): that is the tree's own, and its lines'
   // indents are styles, which a content policy refuses in markup written as HTML (the page's or a script's), so they are set here through the CSSOM.
-  if (v.t === "svg" || (typeof v.a.class === "string" && (/-ruler$/.test(v.a.class) || (/-ink$/.test(v.a.class) && !v.a.class.endsWith("-text-ink"))))) return;
+  if (v.t === "svg" || v.t === "noscript" || (typeof v.a.class === "string" && (/-ruler$/.test(v.a.class) || (/-ink$/.test(v.a.class) && !v.a.class.endsWith("-text-ink"))))) return;
   if (v.c.some((c) => typeof c !== "string" && "slot" in c)) return;
   const els = [...el.children];
   let at = 0;

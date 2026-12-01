@@ -3,7 +3,7 @@
 // DOM for both forms switched by the engine's --_drawn, an empty cell that holds its track and says so in words. Their components hand this module to the
 // engine on the spec, so an app that draws an architecture bundles none of it. Nothing runs at load. The implementation has not been reviewed.
 
-import { cardAttrs, h, iso, lineSwatch, rectOf, sentence, svgA, txt } from "./diagram-core";
+import { listHeading, cardAttrs, h, iso, lineSwatch, rectOf, sentence, svgA, txt } from "./diagram-core";
 import type { DiagramLineKind, DiagramSpec, DiagramTypeExt, Dyn, ExtBuildKit, ExtBuilt, ExtMeasureKit, Geo, GLine, Measured, MEdge, MNode, Model, Pt, Tokens, VAttrs, VChild, VElement, VNode } from "./diagram-core";
 
 // ============================================================================================================================================
@@ -203,7 +203,7 @@ function kanbanKey(P: string, m: Model): VElement | null {
 
 function kanbanList(P: string, m: Model): VNode[] {
   const p = kplan(m);
-  const sub = Math.min(6, m.heading + 1);
+  const sub = listHeading(m);
   return p.columns.flatMap((col) => [
     h(`h${sub}`, { class: `${P}-list-head` }, iso(col.label), `: ${countWords(p, col)}`),
     h("ul", { class: `${P}-list-items` }, [
@@ -566,7 +566,7 @@ function blueprintKey(P: string, m: Model): VElement | null {
 
 function blueprintList(P: string, m: Model): VNode[] {
   const p = bplan(m);
-  const sub = Math.min(6, m.heading + 1);
+  const sub = listHeading(m);
   return p.stages.flatMap((st, si) => [
     h(`h${sub}`, { class: `${P}-list-head` }, `${p.words.stage} ${si + 1}: `, iso(st.name), st.time ? ` (${st.time})` : ""),
     h("ul", { class: `${P}-list-items` }, p.layers.map((l) => {
@@ -706,7 +706,7 @@ function storyKey(P: string, m: Model): VElement | null {
 
 function storyList(P: string, m: Model): VNode[] {
   const p = splan(m);
-  const sub = Math.min(6, m.heading + 1);
+  const sub = listHeading(m);
   const out: VNode[] = [h(`h${sub}`, { class: `${P}-list-head` }, iso(p.words.backbone)), h("ol", { class: `${P}-list-items` }, p.activities.map((a) => h("li", null, listStrong(a.name), a.steps.length ? `: ${a.steps.join(", ")}.` : ".")))];
   p.slices.forEach((sl, k) => {
     out.push(h(`h${sub}`, { class: `${P}-list-head` }, iso(sl.label), `: ${storyCount(p, sl.count)}`));
