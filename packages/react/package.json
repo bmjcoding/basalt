@@ -14,8 +14,8 @@
       "default": "./dist/index.js"
     },
     "./testing": {
-      "types": "./dist/testing/headroom.d.ts",
-      "default": "./dist/testing/headroom.js"
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
     },
     "./phosphor": {
       "types": "./dist/tooling/phosphor.d.ts",

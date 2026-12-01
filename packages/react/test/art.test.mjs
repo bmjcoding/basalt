@@ -945,7 +945,7 @@ describe("the modules", () => {
     assert.deepEqual(inputs.filter((f) => /testing|headroom/.test(f)), [], "an app's bundle carries no headroom code");
     assert.doesNotMatch(result.outputFiles[0].text, /data-basalt-headroom-check|can't resolve the colour/);
     const pkgJson = JSON.parse(fs.readFileSync(path.join(pkg, "package.json"), "utf8"));
-    assert.deepEqual(pkgJson.exports["./testing"], { types: "./dist/testing/headroom.d.ts", default: "./dist/testing/headroom.js" });
+    assert.deepEqual(pkgJson.exports["./testing"], { types: "./dist/testing/index.d.ts", default: "./dist/testing/index.js" });
   });
 
   test("Stage and FramedArt alone are small and load no Base UI", async () => {
