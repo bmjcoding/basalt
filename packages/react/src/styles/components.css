@@ -1181,8 +1181,10 @@
     text-wrap: pretty;
   }
 
-  /* First in a menu (no group label above it), it takes the label's own top room, so it never sits on the rim. */
-  :is(.basalt-menu, .basalt-menu-scroll) > :is(.basalt-plate:first-child + .basalt-menu-text, .basalt-menu-text:first-child) { padding-top: var(--basalt-space-2); }
+  /* First in a menu, or first after a separator (no group label above it), it takes the label's own top room, so it never sits on the rim or on the
+     separator's line: after a separator it is spaced as a group label there is (CIMIP's re-vendor, item 6). */
+  :is(.basalt-menu, .basalt-menu-scroll) > :is(.basalt-plate:first-child + .basalt-menu-text, .basalt-menu-text:first-child),
+  .basalt-menu-separator + .basalt-menu-text { padding-top: var(--basalt-space-2); }
 
   .basalt-menu-trigger { cursor: pointer; }
   /* The default trigger (no render) is a bare button drawn at its text's height (21px), under the shared floor. It meets the floor as hit area
@@ -5958,6 +5960,8 @@
   .basalt-code-word { white-space: nowrap; }
   /* stylelint-disable-next-line unit-disallowed-list -- two characters of the code font, so the indent follows the font; no token holds a width in characters */
   .basalt-code-row { display: block; min-height: var(--basalt-size-code-line-height); padding-inline-start: 2ch; text-indent: -2ch; }
+  /* The last row is inline-level, the line's full width, so WebKit writes no newline on leaving it (CIMIP's re-vendor, item 4; see the lines' grid). */
+  .basalt-code-row:last-child { display: inline-block; box-sizing: border-box; inline-size: 100%; vertical-align: top; }
   .basalt-code-pre code { font: inherit; }
   /* The pre is masked while it hides code (cimip-gaps-3 t7), and a mask erases the element's own outline: the ring is the figure's, at +2 round the whole
      block (title and foot included). */

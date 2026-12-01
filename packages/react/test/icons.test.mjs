@@ -277,7 +277,8 @@ describe("the bytes, with the plugin and without it", () => {
   // out of the tab order +54; 98,000 to 100,350). NotificationCentre 166,989 (#158 T2's grouped list and its anchored popover's
   // opener, #162 t7's fades, #176 m1, #177 T9, #180 m4's row plates, #184, #186, #188, #200, #201, #204, #205 the notification shape, #208, #220, and the glide's travel restored on
   // this head, plate.tsx +174; 148,750 to 167,200). Each was measured as the static graph under splitting, the lazy files (the popups, the shape, the plates) left out as before.
-  for (const [name, limit, saving] of [["Kbd", 8_600, 2_000], ["Terminal", 48_450, 3_000], ["Callout", 7_750, 4_500], ["ToastProvider", 100_350, 3_000], ["NotificationCentre", 167_200, 3_500]]) {
+  // CIMIP's re-vendor gaps, stages 4-5 (BACKLOG, 30 Nov): NotificationCentre gains `directCount` (+168), measured 167,331 with the plugin on the head; 167,200 to 167,350.
+  for (const [name, limit, saving] of [["Kbd", 8_600, 2_000], ["Terminal", 48_450, 3_000], ["Callout", 7_750, 4_500], ["ToastProvider", 100_350, 3_000], ["NotificationCentre", 167_350, 3_500]]) {
     test(`${name} with the plugin is under ${limit} bytes and at least ${saving} smaller than without, alone and beside the app's own icons`, async () => {
       const icons = CASES.find(([n]) => n === name)[1];
       // the static graph under splitting: a control's glyph engine loads on demand, so it is not part of what an app loads first

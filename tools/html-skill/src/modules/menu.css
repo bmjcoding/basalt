@@ -121,7 +121,7 @@
   .menu-group-label { overflow-wrap: break-word; padding: var(--basalt-space-2) var(--basalt-space-2) var(--basalt-space-0-5); font: var(--basalt-font-weight-medium) var(--bh-xs); color: var(--basalt-text-tertiary); }
   /* A line of words that is not a row (React's MenuText): 13/18 at 400 in tertiary, the label's edge, space-1 below, wrapping inside the menu's 320. Never lit, no plate,
      no stop; the script ties it to its group (or the menu) with aria-describedby. */
-  :is(.menu, .menu-scroll) > :is(.plate:first-child + .menu-text, .menu-text:first-child) { padding-top: var(--basalt-space-2); }
+  :is(.menu, .menu-scroll) > :is(.plate:first-child + .menu-text, .menu-text:first-child), .menu-separator + .menu-text { padding-top: var(--basalt-space-2); }
   .menu-text { margin: 0; padding: 0 var(--basalt-space-2) var(--basalt-space-1); font: var(--basalt-font-weight-regular) var(--bh-sm); color: var(--basalt-text-tertiary); overflow-wrap: break-word; text-wrap: pretty; }
   /* A group's label and a line of words start where the option text does (the owner, DECISIONS 500): past the column when the menu has one, never at the plate's edge. */
   .menu:has(.menu-item > :is(svg, .menu-check, [data-glyph], [data-icon]):first-child) :is(.menu-group-label, .menu-text) { padding-inline-start: calc(var(--basalt-space-2) + var(--basalt-size-icon-sm) + var(--basalt-space-2)); }

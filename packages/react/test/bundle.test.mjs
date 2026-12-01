@@ -611,7 +611,9 @@ test("command-panel.js keeps Phosphor's full MIT notice as a preserved legal com
 // Tests resume: ToastProvider 104,098 (#204 +426, #211 +112, #220 +188, #205 +21, and DECISIONS 521's collapsed Close out of the tab order +54; 102,750 to 104,100); useToast 5,980 (#211 the toast's state edges +60;
 // 5,921 to 6,000); NotificationCentre 171,506 (#205 the notification shape's stand-ins +2,099, of which its lazy file is most, #208 +313, #204 +434, #206
 // +18, #219 +52, #220 +188, #222 +9, the glide's travel restored (plate.tsx +174), less the lazy popups now built on their own; 169,933 to 171,700).
-for (const [name, limit] of [["ToastProvider", 104_100], ["useToast", 6_000], ["NotificationCentre", 171_700]]) {
+// CIMIP's re-vendor gaps, stages 4-5 (BACKLOG, 30 Nov): `NotificationEntry directCount` (the entry's own count of what is for the reader, in the unread
+// and "for you" counts and the ring) +168, measured 171,848 on the head; 171,700 to 171,850.
+for (const [name, limit] of [["ToastProvider", 104_100], ["useToast", 6_000], ["NotificationCentre", 171_850]]) {
   test(`${name} alone stays lean and loads no Shiki, cmdk or grammar`, async () => {
     // The static graph under splitting: what loads first. A control's glyph engine loads on demand and is not in it (and has a limit of its own, below).
     const { bytes, inputs } = await graph(name);

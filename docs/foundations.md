@@ -3562,8 +3562,10 @@ because no whole set had two of three votes; the owner is asked to look at them 
   - `--basalt-section-gap`: `size-section-gap`, `size-section-gap-md` from 720 to 1023, or `size-section-gap-narrow` under 720.
   - `--basalt-hero-size`, `-line-height` and `-tracking`, and the same for `--basalt-display-*` and `--basalt-lead-*`: what a role resolves to in the
     window's band (see [Display type](#display-type)).
-  - `--basalt-sticky-offset`: `size-header` plus `env(safe-area-inset-top)`. It is the `top` of anything sticky under the bar; with
-    `space-4` added it is the page's `scroll-padding-top`, so an anchor lands below the bar.
+  - `--basalt-sticky-offset`: `size-header` plus `env(safe-area-inset-top)`, the bar's own height, and the hook a page sets (a bar that is not 56
+    high sets it on the root). The `top` of anything sticky under the bar is `--basalt-sticky-top`, the offset plus a sticky `ConnectionBar`'s
+    height (see [Where things stick under the bar](#the-keyboard-and-what-is-pinned)); with `space-4` added that is the page's `scroll-padding-top`,
+    so an anchor lands below the bar.
   - `--basalt-bottom-offset`: `size-tab-bar` plus `env(safe-area-inset-bottom)` under 720 in an app with a tab bar, else 0 (and 0 while an
     on-screen keyboard is up: the bar is covered). It is the page's bottom padding, and from 720 where the toast stack sits.
   - `--basalt-pinned-top` and `--basalt-pinned-bottom`: the measured form (see [The keyboard and what is pinned](#the-keyboard-and-what-is-pinned)),

@@ -543,6 +543,84 @@ const SIGNS = {
 /** `useSyncExternalStore` with nothing to subscribe to: false in the browser, true on the server and in the hydrating render. */
 const noSubscription = () => () => {};
 
+/**
+ * A hand copy of a CodeBlock holds only the code (CIMIP's re-vendor, item 4). No line holds a newline: the browser writes one for each line's box. When a
+ * selection runs past the last line's text (a triple click on it in any browser, or a range that ends on the code element, after which WebKit writes a
+ * newline for the last line's box), the copy would end in a line break, and a command pasted into a terminal would run at once. When the selection starts
+ * in the block and selects nothing a reader sees past the code's last character, the copy is the code from where the selection starts, its lines joined by
+ * line breaks, as plain text. A selection that ends inside the code, or holds words after it, is left to the browser. The text is read from the lines
+ * themselves: WebKit's own reading of the selection, asked during a copy, is not what it copies.
+ */
+function trimCopy(box: HTMLPreElement, event: ClipboardEvent): void {
+  const doc = box.ownerDocument;
+  const selection = doc.getSelection();
+  const code = box.querySelector(":scope > code");
+  if (event.defaultPrevented || !event.clipboardData || !selection || selection.rangeCount !== 1 || !code) return;
+  const range = selection.getRangeAt(0);
+  if (!box.contains(range.startContainer)) return;
+  // A selection that crosses a shadow root is the browser's own: its light-DOM range stops at the host and would lose the words selected inside.
+  const composed = (selection as Selection & { getComposedRanges?: () => readonly AbstractRange[] }).getComposedRanges?.()[0];
+  if (composed && (composed.startContainer !== range.startContainer || composed.startOffset !== range.startOffset || composed.endContainer !== range.endContainer || composed.endOffset !== range.endOffset)) return;
+  // The code's own text, line by line: each line's text (no number, no prompt), each row of a wrapped block, or the whole code.
+  const found = [...code.querySelectorAll(":scope > * > .basalt-code-text, :scope > .basalt-code-row")];
+  const parts = found.length ? found : [code];
+  const whole = doc.createRange();
+  whole.selectNodeContents(parts[parts.length - 1]!);
+  whole.collapse(false);
+  if (range.compareBoundaryPoints(Range.END_TO_END, whole) <= 0) return;
+  const after = range.cloneRange();
+  after.setStart(whole.endContainer, whole.endOffset);
+  if (holdsWords(after)) return;
+  // Where the selection starts: the line it starts in (or the next line, from a number or a prompt) and how far into it.
+  const part = doc.createRange();
+  for (let i = 0; i < parts.length; i++) {
+    part.selectNodeContents(parts[i]!);
+    // END_TO_START: this range's start against the line's end.
+    // A selection that starts at a line's end (an empty line's too) starts on that line: the break after it is selected.
+    if (range.compareBoundaryPoints(Range.END_TO_START, part) > 0) continue;
+    let offset = 0;
+    if (range.compareBoundaryPoints(Range.START_TO_START, part) > 0) {
+      part.setEnd(range.startContainer, range.startOffset);
+      offset = part.toString().length;
+    }
+    const text = [parts[i]!.textContent!.slice(offset), ...parts.slice(i + 1).map((line) => line.textContent ?? "")].join("\n");
+    if (!text) return;
+    event.clipboardData.setData("text/plain", text);
+    event.preventDefault();
+    return;
+  }
+}
+
+/**
+ * Whether a range holds words a reader sees and may select: text whose selected part is drawn (its own boxes, so text in a `display: contents` element
+ * counts), visible and not `user-select: none`; or any element with a shadow root, whose words a light-DOM walk cannot see.
+ */
+function holdsWords(range: Range): boolean {
+  const root = range.commonAncestorContainer;
+  const doc = root.ownerDocument ?? (root as Document);
+  const walker = doc.createTreeWalker(root.nodeType === Node.TEXT_NODE ? root.parentNode! : root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const slice = doc.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (range.comparePoint(node, 0) > 0) break;
+    if (!range.intersectsNode(node)) continue;
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if ((node as Element).shadowRoot) return true;
+      continue;
+    }
+    const text = node as Text;
+    const from = text === range.startContainer ? range.startOffset : 0;
+    const to = text === range.endContainer ? range.endOffset : text.length;
+    const element = text.parentElement;
+    if (!element || !text.data.slice(from, to).trim()) continue;
+    slice.setStart(text, from);
+    slice.setEnd(text, to);
+    const style = getComputedStyle(element);
+    const select = style.getPropertyValue("user-select") || style.getPropertyValue("-webkit-user-select");
+    if (slice.getClientRects().length && style.visibility === "visible" && select !== "none") return true;
+  }
+  return false;
+}
+
 /** Code, commands or logs, in mono on a sunken surface, scrolling sideways rather than wrapping (`wrap` breaks long lines at spaces instead). */
 export function CodeBlock({ code, language, title, mark, copyable = true, prompt, wrap = false, lineNumbers = false, startLine = 1, highlight, diff = false, translate = "no", className }: CodeBlockProps) {
   // A well: level 1 on the page, one deeper inside a card, and so on up to 3.
@@ -700,6 +778,16 @@ export function CodeBlock({ code, language, title, mark, copyable = true, prompt
     if (hasCopy) loadFlight();
   }, [hasCopy]);
   const copy = () => copyResult.copy(copyText);
+  // A hand copy holds only the code (CIMIP's re-vendor, item 4; `trimCopy`). WebKit sends a copy to the focused element, not to the selection, so the
+  // block listens on its document and acts only on a selection that starts inside it.
+  React.useEffect(() => {
+    const box = pre.current;
+    if (!box) return undefined;
+    const onCopy = (event: ClipboardEvent) => trimCopy(box, event);
+    const doc = box.ownerDocument;
+    doc.addEventListener("copy", onCopy);
+    return () => doc.removeEventListener("copy", onCopy);
+  }, []);
   const copyButton = hasCopy ? (
     <span className="basalt-code-copy">
       <IconButton size="sm" edge={title ? "end" : undefined} icon={CopyGlyph} done={copyResult.done} doneIcon={copyResult.doneIcon} label={parsed ? "Copy updated code" : "Copy code"} onClick={copy} />

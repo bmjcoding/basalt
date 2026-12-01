@@ -21,7 +21,11 @@ export type AvatarPresenceStatus = "success" | "warning" | "danger" | "neutral";
 /** A presence: the dot's status and the words that say it. The dot alone is never the state. */
 export interface AvatarPresence {
   status: AvatarPresenceStatus;
-  /** The state in words ("In the shop", "Away"). Said after the name, and shown beside the avatar by the app (WCAG 1.4.1). */
+  /**
+   * The state in the app's own words, said after the name as given, and shown beside the avatar by the app (WCAG 1.4.1). Words only ("In the shop",
+   * "Away"), or the words a row shows beside it with how long ("Away 12 min"): write the length as `Presence since` draws it, with `formatElapsed`
+   * and `useNow("minute")`, so the name and the words on the row tick together and say the same.
+   */
   label: string;
 }
 
