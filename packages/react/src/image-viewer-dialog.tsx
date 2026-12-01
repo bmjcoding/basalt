@@ -207,19 +207,30 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
   const onExitedRef = React.useRef(onExited);
   onExitedRef.current = onExited;
   const exit = React.useRef(0);
-  const close = React.useCallback(() => { const d = dialogRef.current; if (d?.open) d.close(); }, []);
+  // A closing is settled once, as the dialog closes: focus goes back and the app is asked. The browser's close event comes later, as a task of its own (in
+  // Chromium about a frame later), and a thumbnail pressed before it asks to open while the app still holds the old index: were the app asked only then, it
+  // would close the viewer the reader had just reopened. So a close the viewer makes (Close, the scrim, Esc) settles at once, and the close event settles
+  // only a close that came another way.
+  const settled = React.useRef(false);
+  const settle = React.useCallback(() => {
+    const d = dialogRef.current;
+    // A close event queued by an earlier cleanup (Strict Mode's second setup, a remount) arrives after the dialog has opened again: it is not a close.
+    if (!d || d.open || settled.current) return;
+    settled.current = true;
+    const to = openerRef.current?.current ?? returnRef.current;
+    if (to?.isConnected) to.focus({ preventScroll: true });
+    // Closed by the reader: the app is asked. Closed by the app, it already knows.
+    if (openRef.current) onCloseRef.current();
+  }, []);
+  const close = React.useCallback(() => { const d = dialogRef.current; if (d?.open) { d.close(); settle(); } }, [settle]);
   // Listeners, for the dialog's whole life.
   React.useLayoutEffect(() => {
     const d = dialogRef.current;
     if (!d) return undefined;
     const restore = () => { const to = openerRef.current?.current ?? returnRef.current; if (to?.isConnected) to.focus({ preventScroll: true }); };
-    const onClosed = () => {
-      // A close event queued by an earlier cleanup (Strict Mode's second setup, a remount) arrives after the dialog has opened again: it is not a close.
-      if (d.open) return;
-      restore();
-      // Closed by the reader: the app is asked. Closed by the app, it already knows.
-      if (openRef.current) onCloseRef.current();
-    };
+    const onClosed = settle;
+    // Esc: the browser's cancel comes just before it closes the dialog, in the same task; the viewer closes it here itself, so it settles at once.
+    const onCancel = () => close();
     let down = false;
     const outside = (e: MouseEvent) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
     const onDown = (e: PointerEvent) => { down = e.target === d && outside(e); };
@@ -240,6 +251,7 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
       if (e.shiftKey && (at === head || at === d)) { e.preventDefault(); tail.focus(); } else if (!e.shiftKey && at === tail) { e.preventDefault(); head.focus(); }
     };
     d.addEventListener("close", onClosed);
+    d.addEventListener("cancel", onCancel);
     d.addEventListener("pointerdown", onDown);
     d.addEventListener("click", onScrim);
     d.addEventListener("keydown", onTab);
@@ -250,13 +262,14 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
       exit.current++;
       parent?.disconnect();
       d.removeEventListener("close", onClosed);
+      d.removeEventListener("cancel", onCancel);
       d.removeEventListener("pointerdown", onDown);
       d.removeEventListener("click", onScrim);
       d.removeEventListener("keydown", onTab);
       // Unmounted while open (the page went on): closed, and focus goes back to the opener.
       if (d.open) { d.close(); restore(); }
     };
-  }, [close, into]);
+  }, [close, settle, into]);
   // Open and closed, as the app says.
   React.useLayoutEffect(() => {
     const d = dialogRef.current;
@@ -270,6 +283,7 @@ export function ImageViewerDialog({ open, onExited, images, index, onIndexChange
         // from the image's start and in its opener's direction, whatever the last opening was zoomed to or read in. Within an opening, a gallery update
         // keeps the reader's zoom (the sizing effect above).
         // The direction first (written on the element now, as React writes it next), so Fit's start is the new opening's start edge.
+        settled.current = false;
         const next = resolveDir();
         d.dir = next;
         setDir(next);
