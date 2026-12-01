@@ -471,7 +471,7 @@ describe("accessibility (1.14)", () => {
     assert.ok(keys, "the entry card is described");
     assert.match(await page.locator(`[id="${keys}"]`).textContent(), /Arrow keys/);
     assert.equal(await page.getAttribute(`#fig-architecture .${P}-node[data-node="svc"]`, "aria-label"),
-      "cimip service, ECS service. N tasks · stateless. In AWS · your account. From: ALB. To: Aurora PostgreSQL (SQL · NOTIFY), S3 (PUT), ECS (RunTask), Bedrock (scribe), Agent sandbox (HTTP + SSE). The service.");
+      "cimip service, ECS service. N tasks · stateless. In AWS · your account. From: ALB (Request path). To: Aurora PostgreSQL (SQL · NOTIFY, Call), S3 (PUT, Call), ECS (RunTask, Call), Bedrock (scribe, Call), Agent sandbox (HTTP + SSE, Request path). The service.");
     assert.match(await page.getAttribute(`#fig-dataFlow .${P}-node[data-node="row"]`, "aria-label"), /^Event row \+ NOTIFY, Step 3 of 7, Aurora\./);
     assert.match(await page.getAttribute(`#fig-sequence .${P}-node[data-node="svc"]`, "aria-label"), /Sends 7 messages and receives 6\./);
     assert.equal(await page.locator(`#fig-architecture .${P}-node[tabindex="0"]`).count(), 1, "one tab stop");

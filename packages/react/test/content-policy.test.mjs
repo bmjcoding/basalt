@@ -166,7 +166,7 @@ describe("Base UI's inline style under style-src 'self'", () => {
 // policy refuses, so each landed in the drawing's corner, on the page and in the viewer. They are placed through the CSSOM now; a text sequence's transcript
 // (its lines' indents are styles) is drawn as elements in React and put back as its own nodes in the skill.
 const DIAGRAMS = `
-const arch = { title: "Arch", summary: "Three parts.", legend: { main: "Request" },
+const arch = { title: "Arch", zoom: true, summary: "Three parts.", legend: { main: "Request" },
   nodes: [{ id: "a", kind: "client", name: "Browser", col: 1, row: 1 }, { id: "b", kind: "service", name: "API", col: 2, row: 1 }, { id: "c", kind: "store", name: "Database", col: 3, row: 1 }],
   edges: [{ from: "a", to: "b", kind: "main", label: "HTTPS" }, { from: "b", to: "c", label: "SQL" }] };
 const seq = { title: "Seq", summary: "A run.", variant: "text", participants: [{ id: "u", name: "User" }, { id: "s", name: "Service" }],

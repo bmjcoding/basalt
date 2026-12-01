@@ -2,6 +2,8 @@
  "$comment": "DECISIONS 359, batch D wave 1: one figure of each new type and fold, on CIMIP's synthetic data. The React tests and the HTML skill's tests draw the same data (each entry is the component's props with its type).",
  "gantt": {
   "type": "gantt",
+  "chrome": true,
+  "zoom": true,
   "title": "Sandbox platform rollout",
   "summary": "Seven weeks from images to general availability, the canary after the warm pool is sized.",
   "source": "Platform plan, Nov 2026",
@@ -85,6 +87,8 @@
  },
  "kanban": {
   "type": "kanban",
+  "chrome": true,
+  "zoom": true,
   "title": "Incidents this morning",
   "summary": "Nine incidents: three in investigation against a limit of two, one of them blocked.",
   "source": "Incident board, 09:00",
@@ -168,6 +172,8 @@
  },
  "journey": {
   "type": "journey",
+  "chrome": true,
+  "zoom": true,
   "title": "A sandbox fails at night",
   "summary": "Confidence falls at triage and recovers once the fix is applied.",
   "source": "Interviews, Oct 2026",
@@ -226,6 +232,8 @@
  },
  "blueprint": {
   "type": "service-blueprint",
+  "chrome": true,
+  "zoom": true,
   "title": "Starting a run",
   "summary": "What the user sees, what runs behind it, and the pool that supports it.",
   "source": "Service design, Nov 2026",
@@ -330,6 +338,8 @@
  },
  "storyMap": {
   "type": "story-map",
+  "chrome": true,
+  "zoom": true,
   "title": "Incident commander",
   "summary": "What ships first: open, triage and mitigate an incident; review comes later.",
   "source": "Story mapping, Nov 2026",
@@ -438,6 +448,8 @@
  },
  "schedule": {
   "type": "schedule",
+  "chrome": true,
+  "zoom": true,
   "title": "Restoring a run",
   "summary": "Twenty-five minutes from the page to the confirmed fix, on two critical paths.",
   "source": "Runbook RB-12",
@@ -515,6 +527,8 @@
  },
  "timeline": {
   "type": "timeline",
+  "chrome": true,
+  "zoom": true,
   "title": "INC-482, 504s on /runs",
   "summary": "Seven events: the fix in eleven minutes, then a 31-minute soak before it was resolved.",
   "source": "Incident log",
@@ -578,6 +592,8 @@
  },
  "state": {
   "type": "state",
+  "chrome": true,
+  "zoom": true,
   "title": "An agent run",
   "summary": "A run starts idle, works while active, and ends succeeded, failed or canceled.",
   "source": "Runner, v1.42",
@@ -673,6 +689,8 @@
  },
  "deployment": {
   "type": "deployment",
+  "chrome": true,
+  "zoom": true,
   "title": "The runner in production",
   "summary": "The load balancer sends runs to three copies of the API, which write to the database.",
   "source": "infra/prod.tf",
@@ -751,6 +769,8 @@
  },
  "dependency": {
   "type": "architecture",
+  "chrome": true,
+  "zoom": true,
   "title": "What depends on what",
   "summary": "The web app depends on the API; the API and auth depend on each other.",
   "source": "Service catalogue",
@@ -815,6 +835,8 @@
  },
  "swimlane": {
   "type": "data-flow",
+  "chrome": true,
+  "zoom": true,
   "title": "Who approves a run",
   "summary": "A run that writes waits for an approver; a read-only run starts at once.",
   "source": "Approval policy",

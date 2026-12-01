@@ -3,7 +3,7 @@
 // stacked with tracks, stacked in words. The scale is diagram-scale's; everything drawn on it is this module's. GanttDiagram hands it to the engine on the
 // spec, so an app that draws an architecture bundles none of it. Nothing runs at load. The implementation has not been reviewed.
 
-import { cardAttrs, h, iso, own, rectOf, sentence, svgA, txt } from "./diagram-core";
+import { listHeading, cardAttrs, h, iso, own, rectOf, sentence, svgA, txt } from "./diagram-core";
 import type { DiagramSpec, DiagramTypeExt, Dyn, ExtBuildKit, ExtBuilt, ExtMeasureKit, Geo, Measured, MNode, Model, VElement, VNode } from "./diagram-core";
 import { dateWords, datesWords, dayLadder, dayNumber, numberLadder, scaleMap, ticks, yearOf } from "./diagram-scale";
 import type { ScaleTick } from "./diagram-scale";
@@ -181,7 +181,7 @@ function key(P: string, m: Model): VElement | null {
 
 function list(P: string, m: Model): VNode[] {
   const p = planOf(m);
-  const sub = Math.min(6, m.heading + 1);
+  const sub = listHeading(m);
   const item = (t: GTask) => h("li", null, h("strong", null, iso(t.name)), `: ${rangeSentence(p, t)}.`, t.detail ? [" ", t.mono ? h("code", { class: `${P}-code` }, t.detail) : sentence(t.detail)] : "",
     t.after.length ? ` ${p.words.after} ${t.after.map((id) => nameOf(p, id)).join(", ")}.` : "", t.focal && m.legend.focal ? ` ${sentence(m.legend.focal)}` : "");
   if (!p.phases.length) return [h("ol", { class: `${P}-list-items` }, p.tasks.map(item))];

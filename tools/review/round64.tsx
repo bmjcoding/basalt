@@ -27,11 +27,11 @@ function Diagram({ k, state }: { k: Key; state: string }) {
   void type;
   const figure = (() => {
     switch (k) {
-      case "architecture": return <ArchitectureDiagram {...(props as React.ComponentProps<typeof ArchitectureDiagram>)} />;
-      case "flowchart": return <FlowchartDiagram {...(props as React.ComponentProps<typeof FlowchartDiagram>)} />;
-      case "dataFlow": return <DataFlowDiagram {...(props as React.ComponentProps<typeof DataFlowDiagram>)} />;
-      case "sequence": return <SequenceDiagram {...(props as React.ComponentProps<typeof SequenceDiagram>)} />;
-      default: return <SchemaDiagram {...(props as React.ComponentProps<typeof SchemaDiagram>)} />;
+      case "architecture": return <ArchitectureDiagram chrome zoom {...(props as React.ComponentProps<typeof ArchitectureDiagram>)} />;
+      case "flowchart": return <FlowchartDiagram chrome zoom {...(props as React.ComponentProps<typeof FlowchartDiagram>)} />;
+      case "dataFlow": return <DataFlowDiagram chrome zoom {...(props as React.ComponentProps<typeof DataFlowDiagram>)} />;
+      case "sequence": return <SequenceDiagram chrome zoom {...(props as React.ComponentProps<typeof SequenceDiagram>)} />;
+      default: return <SchemaDiagram chrome zoom {...(props as React.ComponentProps<typeof SchemaDiagram>)} />;
     }
   })();
   return <div ref={host} style={{ padding: "var(--basalt-space-6) var(--basalt-gutter)", maxWidth: 1104 + 48, boxSizing: "border-box" }}>{figure}</div>;

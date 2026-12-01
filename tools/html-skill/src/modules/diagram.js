@@ -124,7 +124,22 @@ import { applyTrace, autoType, buildModel, entranceDrawn, escapeHtml, figureKey,
     var warn = function (m, level) { if (!warned[m]) { warned[m] = 1; (level === 'error' ? console.error : console.warn)('Basalt diagram: ' + m); } };
     var apply = function (d) { syncAttributes(figure, figureTree(model, d, opts)); };
     var ink = figure.querySelector('.diagram-ink');
-    var toggle = figure.querySelector('.diagram-toggle');
+    var toggle = figure.querySelector(':scope > .diagram-foot > .diagram-toggle');
+    var foot = toggle ? toggle.parentElement : null;
+    function ensureFoot() {
+      if (!foot) {
+        foot = document.createElement('div');
+        foot.className = 'diagram-foot';
+      }
+      if (!foot.parentElement) figure.insertBefore(foot, figure.querySelector(':scope > .diagram-list'));
+      return foot;
+    }
+    function syncFoot() {
+      if (!foot) return;
+      if (foot.querySelector(':scope > button:not(.diagram-clear):not([hidden])')) ensureFoot();
+      else foot.remove();
+      syncClear();
+    }
     // Motion (DECISIONS 292) is the diagram-motion module's: compose.mjs adds it to a page whose diagram says "motion": "animated". Without it the
     // figure is as still. `drawn` is the ink last written, so a measure that draws the same lines writes nothing.
     var animated = !viewer && model.motion.animated && typeof _.diagramMotion === 'function';
@@ -142,11 +157,9 @@ import { applyTrace, autoType, buildModel, entranceDrawn, escapeHtml, figureKey,
     // disabled, until focus leaves it.
     var clearBtn = null, touched = !viewer && matchMedia('(hover: none), (pointer: coarse)').matches;
     function syncClear() {
-      var want = touched && !viewer && traces(model, state);
+      var want = touched && !viewer && foot && foot.parentElement && traces(model, state);
       figure.toggleAttribute('data-touch', Boolean(touched && !viewer));
       if (want && !clearBtn) {
-        var foot = figure.querySelector(':scope > .diagram-foot');
-        if (!foot) return;
         clearBtn = document.createElement('button');
         clearBtn.type = 'button';
         clearBtn.className = 'btn diagram-clear';
@@ -161,8 +174,8 @@ import { applyTrace, autoType, buildModel, entranceDrawn, escapeHtml, figureKey,
         // Last of the controls; a download's note (the diagram-export module's) stays under them, the last thing in the foot.
         foot.insertBefore(clearBtn, foot.querySelector(':scope > .diagram-export-note'));
       } else if (!want && clearBtn && document.activeElement !== clearBtn) { clearBtn.remove(); clearBtn = null; }
-      // "Clear highlight" is last in the foot, after the motion module's buttons, which may be added after it (Neon's P7); never moved while it has focus.
-      if (clearBtn && clearBtn !== clearBtn.parentNode.lastElementChild && document.activeElement !== clearBtn) clearBtn.parentNode.appendChild(clearBtn);
+      // Keep the note after the controls, and never move a focused clear button.
+      if (clearBtn && clearBtn.nextElementSibling && !clearBtn.nextElementSibling.classList.contains('diagram-export-note') && document.activeElement !== clearBtn) foot.insertBefore(clearBtn, foot.querySelector(':scope > .diagram-export-note'));
       if (clearBtn) { if (heldNow()) clearBtn.removeAttribute('aria-disabled'); else clearBtn.setAttribute('aria-disabled', 'true'); }
     }
     // A press holds and the ground releases (DECISIONS 392, 4): a click from any pointer or an assistive technology; only a touch or a pen marks the figure
@@ -346,12 +359,12 @@ import { applyTrace, autoType, buildModel, entranceDrawn, escapeHtml, figureKey,
     if (marks) forced.addEventListener('change', layout);
     // A replay clears the reader's trace (DECISIONS 405, G149), as React's does: a focus, a hover, and a held card (G18), released as Esc releases it, so
     // its aria-pressed and underline go with it (not through press, which settles the entrance: the replay settles its own first).
-    if (animated) motion = _.diagramMotion(figure, { fig: figure, P: P, base: base, model: function () { return model; }, geo: function () { return measured && measured.geo; }, tokens: function () { return measured && measured.tokens; }, clearTrace: function () { focusTrace = hoverTrace = null; if (state.held) setState(pressHold(state, null)); retrace(); } }, spec);
-    // "Expand" and the viewer (DECISIONS 310) are the diagram-zoom module's: compose.mjs adds it to a page unless every figure on it says "zoom": false.
-    var zoom = !viewer && spec.zoom !== false && typeof _.diagramZoom === 'function' ? _.diagramZoom(figure, spec, { model: model, settle: settle, animated: animated, base: base }) : null;
-    // "Download SVG" and "Download PNG" (DECISIONS 306, 1.7) are the diagram-export module's, for a figure that says "export": true.
-    var exportFoot = figure.querySelector(':scope > .diagram-foot');
-    var exports = !viewer && spec.export === true && exportFoot && typeof _.diagramExport === 'function' ? _.diagramExport(exportFoot, figure) : [];
+    // Only an explicit zoom opt-in adds the viewer. Export options also opt into the download controls.
+    var zoom = !viewer && spec.zoom === true && typeof _.diagramZoom === 'function' ? _.diagramZoom(figure, spec, { model: model, settle: settle, animated: animated, base: base, foot: ensureFoot() }) : null;
+    var exportOptions = spec.export === true ? {} : spec.export;
+    if (animated) motion = _.diagramMotion(figure, { fig: figure, P: P, base: base, foot: ensureFoot(), syncFoot: syncFoot, model: function () { return model; }, geo: function () { return measured && measured.geo; }, tokens: function () { return measured && measured.tokens; }, clearTrace: function () { focusTrace = hoverTrace = null; if (state.held) setState(pressHold(state, null)); retrace(); } }, spec);
+    var exports = !viewer && exportOptions && typeof exportOptions === 'object' && typeof _.diagramExport === 'function' ? _.diagramExport(ensureFoot(), figure, exportOptions) : [];
+    syncFoot();
     figure.__diagram = {
       stop: function () {
         if (zoom) zoom.destroy();

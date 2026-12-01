@@ -466,7 +466,7 @@ describe("6. focus when a motion button leaves (the decider's answer 2)", () => 
     // in each corner reached from the hub's top or bottom), and at 390 its lines from the hub each skip the next card, so the stack would need a fifth end
     // lane, and a stack that would is drawn with no lines (bare). The fan first written here (North and South beside the hub too) was never drawn: each
     // line to a corner passed through a neighbour, so it stacked at 1440 as well (checked at e5f1c5b5, where the test was written).
-    const fan = `{ type: "architecture", title: "A fan", summary: "One hub calls six parts.", legend: { plain: "Call" }, motion: "animated", replay: true,
+    const fan = `{ type: "architecture", title: "A fan", zoom: true, summary: "One hub calls six parts.", legend: { plain: "Call" }, motion: "animated", replay: true,
       nodes: [{ id: "a", kind: "hub", name: "Hub", col: 2, row: 2 }, { id: "b", kind: "part", name: "East", col: 3, row: 2 }, { id: "c", kind: "part", name: "West", col: 1, row: 2 },
         { id: "d", kind: "part", name: "North east", col: 3, row: 1 }, { id: "e", kind: "part", name: "South west", col: 1, row: 3 }, { id: "f", kind: "part", name: "North west", col: 1, row: 1 },
         { id: "g", kind: "part", name: "South east", col: 3, row: 3 }],

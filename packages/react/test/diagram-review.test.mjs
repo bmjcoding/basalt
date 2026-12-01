@@ -448,10 +448,11 @@ describe("automatic layout and the schema (Neon B8, B9, P1 to P3)", () => {
 describe("the sequence's fit and order (Neon B7, P8)", () => {
   test("words that would lie on a frame's side stack the figure, and only for that; the lifelines are under the frames, the bars and lines over them", async () => {
     const { page } = await reviewPage();
-    // Opus's fixture on the re-check (R2): a note on the first message long enough to run across the start side of the frame below it. Its two controls
-    // fail the test if anything but B7a's rule stacks it: the same note with no frame draws, and a short note with the frame draws.
+    // The first message spans two lanes so the long note fits between the lifelines. Increased line spacing brings
+    // its box into the frame below. Without the frame, or with a short note that clears its side, the figure draws.
+    await page.addStyleTag({ content: "#fig-cross .basalt-diagram-note, #fig-open .basalt-diagram-note, #fig-short .basalt-diagram-note { line-height: 24px }" });
     const spec = (note, frame = true) => ({ type: "sequence", title: "t", summary: "s", participants: [{ id: "a", name: "Alpha" }, { id: "b", name: "Bravo" }, { id: "c", name: "Charlie" }],
-      steps: [{ from: "a", to: "b", label: "first", note }, frame ? { frame: "opt", label: "if", steps: [{ from: "b", to: "c", label: "inside" }] } : { from: "b", to: "c", label: "inside" }] });
+      steps: [{ from: "a", to: "c", label: "first", note }, frame ? { frame: "opt", label: "if", steps: [{ from: "b", to: "c", label: "inside" }] } : { from: "b", to: "c", label: "inside" }] });
     const LONG = "a note long enough to run across the frame's start side and over it by a wide margin";
     await draw(page, [{ key: "cross", spec: spec(LONG) }, { key: "open", spec: spec(LONG, false) }, { key: "short", spec: spec("n") }, { key: "seq", spec: B.sequence }]);
     const layout = (key) => page.locator(`#fig-${key}`).getAttribute("data-layout");

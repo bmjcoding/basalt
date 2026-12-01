@@ -71,9 +71,9 @@ const CALL_3: Inline = { type: "architecture", title: "A card grows to hold its 
   edges: [{ from: "a", to: "b", kind: "main" }, { from: "a", to: "c", toSide: "left" }, { from: "a", to: "d", toSide: "left" }, { from: "b", to: "e" }, { from: "e", to: "f" }] };
 function InlineFigure({ spec }: { spec: Inline }) {
   const { type, ...props } = spec;
-  const figure = type === "architecture" ? <ArchitectureDiagram {...(props as unknown as React.ComponentProps<typeof ArchitectureDiagram>)} />
-    : type === "data-flow" ? <DataFlowDiagram {...(props as unknown as React.ComponentProps<typeof DataFlowDiagram>)} />
-    : <SchemaDiagram {...(props as unknown as React.ComponentProps<typeof SchemaDiagram>)} />;
+  const figure = type === "architecture" ? <ArchitectureDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof ArchitectureDiagram>)} />
+    : type === "data-flow" ? <DataFlowDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof DataFlowDiagram>)} />
+    : <SchemaDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof SchemaDiagram>)} />;
   return <div style={{ padding: "var(--basalt-space-6) var(--basalt-gutter)", maxWidth: 1104 + 48, boxSizing: "border-box" }}>{figure}</div>;
 }
 
@@ -102,11 +102,11 @@ function Diagram({ k, state }: { k: Key; state: string }) {
   if (type === "sequence") for (const p of props.participants as Array<{ id: string; mark?: unknown }>) if (PARTICIPANT_MARKS[p.id]) p.mark = PARTICIPANT_MARKS[p.id];
   const figure = (() => {
     switch (type) {
-      case "architecture": return <ArchitectureDiagram {...(props as unknown as React.ComponentProps<typeof ArchitectureDiagram>)} />;
-      case "flowchart": return <FlowchartDiagram {...(props as unknown as React.ComponentProps<typeof FlowchartDiagram>)} />;
-      case "data-flow": return <DataFlowDiagram {...(props as unknown as React.ComponentProps<typeof DataFlowDiagram>)} />;
-      case "sequence": return <SequenceDiagram {...(props as unknown as React.ComponentProps<typeof SequenceDiagram>)} />;
-      default: return <SchemaDiagram {...(props as unknown as React.ComponentProps<typeof SchemaDiagram>)} />;
+      case "architecture": return <ArchitectureDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof ArchitectureDiagram>)} />;
+      case "flowchart": return <FlowchartDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof FlowchartDiagram>)} />;
+      case "data-flow": return <DataFlowDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof DataFlowDiagram>)} />;
+      case "sequence": return <SequenceDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof SequenceDiagram>)} />;
+      default: return <SchemaDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof SchemaDiagram>)} />;
     }
   })();
   return <div ref={host} style={{ padding: "var(--basalt-space-6) var(--basalt-gutter)", maxWidth: 1104 + 48, boxSizing: "border-box" }}>{figure}</div>;

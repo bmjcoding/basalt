@@ -211,11 +211,11 @@ function Diagram({ spec, state }: { spec: Spec; state: string }) {
   const { type, ...props } = spec;
   const figure = (() => {
     switch (type) {
-      case "architecture": return <ArchitectureDiagram {...(props as unknown as React.ComponentProps<typeof ArchitectureDiagram>)} />;
-      case "flowchart": return <FlowchartDiagram {...(props as unknown as React.ComponentProps<typeof FlowchartDiagram>)} />;
-      case "data-flow": return <DataFlowDiagram {...(props as unknown as React.ComponentProps<typeof DataFlowDiagram>)} />;
-      case "sequence": return <SequenceDiagram {...(props as unknown as React.ComponentProps<typeof SequenceDiagram>)} />;
-      default: return <SchemaDiagram {...(props as unknown as React.ComponentProps<typeof SchemaDiagram>)} />;
+      case "architecture": return <ArchitectureDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof ArchitectureDiagram>)} />;
+      case "flowchart": return <FlowchartDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof FlowchartDiagram>)} />;
+      case "data-flow": return <DataFlowDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof DataFlowDiagram>)} />;
+      case "sequence": return <SequenceDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof SequenceDiagram>)} />;
+      default: return <SchemaDiagram chrome zoom {...(props as unknown as React.ComponentProps<typeof SchemaDiagram>)} />;
     }
   })();
   if (!shot && LIVE_WIDE.includes(type)) {

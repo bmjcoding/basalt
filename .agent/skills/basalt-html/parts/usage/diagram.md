@@ -21,7 +21,13 @@ Boxes and the lines between them. `compose.mjs` writes the figure's words into t
 - **Order is one thing:** the array's order is the stacked order, the focus order, the list's, a data flow's step numbers and a sequence's message numbers.
 - **Place, don't route:** `col` and `row` are whole tracks from 1. Sides, slots, jogs, lanes, the group's box and a foreign key's line are derived. Write `fromSide` or `toSide` (`top`, `right`, `bottom`, `left`) only to change the default. `branch: true` indents a node in the stacked drawing.
 - **Lines:** `kind` is `main` (2px), `plain` (default) or `dashed` (a reply, a stream). One `label` each, at most 28 characters. `legend` gives each kind its words; `main`, `dashed` and a `focal` node must have words. One node at most is `focal`.
-- **Required:** `title`, `summary` (what it shows, in a sentence). `source`, `heading` (2 to 6, default 3).
+- **Required** `title` and `summary` stay available to assistive technology. Optional `source` and `heading` (2 to 6, default 3).
+- The drawing stands alone by default. Set `"chrome": true` for all five parts, or pass an object with `header`, `key`, `hint`,
+  `caption` and `list` flags. Set `"zoom": true` independently for "Expand". Use both flags to restore the full figure. For a figure
+  drawn from script, include `<!-- basalt:use diagram-zoom -->` when using zoom.
+- Set `"export": true` for SVG and PNG downloads with the page ground and theme. An options object such as
+  `"export": { "background": "transparent", "theme": "dark" }` sets these independently (`surface` or `transparent`, and
+  `page`, `light` or `dark`). Exports paint the enabled header and key and keep SVG title and summary metadata.
 - Monochrome: nothing takes a colour but a card's service mark. The drawn layout is used only where it fits; otherwise the figure is stacked. One column is at most 480 wide, drawn or stacked, on the start edge (or its track's least width where more).
 - **Motion:** `"motion": "animated"` (default still) draws each line once in view, every word at rest; it brings in `diagram-motion` (its usage says the rest). Motion never carries a fact alone.
 - **Flow, pulse, packet:** `"flow": true` on an edge marches it (a dashed line's own dashes) (give it a label). `"pulse": ["a", "b", "c"]` runs a bead along a route; `"packet": { "path": [...], "repeat": true }` sends a dot. One of pulse and packet; never flow on the mover's route. Architecture and data flow only.

@@ -1025,6 +1025,12 @@ for (const theme of THEMES) {
 // ---- Diagrams (DECISIONS 281 and 282, 1.1): seven aliases and no new colour, each proved on levels 0 to 3, in both themes and under more contrast ----
 for (const theme of THEMES) {
   const levels = LEVELS.map((n) => [n, color(theme, n)]);
+  test(`${theme}: transparent diagram ink holds contrast on the matching host ground`, () => {
+    const host = theme === "dark" ? "#0d1117" : "#ffffff";
+    const ground = [[host, rgb(parse(host))]];
+    for (const name of ["text-primary", "text-secondary", "text-tertiary", "diagram-edge", "chart-axis"]) atLeast(theme, name, 4.5, ground);
+    atLeast(theme, "diagram-structure", 3, ground);
+  });
   test(`${theme}: the diagram roles are aliases of colours the theme already has`, () => {
     assert.deepEqual(color(theme, "diagram-edge-main"), color(theme, "text-primary"));
     assert.deepEqual(color(theme, "diagram-edge"), color(theme, "text-secondary"));

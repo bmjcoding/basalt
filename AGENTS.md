@@ -316,7 +316,10 @@ Basalt has one owner (Bailey) and a design panel of two independent design revie
   would pass a card is replanned into the end gutter; a stack that still overlaps is bare, and one line where its key sits points to the list. The drawn layout is used only when it fits (640, the track minimums, a clean seat for every label); otherwise stacked, in
   the author's order, at most 480 wide. One column is at most 480 wide, drawn or stacked (or its track's least width where that is more), on the start edge. Nothing is cut and nothing overlaps at any width. Ports, routes, groups and foreign keys are derived from one
   record each. A flowchart's shapes have a 3:1 contour. Tracing changes ink, never weight. The words are in the HTML before script.
-  Still by default; `motion="animated"` adds an entrance on view (each line draws once, every word at rest, inside five seconds) and,
+  The drawing stands alone by default. `chrome` opts into the header, key, hint, caption and list disclosure. `zoom` is independent and off by
+  default. The required title and summary and the quiet list stay available to assistive technology. With scripting off or a bare fallback,
+  the list and its links are visible. A touch clear button sits in a foot that already has a control. Transparent exports cut ground plates
+  out of the strokes and keep the stock card fills and structure. Still by default; `motion="animated"` adds an entrance on view (each line draws once, every word at rest, inside five seconds) and,
   where the data names them, a flow line (cuts, only while they move), a pulse (a bead) or a packet (a dot): one mover a figure, loops
   only in view, and "Pause animations" in the figure's foot; `replay` adds "Draw again", and only a press in the figure's own foot plays the
   entrance again (DECISIONS 405). A reduced-motion or forced-colours figure is still. Measuring a figure again

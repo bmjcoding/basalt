@@ -100,10 +100,10 @@ test("the skill writes batch B's figures from the same engine: compose.mjs's mar
 
 test("a text sequence has no Clear highlight in React, as in the skill: both mount it only where the layout traces (DECISIONS 392), which a text figure never does", () => {
   const figure = fs.readFileSync(path.join(pkg, "src", "diagram-figure.tsx"), "utf8");
-  assert.match(figure, /const clear = !viewer && \(onTouch \|\| touched\) && \(stops \|\| clearKept\) \?/);
+  assert.match(figure, /const clear = hasFoot && \(onTouch \|\| touched\) && \(stops \|\| clearKept\) \?/);
   assert.match(figure, /const stops = traces\(model, dyn\);/);
   const skill = fs.readFileSync(path.join(root, "tools", "html-skill", "src", "modules", "diagram.js"), "utf8");
-  assert.match(skill, /var want = touched && !viewer && traces\(model, state\);/);
+  assert.match(skill, /var want = touched && !viewer && foot && foot.parentElement && traces\(model, state\);/);
   for (const layout of ["drawn", "stacked"]) assert.equal(core.traces(core.buildModel(B.textSequence), { layout }), false, `a text sequence does not trace ${layout}`);
   assert.doesNotMatch(html(B.textSequence), /class="basalt-diagram-ink"/, "a text figure's markup has no ink layer");
 });

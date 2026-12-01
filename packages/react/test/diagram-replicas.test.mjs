@@ -226,7 +226,7 @@ describe("forced colours, right to left (Chromium)", () => {
   });
 
   test("at 390 the stacked card draws the same count, and the list says it with the list open", async () => {
-    const { page } = await cards([{ key: "s", spec: plain({ replicas: 3 }) }], { width: 390 });
+    const { page } = await cards([{ key: "s", spec: plain({ replicas: 3 }, { chrome: { list: true } }) }], { width: 390 });
     await page.click(`#fig-s .${P}-toggle`);
     assert.match(await page.locator(`#fig-s .${P}-list`).textContent(), /API, service\. Handles requests\. 3 copies\./);
     assert.equal(await page.locator(`#fig-s .${P}-node[data-node="api"] .${P}-replicas`).textContent(), "× 3");

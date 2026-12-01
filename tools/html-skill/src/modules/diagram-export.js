@@ -43,7 +43,7 @@ import { diagramToPng, diagramToSvg, exportName } from "../../../../packages/rea
   }
 
   /** Puts the two buttons in a foot, before "Clear highlight", for the figure `fig`. Returns them (and a note once there is one), so a redraw can take them out. */
-  _.diagramExport = function (foot, fig) {
+  _.diagramExport = function (foot, fig, options) {
     var made = [];
     // The note is the last thing in the figure's foot, on a row of its own; in the viewer, last in the controls' row, under the buttons it answers.
     var host = foot.classList.contains('diagram-viewer-end') ? foot.parentElement : foot;
@@ -82,13 +82,13 @@ import { diagramToPng, diagramToSvg, exportName } from "../../../../packages/rea
     var titleId = dialog ? null : fig.getAttribute('aria-labelledby');
     var svg = button('Download SVG', function () {
       reset();
-      diagramToSvg(fig).then(function (b) { save(b, exportName(fig, 'svg')); }, function (error) { say(FAILED.svg); console.error(error); });
+      diagramToSvg(fig, options).then(function (b) { save(b, exportName(fig, 'svg')); }, function (error) { say(FAILED.svg); console.error(error); });
     }, titleId, '-svg-words');
     var png = button('Download PNG', function () {
       if (off) return;
       reset();
       if (refused) { refuse(); return; }
-      diagramToPng(fig).then(function (b) { save(b, exportName(fig, 'png')); }, function (error) {
+      diagramToPng(fig, options).then(function (b) { save(b, exportName(fig, 'png')); }, function (error) {
         // The console keeps the developer's error, which names the img-src to allow.
         console.error(error);
         // The policy's refusal is named by the export (DiagramPolicyError), never read from its words.
