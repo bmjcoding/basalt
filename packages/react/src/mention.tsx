@@ -156,6 +156,40 @@ function pinnedCeiling(viewTop: number, caretTop: number): number {
   }
   return ceiling;
 }
+
+/** An element held in place while the page scrolls: what a bar pinned to an edge of the window is. */
+const pinnedNow = (element: Element) => { const position = getComputedStyle(element).position; return position === "sticky" || position === "fixed"; };
+
+/**
+ * The highest edge, below the caret's line, of what is pinned at the bottom of the view (cimip-revendor-gaps-3): the tab bar, an `AppShell` foot, a
+ * status bar, an app's own strip marked `data-pinned-edge="bottom"`, and any other bar held fixed or sticky on the view's bottom edge (found where the
+ * caret's column meets that edge). A marked bar that holds the field (a composer docked in the foot) covers the room under the caret's line, its own action
+ * row included. The picker opens below only into the room above it, so on a phone it turns above the field rather than over the composer's actions and
+ * the tab bar. Measured on each placement, as the ceiling is.
+ */
+function pinnedFloor(viewBottom: number, caret: { x: number; bottom: number }, own: Element | null): number {
+  let floor = viewBottom;
+  for (const part of document.querySelectorAll<HTMLElement>('[data-pinned-edge="bottom"], .basalt-tabbar')) {
+    if (!pinnedNow(part)) continue;
+    const box = part.getBoundingClientRect();
+    if (box.height > 0 && box.bottom > caret.bottom) floor = Math.min(floor, Math.max(box.top, caret.bottom));
+  }
+  // An unmarked bar: the first element held in place, at the bottom edge under the caret's column, that is wholly under the caret's line.
+  const probeX = Math.min(Math.max(0, caret.x), document.documentElement.clientWidth - 1);
+  const seen = new Set<Element>();
+  for (const hit of document.elementsFromPoint(probeX, viewBottom - 1)) {
+    if (own?.contains(hit)) continue;
+    for (let element: Element | null = hit; element && element !== document.body && element !== document.documentElement; element = element.parentElement) {
+      if (seen.has(element)) break;
+      seen.add(element);
+      if (!pinnedNow(element)) continue;
+      const box = element.getBoundingClientRect();
+      if (box.height > 0 && box.top >= caret.bottom && box.bottom >= viewBottom - 1) floor = Math.min(floor, box.top);
+      break;
+    }
+  }
+  return floor;
+}
 const MARGIN = 8;
 
 /**
@@ -356,7 +390,7 @@ export function MentionPicker({ field, options, trigger = "@", filter, onQueryCh
     const leftEdge = view?.offsetLeft ?? 0;
     const height = view?.height ?? window.innerHeight;
     const viewWidth = view?.width ?? window.innerWidth;
-    const below = top + height - caret.bottom - OFFSET - MARGIN;
+    const below = pinnedFloor(top + height, caret, box) - caret.bottom - OFFSET - MARGIN;
     const above = caret.top - pinnedCeiling(top, caret.top) - OFFSET - MARGIN;
     list.style.removeProperty("--available-height");
     // The room across, as a positioner gives a popup: the picker is at most size-popover-max and never wider than this (micro-details m4, X5).
