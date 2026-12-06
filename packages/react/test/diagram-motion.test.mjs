@@ -766,10 +766,10 @@ describe("marks (first for the first three)", () => {
     const hex = (theme, name) => tokens[theme][name].hex.slice(0, 7);
     const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-    const RECORDED = { "#ED7100": 2.58, "#7AA116": 2.59, "#01A88D": 2.57, "#FF570A": 2.71 };
+    const RECORDED = { "#ED7100": 2.58, "#7AA116": 2.59, "#01A88D": 2.57, "#FF570A": 2.71, "#D97757": 2.67 };
     // DECISIONS 303: a multi-colour mark may fall under the floor on its principal ink, and only these do. Each is named here, so no other mark can
     // slip under; its manifest entry records the decision and the ratio on every ground that is under 3:1, and the test holds it to those values.
-    const MULTI_COLOUR = new Set(["azure-functions", "azure-storage-account", "azure-cosmos-db", "azure-sql-database", "azure-aks", "azure-service-bus", "azure-event-hubs", "azure-key-vault", "azure-front-door", "azure-api-management", "azure-entra-id", "gcp-compute-engine", "gcp-cloud-storage", "gcp-bigquery", "gcp-vertex-ai", "gcp-pubsub", "gcp-cloud-functions"]);
+    const MULTI_COLOUR = new Set(["azure-functions", "azure-storage-account", "azure-cosmos-db", "azure-sql-database", "azure-aks", "azure-service-bus", "azure-event-hubs", "azure-key-vault", "azure-front-door", "azure-api-management", "azure-entra-id", "gcp-compute-engine", "gcp-cloud-storage", "gcp-bigquery", "gcp-vertex-ai", "gcp-pubsub", "gcp-cloud-functions", "gemini"]);
     const exceptions = MANIFEST.marks.filter((m) => m.floorException).map((m) => m.id);
     assert.deepEqual([...exceptions].sort(), [...MULTI_COLOUR].sort(), "the marks with a recorded exception are the ones named in this test");
     for (const mark of MANIFEST.marks) {
@@ -828,7 +828,7 @@ describe("marks (first for the first three)", () => {
     const { FIELDS } = await import("../marks/generate.mjs");
     const crypto = await import("node:crypto");
     const listed = new Set();
-    assert.equal(MANIFEST.marks.length, 104);
+    assert.equal(MANIFEST.marks.length, 109);
     for (const mark of MANIFEST.marks) {
       for (const field of FIELDS) assert.ok(mark[field] !== undefined, `${mark.id}: ${field}`);
       for (const [file, hash] of Object.entries(mark.sha256)) {

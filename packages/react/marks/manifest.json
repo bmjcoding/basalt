@@ -6091,6 +6091,320 @@
      43
     ]
    }
+  },
+  {
+   "id": "claude",
+   "name": "Claude",
+   "says": [
+    "Claude",
+    "Anthropic",
+    "Claude Sonnet",
+    "Claude Opus"
+   ],
+   "unofficial": true,
+   "owner": "Anthropic, PBC",
+   "source": "https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.107.0/icons/claude-color.svg",
+   "page": "https://www.anthropic.com",
+   "file": "icons/claude-color.svg in @lobehub/icons-static-svg 1.107.0",
+   "release": "@lobehub/icons-static-svg 1.107.0",
+   "fetched": "2026-12-02",
+   "sha256": {
+    "ai-providers/claude-color.svg": "a3101f3047a119aa11825ad9369510f0c472428c8c52d420e31bc62db44a8364"
+   },
+   "terms": {
+    "url": "https://www.anthropic.com/legal/aup",
+    "quotes": [
+     "LobeHub icons package is MIT-licensed; third-party brand marks remain trademarks of their respective owners.",
+     "Claude and Anthropic are trademarks of Anthropic, PBC."
+    ]
+   },
+   "edits": [],
+   "forms": {
+    "light": "ai-providers/claude-color.svg",
+    "dark": "ai-providers/claude-color.svg"
+   },
+   "ink": {
+    "light": "#D97757",
+    "dark": "#D97757"
+   },
+   "changes": [
+    "stripped",
+    "fitted"
+   ],
+   "viewBox": {
+    "light": [
+     0,
+     0,
+     24,
+     24
+    ],
+    "dark": [
+     0,
+     0,
+     24,
+     24
+    ]
+   },
+   "departures": [
+    "Unofficial (DECISIONS 297): sourced from @lobehub/icons-static-svg in Anthropic terracotta #D97757 on both grounds.",
+    "On dark focal cards (#F2F2F2), #D97757 measures 2.67:1 (recorded alongside the existing brand-orange exceptions in diagram-motion.test.mjs)."
+   ]
+  },
+  {
+   "id": "openai",
+   "name": "OpenAI",
+   "says": [
+    "OpenAI",
+    "GPT",
+    "ChatGPT"
+   ],
+   "unofficial": true,
+   "owner": "OpenAI, Inc.",
+   "source": "https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.107.0/icons/openai.svg",
+   "page": "https://openai.com/brand",
+   "file": "icons/openai.svg in @lobehub/icons-static-svg 1.107.0",
+   "release": "@lobehub/icons-static-svg 1.107.0",
+   "fetched": "2026-12-02",
+   "sha256": {
+    "ai-providers/openai.svg": "a595df6b423920c67a7f8f73c063e4bfb72d415948097b6cac063a2366bb5186",
+    "ai-providers/openai-black.svg": "a6f64c2670a20c03c134ae0ccf1dab4dfd817f10a41da21547f720c5c1fb6820"
+   },
+   "terms": {
+    "url": "https://openai.com/brand",
+    "quotes": [
+     "LobeHub icons package is MIT-licensed; third-party brand marks remain trademarks of their respective owners.",
+     "OpenAI and the OpenAI blossom mark are trademarks of OpenAI, Inc."
+    ]
+   },
+   "edits": [
+    {
+     "from": "ai-providers/openai.svg",
+     "to": "ai-providers/openai-black.svg",
+     "edit": "fill=\"currentColor\" replaced with fill=\"#000000\" so Basalt swap sets #ffffff on dark grounds. No path changes."
+    }
+   ],
+   "forms": {
+    "light": "ai-providers/openai-black.svg",
+    "dark": "swapped"
+   },
+   "swap": {
+    "from": "#000000",
+    "to": "#ffffff"
+   },
+   "ink": {
+    "light": "#000000",
+    "dark": "#FFFFFF"
+   },
+   "changes": [
+    "stripped",
+    "fitted",
+    "swapped"
+   ],
+   "viewBox": {
+    "light": [
+     0,
+     0,
+     24,
+     23.79
+    ],
+    "dark": [
+     0,
+     0,
+     24,
+     23.79
+    ]
+   },
+   "departures": [
+    "Unofficial (DECISIONS 297): sourced from @lobehub/icons-static-svg, rendered black on light grounds and white on dark grounds per OpenAI monochrome brand guidance."
+   ]
+  },
+  {
+   "id": "meta",
+   "name": "Meta",
+   "says": [
+    "Meta",
+    "Muse",
+    "Meta AI"
+   ],
+   "unofficial": true,
+   "owner": "Meta Platforms, Inc.",
+   "source": "https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.107.0/icons/meta-color.svg",
+   "page": "https://about.meta.com/brand/resources/",
+   "file": "icons/meta-color.svg in @lobehub/icons-static-svg 1.107.0",
+   "release": "@lobehub/icons-static-svg 1.107.0",
+   "fetched": "2026-12-02",
+   "sha256": {
+    "ai-providers/meta-color.svg": "adf9f2c1a646ccd3a37ca8c2e7e5985d64630cd633f4b95fba393d1d44e0578c"
+   },
+   "terms": {
+    "url": "https://about.meta.com/brand/resources/",
+    "quotes": [
+     "LobeHub icons package is MIT-licensed; third-party brand marks remain trademarks of their respective owners.",
+     "Meta and the Meta infinity symbol are trademarks of Meta Platforms, Inc."
+    ]
+   },
+   "edits": [],
+   "forms": {
+    "light": "ai-providers/meta-color.svg",
+    "dark": "ai-providers/meta-color.svg"
+   },
+   "ink": {
+    "light": "#0082FB",
+    "dark": "#0082FB"
+   },
+   "changes": [
+    "stripped",
+    "fitted"
+   ],
+   "viewBox": {
+    "light": [
+     0,
+     3.99,
+     24,
+     16.02
+    ],
+    "dark": [
+     0,
+     3.99,
+     24,
+     16.02
+    ]
+   },
+   "departures": [
+    "Unofficial (DECISIONS 297): sourced from @lobehub/icons-static-svg in Meta blue gradient (#0064E0 to #0082FB) on both grounds."
+   ]
+  },
+  {
+   "id": "grok",
+   "name": "Grok",
+   "says": [
+    "Grok",
+    "xAI",
+    "SpaceXAI"
+   ],
+   "unofficial": true,
+   "owner": "xAI Corp.",
+   "source": "https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.107.0/icons/grok.svg",
+   "page": "https://x.ai",
+   "file": "icons/grok.svg in @lobehub/icons-static-svg 1.107.0",
+   "release": "@lobehub/icons-static-svg 1.107.0",
+   "fetched": "2026-12-02",
+   "sha256": {
+    "ai-providers/grok.svg": "9175fc90c22655160231976c849f25a03b888d7cc0e04c5f1b987b659bb07c95",
+    "ai-providers/grok-black.svg": "70c65581a2f3e83944663c1813f5956da0fb808dc588c7c9688df140a8fe586f"
+   },
+   "terms": {
+    "url": "https://x.ai/legal/terms-of-service",
+    "quotes": [
+     "LobeHub icons package is MIT-licensed; third-party brand marks remain trademarks of their respective owners.",
+     "Grok and xAI are trademarks of xAI Corp."
+    ]
+   },
+   "edits": [
+    {
+     "from": "ai-providers/grok.svg",
+     "to": "ai-providers/grok-black.svg",
+     "edit": "fill=\"currentColor\" replaced with fill=\"#000000\" so Basalt swap sets #ffffff on dark grounds. No path changes."
+    }
+   ],
+   "forms": {
+    "light": "ai-providers/grok-black.svg",
+    "dark": "swapped"
+   },
+   "swap": {
+    "from": "#000000",
+    "to": "#ffffff"
+   },
+   "ink": {
+    "light": "#000000",
+    "dark": "#FFFFFF"
+   },
+   "changes": [
+    "stripped",
+    "fitted",
+    "swapped"
+   ],
+   "viewBox": {
+    "light": [
+     0,
+     0.5,
+     24,
+     23.05
+    ],
+    "dark": [
+     0,
+     0.5,
+     24,
+     23.05
+    ]
+   },
+   "departures": [
+    "Unofficial (DECISIONS 297): sourced from @lobehub/icons-static-svg, rendered black on light grounds and white on dark grounds."
+   ]
+  },
+  {
+   "id": "gemini",
+   "name": "Google Gemini",
+   "says": [
+    "Gemini",
+    "Google Gemini",
+    "Google"
+   ],
+   "unofficial": true,
+   "owner": "Google LLC",
+   "source": "https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.107.0/icons/gemini-color.svg",
+   "page": "https://ai.google.dev",
+   "file": "icons/gemini-color.svg in @lobehub/icons-static-svg 1.107.0",
+   "release": "@lobehub/icons-static-svg 1.107.0",
+   "fetched": "2026-12-02",
+   "sha256": {
+    "ai-providers/gemini-color.svg": "8ab0a9bafec11f7e69bcb9fc4ffd8f1bc927d1ddcbbb6ff36dee5ae8b5a9d602"
+   },
+   "terms": {
+    "url": "https://about.google/brand-resource-center/",
+    "quotes": [
+     "LobeHub icons package is MIT-licensed; third-party brand marks remain trademarks of their respective owners.",
+     "Gemini and Google are trademarks of Google LLC."
+    ]
+   },
+   "edits": [],
+   "forms": {
+    "light": "ai-providers/gemini-color.svg",
+    "dark": "ai-providers/gemini-color.svg"
+   },
+   "ink": {
+    "light": "#3186FF",
+    "dark": "#3186FF"
+   },
+   "changes": [
+    "stripped",
+    "fitted"
+   ],
+   "viewBox": {
+    "light": [
+     0.99,
+     0.99,
+     22.02,
+     22.02
+    ],
+    "dark": [
+     0.99,
+     0.99,
+     22.02,
+     22.02
+    ]
+   },
+   "departures": [
+    "Unofficial (DECISIONS 297): sourced from @lobehub/icons-static-svg in Google Gemini four-colour sparkle (#3186FF, #08B962, #F94543, #FABC12) on both grounds."
+   ],
+   "floorException": {
+    "decision": "DECISIONS 303",
+    "note": "Multi-colour exception (DECISIONS 303): principal ink #3186FF measures 2.997:1 on dark focal (#F2F2F2), 3.51:1 on light surfaces, and 5.11:1 to 5.64:1 on dark surfaces.",
+    "ink": "#3186FF",
+    "below": {
+     "dark focal": 3
+    }
+   }
   }
  ],
  "$languageComment": "The language marks (DECISIONS 488, sections 4 and 5; the owner's answers, DECISIONS 490): a titled CodeBlock's mark, one module a mark (src/marks/lang-<id>.ts, @srasyndicate/basalt/marks/lang-<id>), written by generate.mjs. Section 4's clearing rule: an entry records the drawing's own source with its hash, the drawing's licence quoted (licence), the owner's terms sentence that covers showing the mark beside code in the language or the fact that the owner publishes none (terms), and for every form that differs from the file the sentence that permits the change (permits). forms names each theme's file and its changes, applied in order by language.mjs: fill (one fill set on the root of a file that names none), recolour (every use of one colour as another), edge (a 1px inside edge on a tile, at the 16px seat), jsx (react.dev's logo component written as SVG, currentColor as the colour). inks are each form's inks that meet the well (the contrast test reads them); exceptions are section 5's recorded exception: an unchangeable file's inks under 3:1, each with its figure on the worst well, which the test names and holds. notice is what THIRD-PARTY-MARKS.md must carry for the drawing's licence. languageNotShipped lists every mark the clearing rule did not clear, with why; a language there shows its title alone. A shell block's terminal glyph (DECISIONS 503) is Basalt's own Phosphor icon, not a mark, and has no entry.",

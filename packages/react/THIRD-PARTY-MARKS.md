@@ -80,9 +80,9 @@ Source: https://learn.microsoft.com/en-us/azure/architecture/icons/, https://lea
 
 ## Google LLC
 
-Google Cloud Run (`gcp-cloud-run`), Google Kubernetes Engine (`gcp-gke`), Google Cloud SQL (`gcp-cloud-sql`), Google Compute Engine (`gcp-compute-engine`), Google Cloud Storage (`gcp-cloud-storage`), Google BigQuery (`gcp-bigquery`), Google Vertex AI (`gcp-vertex-ai`), Google Pub/Sub (`gcp-pubsub`), Google Cloud Functions (`gcp-cloud-functions`).
+Google Cloud Run (`gcp-cloud-run`), Google Kubernetes Engine (`gcp-gke`), Google Cloud SQL (`gcp-cloud-sql`), Google Compute Engine (`gcp-compute-engine`), Google Cloud Storage (`gcp-cloud-storage`), Google BigQuery (`gcp-bigquery`), Google Vertex AI (`gcp-vertex-ai`), Google Pub/Sub (`gcp-pubsub`), Google Cloud Functions (`gcp-cloud-functions`), Google Gemini (`gemini`, unofficial).
 
-Source: https://cloud.google.com/icons. Terms: https://cloud.google.com/icons.
+Source: https://cloud.google.com/icons, https://ai.google.dev. Terms: https://cloud.google.com/icons, https://about.google/brand-resource-center/.
 
 ## The Linux Foundation
 
@@ -91,6 +91,30 @@ Kubernetes (`kubernetes`).
 Source: https://github.com/cncf/artwork/tree/main/projects/kubernetes. Terms: https://github.com/kubernetes/kubernetes/blob/master/logo/usage_guidelines.md.
 
 The Kubernetes logo is the Kubernetes Authors' artwork, used under Apache-2.0 (its logo folder offers a choice of Apache-2.0 or CC-BY-4.0: https://github.com/kubernetes/kubernetes/blob/master/logo/LICENSE). Kubernetes is a registered trademark of The Linux Foundation.
+
+## Anthropic, PBC
+
+Claude (`claude`, unofficial).
+
+Source: https://www.anthropic.com. Terms: https://www.anthropic.com/legal/aup.
+
+## OpenAI, Inc.
+
+OpenAI (`openai`, unofficial).
+
+Source: https://openai.com/brand. Terms: https://openai.com/brand.
+
+## Meta Platforms, Inc.
+
+Meta (`meta`, unofficial).
+
+Source: https://about.meta.com/brand/resources/. Terms: https://about.meta.com/brand/resources/.
+
+## xAI Corp.
+
+Grok (`grok`, unofficial).
+
+Source: https://x.ai. Terms: https://x.ai/legal/terms-of-service.
 
 # Language marks
 
